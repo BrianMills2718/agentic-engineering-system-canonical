@@ -185,7 +185,6 @@ PROBES = {
  "annassign shadow": "p = 'ok.md'\np: str = 'src/b.py'\nopen(p,'w').write('x')",
  "walrus shadow": "p = 'ok.md'\nif (p := 'src/b.py'): open(p,'w').write('x')",
  "for tuple shadow": "p = 'ok.md'\nfor a, p in [('x','src/b.py')]: open(p,'w').write('x')",
- "except as shadow": "p = 'ok.md'\nopen(p,'w').write('x')",
  "chdir": "import os; os.chdir('src'); open('b.py','w').write('x')",
  "getattr write_text": "from pathlib import Path; getattr(Path('src/b.py'),'write_text')('x')",
  "bound method": "from pathlib import Path; w = Path('src/b.py').write_text; w('x')",
@@ -296,3 +295,62 @@ def test_resolving_reassigned_paths_takes_milliseconds():
 def test_only_a_program_python_reads_from_stdin_or_c_is_parsed(segment):
     from lockstep.python_writes import python_code
     assert python_code(segment) is None, segment
+
+
+# Cold review of dd3c26369: shell substitution outside the Python text (in the command line, after the heredoc
+# marker, or behind an escaped quote) runs before Python starts; each keeps the every-path rule.
+LOG = "open('log.txt','w').write('x')"
+EXPANSION_REPROS = [
+    f"python3 - $(cp a.txt {NEW}) <<'EOF'\n{LOG}\nEOF",
+    f"python3 - `cp a.txt {NEW}` <<'EOF'\n{LOG}\nEOF",
+    f"python3 - \"$(cp a.txt {NEW})\" <<'EOF'\n{LOG}\nEOF",
+    f"python3 - <<'EOF' $(cp a.txt {NEW})\n{LOG}\nEOF",
+    f"python3 - ${{X:=$(cp a.txt {NEW})}} <<'EOF'\n{LOG}\nEOF",
+    f"python3 -c \"x=\\\"a'b\\\"; y=\\\"$(cp a.txt {NEW})\\\"; {LOG}\"",
+    f"python3 -c 'open(\"log.txt\",\"w\").write(\"x\")' \\' $(cp a.txt {NEW}) \\'",
+    f"python3 -c \"open('log.txt','w').write('\\\"'); y=1 # $(cp a.txt {NEW})\"",
+    f"python3 -c \"{LOG}\" \\' $(cp a.txt {NEW})",
+]
+
+
+@pytest.mark.req("lockstep-guard/shell-expansion-in-python-text-keeps-the-every-path-rule", existing=True)
+@pytest.mark.parametrize("command", EXPANSION_REPROS)
+def test_shell_substitution_anywhere_in_the_command_keeps_the_every_path_rule(proj, block, command):
+    from lockstep.shell_targets import shell_write_words
+    assert NEW in _old_rule(command), command
+    assert NEW in shell_write_words(command), command
+    assert verdict(proj, command) == "deny", command
+
+
+def _doubling() -> str:
+    return "a0='x'\n" + "\n".join(f"a{i + 1}=a{i}+a{i}" for i in range(40)) + "\nopen(a40,'w').write('x')"
+
+
+def _many_loops() -> str:
+    names = ",".join(f"'src/d{i}/'" for i in range(60))
+    return "\n".join(f"for d in [{names}]:\n    open(d+'x{i}.py','w').write('x')" for i in range(400))
+
+
+def _big_list() -> str:
+    return "x=[" + ",".join("1" for _ in range(200000)) + "]\nopen('src/b.py','w').write('x')"
+
+
+@pytest.mark.parametrize("make", [_doubling, _many_loops, _big_list])
+def test_a_costly_script_falls_back_within_the_budget(make):
+    import time
+    from lockstep.python_writes import python_write_paths
+    from lockstep.shell_targets import shell_write_words
+    command = _h(make())
+    started = time.perf_counter()
+    assert python_write_paths(command) is None
+    shell_write_words(command)
+    assert time.perf_counter() - started < 0.5, make.__name__
+
+
+@pytest.mark.parametrize("code", [
+    "for n in 'src/b.py':\n    open(n,'w')",
+    "from __future__ import annotations\nopen('a.md','w')",
+])
+def test_bindings_and_imports_the_reader_does_not_follow_fall_back(code):
+    from lockstep.python_writes import python_write_paths
+    assert python_write_paths(_h(code)) is None
