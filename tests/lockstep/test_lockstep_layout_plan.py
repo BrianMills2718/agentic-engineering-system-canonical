@@ -460,3 +460,16 @@ def test_a_python_file_that_does_not_parse_does_not_stop_the_layout_check(lay):
     assert layout_problems(lay) == []
     (lay / "src/greeter/__init__.py").write_text("def broken(:\n")  # a planned file: no Implements line to read
     assert layout_problems(lay) == []
+
+
+@pytest.mark.req("lockstep-plan-format/a-row-that-leaves-out-its-file-s-requirement-is-reported")
+def test_a_valid_file_with_a_byte_order_mark_or_declared_encoding_is_still_read(lay):
+    _layout(lay)
+    plan = (lay / "lockstep.yaml").read_text(encoding="utf-8")
+    (lay / "lockstep.yaml").write_text(plan.replace("implements: [greeting/greet-by-name]\n    tests:",
+                                                    "implements: []\n    tests:", 1), encoding="utf-8")
+    file = lay / "src/greeter/__init__.py"
+    body = '"""Implements: greeting/greet-by-name"""\n'
+    for raw in (b"\xef\xbb\xbf" + body.encode(), b"# -*- coding: latin-1 -*-\n" + body.encode() + b"# caf\xe9\n"):
+        file.write_bytes(raw)
+        assert any("leaves out greeting/greet-by-name" in p for p in layout_problems(lay)), raw[:30]
