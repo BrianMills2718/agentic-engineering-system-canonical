@@ -451,3 +451,12 @@ def test_one_hook_run_parses_the_plan_file_once_with_the_fast_loader(lay, monkey
     assert set(loaders) == {getattr(yaml, "CSafeLoader", yaml.SafeLoader)}
     # One cached parse for the layout and at most one per other reader, however many times the hook asks.
     assert len(loaders) <= 4, f"lockstep.yaml parsed {len(loaders)} times"
+
+
+@pytest.mark.req("lockstep-plan-format/a-row-that-leaves-out-its-file-s-requirement-is-reported")
+def test_a_python_file_that_does_not_parse_does_not_stop_the_layout_check(lay):
+    _layout(lay)
+    (lay / "src/greeter/scratch_py2.py").write_text('print "py2"\n')  # no layout row: never read
+    assert layout_problems(lay) == []
+    (lay / "src/greeter/__init__.py").write_text("def broken(:\n")  # a planned file: no Implements line to read
+    assert layout_problems(lay) == []
