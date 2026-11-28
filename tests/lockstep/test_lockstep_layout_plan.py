@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 import pytest
+import yaml
 
 from lockstep_support import ENV, REPO, sh
 
@@ -429,3 +430,24 @@ def test_writing_a_note_outside_every_home_is_warned_about(lay, monkeypatch, cap
     records = [json.loads(line) for f in hook.log_dir(lay).glob("hook-*.jsonl") for line in f.read_text().splitlines()]
     mine = [r.get("decision") for r in records if r.get("why") == "document_home" and r.get("file") == "notes.md"]
     assert "would_block" in mine and "deny" in mine
+
+
+@pytest.mark.req("lockstep-plan-format/an-unplanned-file-is-refused-against-the-layout")
+def test_one_hook_run_parses_the_plan_file_once_with_the_fast_loader(lay, monkeypatch, capsys):
+    # A 167 KB lockstep.yaml took 1.8 s per pure-Python parse; 17 parses made the hook outlast its caller's timeout.
+    plan_text = (lay / "lockstep.yaml").read_text(encoding="utf-8")
+    real, loaders = yaml.load, []
+
+    def counting(stream, Loader):
+        if stream == plan_text:
+            loaders.append(Loader)
+        return real(stream, Loader)
+
+    monkeypatch.setattr(yaml, "load", counting)
+    monkeypatch.chdir(lay)
+    _hook({"tool_name": "Write", "tool_input": {"file_path": str(lay / "src/greeter/extra.py"), "content": "x = 1\n"}},
+          monkeypatch, capsys)
+    assert loaders, "the hook did not read lockstep.yaml"
+    assert set(loaders) == {getattr(yaml, "CSafeLoader", yaml.SafeLoader)}
+    # One cached parse for the layout and at most one per other reader, however many times the hook asks.
+    assert len(loaders) <= 4, f"lockstep.yaml parsed {len(loaders)} times"
