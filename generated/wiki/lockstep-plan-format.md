@@ -68,7 +68,7 @@ Implemented by:
 - `lockstep.layout_plan` — [`src/lockstep/layout_plan.py:1`](../../src/lockstep/layout_plan.py#L1)
 - `lockstep.layout_plan` — [`src/lockstep/layout_plan.py:1`](../../src/lockstep/layout_plan.py#L1)
 
-- Scenario `a-row-that-leaves-out-its-file-s-requirement-is-reported`: tested by `tests/lockstep/test_lockstep_layout_plan.py::test_a_row_that_leaves_out_its_files_requirement_is_reported` ([`tests/lockstep/test_lockstep_layout_plan.py:127`](../../tests/lockstep/test_lockstep_layout_plan.py#L127)), `tests/lockstep/test_lockstep_layout_plan.py::test_a_python_file_that_does_not_parse_does_not_stop_the_layout_check` ([`tests/lockstep/test_lockstep_layout_plan.py:456`](../../tests/lockstep/test_lockstep_layout_plan.py#L456))
+- Scenario `a-row-that-leaves-out-its-file-s-requirement-is-reported`: tested by `tests/lockstep/test_lockstep_layout_plan.py::test_a_row_that_leaves_out_its_files_requirement_is_reported` ([`tests/lockstep/test_lockstep_layout_plan.py:127`](../../tests/lockstep/test_lockstep_layout_plan.py#L127)), `tests/lockstep/test_lockstep_layout_plan.py::test_a_python_file_that_does_not_parse_does_not_stop_the_layout_check` ([`tests/lockstep/test_lockstep_layout_plan.py:456`](../../tests/lockstep/test_lockstep_layout_plan.py#L456)), `tests/lockstep/test_lockstep_layout_plan.py::test_a_valid_file_with_a_byte_order_mark_or_declared_encoding_is_still_read` ([`tests/lockstep/test_lockstep_layout_plan.py:465`](../../tests/lockstep/test_lockstep_layout_plan.py#L465))
 
 ## a planned file without a cog plan copy is judged by its implements block
 

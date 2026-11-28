@@ -143,7 +143,7 @@ def implementers(root: Path, only: Path | None = None) -> list[tuple[str, str, s
         if only is not None and not only.is_relative_to(folder):
             continue
         for path in [only] if only is not None else sorted(folder.rglob("*.py")):
-            tree = ast.parse(path.read_text(), filename=str(path))
+            tree = ast.parse(path.read_bytes(), filename=str(path))  # bytes: honours a BOM or coding line
             parts = list(path.relative_to(folder).with_suffix("").parts)
             module = ".".join(parts[:-1] if parts[-1] == "__init__" else parts)
             for node, symbol in _documented(tree, module):
