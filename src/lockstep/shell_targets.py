@@ -22,14 +22,17 @@ Requirement text (generated):
         heredoc script) calls something that writes, every path that code names; a `cd` in the
         command SHALL be followed. As the one exception, Python code SHALL count only the paths its
         writing calls target when the hook can vouch for all of it: Python reads it as its program
-        (`-c`, or a heredoc on standard input with no script argument), the shell expands nothing in
-        it, it parses, every import, name, call and keyword in it is on the hook's known lists, and
-        every write target is worked out from string literals, simple assignments and `Path` joins.
+        (`-c`, or a heredoc on standard input with no script argument), no `$` or backtick appears
+        on the command line or in an unquoted heredoc body (the shell would run it first), it
+        parses, every import, name, call and keyword in it is on the hook's known lists, and every
+        write target is worked out from string literals, simple assignments and `Path` joins.
         Anything else SHALL keep the every-path rule, including code that runs other programs
         (`subprocess`, `os.system`, `exec`, `__import__` and the like), an alias, a binding the hook
-        does not follow, and a crash or a slow answer while reading the code. In block mode it SHALL
-        refuse a command that writes a file under a governed folder that the plan does not declare,
-        and it SHALL NOT refuse a command that only reads a planned file.
+        does not follow, a program, path or count of steps past the hook's limits, and a crash or a
+        slow answer while reading the code. Path-like words on the command line outside the code
+        still count. In block mode it SHALL refuse a command that writes a file under a governed
+        folder that the plan does not declare, and it SHALL NOT refuse a command that only reads a
+        planned file.
 
 [[[cog import lockstep.cogtext as c; c.docstring("src:lockstep:shell_targets.py", indent=0)]]]
 Plan (generated from lockstep.yaml layout and OpenSpec; edit the spec or the layout row, not this text):
@@ -43,11 +46,12 @@ targets read as shell words, the files `mv`, `touch`, `sed -i` and the like writ
 copy (`cp`, `install`, `rsync`), and, when code in the command (a `python -c`, a heredoc script) calls something
 that writes, every path that code names; a `cd` in the command SHALL be followed. As the one exception, Python
 code SHALL count only the paths its writing calls target when the hook can vouch for all of it: Python reads it
-as its program (`-c`, or a heredoc on standard input with no script argument), the shell expands nothing in it,
-it parses, every import, name, call and keyword in it is on the hook's known lists, and every write target is
+as its program (`-c`, or a heredoc on standard input with no script argument), no `$` or backtick appears on
+the command line or in an unquoted heredoc body (the shell would run it first), it parses, every import, name, call and keyword in it is on the hook's known lists, and every write target is
 worked out from string literals, simple assignments and `Path` joins. Anything else SHALL keep the every-path
 rule, including code that runs other programs (`subprocess`, `os.system`, `exec`, `__import__` and the like), an
-alias, a binding the hook does not follow, and a crash or a slow answer while reading the code. In block mode it
+alias, a binding the hook does not follow, a program, path or count of steps past the hook's limits, and a
+crash or a slow answer while reading the code. Path-like words on the command line outside the code still count. In block mode it
 SHALL refuse a command that writes a file under a governed folder that the plan does not declare, and it SHALL
 NOT refuse a command that only reads a planned file.
 
@@ -110,8 +114,16 @@ refused because the proposal text named two planned files) and the independent r
 #### Scenario: Shell expansion in Python text keeps the every-path rule
 
 - **GIVEN** the same project
-- **WHEN** an unquoted heredoc or a double-quoted `python -c` holds `$(cp /tmp/x <governed>/newfile.py)`
+- **WHEN** an unquoted heredoc, a `python -c` argument, or the command line around a quoted heredoc holds
+  `$(cp /tmp/x <governed>/newfile.py)` or the same in backticks
 - **THEN** the hook denies it
+
+#### Scenario: A costly script keeps the every-path rule
+
+- **GIVEN** a Python heredoc that doubles a string forty times, loops 400 times over 60 paths, or holds a
+  200,000-item list
+- **WHEN** the hook reads it
+- **THEN** it falls back to the every-path rule within half a second
 
 #### Scenario: A parser crash keeps the every-path rule
 
@@ -300,8 +312,8 @@ def _code_paths(segment: str) -> list[str]:
 
     Code is not shell, so `python`, `open`, `.write` and `os.path.join` are not paths; a bare name counts only as a string literal.
     """
-    return [w for w in _WORD.findall(segment)
-            if "/" in w or (re.fullmatch(r"[\w-]+\.[A-Za-z0-9]+", w) and re.search(r"['\"]" + re.escape(w) + r"['\"]", segment))]
+    quoted = set(re.findall(r"(?<=['\"])([\w-]+\.[A-Za-z0-9]+)(?=['\"])", segment))  # one pass, not one per word
+    return [w for w in _WORD.findall(segment) if "/" in w or w in quoted]
 
 
 def shell_write_words(command: str) -> list[str]:
