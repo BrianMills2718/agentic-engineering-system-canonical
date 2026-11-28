@@ -13,6 +13,10 @@ protection or a ruleset). A replaced --method is printed; a repository that allo
 Every run is appended to one log per day under $SHIP_LOG_DIR (default ~/code2/.ship-logs where ~/code2 exists, else
 ${XDG_STATE_HOME:-~/.local/state}/ship/logs).
 Usage: ship [--repo DIR] [--check CMD] [--method merge|rebase|squash] [--recheck] [--keep-lane]
+       [--privacy-override REASON]    or    ship --record-privacy-check SHA --by WHO
+
+Privacy read (privacy_gate.py): after catching up and before anything is pushed, a public repository (or one whose
+visibility cannot be read) is refused while a commit that adds content has no recorded privacy check.
 
 After the merge, the repository's finished lanes are swept, this lane included; --keep-lane (or
 SHIP_KEEP_LANE=1) keeps this lane for a caller that still works in it.
@@ -870,6 +874,8 @@ import time
 from pathlib import Path
 from collections.abc import Callable
 
+from lockstep import privacy_gate
+from lockstep.passed_checks import already_passed, record_pass, state_dir
 from lockstep.plan_run import acceptance_record_refusal, latest_acceptance_record, load_acceptance_record
 
 METHODS = {"MERGE": "merge", "REBASE": "rebase", "SQUASH": "squash"}
@@ -934,6 +940,11 @@ class Run:
         """Append text to the day's log."""
         with self.log.open("a", encoding="utf-8") as fh:
             fh.write(text.rstrip("\n") + "\n")
+
+    def say(self, line: str) -> None:
+        """Print one line and append it to the day's log."""
+        print(line)
+        self.write(line)
 
     def step(self, name: str, cmd: list[str] | str, *, shell: bool = False) -> subprocess.CompletedProcess:
         """Run one step in the repository, print and log its exit status and time."""
@@ -1656,38 +1667,6 @@ def prepare_environment(run: Run, repo: Path, check: str = DEFAULT_CHECK) -> str
     return None
 
 
-def passed_record() -> Path:
-    """Return the file of trees whose check passed."""
-    return Path(os.environ.get("SHIP_STATE_DIR", Path.home() / ".local" / "state" / "ship")) / "passed.jsonl"
-
-
-def already_passed(tree: str, check: str) -> dict | None:
-    """Return the newest record of this tree passing this check command, or None."""
-    found = None
-    try:
-        lines = passed_record().read_text(encoding="utf-8").splitlines()
-    except OSError:
-        return None
-    for line in lines:
-        try:
-            entry = json.loads(line)
-        except ValueError:
-            continue
-        if isinstance(entry, dict) and entry.get("tree") == tree and entry.get("check") == check:
-            found = entry
-    return found
-
-
-def record_pass(repo: Path, tree: str, check: str, head: str) -> None:
-    """Append that this tree passed this check command."""
-    record = passed_record()
-    record.parent.mkdir(parents=True, exist_ok=True)
-    entry = {"tree": tree, "check": check, "repo": str(repo), "head": head,
-             "time": datetime.datetime.now().isoformat(timespec="seconds")}
-    with record.open("a", encoding="utf-8") as fh:
-        fh.write(json.dumps(entry) + "\n")
-
-
 @contextlib.contextmanager
 def check_slot(run: Run, repo: Path):
     """Hold one machine-wide check slot while the body runs; yield the slot number, or None when none came free.
@@ -1701,7 +1680,7 @@ def check_slot(run: Run, repo: Path):
         yield 0
         return
     wait = float(os.environ.get("SHIP_SLOT_WAIT", SLOT_WAIT))
-    folder = passed_record().parent / "check-slots"
+    folder = state_dir() / "check-slots"
     folder.mkdir(parents=True, exist_ok=True)
     started, announced, held, number = time.monotonic(), False, None, None
     while held is None:
@@ -1909,15 +1888,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--recheck", action="store_true", help="run the check even if this tree already passed it")
     parser.add_argument("--keep-lane", action="store_true",
                         help="after the merge, do not remove this lane (also SHIP_KEEP_LANE=1)")
+    privacy_gate.add_arguments(parser)
     args = parser.parse_args(argv)
     repo = Path(git(args.repo, "rev-parse", "--show-toplevel"))
     run = Run(repo)
+    if args.record_privacy_check is not None:
+        return privacy_gate.record_command(repo, args.record_privacy_check, args.by, run.say, run.fail)
     branch = git(repo, "branch", "--show-current")
     if not branch or branch in ("main", "master"):
         return run.fail(f"on {branch or 'a detached HEAD'}; ship works from a feature branch")
     if git(repo, "status", "--porcelain"):
         return run.fail("the tree has uncommitted changes; commit them first")
-    behind = catch_up(run, repo, branch)
+    behind = privacy_gate.keeping_reads(repo, lambda: catch_up(run, repo, branch), run.say)
     if behind:
         return run.fail(f"{behind}; nothing was pushed")
     head = git(repo, "rev-parse", "HEAD")
@@ -1957,6 +1939,9 @@ def main(argv: list[str] | None = None) -> int:
     method = choose_method(run, args.method)
     if not method:
         return run.fail("no merge method is allowed on this repository; nothing was pushed")
+    unread = privacy_gate.refusal(repo, head, args.privacy_override, run.say)
+    if unread:
+        return run.fail(f"{unread}\nnothing was pushed")
     tree = git(repo, "rev-parse", "HEAD^{tree}")
     passed = None if args.recheck else already_passed(tree, args.check)
     if passed:
@@ -1983,6 +1968,14 @@ def main(argv: list[str] | None = None) -> int:
         return run.fail("the check changed the tree or HEAD; commit what it wrote and ship again")
     if not passed:
         record_pass(repo, tree, args.check, head)
+    status = _merge(run, branch, head, method)
+    if status == 0:
+        sweep_lanes(run, repo, keep=args.keep_lane or os.environ.get("SHIP_KEEP_LANE") == "1")
+    return status
+
+
+def _merge(run: "Run", branch: str, head: str, method: str) -> int:
+    """Push the checked head, open the pull request when there is none, merge it and read it back."""
     if run.step("push", ["git", "push", "-u", "origin", branch]).returncode != 0:
         return run.fail("push failed")
     # Only an open one: `gh pr view <branch>` also returns a merged pull request, and merging that again
@@ -2003,10 +1996,7 @@ def main(argv: list[str] | None = None) -> int:
     data = json.loads(state.stdout or "{}") if state.returncode == 0 else {}
     if data.get("state") != "MERGED":
         return run.fail(f"#{number} reads back as {data.get('state', 'unknown')}, not MERGED")
-    line = f"ship: merged #{number} as {(data.get('mergeCommit') or {}).get('oid', '?')}; exit status 0"
-    print(line)
-    run.write(line)
-    sweep_lanes(run, repo, keep=args.keep_lane or os.environ.get("SHIP_KEEP_LANE") == "1")
+    run.say(f"ship: merged #{number} as {(data.get('mergeCommit') or {}).get('oid', '?')}; exit status 0")
     return 0
 
 

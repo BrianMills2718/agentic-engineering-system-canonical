@@ -67,6 +67,8 @@ Generated from [lockstep.yaml](../lockstep.yaml); edit the source, not this bloc
 | [src/lockstep/scaffold.py](../src/lockstep/scaffold.py) | `python -m lockstep.scaffold`: create every file the plan declares that does not exist yet |
 | [src/lockstep/shell_targets.py](../src/lockstep/shell_targets.py) | Which paths a shell command writes: the parser the edit hook judges shell commands by (behavior 5.1) |
 | [src/lockstep/ship.py](../src/lockstep/ship.py) | Run a repository's check and merge its pull request only if the check passed |
+| [src/lockstep/passed_checks.py](../src/lockstep/passed_checks.py) | ship's record of trees whose check passed, so the same check is not run twice on the same tree |
+| [src/lockstep/privacy_gate.py](../src/lockstep/privacy_gate.py) | Refuse to publish a commit of a public repository that no privacy check read, and record reads and overrides |
 | [src/lockstep/side_file.py](../src/lockstep/side_file.py) | Read and check Lockstep's side file, `lockstep.yaml` beside the plan (behaviors 1.1, 2.1 and 5.1) |
 | [src/lockstep/signature_text.py](../src/lockstep/signature_text.py) | Copy the typed signatures the plan declares for a file into its docstring (behavior 3.2) |
 | [src/lockstep/stale_edit.py](../src/lockstep/stale_edit.py) | Stop an edit to a planned file while its docstring copy of the plan is stale (behavior 3.4) |
@@ -659,5 +661,9 @@ Generated from [lockstep.yaml](../lockstep.yaml); edit the source, not this bloc
 | [tests/lockstep/test_replay.py](../tests/lockstep/test_replay.py) | Tests for lockstep replay, one per session-replay scenario of lockstep-guard |
 | [src/lockstep/layout_wiki.py](../src/lockstep/layout_wiki.py) | Render the generated wiki of a layout repository (generated/wiki/index.md and one page per capability) from the requirements, Implements blocks, test tags and layout rows Lockstep already reads |
 | [tests/lockstep/test_lockstep_layout_wiki.py](../tests/lockstep/test_lockstep_layout_wiki.py) | Prove the layout wiki: pages per capability, stale check, no pages without the switch, unplanned exemption, python -m lockstep.wiki |
+| [openspec/changes/archive/2026-11-28-ship-records-privacy-read/prior-art.json](../openspec/changes/archive/2026-11-28-ship-records-privacy-read/prior-art.json) | The ship-records-privacy-read OpenSpec change, archived; removed in the commit after the merge that archived it |
+| [openspec/changes/archive/2026-11-28-ship-records-privacy-read/proposal.md](../openspec/changes/archive/2026-11-28-ship-records-privacy-read/proposal.md) | The ship-records-privacy-read OpenSpec change, archived; removed in the commit after the merge that archived it |
+| [openspec/changes/archive/2026-11-28-ship-records-privacy-read/specs/ship/spec.md](../openspec/changes/archive/2026-11-28-ship-records-privacy-read/specs/ship/spec.md) | The ship-records-privacy-read OpenSpec change, archived; removed in the commit after the merge that archived it |
+| [openspec/changes/archive/2026-11-28-ship-records-privacy-read/tasks.md](../openspec/changes/archive/2026-11-28-ship-records-privacy-read/tasks.md) | The ship-records-privacy-read OpenSpec change, archived; removed in the commit after the merge that archived it |
 
 <!-- /lockstep facts: projection-file-catalog -->
