@@ -1,7 +1,7 @@
 """Refuse to publish a commit of a public repository that no privacy check read.
 
-A read is recorded per commit, keyed on the commit's message and the content it adds (not its sha), so ship's
-own rebase does not undo it while a changed message or added line does. Records are lines in
+A read is recorded per commit, keyed on the commit's message and the content it adds (not its sha), so a
+rebase does not undo it while a changed message or added line does. Records are lines in
 $SHIP_STATE_DIR/privacy.jsonl (default ~/.local/state/ship), scoped to the origin URL. A record is the
 caller's statement that a check ran; it does not prove one did.
 
@@ -9,17 +9,21 @@ Implements: ship/publish-only-commits-a-privacy-check-read
 
 Requirement text (generated):
     ship/publish-only-commits-a-privacy-check-read: After it has caught up with the default branch
-        and before it pushes, `ship` SHALL list the commits of the branch that are not on the
-        default branch and add content (a line, a binary file or a new file). It SHALL go on when
-        each has a recorded privacy read or when `gh repo view --json visibility` says `PRIVATE` or
-        `INTERNAL`. Otherwise (a public repository, or a visibility or commit list that cannot be
-        read) it SHALL refuse with nothing pushed, naming the unread commits and the command that
+        and before it pushes, `ship` SHALL list every commit of the branch that is not on the
+        default branch, a delete-only one included. It SHALL go on when each has a recorded privacy
+        read, or when `gh repo view <owner/name> --json visibility` says `PRIVATE` or `INTERNAL` for
+        every address `git remote get-url --push --all origin` gives. Otherwise (a public
+        repository, a push address that is not on GitHub, or a visibility or commit list that cannot
+        be read) it SHALL refuse with nothing pushed, naming the unread commits and the command that
         records a read with the head filled in. A read SHALL be recorded by `ship
         --record-privacy-check <sha> --by <who>`, which covers the commits up to `<sha>` and ships
-        nothing. A record SHALL still cover a commit after a rebase that keeps its message and added
-        content, and SHALL not cover a commit whose message or added content differs.
-        `--privacy-override "<reason>"` SHALL let the run go on and append the reason to the record
-        file. A branch whose commits add nothing SHALL not be checked, and ship SHALL say so.
+        nothing, also when `<sha>` is empty. A record SHALL still cover a commit after a rebase that
+        keeps its message and added content, whatever the user's git diff settings, and SHALL not
+        cover a commit whose message or added content differs; a merge of three or more branches is
+        covered only at the same commit id. When every commit was read before `ship` rebased the
+        branch, the rebased and regenerated commits SHALL count as read. `--privacy-override
+        "<reason>"` SHALL let the run go on, also when the commits cannot be listed, and append the
+        reason to the record file.
 
 [[[cog import lockstep.cogtext as c; c.docstring("src:lockstep:privacy_gate.py", indent=0)]]]
 Plan (generated from lockstep.yaml layout and OpenSpec; edit the spec or the layout row, not this text):
@@ -28,19 +32,23 @@ Implements: ship/publish-only-commits-a-privacy-check-read
 
 ### Requirement: Publish only commits a privacy check read
 
-After it has caught up with the default branch and before it pushes, `ship` SHALL list the commits of the branch that
-are not on the default branch and add content (a line, a binary file or a new file). It SHALL go on when each has a
-recorded privacy read or when `gh repo view --json visibility` says `PRIVATE` or `INTERNAL`. Otherwise (a public
-repository, or a visibility or commit list that cannot be read) it SHALL refuse with nothing pushed, naming the
-unread commits and the command that records a read with the head filled in. A read SHALL be recorded by
-`ship --record-privacy-check <sha> --by <who>`, which covers the commits up to `<sha>` and ships nothing. A record
-SHALL still cover a commit after a rebase that keeps its message and added content, and SHALL not cover a commit
-whose message or added content differs. `--privacy-override "<reason>"` SHALL let the run go on and append the reason
-to the record file. A branch whose commits add nothing SHALL not be checked, and ship SHALL say so.
+After it has caught up with the default branch and before it pushes, `ship` SHALL list every commit of the branch that
+is not on the default branch, a delete-only one included. It SHALL go on when each has a recorded privacy read, or when
+`gh repo view <owner/name> --json visibility` says `PRIVATE` or `INTERNAL` for every address `git remote get-url --push
+--all origin` gives. Otherwise (a public repository, a push address that is not on GitHub, or a visibility or commit
+list that cannot be read) it SHALL refuse with nothing pushed, naming the unread commits and the command that records a
+read with the head filled in. A read SHALL be recorded by `ship --record-privacy-check <sha> --by <who>`, which covers
+the commits up to `<sha>` and ships nothing, also when `<sha>` is empty. A record SHALL still cover a commit after a
+rebase that keeps its message and added content, whatever the user's git diff settings, and SHALL not cover a commit
+whose message or added content differs; a merge of three or more branches is covered only at the same commit id. When
+every commit was read before `ship` rebased the branch, the rebased and regenerated commits SHALL count as read.
+`--privacy-override "<reason>"` SHALL let the run go on, also when the commits cannot be listed, and append the reason
+to the record file.
 
 Source: Brian, 2026-11-28, "continue", to the recommendation that `ship` enforce the privacy check (issue #1122).
-Refusing, the override, the match on content and skipping delete-only commits are inferred by agent: publishing
-cannot be undone, and an exact-head match would be invalidated by ship's own rebase.
+Refusing, the override, the match on content, reading delete-only commits for their messages and carrying reads over
+ship's own rebase are inferred by agent: publishing cannot be undone, and an exact-head match would be invalidated by
+ship's own rebase.
 
 #### Scenario: An unread commit on a public repository pushes nothing
 
@@ -60,11 +68,23 @@ cannot be undone, and an exact-head match would be invalidated by ship's own reb
 - **WHEN** ship runs
 - **THEN** it exits 1, names only the new commit as unread, and the branch is not on the remote
 
-#### Scenario: A private repository and a delete-only branch need no read
+#### Scenario: A private repository needs no read and an unreadable one is refused
 
-- **GIVEN** a private repository, or a branch whose commits only delete lines
+- **GIVEN** a private repository, or one whose visibility cannot be read, or whose push address is public or not on GitHub
 - **WHEN** ship runs with no record
-- **THEN** it merges; and a repository whose visibility cannot be read is refused
+- **THEN** only the private one merges
+
+#### Scenario: A delete-only commit needs a read too
+
+- **GIVEN** a public repository and an unread branch whose commit only deletes lines
+- **WHEN** ship runs
+- **THEN** it exits 1 and the branch is not on the remote
+
+#### Scenario: A read follows ship's own rebase of a status page
+
+- **GIVEN** a read branch whose status page conflicts with the default branch
+- **WHEN** ship rebases it, regenerates the page and goes on
+- **THEN** it merges without a second read
 
 #### Scenario: An override ships and is recorded
 
@@ -76,6 +96,7 @@ Tested by: tests/test_ship.py
 
 Declares (typed signatures, from the plan):
   add_arguments(parser: argparse.ArgumentParser) -> None
+  keeping_reads(repo: Path, rebase: Callable[[], str | None], say: Callable[[str], None]) -> str | None
   record_command(repo: Path, sha: str, by: str | None, say: Callable[[str], None], fail: Callable[[str], int]) -> int
   refusal(repo: Path, head: str, override: str | None, say: Callable[[str], None]) -> str | None
 [[[end]]]
@@ -88,11 +109,15 @@ import datetime
 import hashlib
 import json
 import os
+import re
 import subprocess
 from collections.abc import Callable
 from pathlib import Path
 
 _OPEN_TO_FEW = {"PRIVATE", "INTERNAL"}
+# The user's git settings must not change what a commit's patch says, or a key would miss content or stop matching.
+_PLAIN = ("-c", "diff.noprefix=false", "-c", "diff.mnemonicPrefix=false", "-c", "diff.srcPrefix=a/",
+          "-c", "diff.dstPrefix=b/")
 
 
 def _git(repo: Path, *args: str) -> bytes:
@@ -108,22 +133,31 @@ def _records_file() -> Path:
 
 
 def _origin(repo: Path) -> str:
-    return _git(repo, "remote", "get-url", "origin").decode().strip()
+    """The origin URL without any user or token, to scope records."""
+    return re.sub(r"//[^/@]*@", "//", _git(repo, "remote", "get-url", "origin").decode().strip())
 
 
 def _new_commits(repo: Path, head: str) -> list[str]:
     """The commits up to head that the default branch does not have, oldest first."""
     named = subprocess.run(["git", "-C", str(repo), "symbolic-ref", "-q", "--short", "refs/remotes/origin/HEAD"],
                            capture_output=True, text=True).stdout.strip()
-    return _git(repo, "rev-list", "--reverse", f"{named or 'origin/main'}..{head}").decode().split()
+    for ref in (named, "origin/main", "origin/master"):
+        if ref and not subprocess.run(["git", "-C", str(repo), "rev-parse", "-q", "--verify", ref],
+                                      capture_output=True).returncode:
+            return _git(repo, "rev-list", "--reverse", f"{ref}..{head}").decode().split()
+    return _git(repo, "rev-list", "--reverse", head, "--not", "--remotes=origin").decode().split()
 
 
-def _added_by(repo: Path, commit: str) -> tuple[str, bool]:
-    """The commit's key (message and added content) and whether it adds any content."""
+def _key(repo: Path, commit: str) -> str:
+    """A hash of the commit's message and the content it adds."""
     digest = hashlib.sha256(_git(repo, "show", "-s", "--format=%B", commit).strip())
-    patch = _git(repo, "show", "--format=", "--patch", "--no-renames", "--no-textconv", "--no-ext-diff",
-                 "--no-color", "--full-index", "--diff-merges=remerge", commit)
-    adds, in_hunk, path, blob = False, False, b"", b""
+    if len(_git(repo, "show", "-s", "--format=%P", commit).split()) > 2:
+        # git cannot show what a merge of three or more branches adds itself, so only this very commit is covered.
+        digest.update(b"\0octopus\0" + commit.encode())
+        return digest.hexdigest()
+    patch = _git(repo, *_PLAIN, "show", "--format=", "--patch", "--root", "--no-renames", "--no-textconv",
+                 "--no-ext-diff", "--no-color", "--full-index", "--submodule=short", "--diff-merges=remerge", commit)
+    in_hunk, path, blob = False, b"", b""
     for line in patch.split(b"\n"):
         if line.startswith(b"diff --git "):
             path, in_hunk = line, False
@@ -132,16 +166,13 @@ def _added_by(repo: Path, commit: str) -> tuple[str, bool]:
         elif in_hunk:
             if line.startswith(b"+"):
                 digest.update(b"\0" + path + b"\0" + line)
-                adds = True
         elif line.startswith(b"new file mode "):
             digest.update(b"\0new\0" + path)
-            adds = True
         elif line.startswith(b"index "):
             blob = line.split()[1].split(b"..")[-1]
         elif line.startswith(b"Binary files ") and not line.endswith(b" and /dev/null differ"):
             digest.update(b"\0binary\0" + path + b"\0" + blob)
-            adds = True
-    return digest.hexdigest(), adds
+    return digest.hexdigest()
 
 
 def _read_keys(origin: str) -> set[str]:
@@ -194,46 +225,78 @@ def _record_read(repo: Path, sha: str, by: str) -> str:
     head = _git(repo, "rev-parse", "--verify", f"{sha}^{{commit}}").decode().strip()
     commits = _new_commits(repo, head)
     _append({"kind": "read", "origin": _origin(repo), "head": head, "by": by,
-             "keys": [_added_by(repo, c)[0] for c in commits]})
+             "keys": [_key(repo, c) for c in commits]})
     return f"ship: privacy read recorded: {len(commits)} commits up to {head[:12]}, read by {by}"
 
 
-def _visibility(repo: Path) -> str:
-    """PUBLIC, PRIVATE or INTERNAL as GitHub says, or "UNREADABLE"."""
-    done = subprocess.run(["gh", "repo", "view", "--json", "visibility"], cwd=repo, capture_output=True, text=True)
+def _all_read(repo: Path) -> bool:
+    """Whether HEAD has commits to publish and every one has a recorded read."""
     try:
-        return json.loads(done.stdout)["visibility"].upper() if done.returncode == 0 else "UNREADABLE"
-    except (ValueError, KeyError, TypeError, AttributeError):
-        return "UNREADABLE"
+        commits = _new_commits(repo, "HEAD")
+        read = _read_keys(_origin(repo))
+        return bool(commits) and all(_key(repo, c) in read for c in commits)
+    except (RuntimeError, OSError):
+        return False
+
+
+def keeping_reads(repo: Path, rebase: Callable[[], str | None], say: Callable[[str], None]) -> str | None:
+    """Run ship's rebase; when every commit was read before it, record what it rewrote as read."""
+    covered = _all_read(repo)
+    before = _git(repo, "rev-parse", "HEAD")
+    why = rebase()
+    if covered and why is None and _git(repo, "rev-parse", "HEAD") != before:
+        say(_record_read(repo, "HEAD", "ship, after rebasing commits that were all read"))
+    return why
+
+
+def _visibility(repo: Path) -> str:
+    """The most open visibility among the repositories a push to origin writes to, or "UNREADABLE"."""
+    seen = "UNREADABLE"
+    for url in _git(repo, "remote", "get-url", "--push", "--all", "origin").decode().split():
+        hosted = re.match(r"(?:[a-z+]+://(?:[^/@]*@)?([^/]+)/|(?:[^/@]*@)?([^/:]+):)", url)
+        if hosted and "github" not in (hosted.group(1) or hosted.group(2)):
+            return "UNREADABLE"
+        # By name, not by remote: a bare `gh repo view` may pick `upstream`, and cannot read an SSH host alias.
+        name = "/".join(re.split(r"[/:]", url.rstrip("/").removesuffix(".git"))[-2:])
+        done = subprocess.run(["gh", "repo", "view", name, "--json", "visibility"], cwd=repo, capture_output=True,
+                              text=True)
+        try:
+            seen = json.loads(done.stdout)["visibility"].upper() if done.returncode == 0 else "UNREADABLE"
+        except (ValueError, KeyError, TypeError, AttributeError):
+            return "UNREADABLE"
+        if seen not in _OPEN_TO_FEW:
+            break
+    return seen
 
 
 def refusal(repo: Path, head: str, override: str | None, say: Callable[[str], None]) -> str | None:
     """Return why pushing head would publish unread commits, or None; `say` prints and logs one line."""
+    unread: list[str] = []
     try:
-        keyed = [(c, *_added_by(repo, c)) for c in _new_commits(repo, head)]
-        adding = [(c, key) for c, key, adds in keyed if adds]
-        if not adding:
-            say("ship: privacy read: not needed, the branch adds nothing")
-            return None
+        commits = _new_commits(repo, head)
         origin = _origin(repo)
         read = _read_keys(origin)
-        unread = [c for c, key in adding if key not in read]
+        unread = [c for c in commits if _key(repo, c) not in read]
         if not unread:
-            say(f"ship: privacy read: recorded for all {len(adding)} commits that add content")
+            say(f"ship: privacy read: recorded for all {len(commits)} commits")
             return None
         seen = _visibility(repo)
         if seen in _OPEN_TO_FEW:
             say(f"ship: privacy read: not needed, the repository is {seen.lower()}")
             return None
-        if override is not None and override.strip():
-            _append({"kind": "override", "origin": origin, "head": head, "reason": override, "unread": unread})
-            say(f"ship: privacy read: OVERRIDDEN for {len(unread)} unread commits: {override}")
-            return None
         listed = "\n".join("  " + _git(repo, "show", "-s", "--format=%h %s", "--abbrev=12", c).decode().strip()
                            for c in unread)
+        why = (f"privacy read: the repository's visibility is {seen.lower()} and {len(unread)} commits have no recorded "
+               f"privacy check:\n{listed}\nRun the publish-checker subagent (skill public-publish) on them, then, only "
+               f"if it says publish:\n  ship --record-privacy-check {head} --by publish-checker\n"
+               "Where no check can run: --privacy-override \"<reason>\" (recorded)")
     except (RuntimeError, OSError) as exc:
-        return f"privacy read: cannot tell what would be published ({exc})"
-    return (f"privacy read: the repository's visibility is {seen.lower()} and {len(unread)} commits have no recorded "
-            f"privacy check:\n{listed}\nRun the publish-checker subagent (skill public-publish) on them, then, only "
-            f"if it says publish:\n  ship --record-privacy-check {head} --by publish-checker\n"
-            "Where no check can run: --privacy-override \"<reason>\" (recorded)")
+        why = f"privacy read: cannot tell what would be published ({exc})"
+    if override is None or not override.strip():
+        return why
+    try:
+        _append({"kind": "override", "head": head, "reason": override, "unread": unread})
+    except OSError as exc:
+        return f"{why}\nThe override could not be recorded: {exc}"
+    say(f"ship: privacy read: OVERRIDDEN ({len(unread)} unread commits listed): {override}")
+    return None

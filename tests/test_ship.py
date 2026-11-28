@@ -11,7 +11,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))  # AES tests import src/; ship lives in scripts/
 import ship  # noqa: E402
-from lockstep import privacy_gate  # noqa: E402
+from lockstep import privacy_gate  # noqa: E402  # imported after the scripts path is set
 
 PLAN_LIST = "apps/plan-repos.conf"   # the plan list's path inside its checkout, in these tests
 
@@ -2185,7 +2185,7 @@ def test_privacy_changed_commit_is_unread(repo, monkeypatch, change):
     assert ship.main(["--repo", str(work), "--check", "true"]) == 1
 
 
-@pytest.mark.req("ship/a-private-repository-and-a-delete-only-branch-unreadable-one-is-refused")
+@pytest.mark.req("ship/a-private-repository-needs-no-read-and-an-unreadable-one-is-refused")
 def test_privacy_private_needs_none_and_unreadable_is_refused(repo, monkeypatch):
     work, remote, _ = repo
     monkeypatch.setenv("FAKE_GH_VISIBILITY", "unreadable")
@@ -2207,11 +2207,12 @@ def test_privacy_delete_only_branch(repo, monkeypatch):
 
 @pytest.mark.req("ship/a-private-repository-needs-no-read-and-an-unreadable-one-is-refused")
 @pytest.mark.parametrize("url", ["git@github-personal:me/public-mirror.git", "https://gitlab.example/me/mirror.git"])
-def test_privacy_push_address_is_the_one_asked_about(repo, monkeypatch, url):
+def test_privacy_push_address_is_the_one_asked_about(repo, monkeypatch, capsys, url):
     work, remote, _ = repo
     monkeypatch.setenv("FAKE_GH_PUBLIC_REPO", "me/public-mirror")
     git(work, "remote", "set-url", "--push", "origin", url)
     assert ship.main(["--repo", str(work), "--check", "true"]) == 1
+    assert "have no recorded privacy check" in capsys.readouterr().out
     assert not pushed(remote)
 
 
@@ -2254,7 +2255,7 @@ def test_privacy_diff_settings_do_not_cancel_a_read(repo, monkeypatch):
     assert refused(work) is None
 
 
-@pytest.mark.req("ship/a-read-follows-ships-own-rebase-of-a-status-page")
+@pytest.mark.req("ship/a-read-follows-ship-s-own-rebase-of-a-status-page")
 @pytest.mark.parametrize("read, status", [(True, 0), (False, 1)])
 def test_privacy_read_and_status_page_rebase(repo, monkeypatch, read, status):
     work, _, _ = unread_public(repo, monkeypatch)

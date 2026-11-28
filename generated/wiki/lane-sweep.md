@@ -139,7 +139,7 @@ Implemented by:
 - Scenario `a-new-lane-with-no-commits-is-kept`: tested by `tests/test_lane_sweep.py::test_a_new_lane_with_no_commits_is_kept` ([`tests/test_lane_sweep.py:261`](../../tests/test_lane_sweep.py#L261))
 - Scenario `a-removal-can-be-undone`: tested by `tests/test_lane_sweep.py::test_a_removal_can_be_undone` ([`tests/test_lane_sweep.py:270`](../../tests/test_lane_sweep.py#L270))
 - Scenario `without-apply-nothing-changes`: tested by `tests/test_lane_sweep.py::test_without_apply_nothing_changes` ([`tests/test_lane_sweep.py:284`](../../tests/test_lane_sweep.py#L284))
-- Scenario `a-shipped-lane-is-removed-right-after-merge`: tested by `tests/test_ship.py::test_a_shipped_lane_is_removed_right_after_merge` ([`tests/test_ship.py:615`](../../tests/test_ship.py#L615))
+- Scenario `a-shipped-lane-is-removed-right-after-merge`: tested by `tests/test_ship.py::test_a_shipped_lane_is_removed_right_after_merge` ([`tests/test_ship.py:617`](../../tests/test_ship.py#L617))
 - Scenario `a-lane-at-a-merged-pull-request-head-is-removed`: tested by `tests/test_lane_sweep.py::test_a_lane_at_a_merged_pull_request_head_is_removed` ([`tests/test_lane_sweep.py:315`](../../tests/test_lane_sweep.py#L315))
 - Scenario `a-lane-a-process-imports-from-is-kept`: tested by `tests/test_lane_sweep.py::test_a_lane_a_process_imports_from_is_kept` ([`tests/test_lane_sweep.py:458`](../../tests/test_lane_sweep.py#L458))
 - Scenario `a-lane-an-editable-install-points-into-is-kept`: tested by `tests/test_lane_sweep.py::test_a_lane_an_editable_install_points_into_is_kept` ([`tests/test_lane_sweep.py:476`](../../tests/test_lane_sweep.py#L476))

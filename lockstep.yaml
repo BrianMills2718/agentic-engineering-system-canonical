@@ -565,6 +565,7 @@ layout:
   - ship/publish-only-commits-a-privacy-check-read
   exports:
   - 'add_arguments(parser: argparse.ArgumentParser) -> None'
+  - 'keeping_reads(repo: Path, rebase: Callable[[], str | None], say: Callable[[str], None]) -> str | None'
   - 'record_command(repo: Path, sha: str, by: str | None, say: Callable[[str], None], fail: Callable[[str], int]) -> int'
   - 'refusal(repo: Path, head: str, override: str | None, say: Callable[[str], None]) -> str | None'
   tests:

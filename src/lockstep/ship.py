@@ -1892,14 +1892,14 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     repo = Path(git(args.repo, "rev-parse", "--show-toplevel"))
     run = Run(repo)
-    if args.record_privacy_check:
+    if args.record_privacy_check is not None:
         return privacy_gate.record_command(repo, args.record_privacy_check, args.by, run.say, run.fail)
     branch = git(repo, "branch", "--show-current")
     if not branch or branch in ("main", "master"):
         return run.fail(f"on {branch or 'a detached HEAD'}; ship works from a feature branch")
     if git(repo, "status", "--porcelain"):
         return run.fail("the tree has uncommitted changes; commit them first")
-    behind = catch_up(run, repo, branch)
+    behind = privacy_gate.keeping_reads(repo, lambda: catch_up(run, repo, branch), run.say)
     if behind:
         return run.fail(f"{behind}; nothing was pushed")
     head = git(repo, "rev-parse", "HEAD")
