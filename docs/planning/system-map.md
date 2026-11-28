@@ -115,6 +115,8 @@ flowchart LR
     plan_content[plan_content: the plan-content question for the push hook]
     lane_sweep[lane_sweep: remove finished lanes, fast-forward clean checkouts]
     prior_art[prior_art: refuse an OpenSpec change with no decided prior-art record]
+    privacy_gate[privacy_gate: refuse a public push no privacy check read]
+    passed_checks[passed_checks: trees whose check already passed]
   end
   systemd --> collect_feedback
   systemd --> label_items
@@ -127,6 +129,8 @@ flowchart LR
   systemd --> failed_unit_watch
   ship --> lane_sweep
   ship --> prior_art
+  ship --> privacy_gate
+  ship --> passed_checks
   ls_cli --> prior_art
   plan_content --> ship
   systemd -.-> lane_sweep

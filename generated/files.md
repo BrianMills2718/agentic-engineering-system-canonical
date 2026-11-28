@@ -661,9 +661,5 @@ Generated from [lockstep.yaml](../lockstep.yaml); edit the source, not this bloc
 | [tests/lockstep/test_replay.py](../tests/lockstep/test_replay.py) | Tests for lockstep replay, one per session-replay scenario of lockstep-guard |
 | [src/lockstep/layout_wiki.py](../src/lockstep/layout_wiki.py) | Render the generated wiki of a layout repository (generated/wiki/index.md and one page per capability) from the requirements, Implements blocks, test tags and layout rows Lockstep already reads |
 | [tests/lockstep/test_lockstep_layout_wiki.py](../tests/lockstep/test_lockstep_layout_wiki.py) | Prove the layout wiki: pages per capability, stale check, no pages without the switch, unplanned exemption, python -m lockstep.wiki |
-| [openspec/changes/archive/2026-11-28-ship-records-privacy-read/prior-art.json](../openspec/changes/archive/2026-11-28-ship-records-privacy-read/prior-art.json) | The ship-records-privacy-read OpenSpec change, archived; removed in the commit after the merge that archived it |
-| [openspec/changes/archive/2026-11-28-ship-records-privacy-read/proposal.md](../openspec/changes/archive/2026-11-28-ship-records-privacy-read/proposal.md) | The ship-records-privacy-read OpenSpec change, archived; removed in the commit after the merge that archived it |
-| [openspec/changes/archive/2026-11-28-ship-records-privacy-read/specs/ship/spec.md](../openspec/changes/archive/2026-11-28-ship-records-privacy-read/specs/ship/spec.md) | The ship-records-privacy-read OpenSpec change, archived; removed in the commit after the merge that archived it |
-| [openspec/changes/archive/2026-11-28-ship-records-privacy-read/tasks.md](../openspec/changes/archive/2026-11-28-ship-records-privacy-read/tasks.md) | The ship-records-privacy-read OpenSpec change, archived; removed in the commit after the merge that archived it |
 
 <!-- /lockstep facts: projection-file-catalog -->
