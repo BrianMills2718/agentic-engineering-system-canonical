@@ -1,0 +1,38 @@
+{
+  "need": "ship must refuse to publish commits of a public repository that no privacy check read.",
+  "searched": [
+    {
+      "place": "own",
+      "where": "code2-workspace docs/capabilities.md, hooks/base.yml, agents/topics/git-and-repositories.md, ~/.claude/skills/public-publish",
+      "query": "publish privacy secret gitleaks",
+      "found": "a gitleaks pre-commit and pre-push hook, and the written rule to run the publish-checker subagent; nothing records that a check read a commit"
+    },
+    {
+      "place": "outside",
+      "where": "GitHub push protection and gitleaks, from their documented behaviour; no new web search",
+      "query": "block a push that publishes private data",
+      "found": "both match secret patterns only; neither reads prose for personal or third-party material nor records a read"
+    }
+  ],
+  "candidates": [
+    {
+      "name": "gitleaks hooks",
+      "url": "https://github.com/gitleaks/gitleaks",
+      "covers": "secrets in staged and pushed commits",
+      "misses": "personal details, other people's material, private records; no record of a read",
+      "verdict": "reject",
+      "reason": "stays in place for secrets, but gives nothing this gate is built from"
+    },
+    {
+      "name": "GitHub push protection",
+      "url": "https://docs.github.com/en/code-security/secret-scanning/introduction/about-push-protection",
+      "covers": "known secret formats at push",
+      "misses": "everything that is not a secret",
+      "verdict": "reject",
+      "reason": "does not cover the observed gap"
+    }
+  ],
+  "decision": "build",
+  "gap": "No existing part ties a push to a recorded read of the content being published.",
+  "decided": "2026-11-28"
+}

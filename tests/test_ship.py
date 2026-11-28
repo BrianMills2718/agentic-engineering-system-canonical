@@ -35,6 +35,10 @@ elif args[:2] == ["pr", "merge"]:
             method == "merge" and os.environ.get("FAKE_GH_LINEAR")):
         sys.stderr.write("GraphQL: Merge commits are not allowed on this repository. (mergePullRequest)\\n")
         sys.exit(1)
+elif args[:2] == ["repo", "view"] and "visibility" in args:
+    if os.environ.get("FAKE_GH_VISIBILITY") == "unreadable":
+        sys.exit(1)
+    print(json.dumps({"visibility": os.environ.get("FAKE_GH_VISIBILITY", "PRIVATE")}))
 elif args[:2] == ["repo", "view"]:
     if os.environ.get("FAKE_GH_REPO_FAIL"):
         sys.exit(1)
@@ -2102,3 +2106,105 @@ def test_installed_graph_schema_reaches_both_validator_runs(repo, tmp_path, monk
     strict, retry = [json.loads(line) for line in seen.read_text().splitlines()]
     assert strict[strict.index("--typed-graph-schema") + 1] == str(schema)
     assert retry == [*strict, "--no-freshness"]
+
+
+def unread_public(repo, monkeypatch) -> tuple[Path, Path, Path]:
+    """The feature branch of a repository gh reports as public."""
+    monkeypatch.setenv("FAKE_GH_VISIBILITY", "PUBLIC")
+    return repo
+
+
+def pushed(remote: Path) -> bool:
+    return bool(subprocess.run(["git", "-C", str(remote), "branch", "--list", "feature"],
+                               capture_output=True, text=True, check=True).stdout.strip())
+
+
+def read_at_head(work: Path) -> int:
+    return ship.main(["--repo", str(work), "--record-privacy-check", git(work, "rev-parse", "HEAD"), "--by", "t"])
+
+
+def commit_file(work: Path, name: str, text: str) -> str:
+    (work / name).write_text(text)
+    git(work, "add", name)
+    git(work, "commit", "-q", "-m", f"add {name}")
+    return git(work, "rev-parse", "HEAD")
+
+
+@pytest.mark.req("ship/an-unread-commit-on-a-public-repository-pushes-nothing")
+def test_privacy_unread_public_refused(repo, monkeypatch, capsys):
+    work, remote, _ = unread_public(repo, monkeypatch)
+    assert ship.main(["--repo", str(work), "--check", "true"]) == 1
+    head = git(work, "rev-parse", "HEAD")
+    assert f"ship --record-privacy-check {head} --by" in capsys.readouterr().out
+    assert not pushed(remote)
+
+
+@pytest.mark.req("ship/a-recorded-read-merges-and-still-counts-after-a-rebase")
+def test_privacy_recorded_read_survives_ships_rebase(repo, monkeypatch):
+    work, remote, _ = unread_public(repo, monkeypatch)
+    assert read_at_head(work) == 0
+    assert not pushed(remote), "recording ships nothing"
+    git(work, "checkout", "-q", "main")
+    commit_file(work, "main-only.txt", "m\n")
+    git(work, "push", "-q", "origin", "main")
+    git(work, "checkout", "-q", "feature")
+    before = git(work, "rev-parse", "HEAD")
+    assert ship.main(["--repo", str(work), "--check", "true", "--keep-lane"]) == 0
+    assert git(work, "rev-parse", "HEAD") != before
+
+
+@pytest.mark.req("ship/a-commit-added-after-the-read-is-refused")
+def test_privacy_commit_after_the_read(repo, monkeypatch, capsys):
+    work, remote, _ = unread_public(repo, monkeypatch)
+    read = git(work, "rev-parse", "HEAD")
+    assert read_at_head(work) == 0
+    added = commit_file(work, "late.txt", "added after the read\n")
+    capsys.readouterr()
+    assert ship.main(["--repo", str(work), "--check", "true"]) == 1
+    out = capsys.readouterr().out
+    assert added[:12] in out and read[:12] not in out
+    assert not pushed(remote)
+
+
+@pytest.mark.req("ship/a-commit-added-after-the-read-is-refused")
+@pytest.mark.parametrize("change", ["message", "content", "binary"])
+def test_privacy_changed_commit_is_unread(repo, monkeypatch, change):
+    work, _, _ = unread_public(repo, monkeypatch)
+    assert read_at_head(work) == 0
+    if change == "message":
+        git(work, "commit", "-q", "--amend", "-m", "other words")
+    elif change == "content":
+        (work / "a.txt").write_text("c\n")
+        git(work, "commit", "-q", "-a", "--amend", "--no-edit")
+    else:
+        (work / "blob.bin").write_bytes(b"\x00\x01")
+        git(work, "add", "blob.bin")
+        git(work, "commit", "-q", "--amend", "--no-edit")
+    assert ship.main(["--repo", str(work), "--check", "true"]) == 1
+
+
+@pytest.mark.req("ship/a-private-repository-and-a-delete-only-branch-need-no-read")
+def test_privacy_private_needs_none_and_unreadable_is_refused(repo, monkeypatch):
+    work, remote, _ = repo
+    monkeypatch.setenv("FAKE_GH_VISIBILITY", "unreadable")
+    assert ship.main(["--repo", str(work), "--check", "true"]) == 1
+    assert not pushed(remote)
+    monkeypatch.setenv("FAKE_GH_VISIBILITY", "PRIVATE")
+    assert ship.main(["--repo", str(work), "--check", "true", "--keep-lane"]) == 0
+
+
+@pytest.mark.req("ship/a-private-repository-and-a-delete-only-branch-need-no-read")
+def test_privacy_delete_only_branch(repo, monkeypatch, capsys):
+    work, _, _ = unread_public(repo, monkeypatch)
+    git(work, "reset", "-q", "--hard", "main")
+    git(work, "rm", "-q", "a.txt")
+    git(work, "commit", "-q", "-m", "remove a")
+    assert ship.main(["--repo", str(work), "--check", "true", "--keep-lane"]) == 0
+    assert "adds nothing" in capsys.readouterr().out
+
+
+@pytest.mark.req("ship/an-override-ships-and-is-recorded")
+def test_privacy_override(repo, monkeypatch, tmp_path):
+    work, _, _ = unread_public(repo, monkeypatch)
+    assert ship.main(["--repo", str(work), "--check", "true", "--keep-lane", "--privacy-override", "no checker here"]) == 0
+    assert "no checker here" in (tmp_path / "state" / "privacy.jsonl").read_text()

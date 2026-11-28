@@ -549,6 +549,12 @@ layout:
   - ship/validate-the-planning-package-only-when-the-merge-changes-plan-content
   tests:
   - tests/test_ship.py
+- path: src/lockstep/privacy_gate.py
+  purpose: Refuse to publish a commit of a public repository that no privacy check read, and record reads and overrides
+  implements:
+  - ship/publish-only-commits-a-privacy-check-read
+  tests:
+  - tests/test_ship.py
 - path: src/lockstep/side_file.py
   purpose: Read and check Lockstep's side file, `lockstep.yaml` beside the plan (behaviors 1.1, 2.1 and 5.1)
   implements: []
