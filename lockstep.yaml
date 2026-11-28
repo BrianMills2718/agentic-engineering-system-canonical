@@ -523,6 +523,7 @@ layout:
   tests:
   - tests/lockstep/test_lockstep_shell_targets.py
   exports:
+  - heredocs
   - python_code
   - python_write_paths
 - path: src/lockstep/shell_targets.py
