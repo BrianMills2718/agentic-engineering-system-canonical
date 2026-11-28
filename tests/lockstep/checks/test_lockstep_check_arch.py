@@ -1,6 +1,11 @@
 """Tests for turning the LikeC4 diagram into import-linter contracts."""
 
+import os
+from pathlib import Path
+import shutil
 import subprocess
+import sys
+import time
 
 import pytest
 
@@ -214,3 +219,87 @@ def test_a_real_invalid_diagram_reports_invalid_diagram(repo, capsys):
     out = capsys.readouterr().out
     assert "RESULT arch-check invalid_diagram=1 exit=1" in out
     assert "tool_unavailable" not in out
+
+
+def _stuck_npx(tmp_path, monkeypatch, script: str) -> Path:
+    """Put an `npx` that runs `script` first on PATH and return the folder it writes its marker files in."""
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    (bin_dir / "npx").write_text(f"#!/bin/sh\ncd '{tmp_path}'\n{script}\n")
+    (bin_dir / "npx").chmod(0o755)
+    monkeypatch.setenv("PATH", f"{bin_dir}{os.pathsep}{os.environ['PATH']}")
+    return tmp_path
+
+
+def _wait_for(condition, seconds: float = 20) -> bool:
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        if condition():
+            return True
+        time.sleep(0.05)
+    return False
+
+
+def _running(pid: int) -> bool:
+    try:
+        return Path(f"/proc/{pid}/stat").read_text().rsplit(") ", 1)[1][0] != "Z"
+    except FileNotFoundError:
+        return False
+
+
+def _check_in_its_own_process(limit: int) -> subprocess.Popen:
+    """Start one LikeC4 run in a separate Python process, which the test can kill as a stopped test run would."""
+    code = ("from lockstep.checks import arch\n"
+            f"arch.NPX_TIMEOUT_SECONDS = {limit}\n"
+            "arch._npx(['export'], arch.LIKEC4)\n")
+    src = str(Path(arch_mod.__file__).resolve().parents[2])
+    return subprocess.Popen([sys.executable, "-c", code], env={**os.environ, "PYTHONPATH": src},
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+STUCK = "sleep 60 &\necho $! > grandchild.tmp && mv grandchild.tmp grandchild\nwait"
+needs_timeout = pytest.mark.skipif(not (shutil.which("timeout") and Path("/proc").is_dir()),
+                                   reason="needs GNU timeout and /proc")
+
+
+@needs_timeout
+@pytest.mark.req("lockstep-checks/arch-a-likec4-run-past-the-limit-is-a-tool-failure")
+def test_a_likec4_run_past_the_limit_is_a_tool_failure(tmp_path, monkeypatch):
+    marks = _stuck_npx(tmp_path, monkeypatch, STUCK)
+    monkeypatch.setattr(arch_mod, "NPX_TIMEOUT_SECONDS", 2, raising=False)
+    started = time.monotonic()
+    with pytest.raises(arch_mod.DiagramToolUnavailable, match="did not finish"):
+        arch_mod.export_model(tmp_path)
+    assert time.monotonic() - started < 30
+    grandchild = int((marks / "grandchild").read_text())
+    assert _wait_for(lambda: not _running(grandchild))
+
+
+@needs_timeout
+@pytest.mark.req("lockstep-checks/arch-a-killed-lockstep-leaves-no-likec4-past-the-limit")
+def test_a_killed_lockstep_leaves_no_likec4_past_the_limit(tmp_path, monkeypatch):
+    marks = _stuck_npx(tmp_path, monkeypatch, STUCK)
+    check = _check_in_its_own_process(limit=5)
+    try:
+        assert _wait_for((marks / "grandchild").exists)
+    finally:
+        check.kill()
+        check.wait()
+    grandchild = int((marks / "grandchild").read_text())
+    assert _running(grandchild)  # the kill alone does not reach it; the limit does
+    assert _wait_for(lambda: not _running(grandchild))
+
+
+@pytest.mark.req("lockstep-checks/arch-likec4-output-does-not-depend-on-a-living-reader")
+def test_likec4_output_does_not_depend_on_a_living_reader(tmp_path, monkeypatch):
+    script = ("touch started\nwhile [ ! -e caller-gone ]; do sleep 0.05; done\n"
+              "echo written\necho written >&2\ntouch finished")
+    marks = _stuck_npx(tmp_path, monkeypatch, script)
+    check = _check_in_its_own_process(limit=60)
+    try:
+        assert _wait_for((marks / "started").exists)
+    finally:
+        check.kill()
+        check.wait()
+    (marks / "caller-gone").touch()
+    assert _wait_for((marks / "finished").exists, 10)
