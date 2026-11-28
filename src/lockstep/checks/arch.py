@@ -29,7 +29,7 @@ Requirement text (generated):
 [[[cog import lockstep.cogtext as c; c.docstring("src:lockstep:checks:arch.py", indent=0)]]]
 Plan (generated from lockstep.yaml layout and OpenSpec; edit the spec or the layout row, not this text):
 
-Implements: lockstep-checks/arch-diagram-becomes-import-contracts, lockstep-checks/arch-committed-contracts-match-the-diagram, lockstep-checks/arch-code-imports-match-the-diagram, lockstep-checks/arch-a-diagram-check-that-cannot-run-fails-as-a-tool-failure
+Implements: lockstep-checks/arch-diagram-becomes-import-contracts, lockstep-checks/arch-committed-contracts-match-the-diagram, lockstep-checks/arch-code-imports-match-the-diagram, lockstep-checks/arch-a-diagram-check-that-cannot-run-fails-as-a-tool-failure, lockstep-checks/arch-a-likec4-run-ends-without-its-caller
 
 ### Requirement: Arch: Diagram becomes import contracts
 
@@ -117,6 +117,34 @@ Source: inferred by agent from the 2026-11-18 nightly failure in `BrianMills2718
 - **WHEN** `lockstep check arch check` runs
 - **THEN** it prints `tool_unavailable=1`, does not print `invalid_diagram`, and exits 1
 
+### Requirement: Arch: A LikeC4 run ends without its caller
+
+`lockstep check arch` SHALL send LikeC4's output to a file, not a pipe, and SHALL limit each LikeC4 run to 600
+seconds. A run past the limit SHALL be reported as a tool failure, not as an invalid diagram. Where GNU `timeout`
+is installed, the limit SHALL stop LikeC4 and the processes it started even after Lockstep has been killed.
+
+Source: inferred by agent from BrianMills2718/personal-file-infra#383: a `likec4 export` whose test run had been
+stopped was still using a CPU core more than four hours later. The 600 second figure is inferred by agent: an export
+took 5 seconds on 2026-11-28, and the same machine had run test suites about 70 times slower than usual that night.
+
+#### Scenario: Arch: A LikeC4 run past the limit is a tool failure
+
+- **GIVEN** an npx whose LikeC4 process does not finish
+- **WHEN** the model is exported and the limit passes
+- **THEN** a tool failure is raised, not an invalid diagram, and the process npx started is gone
+
+#### Scenario: Arch: A killed Lockstep leaves no LikeC4 past the limit
+
+- **GIVEN** GNU `timeout`, and an npx whose LikeC4 process does not finish
+- **WHEN** the process running the check is killed and the limit passes
+- **THEN** the process npx started is gone
+
+#### Scenario: Arch: LikeC4 output does not depend on a living reader
+
+- **GIVEN** an npx whose LikeC4 writes output after the process running the check has been killed
+- **WHEN** it writes
+- **THEN** the write succeeds and it runs to its end
+
 Tested by: tests/lockstep/checks/test_lockstep_check_arch.py
 [[[end]]]
 """
@@ -129,10 +157,12 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 from lockstep.checks.markers import source_dirs
 
 LIKEC4 = "likec4@1.60.0"
+NPX_TIMEOUT_SECONDS = 600
 CONTRACTS = ".importlinter"
 HEADER = "# Generated from docs/architecture/*.c4 by `lockstep check arch gen`. Do not edit by hand.\n"
 
@@ -151,7 +181,12 @@ class DiagramToolUnavailable(RuntimeError):
 
 
 def _npx(args: list[str], likec4: str) -> subprocess.CompletedProcess:
-    """Run the pinned LikeC4 package through npx and return the completed process.
+    """Run the pinned LikeC4 package through npx, within a time limit, and return the completed process.
+
+    Output goes to temporary files: LikeC4 spins for ever on an output pipe whose reader has gone. GNU
+    `timeout`, where installed, holds the limit from its own process, so it still applies after this one
+    is killed; without it the limit holds only while this process lives. Ctrl-C kills `timeout` itself,
+    leaving the run to finish on its own.
 
     Args:
         args: The LikeC4 arguments after the package name.
@@ -161,17 +196,35 @@ def _npx(args: list[str], likec4: str) -> subprocess.CompletedProcess:
         The completed process; its exit status is the caller's to interpret.
 
     Raises:
-        DiagramToolUnavailable: `npx` is not on PATH, or it could not be started.
+        DiagramToolUnavailable: `npx` is not on PATH, could not be started, or ran past the time limit.
     """
     if shutil.which("npx") is None:
         raise DiagramToolUnavailable(
             "npx is not installed in Lockstep's environment, so LikeC4 did not check the diagram; the "
             "diagram is not reported invalid. Install Node.js, which provides npx.")
-    try:
-        return subprocess.run(["npx", "--yes", likec4, *args], capture_output=True, text=True)
-    except OSError as err:
-        raise DiagramToolUnavailable(
-            f"npx could not be started, so LikeC4 did not check the diagram: {err}") from err
+    command = ["npx", "--yes", likec4, *args]
+    limit = NPX_TIMEOUT_SECONDS
+    bounded = shutil.which("timeout") is not None and os.name == "posix"
+    late = (f"LikeC4 did not finish within {limit} seconds, so it did not check the diagram; the diagram is "
+            "not reported invalid.")
+    with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
+        started = time.monotonic()
+        try:
+            done = subprocess.run(
+                ["timeout", "--kill-after=10", str(limit), *command] if bounded else command,
+                stdout=out, stderr=err, timeout=None if bounded else limit)
+        except subprocess.TimeoutExpired as expired:
+            raise DiagramToolUnavailable(late) from expired
+        except OSError as problem:
+            raise DiagramToolUnavailable(
+                f"npx could not be started, so LikeC4 did not check the diagram: {problem}") from problem
+        if done.returncode != 0 and time.monotonic() - started >= limit:
+            raise DiagramToolUnavailable(late)
+        printed = []
+        for stream in (out, err):
+            stream.seek(0)
+            printed.append(stream.read().decode("utf-8", errors="replace"))
+    return subprocess.CompletedProcess(command, done.returncode, done.stdout or printed[0], done.stderr or printed[1])
 
 
 def _likec4_ran(likec4: str) -> bool:

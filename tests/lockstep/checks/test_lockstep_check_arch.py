@@ -145,8 +145,9 @@ def _npx(monkeypatch, validate: subprocess.CompletedProcess, version: subprocess
     monkeypatch.setattr(arch_mod.shutil, "which", lambda name: f"/usr/bin/{name}")
 
     def run(command, *args, **kwargs):
-        assert command[:3] == ["npx", "--yes", arch_mod.LIKEC4], command
-        return version if command[3:] == ["--version"] else validate
+        npx = command[command.index("npx"):]
+        assert npx[:3] == ["npx", "--yes", arch_mod.LIKEC4], command
+        return version if npx[3:] == ["--version"] else validate
 
     monkeypatch.setattr(arch_mod.subprocess, "run", run)
 

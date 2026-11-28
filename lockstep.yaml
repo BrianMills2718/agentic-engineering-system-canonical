@@ -72,6 +72,7 @@ layout:
   - lockstep-checks/arch-committed-contracts-match-the-diagram
   - lockstep-checks/arch-code-imports-match-the-diagram
   - lockstep-checks/arch-a-diagram-check-that-cannot-run-fails-as-a-tool-failure
+  - lockstep-checks/arch-a-likec4-run-ends-without-its-caller
   tests:
   - tests/lockstep/checks/test_lockstep_check_arch.py
 - path: src/lockstep/checks/changed.py
