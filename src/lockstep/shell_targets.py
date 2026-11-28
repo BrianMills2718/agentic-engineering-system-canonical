@@ -23,10 +23,12 @@ Requirement text (generated):
         command SHALL be followed. As the one exception, Python code SHALL count only the paths its
         writing calls target when the hook can vouch for all of it: Python reads it as its program
         (`-c`, or a heredoc on standard input with no script argument), no `$` or backtick appears
-        on the command line or in an unquoted heredoc body (the shell would run it first), it
-        parses, every import, name, call and keyword in it is on the hook's known lists, and every
-        write target is worked out from string literals, simple assignments and `Path` joins.
-        Anything else SHALL keep the every-path rule, including code that runs other programs
+        on the command line or in an unquoted heredoc body (the shell would run it first), the
+        heredoc's delimiter is a plain name and its body ends, as bash ends it, at a line exactly
+        equal to that name (after leading tabs, for `<<-`), no backslash-newline appears in the
+        command, it parses, every import, name, call and keyword in it is on the hook's known lists,
+        and every write target is worked out from string literals, simple assignments and `Path`
+        joins. Anything else SHALL keep the every-path rule, including code that runs other programs
         (`subprocess`, `os.system`, `exec`, `__import__` and the like), an alias, a binding the hook
         does not follow, a program, path or count of steps past the hook's limits, and a crash or a
         slow answer while reading the code. Path-like words on the command line outside the code
@@ -47,7 +49,8 @@ copy (`cp`, `install`, `rsync`), and, when code in the command (a `python -c`, a
 that writes, every path that code names; a `cd` in the command SHALL be followed. As the one exception, Python
 code SHALL count only the paths its writing calls target when the hook can vouch for all of it: Python reads it
 as its program (`-c`, or a heredoc on standard input with no script argument), no `$` or backtick appears on
-the command line or in an unquoted heredoc body (the shell would run it first), it parses, every import, name, call and keyword in it is on the hook's known lists, and every write target is
+the command line or in an unquoted heredoc body (the shell would run it first), the heredoc's delimiter is a plain name and its body ends, as bash ends it, at a line
+exactly equal to that name (after leading tabs, for `<<-`), no backslash-newline appears in the command, it parses, every import, name, call and keyword in it is on the hook's known lists, and every write target is
 worked out from string literals, simple assignments and `Path` joins. Anything else SHALL keep the every-path
 rule, including code that runs other programs (`subprocess`, `os.system`, `exec`, `__import__` and the like), an
 alias, a binding the hook does not follow, a program, path or count of steps past the hook's limits, and a
@@ -125,6 +128,13 @@ refused because the proposal text named two planned files) and the independent r
 - **WHEN** the hook reads it
 - **THEN** it falls back to the every-path rule within half a second
 
+#### Scenario: A heredoc or line bash reads differently keeps the every-path rule
+
+- **GIVEN** the same project
+- **WHEN** a Python heredoc's end line has a trailing space, a carriage return or leading spaces, its delimiter
+  word is not a plain name (`<<E"OF"`, `<<pass.`), or the command holds a backslash-newline
+- **THEN** the hook counts every path the code names, and a write to `<governed>/newfile.py` is denied
+
 #### Scenario: A parser crash keeps the every-path rule
 
 - **GIVEN** a Python heredoc too deeply nested for Python's parser that names `<governed>/b.py`
@@ -142,11 +152,8 @@ from pathlib import Path
 import re
 import shlex
 
-from lockstep.python_writes import python_write_paths
-
-# A heredoc operator (`<<EOF`, `<<-'EOF'`, not a `<<<` here-string); its body belongs to that command.
-_HEREDOC = re.compile(r"(?<!<)<<-?\s*(['\"]?)([A-Za-z_][\w-]*)\1")
-_WORD = re.compile(r"[^\s'\"`;&|<>(),=]+")
+from lockstep.python_writes import SHELL_WORD as _WORD
+from lockstep.python_writes import heredocs, python_write_paths
 _REDIRECT = re.compile(r"(?:^|\s)\d?>>?(?!&)\s*['\"]?([^\s;&|'\"]+)")
 _TEE = re.compile(r"\btee\s+(?:-a\s+)?['\"]?([^\s;&|'\"]+)")
 _REDIRECT_WORDS = {">", ">>", ">|", "&>", "&>>"}
@@ -173,12 +180,12 @@ def segments(command: str) -> list[str]:
     heredoc carries its body after a newline.
     """
     out: list[str] = []
-    opened: list[tuple[int, str]] = []  # (segment index, delimiter) of heredocs opened on this line
+    opened: list[tuple[int, str, bool]] = []  # (segment index, delimiter, `<<-`) of heredocs opened on this line
     cur, quote, i, n = "", "", 0, len(command)
 
     def close() -> None:
         nonlocal cur
-        opened.extend((len(out), m.group(2)) for m in _HEREDOC.finditer(cur))
+        opened.extend((len(out), name, tabs) for name, tabs, _ in heredocs(cur))
         out.append(cur)
         cur = ""
 
@@ -205,15 +212,15 @@ def segments(command: str) -> list[str]:
         elif c == "\n":
             close()
             i += 1
-            for index, delimiter in opened:
+            for index, delimiter, tabs in opened:
                 body = []
-                while i < n:
+                while i < n:  # bash ends the body only at a line exactly the delimiter (`<<-`: after tabs)
                     end = command.find("\n", i)
                     end = n if end < 0 else end
                     line, i = command[i:end], end + 1
-                    if line.strip() == delimiter:
+                    body.append(line)  # the terminator line stays, so a reader can tell the body ended
+                    if (line.lstrip("\t") if tabs else line) == delimiter:
                         break
-                    body.append(line)
                 out[index] += "\n" + "\n".join(body)
             opened.clear()
         else:
@@ -225,7 +232,7 @@ def segments(command: str) -> list[str]:
 def _head(segment: str) -> str:
     """The segment without its heredoc body: the first line when the segment opens a heredoc, else all of it."""
     first = segment.split("\n", 1)[0]
-    return first if _HEREDOC.search(first) else segment
+    return first if heredocs(first) else segment
 
 
 def command_writes(head: str) -> list[str]:

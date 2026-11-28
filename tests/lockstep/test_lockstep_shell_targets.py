@@ -397,7 +397,7 @@ BASH_DISAGREES = [
 ]
 
 
-@pytest.mark.req("lockstep-guard/python-code-the-parser-cannot-vouch-for-keeps-the-every-path-rule", existing=True)
+@pytest.mark.req("lockstep-guard/a-heredoc-or-line-bash-reads-differently-keeps-the-every-path-rule")
 @pytest.mark.parametrize("command", BASH_DISAGREES)
 def test_where_bash_reads_the_command_differently_the_write_still_counts(proj, block, command):
     from lockstep.shell_targets import shell_write_words

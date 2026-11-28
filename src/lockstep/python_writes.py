@@ -19,10 +19,12 @@ Requirement text (generated):
         command SHALL be followed. As the one exception, Python code SHALL count only the paths its
         writing calls target when the hook can vouch for all of it: Python reads it as its program
         (`-c`, or a heredoc on standard input with no script argument), no `$` or backtick appears
-        on the command line or in an unquoted heredoc body (the shell would run it first), it
-        parses, every import, name, call and keyword in it is on the hook's known lists, and every
-        write target is worked out from string literals, simple assignments and `Path` joins.
-        Anything else SHALL keep the every-path rule, including code that runs other programs
+        on the command line or in an unquoted heredoc body (the shell would run it first), the
+        heredoc's delimiter is a plain name and its body ends, as bash ends it, at a line exactly
+        equal to that name (after leading tabs, for `<<-`), no backslash-newline appears in the
+        command, it parses, every import, name, call and keyword in it is on the hook's known lists,
+        and every write target is worked out from string literals, simple assignments and `Path`
+        joins. Anything else SHALL keep the every-path rule, including code that runs other programs
         (`subprocess`, `os.system`, `exec`, `__import__` and the like), an alias, a binding the hook
         does not follow, a program, path or count of steps past the hook's limits, and a crash or a
         slow answer while reading the code. Path-like words on the command line outside the code
@@ -43,7 +45,8 @@ copy (`cp`, `install`, `rsync`), and, when code in the command (a `python -c`, a
 that writes, every path that code names; a `cd` in the command SHALL be followed. As the one exception, Python
 code SHALL count only the paths its writing calls target when the hook can vouch for all of it: Python reads it
 as its program (`-c`, or a heredoc on standard input with no script argument), no `$` or backtick appears on
-the command line or in an unquoted heredoc body (the shell would run it first), it parses, every import, name, call and keyword in it is on the hook's known lists, and every write target is
+the command line or in an unquoted heredoc body (the shell would run it first), the heredoc's delimiter is a plain name and its body ends, as bash ends it, at a line
+exactly equal to that name (after leading tabs, for `<<-`), no backslash-newline appears in the command, it parses, every import, name, call and keyword in it is on the hook's known lists, and every write target is
 worked out from string literals, simple assignments and `Path` joins. Anything else SHALL keep the every-path
 rule, including code that runs other programs (`subprocess`, `os.system`, `exec`, `__import__` and the like), an
 alias, a binding the hook does not follow, a program, path or count of steps past the hook's limits, and a
@@ -121,6 +124,13 @@ refused because the proposal text named two planned files) and the independent r
 - **WHEN** the hook reads it
 - **THEN** it falls back to the every-path rule within half a second
 
+#### Scenario: A heredoc or line bash reads differently keeps the every-path rule
+
+- **GIVEN** the same project
+- **WHEN** a Python heredoc's end line has a trailing space, a carriage return or leading spaces, its delimiter
+  word is not a plain name (`<<E"OF"`, `<<pass.`), or the command holds a backslash-newline
+- **THEN** the hook counts every path the code names, and a write to `<governed>/newfile.py` is denied
+
 #### Scenario: A parser crash keeps the every-path rule
 
 - **GIVEN** a Python heredoc too deeply nested for Python's parser that names `<governed>/b.py`
@@ -130,6 +140,7 @@ refused because the proposal text named two planned files) and the independent r
 Tested by: tests/lockstep/test_lockstep_shell_targets.py
 
 Declares (typed signatures, from the plan):
+  heredocs
   python_code
   python_write_paths
 [[[end]]]
@@ -150,6 +161,34 @@ _MAX_CODE = 30_000  # longest program read, in characters
 _MAX_STRING = 4096  # longest path string worked out
 _MAX_STEPS = 20_000  # most expressions worked out for one program
 _MAX_NODES = 10_000  # most syntax nodes read in one program
+# A path-like word as the every-path rule reads it, and a heredoc operator (`<<EOF`, `<<-'EOF'`, not `<<<`).
+SHELL_WORD = re.compile(r"[^\s'\"`;&|<>(),=]+")
+_HEREDOC_OP = re.compile(r"(?<!<)<<(-?)\s*(?=['\"]?[A-Za-z_])")
+_PLAIN_DELIMITER = re.compile(r"(['\"]?)[A-Za-z_][\w-]*\1")
+
+
+def heredocs(line: str) -> list[tuple[str, bool, bool]]:
+    """Each heredoc a command line opens, read the way bash reads it: the delimiter (the whole shell word after
+    `<<`, quotes removed), whether it is `<<-` (leading tabs stripped), and whether the word is a plain name,
+    alone or wholly in one pair of quotes."""
+    out = []
+    for op in _HEREDOC_OP.finditer(line):
+        j, quote = op.end(), ""
+        while j < len(line) and (quote or not (line[j].isspace() or line[j] in ";&|<>()")):
+            if quote and line[j] == quote:
+                quote = ""
+            elif not quote and line[j] in "'\"":
+                quote = line[j]
+            elif line[j] == "\\" and quote != "'":
+                j += 1
+            j += 1
+        raw = line[op.end():j]
+        try:
+            words = shlex.split(raw)
+        except ValueError:
+            words = []
+        out.append((words[0] if len(words) == 1 else raw, op.group(1) == "-", bool(_PLAIN_DELIMITER.fullmatch(raw))))
+    return out
 
 # Modules whose plain `import` is understood, and per module the calls that are known: a tuple names the
 # argument positions the call writes, () a call that writes nothing. Any other call on a module is unknown.
@@ -209,9 +248,9 @@ def python_code(segment: str) -> tuple[str, list[str]] | None:
     when a `$` or a backtick appears anywhere the shell reads (the command line, or an unquoted heredoc body):
     the shell would run or expand it before Python starts."""
     first, _, body = segment.partition("\n")
-    heredoc = re.search(r"(?<!<)<<-?\s*(['\"]?)([A-Za-z_][\w-]*)\1", first)
+    heredoc = _HEREDOC_OP.search(first)
     head = first if heredoc else segment
-    if re.search(r"[$`]", head):
+    if re.search(r"[$`]", head) or "\\\n" in segment:  # bash and shlex read a backslash-newline differently
         return None
     words = shlex.split(head)
     start = 2 if words[:2] == ["uv", "run"] else 0
@@ -231,15 +270,19 @@ def python_code(segment: str) -> tuple[str, list[str]] | None:
             return None
     if heredoc is None or first.count("<<") > 1 or re.search(r"(?<![<\d>&])<(?!<)", first):
         return None
-    body = _until_terminator(body, heredoc.group(2))
-    return None if not heredoc.group(1) and re.search(r"[$`\\]", body) else (body, words)
+    script = _heredoc_script(body, *heredocs(first)[0], quoted=first[heredoc.end()] in "'\"")
+    return None if script is None else (script, words)
 
 
-def _until_terminator(body: str, name: str) -> str:
-    """The heredoc body up to its terminator line, when the segment still holds one."""
-    lines = body.split("\n")
-    stripped = [line.strip() for line in lines]
-    return "\n".join(lines[:stripped.index(name)]) if name in stripped else body
+def _heredoc_script(body: str, name: str, tabs: bool, plain: bool, quoted: bool) -> str | None:
+    """The heredoc body bash passes on, up to the first line that is exactly its delimiter (leading tabs
+    stripped for `<<-`); None when the delimiter is not a plain name, no line ends the body, or an unquoted
+    body holds a `$`, a backtick or a backslash the shell would read."""
+    lines = [line.lstrip("\t") for line in body.split("\n")] if tabs else body.split("\n")
+    if not plain or name not in lines:
+        return None
+    script = "\n".join(lines[:lines.index(name)])
+    return None if not quoted and re.search(r"[$`\\]", script) else script
 
 
 def python_write_paths(segment: str) -> list[str] | None:
@@ -251,7 +294,7 @@ def python_write_paths(segment: str) -> list[str] | None:
         if found is None or len(found[0]) > _MAX_CODE:
             return None
         code, others = found
-        rest = [w for w in others if "/" in w or re.fullmatch(r"[\w-]+\.[A-Za-z0-9]+", w)]
+        rest = [m for w in others for m in SHELL_WORD.findall(w) if "/" in m or re.fullmatch(r"[\w-]+\.[A-Za-z0-9]+", m)]
         return list(dict.fromkeys(_Reader(ast.parse(code)).written() + rest))
     except Exception:  # noqa: BLE001  # an unreadable script (RecursionError and the like) keeps the old rule
         return None

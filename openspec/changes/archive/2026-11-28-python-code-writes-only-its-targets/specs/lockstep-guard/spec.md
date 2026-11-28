@@ -8,7 +8,8 @@ copy (`cp`, `install`, `rsync`), and, when code in the command (a `python -c`, a
 that writes, every path that code names; a `cd` in the command SHALL be followed. As the one exception, Python
 code SHALL count only the paths its writing calls target when the hook can vouch for all of it: Python reads it
 as its program (`-c`, or a heredoc on standard input with no script argument), no `$` or backtick appears on
-the command line or in an unquoted heredoc body (the shell would run it first), it parses, every import, name, call and keyword in it is on the hook's known lists, and every write target is
+the command line or in an unquoted heredoc body (the shell would run it first), the heredoc's delimiter is a plain name and its body ends, as bash ends it, at a line
+exactly equal to that name (after leading tabs, for `<<-`), no backslash-newline appears in the command, it parses, every import, name, call and keyword in it is on the hook's known lists, and every write target is
 worked out from string literals, simple assignments and `Path` joins. Anything else SHALL keep the every-path
 rule, including code that runs other programs (`subprocess`, `os.system`, `exec`, `__import__` and the like), an
 alias, a binding the hook does not follow, a program, path or count of steps past the hook's limits, and a
@@ -85,6 +86,13 @@ refused because the proposal text named two planned files) and the independent r
   200,000-item list
 - **WHEN** the hook reads it
 - **THEN** it falls back to the every-path rule within half a second
+
+#### Scenario: A heredoc or line bash reads differently keeps the every-path rule
+
+- **GIVEN** the same project
+- **WHEN** a Python heredoc's end line has a trailing space, a carriage return or leading spaces, its delimiter
+  word is not a plain name (`<<E"OF"`, `<<pass.`), or the command holds a backslash-newline
+- **THEN** the hook counts every path the code names, and a write to `<governed>/newfile.py` is denied
 
 #### Scenario: A parser crash keeps the every-path rule
 
