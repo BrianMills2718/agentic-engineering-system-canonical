@@ -2374,6 +2374,26 @@ layout:
   - portable-template/a-fresh-copy-declares-where-each-kind-of-document-lives
   tests:
   - tests/test_template_portable.py
+- path: openspec/changes/archive/2026-11-28-likec4-run-ends/.openspec.yaml
+  purpose: The likec4-run-ends OpenSpec change, archived; removed in the commit after the merge that archived it
+  implements: []
+  tests: []
+- path: openspec/changes/archive/2026-11-28-likec4-run-ends/prior-art.json
+  purpose: The likec4-run-ends OpenSpec change, archived; removed in the commit after the merge that archived it
+  implements: []
+  tests: []
+- path: openspec/changes/archive/2026-11-28-likec4-run-ends/proposal.md
+  purpose: The likec4-run-ends OpenSpec change, archived; removed in the commit after the merge that archived it
+  implements: []
+  tests: []
+- path: openspec/changes/archive/2026-11-28-likec4-run-ends/specs/lockstep-checks/spec.md
+  purpose: The likec4-run-ends OpenSpec change, archived; removed in the commit after the merge that archived it
+  implements: []
+  tests: []
+- path: openspec/changes/archive/2026-11-28-likec4-run-ends/tasks.md
+  purpose: The likec4-run-ends OpenSpec change, archived; removed in the commit after the merge that archived it
+  implements: []
+  tests: []
 - path: src/pcw/__init__.py
   purpose: Aliases the pcw package path to lockstep so old module invocations and cog imports resolve without duplicate implementations.
   implements:
