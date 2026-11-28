@@ -231,11 +231,15 @@ def python_code(segment: str) -> tuple[str, list[str]] | None:
             return None
     if heredoc is None or first.count("<<") > 1 or re.search(r"(?<![<\d>&])<(?!<)", first):
         return None
-    lines = body.split("\n")
-    if heredoc.group(2) in (line.strip() for line in lines):  # the body ends at its terminator line
-        lines = lines[:[line.strip() for line in lines].index(heredoc.group(2))]
-    body = "\n".join(lines)
+    body = _until_terminator(body, heredoc.group(2))
     return None if not heredoc.group(1) and re.search(r"[$`\\]", body) else (body, words)
+
+
+def _until_terminator(body: str, name: str) -> str:
+    """The heredoc body up to its terminator line, when the segment still holds one."""
+    lines = body.split("\n")
+    stripped = [line.strip() for line in lines]
+    return "\n".join(lines[:stripped.index(name)]) if name in stripped else body
 
 
 def python_write_paths(segment: str) -> list[str] | None:
