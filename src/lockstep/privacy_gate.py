@@ -21,9 +21,11 @@ Requirement text (generated):
         keeps its message and added content, whatever the user's git diff settings, and SHALL not
         cover a commit whose message or added content differs; a merge of three or more branches is
         covered only at the same commit id. When every commit was read before `ship` rebased the
-        branch, the rebased and regenerated commits SHALL count as read. `--privacy-override
-        "<reason>"` SHALL let the run go on, also when the commits cannot be listed, and append the
-        reason to the record file.
+        branch and the rebase replayed only those, the rebased and regenerated commits SHALL count
+        as read, also when regenerating then fails. A host is on GitHub only when it is
+        `github.com`, or an SSH name that `ssh -G` resolves to it. `--privacy-override "<reason>"`
+        SHALL let the run go on, also when the commits cannot be listed, and append the reason to
+        the record file.
 
 [[[cog import lockstep.cogtext as c; c.docstring("src:lockstep:privacy_gate.py", indent=0)]]]
 Plan (generated from lockstep.yaml layout and OpenSpec; edit the spec or the layout row, not this text):
@@ -41,7 +43,9 @@ read with the head filled in. A read SHALL be recorded by `ship --record-privacy
 the commits up to `<sha>` and ships nothing, also when `<sha>` is empty. A record SHALL still cover a commit after a
 rebase that keeps its message and added content, whatever the user's git diff settings, and SHALL not cover a commit
 whose message or added content differs; a merge of three or more branches is covered only at the same commit id. When
-every commit was read before `ship` rebased the branch, the rebased and regenerated commits SHALL count as read.
+every commit was read before `ship` rebased the branch and the rebase replayed only those, the rebased and
+regenerated commits SHALL count as read, also when regenerating then fails. A host is on GitHub only when it is
+`github.com`, or an SSH name that `ssh -G` resolves to it.
 `--privacy-override "<reason>"` SHALL let the run go on, also when the commits cannot be listed, and append the reason
 to the record file.
 
@@ -86,6 +90,12 @@ ship's own rebase.
 - **WHEN** ship rebases it, regenerates the page and goes on
 - **THEN** it merges without a second read
 
+#### Scenario: A commit the default branch lost is not carried over as read
+
+- **GIVEN** a read branch built on a commit that was then force-pushed off the default branch
+- **WHEN** ship rebases the branch
+- **THEN** it exits 1 and the branch is not on the remote
+
 #### Scenario: An override ships and is recorded
 
 - **GIVEN** a public repository with no record
@@ -117,7 +127,7 @@ from pathlib import Path
 _OPEN_TO_FEW = {"PRIVATE", "INTERNAL"}
 # The user's git settings must not change what a commit's patch says, or a key would miss content or stop matching.
 _PLAIN = ("-c", "diff.noprefix=false", "-c", "diff.mnemonicPrefix=false", "-c", "diff.srcPrefix=a/",
-          "-c", "diff.dstPrefix=b/")
+          "-c", "diff.dstPrefix=b/", "-c", "log.showSignature=false")
 
 
 def _git(repo: Path, *args: str) -> bytes:
@@ -150,8 +160,8 @@ def _new_commits(repo: Path, head: str) -> list[str]:
 
 def _key(repo: Path, commit: str) -> str:
     """A hash of the commit's message and the content it adds."""
-    digest = hashlib.sha256(_git(repo, "show", "-s", "--format=%B", commit).strip())
-    if len(_git(repo, "show", "-s", "--format=%P", commit).split()) > 2:
+    digest = hashlib.sha256(_git(repo, *_PLAIN, "show", "-s", "--format=%B", commit).strip())
+    if len(_git(repo, *_PLAIN, "show", "-s", "--format=%P", commit).split()) > 2:
         # git cannot show what a merge of three or more branches adds itself, so only this very commit is covered.
         digest.update(b"\0octopus\0" + commit.encode())
         return digest.hexdigest()
@@ -229,32 +239,49 @@ def _record_read(repo: Path, sha: str, by: str) -> str:
     return f"ship: privacy read recorded: {len(commits)} commits up to {head[:12]}, read by {by}"
 
 
-def _all_read(repo: Path) -> bool:
-    """Whether HEAD has commits to publish and every one has a recorded read."""
+def _all_read(repo: Path) -> set[str]:
+    """HEAD's commits to publish when every one has a recorded read, else none."""
     try:
         commits = _new_commits(repo, "HEAD")
         read = _read_keys(_origin(repo))
-        return bool(commits) and all(_key(repo, c) in read for c in commits)
+        return set(commits) if all(_key(repo, c) in read for c in commits) else set()
     except (RuntimeError, OSError):
-        return False
+        return set()
 
 
 def keeping_reads(repo: Path, rebase: Callable[[], str | None], say: Callable[[str], None]) -> str | None:
-    """Run ship's rebase; when every commit was read before it, record what it rewrote as read."""
-    covered = _all_read(repo)
-    before = _git(repo, "rev-parse", "HEAD")
+    """Run ship's rebase; when it replayed only commits that were read before it, record the result as read."""
+    seen = _all_read(repo)
+    before = _git(repo, "rev-parse", "HEAD").decode().strip()
     why = rebase()
-    if covered and why is None and _git(repo, "rev-parse", "HEAD") != before:
+    # After the rebase's fetch, what the old head has beyond the default branch is what was replayed: a commit the
+    # default branch has since lost shows up here, was in nobody's read, and so nothing is carried over.
+    if seen and _git(repo, "rev-parse", "HEAD").decode().strip() != before and set(_new_commits(repo, before)) <= seen:
         say(_record_read(repo, "HEAD", "ship, after rebasing commits that were all read"))
     return why
+
+
+def _on_github(url: str) -> bool:
+    """False when url names a host other than github.com; a local path names none."""
+    if url.startswith("file://"):
+        return True
+    web = re.match(r"(?:https?|git)://(?:[^/@]*@)?([^/:]+)", url)
+    if web:
+        return web.group(1) == "github.com"
+    shell = re.match(r"ssh://(?:[^/@]*@)?([^/:]+)|(?:[^/@]*@)?([^/:]+):", url)
+    if not shell:
+        return "://" not in url
+    # An SSH alias is github.com only if ssh itself says it connects there.
+    resolved = subprocess.run(["ssh", "-G", shell.group(1) or shell.group(2)], capture_output=True, text=True,
+                              stdin=subprocess.DEVNULL).stdout.splitlines()
+    return bool({"hostname github.com", "hostname ssh.github.com"} & set(resolved))
 
 
 def _visibility(repo: Path) -> str:
     """The most open visibility among the repositories a push to origin writes to, or "UNREADABLE"."""
     seen = "UNREADABLE"
     for url in _git(repo, "remote", "get-url", "--push", "--all", "origin").decode().split():
-        hosted = re.match(r"(?:[a-z+]+://(?:[^/@]*@)?([^/]+)/|(?:[^/@]*@)?([^/:]+):)", url)
-        if hosted and "github" not in (hosted.group(1) or hosted.group(2)):
+        if not _on_github(url):
             return "UNREADABLE"
         # By name, not by remote: a bare `gh repo view` may pick `upstream`, and cannot read an SSH host alias.
         name = "/".join(re.split(r"[/:]", url.rstrip("/").removesuffix(".git"))[-2:])

@@ -2206,7 +2206,8 @@ def test_privacy_delete_only_branch(repo, monkeypatch):
 
 
 @pytest.mark.req("ship/a-private-repository-needs-no-read-and-an-unreadable-one-is-refused")
-@pytest.mark.parametrize("url", ["git@github-personal:me/public-mirror.git", "https://gitlab.example/me/mirror.git"])
+@pytest.mark.parametrize("url", ["git@github-personal:me/public-mirror.git", "https://gitlab.example/me/mirror.git",
+                                 "https://github.mycorp.example/me/mirror.git", "git@github.mycorp.example:me/mirror.git"])
 def test_privacy_push_address_is_the_one_asked_about(repo, monkeypatch, capsys, url):
     work, remote, _ = repo
     monkeypatch.setenv("FAKE_GH_PUBLIC_REPO", "me/public-mirror")
@@ -2289,3 +2290,46 @@ def test_privacy_override(repo, monkeypatch, tmp_path):
     assert ship.main(["--repo", str(work), "--check", "true", "--keep-lane", "--privacy-override", "no checker here"]) == 0
     record = (tmp_path / "state" / "privacy.jsonl").read_text()
     assert "no checker here" in record and f'"origin": "{remote}"' in record
+
+
+@pytest.mark.req("ship/a-commit-the-default-branch-lost-is-not-carried-over-as-read")
+def test_privacy_commit_the_default_branch_lost_is_unread(repo, monkeypatch, tmp_path):
+    work, remote, _ = unread_public(repo, monkeypatch)
+    git(work, "checkout", "-q", "main")
+    commit_file(work, "leak.txt", "removed later\n")
+    git(work, "push", "-q", "origin", "main")
+    git(work, "checkout", "-q", "-B", "feature")
+    commit_file(work, "f.txt", "feature work\n")
+    assert read_at_head(work) == 0
+    other = tmp_path / "other"
+    subprocess.run(["git", "clone", "-q", str(remote), str(other)], check=True)
+    git(other, "config", "user.name", "t")
+    git(other, "config", "user.email", "t@example.invalid")
+    git(other, "reset", "-q", "--hard", "HEAD~1")
+    commit_file(other, "m.txt", "after the removal\n")
+    git(other, "push", "-q", "--force", "origin", "main")
+    assert ship.main(["--repo", str(work), "--check", "true", "--keep-lane"]) == 1
+    assert not pushed(remote)
+
+
+@pytest.mark.req("ship/a-read-follows-ship-s-own-rebase-of-a-status-page")
+def test_privacy_read_kept_when_regenerating_fails(repo, monkeypatch):
+    work, _, _ = unread_public(repo, monkeypatch)
+    status_conflict(work)
+    assert read_at_head(work) == 0
+    monkeypatch.setenv("SHIP_REGENERATE", "false")
+    assert ship.main(["--repo", str(work), "--check", "true", "--keep-lane"]) == 1
+    assert refused(work) is None
+
+
+@pytest.mark.req("ship/a-recorded-read-merges-and-still-counts-after-a-rebase")
+def test_privacy_signature_display_does_not_cancel_a_read(repo, monkeypatch, tmp_path):
+    work, _, _ = unread_public(repo, monkeypatch)
+    key = tmp_path / "signing"
+    subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", str(key)], check=True)
+    git(work, "config", "gpg.format", "ssh")
+    git(work, "config", "user.signingkey", f"{key}.pub")
+    git(work, "commit", "-q", "--amend", "--no-edit", "-S")
+    assert read_at_head(work) == 0
+    git(work, "config", "log.showSignature", "true")
+    assert refused(work) is None
