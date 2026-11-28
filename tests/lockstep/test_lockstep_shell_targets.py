@@ -185,6 +185,7 @@ PROBES = {
  "annassign shadow": "p = 'ok.md'\np: str = 'src/b.py'\nopen(p,'w').write('x')",
  "walrus shadow": "p = 'ok.md'\nif (p := 'src/b.py'): open(p,'w').write('x')",
  "for tuple shadow": "p = 'ok.md'\nfor a, p in [('x','src/b.py')]: open(p,'w').write('x')",
+ "except as shadow": "p = 'ok.md'\ntry:\n    open('src/b.py')\nexcept OSError as p:\n    open(p.filename,'w').write('x')",
  "chdir": "import os; os.chdir('src'); open('b.py','w').write('x')",
  "getattr write_text": "from pathlib import Path; getattr(Path('src/b.py'),'write_text')('x')",
  "bound method": "from pathlib import Path; w = Path('src/b.py').write_text; w('x')",
@@ -354,3 +355,21 @@ def test_a_costly_script_falls_back_within_the_budget(make):
 def test_bindings_and_imports_the_reader_does_not_follow_fall_back(code):
     from lockstep.python_writes import python_write_paths
     assert python_write_paths(_h(code)) is None
+
+
+@pytest.mark.req("lockstep-guard/shell-expansion-in-python-text-keeps-the-every-path-rule", existing=True)
+@pytest.mark.parametrize("command", [
+    f"python3 - {NEW} <<'EOF'\n{LOG}\nEOF",
+    f"python3 -c \"{LOG}\" {NEW}",
+    f"python3 -c \"{LOG}\" 'b.py'",
+])
+def test_paths_outside_the_python_code_still_count(command):
+    from lockstep.shell_targets import shell_write_words
+    old = [w for w in _old_rule(command) if w != "log.txt"]
+    assert old and set(old) <= set(shell_write_words(command)), (old, shell_write_words(command))
+
+
+def test_backticks_in_a_quoted_heredoc_body_are_text():
+    from lockstep.shell_targets import shell_write_words
+    assert shell_write_words(SONNET_SCRIPT.replace("## Why", "## Why `greet`")) == [
+        "openspec/changes/add-greet/specs/core", "openspec/changes/add-greet/proposal.md"]
