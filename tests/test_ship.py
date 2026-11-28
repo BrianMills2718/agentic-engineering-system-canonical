@@ -11,6 +11,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))  # AES tests import src/; ship lives in scripts/
 import ship  # noqa: E402
+from lockstep import privacy_gate  # noqa: E402
 
 PLAN_LIST = "apps/plan-repos.conf"   # the plan list's path inside its checkout, in these tests
 
@@ -38,7 +39,8 @@ elif args[:2] == ["pr", "merge"]:
 elif args[:2] == ["repo", "view"] and "visibility" in args:
     if os.environ.get("FAKE_GH_VISIBILITY") == "unreadable":
         sys.exit(1)
-    print(json.dumps({"visibility": os.environ.get("FAKE_GH_VISIBILITY", "PRIVATE")}))
+    public = args[2] == os.environ.get("FAKE_GH_PUBLIC_REPO")
+    print(json.dumps({"visibility": "PUBLIC" if public else os.environ.get("FAKE_GH_VISIBILITY", "PRIVATE")}))
 elif args[:2] == ["repo", "view"]:
     if os.environ.get("FAKE_GH_REPO_FAIL"):
         sys.exit(1)
@@ -2183,7 +2185,7 @@ def test_privacy_changed_commit_is_unread(repo, monkeypatch, change):
     assert ship.main(["--repo", str(work), "--check", "true"]) == 1
 
 
-@pytest.mark.req("ship/a-private-repository-and-a-delete-only-branch-need-no-read")
+@pytest.mark.req("ship/a-private-repository-and-a-delete-only-branch-unreadable-one-is-refused")
 def test_privacy_private_needs_none_and_unreadable_is_refused(repo, monkeypatch):
     work, remote, _ = repo
     monkeypatch.setenv("FAKE_GH_VISIBILITY", "unreadable")
@@ -2193,14 +2195,91 @@ def test_privacy_private_needs_none_and_unreadable_is_refused(repo, monkeypatch)
     assert ship.main(["--repo", str(work), "--check", "true", "--keep-lane"]) == 0
 
 
-@pytest.mark.req("ship/a-private-repository-and-a-delete-only-branch-need-no-read")
-def test_privacy_delete_only_branch(repo, monkeypatch, capsys):
-    work, _, _ = unread_public(repo, monkeypatch)
+@pytest.mark.req("ship/a-delete-only-commit-needs-a-read-too")
+def test_privacy_delete_only_branch(repo, monkeypatch):
+    work, remote, _ = unread_public(repo, monkeypatch)
     git(work, "reset", "-q", "--hard", "main")
     git(work, "rm", "-q", "a.txt")
     git(work, "commit", "-q", "-m", "remove a")
-    assert ship.main(["--repo", str(work), "--check", "true", "--keep-lane"]) == 0
-    assert "adds nothing" in capsys.readouterr().out
+    assert ship.main(["--repo", str(work), "--check", "true"]) == 1
+    assert not pushed(remote)
+
+
+@pytest.mark.req("ship/a-private-repository-needs-no-read-and-an-unreadable-one-is-refused")
+@pytest.mark.parametrize("url", ["git@github-personal:me/public-mirror.git", "https://gitlab.example/me/mirror.git"])
+def test_privacy_push_address_is_the_one_asked_about(repo, monkeypatch, url):
+    work, remote, _ = repo
+    monkeypatch.setenv("FAKE_GH_PUBLIC_REPO", "me/public-mirror")
+    git(work, "remote", "set-url", "--push", "origin", url)
+    assert ship.main(["--repo", str(work), "--check", "true"]) == 1
+    assert not pushed(remote)
+
+
+@pytest.mark.req("ship/a-commit-added-after-the-read-is-refused")
+def test_privacy_octopus_merge_content_is_unread(repo, monkeypatch):
+    work, remote, _ = unread_public(repo, monkeypatch)
+    for name in ("s1", "s2"):
+        git(work, "checkout", "-q", "-b", name, "main")
+        commit_file(work, f"{name}.txt", f"{name}\n")
+        assert read_at_head(work) == 0
+    git(work, "checkout", "-q", "feature")
+    assert read_at_head(work) == 0
+    git(work, "merge", "-q", "--no-ff", "--no-commit", "s1", "s2")
+    commit_file(work, "extra.txt", "in no parent\n")
+    assert ship.main(["--repo", str(work), "--check", "true"]) == 1
+    assert not pushed(remote)
+
+
+def refused(work: Path, override: str | None = None) -> str | None:
+    return privacy_gate.refusal(work, git(work, "rev-parse", "HEAD"), override, lambda line: None)
+
+
+@pytest.mark.req("ship/a-commit-added-after-the-read-is-refused")
+def test_privacy_root_commit_content_counts_without_showroot(repo, monkeypatch):
+    work, _, _ = unread_public(repo, monkeypatch)
+    git(work, "config", "log.showRoot", "false")
+    git(work, "checkout", "-q", "--orphan", "alone")
+    git(work, "commit", "-q", "-m", "root")
+    assert read_at_head(work) == 0 and refused(work) is None
+    (work / "a.txt").write_text("other\n")
+    git(work, "commit", "-q", "-a", "--amend", "--no-edit")
+    assert refused(work)
+
+
+@pytest.mark.req("ship/a-recorded-read-merges-and-still-counts-after-a-rebase")
+def test_privacy_diff_settings_do_not_cancel_a_read(repo, monkeypatch):
+    work, _, _ = unread_public(repo, monkeypatch)
+    assert read_at_head(work) == 0
+    git(work, "config", "diff.noprefix", "true")
+    assert refused(work) is None
+
+
+@pytest.mark.req("ship/a-read-follows-ships-own-rebase-of-a-status-page")
+@pytest.mark.parametrize("read, status", [(True, 0), (False, 1)])
+def test_privacy_read_and_status_page_rebase(repo, monkeypatch, read, status):
+    work, _, _ = unread_public(repo, monkeypatch)
+    monkeypatch.setenv("SHIP_REGENERATE", FAKE_REGENERATE)
+    status_conflict(work)
+    if read:
+        assert read_at_head(work) == 0
+    assert ship.main(["--repo", str(work), "--check", "true", "--keep-lane"]) == status
+
+
+@pytest.mark.req("ship/an-override-ships-and-is-recorded")
+def test_privacy_missing_default_branch_and_unlistable_commits(repo, monkeypatch):
+    work, _, _ = unread_public(repo, monkeypatch)
+    assert privacy_gate.refusal(work, "0" * 40, None, lambda line: None)
+    assert privacy_gate.refusal(work, "0" * 40, "no list", lambda line: None) is None
+    git(work, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/gone")
+    git(work, "update-ref", "-d", "refs/remotes/origin/main")
+    assert read_at_head(work) == 0 and refused(work) is None
+
+
+@pytest.mark.req("ship/a-recorded-read-merges-and-still-counts-after-a-rebase")
+def test_privacy_record_of_an_empty_sha_ships_nothing(repo):
+    work, remote, _ = repo
+    assert ship.main(["--repo", str(work), "--check", "true", "--record-privacy-check", "", "--by", "t"]) == 1
+    assert not pushed(remote)
 
 
 @pytest.mark.req("ship/an-override-ships-and-is-recorded")
