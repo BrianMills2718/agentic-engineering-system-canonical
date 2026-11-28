@@ -549,10 +549,24 @@ layout:
   - ship/validate-the-planning-package-only-when-the-merge-changes-plan-content
   tests:
   - tests/test_ship.py
+- path: src/lockstep/passed_checks.py
+  purpose: ship's record of trees whose check passed, so the same check is not run twice on the same tree
+  implements:
+  - ship/skip-a-check-that-already-passed-on-the-same-tree
+  exports:
+  - 'state_dir() -> Path'
+  - 'already_passed(tree: str, check: str) -> dict | None'
+  - 'record_pass(repo: Path, tree: str, check: str, head: str) -> None'
+  tests:
+  - tests/test_ship.py
 - path: src/lockstep/privacy_gate.py
   purpose: Refuse to publish a commit of a public repository that no privacy check read, and record reads and overrides
   implements:
   - ship/publish-only-commits-a-privacy-check-read
+  exports:
+  - 'add_arguments(parser: argparse.ArgumentParser) -> None'
+  - 'record_command(repo: Path, sha: str, by: str | None, say: Callable[[str], None], fail: Callable[[str], int]) -> int'
+  - 'refusal(repo: Path, head: str, override: str | None, say: Callable[[str], None]) -> str | None'
   tests:
   - tests/test_ship.py
 - path: src/lockstep/side_file.py
@@ -3341,6 +3355,22 @@ layout:
   - lockstep-plan-format/project-check-fails-on-stale-or-unreachable-wiki-pages
   - lockstep-plan-format/generated-wiki-pages-need-no-layout-row
   - lockstep-plan-format/python-m-lockstep-wiki-prints-the-layout-wiki
+  tests: []
+- path: openspec/changes/archive/2026-11-28-ship-records-privacy-read/prior-art.json
+  purpose: The ship-records-privacy-read OpenSpec change, archived; removed in the commit after the merge that archived it
+  implements: []
+  tests: []
+- path: openspec/changes/archive/2026-11-28-ship-records-privacy-read/proposal.md
+  purpose: The ship-records-privacy-read OpenSpec change, archived; removed in the commit after the merge that archived it
+  implements: []
+  tests: []
+- path: openspec/changes/archive/2026-11-28-ship-records-privacy-read/specs/ship/spec.md
+  purpose: The ship-records-privacy-read OpenSpec change, archived; removed in the commit after the merge that archived it
+  implements: []
+  tests: []
+- path: openspec/changes/archive/2026-11-28-ship-records-privacy-read/tasks.md
+  purpose: The ship-records-privacy-read OpenSpec change, archived; removed in the commit after the merge that archived it
+  implements: []
   tests: []
 # These declared fact blocks follow the general lockstep-doc-facts capability (openspec/specs/lockstep-doc-facts);
 # AES keeps no separate spec for them (Brian, 2026-11-23: "i approve", to Q51).
