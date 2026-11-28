@@ -94,7 +94,7 @@ def _read(root: Path, base: str | None = None) -> dict | None:
             return None
         text = path.read_text(encoding="utf-8")
     try:
-        data = yaml.safe_load(text)
+        data = yaml.load(text, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
     except yaml.YAMLError as exc:
         raise ValueError(f"{SIDE_FILE} is not valid YAML: {exc}") from exc
     if data is None:
