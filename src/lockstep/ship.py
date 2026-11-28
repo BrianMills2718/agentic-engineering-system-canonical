@@ -16,7 +16,7 @@ Usage: ship [--repo DIR] [--check CMD] [--method merge|rebase|squash] [--recheck
        [--privacy-override REASON]    or    ship --record-privacy-check SHA --by WHO
 
 Privacy read (privacy_gate.py): after catching up and before anything is pushed, a public repository (or one whose
-visibility cannot be read) is refused while a commit that adds content has no recorded privacy check.
+visibility cannot be read) is refused while any commit, delete-only ones too, has no recorded privacy check.
 
 After the merge, the repository's finished lanes are swept, this lane included; --keep-lane (or
 SHIP_KEEP_LANE=1) keeps this lane for a caller that still works in it.
