@@ -78,7 +78,7 @@ def test_a_copy_writes_only_its_destination_and_a_move_both():
 def test_segments_keep_quoted_separators_and_heredoc_bodies():
     from lockstep.shell_targets import segments
     assert segments("python -c \"a; b\" && ls") == ["python -c \"a; b\" ", " ls"]
-    assert segments("cat > f <<E\nx > y\nE\nls") == ["cat > f <<E\nx > y", "ls"]
+    assert segments("cat > f <<E\nx > y\nE\nls") == ["cat > f <<E\nx > y\nE", "ls"]
 
 
 def test_code_that_writes_names_only_its_paths_not_its_keywords():
@@ -380,3 +380,49 @@ def test_backticks_in_a_quoted_heredoc_body_are_text():
     from lockstep.shell_targets import shell_write_words
     assert shell_write_words(SONNET_SCRIPT.replace("## Why", "## Why `greet`")) == [
         "openspec/changes/add-greet/specs/core", "openspec/changes/add-greet/proposal.md"]
+
+
+# Cold review of 0a5440781: where bash and the hook disagree on the heredoc's end, its delimiter or a
+# backslash-newline, or on the words around the code, the hook must not drop a write the every-path rule caught.
+_TAIL = f"p = '{NEW}'\nopen('tmp/log','w').write('')\n"
+BASH_DISAGREES = [
+    f"python3 - <<'pass'\n{_TAIL}pass \nopen(p,'w').write('x')\npass",  # trailing space: not the end
+    f"python3 - <<'pass'\n{_TAIL}pass\r\nopen(p,'w').write('x')\npass",  # CRLF: not the end
+    f"python3 - <<'pass'\n{_TAIL} pass\nopen(p,'w').write('x')\npass",  # leading space: not the end
+    f"python3 - <<-'pass'\n{_TAIL}  pass\nopen(p,'w').write('x')\n\tpass",  # <<- strips tabs only
+    f"python3 - <<pass.\n{_TAIL}pass\nopen(p,'w').write('x')\npass.",  # the delimiter is `pass.`
+    f"python3 - <<E\"OF\"\nopen('tmp/log','w').write('')\ntrue=1;src=1;y=1;EOF=1\nEOF\ntrue>{NEW}",
+    "python3 -c \"open('" + NEW + "', '\\1\\\n67').write('x')\"",  # bash drops the backslash-newline
+    f"python3 -c \"open('log.txt','w').write('x')\" <(cp x {NEW})",
+]
+
+
+@pytest.mark.req("lockstep-guard/python-code-the-parser-cannot-vouch-for-keeps-the-every-path-rule", existing=True)
+@pytest.mark.parametrize("command", BASH_DISAGREES)
+def test_where_bash_reads_the_command_differently_the_write_still_counts(proj, block, command):
+    from lockstep.shell_targets import shell_write_words
+    assert NEW in _old_rule(command), command
+    assert NEW in shell_write_words(command), (command, shell_write_words(command))
+    assert verdict(proj, command) == "deny", command
+
+
+@pytest.mark.parametrize("segment", [
+    "python3 - <<'E'\nopen('a.md','w').write('x')",  # no terminator line
+    "python3 - <<'E'\nopen('a.md','w').write('x')\nE ",
+    "python3 - <<E.\nopen('a.md','w').write('x')\nE.",  # a word the delimiter pattern does not take whole
+    "python3 - <<E\"F\"\nopen('a.md','w').write('x')\nEF",
+    "python3 -c \"open('a.md','w').write('x')\" \\\n",
+])
+def test_a_heredoc_or_line_bash_may_read_differently_is_not_parsed(segment):
+    from lockstep.python_writes import python_code
+    assert python_code(segment) is None, segment
+
+
+@pytest.mark.parametrize("command", [
+    "python3 - <<'EOF'\np = 'a.md'\nopen(p,'w').write('x')\nEOF",
+    "python3 - <<\"EOF\"\np = 'a.md'\nopen(p,'w').write('x')\nEOF",
+    "python3 - <<-'EOF'\n\tp = 'a.md'\n\topen(p,'w').write('x')\n\t\tEOF",
+])
+def test_an_exact_heredoc_still_narrows_to_its_target(command):
+    from lockstep.shell_targets import shell_write_words
+    assert shell_write_words(command) == ["a.md"], command
