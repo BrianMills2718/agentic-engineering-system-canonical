@@ -1,4 +1,17 @@
-# Minimal core met; audit repairs recorded (updated 2026-11-27)
+# Minimal core met; audit repairs recorded (updated 2026-11-28)
+
+**Merged 2026-11-28 (summarised from the pull requests; each requirement is in `openspec/specs/`):**
+
+- Public merges need a recorded privacy read: `ship` refuses unread commits on a public repository, takes
+  `ship --record-privacy-check <head> --by publish-checker`, and records any `--privacy-override`. The record is the
+  caller's word; a branch pushed by hand is already public (#1125, spec `ship`).
+- The edit hook parses `lockstep.yaml` once and reads sources as bytes; a file that does not parse no longer stops
+  the layout check (#1124). Shell writes it still misses, and its silence on timeout, stay open (#1121, #1123).
+- LikeC4 runs write to files and stop after 600 seconds (#1118).
+- Session replay shows each write's plan standing and wiki read, and judges writes in the worktree used
+  (#1111, #1114, #1117).
+- `lockstep init` keeps a guard refusing and withholds the plugin on a source conflict (#1112).
+- The configured plan validator uses the operator-installed typed graph schema (#1109).
 
 **Clean validator install, 2026-11-27:** A fresh Linux home with an independently installed graph schema ran the configured validator on a real planning package. The package passed with its existing freshness warning. An extra field on one graph node caused a rejection. The [setup steps](../wiki/lockstep.md#install-the-planning-validator-on-a-clean-linux-account) apply to the plan command and the merge gate.
 
