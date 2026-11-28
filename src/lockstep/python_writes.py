@@ -18,14 +18,17 @@ Requirement text (generated):
         heredoc script) calls something that writes, every path that code names; a `cd` in the
         command SHALL be followed. As the one exception, Python code SHALL count only the paths its
         writing calls target when the hook can vouch for all of it: Python reads it as its program
-        (`-c`, or a heredoc on standard input with no script argument), the shell expands nothing in
-        it, it parses, every import, name, call and keyword in it is on the hook's known lists, and
-        every write target is worked out from string literals, simple assignments and `Path` joins.
+        (`-c`, or a heredoc on standard input with no script argument), no `$` or backtick appears
+        on the command line or in an unquoted heredoc body (the shell would run it first), it
+        parses, every import, name, call and keyword in it is on the hook's known lists, and every
+        write target is worked out from string literals, simple assignments and `Path` joins.
         Anything else SHALL keep the every-path rule, including code that runs other programs
         (`subprocess`, `os.system`, `exec`, `__import__` and the like), an alias, a binding the hook
-        does not follow, and a crash or a slow answer while reading the code. In block mode it SHALL
-        refuse a command that writes a file under a governed folder that the plan does not declare,
-        and it SHALL NOT refuse a command that only reads a planned file.
+        does not follow, a program, path or count of steps past the hook's limits, and a crash or a
+        slow answer while reading the code. Path-like words on the command line outside the code
+        still count. In block mode it SHALL refuse a command that writes a file under a governed
+        folder that the plan does not declare, and it SHALL NOT refuse a command that only reads a
+        planned file.
 
 [[[cog import lockstep.cogtext as c; c.docstring("src:lockstep:python_writes.py", indent=0)]]]
 Plan (generated from lockstep.yaml layout and OpenSpec; edit the spec or the layout row, not this text):
@@ -39,11 +42,12 @@ targets read as shell words, the files `mv`, `touch`, `sed -i` and the like writ
 copy (`cp`, `install`, `rsync`), and, when code in the command (a `python -c`, a heredoc script) calls something
 that writes, every path that code names; a `cd` in the command SHALL be followed. As the one exception, Python
 code SHALL count only the paths its writing calls target when the hook can vouch for all of it: Python reads it
-as its program (`-c`, or a heredoc on standard input with no script argument), the shell expands nothing in it,
-it parses, every import, name, call and keyword in it is on the hook's known lists, and every write target is
+as its program (`-c`, or a heredoc on standard input with no script argument), no `$` or backtick appears on
+the command line or in an unquoted heredoc body (the shell would run it first), it parses, every import, name, call and keyword in it is on the hook's known lists, and every write target is
 worked out from string literals, simple assignments and `Path` joins. Anything else SHALL keep the every-path
 rule, including code that runs other programs (`subprocess`, `os.system`, `exec`, `__import__` and the like), an
-alias, a binding the hook does not follow, and a crash or a slow answer while reading the code. In block mode it
+alias, a binding the hook does not follow, a program, path or count of steps past the hook's limits, and a
+crash or a slow answer while reading the code. Path-like words on the command line outside the code still count. In block mode it
 SHALL refuse a command that writes a file under a governed folder that the plan does not declare, and it SHALL
 NOT refuse a command that only reads a planned file.
 
@@ -106,8 +110,16 @@ refused because the proposal text named two planned files) and the independent r
 #### Scenario: Shell expansion in Python text keeps the every-path rule
 
 - **GIVEN** the same project
-- **WHEN** an unquoted heredoc or a double-quoted `python -c` holds `$(cp /tmp/x <governed>/newfile.py)`
+- **WHEN** an unquoted heredoc, a `python -c` argument, or the command line around a quoted heredoc holds
+  `$(cp /tmp/x <governed>/newfile.py)` or the same in backticks
 - **THEN** the hook denies it
+
+#### Scenario: A costly script keeps the every-path rule
+
+- **GIVEN** a Python heredoc that doubles a string forty times, loops 400 times over 60 paths, or holds a
+  200,000-item list
+- **WHEN** the hook reads it
+- **THEN** it falls back to the every-path rule within half a second
 
 #### Scenario: A parser crash keeps the every-path rule
 
@@ -134,6 +146,10 @@ from collections.abc import Sequence
 
 _PYTHON = re.compile(r"(?:^|/)python(?:\d+(?:\.\d+)?)?$")
 _LIMIT = 64  # most paths one write target may stand for; more and the old rule applies
+_MAX_CODE = 30_000  # longest program read, in characters
+_MAX_STRING = 4096  # longest path string worked out
+_MAX_STEPS = 20_000  # most expressions worked out for one program
+_MAX_NODES = 10_000  # most syntax nodes read in one program
 
 # Modules whose plain `import` is understood, and per module the calls that are known: a tuple names the
 # argument positions the call writes, () a call that writes nothing. Any other call on a module is unknown.
@@ -187,23 +203,26 @@ class _Unknown(Exception):
     """The code does something this module cannot vouch for; the caller keeps the every-path rule."""
 
 
-def python_code(segment: str) -> str | None:
-    """The program Python runs in a simple shell command: its `-c` argument, or the heredoc body when Python
-    reads its program from stdin. None when it runs no such program, or when the shell would expand `$` or a
-    backtick inside it first."""
+def python_code(segment: str) -> tuple[str, list[str]] | None:
+    """The program Python runs in a simple shell command (its `-c` argument, or the heredoc body when Python
+    reads its program from stdin) and the command's other shell words. None when it runs no such program, or
+    when a `$` or a backtick appears anywhere the shell reads (the command line, or an unquoted heredoc body):
+    the shell would run or expand it before Python starts."""
     first, _, body = segment.partition("\n")
-    heredoc = re.search(r"(?<!<)<<-?\s*(['\"]?)[A-Za-z_][\w-]*\1", first)
+    heredoc = re.search(r"(?<!<)<<-?\s*(['\"]?)([A-Za-z_][\w-]*)\1", first)
     head = first if heredoc else segment
-    words = shlex.split(head)
-    if words[:2] == ["uv", "run"]:
-        words = words[2:]
-    if not words or not _PYTHON.search(words[0]):
+    if re.search(r"[$`]", head):
         return None
-    args = iter(words[1:])
-    for word in args:
+    words = shlex.split(head)
+    start = 2 if words[:2] == ["uv", "run"] else 0
+    if len(words) <= start or not _PYTHON.search(words[start]):
+        return None
+    args = iter(enumerate(words[start + 1:], start + 1))
+    for i, word in args:
         if word == "-c":
-            code = next(args, None)
-            return None if code is None or _expands(head) else code
+            if i + 1 >= len(words):
+                return None
+            return words[i + 1], words[:i] + words[i + 2:]
         if word in {"-", "/dev/stdin"} or word.startswith("<<"):
             break
         if word in {"-W", "-X"}:
@@ -212,28 +231,24 @@ def python_code(segment: str) -> str | None:
             return None
     if heredoc is None or first.count("<<") > 1 or re.search(r"(?<![<\d>&])<(?!<)", first):
         return None
-    return None if not heredoc.group(1) and re.search(r"[$`\\]", body) else body
-
-
-def _expands(text: str) -> bool:
-    """True when the shell would expand `$` or a backtick in `text` (anywhere outside single quotes)."""
-    quote = ""
-    for c in text:
-        if c == "'" and quote != '"':
-            quote = "" if quote else "'"
-        elif c == '"' and quote != "'":
-            quote = "" if quote else '"'
-        elif c in "$`" and quote != "'":
-            return True
-    return False
+    lines = body.split("\n")
+    if heredoc.group(2) in (line.strip() for line in lines):  # the body ends at its terminator line
+        lines = lines[:[line.strip() for line in lines].index(heredoc.group(2))]
+    body = "\n".join(lines)
+    return None if not heredoc.group(1) and re.search(r"[$`\\]", body) else (body, words)
 
 
 def python_write_paths(segment: str) -> list[str] | None:
-    """The paths the Python code in `segment` writes; None when the code holds anything this module cannot
-    vouch for (see the module docstring), and the caller keeps the every-path rule."""
+    """The paths the Python code in `segment` writes, and every path-like word on the rest of the command line;
+    None when the code holds anything this module cannot vouch for (see the module docstring), and the caller
+    keeps the every-path rule."""
     try:
-        code = python_code(segment)
-        return None if code is None else _Reader(ast.parse(code)).written()
+        found = python_code(segment)
+        if found is None or len(found[0]) > _MAX_CODE:
+            return None
+        code, others = found
+        rest = [w for w in others if "/" in w or re.fullmatch(r"[\w-]+\.[A-Za-z0-9]+", w)]
+        return list(dict.fromkeys(_Reader(ast.parse(code)).written() + rest))
     except Exception:  # noqa: BLE001  # an unreadable script (RecursionError and the like) keeps the old rule
         return None
 
@@ -246,26 +261,33 @@ class _Reader:
         self.values: dict[str, list[ast.expr]] = {}
         self.untracked: set[str] = set()
         self.memo: dict[int, list[str] | None] = {}
+        self.by_name: dict[str, list[str] | None] = {}
+        self.steps = 0
         self.busy: set[int] = set()
         self.tracked: set[int] = set()  # name nodes bound by a form whose value is recorded
-        self.called = {id(n.func) for n in ast.walk(tree) if isinstance(n, ast.Call)}
-        self.attr_values = {id(n.value) for n in ast.walk(tree) if isinstance(n, ast.Attribute)}
+        self.nodes: list[ast.AST] = []
         for node in ast.walk(tree):
+            self.nodes.append(node)
+            if len(self.nodes) > _MAX_NODES:
+                raise _Unknown("too long to read")
+        self.called = {id(n.func) for n in self.nodes if isinstance(n, ast.Call)}
+        self.attr_values = {id(n.value) for n in self.nodes if isinstance(n, ast.Attribute)}
+        for node in self.nodes:
             self._learn(node)
         clash = (set(self.values) | self.untracked) & (set(self.modules) | self.functions | {"open"} | _SAFE_BUILTINS)
         if clash:
             raise _Unknown(f"rebinds {sorted(clash)}")
 
     def written(self) -> list[str]:
-        out: list[str] = []
+        out: dict[str, None] = {}
         for node in ast.walk(self.tree):
             self._vouch(node)
             for target in self._targets(node) if isinstance(node, ast.Call) else []:
                 paths = self._resolve(target)
                 if paths is None:
                     raise _Unknown("a write target cannot be worked out")
-                out += [p for p in paths if p not in out]
-        return out
+                out.update(dict.fromkeys(paths))
+        return list(out)
 
     def _learn(self, node: ast.AST) -> None:
         """Record imports and bindings; any binding form other than `name = value`, `for name in ...` and
@@ -291,8 +313,7 @@ class _Reader:
 
     def _learn_from(self, node: ast.ImportFrom) -> None:
         for alias in node.names:
-            known = node.module == "pathlib" and alias.name in _PATH_CLASSES or node.module == "__future__"
-            if alias.asname or not known:
+            if alias.asname or node.module != "pathlib" or alias.name not in _PATH_CLASSES:
                 raise _Unknown(f"from {node.module} import {alias.name}")
             self.modules[alias.name] = "pathlib." + alias.name
 
@@ -303,9 +324,9 @@ class _Reader:
                 raise _Unknown("assignment to an attribute")
             if isinstance(node, ast.Assign):
                 self._bind([t for t in targets if isinstance(t, ast.Name)], [node.value])
-        elif isinstance(node, (ast.For, ast.comprehension)) and isinstance(node.target, ast.Name):
-            items = node.iter.elts if isinstance(node.iter, (ast.List, ast.Tuple)) and node.iter.elts else [node.iter]
-            self._bind([node.target], items)
+        elif (isinstance(node, (ast.For, ast.comprehension)) and isinstance(node.target, ast.Name)
+              and isinstance(node.iter, (ast.List, ast.Tuple)) and node.iter.elts):
+            self._bind([node.target], node.iter.elts)  # any other loop leaves its name unknown
         elif isinstance(node, ast.withitem) and isinstance(node.optional_vars, ast.Name):
             self._bind([node.optional_vars], [node.context_expr])
         else:
@@ -421,10 +442,14 @@ class _Reader:
         return [path[0]]
 
     def _resolve(self, node: ast.expr) -> list[str] | None:
-        """The paths `node` can be; None when one cannot be worked out, the name refers to itself, or there
-        are more than `_LIMIT`. Each node is worked out once."""
+        """The paths `node` can be; None when one cannot be worked out, the name refers to itself, there are
+        more than `_LIMIT` or one is longer than `_MAX_STRING`. Each node and name is worked out once, and the
+        whole program within `_MAX_STEPS`."""
         if id(node) in self.memo:
             return self.memo[id(node)]
+        self.steps += 1
+        if self.steps > _MAX_STEPS:
+            raise _Unknown("too costly to work out")
         if id(node) in self.busy:
             return None
         self.busy.add(id(node))
@@ -432,7 +457,7 @@ class _Reader:
             result = self._resolve_new(node)
         finally:
             self.busy.discard(id(node))
-        if result is not None and len(result) > _LIMIT:
+        if result is not None and (len(result) > _LIMIT or any(len(p) > _MAX_STRING for p in result)):
             result = None
         self.memo[id(node)] = result
         return result
@@ -443,7 +468,9 @@ class _Reader:
         if isinstance(node, ast.Name):
             if node.id in self.untracked or node.id not in self.values:
                 return None
-            return self._union([self._resolve(v) for v in self.values[node.id]])
+            if node.id not in self.by_name:
+                self.by_name[node.id] = self._union([self._resolve(v) for v in self.values[node.id]])
+            return self.by_name[node.id]
         if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Div, ast.Add)):
             glue = os.path.join if isinstance(node.op, ast.Div) else (lambda *s: "".join(s))
             return self._product([node.left, node.right], glue)
@@ -471,7 +498,7 @@ class _Reader:
     def _product(self, parts: list[ast.expr], glue) -> list[str] | None:
         maybe = [self._resolve(p) for p in parts]
         resolved = [r for r in maybe if r is not None]
-        if len(resolved) < len(maybe) or _size(resolved) > _LIMIT:
+        if len(resolved) < len(maybe) or _size(resolved) > _LIMIT or _length(resolved) > _MAX_STRING:
             return None
         return list(dict.fromkeys(glue(*combo) for combo in itertools.product(*resolved)))
 
@@ -488,3 +515,7 @@ def _size(resolved: list) -> int:
     for r in resolved:
         total *= len(r)
     return total
+
+
+def _length(resolved: list) -> int:
+    return sum(max(map(len, r), default=0) for r in resolved)

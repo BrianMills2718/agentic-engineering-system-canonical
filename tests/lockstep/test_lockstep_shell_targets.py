@@ -336,6 +336,13 @@ def _big_list() -> str:
     return "x=[" + ",".join("1" for _ in range(200000)) + "]\nopen('src/b.py','w').write('x')"
 
 
+def test_a_plain_heredoc_script_narrows_to_its_target():
+    # Guards the fall-back tests below from passing for the wrong reason (the terminator line read as code).
+    from lockstep.python_writes import python_write_paths
+    assert python_write_paths(_h("p = 'a.md'\nopen(p,'w').write('x')")) == ["a.md"]
+
+
+@pytest.mark.req("lockstep-guard/a-costly-script-keeps-the-every-path-rule")
 @pytest.mark.parametrize("make", [_doubling, _many_loops, _big_list])
 def test_a_costly_script_falls_back_within_the_budget(make):
     import time
