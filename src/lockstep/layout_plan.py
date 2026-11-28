@@ -145,22 +145,30 @@ Declares (typed signatures, from the plan):
 
 from __future__ import annotations
 
+from functools import lru_cache
 from pathlib import Path
 
 import yaml
 
-from lockstep.checks.markers import implementers
+from lockstep.checks.markers import _comment_implementers, implementers
 from lockstep.openspec_text import read_requirements
 
 SIDE_FILE = "lockstep.yaml"
 SOURCE = "lockstep.yaml layout and OpenSpec"
 
 
+@lru_cache(maxsize=8)
+def _parse(text: str) -> object:
+    # One edit-hook run asks for the plan many times, and a large lockstep.yaml takes seconds per parse with the
+    # pure-Python loader. Keyed on the file's text, so an edited file is read again; callers must not change the result.
+    return yaml.load(text, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
+
+
 def _data(root: Path) -> dict:
     path = root / SIDE_FILE
     if not path.is_file():
         return {}
-    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    data = _parse(path.read_text(encoding="utf-8"))
     return data if isinstance(data, dict) else {}
 
 
@@ -227,10 +235,24 @@ def layout_problems(root: Path) -> list[str]:
     return problems
 
 
+def _planned_implementers(root: Path, raw: list) -> list[tuple[str, str, str]]:
+    """`Implements:` lines in the planned files only. A file with no row cannot contradict one, and a planned file that
+    does not parse has no readable line; its tests and linters report the syntax, so neither stops the layout check."""
+    found = _comment_implementers(root)
+    for row in raw:
+        path = str(row.get("path") or "").strip() if isinstance(row, dict) else ""
+        if path.endswith(".py") and (root / path).is_file():
+            try:
+                found += implementers(root, only=root / path)
+            except (SyntaxError, UnicodeDecodeError, ValueError):
+                continue
+    return found
+
+
 def _rows_missing_their_code(root: Path, raw: list) -> list[str]:
     """Rows whose file's `Implements:` lines name a requirement the row's `implements` leaves out."""
     named: dict[str, set[str]] = {}
-    for ident, where, *_ in implementers(root):
+    for ident, where, *_ in _planned_implementers(root, raw):
         named.setdefault(where.rsplit(":", 1)[0], set()).add(ident)
     problems = []
     for row in raw:
