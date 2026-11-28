@@ -2285,6 +2285,7 @@ def test_privacy_record_of_an_empty_sha_ships_nothing(repo):
 
 @pytest.mark.req("ship/an-override-ships-and-is-recorded")
 def test_privacy_override(repo, monkeypatch, tmp_path):
-    work, _, _ = unread_public(repo, monkeypatch)
+    work, remote, _ = unread_public(repo, monkeypatch)
     assert ship.main(["--repo", str(work), "--check", "true", "--keep-lane", "--privacy-override", "no checker here"]) == 0
-    assert "no checker here" in (tmp_path / "state" / "privacy.jsonl").read_text()
+    record = (tmp_path / "state" / "privacy.jsonl").read_text()
+    assert "no checker here" in record and f'"origin": "{remote}"' in record

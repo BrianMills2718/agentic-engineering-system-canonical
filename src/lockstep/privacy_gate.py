@@ -272,9 +272,10 @@ def _visibility(repo: Path) -> str:
 def refusal(repo: Path, head: str, override: str | None, say: Callable[[str], None]) -> str | None:
     """Return why pushing head would publish unread commits, or None; `say` prints and logs one line."""
     unread: list[str] = []
+    origin = str(repo)
     try:
-        commits = _new_commits(repo, head)
         origin = _origin(repo)
+        commits = _new_commits(repo, head)
         read = _read_keys(origin)
         unread = [c for c in commits if _key(repo, c) not in read]
         if not unread:
@@ -295,7 +296,7 @@ def refusal(repo: Path, head: str, override: str | None, say: Callable[[str], No
     if override is None or not override.strip():
         return why
     try:
-        _append({"kind": "override", "head": head, "reason": override, "unread": unread})
+        _append({"kind": "override", "origin": origin, "head": head, "reason": override, "unread": unread})
     except OSError as exc:
         return f"{why}\nThe override could not be recorded: {exc}"
     say(f"ship: privacy read: OVERRIDDEN ({len(unread)} unread commits listed): {override}")
