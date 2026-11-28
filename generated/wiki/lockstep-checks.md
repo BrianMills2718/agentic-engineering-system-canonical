@@ -17,9 +17,25 @@ Implemented by:
 - `lockstep.checks.arch` — [`src/lockstep/checks/arch.py:1`](../../src/lockstep/checks/arch.py#L1)
 - `lockstep.checks.arch` — [`src/lockstep/checks/arch.py:1`](../../src/lockstep/checks/arch.py#L1)
 
-- Scenario `arch-a-missing-npx-is-a-tool-failure`: tested by `tests/lockstep/checks/test_lockstep_check_arch.py::test_a_missing_npx_is_a_tool_failure` ([`tests/lockstep/checks/test_lockstep_check_arch.py:149`](../../tests/lockstep/checks/test_lockstep_check_arch.py#L149))
-- Scenario `arch-a-likec4-that-cannot-start-is-a-tool-failure`: tested by `tests/lockstep/checks/test_lockstep_check_arch.py::test_a_likec4_that_cannot_start_is_a_tool_failure` ([`tests/lockstep/checks/test_lockstep_check_arch.py:160`](../../tests/lockstep/checks/test_lockstep_check_arch.py#L160))
-- Scenario `arch-a-failing-diagram-export-is-a-tool-failure`: tested by `tests/lockstep/checks/test_lockstep_check_arch.py::test_a_failing_json_export_is_a_tool_failure` ([`tests/lockstep/checks/test_lockstep_check_arch.py:173`](../../tests/lockstep/checks/test_lockstep_check_arch.py#L173))
+- Scenario `arch-a-missing-npx-is-a-tool-failure`: tested by `tests/lockstep/checks/test_lockstep_check_arch.py::test_a_missing_npx_is_a_tool_failure` ([`tests/lockstep/checks/test_lockstep_check_arch.py:155`](../../tests/lockstep/checks/test_lockstep_check_arch.py#L155))
+- Scenario `arch-a-likec4-that-cannot-start-is-a-tool-failure`: tested by `tests/lockstep/checks/test_lockstep_check_arch.py::test_a_likec4_that_cannot_start_is_a_tool_failure` ([`tests/lockstep/checks/test_lockstep_check_arch.py:166`](../../tests/lockstep/checks/test_lockstep_check_arch.py#L166))
+- Scenario `arch-a-failing-diagram-export-is-a-tool-failure`: tested by `tests/lockstep/checks/test_lockstep_check_arch.py::test_a_failing_json_export_is_a_tool_failure` ([`tests/lockstep/checks/test_lockstep_check_arch.py:179`](../../tests/lockstep/checks/test_lockstep_check_arch.py#L179))
+
+## arch a likec4 run ends without its caller
+
+ID: `lockstep-checks/arch-a-likec4-run-ends-without-its-caller`
+
+Status: **implemented and tested**
+
+`lockstep check arch` SHALL send LikeC4's output to a file, not a pipe, and SHALL limit each LikeC4 run to 600 seconds. A run past the limit SHALL be reported as a tool failure, not as an invalid diagram. Where GNU `timeout` is installed, the limit SHALL stop LikeC4 and the processes it started even after Lockstep has been killed.
+
+Implemented by:
+
+- `lockstep.checks.arch` — [`src/lockstep/checks/arch.py:1`](../../src/lockstep/checks/arch.py#L1)
+
+- Scenario `arch-a-likec4-run-past-the-limit-is-a-tool-failure`: tested by `tests/lockstep/checks/test_lockstep_check_arch.py::test_a_likec4_run_past_the_limit_is_a_tool_failure` ([`tests/lockstep/checks/test_lockstep_check_arch.py:267`](../../tests/lockstep/checks/test_lockstep_check_arch.py#L267))
+- Scenario `arch-a-killed-lockstep-leaves-no-likec4-past-the-limit`: tested by `tests/lockstep/checks/test_lockstep_check_arch.py::test_a_killed_lockstep_leaves_no_likec4_past_the_limit` ([`tests/lockstep/checks/test_lockstep_check_arch.py:280`](../../tests/lockstep/checks/test_lockstep_check_arch.py#L280))
+- Scenario `arch-likec4-output-does-not-depend-on-a-living-reader`: tested by `tests/lockstep/checks/test_lockstep_check_arch.py::test_likec4_output_does_not_depend_on_a_living_reader` ([`tests/lockstep/checks/test_lockstep_check_arch.py:294`](../../tests/lockstep/checks/test_lockstep_check_arch.py#L294))
 
 ## arch code imports match the diagram
 
@@ -33,11 +49,11 @@ Implemented by:
 
 - `lockstep.checks.arch` — [`src/lockstep/checks/arch.py:1`](../../src/lockstep/checks/arch.py#L1)
 - `lockstep.checks.arch` — [`src/lockstep/checks/arch.py:1`](../../src/lockstep/checks/arch.py#L1)
-- `lockstep.checks.arch.lint_imports` — [`src/lockstep/checks/arch.py:314`](../../src/lockstep/checks/arch.py#L314)
+- `lockstep.checks.arch.lint_imports` — [`src/lockstep/checks/arch.py:367`](../../src/lockstep/checks/arch.py#L367)
 
-- Scenario `arch-an-import-the-diagram-forbids-is-refused`: tested by `tests/lockstep/checks/test_lockstep_check_arch.py::test_an_import_the_diagram_forbids_is_refused` ([`tests/lockstep/checks/test_lockstep_check_arch.py:86`](../../tests/lockstep/checks/test_lockstep_check_arch.py#L86)), `tests/lockstep/checks/test_lockstep_check_arch.py::test_code_that_follows_the_diagram_is_accepted` ([`tests/lockstep/checks/test_lockstep_check_arch.py:94`](../../tests/lockstep/checks/test_lockstep_check_arch.py#L94))
-- Scenario `arch-missing-import-linter-fails-loudly`: tested by `tests/lockstep/checks/test_lockstep_check_arch.py::test_a_missing_import_linter_fails_loudly` ([`tests/lockstep/checks/test_lockstep_check_arch.py:101`](../../tests/lockstep/checks/test_lockstep_check_arch.py#L101))
-- Scenario `arch-a-diagram-that-maps-no-packages-passes`: tested by `tests/lockstep/checks/test_lockstep_check_arch.py::test_a_diagram_that_maps_no_packages_passes_without_running_import_linter` ([`tests/lockstep/checks/test_lockstep_check_arch.py:109`](../../tests/lockstep/checks/test_lockstep_check_arch.py#L109))
+- Scenario `arch-an-import-the-diagram-forbids-is-refused`: tested by `tests/lockstep/checks/test_lockstep_check_arch.py::test_an_import_the_diagram_forbids_is_refused` ([`tests/lockstep/checks/test_lockstep_check_arch.py:91`](../../tests/lockstep/checks/test_lockstep_check_arch.py#L91)), `tests/lockstep/checks/test_lockstep_check_arch.py::test_code_that_follows_the_diagram_is_accepted` ([`tests/lockstep/checks/test_lockstep_check_arch.py:99`](../../tests/lockstep/checks/test_lockstep_check_arch.py#L99))
+- Scenario `arch-missing-import-linter-fails-loudly`: tested by `tests/lockstep/checks/test_lockstep_check_arch.py::test_a_missing_import_linter_fails_loudly` ([`tests/lockstep/checks/test_lockstep_check_arch.py:106`](../../tests/lockstep/checks/test_lockstep_check_arch.py#L106))
+- Scenario `arch-a-diagram-that-maps-no-packages-passes`: tested by `tests/lockstep/checks/test_lockstep_check_arch.py::test_a_diagram_that_maps_no_packages_passes_without_running_import_linter` ([`tests/lockstep/checks/test_lockstep_check_arch.py:114`](../../tests/lockstep/checks/test_lockstep_check_arch.py#L114))
 
 ## arch committed contracts match the diagram
 
@@ -52,7 +68,7 @@ Implemented by:
 - `lockstep.checks.arch` — [`src/lockstep/checks/arch.py:1`](../../src/lockstep/checks/arch.py#L1)
 - `lockstep.checks.arch` — [`src/lockstep/checks/arch.py:1`](../../src/lockstep/checks/arch.py#L1)
 
-- Scenario `arch-diagram-changed-without-regenerating`: tested by `tests/lockstep/checks/test_lockstep_check_arch.py::test_diagram_changed_without_regenerating` ([`tests/lockstep/checks/test_lockstep_check_arch.py:33`](../../tests/lockstep/checks/test_lockstep_check_arch.py#L33))
+- Scenario `arch-diagram-changed-without-regenerating`: tested by `tests/lockstep/checks/test_lockstep_check_arch.py::test_diagram_changed_without_regenerating` ([`tests/lockstep/checks/test_lockstep_check_arch.py:38`](../../tests/lockstep/checks/test_lockstep_check_arch.py#L38))
 
 ## arch diagram becomes import contracts
 
@@ -67,8 +83,8 @@ Implemented by:
 - `lockstep.checks.arch` — [`src/lockstep/checks/arch.py:1`](../../src/lockstep/checks/arch.py#L1)
 - `lockstep.checks.arch` — [`src/lockstep/checks/arch.py:1`](../../src/lockstep/checks/arch.py#L1)
 
-- Scenario `arch-missing-arrow-forbids-the-import`: tested by `tests/lockstep/checks/test_lockstep_check_arch.py::test_missing_arrow_forbids_the_import` ([`tests/lockstep/checks/test_lockstep_check_arch.py:23`](../../tests/lockstep/checks/test_lockstep_check_arch.py#L23))
-- Scenario `arch-invalid-diagram-stops-generation`: tested by `tests/lockstep/checks/test_lockstep_check_arch.py::test_invalid_diagram_stops_generation` ([`tests/lockstep/checks/test_lockstep_check_arch.py:44`](../../tests/lockstep/checks/test_lockstep_check_arch.py#L44)), `tests/lockstep/checks/test_lockstep_check_arch.py::test_an_invalid_diagram_is_still_an_invalid_diagram` ([`tests/lockstep/checks/test_lockstep_check_arch.py:191`](../../tests/lockstep/checks/test_lockstep_check_arch.py#L191)), `tests/lockstep/checks/test_lockstep_check_arch.py::test_a_real_invalid_diagram_reports_invalid_diagram` ([`tests/lockstep/checks/test_lockstep_check_arch.py:204`](../../tests/lockstep/checks/test_lockstep_check_arch.py#L204))
+- Scenario `arch-missing-arrow-forbids-the-import`: tested by `tests/lockstep/checks/test_lockstep_check_arch.py::test_missing_arrow_forbids_the_import` ([`tests/lockstep/checks/test_lockstep_check_arch.py:28`](../../tests/lockstep/checks/test_lockstep_check_arch.py#L28))
+- Scenario `arch-invalid-diagram-stops-generation`: tested by `tests/lockstep/checks/test_lockstep_check_arch.py::test_invalid_diagram_stops_generation` ([`tests/lockstep/checks/test_lockstep_check_arch.py:49`](../../tests/lockstep/checks/test_lockstep_check_arch.py#L49)), `tests/lockstep/checks/test_lockstep_check_arch.py::test_an_invalid_diagram_is_still_an_invalid_diagram` ([`tests/lockstep/checks/test_lockstep_check_arch.py:197`](../../tests/lockstep/checks/test_lockstep_check_arch.py#L197)), `tests/lockstep/checks/test_lockstep_check_arch.py::test_a_real_invalid_diagram_reports_invalid_diagram` ([`tests/lockstep/checks/test_lockstep_check_arch.py:210`](../../tests/lockstep/checks/test_lockstep_check_arch.py#L210))
 
 ## changed a changed statement needs a changed scenario or a wording only declaration
 

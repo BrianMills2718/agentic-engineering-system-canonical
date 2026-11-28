@@ -1,0 +1,37 @@
+{
+  "need": "A LikeC4 run started by Lockstep ends within a known time even when the process that started it has been killed.",
+  "searched": [
+    {
+      "place": "own",
+      "where": "src/lockstep (subprocess calls), ~/code2/workspace/docs/capabilities.md",
+      "query": "timeout, process group, orphan",
+      "found": "_npx in checks/arch.py runs npx with pipes and no limit; no shared helper in Lockstep bounds a process tree."
+    },
+    {
+      "place": "outside",
+      "where": "GNU coreutils timeout, Python subprocess",
+      "query": "stop a command and its children after a time limit",
+      "found": "GNU timeout is a separate process that signals its process group at the limit; subprocess.run(timeout=) kills only the direct child and only while the caller is alive."
+    }
+  ],
+  "candidates": [
+    {
+      "name": "GNU coreutils timeout",
+      "url": "https://www.gnu.org/software/coreutils/manual/html_node/timeout-invocation.html",
+      "covers": "A limit on the whole process group that holds after the caller is killed.",
+      "misses": "Not installed on every platform; says nothing about the dead-pipe spin.",
+      "verdict": "adopt",
+      "reason": "Installed on Linux, and it is the only candidate whose limit outlives the caller."
+    },
+    {
+      "name": "Python subprocess.run(timeout=)",
+      "url": "https://docs.python.org/3/library/subprocess.html",
+      "covers": "A limit while the caller is alive.",
+      "misses": "Nothing once the caller is killed, and LikeC4's grandchild process survives.",
+      "verdict": "adopt",
+      "reason": "Fallback only where GNU timeout is absent."
+    }
+  ],
+  "decision": "adopt",
+  "decided": "2026-11-28"
+}
