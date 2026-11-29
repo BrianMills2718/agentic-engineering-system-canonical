@@ -6,7 +6,7 @@
   `ship --record-privacy-check <head> --by publish-checker`, and records any `--privacy-override`. The record is the
   caller's word; a branch pushed by hand is already public (#1125, spec `ship`).
 - The edit hook parses `lockstep.yaml` once and reads sources as bytes; a file that does not parse no longer stops
-  the layout check (#1124). Shell writes it still misses, and its silence on timeout, stay open (#1121, #1123).
+  the layout check (#1124). Shell writes it still misses, and its silence on timeout, stay open (#1121, agent-skills#628).
 - LikeC4 runs write to files and stop after 600 seconds (#1118).
 - Session replay shows each write's plan standing and wiki read, and judges writes in the worktree used
   (#1111, #1114, #1117).
