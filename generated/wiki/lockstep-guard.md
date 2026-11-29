@@ -4,6 +4,24 @@
 
 [All capabilities](index.md) — the wiki index. Spec: `openspec/specs/lockstep-guard/spec.md`. Pass or fail is not shown here (it changes with each run): read `generated/wiki/results.md` after `make check`, or run `lockstep status`.
 
+## a command s file changes are recorded for replay
+
+ID: `lockstep-guard/a-command-s-file-changes-are-recorded-for-replay`
+
+Status: **implemented and tested**
+
+`lockstep record --store DIR [--watch PATH] [--every S] -- COMMAND [ARG...]` SHALL run the command with the terminal's input and output, and save into `DIR` each version of each regular file under `PATH` (default: the current folder) that it sees: when the command starts, every `S` seconds (default 0.5) while it runs, and once after it exits. It then stops and exits with the command's status. A version is stored as `blobs/<sha256>` and listed in `timeline.jsonl` as `{t, path, sha, op}`, where `op` is `initial`, `create`, `modify` or `delete`, the format `lockstep replay --store` reads. Folders of tool output (`.git`, `node_modules`, `.venv`, caches, `site`) and symbolic links are left out, and a file over 2 MB is listed with a note in place of its content. A file rewritten with the same size and time is seen; a file in a folder that cannot be read is not listed as deleted. The saved contents are readable by their owner only. A save that fails while the command runs is reported, and the command is still waited for and its status returned. A store inside the watched folder, or one that already holds a recording, SHALL be refused with exit status 2 before the command runs.
+
+Implemented by:
+
+- `lockstep.record` — [`src/lockstep/record.py:1`](../../src/lockstep/record.py#L1)
+- `lockstep.record` — [`src/lockstep/record.py:1`](../../src/lockstep/record.py#L1)
+
+- Scenario `a-file-written-by-a-shell-command-is-in-the-replay-s-versions`: tested by `tests/lockstep/test_record.py::test_a_file_a_shell_command_writes_reaches_the_replay` ([`tests/lockstep/test_record.py:36`](../../tests/lockstep/test_record.py#L36))
+- Scenario `changes-deletions-and-earlier-files-are-listed`: tested by `tests/lockstep/test_record.py::test_changes_deletions_and_what_is_left_out` ([`tests/lockstep/test_record.py:45`](../../tests/lockstep/test_record.py#L45)), `tests/lockstep/test_record.py::test_a_rewrite_that_keeps_size_and_time_is_seen_and_an_unreadable_folder_is_not_a_deletion` ([`tests/lockstep/test_record.py:78`](../../tests/lockstep/test_record.py#L78))
+- Scenario `the-command-s-exit-status-is-kept`: tested by `tests/lockstep/test_record.py::test_the_exit_status_is_kept_and_the_last_write_saved` ([`tests/lockstep/test_record.py:71`](../../tests/lockstep/test_record.py#L71)), `tests/lockstep/test_record.py::test_a_save_that_fails_mid_run_is_reported_and_the_command_is_still_waited_for` ([`tests/lockstep/test_record.py:95`](../../tests/lockstep/test_record.py#L95))
+- Scenario `a-store-inside-the-watched-folder-is-refused`: tested by `tests/lockstep/test_record.py::test_a_store_that_already_holds_a_recording_is_refused` ([`tests/lockstep/test_record.py:109`](../../tests/lockstep/test_record.py#L109)), `tests/lockstep/test_record.py::test_a_store_inside_the_watched_folder_is_refused` ([`tests/lockstep/test_record.py:117`](../../tests/lockstep/test_record.py#L117))
+
 ## a refusal lists the files the plan allows
 
 ID: `lockstep-guard/a-refusal-lists-the-files-the-plan-allows`
