@@ -81,7 +81,13 @@ clean home folder (hidden tests 0/3 then 3/3, and 0/10 then 10/10) and merged wi
   the hook cards it lit. Steps 7 and 8 and the end-to-end run were shown on 2026-11-28. Brian accepted Milestone 1
   that day ("i aprpove" to "recorder first, then accept"): the recorder in git first, steps 2 (one wiki page per
   capability) and 7 (pages state coverage; pass or fail only in the git-ignored results page) as built.
-  Next: Milestone 2 (JavaScript), prior-art record and next-slice plan first.
+  Milestone 2 (JavaScript) is set aside (Brian, 2026-11-28: "dont worry abotu extneing to other languages").
+  The open question is whether something already built can be checked for conforming to its plan. First trial that
+  day, a two-requirement demo broken one way per copy, judged by its `make check`: caught wrong output on the tested
+  example, an unplanned file or public function, a changed signature, a removed test and a forbidden import; missed
+  wrong behaviour on untested inputs, a program hard-coded to the example, an unrequested side effect, a changed
+  requirement with old code and tests, and (plan merged before the build) tests that check nothing. `lockstep accept`
+  (tests written by a separate session) was shown once on a good build, never on a bad one.
 
 - One plan checker (2026-11-25, Brian: "ia prpove yourr ecommednations though"): `lockstep plan check` runs Company
   Planning's validator the way `ship` does, instead of a copy of two of its checks; the copy and
