@@ -663,9 +663,5 @@ Generated from [lockstep.yaml](../lockstep.yaml); edit the source, not this bloc
 | [tests/lockstep/test_record.py](../tests/lockstep/test_record.py) | Tests for lockstep record, one per recording scenario of lockstep-guard |
 | [src/lockstep/layout_wiki.py](../src/lockstep/layout_wiki.py) | Render the generated wiki of a layout repository (generated/wiki/index.md and one page per capability) from the requirements, Implements blocks, test tags and layout rows Lockstep already reads |
 | [tests/lockstep/test_lockstep_layout_wiki.py](../tests/lockstep/test_lockstep_layout_wiki.py) | Prove the layout wiki: pages per capability, stale check, no pages without the switch, unplanned exemption, python -m lockstep.wiki |
-| [openspec/changes/archive/2026-11-28-add-lockstep-record/prior-art.json](../openspec/changes/archive/2026-11-28-add-lockstep-record/prior-art.json) | The add-lockstep-record OpenSpec change, archived; removed in the commit after the merge that archived it |
-| [openspec/changes/archive/2026-11-28-add-lockstep-record/proposal.md](../openspec/changes/archive/2026-11-28-add-lockstep-record/proposal.md) | The add-lockstep-record OpenSpec change, archived; removed in the commit after the merge that archived it |
-| [openspec/changes/archive/2026-11-28-add-lockstep-record/specs/lockstep-guard/spec.md](../openspec/changes/archive/2026-11-28-add-lockstep-record/specs/lockstep-guard/spec.md) | The add-lockstep-record OpenSpec change, archived; removed in the commit after the merge that archived it |
-| [openspec/changes/archive/2026-11-28-add-lockstep-record/tasks.md](../openspec/changes/archive/2026-11-28-add-lockstep-record/tasks.md) | The add-lockstep-record OpenSpec change, archived; removed in the commit after the merge that archived it |
 
 <!-- /lockstep facts: projection-file-catalog -->

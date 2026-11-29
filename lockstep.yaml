@@ -3370,22 +3370,6 @@ layout:
   - lockstep-plan-format/generated-wiki-pages-need-no-layout-row
   - lockstep-plan-format/python-m-lockstep-wiki-prints-the-layout-wiki
   tests: []
-- path: openspec/changes/archive/2026-11-28-add-lockstep-record/prior-art.json
-  purpose: The add-lockstep-record OpenSpec change, archived; removed in the commit after the merge that archived it
-  implements: []
-  tests: []
-- path: openspec/changes/archive/2026-11-28-add-lockstep-record/proposal.md
-  purpose: The add-lockstep-record OpenSpec change, archived; removed in the commit after the merge that archived it
-  implements: []
-  tests: []
-- path: openspec/changes/archive/2026-11-28-add-lockstep-record/specs/lockstep-guard/spec.md
-  purpose: The add-lockstep-record OpenSpec change, archived; removed in the commit after the merge that archived it
-  implements: []
-  tests: []
-- path: openspec/changes/archive/2026-11-28-add-lockstep-record/tasks.md
-  purpose: The add-lockstep-record OpenSpec change, archived; removed in the commit after the merge that archived it
-  implements: []
-  tests: []
 # These declared fact blocks follow the general lockstep-doc-facts capability (openspec/specs/lockstep-doc-facts);
 # AES keeps no separate spec for them (Brian, 2026-11-23: "i approve", to Q51).
 projections:
