@@ -659,7 +659,13 @@ Generated from [lockstep.yaml](../lockstep.yaml); edit the source, not this bloc
 | [src/lockstep/replay.py](../src/lockstep/replay.py) | lockstep replay TRANSCRIPT: a local page that steps through one Claude or Codex session with each edit hook hand-over as its own event, requirement reads marked and the lockstep reads marks on each write |
 | [src/lockstep/replay.html](../src/lockstep/replay.html) | The lockstep replay page (timeline, event list, file tree, reading and writing panes, hand-over and read marks, and a toggle to a plan, code and wiki view laid out like the hive-brain explainer), shipped as package data |
 | [tests/lockstep/test_replay.py](../tests/lockstep/test_replay.py) | Tests for lockstep replay, one per session-replay scenario of lockstep-guard |
+| [src/lockstep/record.py](../src/lockstep/record.py) | lockstep record: run a command and save each file version under a watched folder into the store lockstep replay reads |
+| [tests/lockstep/test_record.py](../tests/lockstep/test_record.py) | Tests for lockstep record, one per recording scenario of lockstep-guard |
 | [src/lockstep/layout_wiki.py](../src/lockstep/layout_wiki.py) | Render the generated wiki of a layout repository (generated/wiki/index.md and one page per capability) from the requirements, Implements blocks, test tags and layout rows Lockstep already reads |
 | [tests/lockstep/test_lockstep_layout_wiki.py](../tests/lockstep/test_lockstep_layout_wiki.py) | Prove the layout wiki: pages per capability, stale check, no pages without the switch, unplanned exemption, python -m lockstep.wiki |
+| [openspec/changes/archive/2026-11-28-add-lockstep-record/prior-art.json](../openspec/changes/archive/2026-11-28-add-lockstep-record/prior-art.json) | The add-lockstep-record OpenSpec change, archived; removed in the commit after the merge that archived it |
+| [openspec/changes/archive/2026-11-28-add-lockstep-record/proposal.md](../openspec/changes/archive/2026-11-28-add-lockstep-record/proposal.md) | The add-lockstep-record OpenSpec change, archived; removed in the commit after the merge that archived it |
+| [openspec/changes/archive/2026-11-28-add-lockstep-record/specs/lockstep-guard/spec.md](../openspec/changes/archive/2026-11-28-add-lockstep-record/specs/lockstep-guard/spec.md) | The add-lockstep-record OpenSpec change, archived; removed in the commit after the merge that archived it |
+| [openspec/changes/archive/2026-11-28-add-lockstep-record/tasks.md](../openspec/changes/archive/2026-11-28-add-lockstep-record/tasks.md) | The add-lockstep-record OpenSpec change, archived; removed in the commit after the merge that archived it |
 
 <!-- /lockstep facts: projection-file-catalog -->
