@@ -22,4 +22,4 @@ started by hand, and not following symbolic links, are inferred by agent.
 
 The folder is read at intervals: a version that is replaced within one interval is not saved, and what a
 background process writes after the command exits is not saved. The store holds copies of every watched
-file, including any secrets in them, so it stays on this machine.
+file, including any secrets in them, so it stays on this machine. Each recording needs a new store.
