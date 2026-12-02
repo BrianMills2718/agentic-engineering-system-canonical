@@ -1,4 +1,10 @@
-# Minimal core met; audit repairs recorded (updated 2026-11-28)
+# AES simplification in progress; Phase 1 and pointer-only docstrings landed (updated 2026-12-02)
+
+**Merged 2026-12-02:**
+
+- Operational fixes (#1137): non-interactive `GIT_EDITOR=true` for `ship` rebase-continue, pruning deleted files in `mutants/` before `mutmut run`, and HTTP 402 quota circuit-breaker in `scripts/learning_loop/label_items.py`.
+- CLI/docs alignment (#1138): `lockstep --help` / `-h` usage output, `lockstep init` planning defaults aligned to `warn`, `"skipped"` verdict logging in `ship`, `wiki/open-questions.md` projected from `docs/planning/open-questions.json`, and refreshed README/AGENTS check summaries.
+- Pointer-only docstrings and derived-target read-only guard (PR 3): layout repositories keep pointer-only `Implements:` docstrings without committed spec prose or cog blocks; `lockstep-hook` refuses direct edits to `generated/` files and inside `<!-- lockstep facts: -->` blocks, naming the source file and refresh command; AES `PostToolUse` hooks unpinned from stale commit `bc3fd75c`.
 
 **Merged 2026-11-28 (summarised from the pull requests; each requirement is in `openspec/specs/`):**
 

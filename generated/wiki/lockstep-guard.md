@@ -15,7 +15,6 @@ Status: **implemented and tested**
 Implemented by:
 
 - `lockstep.record` — [`src/lockstep/record.py:1`](../../src/lockstep/record.py#L1)
-- `lockstep.record` — [`src/lockstep/record.py:1`](../../src/lockstep/record.py#L1)
 
 - Scenario `a-file-written-by-a-shell-command-is-in-the-replay-s-versions`: tested by `tests/lockstep/test_record.py::test_a_file_a_shell_command_writes_reaches_the_replay` ([`tests/lockstep/test_record.py:36`](../../tests/lockstep/test_record.py#L36))
 - Scenario `changes-deletions-and-earlier-files-are-listed`: tested by `tests/lockstep/test_record.py::test_changes_deletions_and_what_is_left_out` ([`tests/lockstep/test_record.py:45`](../../tests/lockstep/test_record.py#L45)), `tests/lockstep/test_record.py::test_a_rewrite_that_keeps_size_and_time_is_seen_and_an_unreadable_folder_is_not_a_deletion` ([`tests/lockstep/test_record.py:78`](../../tests/lockstep/test_record.py#L78))
@@ -84,8 +83,7 @@ In a repository with OpenSpec specs and no layout plan, the edit hook SHALL answ
 
 Implemented by:
 
-- `lockstep.hook` — [`src/lockstep/hook.py:1`](../../src/lockstep/hook.py#L1)
-- `lockstep.hook._shell_spec_text` — [`src/lockstep/hook.py:446`](../../src/lockstep/hook.py#L446)
+- `lockstep.hook._shell_spec_text` — [`src/lockstep/hook.py:275`](../../src/lockstep/hook.py#L275)
 - `lockstep.openspec_text` — [`src/lockstep/openspec_text.py:1`](../../src/lockstep/openspec_text.py#L1)
 
 - Scenario `a-shell-command-on-an-implementing-file-gets-its-requirement-text`: tested by `tests/lockstep/test_lockstep_openspec_text.py::test_a_shell_command_on_an_implementing_file_gets_its_requirement_text` ([`tests/lockstep/test_lockstep_openspec_text.py:164`](../../tests/lockstep/test_lockstep_openspec_text.py#L164))
@@ -100,8 +98,7 @@ In a repository with OpenSpec specs and a `docs/decisions/` folder, the edit hoo
 
 Implemented by:
 
-- `lockstep.decisions` — [`src/lockstep/decisions.py:1`](../../src/lockstep/decisions.py#L1)
-- `lockstep.decisions.packet` — [`src/lockstep/decisions.py:136`](../../src/lockstep/decisions.py#L136)
+- `lockstep.decisions.packet` — [`src/lockstep/decisions.py:116`](../../src/lockstep/decisions.py#L116)
 
 - Scenario `an-edit-to-a-governed-file-gets-its-decisions`: tested by `tests/lockstep/test_lockstep_decisions.py::test_an_edit_to_a_governed_file_gets_its_decisions` ([`tests/lockstep/test_lockstep_decisions.py:105`](../../tests/lockstep/test_lockstep_decisions.py#L105))
 
@@ -141,6 +138,22 @@ Implemented by:
 - Scenario `a-codex-exec-stream-is-read`: tested by `tests/lockstep/test_read_before_write.py::test_a_codex_exec_stream` ([`tests/lockstep/test_read_before_write.py:138`](../../tests/lockstep/test_read_before_write.py#L138))
 - Scenario `a-codex-rollout-uses-codex-s-own-read-parse`: tested by `tests/lockstep/test_read_before_write.py::test_a_codex_rollout` ([`tests/lockstep/test_read_before_write.py:149`](../../tests/lockstep/test_read_before_write.py#L149))
 
+## derived projection targets are read only at edit time
+
+ID: `lockstep-guard/derived-projection-targets-are-read-only-at-edit-time`
+
+Status: **implemented and tested**
+
+In a repository with `lockstep.yaml`, when an agent edit or shell write targets a tracked/non-ignored file under `generated/` or modifies lines inside a `<!-- lockstep facts: <id> -->` ... `<!-- /lockstep facts: <id> -->` block of a file declared as a `target:` in `projections:`, the edit hook SHALL refuse (or warn in warn mode), naming the owning source file and `uv run lockstep refresh` (or `uv run lockstep check project` for `generated/`). Editing lines outside every `<!-- lockstep facts: ... -->` block in a mixed Markdown file, or editing the owning source file itself, SHALL NOT be refused by this rule.
+
+Implemented by:
+
+- `lockstep.hook._derived_target_reason` — [`src/lockstep/hook.py:320`](../../src/lockstep/hook.py#L320)
+
+- Scenario `editing-inside-a-projected-fact-block-is-refused-naming-the-source`: tested by `tests/lockstep/test_lockstep_hook.py::test_editing_inside_projected_fact_block_is_refused_and_outside_is_allowed` ([`tests/lockstep/test_lockstep_hook.py:507`](../../tests/lockstep/test_lockstep_hook.py#L507))
+- Scenario `editing-prose-outside-a-projected-fact-block-is-allowed`: tested by `tests/lockstep/test_lockstep_hook.py::test_editing_inside_projected_fact_block_is_refused_and_outside_is_allowed` ([`tests/lockstep/test_lockstep_hook.py:508`](../../tests/lockstep/test_lockstep_hook.py#L508))
+- Scenario `editing-a-generated-wiki-file-directly-is-refused`: tested by `tests/lockstep/test_lockstep_hook.py::test_editing_generated_wiki_file_directly_is_refused` ([`tests/lockstep/test_lockstep_hook.py:523`](../../tests/lockstep/test_lockstep_hook.py#L523))
+
 ## handing over text never approves an edit
 
 ID: `lockstep-guard/handing-over-text-never-approves-an-edit`
@@ -166,7 +179,6 @@ The edit hook SHALL find the files a shell command writes the way code2check's g
 Implemented by:
 
 - `lockstep.shell_targets` — [`src/lockstep/shell_targets.py:1`](../../src/lockstep/shell_targets.py#L1)
-- `lockstep.shell_targets` — [`src/lockstep/shell_targets.py:1`](../../src/lockstep/shell_targets.py#L1)
 
 - Scenario `a-heredoc-creating-an-unplanned-file-is-refused`: tested by `tests/lockstep/test_lockstep_shell_targets.py::test_heredoc_creating_an_unplanned_file_is_refused` ([`tests/lockstep/test_lockstep_shell_targets.py:25`](../../tests/lockstep/test_lockstep_shell_targets.py#L25))
 - Scenario `an-echo-redirect-creating-an-unplanned-file-is-refused`: tested by `tests/lockstep/test_lockstep_shell_targets.py::test_echo_redirect_creating_an_unplanned_file_is_refused` ([`tests/lockstep/test_lockstep_shell_targets.py:30`](../../tests/lockstep/test_lockstep_shell_targets.py#L30))
@@ -185,7 +197,7 @@ Implemented by:
 
 - `lockstep.hook` — [`src/lockstep/hook.py:1`](../../src/lockstep/hook.py#L1)
 
-- Scenario `writing-a-note-outside-every-home-is-warned-about`: tested by `tests/lockstep/test_lockstep_layout_plan.py::test_writing_a_note_outside_every_home_is_warned_about` ([`tests/lockstep/test_lockstep_layout_plan.py:413`](../../tests/lockstep/test_lockstep_layout_plan.py#L413))
+- Scenario `writing-a-note-outside-every-home-is-warned-about`: tested by `tests/lockstep/test_lockstep_layout_plan.py::test_writing_a_note_outside_every_home_is_warned_about` ([`tests/lockstep/test_lockstep_layout_plan.py:390`](../../tests/lockstep/test_lockstep_layout_plan.py#L390))
 
 ## the replay has a plan code and wiki view
 

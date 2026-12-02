@@ -31,8 +31,7 @@ When the operator sets a nonempty `SHIP_TYPED_GRAPH_SCHEMA`, both `ship` and `lo
 
 Implemented by:
 
-- `lockstep.plan_check` — [`src/lockstep/plan_check.py:1`](../../src/lockstep/plan_check.py#L1)
-- `lockstep.plan_check.validator_command` — [`src/lockstep/plan_check.py:272`](../../src/lockstep/plan_check.py#L272)
+- `lockstep.plan_check.validator_command` — [`src/lockstep/plan_check.py:144`](../../src/lockstep/plan_check.py#L144)
 
 - Scenario `both-validator-entry-points-use-the-installed-graph-schema`: tested by `tests/test_ship.py::test_installed_graph_schema_reaches_both_validator_runs` ([`tests/test_ship.py:2099`](../../tests/test_ship.py#L2099))
 
@@ -46,8 +45,7 @@ Status: **implemented and tested**
 
 Implemented by:
 
-- `lockstep.plan_check` — [`src/lockstep/plan_check.py:1`](../../src/lockstep/plan_check.py#L1)
-- `lockstep.plan_check.fetch_planning_validator` — [`src/lockstep/plan_check.py:193`](../../src/lockstep/plan_check.py#L193)
+- `lockstep.plan_check.fetch_planning_validator` — [`src/lockstep/plan_check.py:84`](../../src/lockstep/plan_check.py#L84)
 
 - Scenario `a-configured-repository-is-the-source`: tested by `tests/lockstep/test_lockstep_plan_check.py::test_a_configured_repository_is_the_source` ([`tests/lockstep/test_lockstep_plan_check.py:151`](../../tests/lockstep/test_lockstep_plan_check.py#L151)), `tests/lockstep/test_lockstep_plan_check.py::test_two_first_uses_share_one_validator_cache` ([`tests/lockstep/test_lockstep_plan_check.py:198`](../../tests/lockstep/test_lockstep_plan_check.py#L198))
 - Scenario `an-environment-variable-overrides-a-configured-repository-with-a-warning`: tested by `tests/lockstep/test_lockstep_plan_check.py::test_an_environment_variable_overrides_a_configured_repository_with_a_warning` ([`tests/lockstep/test_lockstep_plan_check.py:161`](../../tests/lockstep/test_lockstep_plan_check.py#L161))
@@ -65,7 +63,6 @@ Status: **implemented and tested**
 
 Implemented by:
 
-- `lockstep.work_units` — [`src/lockstep/work_units.py:1`](../../src/lockstep/work_units.py#L1)
 - `lockstep.work_units` — [`src/lockstep/work_units.py:1`](../../src/lockstep/work_units.py#L1)
 
 - Scenario `independent-units-are-both-ready`: tested by `tests/lockstep/test_lockstep_work_units.py::test_independent_units_are_both_ready` ([`tests/lockstep/test_lockstep_work_units.py:21`](../../tests/lockstep/test_lockstep_work_units.py#L21))

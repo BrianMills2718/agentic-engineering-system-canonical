@@ -48,8 +48,7 @@ Status: **implemented and tested**
 Implemented by:
 
 - `lockstep.checks.arch` — [`src/lockstep/checks/arch.py:1`](../../src/lockstep/checks/arch.py#L1)
-- `lockstep.checks.arch` — [`src/lockstep/checks/arch.py:1`](../../src/lockstep/checks/arch.py#L1)
-- `lockstep.checks.arch.lint_imports` — [`src/lockstep/checks/arch.py:367`](../../src/lockstep/checks/arch.py#L367)
+- `lockstep.checks.arch.lint_imports` — [`src/lockstep/checks/arch.py:225`](../../src/lockstep/checks/arch.py#L225)
 
 - Scenario `arch-an-import-the-diagram-forbids-is-refused`: tested by `tests/lockstep/checks/test_lockstep_check_arch.py::test_an_import_the_diagram_forbids_is_refused` ([`tests/lockstep/checks/test_lockstep_check_arch.py:91`](../../tests/lockstep/checks/test_lockstep_check_arch.py#L91)), `tests/lockstep/checks/test_lockstep_check_arch.py::test_code_that_follows_the_diagram_is_accepted` ([`tests/lockstep/checks/test_lockstep_check_arch.py:99`](../../tests/lockstep/checks/test_lockstep_check_arch.py#L99))
 - Scenario `arch-missing-import-linter-fails-loudly`: tested by `tests/lockstep/checks/test_lockstep_check_arch.py::test_a_missing_import_linter_fails_loudly` ([`tests/lockstep/checks/test_lockstep_check_arch.py:106`](../../tests/lockstep/checks/test_lockstep_check_arch.py#L106))
@@ -66,7 +65,6 @@ Status: **implemented and tested**
 Implemented by:
 
 - `lockstep.checks.arch` — [`src/lockstep/checks/arch.py:1`](../../src/lockstep/checks/arch.py#L1)
-- `lockstep.checks.arch` — [`src/lockstep/checks/arch.py:1`](../../src/lockstep/checks/arch.py#L1)
 
 - Scenario `arch-diagram-changed-without-regenerating`: tested by `tests/lockstep/checks/test_lockstep_check_arch.py::test_diagram_changed_without_regenerating` ([`tests/lockstep/checks/test_lockstep_check_arch.py:38`](../../tests/lockstep/checks/test_lockstep_check_arch.py#L38))
 
@@ -80,7 +78,6 @@ Status: **implemented and tested**
 
 Implemented by:
 
-- `lockstep.checks.arch` — [`src/lockstep/checks/arch.py:1`](../../src/lockstep/checks/arch.py#L1)
 - `lockstep.checks.arch` — [`src/lockstep/checks/arch.py:1`](../../src/lockstep/checks/arch.py#L1)
 
 - Scenario `arch-missing-arrow-forbids-the-import`: tested by `tests/lockstep/checks/test_lockstep_check_arch.py::test_missing_arrow_forbids_the_import` ([`tests/lockstep/checks/test_lockstep_check_arch.py:28`](../../tests/lockstep/checks/test_lockstep_check_arch.py#L28))
@@ -98,7 +95,7 @@ Implemented by:
 
 - `lockstep.checks.changed` — [`src/lockstep/checks/changed.py:1`](../../src/lockstep/checks/changed.py#L1)
 - `lockstep.checks.changed` — [`src/lockstep/checks/changed.py:1`](../../src/lockstep/checks/changed.py#L1)
-- `lockstep.checks.changed.check` — [`src/lockstep/checks/changed.py:582`](../../src/lockstep/checks/changed.py#L582)
+- `lockstep.checks.changed.check` — [`src/lockstep/checks/changed.py:308`](../../src/lockstep/checks/changed.py#L308)
 
 - Scenario `changed-a-statement-changed-with-no-scenario-changed-fails`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_a_statement_changed_with_no_scenario_changed_fails` ([`tests/lockstep/checks/test_lockstep_check_changed.py:165`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L165))
 - Scenario `changed-a-wording-only-declaration-is-accepted-and-printed`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_a_wording_only_declaration_is_accepted_and_printed` ([`tests/lockstep/checks/test_lockstep_check_changed.py:176`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L176))
@@ -113,8 +110,7 @@ Status: **implemented and tested**
 
 Implemented by:
 
-- `lockstep.checks.changed` — [`src/lockstep/checks/changed.py:1`](../../src/lockstep/checks/changed.py#L1)
-- `lockstep.checks.changed.compare_with` — [`src/lockstep/checks/changed.py:459`](../../src/lockstep/checks/changed.py#L459)
+- `lockstep.checks.changed.compare_with` — [`src/lockstep/checks/changed.py:208`](../../src/lockstep/checks/changed.py#L208)
 
 - Scenario `changed-a-requirement-added-on-the-base-branch-after-the-branch-started-is-not-listed`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_a_requirement_added_on_the_base_branch_after_the_branch_started_is_not_listed` ([`tests/lockstep/checks/test_lockstep_check_changed.py:229`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L229))
 - Scenario `test-first-a-scenario-reworded-on-the-base-branch-after-the-branch-started-is-not-checked`: tested by `tests/lockstep/checks/test_lockstep_check_test_first.py::test_a_scenario_reworded_on_the_base_branch_after_the_branch_started_is_not_checked` ([`tests/lockstep/checks/test_lockstep_check_test_first.py:240`](../../tests/lockstep/checks/test_lockstep_check_test_first.py#L240))
@@ -164,8 +160,7 @@ The changed check SHALL report a listed requirement as `unplanned` and exit 1 wh
 Implemented by:
 
 - `lockstep.checks.changed` — [`src/lockstep/checks/changed.py:1`](../../src/lockstep/checks/changed.py#L1)
-- `lockstep.checks.changed` — [`src/lockstep/checks/changed.py:1`](../../src/lockstep/checks/changed.py#L1)
-- `lockstep.checks.changed.change_set` — [`src/lockstep/checks/changed.py:401`](../../src/lockstep/checks/changed.py#L401)
+- `lockstep.checks.changed.change_set` — [`src/lockstep/checks/changed.py:158`](../../src/lockstep/checks/changed.py#L158)
 
 - Scenario `changed-a-spec-edited-with-no-plan-is-unplanned`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_a_spec_edited_with_no_plan_is_unplanned` ([`tests/lockstep/checks/test_lockstep_check_changed.py:132`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L132))
 - Scenario `changed-an-archived-change-in-the-same-change-set-is-its-plan`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_an_archived_change_in_the_same_change_set_is_its_plan` ([`tests/lockstep/checks/test_lockstep_check_changed.py:142`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L142))
@@ -182,8 +177,7 @@ The changed check SHALL read, in each plan that names a listed requirement, ever
 Implemented by:
 
 - `lockstep.checks.changed` — [`src/lockstep/checks/changed.py:1`](../../src/lockstep/checks/changed.py#L1)
-- `lockstep.checks.changed` — [`src/lockstep/checks/changed.py:1`](../../src/lockstep/checks/changed.py#L1)
-- `lockstep.checks.changed._size` — [`src/lockstep/checks/changed.py:544`](../../src/lockstep/checks/changed.py#L544)
+- `lockstep.checks.changed._size` — [`src/lockstep/checks/changed.py:285`](../../src/lockstep/checks/changed.py#L285)
 
 - Scenario `changed-a-plan-marked-small-passes`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_a_plan_marked_small_passes` ([`tests/lockstep/checks/test_lockstep_check_changed.py:274`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L274))
 - Scenario `changed-a-plan-with-no-size-line-fails`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_a_plan_with_no_size_line_fails` ([`tests/lockstep/checks/test_lockstep_check_changed.py:288`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L288))
@@ -205,10 +199,8 @@ Status: **implemented and tested**
 Implemented by:
 
 - `lockstep.checks.changed` — [`src/lockstep/checks/changed.py:1`](../../src/lockstep/checks/changed.py#L1)
-- `lockstep.checks.changed` — [`src/lockstep/checks/changed.py:1`](../../src/lockstep/checks/changed.py#L1)
-- `lockstep.checks.changed.check` — [`src/lockstep/checks/changed.py:582`](../../src/lockstep/checks/changed.py#L582)
-- `lockstep.checks.spec` — [`src/lockstep/checks/spec.py:1`](../../src/lockstep/checks/spec.py#L1)
-- `lockstep.checks.spec.effective_plan` — [`src/lockstep/checks/spec.py:154`](../../src/lockstep/checks/spec.py#L154)
+- `lockstep.checks.changed.check` — [`src/lockstep/checks/changed.py:308`](../../src/lockstep/checks/changed.py#L308)
+- `lockstep.checks.spec.effective_plan` — [`src/lockstep/checks/spec.py:110`](../../src/lockstep/checks/spec.py#L110)
 
 - Scenario `changed-a-reworded-requirement-is-listed-with-its-implementer-and-tests`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_a_reworded_requirement_is_listed_with_its_implementer_and_tests` ([`tests/lockstep/checks/test_lockstep_check_changed.py:80`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L80)), `tests/lockstep/checks/test_lockstep_check_changed.py::test_the_working_tree_is_not_touched` ([`tests/lockstep/checks/test_lockstep_check_changed.py:220`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L220))
 - Scenario `changed-re-wrapped-text-is-not-a-change`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_re_wrapped_text_is_not_a_change` ([`tests/lockstep/checks/test_lockstep_check_changed.py:96`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L96))
@@ -244,7 +236,6 @@ The docmeta check SHALL report a page whose `status` is `current` (or absent, wh
 Implemented by:
 
 - `lockstep.checks.docmeta` — [`src/lockstep/checks/docmeta.py:1`](../../src/lockstep/checks/docmeta.py#L1)
-- `lockstep.checks.docmeta` — [`src/lockstep/checks/docmeta.py:1`](../../src/lockstep/checks/docmeta.py#L1)
 
 - Scenario `docmeta-stale-current-page-fails`: tested by `tests/lockstep/checks/test_lockstep_check_docmeta.py::test_stale_current_page_fails` ([`tests/lockstep/checks/test_lockstep_check_docmeta.py:53`](../../tests/lockstep/checks/test_lockstep_check_docmeta.py#L53))
 
@@ -273,7 +264,6 @@ The docmeta check SHALL report every Markdown page under `wiki/` whose OKF front
 
 Implemented by:
 
-- `lockstep.checks.docmeta` — [`src/lockstep/checks/docmeta.py:1`](../../src/lockstep/checks/docmeta.py#L1)
 - `lockstep.checks.docmeta` — [`src/lockstep/checks/docmeta.py:1`](../../src/lockstep/checks/docmeta.py#L1)
 
 - Scenario `docmeta-page-without-type-fails`: tested by `tests/lockstep/checks/test_lockstep_check_docmeta.py::test_page_without_type_fails` ([`tests/lockstep/checks/test_lockstep_check_docmeta.py:36`](../../tests/lockstep/checks/test_lockstep_check_docmeta.py#L36))
@@ -335,8 +325,6 @@ Status: **implemented and tested**
 Implemented by:
 
 - `lockstep.checks.cli` — [`src/lockstep/checks/cli.py:1`](../../src/lockstep/checks/cli.py#L1)
-- `lockstep.checks.cli` — [`src/lockstep/checks/cli.py:1`](../../src/lockstep/checks/cli.py#L1)
-- `lockstep.checks.config` — [`src/lockstep/checks/config.py:1`](../../src/lockstep/checks/config.py#L1)
 - `lockstep.checks.config` — [`src/lockstep/checks/config.py:1`](../../src/lockstep/checks/config.py#L1)
 
 - Scenario `a-missing-lockstep-yaml-means-every-check-blocks`: tested by `tests/lockstep/checks/test_lockstep_checks_config.py::test_a_missing_lockstep_yaml_means_every_check_blocks` ([`tests/lockstep/checks/test_lockstep_checks_config.py:16`](../../tests/lockstep/checks/test_lockstep_checks_config.py#L16))
@@ -360,7 +348,6 @@ Status: **implemented and tested**
 
 Implemented by:
 
-- `lockstep.checks.helper_reuse` — [`src/lockstep/checks/helper_reuse.py:1`](../../src/lockstep/checks/helper_reuse.py#L1)
 - `lockstep.checks.helper_reuse` — [`src/lockstep/checks/helper_reuse.py:1`](../../src/lockstep/checks/helper_reuse.py#L1)
 
 - Scenario `helper-reuse-flags-a-rewrite-of-an-existing-function`: tested by `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_a_rewrite_under_a_new_name_is_flagged` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:98`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L98)), `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_a_function_with_a_new_job_passes` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:111`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L111)), `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_partial_overlap_is_reported_but_passes` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:121`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L121)), `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_a_short_wrapper_is_still_read` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:130`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L130)), `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_moved_function_and_skipped_kinds_are_not_new` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:139`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L139)), `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_methods_are_named_by_class` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:151`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L151)), `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_a_failed_call_fails_closed` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:160`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L160)), `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_a_missing_base_fails_closed` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:169`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L169)), `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_a_second_run_reads_the_cache` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:177`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L177)), `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_a_damaged_cache_entry_is_asked_again` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:188`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L188)), `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_a_candidate_not_in_the_index_is_dropped` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:200`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L200)), `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_head_revision_reads_a_commit_not_the_working_tree` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:209`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L209)), `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_candidates_prompt_for_the_largest_real_case_fits_the_input_budget` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:233`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L233)), `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_judge_batches_for_the_worst_real_case_each_fit_the_input_budget` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:244`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L244)), `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_a_prompt_over_the_budget_fails_before_any_call` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:259`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L259)), `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_templates_use_only_the_context_the_script_passes` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:270`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L270)), `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_a_missing_verdict_fails_closed` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:285`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L285)), `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_a_verdict_naming_a_function_outside_its_candidates_fails_closed` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:294`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L294)), `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_a_candidates_answer_missing_a_function_fails_closed` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:305`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L305)), `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_a_file_that_does_not_parse_fails_closed` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:314`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L314)), `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_a_function_renamed_in_place_is_not_new` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:323`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L323)), `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_a_renamed_and_edited_file_keeps_its_functions` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:332`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L332)), `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_a_verbatim_copy_in_another_file_is_still_judged` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:343`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L343)), `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_a_function_moved_to_another_file_is_not_new` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:352`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L352)), `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_a_recursive_function_renamed_in_place_is_not_new` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:362`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L362)), `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_ids_copied_with_their_arguments_are_cut_at_the_bracket` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:372`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L372)), `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_a_path_with_a_space_is_read` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:381`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L381)), `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_a_changed_reasoning_setting_asks_again` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:390`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L390)), `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_same_job_with_no_existing_function_fails_closed` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:401`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L401))
@@ -437,7 +424,6 @@ The instructions check SHALL report `payload_over_cap` when the byte sizes of th
 Implemented by:
 
 - `lockstep.checks.instructions` — [`src/lockstep/checks/instructions.py:1`](../../src/lockstep/checks/instructions.py#L1)
-- `lockstep.checks.instructions` — [`src/lockstep/checks/instructions.py:1`](../../src/lockstep/checks/instructions.py#L1)
 
 - Scenario `instructions-an-oversized-root-fails`: tested by `tests/lockstep/checks/test_lockstep_check_instructions.py::test_oversized_root_fails` ([`tests/lockstep/checks/test_lockstep_check_instructions.py:20`](../../tests/lockstep/checks/test_lockstep_check_instructions.py#L20))
 - Scenario `instructions-a-chain-over-the-cap-fails`: tested by `tests/lockstep/checks/test_lockstep_check_instructions.py::test_chain_over_cap_fails` ([`tests/lockstep/checks/test_lockstep_check_instructions.py:28`](../../tests/lockstep/checks/test_lockstep_check_instructions.py#L28))
@@ -468,7 +454,6 @@ Status: **implemented and tested**
 Implemented by:
 
 - `lockstep.checks.maintainability` — [`src/lockstep/checks/maintainability.py:1`](../../src/lockstep/checks/maintainability.py#L1)
-- `lockstep.checks.maintainability` — [`src/lockstep/checks/maintainability.py:1`](../../src/lockstep/checks/maintainability.py#L1)
 
 - Scenario `maintainability-only-findings-the-branch-adds-fail`: tested by `tests/lockstep/checks/test_lockstep_check_maintainability.py::test_new_blind_except_fails` ([`tests/lockstep/checks/test_lockstep_check_maintainability.py:64`](../../tests/lockstep/checks/test_lockstep_check_maintainability.py#L64)), `tests/lockstep/checks/test_lockstep_check_maintainability.py::test_old_blind_except_moved_by_unrelated_edit_passes` ([`tests/lockstep/checks/test_lockstep_check_maintainability.py:72`](../../tests/lockstep/checks/test_lockstep_check_maintainability.py#L72)), `tests/lockstep/checks/test_lockstep_check_maintainability.py::test_body_edit_raising_complexity_fails` ([`tests/lockstep/checks/test_lockstep_check_maintainability.py:81`](../../tests/lockstep/checks/test_lockstep_check_maintainability.py#L81)), `tests/lockstep/checks/test_lockstep_check_maintainability.py::test_unrelated_edit_in_complex_function_passes` ([`tests/lockstep/checks/test_lockstep_check_maintainability.py:89`](../../tests/lockstep/checks/test_lockstep_check_maintainability.py#L89)), `tests/lockstep/checks/test_lockstep_check_maintainability.py::test_lowering_complexity_passes` ([`tests/lockstep/checks/test_lockstep_check_maintainability.py:97`](../../tests/lockstep/checks/test_lockstep_check_maintainability.py#L97)), `tests/lockstep/checks/test_lockstep_check_maintainability.py::test_renamed_file_keeps_its_old_findings` ([`tests/lockstep/checks/test_lockstep_check_maintainability.py:105`](../../tests/lockstep/checks/test_lockstep_check_maintainability.py#L105)), `tests/lockstep/checks/test_lockstep_check_maintainability.py::test_new_duplicate_block_fails` ([`tests/lockstep/checks/test_lockstep_check_maintainability.py:113`](../../tests/lockstep/checks/test_lockstep_check_maintainability.py#L113)), `tests/lockstep/checks/test_lockstep_check_maintainability.py::test_existing_duplicate_passes` ([`tests/lockstep/checks/test_lockstep_check_maintainability.py:121`](../../tests/lockstep/checks/test_lockstep_check_maintainability.py#L121)), `tests/lockstep/checks/test_lockstep_check_maintainability.py::test_large_file_growing_fails_and_shrinking_passes` ([`tests/lockstep/checks/test_lockstep_check_maintainability.py:129`](../../tests/lockstep/checks/test_lockstep_check_maintainability.py#L129)), `tests/lockstep/checks/test_lockstep_check_maintainability.py::test_untracked_new_file_is_read` ([`tests/lockstep/checks/test_lockstep_check_maintainability.py:141`](../../tests/lockstep/checks/test_lockstep_check_maintainability.py#L141)), `tests/lockstep/checks/test_lockstep_check_maintainability.py::test_missing_base_is_skipped` ([`tests/lockstep/checks/test_lockstep_check_maintainability.py:149`](../../tests/lockstep/checks/test_lockstep_check_maintainability.py#L149)), `tests/lockstep/checks/test_lockstep_check_maintainability.py::test_no_python_change_skips_the_tools` ([`tests/lockstep/checks/test_lockstep_check_maintainability.py:157`](../../tests/lockstep/checks/test_lockstep_check_maintainability.py#L157)), `tests/lockstep/checks/test_lockstep_check_maintainability.py::test_ruff_failure_fails_closed_and_caches_nothing` ([`tests/lockstep/checks/test_lockstep_check_maintainability.py:169`](../../tests/lockstep/checks/test_lockstep_check_maintainability.py#L169)), `tests/lockstep/checks/test_lockstep_check_maintainability.py::test_rename_inside_a_package_keeps_old_duplicates` ([`tests/lockstep/checks/test_lockstep_check_maintainability.py:178`](../../tests/lockstep/checks/test_lockstep_check_maintainability.py#L178)), `tests/lockstep/checks/test_lockstep_check_maintainability.py::test_old_finding_moved_to_another_file_passes` ([`tests/lockstep/checks/test_lockstep_check_maintainability.py:193`](../../tests/lockstep/checks/test_lockstep_check_maintainability.py#L193)), `tests/lockstep/checks/test_lockstep_check_maintainability.py::test_damaged_cache_is_recomputed` ([`tests/lockstep/checks/test_lockstep_check_maintainability.py:203`](../../tests/lockstep/checks/test_lockstep_check_maintainability.py#L203)), `tests/lockstep/checks/test_lockstep_check_maintainability.py::test_third_copy_of_an_existing_duplicate_fails` ([`tests/lockstep/checks/test_lockstep_check_maintainability.py:215`](../../tests/lockstep/checks/test_lockstep_check_maintainability.py#L215)), `tests/lockstep/checks/test_lockstep_check_maintainability.py::test_same_docstring_text_in_a_new_file_is_not_duplicate_code` ([`tests/lockstep/checks/test_lockstep_check_maintainability.py:223`](../../tests/lockstep/checks/test_lockstep_check_maintainability.py#L223)), `tests/lockstep/checks/test_lockstep_check_maintainability.py::test_shared_multi_line_import_is_not_duplicate_code` ([`tests/lockstep/checks/test_lockstep_check_maintainability.py:232`](../../tests/lockstep/checks/test_lockstep_check_maintainability.py#L232))
 
@@ -482,7 +467,6 @@ Status: **implemented and tested**
 
 Implemented by:
 
-- `lockstep.checks.mutation` — [`src/lockstep/checks/mutation.py:1`](../../src/lockstep/checks/mutation.py#L1)
 - `lockstep.checks.mutation` — [`src/lockstep/checks/mutation.py:1`](../../src/lockstep/checks/mutation.py#L1)
 
 - Scenario `mutation-lists-surviving-mutants-per-repository`: tested by `tests/lockstep/checks/test_lockstep_check_mutation.py::test_survivors_are_grouped_by_module` ([`tests/lockstep/checks/test_lockstep_check_mutation.py:70`](../../tests/lockstep/checks/test_lockstep_check_mutation.py#L70))
@@ -542,7 +526,6 @@ The sources check SHALL fail when an OpenSpec requirement (in `openspec/specs` o
 Implemented by:
 
 - `lockstep.checks.sources` — [`src/lockstep/checks/sources.py:1`](../../src/lockstep/checks/sources.py#L1)
-- `lockstep.checks.sources` — [`src/lockstep/checks/sources.py:1`](../../src/lockstep/checks/sources.py#L1)
 
 - Scenario `sources-requirement-without-source-fails`: tested by `tests/lockstep/checks/test_lockstep_check_sources.py::test_requirement_without_source_fails` ([`tests/lockstep/checks/test_lockstep_check_sources.py:38`](../../tests/lockstep/checks/test_lockstep_check_sources.py#L38))
 - Scenario `sources-decision-without-source-fails`: tested by `tests/lockstep/checks/test_lockstep_check_sources.py::test_decision_without_source_fails` ([`tests/lockstep/checks/test_lockstep_check_sources.py:46`](../../tests/lockstep/checks/test_lockstep_check_sources.py#L46))
@@ -587,7 +570,6 @@ Status: **implemented and tested**
 
 Implemented by:
 
-- `lockstep.checks.suppressions` — [`src/lockstep/checks/suppressions.py:1`](../../src/lockstep/checks/suppressions.py#L1)
 - `lockstep.checks.suppressions` — [`src/lockstep/checks/suppressions.py:1`](../../src/lockstep/checks/suppressions.py#L1)
 
 - Scenario `suppressions-an-added-noqa-with-no-reason-fails`: tested by `tests/lockstep/checks/test_lockstep_check_suppressions.py::test_added_noqa_without_reason_fails` ([`tests/lockstep/checks/test_lockstep_check_suppressions.py:37`](../../tests/lockstep/checks/test_lockstep_check_suppressions.py#L37)), `tests/lockstep/checks/test_lockstep_check_suppressions.py::test_path_with_space_and_nested_config_are_read` ([`tests/lockstep/checks/test_lockstep_check_suppressions.py:117`](../../tests/lockstep/checks/test_lockstep_check_suppressions.py#L117))
@@ -667,7 +649,6 @@ Status: **implemented and tested**
 Implemented by:
 
 - `lockstep.checks.test_first` — [`src/lockstep/checks/test_first.py:1`](../../src/lockstep/checks/test_first.py#L1)
-- `lockstep.checks.test_first` — [`src/lockstep/checks/test_first.py:1`](../../src/lockstep/checks/test_first.py#L1)
 
 - Scenario `test-first-test-that-already-passed-is-reported`: tested by `tests/lockstep/checks/test_lockstep_check_test_first.py::test_test_that_already_passed_is_reported` ([`tests/lockstep/checks/test_lockstep_check_test_first.py:56`](../../tests/lockstep/checks/test_lockstep_check_test_first.py#L56))
 - Scenario `test-first-test-that-failed-before-passes-the-check`: tested by `tests/lockstep/checks/test_lockstep_check_test_first.py::test_test_that_failed_before_passes_the_check` ([`tests/lockstep/checks/test_lockstep_check_test_first.py:67`](../../tests/lockstep/checks/test_lockstep_check_test_first.py#L67))
@@ -702,8 +683,7 @@ The trace check SHALL read, in every Markdown file tracked by git outside `opens
 Implemented by:
 
 - `lockstep.checks.quotes` — [`src/lockstep/checks/quotes.py:1`](../../src/lockstep/checks/quotes.py#L1)
-- `lockstep.checks.quotes` — [`src/lockstep/checks/quotes.py:1`](../../src/lockstep/checks/quotes.py#L1)
-- `lockstep.checks.quotes.check` — [`src/lockstep/checks/quotes.py:160`](../../src/lockstep/checks/quotes.py#L160)
+- `lockstep.checks.quotes.check` — [`src/lockstep/checks/quotes.py:84`](../../src/lockstep/checks/quotes.py#L84)
 - `lockstep.checks.trace` — [`src/lockstep/checks/trace.py:1`](../../src/lockstep/checks/trace.py#L1)
 - `lockstep.checks.trace` — [`src/lockstep/checks/trace.py:1`](../../src/lockstep/checks/trace.py#L1)
 
@@ -727,7 +707,6 @@ The trace check SHALL also read `Implements:` lines in the files, and the files 
 Implemented by:
 
 - `lockstep.checks.markers` — [`src/lockstep/checks/markers.py:1`](../../src/lockstep/checks/markers.py#L1)
-- `lockstep.checks.markers` — [`src/lockstep/checks/markers.py:1`](../../src/lockstep/checks/markers.py#L1)
 
 - Scenario `trace-a-jinja-comment-in-a-configured-folder-implements-a-requirement`: tested by `tests/lockstep/checks/test_lockstep_check_trace.py::test_a_jinja_comment_in_a_configured_folder_implements_a_requirement` ([`tests/lockstep/checks/test_lockstep_check_trace.py:132`](../../tests/lockstep/checks/test_lockstep_check_trace.py#L132))
 - Scenario `trace-a-docstring-line-in-a-configured-folder-is-not-read`: tested by `tests/lockstep/checks/test_lockstep_check_trace.py::test_a_docstring_line_in_a_configured_folder_is_not_read` ([`tests/lockstep/checks/test_lockstep_check_trace.py:147`](../../tests/lockstep/checks/test_lockstep_check_trace.py#L147))
@@ -744,7 +723,6 @@ The trace check SHALL fail when an OpenSpec requirement has no source module, cl
 Implemented by:
 
 - `lockstep.checks.trace` — [`src/lockstep/checks/trace.py:1`](../../src/lockstep/checks/trace.py#L1)
-- `lockstep.checks.trace` — [`src/lockstep/checks/trace.py:1`](../../src/lockstep/checks/trace.py#L1)
 
 - Scenario `trace-requirement-without-implementer-fails`: tested by `tests/lockstep/checks/test_lockstep_check_trace.py::test_requirement_without_implementer_fails` ([`tests/lockstep/checks/test_lockstep_check_trace.py:43`](../../tests/lockstep/checks/test_lockstep_check_trace.py#L43))
 - Scenario `trace-implemented-requirement-passes`: tested by `tests/lockstep/checks/test_lockstep_check_trace.py::test_implemented_requirement_passes` ([`tests/lockstep/checks/test_lockstep_check_trace.py:51`](../../tests/lockstep/checks/test_lockstep_check_trace.py#L51)), `tests/lockstep/checks/test_lockstep_check_trace.py::test_implements_line_may_wrap` ([`tests/lockstep/checks/test_lockstep_check_trace.py:78`](../../tests/lockstep/checks/test_lockstep_check_trace.py#L78)), `tests/lockstep/checks/test_lockstep_check_trace.py::test_stacked_implements_lines_in_a_function_are_separate` ([`tests/lockstep/checks/test_lockstep_check_trace.py:92`](../../tests/lockstep/checks/test_lockstep_check_trace.py#L92))
@@ -759,7 +737,6 @@ The trace check SHALL fail when an OpenSpec scenario has no test decorated with 
 
 Implemented by:
 
-- `lockstep.checks.trace` — [`src/lockstep/checks/trace.py:1`](../../src/lockstep/checks/trace.py#L1)
 - `lockstep.checks.trace` — [`src/lockstep/checks/trace.py:1`](../../src/lockstep/checks/trace.py#L1)
 
 - Scenario `trace-scenario-without-test-fails`: tested by `tests/lockstep/checks/test_lockstep_check_trace.py::test_scenario_without_test_fails` ([`tests/lockstep/checks/test_lockstep_check_trace.py:58`](../../tests/lockstep/checks/test_lockstep_check_trace.py#L58))
@@ -790,7 +767,6 @@ The trace check SHALL search for `Implements:` lines in the folders listed under
 Implemented by:
 
 - `lockstep.checks.markers` — [`src/lockstep/checks/markers.py:1`](../../src/lockstep/checks/markers.py#L1)
-- `lockstep.checks.markers` — [`src/lockstep/checks/markers.py:1`](../../src/lockstep/checks/markers.py#L1)
 
 - Scenario `trace-implementer-outside-src-is-found`: tested by `tests/lockstep/checks/test_lockstep_check_trace.py::test_implementer_outside_src_is_found` ([`tests/lockstep/checks/test_lockstep_check_trace.py:124`](../../tests/lockstep/checks/test_lockstep_check_trace.py#L124))
 
@@ -804,7 +780,6 @@ The marker reader SHALL discover `@pytest.mark.req` in `test_*.py` files under t
 
 Implemented by:
 
-- `lockstep.checks.markers` — [`src/lockstep/checks/markers.py:1`](../../src/lockstep/checks/markers.py#L1)
 - `lockstep.checks.markers` — [`src/lockstep/checks/markers.py:1`](../../src/lockstep/checks/markers.py#L1)
 
 - Scenario `trace-configured-test-folders-feed-trace`: tested by `tests/lockstep/checks/test_lockstep_check_trace.py::test_configured_test_folders_feed_trace` ([`tests/lockstep/checks/test_lockstep_check_trace.py:9`](../../tests/lockstep/checks/test_lockstep_check_trace.py#L9))

@@ -15,7 +15,6 @@ Status: **implemented and tested**
 Implemented by:
 
 - `lockstep.prior_art` — [`src/lockstep/prior_art.py:1`](../../src/lockstep/prior_art.py#L1)
-- `lockstep.prior_art` — [`src/lockstep/prior_art.py:1`](../../src/lockstep/prior_art.py#L1)
 
 - Scenario `verdict-not-yet-evaluated`: tested by `tests/lockstep/test_lockstep_prior_art.py::test_verdict_not_yet_evaluated` ([`tests/lockstep/test_lockstep_prior_art.py:81`](../../tests/lockstep/test_lockstep_prior_art.py#L81))
 - Scenario `build-without-a-gap`: tested by `tests/lockstep/test_lockstep_prior_art.py::test_build_without_a_gap` ([`tests/lockstep/test_lockstep_prior_art.py:89`](../../tests/lockstep/test_lockstep_prior_art.py#L89))
@@ -35,7 +34,6 @@ Status: **implemented and tested**
 Implemented by:
 
 - `lockstep.prior_art` — [`src/lockstep/prior_art.py:1`](../../src/lockstep/prior_art.py#L1)
-- `lockstep.prior_art` — [`src/lockstep/prior_art.py:1`](../../src/lockstep/prior_art.py#L1)
 
 - Scenario `no-record-on-a-change-that-adds-a-requirement`: tested by `tests/lockstep/test_lockstep_prior_art.py::test_no_record_on_a_change_that_adds_a_requirement` ([`tests/lockstep/test_lockstep_prior_art.py:59`](../../tests/lockstep/test_lockstep_prior_art.py#L59))
 - Scenario `complete-record`: tested by `tests/lockstep/test_lockstep_prior_art.py::test_complete_record` ([`tests/lockstep/test_lockstep_prior_art.py:67`](../../tests/lockstep/test_lockstep_prior_art.py#L67)), `tests/lockstep/test_lockstep_prior_art.py::test_lockstep_command_runs_the_check` ([`tests/lockstep/test_lockstep_prior_art.py:205`](../../tests/lockstep/test_lockstep_prior_art.py#L205))
@@ -51,7 +49,6 @@ The check SHALL require a record only for a change whose date is on or after `--
 
 Implemented by:
 
-- `lockstep.prior_art` — [`src/lockstep/prior_art.py:1`](../../src/lockstep/prior_art.py#L1)
 - `lockstep.prior_art` — [`src/lockstep/prior_art.py:1`](../../src/lockstep/prior_art.py#L1)
 
 - Scenario `only-modified-requirements`: tested by `tests/lockstep/test_lockstep_prior_art.py::test_only_modified_requirements` ([`tests/lockstep/test_lockstep_prior_art.py:119`](../../tests/lockstep/test_lockstep_prior_art.py#L119))

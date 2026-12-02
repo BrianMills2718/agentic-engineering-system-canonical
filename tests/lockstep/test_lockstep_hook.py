@@ -485,3 +485,47 @@ def test_invalid_environment_mode_fails_closed(proj, monkeypatch, capsys):
     out = hook(proj, "Write", {"file_path": str(proj / "src/greeter/extra.py")})
     assert out["permissionDecision"] == "deny"
     assert "invalid PCW_MODE" in capsys.readouterr().err
+
+
+def _proj_repo(tmp_path: Path) -> Path:
+    root = tmp_path / "derived"
+    (root / "src").mkdir(parents=True)
+    (root / "docs").mkdir(parents=True)
+    (root / "generated" / "wiki").mkdir(parents=True)
+    (root / "src" / "mod.py").write_text('"""Mod summary."""\n')
+    (root / "docs" / "page.md").write_text(
+        "# Title\n\nAuthored intro.\n\n<!-- lockstep facts: mod-status -->\nold fact\n<!-- /lockstep facts: mod-status -->\n")
+    (root / "generated" / "wiki" / "core.md").write_text("# core\n")
+    (root / "lockstep.yaml").write_text(
+        "schema: lockstep.side.v1\nguard:\n  mode: block\ngoverned: [src/]\nlayout:\n"
+        "  - path: src/mod.py\n    purpose: mod\n"
+        "projections:\n  - id: mod-status\n    source: src/mod.py\n    target: docs/page.md\n    fields: [description]\n")
+    subprocess.run(["git", "init", "-q", str(root)], check=True)
+    return root
+
+
+@pytest.mark.req("lockstep-guard/editing-inside-a-projected-fact-block-is-refused-naming-the-source")
+@pytest.mark.req("lockstep-guard/editing-prose-outside-a-projected-fact-block-is-allowed")
+def test_editing_inside_projected_fact_block_is_refused_and_outside_is_allowed(tmp_path, monkeypatch):
+    root = _proj_repo(tmp_path)
+    monkeypatch.setenv("PCW_MODE", "block")
+    out = hook(root, "Edit", {"file_path": str(root / "docs/page.md"),
+                              "old_string": "old fact", "new_string": "hand edited"})
+    assert out["permissionDecision"] == "deny"
+    reason = out["permissionDecisionReason"]
+    assert "src/mod.py" in reason and "lockstep refresh" in reason
+    ok = decide({"cwd": str(root), "tool_name": "Edit",
+                 "tool_input": {"file_path": str(root / "docs/page.md"),
+                                "old_string": "Authored intro.", "new_string": "Updated intro."}})
+    assert ok is None or ok.get("hookSpecificOutput", {}).get("permissionDecision") != "deny"
+
+
+@pytest.mark.req("lockstep-guard/editing-a-generated-wiki-file-directly-is-refused")
+def test_editing_generated_wiki_file_directly_is_refused(tmp_path, monkeypatch):
+    root = _proj_repo(tmp_path)
+    monkeypatch.setenv("PCW_MODE", "block")
+    out = hook(root, "Edit", {"file_path": str(root / "generated/wiki/core.md"),
+                              "old_string": "# core", "new_string": "# hacked"})
+    assert out["permissionDecision"] == "deny"
+    reason = out["permissionDecisionReason"]
+    assert "openspec/specs/" in reason and "lockstep check project" in reason

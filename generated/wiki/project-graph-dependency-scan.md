@@ -28,7 +28,7 @@ The scan SHALL report each use of another active record's package, folder or com
 
 Implemented by:
 
-- `check_capability_consumption.detect_project_dependency_gaps` — [`scripts/check_capability_consumption.py:526`](../../scripts/check_capability_consumption.py#L526)
+- `check_capability_consumption.detect_project_dependency_gaps` — [`scripts/check_capability_consumption.py:518`](../../scripts/check_capability_consumption.py#L518)
 
 - Scenario `undeclared-use-is-found`: tested by `tests/test_check_capability_consumption.py::test_import_of_another_repos_src_package_is_a_link` ([`tests/test_check_capability_consumption.py:54`](../../tests/test_check_capability_consumption.py#L54))
 
@@ -42,6 +42,6 @@ With `--write` the scan SHALL add each undeclared provider to its consumer's `de
 
 Implemented by:
 
-- `check_capability_consumption.write_detected_dependencies` — [`scripts/check_capability_consumption.py:689`](../../scripts/check_capability_consumption.py#L689)
+- `check_capability_consumption.write_detected_dependencies` — [`scripts/check_capability_consumption.py:676`](../../scripts/check_capability_consumption.py#L676)
 
 - Scenario `write-only-adds`: tested by `tests/test_check_capability_consumption.py::test_write_only_adds_and_keeps_hand_written_links` ([`tests/test_check_capability_consumption.py:119`](../../tests/test_check_capability_consumption.py#L119))

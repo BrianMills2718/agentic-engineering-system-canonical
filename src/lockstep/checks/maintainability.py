@@ -26,64 +26,7 @@ Run as `lockstep check maintainability [--base REV] [--folders src,scripts] [--m
 Implements: lockstep-checks/maintainability-only-findings-the-branch-adds-fail,
     lockstep-checks/maintainability-off-unless-switched-on
 
-Requirement text (generated):
-    lockstep-checks/maintainability-only-findings-the-branch-adds-fail: `lockstep check
-        maintainability --base <rev>` SHALL compare the merge base with the working tree over the
-        Python files under `--folders` (default `src,scripts`) and exit 1 only on a finding the
-        branch adds: a blind `except` or `try/except/pass` (ruff BLE, S110, S112), a function over
-        the complexity limit more complex than on the base (C901), more repeated 6-line windows of
-        code, or a file over `--max-lines` (default 800) that grew. It SHALL end with `RESULT
-        maintainability new=<n> base_findings=<n> head_findings=<n> exit=<0|1>`, SHALL exit 0 with a
-        `skipped=` line when the base is missing or no Python file changed, and SHALL exit 2 when a
-        tool fails.
-    lockstep-checks/maintainability-off-unless-switched-on: `maintainability` SHALL be a check name
-        in `lockstep.yaml`, `off` when absent, so a repository runs it only after setting it to
-        `block` or `warn`; the template's `make check` SHALL call it, printing `maintainability:
-        skipped (off)` until then.
-
-[[[cog import lockstep.cogtext as c; c.docstring("src:lockstep:checks:maintainability.py", indent=0)]]]
-Plan (generated from lockstep.yaml layout and OpenSpec; edit the spec or the layout row, not this text):
-
-Implements: lockstep-checks/maintainability-only-findings-the-branch-adds-fail, lockstep-checks/maintainability-off-unless-switched-on
-
-### Requirement: Maintainability: Only findings the branch adds fail
-
-`lockstep check maintainability --base <rev>` SHALL compare the merge base with the working tree over the Python
-files under `--folders` (default `src,scripts`) and exit 1 only on a finding the branch adds: a blind `except` or
-`try/except/pass` (ruff BLE, S110, S112), a function over the complexity limit more complex than on the base (C901),
-more repeated 6-line windows of code, or a file over `--max-lines` (default 800) that grew. It SHALL end with
-`RESULT maintainability new=<n> base_findings=<n> head_findings=<n> exit=<0|1>`, SHALL exit 0 with a `skipped=` line
-when the base is missing or no Python file changed, and SHALL exit 2 when a tool fails.
-
-Source: Brian, 2026-11-24 (Reddit-ideas plan, slice 3: "i will trust your jdugement on the impelemtnation prirotiy"; an AES script until now) and Brian, 2026-11-25: "ia prpove yourr ecommednations" (moved into Lockstep)
-
-#### Scenario: Maintainability: Only findings the branch adds fail
-
-- **GIVEN** a branch that adds a blind `except`, raises a function's complexity, adds a third copy of a block, or
-  grows a large file
-- **WHEN** `lockstep check maintainability --base main` runs
-- **THEN** it exits 1 naming the finding; a finding already on the base, moved or renamed, passes
-
-### Requirement: Maintainability: Off unless switched on
-
-`maintainability` SHALL be a check name in `lockstep.yaml`, `off` when absent, so a repository runs it only after
-setting it to `block` or `warn`; the template's `make check` SHALL call it, printing `maintainability: skipped (off)`
-until then.
-
-Source: Brian, 2026-11-25: "ia prpove yourr ecommednations"
-
-#### Scenario: Maintainability: Off unless switched on
-
-- **GIVEN** a branch adding a blind `except` and no `maintainability` in `lockstep.yaml`
-- **WHEN** `lockstep check maintainability` runs, then runs again after `checks: {maintainability: block}`
-- **THEN** the first prints `maintainability: skipped (off)` and exits 0; the second exits 1 with its RESULT line
-
-Tested by: tests/lockstep/checks/test_lockstep_check_maintainability.py
-
-Declares (typed signatures, from the plan):
-  run(root: Path, base_rev: str='origin/main', folders: tuple[str, ...]=('src', 'scripts'), max_lines: int=800) -> int
-  main(argv: list[str] | None=None) -> int
-[[[end]]]
+Implements: lockstep-checks/maintainability-off-unless-switched-on
 """
 from __future__ import annotations
 

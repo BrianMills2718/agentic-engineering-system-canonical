@@ -31,61 +31,7 @@ AES pilot (Brian, 2026-11-24); a Lockstep check each repository switches on sinc
 Implements: lockstep-checks/helper-reuse-flags-a-rewrite-of-an-existing-function,
     lockstep-checks/helper-reuse-off-unless-switched-on-and-needs-llm-client
 
-Requirement text (generated):
-    lockstep-checks/helper-reuse-flags-a-rewrite-of-an-existing-function: `lockstep check
-        helper-reuse --base <rev>` SHALL send the index of every function on the merge base and each
-        function the branch adds to a light model through `llm_client`, then judge each new function
-        against up to three named candidates (same_job, partial_overlap, different), and SHALL end
-        with `RESULT helper-reuse new_functions=<n> flagged=<n> cost_usd=<x> exit=<0|1>`, exiting 1
-        on same_job and 2 when a call or step fails. Its prompt templates SHALL ship inside the
-        Lockstep package.
-    lockstep-checks/helper-reuse-off-unless-switched-on-and-needs-llm-client: `helper-reuse` SHALL
-        be `off` when absent from `lockstep.yaml`. When it is on and `llm_client` cannot be
-        imported, `lockstep check helper-reuse` SHALL print how to run it with llm_client's Python
-        and `RESULT helper-reuse tool-failed=llm_client-missing exit=2`, and exit 2.
-
-[[[cog import lockstep.cogtext as c; c.docstring("src:lockstep:checks:helper_reuse.py", indent=0)]]]
-Plan (generated from lockstep.yaml layout and OpenSpec; edit the spec or the layout row, not this text):
-
-Implements: lockstep-checks/helper-reuse-flags-a-rewrite-of-an-existing-function, lockstep-checks/helper-reuse-off-unless-switched-on-and-needs-llm-client
-
-### Requirement: Helper reuse: Flags a rewrite of an existing function
-
-`lockstep check helper-reuse --base <rev>` SHALL send the index of every function on the merge base and each
-function the branch adds to a light model through `llm_client`, then judge each new function against up to three
-named candidates (same_job, partial_overlap, different), and SHALL end with `RESULT helper-reuse new_functions=<n>
-flagged=<n> cost_usd=<x> exit=<0|1>`, exiting 1 on same_job and 2 when a call or step fails. Its prompt templates
-SHALL ship inside the Lockstep package.
-
-Source: Brian, 2026-11-24 (Reddit-ideas plan, slice 3; an AES script until now) and Brian, 2026-11-25: "ia prpove yourr ecommednations" (moved into Lockstep)
-
-#### Scenario: Helper reuse: Flags a rewrite of an existing function
-
-- **GIVEN** a branch adding a function that does the job of an existing one under a new name
-- **WHEN** the check runs with the model's answers given
-- **THEN** it prints `same_job` for the pair and exits 1; a function with a new job passes
-
-### Requirement: Helper reuse: Off unless switched on and needs llm_client
-
-`helper-reuse` SHALL be `off` when absent from `lockstep.yaml`. When it is on and `llm_client` cannot be imported,
-`lockstep check helper-reuse` SHALL print how to run it with llm_client's Python and
-`RESULT helper-reuse tool-failed=llm_client-missing exit=2`, and exit 2.
-
-Source: Brian, 2026-11-25: "ia prpove yourr ecommednations"
-
-#### Scenario: Helper reuse: Off unless switched on and needs llm_client
-
-- **GIVEN** no `helper-reuse` in `lockstep.yaml`, then `checks: {helper-reuse: block}` in a Python without llm_client
-- **WHEN** `lockstep check helper-reuse` runs each time
-- **THEN** the first is skipped with exit 0; the second prints the install hint and exits 2
-
-Tested by: tests/lockstep/checks/test_lockstep_check_helper_reuse.py
-
-Declares (typed signatures, from the plan):
-  llm_client_missing() -> bool
-  run(repo: Path, base: str='origin/main', folders: tuple[str, ...]=('src', 'scripts'), head: str | None=None, model: str | None=None) -> int
-  main(argv: list[str] | None=None) -> int
-[[[end]]]
+Implements: lockstep-checks/helper-reuse-off-unless-switched-on-and-needs-llm-client
 """
 from __future__ import annotations
 

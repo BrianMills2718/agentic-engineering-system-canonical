@@ -3,27 +3,6 @@
 Implements: lockstep-checks/each-check-can-be-set-to-block-warn-or-off-in-lockstep-yaml,
     lockstep-checks/changed-count-line-and-exit-status
 
-Requirement text (generated):
-    lockstep-checks/each-check-can-be-set-to-block-warn-or-off-in-lockstep-yaml: `lockstep check
-        <name>` (`trace`, `arch`, `test-first`, `sources`, `docmeta` and the others) SHALL read
-        `checks:` in `lockstep.yaml` at the repository root, where each check is `block` (the
-        default when absent or when there is no file), `warn` or `off`; `maintainability`,
-        `helper-reuse` and `mutation` SHALL instead be `off` when absent, and a bare YAML `on` SHALL
-        mean `block`. A failing `block` check SHALL exit 1; a failing `warn` check SHALL print a
-        `warning:` line and exit 0; an `off` check SHALL not run, SHALL print `skipped (off)` and
-        exit 0. A value other than those three, or an unknown check name, SHALL exit 2 naming it.
-        The file's `sources.human_pattern` (default `brian`), `owner` (no default) and `likec4`
-        (default `1.60.0`) settings SHALL be read from the same file. `lockstep check` with no name,
-        or only `--repo`, `--base` and `--json`, SHALL keep running the whole-tree plan check.
-    lockstep-checks/changed-count-line-and-exit-status: The changed check SHALL end with the line
-        `RESULT changed requirements=<n> unplanned=<n> no_scenario=<n> wording_only=<n> small=<n>
-        full=<n> no_plan_size=<n> no_planning_package=<n> exit=<0|1>`, exiting 1 when `unplanned`,
-        `no_scenario`, `no_plan_size` or `no_planning_package` is above zero. `small` and `full`
-        SHALL count the listed requirements of each size. When `<rev>` does not name a commit it
-        SHALL check nothing, print `RESULT changed skipped="base <rev> not found" exit=0` and exit
-        0. `changed` SHALL be a check name in `lockstep.yaml` with the same `block`, `warn` and
-        `off` modes as the other checks.
-
 Names: `trace`, `arch [gen|check]`, `test-first [--base REV]`, `sources [--json]`, `docmeta`, `project [--check]`,
 `instructions [--chain FILE]`, `changed [--base REV] [--json]`, `maintainability [--base REV]`,
 `helper-reuse [--base REV]`, `mutation [--timeout S] [--issue]` (these three off unless switched on); each takes
@@ -32,158 +11,7 @@ Exit: the check's own status when its mode is `block` (the default); 0 with a `w
 it fails and its mode is `warn`; 0 with `skipped (off)` and nothing run when `off`; 2 when
 `lockstep.yaml` or the options cannot be read.
 
-[[[cog import lockstep.cogtext as c; c.docstring("src:lockstep:checks:cli.py", indent=0)]]]
-Plan (generated from lockstep.yaml layout and OpenSpec; edit the spec or the layout row, not this text):
-
-Implements: lockstep-checks/each-check-can-be-set-to-block-warn-or-off-in-lockstep-yaml, lockstep-checks/changed-count-line-and-exit-status, lockstep-projection/project-status-and-show-are-lockstep-commands, lockstep-projection/status-lists-each-part-with-its-mode-and-last-gate-result
-
-### Requirement: Each check can be set to block, warn or off in lockstep.yaml
-
-`lockstep check <name>` (`trace`, `arch`, `test-first`, `sources`, `docmeta` and the others) SHALL read `checks:` in
-`lockstep.yaml` at the repository root, where each check is `block` (the default when absent or when there
-is no file), `warn` or `off`; `maintainability`, `helper-reuse` and `mutation` SHALL instead be `off` when absent,
-and a bare YAML `on` SHALL mean `block`. A failing `block` check SHALL exit 1; a failing `warn` check SHALL print a
-`warning:` line and exit 0; an `off` check SHALL not run, SHALL print `skipped (off)` and exit 0. A value
-other than those three, or an unknown check name, SHALL exit 2 naming it. The file's `sources.human_pattern`
-(default `brian`), `owner` (no default) and `likec4` (default `1.60.0`) settings SHALL be read from the
-same file. `lockstep check` with no name, or only `--repo`, `--base` and `--json`, SHALL keep running the
-whole-tree plan check.
-
-Source: Brian, 2026-11-25: "ia prpove yourr ecommednations" (the three checks become Lockstep checks each repository switches on itself, off by default); earlier Brian, 2026-11-11, approving the one-tool design ("i approve single tool desing re d4"; `proposals/one-planning-tool/DESIGN.md`, slice 4: the checks are Lockstep's, each switchable so another repository can adopt them one at a time).
-
-#### Scenario: A missing lockstep.yaml means every check blocks
-
-- **GIVEN** a repository with no `lockstep.yaml` and a spec requirement with no implementer
-- **WHEN** `lockstep check trace` runs
-- **THEN** it exits 1 and prints `RESULT trace findings=2 exit=1`
-
-#### Scenario: Warn prints a warning and exits zero
-
-- **GIVEN** `checks: {trace: warn}` and a failing trace check
-- **WHEN** `lockstep check trace` runs
-- **THEN** it prints `warning: trace failed` and exits 0
-
-#### Scenario: Off skips the check and exits zero
-
-- **GIVEN** `checks: {trace: off}`
-- **WHEN** `lockstep check trace` runs
-- **THEN** it prints `skipped (off)`, runs nothing and exits 0
-
-#### Scenario: Block set explicitly exits one and other checks keep their own mode
-
-- **GIVEN** `checks: {trace: block, docmeta: off}`
-- **WHEN** `lockstep check trace` and `lockstep check docmeta` run
-- **THEN** trace exits 1 and docmeta is skipped with exit 0
-
-#### Scenario: A bad mode or unknown check is an error
-
-- **GIVEN** `checks: {trace: sometimes}`, or `checks: {nonsense: warn}`
-- **WHEN** the settings are read
-- **THEN** reading fails naming the value, and `lockstep check trace` exits 2
-
-#### Scenario: Defaults when keys are absent
-
-- **GIVEN** a `lockstep.yaml` with none of `checks`, `sources`, `owner`, `likec4`
-- **WHEN** the settings are read
-- **THEN** the human pattern is `brian`, the owner is unset and LikeC4 is `likec4@1.60.0`
-
-#### Scenario: LikeC4 pin and owner are read
-
-- **GIVEN** `likec4: 1.70.0` and `owner: Acme`
-- **WHEN** the settings are read
-- **THEN** LikeC4 is `likec4@1.70.0` and the owner is `Acme`
-
-#### Scenario: Lockstep check without a name still runs the tree check
-
-- **GIVEN** `lockstep check --repo PATH`
-- **WHEN** the command runs
-- **THEN** the whole-tree plan check runs, as before
-
-#### Scenario: The lockstep command runs a named check
-
-- **GIVEN** an installed Lockstep and a repository failing the trace check
-- **WHEN** `lockstep check trace --repo PATH` runs as a process
-- **THEN** it prints the trace RESULT line and exits 1
-
-#### Scenario: The three switched-on checks are off when absent
-
-- **GIVEN** a `lockstep.yaml` that does not name `maintainability`, `helper-reuse` or `mutation`
-- **WHEN** the settings are read
-- **THEN** those three are `off` and `trace` is `block`; `mutation: on` reads as `block`, and `mutation.issue_repo` and
-  `mutation.name` are read (an `issue_repo` that is not `OWNER/NAME` is an error)
-
-### Requirement: Changed: Count line and exit status
-
-The changed check SHALL end with the line `RESULT changed requirements=<n> unplanned=<n> no_scenario=<n> wording_only=<n> small=<n> full=<n> no_plan_size=<n> no_planning_package=<n> exit=<0|1>`, exiting 1 when `unplanned`, `no_scenario`, `no_plan_size` or `no_planning_package` is above zero. `small` and `full` SHALL count the listed requirements of each size. When `<rev>` does not name a commit it SHALL check nothing, print `RESULT changed skipped="base <rev> not found" exit=0` and exit 0. `changed` SHALL be a check name in `lockstep.yaml` with the same `block`, `warn` and `off` modes as the other checks.
-
-Source: inferred by agent (the same count-line, missing-base and mode rules the other Lockstep checks follow; the four size fields count what the plan-size requirement reports)
-
-#### Scenario: Changed: Nothing changed gives a zero count and exit 0
-
-- **GIVEN** a repository whose plan is the same as at the base
-- **WHEN** the check runs
-- **THEN** its last line is `RESULT changed requirements=0 unplanned=0 no_scenario=0 wording_only=0 small=0 full=0 no_plan_size=0 no_planning_package=0 exit=0`
-
-#### Scenario: Changed: A missing base is reported, not crashed
-
-- **GIVEN** a base revision that does not exist
-- **WHEN** the check runs
-- **THEN** it prints the skipped line and exits 0
-
-#### Scenario: Changed: Mode off skips the check
-
-- **GIVEN** `lockstep.yaml` with `checks: {changed: off}`
-- **WHEN** `lockstep check changed` runs
-- **THEN** it prints `skipped (off)` and exits 0
-
-### Requirement: Project, status and show are Lockstep commands
-
-`lockstep check project`, `lockstep status` and `lockstep show` SHALL be commands of the one `lockstep` tool; `project` SHALL take its mode (block, warn or off) from `lockstep.yaml` like the other checks, and SHALL read source and test folders from `[tool.lockstep]` in `pyproject.toml`, else from `[tool.code2check]`.
-
-Source: Brian, 2026-11-11: "i approve single tool desing re d4"; proposals/one-planning-tool/DESIGN.md, slice 6 ("Requirement text in docstrings" and "Status per requirement" rows)
-
-#### Scenario: The commands are top-level and check modes apply
-
-- **GIVEN** a repository with a stale docstring block
-- **WHEN** `lockstep check project --check` runs with mode block, warn or off
-- **THEN** it exits 1, exits 0 with a warning, or skips
-
-### Requirement: Status lists each part with its mode and last gate result
-
-`lockstep status --parts` SHALL print one row per AES part: each commit check named in `lockstep-checks`' check list
-with its mode (`block`, `warn` or `off`, defaults as the commit checks apply them), `planning.gate` and
-`planning.one_page_plans` (default `warn`), `planning.validator` and `planning.skills` only when `lockstep.yaml` sets
-them, `guard.mode` (`warn (default)` when unset), and `rules` and `feedback` as `per-repository control unavailable`. Modes SHALL be read from
-`lockstep.yaml` in the working tree with the same mode normalization as the hook and plugin settings, and the output SHALL say that ship reads the planning settings from the default
-branch at origin. For `planning.gate` and `planning.one_page_plans` the last result SHALL be the outcome, time and short
-head of the newest record (by its `time`) among `planning-verdicts/*.jsonl` in ship's log folder (`$SHIP_LOG_DIR`, else
-`~/code2/.ship-logs` where `~/code2` exists, else the XDG state folder) whose `repo` is this repository's owner/name from
-origin, gate `planning gate` or `one-page plans`; every other row, and a gate with no matching record, SHALL say
-`no record`. A record line that is not JSON SHALL be skipped. `--json` SHALL print the rows as a JSON list. The command
-SHALL exit 0, and 2 when `lockstep.yaml` cannot be read or holds a value the commit checks reject.
-
-Source: Brian, 2026-11-25: "the whole systm should be configurable so you can congfigure what is on or off or any other settings. for any piece" (docs/planning/next.goal.md, parking item "`lockstep status` prints each part's mode and last result"). Inferred by agent: the parts table is a `--parts` flag on the existing `lockstep status` (already the requirement report), the row list, and showing a record's outcome rather than its mode text.
-
-#### Scenario: Each part's mode comes from the working tree's settings
-
-- **GIVEN** a repository whose `lockstep.yaml` sets `checks: {trace: warn}` and `planning: {gate: block}` and no guard
-- **WHEN** `lockstep status --parts --json` runs
-- **THEN** trace is `warn`, mutation is `off`, arch is `block`, `planning.gate` is `block`, `planning.one_page_plans` is `warn`, `guard.mode` is `warn (default)`, rules and feedback are `per-repository control unavailable`, and no validator row is listed
-
-#### Scenario: The newest planning-gate record for this repository is shown
-
-- **GIVEN** ship's log folder holding records for this repository's planning gate on two days and a newer record for another repository
-- **WHEN** `lockstep status --parts` runs
-- **THEN** the planning gate row shows the outcome and head of this repository's newer record, and `planning.one_page_plans` says `no record`
-
-#### Scenario: Unreadable settings exit 2
-
-- **GIVEN** a `lockstep.yaml` whose check mode is not block, warn or off
-- **WHEN** `lockstep status --parts` runs
-- **THEN** it exits 2 naming the problem
-
-Tested by: tests/lockstep/checks/test_lockstep_check_changed.py, tests/lockstep/checks/test_lockstep_check_parts.py, tests/lockstep/checks/test_lockstep_check_plugin.py, tests/lockstep/checks/test_lockstep_checks_config.py
-[[[end]]]
+Implements: lockstep-checks/changed-count-line-and-exit-status
 """
 
 import argparse
@@ -368,13 +196,6 @@ def _project(root: Path, args: argparse.Namespace, cfg: Config) -> int:
     """Rewrite generated blocks (or with --check, list stale ones) and return the exit status.
 
     Implements: lockstep-projection/project-status-and-show-are-lockstep-commands
-
-    Requirement text (generated):
-        lockstep-projection/project-status-and-show-are-lockstep-commands: `lockstep check project`,
-            `lockstep status` and `lockstep show` SHALL be commands of the one `lockstep` tool;
-            `project` SHALL take its mode (block, warn or off) from `lockstep.yaml` like the other
-            checks, and SHALL read source and test folders from `[tool.lockstep]` in
-            `pyproject.toml`, else from `[tool.code2check]`.
     """
     changed = project.project(root, check=args.check)
     for path in changed:
@@ -406,13 +227,6 @@ def run_status(argv: list[str]) -> int:
     """`lockstep status [--json|--md] [--repo PATH]`: print the status table, JSON or Markdown page; exit 0.
 
     Implements: lockstep-projection/project-status-and-show-are-lockstep-commands
-
-    Requirement text (generated):
-        lockstep-projection/project-status-and-show-are-lockstep-commands: `lockstep check project`,
-            `lockstep status` and `lockstep show` SHALL be commands of the one `lockstep` tool;
-            `project` SHALL take its mode (block, warn or off) from `lockstep.yaml` like the other
-            checks, and SHALL read source and test folders from `[tool.lockstep]` in
-            `pyproject.toml`, else from `[tool.code2check]`.
 
     Args:
         argv: The options after `status`.
@@ -455,26 +269,6 @@ def _run_parts(repo: Path, *, as_json: bool, md: bool) -> int:
     """`lockstep status --parts [--json]`: print each part's mode and last result; 2 for --md or unreadable settings.
 
     Implements: lockstep-projection/status-lists-each-part-with-its-mode-and-last-gate-result
-
-    Requirement text (generated):
-        lockstep-projection/status-lists-each-part-with-its-mode-and-last-gate-result: `lockstep
-            status --parts` SHALL print one row per AES part: each commit check named in
-            `lockstep-checks`' check list with its mode (`block`, `warn` or `off`, defaults as the
-            commit checks apply them), `planning.gate` and `planning.one_page_plans` (default
-            `warn`), `planning.validator` and `planning.skills` only when `lockstep.yaml` sets them,
-            `guard.mode` (`warn (default)` when unset), and `rules` and `feedback` as
-            `per-repository control unavailable`. Modes SHALL be read from `lockstep.yaml` in the
-            working tree with the same mode normalization as the hook and plugin settings, and the
-            output SHALL say that ship reads the planning settings from the default branch at
-            origin. For `planning.gate` and `planning.one_page_plans` the last result SHALL be the
-            outcome, time and short head of the newest record (by its `time`) among
-            `planning-verdicts/*.jsonl` in ship's log folder (`$SHIP_LOG_DIR`, else
-            `~/code2/.ship-logs` where `~/code2` exists, else the XDG state folder) whose `repo` is
-            this repository's owner/name from origin, gate `planning gate` or `one-page plans`;
-            every other row, and a gate with no matching record, SHALL say `no record`. A record
-            line that is not JSON SHALL be skipped. `--json` SHALL print the rows as a JSON list.
-            The command SHALL exit 0, and 2 when `lockstep.yaml` cannot be read or holds a value the
-            commit checks reject.
     """
     from lockstep.checks import parts
     if md:
@@ -493,13 +287,6 @@ def run_show(argv: list[str]) -> int:
     """`lockstep show FILE [--repo PATH]`: print the requirements a file implements; exit 0.
 
     Implements: lockstep-projection/project-status-and-show-are-lockstep-commands
-
-    Requirement text (generated):
-        lockstep-projection/project-status-and-show-are-lockstep-commands: `lockstep check project`,
-            `lockstep status` and `lockstep show` SHALL be commands of the one `lockstep` tool;
-            `project` SHALL take its mode (block, warn or off) from `lockstep.yaml` like the other
-            checks, and SHALL read source and test folders from `[tool.lockstep]` in
-            `pyproject.toml`, else from `[tool.code2check]`.
 
     Args:
         argv: The file, then options.

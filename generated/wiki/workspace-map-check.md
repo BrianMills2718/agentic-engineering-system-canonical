@@ -43,7 +43,7 @@ An `archive_map_registry.yaml` entry whose folder is absent from `~/archive` SHA
 
 Implemented by:
 
-- `archive_map.offloaded` — [`scripts/archive_map.py:163`](../../scripts/archive_map.py#L163)
+- `archive_map.offloaded` — [`scripts/archive_map.py:154`](../../scripts/archive_map.py#L154)
 
 - Scenario `offloaded-archive-entry-is-not-gone`: tested by `tests/test_workspace_map.py::test_an_offloaded_archive_entry_is_not_reported_gone` ([`tests/test_workspace_map.py:234`](../../tests/test_workspace_map.py#L234))
 

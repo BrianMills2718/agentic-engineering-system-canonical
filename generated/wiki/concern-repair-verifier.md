@@ -14,7 +14,7 @@ The recurrence proof SHALL fail closed: when its harness files are missing, when
 
 Implemented by:
 
-- `concern_repair_feedback.recurrence_proof` — [`scripts/concern_repair_feedback.py:287`](../../scripts/concern_repair_feedback.py#L287)
+- `concern_repair_feedback.recurrence_proof` — [`scripts/concern_repair_feedback.py:279`](../../scripts/concern_repair_feedback.py#L279)
 
 - Scenario `proof-fails-closed`: tested by `tests/test_concern_repair.py::test_recurrence_proof_can_fail_when_the_control_is_the_fix_itself` ([`tests/test_concern_repair.py:377`](../../tests/test_concern_repair.py#L377)), `tests/test_concern_repair.py::test_recurrence_proof_rejects_harness_that_copies_the_fix_onto_observed` ([`tests/test_concern_repair.py:393`](../../tests/test_concern_repair.py#L393))
 

@@ -8,33 +8,33 @@ Lockstep's projection of requirement text into docstrings and coverage into plan
 
 ### Requirement: Requirement text is written into the implementing docstring
 
-`lockstep check project` SHALL write the text of each requirement a docstring implements, word for word, in a marked block under its `Implements:` line, and `lockstep check project --check` SHALL fail when a block differs from the spec, writing nothing. It SHALL print one `rewrote <path>` line per file it rewrote. It SHALL preserve unrelated Python source and remain idempotent. In a repository with a layout plan it SHALL also rewrite each planned file's cog plan copy from the plan, SHALL write no block inside that copy, and SHALL do both even when no requirement statement text was read.
+In a repository without a `layout:` plan, `lockstep check project` SHALL write the text of each requirement a docstring implements, word for word, in a marked block under its `Implements:` line, and `lockstep check project --check` SHALL fail when a block differs from the spec, writing nothing. In a repository with a `layout:` plan, `lockstep check project` SHALL keep docstrings pointer-only (not writing `Requirement text (generated):` blocks and removing any legacy `Requirement text (generated):` block), while still updating any remaining cog plan copies. It SHALL print one `rewrote <path>` line per file it rewrote, preserve unrelated Python source, and remain idempotent.
 
-Source: Brian, 2026-11-11: "i approve single tool desing re d4"; proposals/one-planning-tool/DESIGN.md, slice 6 ("Requirement text in docstrings" and "Status per requirement" rows)
+Source: Brian, 2026-11-11 ("i approve single tool desing re d4"); pointer-only layout docstrings approved by Brian, 2026-12-02 ("ok i approve all your reocmmendations", D2-A).
 
 #### Scenario: Opening quote line declarations receive canonical text
 
-- **GIVEN** a docstring whose `Implements:` content starts on the opening quote line
+- **GIVEN** a non-layout repository with a docstring whose `Implements:` content starts on the opening quote line
 - **WHEN** `project` runs
 - **THEN** the text is written under it, other source is unchanged, and a second run changes nothing
 
 #### Scenario: Projection rewrites the block
 
-- **GIVEN** a spec requirement is reworded after its block was written
+- **GIVEN** a non-layout repository where a spec requirement is reworded after its block was written
 - **WHEN** `project` runs
 - **THEN** the block holds the new wording once
 
 #### Scenario: Stale requirement text fails the check
 
-- **GIVEN** a block differs from the spec
+- **GIVEN** a non-layout repository where a block differs from the spec
 - **WHEN** `project --check` runs
 - **THEN** it exits 1, names the file and writes nothing
 
 #### Scenario: A planned file's plan copy follows a reworded requirement
 
-- **GIVEN** a layout repository whose planned file's cog plan copy is current, and its requirement is then reworded
-- **WHEN** the edit hook judges the file, then `project` runs, then runs again
-- **THEN** the hook finds it stale, `project` rewrites the copy with the new wording and no generated block inside it, and the second run changes nothing
+- **GIVEN** a layout repository whose planned file carries a pointer-only `Implements:` docstring (and no cog block), and a legacy `Requirement text (generated):` block
+- **WHEN** `project` runs, then runs again
+- **THEN** `project` removes the legacy generated block, writes no new `Requirement text (generated):` block, keeps the `Implements:` pointer, and the second run changes nothing
 
 ### Requirement: Status flows back into the plan
 
@@ -219,18 +219,15 @@ Source: Brian, 2026-11-23: "i approve", item (c) of `https://github.com/BrianMil
 
 ### Requirement: A fixed planned file without a plan copy is reported
 
-`lockstep check project`, with or without `--check`, SHALL print `no-copy <path>` for each `layout:` row whose path
-matches a `fixed:` glob in `lockstep.yaml`, names an existing Python file, and whose file holds no cog plan copy
-naming that row's ID, and SHALL then exit 1. A row outside every `fixed:` glob SHALL NOT be reported.
+In a layout repository, `fixed:` planned Python files hold `Implements:` pointers rather than committed `[[[cog` plan copies, so `lockstep check project` SHALL NOT report `no-copy` for pointer-only files under `fixed:` globs.
 
-Source: Brian, 2026-11-23: "i approve", to Q53 in `docs/planning/open-questions.json` ("Should `make check` fail
-when a docstring's plan copy is stale or a `fixed:` file has no copy block?"; alignment cleanup item 14).
+Source: Brian, 2026-12-02 ("ok i approve all your reocmmendations", D2-A); supersedes Q53's cog-copy requirement for layout repositories.
 
 #### Scenario: A fixed file with no plan copy fails the check
 
-- **GIVEN** `fixed: ["src/greeter/*"]` and a layout row for `src/greeter/__init__.py` whose file has a docstring with no cog plan copy
+- **GIVEN** `fixed: ["src/greeter/*"]` and a layout row for `src/greeter/__init__.py` whose file has a clean pointer docstring with no cog block
 - **WHEN** `lockstep check project --check` runs
-- **THEN** it prints `no-copy src/greeter/__init__.py` and exits 1, and once the file holds the copy that `lockstep layout` writes it reports nothing for that file
+- **THEN** it reports no `no-copy` error and exits 0
 
 ### Requirement: Status lists each part with its mode and last gate result
 
