@@ -529,3 +529,23 @@ def test_editing_generated_wiki_file_directly_is_refused(tmp_path, monkeypatch):
     assert out["permissionDecision"] == "deny"
     reason = out["permissionDecisionReason"]
     assert "openspec/specs/" in reason and "lockstep check project" in reason
+
+
+@pytest.mark.req("lockstep-guard/editing-a-generated-wiki-file-directly-is-refused")
+def test_layout_free_repo_blocks_generated_edits_and_allows_normal_python_edits(tmp_path, monkeypatch):
+    root = tmp_path / "lean"
+    (root / "src").mkdir(parents=True)
+    (root / "generated" / "wiki").mkdir(parents=True)
+    (root / "lockstep.yaml").write_text("schema: lockstep.side.v1\ngenerated_wiki: true\nfile_index: true\n")
+    (root / "generated" / "wiki" / "core.md").write_text("# core\n")
+    subprocess.run(["git", "init", "-q", str(root)], check=True)
+    monkeypatch.delenv("PCW_MODE", raising=False)
+    denied = hook(root, "Edit", {"file_path": str(root / "generated/wiki/core.md"),
+                                 "old_string": "# core", "new_string": "# hacked"})
+    assert denied["permissionDecision"] == "deny"
+    assert "openspec/specs/" in denied["permissionDecisionReason"]
+    shell_denied = hook(root, "Bash", {"command": "echo hacked > generated/wiki/core.md"})
+    assert shell_denied["permissionDecision"] == "deny"
+    allowed = decide({"cwd": str(root), "tool_name": "Write",
+                      "tool_input": {"file_path": str(root / "src/brand_new.py"), "content": '"""New module."""\n'}})
+    assert allowed is None or allowed.get("hookSpecificOutput", {}).get("permissionDecision") != "deny"

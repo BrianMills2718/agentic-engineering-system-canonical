@@ -121,8 +121,9 @@ def main() -> int:
 
     from lockstep.aes_bridge import find_root
     from lockstep.layout_plan import has_layout
+    from lockstep.layout_wiki import enabled as wiki_enabled
 
-    if has_layout(Path.cwd()):  # the layout route: the generated wiki (lockstep.layout_wiki)
+    if has_layout(Path.cwd()) or wiki_enabled(Path.cwd()):  # the generated wiki (lockstep.layout_wiki)
         from lockstep.layout_wiki import print_wiki
 
         return print_wiki(Path.cwd())
