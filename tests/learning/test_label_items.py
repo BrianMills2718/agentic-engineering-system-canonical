@@ -236,3 +236,18 @@ def test_a_failed_llm_client_call_is_an_error_record(monkeypatch):
     monkeypatch.setitem(sys.modules, "llm_client", fake)
     r, err, _ = LI.ask({"learning": "x"}, {})
     assert r is None and err.startswith("RuntimeError: OpenRouter Decisions API HTTP 503")
+
+
+def test_quota_exhaustion_stops_the_run_immediately(monkeypatch, capsys):
+    calls = []
+    posts = []
+    fake_github(monkeypatch, {ISSUES: response([issue(n, ["kind:claim"]) for n in (1, 2, 3, 4)])}, posts)
+    monkeypatch.setattr(LI, "question_set", lambda: {"question": {}, "version": "v2"})
+    monkeypatch.setattr(LI, "github_token", lambda: "t")
+    monkeypatch.setattr(LI, "ask", lambda state, q: calls.append(state) or (
+        None, "RuntimeError: OpenRouter Decisions API HTTP 402: Insufficient credits", 0.1))
+    args = SimpleNamespace(repo="o/r", dry_run=False, summary_issue=0, other_concern_repo="", max_items=10)
+    assert LI.cmd_issues(args) == 1
+    assert len(calls) == 1 and posts == []
+    out = capsys.readouterr().out
+    assert "quota exhausted" in out and "'deferred_to_next_run': 3" in out

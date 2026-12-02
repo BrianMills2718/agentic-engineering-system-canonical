@@ -1906,6 +1906,7 @@ def status_conflict(work: Path, *, also: str | None = None) -> None:
 def test_a_conflict_only_in_the_status_page_is_regenerated(repo, monkeypatch, capsys):
     work, remote, _ = repo
     monkeypatch.setenv("SHIP_REGENERATE", FAKE_REGENERATE)
+    monkeypatch.setenv("GIT_EDITOR", "false")
     status_conflict(work)
     assert ship.main(["--repo", str(work), "--check", "true"]) == 0
     assert (work / "docs" / "status.md").read_text() == "regenerated\n"

@@ -266,3 +266,27 @@ def test_mutmut_is_found_in_the_tree_venv_then_on_path(tmp_path, monkeypatch):
     monkeypatch.setattr(mutation_report.shutil, "which", lambda name: "/opt/bin/mutmut")
     assert mutation_report.find_mutmut(tmp_path) == Path("/opt/bin/mutmut")
     assert mutation_report.find_mutmut(tree(tmp_path)) == tmp_path / ".venv" / "bin" / "mutmut"
+
+
+@pytest.mark.req("lockstep-checks/mutation-survivors-are-a-report-and-a-broken-run-is-a-failure")
+def test_deleted_source_and_test_files_are_pruned_from_mutants_before_run(tmp_path, monkeypatch):
+    t = tree(tmp_path / "t")
+    (t / "tests").mkdir()
+    (t / "tests" / "test_live.py").write_text("def test_ok(): pass\n")
+    (t / "src").mkdir()
+    (t / "src" / "live.py").write_text("x = 1\n")
+    m = t / "mutants"
+    (m / "tests").mkdir(parents=True)
+    (m / "src").mkdir(parents=True)
+    (m / "mutmut-stats.json").write_text("{}")
+    (m / "tests" / "test_live.py").write_text("def test_ok(): pass\n")
+    stale_test = m / "tests" / "test_deleted.py"
+    stale_test.write_text("import nonexistent\n")
+    (m / "src" / "live.py.meta").write_text("{}")
+    stale_meta = m / "src" / "deleted.py.meta"
+    stale_meta.write_text("{}")
+    fake(monkeypatch)
+    assert mutation_report.run(t) == 0
+    assert not stale_test.exists() and not stale_meta.exists()
+    assert (m / "tests" / "test_live.py").exists() and (m / "src" / "live.py.meta").exists()
+    assert (m / "mutmut-stats.json").exists()
