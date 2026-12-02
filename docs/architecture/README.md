@@ -13,7 +13,7 @@ Read the current whole-system account first:
 4. [Feedback and policy](FEEDBACK_AND_POLICY.md): how observations should change future work.
 5. [Detailed architecture clauses](SYSTEM_BOUNDARY.md).
 6. [Ecosystem and predecessor review](ECOSYSTEM.md): capability discovery, source ownership and the continuing legacy reading sequence.
-7. [Implementation map](../planning/SYSTEM_MODEL.md) and [open concerns](../../wiki/open-questions.md).
+7. Implementation map (`docs/planning/SYSTEM_MODEL.md`, git `b9c9c714c`) and [open concerns](../../wiki/open-questions.md).
 
 The [arc42 map](arc42.md) lists the same documents under the twelve arc42 section headings, and
 [lockstep.c4](lockstep.c4) says which Lockstep packages may import which (`lockstep check arch gen` writes the
@@ -32,7 +32,7 @@ before asserting that a requirement works.
   [source-local context](../decisions/0003-component-local-normative-context-and-symbol-inheritance.md)
   and [document roles and generated PRDs](../decisions/0004-compact-structured-normative-records-and-generated-views.md).
   It does not silently replace today's OpenSpec/layout format.
-- [Retirement record](../retired/2026-11-12.md) names retired paths and recovery commands.
+- Retirement record (`docs/retired/2026-11-12.md`, git `b9c9c714c`) names retired paths and recovery commands.
 - [Decision 0013](../decisions/0013-truth-lives-where-it-is-edited.md) preserves the
   source-local summary principle used in the current whole-system account.
 

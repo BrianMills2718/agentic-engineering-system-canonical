@@ -26,7 +26,7 @@ The parts of AES and the people and systems around them: [aes.c4](aes.c4)
 ## 4. Solution strategy
 
 Planned structure before code, requirement text carried into the code, and status written back:
-[LOCKSTEP.md](LOCKSTEP.md) and the adopted [one-tool design](../../proposals/one-planning-tool/DESIGN.md).
+[LOCKSTEP.md](LOCKSTEP.md) and the adopted one-tool design (`proposals/one-planning-tool/DESIGN.md`, git `b9c9c714c`).
 
 ## 5. Building block view
 
@@ -42,7 +42,7 @@ feedback and policy loop in detail: [FEEDBACK_AND_POLICY.md](FEEDBACK_AND_POLICY
 ## 7. Deployment view
 
 Lockstep installs as a Python package from this repository (`pyproject.toml`); scheduled jobs and where they run:
-[implementation map](../planning/SYSTEM_MODEL.md).
+implementation map (`docs/planning/SYSTEM_MODEL.md`, git `b9c9c714c`).
 
 ## 8. Crosscutting concepts
 
@@ -59,7 +59,7 @@ Owned by OpenSpec: [openspec/specs](../../openspec/specs/lockstep-checks/spec.md
 ## 11. Risks and technical debt
 
 The open questions: [wiki/open-questions.md](../../wiki/open-questions.md); the record of what was retired and how to
-restore it: [docs/retired](../retired/2026-11-12.md).
+restore it: docs/retired (`docs/retired/2026-11-12.md`, git `b9c9c714c`).
 
 ## 12. Glossary
 

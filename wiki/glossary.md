@@ -22,7 +22,7 @@ Current concepts:
 
 ## Retained engine and earlier architecture vocabulary
 
-The v0.2 engine terms (target, outcome, success criterion, observation, assessment, negative control, freshness, standing, characterization, drift, orphan, gap, legacy baseline, working context and the rest) are defined with their code locations in [docs/planning/DOMAIN.md](../docs/planning/DOMAIN.md) ([docs/planning/DOMAIN.md:7-10](../docs/planning/DOMAIN.md#L7-L10)); the code behind them is mapped on [system-model.md](system-model.md). Brian's reasoning vocabulary is in [docs/terms/ecosystem-terms.md](https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/b0d4cbd174e78c075eed5248beb00509d636d0b0/docs/terms/ecosystem-terms.md). The terms below are defined in no wiki page.
+The v0.2 engine terms (target, outcome, success criterion, observation, assessment, negative control, freshness, standing, characterization, drift, orphan, gap, legacy baseline, working context and the rest) are defined with their code locations in `docs/planning/DOMAIN.md` (git `b9c9c714c`) (docs/planning/DOMAIN.md:7-10 (`docs/planning/DOMAIN.md`, git `b9c9c714c`)); the code behind them is mapped on [system-model.md](system-model.md). Brian's reasoning vocabulary is in [docs/terms/ecosystem-terms.md](https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/b0d4cbd174e78c075eed5248beb00509d636d0b0/docs/terms/ecosystem-terms.md). The terms below are defined in no wiki page.
 
 | Term | Meaning | Source |
 | --- | --- | --- |

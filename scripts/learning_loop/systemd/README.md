@@ -9,7 +9,7 @@ found duplicate or unrelated proposed actions and unwanted direct notices. Follo
 bounded replay before enabling any of them; do not infer that turning on a timer repairs the learning loop.
 Agent-skills' old `taxonomy-feedback.timer` was replaced by the labels job on 2026-10-26.
 The sections below describe what each job does when it is on. Start page for the whole loop:
-[guide.html](../../../proposals/aes-learning-loop/review-page/guide.html).
+guide.html (`proposals/aes-learning-loop/review-page/guide.html`, git `b9c9c714c`).
 
 | Job | When | What it runs | What it writes | If it fails |
 |---|---|---|---|---|

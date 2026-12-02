@@ -12,7 +12,7 @@ resolves:
 
 # Decision 0002 — Use an AES Company Planning profile before modifying or forking Company Planning
 
-Governs: docs/retired/2026-11-12.md
+Governs: wiki/history.md
 
 Source: inferred by agent (front matter: accepted under "Brian Mills delegated high-confidence planning authority", 2026-09-17; no words of Brian's recorded)
 

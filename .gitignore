@@ -19,3 +19,8 @@ generated/wiki/results.md
 
 # Test results `make check` records for `lockstep status` (old name, still the path).
 .code2check/
+
+# Raw run dumps and snapshots stay out of git.
+evidence/runs/
+runs/
+snapshots/

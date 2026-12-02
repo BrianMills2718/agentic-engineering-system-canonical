@@ -22,7 +22,7 @@ on b yes but we need to make sure that it isnt jsut causing friction". Before th
 the wayt his would owkr is that all of this stuff was in aes canoncial so that it was proable an docnfiurabl and then
 basically you could pikc some dir or repo and turn on aes conaincial for it".
 
-This plan amends the adopted [one-tool design](../../proposals/one-planning-tool/DESIGN.md) (2026-11-11) rather than replacing it.
+This plan amends the adopted one-tool design (`proposals/one-planning-tool/DESIGN.md`, git `b9c9c714c`) (2026-11-11) rather than replacing it.
 It extends three of that design's points:
 
 - the config row: `lockstep.yaml` stays the one settings file and gains one section per part;
@@ -432,7 +432,7 @@ extends existing Lockstep projection, configuration and hooks: selected source-o
 status, description, interface and evidence fields feed declared target blocks;
 post-edit refresh maintains them and the read-only project check refuses stale
 blocks. It adds no AI answer path or universal enforcement. The
-[acceptance table](source-facts-acceptance.md) and A9 distinguish provider tests,
+acceptance table (`docs/planning/source-facts-acceptance.md`, git `b9c9c714c`) and A9 distinguish provider tests,
 installed-command replay and native dispatch; consumer evidence is supplied by
 Company Planning rather than inferred from a successful documentation build.
 Specification: `openspec/specs/lockstep-doc-facts/spec.md`.

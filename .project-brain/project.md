@@ -12,4 +12,4 @@
 - **Historical boundaries:** self-governance by `.aes/` and earlier claims machinery
   were retired; Hive implementation moved to personal-vps. The prior version of
   this file is retained in Git, not an active instruction to resume that work.
-  Source: [retirement record](../docs/retired/2026-11-12.md).
+  Source: retirement record (`docs/retired/2026-11-12.md`, git `b9c9c714c`).

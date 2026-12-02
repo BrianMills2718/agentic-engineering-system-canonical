@@ -84,18 +84,6 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [docs/decisions/0014-capability-aliases.yaml](../docs/decisions/0014-capability-aliases.yaml) | Alias table for the ecosystem discovery route (Decision 0014, Q36/Q37). |
 | [docs/decisions/0014-ecosystem-consolidation-and-legacy-review.md](../docs/decisions/0014-ecosystem-consolidation-and-legacy-review.md) | AES owns ecosystem consolidation and a source-backed review of predecessor systems while preserving native capability owners |
 | [docs/decisions/0015-off-the-shelf-documentation-stack.md](../docs/decisions/0015-off-the-shelf-documentation-stack.md) | Decision (moved from code2-template decision 0001) to use off-the-shelf tools (OpenSpec, LikeC4, Zensical, import-linter) for documentation and planning. |
-| [docs/evidence/template-layout-proof-2026-11-23/README.md](../docs/evidence/template-layout-proof-2026-11-23/README.md) | Template layout proof run, 2026-11-23 |
-| [docs/evidence/template-layout-proof-2026-11-23/accept-before.log](../docs/evidence/template-layout-proof-2026-11-23/accept-before.log) | Log file |
-| [docs/evidence/template-layout-proof-2026-11-23/accept.log](../docs/evidence/template-layout-proof-2026-11-23/accept.log) | Log file |
-| [docs/evidence/template-layout-proof-2026-11-23/check-tail.log](../docs/evidence/template-layout-proof-2026-11-23/check-tail.log) | Log file |
-| [docs/evidence/template-layout-proof-2026-11-23/collect.py](../docs/evidence/template-layout-proof-2026-11-23/collect.py) | Collect the evidence of the template-layout proof run into this folder (plan https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/ddf7... |
-| [docs/evidence/template-layout-proof-2026-11-23/departures-after-fix.json](../docs/evidence/template-layout-proof-2026-11-23/departures-after-fix.json) | JSON data |
-| [docs/evidence/template-layout-proof-2026-11-23/greet-first-text.py](../docs/evidence/template-layout-proof-2026-11-23/greet-first-text.py) | Greet a person by name. |
-| [docs/evidence/template-layout-proof-2026-11-23/hook-log.jsonl](../docs/evidence/template-layout-proof-2026-11-23/hook-log.jsonl) | JSONL data |
-| [docs/evidence/template-layout-proof-2026-11-23/implementer-prompt.md](../docs/evidence/template-layout-proof-2026-11-23/implementer-prompt.md) | Markdown document |
-| [docs/evidence/template-layout-proof-2026-11-23/links-at-plan-commit.json](../docs/evidence/template-layout-proof-2026-11-23/links-at-plan-commit.json) | JSON data |
-| [docs/evidence/template-layout-proof-2026-11-23/summary.json](../docs/evidence/template-layout-proof-2026-11-23/summary.json) | JSON data |
-| [docs/evidence/template-layout-proof-2026-11-23/tool-calls.txt](../docs/evidence/template-layout-proof-2026-11-23/tool-calls.txt) | Text file |
 | [docs/failure-modes.md](../docs/failure-modes.md) | AES feedback-label taxonomy, its detecting questions, derivation limits and maintenance contract |
 | [docs/greenfield/GETTING_STARTED.md](../docs/greenfield/GETTING_STARTED.md) | Getting started with AES in a new project |
 | [docs/history/consolidation-2026-11-11/fold-report.json](../docs/history/consolidation-2026-11-11/fold-report.json) | JSON data |
@@ -103,85 +91,17 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [docs/index.md](../docs/index.md) | Reading order for AES intent, component contracts, implementation evidence and historical material |
 | [docs/model/ODD.md](../docs/model/ODD.md) | AES canonical's system model in prose -- the plan, target, evidence and reconcile loop -- with its checked trace file |
 | [docs/model/trace.yaml](../docs/model/trace.yaml) | Checked trace for AES canonical's system model (prose: ODD.md beside this file). |
-| [docs/planning/DOMAIN.md](../docs/planning/DOMAIN.md) | AES canonical's domain glossary -- every concept, its definition, where it is defined and where the code implements it |
-| [docs/planning/SYSTEM_MODEL.md](../docs/planning/SYSTEM_MODEL.md) | AES canonical's system model for planning -- AES's parts across repositories, this repository's containers, every record type with what writes it, and what i... |
-| [docs/planning/acceptance-criteria.json](../docs/planning/acceptance-criteria.json) | JSON data |
-| [docs/planning/build_domain_model.py](../docs/planning/build_domain_model.py) | Write the AES canonical domain model: docs/planning/domain.graph.json and docs/planning/DOMAIN.md. |
-| [docs/planning/build_open_questions_graph.py](../docs/planning/build_open_questions_graph.py) | Write open-questions.graph.json (typed-graph/v1) from open-questions.json. |
-| [docs/planning/capabilities.json](../docs/planning/capabilities.json) | JSON data |
-| [docs/planning/checks.txt](../docs/planning/checks.txt) | Text file |
-| [docs/planning/cold-review.md](../docs/planning/cold-review.md) | Bounded cold review: feedback-loop notices (AES, 2026-11-16) |
-| [docs/planning/coverage-trace.json](../docs/planning/coverage-trace.json) | JSON data |
-| [docs/planning/decisions.json](../docs/planning/decisions.json) | JSON data |
-| [docs/planning/domain.graph.json](../docs/planning/domain.graph.json) | JSON data |
-| [docs/planning/domain.implemented.json](../docs/planning/domain.implemented.json) | JSON data |
-| [docs/planning/domain.spectrum.json](../docs/planning/domain.spectrum.json) | JSON data |
-| [docs/planning/file-inventory.json](../docs/planning/file-inventory.json) | JSON data |
-| [docs/planning/investigation.json](../docs/planning/investigation.json) | JSON data |
-| [docs/planning/lessons-from-older-systems-20261119.md](../docs/planning/lessons-from-older-systems-20261119.md) | One call per lesson from the older overlapping systems (drop, keep or simplify), judged by whether it helps project brains write correct code or stay aligned... |
-| [docs/planning/minimal-core-2026-11-20.md](../docs/planning/minimal-core-2026-11-20.md) | Minimal core: what Brian wants, what exists off the shelf, what to keep |
 | [docs/planning/next.goal.md](../docs/planning/next.goal.md) | Next plan for AES canonical -- AES holds all four parts (Lockstep, planning, agent rules, the feedback loop), each configurable per repository in lockstep.ya... |
-| [docs/planning/open-questions.graph.json](../docs/planning/open-questions.graph.json) | JSON data |
 | [docs/planning/open-questions.json](../docs/planning/open-questions.json) | JSON data |
-| [docs/planning/planning-package.json](../docs/planning/planning-package.json) | JSON data |
-| [docs/planning/project-meta-retirement-plan.md](../docs/planning/project-meta-retirement-plan.md) | Plan to move what is valuable in Project Meta into AES, then switch off and archive the rest, one slice at a time |
-| [docs/planning/review-page.json](../docs/planning/review-page.json) | AES canonical: the one planning-and-checking tool, and AES as a whole |
-| [docs/planning/router/acceptance-views.json](../docs/planning/router/acceptance-views.json) | JSON data |
-| [docs/planning/run_checks.sh](../docs/planning/run_checks.sh) | Shell script |
-| [docs/planning/runs/edit-hook-handover/2026-11-27.json](../docs/planning/runs/edit-hook-handover/2026-11-27.json) | The edit hook's requirement text reaches the agent in Claude Code and Codex |
-| [docs/planning/runs/lockstep-acceptance/a1.json](../docs/planning/runs/lockstep-acceptance/a1.json) | One command sets Lockstep up in a new repository |
-| [docs/planning/runs/lockstep-acceptance/a2.json](../docs/planning/runs/lockstep-acceptance/a2.json) | The guard refuses writes the plan does not name and allows reads |
-| [docs/planning/runs/lockstep-acceptance/a3.json](../docs/planning/runs/lockstep-acceptance/a3.json) | The commit checks refuse a commit that breaks the plan's rules |
-| [docs/planning/runs/lockstep-acceptance/a4.json](../docs/planning/runs/lockstep-acceptance/a4.json) | After approval, each planned file's first docstring carries the approved text word for word |
-| [docs/planning/runs/lockstep-acceptance/a5-readme-agent.jsonl](../docs/planning/runs/lockstep-acceptance/a5-readme-agent.jsonl) | JSONL data |
-| [docs/planning/runs/lockstep-acceptance/a5.json](../docs/planning/runs/lockstep-acceptance/a5.json) | Portable, configurable and shareable |
-| [docs/planning/runs/orientation-reader-20261113.json](../docs/planning/runs/orientation-reader-20261113.json) | JSON data |
-| [docs/planning/runs/unplanned-file/2026-11-27.json](../docs/planning/runs/unplanned-file/2026-11-27.json) | An unplanned file is refused under fixed: and warned about elsewhere, in Claude Code and Codex |
-| [docs/planning/runs/version-tied-tests/2026-11-27.json](../docs/planning/runs/version-tied-tests/2026-11-27.json) | Test results count only at the exact commit they ran on |
-| [docs/planning/source-facts-acceptance.md](../docs/planning/source-facts-acceptance.md) | Bounded acceptance table for declared source-owned documentation facts, with replay, native dispatch and stale-check evidence kept distinct. |
-| [docs/planning/system-map.md](../docs/planning/system-map.md) | Every code unit in AES canonical on one map, grouped by the AES part it belongs to, with what calls what |
 | [docs/planning/trace-accepted.txt](../docs/planning/trace-accepted.txt) | Text file |
-| [docs/planning/work-units.json](../docs/planning/work-units.json) | JSON data |
-| [docs/planning/workspace-into-aes-split.md](../docs/planning/workspace-into-aes-split.md) | Proposal for moving the portable parts of code2-workspace into AES, with a private profile repository for personal rules and identity as configuration |
-| [docs/retired/2026-11-12.md](../docs/retired/2026-11-12.md) | Retired on 2026-11-12 |
-| [docs/retired/2026-11-14.md](../docs/retired/2026-11-14.md) | Retired on 2026-11-14 |
-| [docs/retired/2026-11-24.md](../docs/retired/2026-11-24.md) | Retired on 2026-11-24 |
-| [docs/retired/2026-11-25.md](../docs/retired/2026-11-25.md) | Retired on 2026-11-25 |
 | [docs/rules/legacy-dispositions.yaml](../docs/rules/legacy-dispositions.yaml) | YAML configuration |
 | [docs/status.md](../docs/status.md) | Requirement status |
 | [enforced_planning/__init__.py](../enforced_planning/__init__.py) | Importable package surfaces for enforced-planning. |
-| [evidence/runs/concern-lifecycle-live-20261114.json](../evidence/runs/concern-lifecycle-live-20261114.json) | JSON data |
-| [evidence/runs/discovery-journey-20261114.json](../evidence/runs/discovery-journey-20261114.json) | JSON data |
-| [evidence/runs/md-file-cap-equality-20261114.txt](../evidence/runs/md-file-cap-equality-20261114.txt) | md_file_cap equality: Project Meta f1e27c906 versus the AES copy, 2026-11-14 |
-| [evidence/runs/project-meta-docs-triage-20261114.json](../evidence/runs/project-meta-docs-triage-20261114.json) | JSON data |
-| [evidence/runs/project-meta-ledger-20261114.json](../evidence/runs/project-meta-ledger-20261114.json) | JSON data |
-| [evidence/runs/projection-native-20261113.jsonl](../evidence/runs/projection-native-20261113.jsonl) | JSONL data |
-| [evidence/runs/projection-self-adoption-20261113.json](../evidence/runs/projection-self-adoption-20261113.json) | JSON data |
-| [evidence/runs/projection-worked-20261113.json](../evidence/runs/projection-worked-20261113.json) | JSON data |
-| [evidence/runs/slice2-live-20261116.json](../evidence/runs/slice2-live-20261116.json) | JSON data |
-| [evidence/runs/slice3-verifier-20261116.json](../evidence/runs/slice3-verifier-20261116.json) | JSON data |
 | [lefthook.yml](../lefthook.yml) | YAML configuration |
 | [lockstep.yaml](../lockstep.yaml) | Lockstep governs its own package: every file under src/lockstep/ is a layout row, and the edit hook refuses an unplanned one (openspec lockstep-plan-format/l... |
 | [lychee.toml](../lychee.toml) | Wiki citations link to a line on GitHub (`file.md#L9`); offline, lychee reads that as a missing heading. |
 | [meta-process/templates/agents.md.template](../meta-process/templates/agents.md.template) | {title} |
 | [openspec/changes/archive/.gitkeep](../openspec/changes/archive/.gitkeep) | Repository file |
-| [openspec/changes/archive/2026-12-02-cli-help-init-verdicts-docs/prior-art.json](../openspec/changes/archive/2026-12-02-cli-help-init-verdicts-docs/prior-art.json) | JSON data |
-| [openspec/changes/archive/2026-12-02-cli-help-init-verdicts-docs/proposal.md](../openspec/changes/archive/2026-12-02-cli-help-init-verdicts-docs/proposal.md) | CLI help, init defaults, skipped gate verdicts, and docs refresh |
-| [openspec/changes/archive/2026-12-02-cli-help-init-verdicts-docs/specs/lockstep-init/spec.md](../openspec/changes/archive/2026-12-02-cli-help-init-verdicts-docs/specs/lockstep-init/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-02-cli-help-init-verdicts-docs/specs/lockstep-package/spec.md](../openspec/changes/archive/2026-12-02-cli-help-init-verdicts-docs/specs/lockstep-package/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-02-cli-help-init-verdicts-docs/specs/ship/spec.md](../openspec/changes/archive/2026-12-02-cli-help-init-verdicts-docs/specs/ship/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-02-cli-help-init-verdicts-docs/tasks.md](../openspec/changes/archive/2026-12-02-cli-help-init-verdicts-docs/tasks.md) | Tasks |
-| [openspec/changes/archive/2026-12-02-navigational-wiki-and-file-local-index/prior-art.json](../openspec/changes/archive/2026-12-02-navigational-wiki-and-file-local-index/prior-art.json) | Modifies Lockstep's existing layout_wiki.py, checks/project.py, and side_file.py in place to make generated/wiki/ purely navigational and project generated/f... |
-| [openspec/changes/archive/2026-12-02-navigational-wiki-and-file-local-index/proposal.md](../openspec/changes/archive/2026-12-02-navigational-wiki-and-file-local-index/proposal.md) | Purely navigational generated wiki, file-local file index, and dead script cleanup |
-| [openspec/changes/archive/2026-12-02-navigational-wiki-and-file-local-index/specs/lockstep-plan-format/spec.md](../openspec/changes/archive/2026-12-02-navigational-wiki-and-file-local-index/specs/lockstep-plan-format/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-02-navigational-wiki-and-file-local-index/tasks.md](../openspec/changes/archive/2026-12-02-navigational-wiki-and-file-local-index/tasks.md) | Tasks |
-| [openspec/changes/archive/2026-12-02-pointer-docstrings-and-derived-guard/prior-art.json](../openspec/changes/archive/2026-12-02-pointer-docstrings-and-derived-guard/prior-art.json) | JSON data |
-| [openspec/changes/archive/2026-12-02-pointer-docstrings-and-derived-guard/proposal.md](../openspec/changes/archive/2026-12-02-pointer-docstrings-and-derived-guard/proposal.md) | Pointer-only docstrings in layout repos and read-only guard on derived targets |
-| [openspec/changes/archive/2026-12-02-pointer-docstrings-and-derived-guard/specs/lockstep-guard/spec.md](../openspec/changes/archive/2026-12-02-pointer-docstrings-and-derived-guard/specs/lockstep-guard/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-02-pointer-docstrings-and-derived-guard/specs/lockstep-plan-format/spec.md](../openspec/changes/archive/2026-12-02-pointer-docstrings-and-derived-guard/specs/lockstep-plan-format/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-02-pointer-docstrings-and-derived-guard/specs/lockstep-projection/spec.md](../openspec/changes/archive/2026-12-02-pointer-docstrings-and-derived-guard/specs/lockstep-projection/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-02-pointer-docstrings-and-derived-guard/specs/portable-template/spec.md](../openspec/changes/archive/2026-12-02-pointer-docstrings-and-derived-guard/specs/portable-template/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-02-pointer-docstrings-and-derived-guard/tasks.md](../openspec/changes/archive/2026-12-02-pointer-docstrings-and-derived-guard/tasks.md) | Tasks |
 | [openspec/config.yaml](../openspec/config.yaml) | YAML configuration |
 | [openspec/specs/.gitkeep](../openspec/specs/.gitkeep) | Repository file |
 | [openspec/specs/client-manifest/spec.md](../openspec/specs/client-manifest/spec.md) | List every Claude Code and Codex client setting on a machine (models, effort, plugins, marketplaces, MCP servers and the rest of `~/.claude/settings.json` an... |
@@ -222,70 +142,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [openspec/specs/workspace-map-check/spec.md](../openspec/specs/workspace-map-check/spec.md) | Once a day, check that every top-level entry of `~/code`, `~/projects`, `~/code2` and `~/archive` is explained by the project graph or a hand-written list, a... |
 | [prompts/concern_repair/repair.yaml](../prompts/concern_repair/repair.yaml) | YAML configuration |
 | [prompts/concern_repair/review.yaml](../prompts/concern_repair/review.yaml) | YAML configuration |
-| [proposals/README.md](../proposals/README.md) | Proposals and retained design records |
-| [proposals/aes-learning-loop/review-page/build_requirements.py](../proposals/aes-learning-loop/review-page/build_requirements.py) | Build review-page/requirements.html: each of Brian's feedback-system requirements vs the running system. |
-| [proposals/aes-learning-loop/review-page/feedback-coverage.html](../proposals/aes-learning-loop/review-page/feedback-coverage.html) | HTML page |
-| [proposals/aes-learning-loop/review-page/feedback-models.html](../proposals/aes-learning-loop/review-page/feedback-models.html) | HTML page |
-| [proposals/aes-learning-loop/review-page/guide.html](../proposals/aes-learning-loop/review-page/guide.html) | HTML page |
-| [proposals/aes-learning-loop/review-page/index.html](../proposals/aes-learning-loop/review-page/index.html) | HTML page |
-| [proposals/aes-learning-loop/review-page/requirements.html](../proposals/aes-learning-loop/review-page/requirements.html) | HTML page |
-| [proposals/aes-learning-loop/review-page/whole-picture.html](../proposals/aes-learning-loop/review-page/whole-picture.html) | HTML page |
-| [proposals/one-planning-tool/DESIGN.md](../proposals/one-planning-tool/DESIGN.md) | One planning-and-checking tool (design proposal) |
-| [proposals/planning-package/review-page/diagram-domain.html](../proposals/planning-package/review-page/diagram-domain.html) | HTML page |
-| [proposals/planning-package/review-page/diagram-open-questions.html](../proposals/planning-package/review-page/diagram-open-questions.html) | HTML page |
-| [proposals/planning-package/review-page/diagram-system-map.html](../proposals/planning-package/review-page/diagram-system-map.html) | HTML page |
-| [proposals/planning-package/review-page/diagram-system-model-2.html](../proposals/planning-package/review-page/diagram-system-model-2.html) | HTML page |
-| [proposals/planning-package/review-page/diagram-system-model.html](../proposals/planning-package/review-page/diagram-system-model.html) | HTML page |
-| [proposals/planning-package/review-page/graph-viewer.js](../proposals/planning-package/review-page/graph-viewer.js) | Repository file |
-| [proposals/planning-package/review-page/index.html](../proposals/planning-package/review-page/index.html) | HTML page |
-| [proposals/planning-package/review-page/lockstep-acceptance.html](../proposals/planning-package/review-page/lockstep-acceptance.html) | HTML page |
-| [proposals/planning-package/review-page/marked.min.js](../proposals/planning-package/review-page/marked.min.js) | Repository file |
-| [proposals/planning-package/review-page/open-questions.html](../proposals/planning-package/review-page/open-questions.html) | HTML page |
-| [proposals/planning-package/review-page/review.html](../proposals/planning-package/review-page/review.html) | HTML page |
 | [pyproject.toml](../pyproject.toml) | TOML configuration |
-| [raw/sources/2026-11-14-reddit-1xl0mvp-claude-internal-cds/original/1xl0mvp.json](../raw/sources/2026-11-14-reddit-1xl0mvp-claude-internal-cds/original/1xl0mvp.json) | Claude just leak its internal CDS |
-| [raw/sources/2026-11-14-reddit-1xl0mvp-claude-internal-cds/source.json](../raw/sources/2026-11-14-reddit-1xl0mvp-claude-internal-cds/source.json) | JSON data |
-| [raw/sources/2026-11-14-reddit-1xo5oc0-bansat-blueprint-skill/original/1xo5oc0.json](../raw/sources/2026-11-14-reddit-1xo5oc0-bansat-blueprint-skill/original/1xo5oc0.json) | I made a Claude skill that writes a full project blueprint (architecture, security, GDPR, UI states) before any code |
-| [raw/sources/2026-11-14-reddit-1xo5oc0-bansat-blueprint-skill/source.json](../raw/sources/2026-11-14-reddit-1xo5oc0-bansat-blueprint-skill/source.json) | JSON data |
-| [raw/sources/2026-11-14-reddit-1xqkzd3-stage-show-video/original/1xqkzd3.json](../raw/sources/2026-11-14-reddit-1xqkzd3-stage-show-video/original/1xqkzd3.json) | Head Of Design At X's New Claude Skill Is Insane |
-| [raw/sources/2026-11-14-reddit-1xqkzd3-stage-show-video/original/extra_submission_metadata.json](../raw/sources/2026-11-14-reddit-1xqkzd3-stage-show-video/original/extra_submission_metadata.json) | JSON data |
-| [raw/sources/2026-11-14-reddit-1xqkzd3-stage-show-video/source.json](../raw/sources/2026-11-14-reddit-1xqkzd3-stage-show-video/source.json) | JSON data |
-| [raw/sources/2026-11-14-youtube-of628n5754g-stage-show/original/yt_of628n5754g.json](../raw/sources/2026-11-14-youtube-of628n5754g-stage-show/original/yt_of628n5754g.json) | JSON data |
-| [raw/sources/2026-11-14-youtube-of628n5754g-stage-show/source.json](../raw/sources/2026-11-14-youtube-of628n5754g-stage-show/source.json) | JSON data |
-| [raw/sources/2026-11-15-reddit-1m17ilu-modular-claude-code-setup/original/1m17ilu.json](../raw/sources/2026-11-15-reddit-1m17ilu-modular-claude-code-setup/original/1m17ilu.json) | This is how you should be setting up Claude Code (discovered while researching with Claude, how meta) |
-| [raw/sources/2026-11-15-reddit-1m17ilu-modular-claude-code-setup/source.json](../raw/sources/2026-11-15-reddit-1m17ilu-modular-claude-code-setup/source.json) | JSON data |
-| [raw/sources/2026-11-15-reddit-1rembfo-clihub-cli-vs-mcp/original/1rembfo.json](../raw/sources/2026-11-15-reddit-1rembfo-clihub-cli-vs-mcp/original/1rembfo.json) | I generated CLIs from MCP servers and cut token usage by 94% |
-| [raw/sources/2026-11-15-reddit-1rembfo-clihub-cli-vs-mcp/source.json](../raw/sources/2026-11-15-reddit-1rembfo-clihub-cli-vs-mcp/source.json) | JSON data |
-| [raw/sources/2026-11-15-reddit-1rkx4pa-fastmcp-code-mode/original/1rkx4pa.json](../raw/sources/2026-11-15-reddit-1rkx4pa-fastmcp-code-mode/original/1rkx4pa.json) | Stop calling tools, start writing code (mode) |
-| [raw/sources/2026-11-15-reddit-1rkx4pa-fastmcp-code-mode/source.json](../raw/sources/2026-11-15-reddit-1rkx4pa-fastmcp-code-mode/source.json) | JSON data |
-| [raw/sources/2026-11-15-reddit-1txxsjd-epistemic-lattice-tethering/original/1txxsjd.json](../raw/sources/2026-11-15-reddit-1txxsjd-epistemic-lattice-tethering/original/1txxsjd.json) | Epistemic Lattice Tethering: Applying Ontology, Epistemology, and Dialectics to AI Governance |
-| [raw/sources/2026-11-15-reddit-1txxsjd-epistemic-lattice-tethering/source.json](../raw/sources/2026-11-15-reddit-1txxsjd-epistemic-lattice-tethering/source.json) | JSON data |
-| [raw/sources/2026-11-16-reddit-1gb08m0-ai-architecture-diagram-tools/original/1gb08m0.json](../raw/sources/2026-11-16-reddit-1gb08m0-ai-architecture-diagram-tools/original/1gb08m0.json) | Bit of a long shot, but has anyone found a proper diagramming tool for AI architecture? |
-| [raw/sources/2026-11-16-reddit-1gb08m0-ai-architecture-diagram-tools/source.json](../raw/sources/2026-11-16-reddit-1gb08m0-ai-architecture-diagram-tools/source.json) | JSON data |
-| [raw/sources/2026-11-16-reddit-1xcbe7h-claude-howto/original/1xcbe7h.json](../raw/sources/2026-11-16-reddit-1xcbe7h-claude-howto/original/1xcbe7h.json) | Claude How To: Master Claude Code in a Weekend (42k stars) |
-| [raw/sources/2026-11-16-reddit-1xcbe7h-claude-howto/source.json](../raw/sources/2026-11-16-reddit-1xcbe7h-claude-howto/source.json) | JSON data |
-| [raw/sources/2026-11-16-reddit-1xg64ff-twenty-claude-code-tools/original/1xg64ff.json](../raw/sources/2026-11-16-reddit-1xg64ff-twenty-claude-code-tools/original/1xg64ff.json) | 20 GitHub tools for Claude Code worth bookmarking — start with 3, not all 20 |
-| [raw/sources/2026-11-16-reddit-1xg64ff-twenty-claude-code-tools/source.json](../raw/sources/2026-11-16-reddit-1xg64ff-twenty-claude-code-tools/source.json) | JSON data |
-| [raw/sources/2026-11-16-reddit-1xte8sk-obsidian-skills-list/original/1xte8sk.json](../raw/sources/2026-11-16-reddit-1xte8sk-obsidian-skills-list/original/1xte8sk.json) | Obsidian’s CEO published skills for AI agents. |
-| [raw/sources/2026-11-16-reddit-1xte8sk-obsidian-skills-list/source.json](../raw/sources/2026-11-16-reddit-1xte8sk-obsidian-skills-list/source.json) | JSON data |
-| [raw/sources/2026-11-16-repo-agent-reach/source.json](../raw/sources/2026-11-16-repo-agent-reach/source.json) | JSON data |
-| [raw/sources/2026-11-16-repo-agent-skills/source.json](../raw/sources/2026-11-16-repo-agent-skills/source.json) | JSON data |
-| [raw/sources/2026-11-16-repo-ai-frameworks/source.json](../raw/sources/2026-11-16-repo-ai-frameworks/source.json) | JSON data |
-| [raw/sources/2026-11-16-repo-bansat/source.json](../raw/sources/2026-11-16-repo-bansat/source.json) | JSON data |
-| [raw/sources/2026-11-16-repo-claude-howto/source.json](../raw/sources/2026-11-16-repo-claude-howto/source.json) | JSON data |
-| [raw/sources/2026-11-16-repo-claude-mem/source.json](../raw/sources/2026-11-16-repo-claude-mem/source.json) | JSON data |
-| [raw/sources/2026-11-16-repo-claude-modular/source.json](../raw/sources/2026-11-16-repo-claude-modular/source.json) | JSON data |
-| [raw/sources/2026-11-16-repo-clihub/source.json](../raw/sources/2026-11-16-repo-clihub/source.json) | JSON data |
-| [raw/sources/2026-11-16-repo-context-mode/source.json](../raw/sources/2026-11-16-repo-context-mode/source.json) | JSON data |
-| [raw/sources/2026-11-16-repo-defuddle/source.json](../raw/sources/2026-11-16-repo-defuddle/source.json) | JSON data |
-| [raw/sources/2026-11-16-repo-everything-claude-code/source.json](../raw/sources/2026-11-16-repo-everything-claude-code/source.json) | JSON data |
-| [raw/sources/2026-11-16-repo-graphify/source.json](../raw/sources/2026-11-16-repo-graphify/source.json) | JSON data |
-| [raw/sources/2026-11-16-repo-headroom/source.json](../raw/sources/2026-11-16-repo-headroom/source.json) | JSON data |
-| [raw/sources/2026-11-16-repo-obsidian-skills/source.json](../raw/sources/2026-11-16-repo-obsidian-skills/source.json) | JSON data |
-| [raw/sources/2026-11-16-repo-planning-with-files/source.json](../raw/sources/2026-11-16-repo-planning-with-files/source.json) | JSON data |
-| [raw/sources/2026-11-16-repo-rtk/source.json](../raw/sources/2026-11-16-repo-rtk/source.json) | JSON data |
-| [raw/sources/2026-11-16-repo-stageshow/source.json](../raw/sources/2026-11-16-repo-stageshow/source.json) | JSON data |
-| [raw/sources/2026-11-16-repo-understand-anything/source.json](../raw/sources/2026-11-16-repo-understand-anything/source.json) | JSON data |
 | [scripts/acceptance/_common.py](../scripts/acceptance/_common.py) | Shared helpers for the Lockstep acceptance run scripts (A1 to A5). |
 | [scripts/acceptance/_install.py](../scripts/acceptance/_install.py) | Shared pieces of the A1 and A5 runs: take the install command from the README text, install into fresh repos. |
 | [scripts/acceptance/a1.py](../scripts/acceptance/a1.py) | A1 run: the README's one command in a fresh repository. |

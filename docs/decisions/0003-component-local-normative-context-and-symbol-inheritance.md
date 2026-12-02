@@ -16,7 +16,7 @@ resolves:
 
 # Decision 0003 — Component-local normative context with inherited symbol scope
 
-Governs: docs/retired/2026-11-12.md
+Governs: wiki/history.md
 
 Source: inferred by agent (front matter: accepted under "Brian Mills delegated high-confidence planning authority", 2026-09-17; no words of Brian's recorded)
 

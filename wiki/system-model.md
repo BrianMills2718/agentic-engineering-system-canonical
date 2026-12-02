@@ -8,7 +8,7 @@ last_checked: 2026-11-13
 
 # Where are the parts and their implementation?
 
-Use the [whole-system model](../docs/planning/SYSTEM_MODEL.md) for relationships
+Use the whole-system model (`docs/planning/SYSTEM_MODEL.md`, git `b9c9c714c`) for relationships
 between Lockstep, feedback, policy, their consumers and stores. It is an inventory,
 not proof that every transition runs. The [current architecture](../docs/architecture/GOAL.md)
 and [component contracts](../docs/architecture/LOCKSTEP.md) explain intended behavior.
@@ -36,5 +36,5 @@ and [component contracts](../docs/architecture/LOCKSTEP.md) explain intended beh
   implementation moved to personal-vps.
 
 Current integration gaps are in the [discussion ledger](open-questions.md).
-The [retirement record](../docs/retired/2026-11-12.md) explains old claims,
+The retirement record (`docs/retired/2026-11-12.md`, git `b9c9c714c`) explains old claims,
 worktree and `.aes/` machinery; do not infer active ownership from a retained path.

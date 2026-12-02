@@ -37,13 +37,13 @@ and [open concerns](open-questions.md) remain visible.
 | What is implemented, observed, unresolved or historical? | [Current state](../.project-brain/now.md) | [Discussion ledger](open-questions.md) |
 | Which code and tests implement each OpenSpec capability's requirements? | [Generated wiki index](../generated/wiki/index.md) | [OpenSpec specs](../openspec/specs/lockstep-plan-format/spec.md) (pages written by `lockstep check project`, never edited) |
 | What are the detailed requirements? | [Requirement navigation](requirements.md) | [System clauses](../docs/architecture/SYSTEM_BOUNDARY.md) and [Lockstep behavior spec](../openspec/specs/lockstep-plan-format/spec.md) |
-| Where are code, data and external boundaries? | [System model](system-model.md) | [Whole-system inventory](../docs/planning/SYSTEM_MODEL.md) |
+| Where are code, data and external boundaries? | [System model](system-model.md) | Whole-system inventory (`docs/planning/SYSTEM_MODEL.md`, git `b9c9c714c`) |
 | What evidence measures whether AES helps coding agents? | [Benchmark plan and results](../docs/planning/next.goal.md#game-benchmark-plan-one-page-plan-2026-11-26-revised-after-one-cold-read) | [Current evidence and open work](../.project-brain/now.md) |
 | How do I install, check and operate it? | [Commands](run-and-deploy.md) | [README](../README.md) and [feedback operator guide](../scripts/learning_loop/systemd/README.md) |
-| What does a term mean? | [Glossary](glossary.md) | [Domain model](../docs/planning/DOMAIN.md) |
-| Which older designs and choices were retained or retired? | [History](history.md) | [Retirement record](../docs/retired/2026-11-12.md) |
+| What does a term mean? | [Glossary](glossary.md) | Domain model (`docs/planning/DOMAIN.md`, git `b9c9c714c`) |
+| Which older designs and choices were retained or retired? | [History](history.md) | Retirement record (`docs/retired/2026-11-12.md`, git `b9c9c714c`) |
 | How do projects discover and compose existing capabilities, and what survives from older systems? | [Ecosystem and legacy review](../docs/architecture/ECOSYSTEM.md) | [Decision 0014](../docs/decisions/0014-ecosystem-consolidation-and-legacy-review.md), Q36–Q42 |
-| Which subreddits and outside ideas were looked at, and what could AES take? | [External ideas](external-ideas.md), [subreddits to check](external-sources-watch.md) | Raw captures in [raw/sources](../raw/sources/2026-11-14-reddit-1xo5oc0-bansat-blueprint-skill/source.json) |
+| Which subreddits and outside ideas were looked at, and what could AES take? | [External ideas](external-ideas.md), [subreddits to check](external-sources-watch.md) | Raw captures in raw/sources (`raw/sources/2026-11-14-reddit-1xo5oc0-bansat-blueprint-skill/source.json`, git `b9c9c714c`) |
 | What prior research informed it? | [Research and lessons](research-and-lessons.md) | The retained source revisions linked on that page |
 
 ## How to read this wiki
@@ -67,7 +67,7 @@ configuration, instructions, fixtures, evidence and documentation. It is generat
 from the `layout:` rows in `lockstep.yaml`; `make check` fails when a tracked file
 has no row or the page is stale (requirement
 `lockstep-plan-format/aes-plans-every-tracked-file`). Role and review disposition
-as of 2026-11-13 stay in the [source inventory](../docs/planning/file-inventory.json).
+as of 2026-11-13 stay in the source inventory (`docs/planning/file-inventory.json`, git `b9c9c714c`).
 
 [Documentation assessment](../docs/architecture/DOCUMENTATION.md#coverage-and-consolidation-assessment)
 explains overlap, unique information and consolidation recommendations. File

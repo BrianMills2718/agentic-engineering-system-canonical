@@ -9,7 +9,7 @@ implementation claims remain separate from intended behavior.
 Historical scope: references below to Enforced Planning claims or a first universal
 governance vertical describe earlier architecture. This repository now uses native
 worktrees, OpenSpec and `ship`; its own `.aes/` and claims machinery were
-[retired](../retired/2026-11-12.md). Do not restart them from these clauses.
+retired (`docs/retired/2026-11-12.md`, git `b9c9c714c`). Do not restart them from these clauses.
 Source-local context, linked normative intent/status, evidence boundaries and
 feedback remain part of the current design.
 

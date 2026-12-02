@@ -5,7 +5,8 @@
 - Operational fixes (#1137): non-interactive `GIT_EDITOR=true` for `ship` rebase-continue, pruning deleted files in `mutants/` before `mutmut run`, and HTTP 402 quota circuit-breaker in `scripts/learning_loop/label_items.py`.
 - CLI/docs alignment (#1138): `lockstep --help` / `-h` usage output, `lockstep init` planning defaults aligned to `warn`, `"skipped"` verdict logging in `ship`, `wiki/open-questions.md` projected from `docs/planning/open-questions.json`, and refreshed README/AGENTS check summaries.
 - Pointer-only docstrings and derived-target read-only guard (#1139): layout repositories keep pointer-only `Implements:` docstrings without committed spec prose or cog blocks; `lockstep-hook` refuses direct edits to `generated/` files and inside `<!-- lockstep facts: -->` blocks, naming the source file and refresh command; AES `PostToolUse` hooks unpinned from stale commit `bc3fd75c`.
-- Navigational wiki, file-local index, and dead script cleanup (PR 4): `generated/wiki/<capability>.md` now renders purely navigational one-line summaries linking to `openspec/specs/<capability>/spec.md` with deduplicated `file:line` implementer links and scenario test coverage (zero verbatim multi-paragraph spec prose); `generated/files.md` is built directly from file-local metadata (`file_index: true`), shrinking `lockstep.yaml` from 3,449 lines (653 rows) to 716 lines (`src/lockstep/` only); deleted 4 verified-uncalled scripts and their tests.
+- Navigational wiki, file-local index, and dead script cleanup (#1140): `generated/wiki/<capability>.md` now renders purely navigational one-line summaries linking to `openspec/specs/<capability>/spec.md` with deduplicated `file:line` implementer links and scenario test coverage (zero verbatim multi-paragraph spec prose); `generated/files.md` is built directly from file-local metadata (`file_index: true`), shrinking `lockstep.yaml` from 3,449 lines (653 rows) to 716 lines (`src/lockstep/` only); deleted 4 verified-uncalled scripts and their tests.
+- Lean canonical repo cleanup (PR 5): retired 139 historical clutter files (`evidence/runs/`, `docs/evidence/`, `raw/sources/`, `proposals/`, 37 dead files under `docs/planning/`, and the three `2026-12-02` OpenSpec change archives), ignored `evidence/runs/`, `runs/`, and `snapshots/` in `.gitignore`, and dropped AES below the 100-file Markdown cap.
 
 **Merged 2026-11-28 (summarised from the pull requests; each requirement is in `openspec/specs/`):**
 
@@ -59,7 +60,7 @@ records the local Git substitute and proof limits. It merged as AES #1081 (`cea5
 Brian, 2026-11-20: "the whole thing should be configurable and shareable/protable. we shoudl start with the minimal
 core". The first milestone is met: a repository made from the template ran one plan each in Claude and Codex in a
 clean home folder (hidden tests 0/3 then 3/3, and 0/10 then 10/10) and merged with `ship`
-([result](../docs/planning/minimal-core-2026-11-20.md), section 8; #996). Since then:
+(result (`docs/planning/minimal-core-2026-11-20.md`, git `b9c9c714c`), section 8; #996). Since then:
 
 - The generated wiki is back on the layout route (2026-11-27, Brian's plan doc "AES next steps", Milestone 1
   step 1): `lockstep check project` writes `generated/wiki/` (one page per capability: requirement text,
@@ -79,9 +80,9 @@ clean home folder (hidden tests 0/3 then 3/3, and 0/10 then 10/10) and merged wi
   its write, requirement page and spec reads are marked, and each write shows its `lockstep reads` marks. File
   versions show only when a recorder ran (`--store`). `lockstep record --store DIR -- <command>` (2026-11-28, #1129)
   is that recorder: it wraps the command, so it starts and stops with it; recording every session unasked is parked. Step 5 proven
-  (2026-11-27, [record](../docs/planning/runs/unplanned-file/2026-11-27.json)): on a fresh template copy, Claude and
+  (2026-11-27, record (`docs/planning/runs/unplanned-file/2026-11-27.json`, git `b9c9c714c`)): on a fresh template copy, Claude and
   Codex are refused an unplanned file under `fixed:` and warned elsewhere; Codex on an untrusted copy ran no guard
-  until agent-skills #624. Step 6 proven ([record](../docs/planning/runs/version-tied-tests/2026-11-27.json)):
+  until agent-skills #624. Step 6 proven (record (`docs/planning/runs/version-tied-tests/2026-11-27.json`, git `b9c9c714c`)):
   `lockstep status` shows passing only at the commit that ran, not run after an uncommitted or committed change,
   and failing when a test fails. The replay page also has a plan, code and wiki view (toggle in its header, Brian
   2026-11-28): the agent's step, the file's plan row and requirement text, its code, the requirement pages read, and
@@ -182,14 +183,14 @@ tested against the real pre-#1027 template), its starter files
 carry cog blocks filled from the rows, its edit hook refuses an unplanned file under `src/<package>/`, and its
 `make check` runs the whole-tree check (#1027). Step 6 proof done: in a fresh copy, Claude `run-plan` ran
 `lockstep layout` before writing the planned file, the hook refused its shell write and handed the requirement on its
-Edit, hidden tests went 0/3 to 3/3 ([evidence](../docs/evidence/template-layout-proof-2026-11-23/README.md)); the
+Edit, hidden tests went 0/3 to 3/3 (evidence (`docs/evidence/template-layout-proof-2026-11-23/README.md`, git `b9c9c714c`)); the
 departure report now skips a row's test file and `docs/specs/` links. Slice 2 is complete.
 
-**Format cleanup, 2026-11-24** (Brian: "do the cleanup carefully"): this repository now meets the code2 format (`scripts/repo_format.py` compliant 1 of 1; Q17 resolved). New: [arc42 map](../docs/architecture/arc42.md), [lockstep.c4](../docs/architecture/lockstep.c4) and the `.importlinter` contracts written from it; every requirement and decision has a `Source:` line (`lockstep check sources` missing 0); `make check` runs `check-format` (arch, sources, docmeta, test-first, changed, whole-tree). The edit hook now judges every file and rename destination in a patch before allowing it (Q26 narrowed to a live Codex payload). 326 merged remote branches removed ([restore list](../docs/retired/2026-11-24.md)).
+**Format cleanup, 2026-11-24** (Brian: "do the cleanup carefully"): this repository now meets the code2 format (`scripts/repo_format.py` compliant 1 of 1; Q17 resolved). New: [arc42 map](../docs/architecture/arc42.md), [lockstep.c4](../docs/architecture/lockstep.c4) and the `.importlinter` contracts written from it; every requirement and decision has a `Source:` line (`lockstep check sources` missing 0); `make check` runs `check-format` (arch, sources, docmeta, test-first, changed, whole-tree). The edit hook now judges every file and rename destination in a patch before allowing it (Q26 narrowed to a live Codex payload). 326 merged remote branches removed (restore list (`docs/retired/2026-11-24.md`, git `b9c9c714c`)).
 
-**Markdown cap, 2026-11-24** (Brian: "i approve" to trimming to the 100-file cap): the 100-file cap was never in `make check`, and the exception had grown to 136 while the tree held 379 Markdown files. The OpenSpec change archive (273 files, 230 Markdown) is removed ([record and restore command](../docs/retired/2026-11-24.md)); references to it point at pinned GitHub copies. `make check` now runs `check-md-cap`; the exception is 149, the exact count, and only goes down. Then (Brian: "cut whatever get us to optimal and safe then we can discuss"): the 18 OpenSpec skill copies that `openspec init` writes no longer count, and four finished plans are retired (same record), so the exception is 127. The other older plans stay because an open question, an open plan row or a live rule still rests on them. Then (Brian: "continue"): five more pages were retired after their open items became ledger entries Q56 to Q63, so the exception is 122; what still stays and why is in the same record. Then (Brian: "i dont know you tell me"): the consolidation plan's open work moved to 13 GitHub Issues (tracking issue #1054, label `consolidation-backlog`) and the plan and its four evidence pages were retired, so the exception is 117. The agent's call is to stop here: the rest are specs, decisions, architecture, wiki pages the format needs, and live plans; the hand catalog goes with the layout-rows slice.
+**Markdown cap, 2026-11-24** (Brian: "i approve" to trimming to the 100-file cap): the 100-file cap was never in `make check`, and the exception had grown to 136 while the tree held 379 Markdown files. The OpenSpec change archive (273 files, 230 Markdown) is removed (record and restore command (`docs/retired/2026-11-24.md`, git `b9c9c714c`)); references to it point at pinned GitHub copies. `make check` now runs `check-md-cap`; the exception is 149, the exact count, and only goes down. Then (Brian: "cut whatever get us to optimal and safe then we can discuss"): the 18 OpenSpec skill copies that `openspec init` writes no longer count, and four finished plans are retired (same record), so the exception is 127. The other older plans stay because an open question, an open plan row or a live rule still rests on them. Then (Brian: "continue"): five more pages were retired after their open items became ledger entries Q56 to Q63, so the exception is 122; what still stays and why is in the same record. Then (Brian: "i dont know you tell me"): the consolidation plan's open work moved to 13 GitHub Issues (tracking issue #1054, label `consolidation-backlog`) and the plan and its four evidence pages were retired, so the exception is 117. The agent's call is to stop here: the rest are specs, decisions, architecture, wiki pages the format needs, and live plans; the hand catalog goes with the layout-rows slice.
 
-**Every file planned, 2026-11-24** (Brian: "continue"): every tracked file has a `layout:` row in `lockstep.yaml`, `governed:` is `[".", "src/lockstep/"]` (every tracked file), and `generated/files.md` shows the rows with each path a link; `make check` fails on a tracked file with no row (`lockstep-plan-format/aes-plans-every-tracked-file`). The hand catalog `wiki/documents.md` is retired ([record](../docs/retired/2026-11-24.md)) and PR #861 closed.
+**Every file planned, 2026-11-24** (Brian: "continue"): every tracked file has a `layout:` row in `lockstep.yaml`, `governed:` is `[".", "src/lockstep/"]` (every tracked file), and `generated/files.md` shows the rows with each path a link; `make check` fails on a tracked file with no row (`lockstep-plan-format/aes-plans-every-tracked-file`). The hand catalog `wiki/documents.md` is retired (record (`docs/retired/2026-11-24.md`, git `b9c9c714c`)) and PR #861 closed.
 
 **Suppression reasons, 2026-11-24** (Brian: "continue"): `lockstep check suppressions --base <rev>` fails on an added `# noqa`, `# type: ignore`, `# pyright: ignore`, `# pylint: disable` with no further `#` comment of three or more words, and on an added import-linter `ignore_imports` entry with no reason (in `.importlinter`, a comment line directly above it). Only lines the branch added are judged. AES `make check-format` and the template's `make check` run it.
 
@@ -265,20 +266,20 @@ The 2026-11-14 third continuation (branches eco-alias-table onward) authored the
 [alias table](../docs/decisions/0014-capability-aliases.yaml) and fixed the
 ecosystem-ops merged view (PRs 201 and 202: failed sources are named, catalogue-only
 entries listed, tool joins qualified, contract version shown; 82 rows, all 60 IDs).
-The [journey receipt](../evidence/runs/discovery-journey-20261114.json) covers
+The journey receipt (`evidence/runs/discovery-journey-20261114.json`, git `b9c9c714c`) covers
 `llm_structured` and `web_search`: declared consumers disagree with observed
 callers in both. Seventh to ninth readings (ECOSYSTEM.md): recommended the keyed
 GitHub issue as the one concern register and the Project Meta verifier as closure
 owner; ran its five gates end to end on the landed code change of repair 783 (scratch
 clone, synthetic cluster; passed on the code diff, refused on the whole PR diff
 because the reviewer diff is truncated) and reopened a throwaway issue on GitHub
-([receipt](../evidence/runs/concern-lifecycle-live-20261114.json)); read seven
+(receipt (`evidence/runs/concern-lifecycle-live-20261114.json`, git `b9c9c714c`)); read seven
 policy rows; Codex observed loading `AGENTS.md`, not `CLAUDE.md`, so the generator was retired (`@AGENTS.md` import, Claude and Codex loads each observed once);
 read the retirement record and 2026-09-26 harvest. Executor-written repair: five runs on concern #1883 were refused by the review gate; after two defect fixes and giving refusal reasons to retries (Project Meta PRs 2797, 2798) the sixth passed all five gates and landed as PR 2799, with the landed-tree check passing.
 Not done: the issue closing at the next daily audit, and the timers (Brian's call).
 
 **Project Meta retirement (2026-11-14, Brian: it is legacy and being retired in exchange for AES).** A plan, not
-work done: [project-meta-retirement-plan.md](../docs/planning/project-meta-retirement-plan.md) lists who still calls
+work done: project-meta-retirement-plan.md (`docs/planning/project-meta-retirement-plan.md`, git `b9c9c714c`) lists who still calls
 Project Meta (9 enabled timers, 7 repositories calling `md_file_cap.py`, AES's own loop calling two scripts) and
 proposes slices: port, compare, switch, make the old file fail loudly, archive. The feedback timers stay off.
 Open: Q44.
@@ -290,8 +291,8 @@ Open: Q44.
 Implemented the narrow P-SELF route: root declarations, source-local authored
 assessment/gaps/plan, two generated document targets, pinned PostToolUse hooks,
 and a facts-only local/pre-commit gate. Existing commit policy is preserved.
-The [self-adoption observation](../evidence/runs/projection-self-adoption-20261113.json)
-and [full native trace](../evidence/runs/projection-native-20261113.jsonl) retain
+The self-adoption observation (`evidence/runs/projection-self-adoption-20261113.json`, git `b9c9c714c`)
+and full native trace (`evidence/runs/projection-native-20261113.jsonl`, git `b9c9c714c`) retain
 one actual Claude Edit triggering both target updates. The invocation used the
 existing API authentication route and explicitly loaded project settings after
 an earlier attempt stopped before editing. Read-only stale refusal and recovery passed.
@@ -311,7 +312,7 @@ uses the real projection component in a disposable consumer. Existing full-docst
 projection preserved authored current status, gap and plan sections alongside
 normative text, refreshed two targets, refused a bypassed stale copy without writes,
 and recovered. Six CLI steps matched expected exits; 26 focused tests passed.
-The [run receipt](../evidence/runs/projection-worked-20261113.json) retains inputs,
+The run receipt (`evidence/runs/projection-worked-20261113.json`, git `b9c9c714c`) retains inputs,
 outputs and trace events. A directly supplied edit event is not native-host proof.
 
 Next recommendation: P-SELF and P-NATIVE in the assessment configure this existing
@@ -363,7 +364,7 @@ It distinguishes intention, implemented mechanisms, dated observations and histo
 **Reading-path verification:** the independent reader answered 8/8 orientation
 questions after four stale-route findings were repaired. The native link parser
 reaches 69/69 reader documents within two links. The
-[review receipt](../docs/planning/runs/orientation-reader-20261113.json) states the
+review receipt (`docs/planning/runs/orientation-reader-20261113.json`, git `b9c9c714c`) states the
 scope: discoverability and comprehension, not runtime synchronization proof.
 
 **Next:** discuss the [existing open-questions ledger](../wiki/open-questions.md)
@@ -396,13 +397,13 @@ This does not certify arbitrary narrative accuracy or all consumer rollout.
 
 **Handoff (2026-11-12, end of the Claude lockstep session; Brian is switching to Codex):**
 
-- Done today, all merged through `ship`: the AES cleanup #842 (884 files retired, record and restore command in [docs/retired/2026-11-12.md](../docs/retired/2026-11-12.md)); Lockstep users moved to this repository at `b0d4cbd17`: lifelike#7, and Team-Brains#1249, which the server session installed on the VPS. There, a job inside the plan went through and a job outside it was refused, with the list of allowed files; log `/srv/inside-success/logs/lockstep-retest-20261112.log`. The acceptance page (A1 to A5 pass) is `proposals/planning-package/review-page/lockstep-acceptance.html` on hive.brianmills.dev/plans.
+- Done today, all merged through `ship`: the AES cleanup #842 (884 files retired, record and restore command in `docs/retired/2026-11-12.md` (git `b9c9c714c`)); Lockstep users moved to this repository at `b0d4cbd17`: lifelike#7, and Team-Brains#1249, which the server session installed on the VPS. There, a job inside the plan went through and a job outside it was refused, with the list of allowed files; log `/srv/inside-success/logs/lockstep-retest-20261112.log`. The acceptance page (A1 to A5 pass) is `proposals/planning-package/review-page/lockstep-acceptance.html` on hive.brianmills.dev/plans.
 - Waiting on Brian, Decision 5, what next: (A) feedback loop: the `feedback-problems`, `feedback-fix-owner` and `feedback-effects` timers are off, so filed reports are not turned into fixes or counted; (B) a lighter planning process (the planning package refused 3 merges on 2026-11-12); (C) more Lockstep users. Recommended A.
 - Left on purpose: two old branches with unmerged work, both on GitHub: `docs/wiki-consolidation-1111` here, kept for comparison, and Team-Brains `lockstep-consumer-l7-20261107` (lane l7, ruled out 2026-11-10). 18 older unmerged branches from 2026-09-30 to 2026-10-10 are mostly about parts now retired; deleting them needs Brian's yes.
 - Fixed at handoff: `lockstep check arch check` no longer fails a repository whose diagram maps no Python packages, and `lockstep init` writes the `brian` human-source default (`--human-pattern` sets another); both found by the code-88 session switching 9 repositories to Lockstep.
 - Known loose ends: the `feedback-collector.service` Documentation link points at a retired file; `c-drive-guard` points at the retired `scripts/hive/board.sh`; the main checkout's `.venv` is stale, so run `make check` in a fresh worktree.
 
-**One planning-and-checking tool, built (2026-11-12):** Brian approved the one-tool design ("i approve single tool desing re d4"; [design](../proposals/one-planning-tool/DESIGN.md)); all six slices are merged (#831 to #836). Lockstep ships from this repository as package `src/lockstep/` (`pcw` kept as an alias): plan format OpenSpec plus `layout:` rows in `lockstep.yaml` (`.aes/target.yaml` still read), the edit guard with code2check's shell parser, `lockstep check <name>` commit checks, `lockstep plan check`, `lockstep status` and `show`. Users switched: code2-template installs it (code2-template#29), lifelike is pinned here (lifelike#5), and Team-Brains' runner vendors its wheel (Team-Brains#1183, installed on the server 2026-11-12, backup brain-pr-runner-20261112T170439Z). `lockstep init` (the one-command setup the design promised, missed by the six slices) writes lockstep.yaml, the Claude Code, Codex and lefthook hook entries; the guard now logs to `.lockstep/` (Q23). Status: [wiki/lockstep.md](../wiki/lockstep.md).
+**One planning-and-checking tool, built (2026-11-12):** Brian approved the one-tool design ("i approve single tool desing re d4"; design (`proposals/one-planning-tool/DESIGN.md`, git `b9c9c714c`)); all six slices are merged (#831 to #836). Lockstep ships from this repository as package `src/lockstep/` (`pcw` kept as an alias): plan format OpenSpec plus `layout:` rows in `lockstep.yaml` (`.aes/target.yaml` still read), the edit guard with code2check's shell parser, `lockstep check <name>` commit checks, `lockstep plan check`, `lockstep status` and `show`. Users switched: code2-template installs it (code2-template#29), lifelike is pinned here (lifelike#5), and Team-Brains' runner vendors its wheel (Team-Brains#1183, installed on the server 2026-11-12, backup brain-pr-runner-20261112T170439Z). `lockstep init` (the one-command setup the design promised, missed by the six slices) writes lockstep.yaml, the Claude Code, Codex and lefthook hook entries; the guard now logs to `.lockstep/` (Q23). Status: [wiki/lockstep.md](../wiki/lockstep.md).
 
 **Inert characterization (2026-11-08):** the retained characterization and producer-identity Git readers disable repository hooks and fsmonitor commands. Two real monitor canaries reproduced execution before the repair; the characterization regressions confirm it is prevented while revision and dirty-state facts stay accurate. This is a narrow Lockstep component inspection repair, with no restart of retired universal governance. [Specification](../openspec/specs/inert-characterization/spec.md).
 
@@ -416,10 +417,10 @@ This does not certify arbitrary narrative accuracy or all consumer rollout.
 - **The `aes` command line is used by five repositories** (Makefile targets in dodaf, lifelike, lockstep, plan-code-wiki, whygame5); twelve repositories hold an `.aes/target.yaml`. It retires one repository at a time as each is next changed. AES no longer governs itself: this repository's own `.aes/` was retired on 2026-11-12.
 - **The feedback loop runs from here** (`scripts/learning_loop`, copied nightly to `~/.hive-brain/aes`). Timers on: `feedback-collector`, `feedback-labels`, `hive-controls`. Timers off: `feedback-problems`, `feedback-fix-owner`, `feedback-effects` (units and code kept; whether to re-enable is a feedback-loop decision).
 - **The policy layer**: Brian's rules have one home, code2-workspace `agents/`; AES keeps the rule check `scripts/learning_loop/policies.py` (reads `agents/`) and the legacy record `docs/rules/legacy-dispositions.yaml`. The AES register and RULES.md were retired 2026-11-25 (`docs/retired/2026-11-25.md`).
-- **Retired on 2026-11-12:** the claims, session and worktree machinery, 24 old proposals, the v0.1 plans, `.aes/`, `repository_context` and the unused folders. Every path, the reason and the restore command are in [docs/retired/2026-11-12.md](../docs/retired/2026-11-12.md). The universal commit enforcement stays retired (#789, 2026-10-14).
+- **Retired on 2026-11-12:** the claims, session and worktree machinery, 24 old proposals, the v0.1 plans, `.aes/`, `repository_context` and the unused folders. Every path, the reason and the restore command are in `docs/retired/2026-11-12.md` (git `b9c9c714c`). The universal commit enforcement stays retired (#789, 2026-10-14).
 - **Checks:** `make check` runs the AGENTS.md sync check, pytest and mypy. Merging goes through `ship`.
 
-**Agent feedback loop (2026-10-12):** [start page](../proposals/aes-learning-loop/review-page/guide.html) lists what runs and when, the current [domain model](../proposals/aes-learning-loop/review-page/feedback-models.html), the [requirements check](../proposals/aes-learning-loop/review-page/requirements.html), every document and what is open. The daily fix owner has closed all 24 adopt issues; 10 fixes carry receipts the effect counter reads. The 2026-10-08 diagram `feedback-system.svg` was retired on 2026-11-12 (see the retirement record).
+**Agent feedback loop (2026-10-12):** start page (`proposals/aes-learning-loop/review-page/guide.html`, git `b9c9c714c`) lists what runs and when, the current domain model (`proposals/aes-learning-loop/review-page/feedback-models.html`, git `b9c9c714c`), the requirements check (`proposals/aes-learning-loop/review-page/requirements.html`, git `b9c9c714c`), every document and what is open. The daily fix owner has closed all 24 adopt issues; 10 fixes carry receipts the effect counter reads. The 2026-10-08 diagram `feedback-system.svg` was retired on 2026-11-12 (see the retirement record).
 
 **The hive moved to personal-vps (2026-10-07):** its scripts (`hive/`) and plans (`proposals/hive-brain-v1/`, `proposals/hive-hardening/`) now live in BrianMills2718/personal-vps (PRs #113, #114); the dashboard build, Glance and the PC controls timer run from there. `scripts/hive/brain_fresh.py` stays here because other repos call it by this path.
 
