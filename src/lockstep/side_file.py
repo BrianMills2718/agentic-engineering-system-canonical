@@ -54,7 +54,7 @@ _TOP = {"schema", "documents", "rubrics", "fixed", "files", "actions",  # action
         "checks", "sources", "owner", "likec4", "mutation",  # the commit checks (lockstep.checks)
         "planning", "guard", "rules", "feedback",  # the parts' settings (docs/planning/next.goal.md)
         "layout", "governed", "projections", "source_base_url",
-        "generated_wiki"}  # generated_wiki: true turns on generated/wiki/ (lockstep.layout_wiki)  # the layout plan (lockstep.layout_plan)
+        "generated_wiki", "file_index"}  # generated_wiki / file_index turn on generated/wiki/ and generated/files.md (lockstep.layout_wiki)
 _DOCUMENTS = {"include", "declared"}
 _DOCUMENT = {"path", "purpose", "refs"}
 _RUBRIC = {"criterion", "rubric"}

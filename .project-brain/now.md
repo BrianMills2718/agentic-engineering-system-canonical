@@ -4,7 +4,8 @@
 
 - Operational fixes (#1137): non-interactive `GIT_EDITOR=true` for `ship` rebase-continue, pruning deleted files in `mutants/` before `mutmut run`, and HTTP 402 quota circuit-breaker in `scripts/learning_loop/label_items.py`.
 - CLI/docs alignment (#1138): `lockstep --help` / `-h` usage output, `lockstep init` planning defaults aligned to `warn`, `"skipped"` verdict logging in `ship`, `wiki/open-questions.md` projected from `docs/planning/open-questions.json`, and refreshed README/AGENTS check summaries.
-- Pointer-only docstrings and derived-target read-only guard (PR 3): layout repositories keep pointer-only `Implements:` docstrings without committed spec prose or cog blocks; `lockstep-hook` refuses direct edits to `generated/` files and inside `<!-- lockstep facts: -->` blocks, naming the source file and refresh command; AES `PostToolUse` hooks unpinned from stale commit `bc3fd75c`.
+- Pointer-only docstrings and derived-target read-only guard (#1139): layout repositories keep pointer-only `Implements:` docstrings without committed spec prose or cog blocks; `lockstep-hook` refuses direct edits to `generated/` files and inside `<!-- lockstep facts: -->` blocks, naming the source file and refresh command; AES `PostToolUse` hooks unpinned from stale commit `bc3fd75c`.
+- Navigational wiki, file-local index, and dead script cleanup (PR 4): `generated/wiki/<capability>.md` now renders purely navigational one-line summaries linking to `openspec/specs/<capability>/spec.md` with deduplicated `file:line` implementer links and scenario test coverage (zero verbatim multi-paragraph spec prose); `generated/files.md` is built directly from file-local metadata (`file_index: true`), shrinking `lockstep.yaml` from 3,449 lines (653 rows) to 716 lines (`src/lockstep/` only); deleted 4 verified-uncalled scripts and their tests.
 
 **Merged 2026-11-28 (summarised from the pull requests; each requirement is in `openspec/specs/`):**
 
