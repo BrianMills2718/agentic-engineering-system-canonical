@@ -10,7 +10,7 @@ ID: `lockstep-package/lockstep-installs-from-aes-canonical`
 
 Status: **implemented and tested**
 
-Installing this repository SHALL provide the Python package `lockstep` and the commands `lockstep` and `lockstep-hook`, which run Lockstep's whole-tree check and its agent edit hook.
+Installing this repository SHALL provide the Python package `lockstep` and the commands `lockstep` and `lockstep-hook`, which run Lockstep's whole-tree check and its agent edit hook. Running `lockstep --help` or `lockstep -h` SHALL print the available subcommands and exit 0; an unknown subcommand or no arguments SHALL print the same usage to stderr and exit 2.
 
 Implemented by:
 
@@ -18,6 +18,7 @@ Implemented by:
 - `lockstep.hook` — [`src/lockstep/hook.py:1`](../../src/lockstep/hook.py#L1)
 
 - Scenario `the-check-runs-from-an-install`: tested by `tests/lockstep/test_lockstep_package.py::test_the_lockstep_command_runs_the_check` ([`tests/lockstep/test_lockstep_package.py:17`](../../tests/lockstep/test_lockstep_package.py#L17))
+- Scenario `lockstep-help-lists-subcommands`: tested by `tests/lockstep/test_lockstep_check.py::test_lockstep_help_lists_subcommands` ([`tests/lockstep/test_lockstep_check.py:295`](../../tests/lockstep/test_lockstep_check.py#L295))
 
 ## the old pcw names keep working
 

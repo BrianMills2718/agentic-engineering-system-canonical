@@ -1,68 +1,23 @@
 #!/usr/bin/env python3
 """Run a repository's check and merge its pull request only if the check passed.
 
-Steps, each printing its exit status and time, stopping at the first that fails:
-clean tree on a non-default branch; the one-page plans and the prior-art record of each OpenSpec change the
-merge touches (Lockstep's prior_art.py, beside this module); the planning gate; the check (default `make check`), skipped when
-this tree already passed the same check; the tree still clean and HEAD unchanged; push; open the pull request when the branch has none; merge pinned to the checked commit
-(`gh pr merge --match-head-commit`); read the state back and require MERGED.
-The merge method is chosen before the check, from what the repository allows: --method when allowed, else the
-repository's default method when allowed, else the first allowed of rebase, squash, merge. Allowed means the
-repository's settings enable it and, for `merge`, the default branch does not require linear history (branch
-protection or a ruleset). A replaced --method is printed; a repository that allows none stops the run before the check.
-Every run is appended to one log per day under $SHIP_LOG_DIR (default ~/code2/.ship-logs where ~/code2 exists, else
-${XDG_STATE_HOME:-~/.local/state}/ship/logs).
 Usage: ship [--repo DIR] [--check CMD] [--method merge|rebase|squash] [--recheck] [--keep-lane]
        [--privacy-override REASON]    or    ship --record-privacy-check SHA --by WHO
 
-Privacy read (privacy_gate.py): after catching up and before anything is pushed, a public repository (or one whose
-visibility cannot be read) is refused while any commit, delete-only ones too, has no recorded privacy check.
+Steps (each printed and appended to `$SHIP_LOG_DIR/<date>.log`, stopping on failure): clean tree on a
+non-default branch; one-page plans, prior-art check (`prior_art.py`), planning gate, and public privacy read
+(`privacy_gate.py`); prepare fresh worktree env (`uv sync --all-extras` / `npm ci`) and run check (default
+`make check`, skipped when this tree hash already passed in `$SHIP_STATE_DIR/passed.jsonl` unless `--recheck`);
+verify clean tree and unchanged HEAD; push, open PR if needed, merge pinned to HEAD (`--match-head-commit`),
+read back MERGED, and sweep finished lanes unless `--keep-lane` / `SHIP_KEEP_LANE=1`.
 
-After the merge, the repository's finished lanes are swept, this lane included; --keep-lane (or
-SHIP_KEEP_LANE=1) keeps this lane for a caller that still works in it.
-
-Before the check, a fresh worktree gets its environment: `uv sync --all-extras` when the top has
-uv.lock or pyproject.toml and no .venv, `npm ci` when it has package-lock.json and no node_modules.
-The uv sync runs only when the check is the repository's own Makefile check (a `make ...` command, the default
-`make check` included); a `--check` that names some other command is trusted to bring what it needs, so a
-hook-only change ships even where `uv sync` cannot run. A sync or `npm ci` that fails removes the .venv or
-node_modules it just created, so a failed run leaves no empty one for the next run to mistake for an environment.
-A passed check is appended to $SHIP_STATE_DIR/passed.jsonl (default ~/.local/state/ship) by tree hash
-and check command; the same tree and command later skips the check unless --recheck is given.
-
-One-page plans (agents/topics/working-method.md, "Plan size"): every .md under docs/plans/ that the merge adds or
-changes and that carries the line `Plan size: small` must have its five headed parts, at most 150 lines and a line
-`Independent read: <YYYY-MM-DD>, pass ...` (the last such line counts); an incomplete one stops the run before the
-planning gate, with no exception. Text inside a code block is a quotation and is not read as the page's own.
-
-The planning gate: a NEW repository (first commit on or after 2026-11-05) with no docs/planning/planning-package.json and
-no complete one-page plan is refused; with a complete, committed one-page plan it proceeds, and the plan list is not read; an older
-one merges with a warning. With a package, Company Planning's validate_planning_package.py (read from origin/main of
-$SHIP_COMPANY_PLANNING, default ~/code2/company-planning) must exit 0 on it, or fail only for freshness (plan content
-changed since its cold review; it then passes with --no-freshness, and ship warns and proceeds). A repository whose first
-commit is on or after 2026-11-05 is new: its package must also be on the plan list (the file
-`plan_list_path:` names, on origin/main of the checkout `plan_list_checkout:` names, both in graph-config.yaml
-beside the project graph; $SHIP_PLAN_LIST and $SHIP_PERSONAL_VPS override them; none named refuses),
-so its review page deploys. The gate runs only when ship merges in that repository.
-The validator runs under a fixed interpreter that has its packages (jsonschema, pydantic), never under ship's
-own python: ship called from a project venv (dodaf's `uv run scripts/release.py`) would run it with that venv's
-python, which lacks them. The first of /usr/bin/python3 and `uv run --no-project --with ...` that imports both is
-used; $SHIP_VALIDATOR_PYTHON (a command line) names one instead. When none can import them, or the validator dies
-on an import error, ship stops with "could not run", which is not a verdict on the package.
-When origin/main has Company Planning's goal provenance check (scripts/goal_provenance.py and its prompt),
-ship extracts it beside the validator at its own path, so the validator runs it, and prints
-`ship: goal provenance: <mark> (required from <date>)` from the validator's line: the date an existing
-repository's unsourced goals start refusing the merge.
-
-Switches (2026-11-20): `ship_planning_gate: false` or `ship_one_page_plans: false` in `.copier-answers.yml` on the
-default branch at origin turns that gate off for the repository; a missing file or key leaves it on. The prior-art
-check has no switch. Hidden acceptance gate: after catching up and before the check, the newest run record
-`lockstep accept check` wrote for this branch (spec plan-run) must show the hidden tests passed, nothing
-uncommitted, and the HEAD being merged; with no record ship says so and goes on.
-
-A check takes one of $SHIP_CHECK_SLOTS (default 3) machine-wide slots (flock files under $SHIP_STATE_DIR/check-slots),
-so a dozen agents merging at once do not run a dozen suites on the 20 cores; a run that finds all slots taken says
-who holds them and waits up to $SHIP_SLOT_WAIT seconds (default 1800), then stops with nothing pushed. 0 slots
+Merge method: `--method` if allowed, else default, else first allowed of rebase, squash, merge (excluding `merge`
+when branch protection or rulesets require linear history). Planning gates read `planning.gate` /
+`planning.one_page_plans` (and legacy `.copier-answers.yml` keys) from `origin/<default>` and record verdicts in
+`planning-verdicts/<date>.jsonl`. New repos (first commit >= 2026-11-05) require a planning package on the plan
+list or a complete one-page plan; validator runs under a fixed interpreter (`$SHIP_VALIDATOR_PYTHON`,
+`/usr/bin/python3`, or `uv run --no-project`). Hidden acceptance (`lockstep accept check`) and check slots
+(`$SHIP_CHECK_SLOTS`, default 3) are enforced before merge.
 turns the limit off.
 
 Implements: ship/install-ship-as-a-command-from-the-public-repository
@@ -1256,6 +1211,8 @@ def one_page_plan_refusal(run: Run, repo: Path) -> str | None:
                     "a recorded independent read)")
             print(line)
             run.write(line)
+    if not pages:
+        return _Skipped("no one-page plan added or changed")
     if any(pages.values()):
         return (f"{SIZE_RULE}: a one-page plan this merge adds or changes is incomplete: {incomplete_pages(pages)}. "
                 "Complete the page, or remove the line `Plan size: small` when the work needs the full planning package")
@@ -1333,6 +1290,10 @@ class _Unavailable(str):
     """A planning-gate refusal that is not a plan verdict (no validator to run); `warn` still refuses it."""
 
 
+class _Skipped(str):
+    """A planning gate that did not run because nothing applicable changed; recorded as `skipped`, not `pass`."""
+
+
 def planning_gate(run: Run, repo: Path, *, always_validate: bool = False) -> str | None:
     """Return why the planning rules stop the merge, or None when it may proceed.
 
@@ -1385,7 +1346,7 @@ def planning_gate(run: Run, repo: Path, *, always_validate: bool = False) -> str
         line = f"ship: skipped the planning validator: {skipped}"
         print(line)
         run.write(line)
-        return None
+        return _Skipped(skipped)
     command = validator_command(python, validator, repo)
     result = run.step("planning package", command)
     print((result.stdout + result.stderr).rstrip())
@@ -1452,7 +1413,8 @@ def _gated(run: "Run", repo: Path, gate: str, key: str, answers_key: str, check:
         mode = f"off ({ANSWERS} {answers_key})"
     else:
         refused = check(run, repo)
-        outcome = "pass" if not refused else "unavailable" if isinstance(refused, _Unavailable) else "warn" if mode == "warn" else "refuse"
+        outcome = ("pass" if not refused else "skipped" if isinstance(refused, _Skipped) else "unavailable"
+                   if isinstance(refused, _Unavailable) else "warn" if mode == "warn" else "refuse")
         if outcome == "warn":
             line = f"ship: warning: {gate}: {refused}; not refused (lockstep.yaml planning.{key}: warn)"
     if line:

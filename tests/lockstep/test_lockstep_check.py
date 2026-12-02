@@ -290,3 +290,16 @@ def test_accept_pruning_the_legacy_list_passes_and_any_other_edit_blocks(proj):
     _legacy(proj, {"src/greeter/keep.py": "b", "src/greeter/new.py": "c"})
     out = check(proj)
     assert out["decision"] == "block" and any("adds or changes src/greeter/new.py" in f["reason"] for f in out["files"])
+
+
+@pytest.mark.req("lockstep-package/lockstep-help-lists-subcommands")
+def test_lockstep_help_lists_subcommands(monkeypatch, capsys):
+    from lockstep.check import cli
+    monkeypatch.setattr(sys, "argv", ["lockstep", "--help"])
+    assert cli() == 0
+    out = capsys.readouterr().out
+    for cmd in ("init", "check", "layout", "plan", "status", "show", "refresh"):
+        assert cmd in out
+    monkeypatch.setattr(sys, "argv", ["lockstep"])
+    assert cli() == 2
+    assert "init" in capsys.readouterr().err

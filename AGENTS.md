@@ -36,7 +36,7 @@ decision 0009 (Brian, 2026-11-10: feedback loop kept, the `aes` command line and
 
 ```bash
 uv venv .venv && uv pip install -e '.[dev]'
-make check        # AGENTS.md sync check, pytest without slow tests, mypy
+make check        # doc facts, pytest (not slow), instructions, trace/copies/format checks, mypy
 make check-full   # check plus the slow end-to-end tests
 ```
 
