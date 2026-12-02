@@ -281,16 +281,16 @@ def _wiki(root: Path, coverage: Report, contents: dict[Path, str], check: bool) 
     Returns:
         Paths relative to root of the pages for capabilities that are gone (removed by `project` unless check).
     """
-    from lockstep.layout_wiki import FILES_PAGE, file_index_enabled, file_index_page, orphan_pages, wiki_contents
+    from lockstep.layout_wiki import FILES_PAGE, _file_index_enabled, _file_index_page, orphan_pages, wiki_contents
 
     pages = wiki_contents(root, coverage)
     contents.update(pages)
     if pages and not check:
         next(iter(pages)).parent.mkdir(parents=True, exist_ok=True)
-    if file_index_enabled(root):
+    if _file_index_enabled(root):
         if not check:
             (root / FILES_PAGE).parent.mkdir(parents=True, exist_ok=True)
-        contents[root / FILES_PAGE] = file_index_page(root)
+        contents[root / FILES_PAGE] = _file_index_page(root)
     gone = orphan_pages(root, set(pages))
     return [p.relative_to(root).as_posix() for p in gone]
 

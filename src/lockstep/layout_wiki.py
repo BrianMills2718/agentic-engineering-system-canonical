@@ -139,7 +139,7 @@ def _pages(root: Path, coverage: Report) -> dict[str, str]:
     return out
 
 
-def file_index_enabled(root: Path) -> bool:
+def _file_index_enabled(root: Path) -> bool:
     """Say whether `lockstep.yaml` turns on file-local `generated/files.md` (`file_index: true`)."""
     if not has_layout(root):
         return False
@@ -226,7 +226,7 @@ def _file_summary(root: Path, rel: str, purposes: dict[str, str]) -> str:
     return summary.replace("|", "\\|")
 
 
-def file_index_page(root: Path) -> str:
+def _file_index_page(root: Path) -> str:
     """Render `generated/files.md` directly from each tracked file's own docstring, front matter, or heading."""
     purposes = {str(r["path"]): str(r.get("purpose") or "") for r in (_data(root).get("layout") or []) if isinstance(r, dict) and r.get("path")}
     nav = []
