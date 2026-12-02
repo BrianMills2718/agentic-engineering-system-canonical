@@ -34,6 +34,8 @@ def _links(pages: dict[str, str]) -> list[tuple[str, str, bool]]:
                 if not href or "://" in href or href.startswith("mailto:") or not href.endswith(".md"):
                     continue
                 dest = posixpath.normpath(posixpath.join(posixpath.dirname(src), href))
+                if dest.startswith("../"):
+                    continue
                 rest = LINK.sub("", line).strip(NOT_SUMMARY)
                 out.append((src, dest, bool(rest)))
     return out

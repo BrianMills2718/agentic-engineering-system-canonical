@@ -1,4 +1,4 @@
-"""AES's `lockstep.yaml` plans every tracked file, governs every top-level entry and shows the plan as a page."""
+"""AES's `lockstep.yaml` governs `src/lockstep/` and projects a file-local catalog to `generated/files.md`."""
 
 from pathlib import Path
 import subprocess
@@ -19,18 +19,20 @@ def _git(*args: str) -> list[str]:
 @pytest.mark.req("lockstep-plan-format/every-tracked-file-has-a-planned-row-and-the-catalog-page-is-current")
 def test_every_tracked_file_has_a_planned_row_and_the_catalog_page_is_current():
     side = yaml.safe_load((ROOT / "lockstep.yaml").read_text())
-    # Generated wiki pages are generator output with no layout row (spec lockstep-plan-format/generated-wiki-pages-need-no-layout-row).
-    tracked = {p for p in _git("ls-files") if not (p.startswith("generated/wiki/") and p.endswith(".md"))}
+    tracked = set(_git("ls-files"))
+    pkg_files = {p for p in tracked if p.startswith("src/lockstep/")}
     rows = {row["path"]: row for row in side.get("layout") or []}
-    assert tracked
-    assert not tracked - set(rows), f"tracked files with no layout row: {sorted(tracked - set(rows))[:20]}"
-    assert not [p for p in tracked if not str(rows[p].get("purpose") or "").strip()], "layout rows without a purpose"
-    assert "." in (side.get("governed") or []), "AES governs the whole repository"
-    for new in ("brand-new-folder/a.py", "new-top-level-file.json", "docs/new-page.md"):
-        assert is_governed(ROOT, new), f"a new {new} would not be reported"
-    catalog = [r for r in side.get("projections") or [] if r.get("target") == "generated/files.md"]
-    assert catalog and catalog[0].get("items") == "layout" and catalog[0].get("key") == "path"
-    assert "generated/files.md" not in project.project(ROOT, check=True), "generated/files.md is stale; run lockstep project"
+    assert side.get("governed") == ["src/lockstep/"], "AES governs src/lockstep/ without duplicating non-package files"
+    assert side.get("file_index") is True, "AES projects generated/files.md from file-local metadata"
+    assert set(rows) == pkg_files, f"layout rows must match src/lockstep/ only: extra={sorted(set(rows) - pkg_files)[:10]} missing={sorted(pkg_files - set(rows))[:10]}"
+    assert not [p for p in pkg_files if not str(rows[p].get("purpose") or "").strip()], "layout rows without a purpose"
+    assert is_governed(ROOT, "src/lockstep/new_module.py")
+    assert not [r for r in side.get("projections") or [] if r.get("target") == "generated/files.md"]
+    assert "generated/files.md" not in project.project(ROOT, check=True), "generated/files.md is stale; run lockstep check project"
+    catalog = (ROOT / "generated/files.md").read_text(encoding="utf-8")
+    expected = {p for p in tracked if p != "generated/files.md" and not (p.startswith("generated/wiki/") and p.endswith(".md"))}
+    missing_from_catalog = [p for p in sorted(expected) if f"[{p}](" not in catalog]
+    assert not missing_from_catalog, f"tracked files missing from generated/files.md: {missing_from_catalog[:15]}"
     assert "generated/files.md" in (ROOT / "wiki/index.md").read_text()
 
 
