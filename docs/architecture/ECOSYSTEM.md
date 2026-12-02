@@ -281,7 +281,7 @@ these two (inventory of 263, 169 advisory) remain unreviewed.
 Measured 2026-11-14 on ecosystem-ops 23d961d (the merged view after PRs 201 and 202),
 the Project Meta catalogue at f1e27c9 and the local contract registry and
 observability database (read-only). Receipt:
-[discovery-journey-20261114.json](../../evidence/runs/discovery-journey-20261114.json),
+discovery-journey-20261114.json (`evidence/runs/discovery-journey-20261114.json`, git `b9c9c714c`),
 produced by `scripts/discovery_journey.py`; no model call.
 
 **Alias table.** [0014-capability-aliases.yaml](../decisions/0014-capability-aliases.yaml)
@@ -326,7 +326,7 @@ is compared by size and modification time, not content (10 GB).
 ## Seventh reading: the concern register, the verifier live, and recurrence
 
 Measured 2026-11-14 on Project Meta f1e27c9, code2-workspace cb9cdf0 and AES 62dbd41.
-Receipt: [concern-lifecycle-live-20261114.json](../../evidence/runs/concern-lifecycle-live-20261114.json); no model call.
+Receipt: concern-lifecycle-live-20261114.json (`evidence/runs/concern-lifecycle-live-20261114.json`, git `b9c9c714c`); no model call.
 
 **Single register and closure owner (recommendation, inferred by agent; working default
 until Brian says yes).** The register is the GitHub issue under the `concern:feedback`
@@ -416,7 +416,7 @@ hand-maintained text, `claude -p` in an AES worktree reported the governance hea
 from `AGENTS.md` through the import, and `codex exec` listed the AES `AGENTS.md` and found no
 `GENERATED FILE` text. Codex now gets the whole file instead of the 9,163-byte projection, which
 is under the 32,768-byte payload cap. Removed: the renderer, the sync check, the rendering
-library and its test, and the `make check` step ([docs/retired/2026-11-14.md](../retired/2026-11-14.md)).
+library and its test, and the `make check` step (`docs/retired/2026-11-14.md` (git `b9c9c714c`)).
 Not checked: other repositories that may read `scripts/relationships.yaml` or `meta-process/`
 (left in place), and the Project Meta subtree checker, which already errored for AES.
 

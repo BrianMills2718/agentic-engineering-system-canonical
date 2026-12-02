@@ -10,7 +10,7 @@ Status: component architecture and implementation account, checked against sourc
 or make a new behavior requirement. The normative boundary is
 [SYSTEM_BOUNDARY.md](SYSTEM_BOUNDARY.md), especially AES-SYS-006, AES-CTX-002,
 AES-CTX-004 and AES-POL-002. The accepted consolidation design is
-[one planning tool](../../proposals/one-planning-tool/DESIGN.md).
+one planning tool (`proposals/one-planning-tool/DESIGN.md`, git `b9c9c714c`).
 
 ## Why it exists
 
@@ -108,7 +108,7 @@ turn a gap or an unobserved claim into a pass.
 | Upward normative edits | Draft an intent change where its implementation is understood, then preserve acceptance history | [Docstring drafts](../../src/lockstep/docstring_up.py), [change-log protection](../../src/lockstep/change_log.py), [whole-tree acceptance check](../../src/lockstep/check.py) | The retained proposal path assumes AES target families and `aes plan accept`; a general OpenSpec/layout round trip is not established. |
 | Status and evidence up | Show current coverage and revision-bound observations | [Requirement status](../../src/lockstep/checks/status.py), [legacy evidence standing](../../src/lockstep/requirement_status.py), [projection specification](../../openspec/specs/lockstep-projection/spec.md) | No proven synchronized evidence/status block in every docstring. Structural coverage and observed behavior must remain distinguishable. |
 | Document upkeep | Declare a fact once beside its source and refresh declared copies | [Fact projector](../../src/lockstep/doc_projection.py), [fact specification](../../openspec/specs/lockstep-doc-facts/spec.md), [hook installer](../../src/lockstep/init_repo.py) | Native PostToolUse runs declared fact refresh. It does not perform every plan projection, accept normative changes, or certify arbitrary prose. |
-| One tool | Offer one planning/checking package and configuration | [Consolidation design](../../proposals/one-planning-tool/DESIGN.md), [package specification](../../openspec/specs/lockstep-package/spec.md) | Two projection mechanisms remain: cog plan blocks and the migrated commit-check requirement projector. Retained AES assumptions remain relevant. Company Planning's validator is the one plan checker; `lockstep plan check` and `ship` both run it (2026-11-25). |
+| One tool | Offer one planning/checking package and configuration | Consolidation design (`proposals/one-planning-tool/DESIGN.md`, git `b9c9c714c`), [package specification](../../openspec/specs/lockstep-package/spec.md) | Two projection mechanisms remain: cog plan blocks and the migrated commit-check requirement projector. Retained AES assumptions remain relevant. Company Planning's validator is the one plan checker; `lockstep plan check` and `ship` both run it (2026-11-25). |
 
 ## Evidence and change discipline
 
@@ -117,7 +117,7 @@ The [layout tests](../../tests/lockstep/test_lockstep_layout_plan.py),
 [whole-tree check tests](../../tests/lockstep/test_lockstep_check.py) and
 [status tests](../../tests/lockstep/checks/test_lockstep_check_status.py) are the
 executable examples for those bounded mechanisms. The retained
-[acceptance page](../../proposals/planning-package/review-page/lockstep-acceptance.html)
+acceptance page (`proposals/planning-package/review-page/lockstep-acceptance.html`, git `b9c9c714c`)
 is an earlier acceptance record, not a blanket certification of current hooks or
 all consumer deployment. Changes to required behavior belong in OpenSpec;
 implementation limitations and fresh observations must remain visible rather
@@ -194,7 +194,7 @@ current state or infer the gap. The current installer supplies this hook entry.
 
 ### What was exercised
 
-[Retained observation and full CLI trace](../../evidence/runs/projection-worked-20261113.json)
+Retained observation and full CLI trace (`evidence/runs/projection-worked-20261113.json`, git `b9c9c714c`)
 records the configuration, authored input, final docstring and target contents,
 all six CLI steps and both daily trace events. Source code was copied from the
 actual component; only its docstring was augmented in the disposable consumer.
@@ -258,8 +258,8 @@ PostToolUse refresh for both client formats. The facts-only gate is
 It compares declared copies without whole-repository requirement regeneration.
 The shared commit configuration and unrelated enforcement remain intact.
 
-The [retained native observation](../../evidence/runs/projection-self-adoption-20261113.json)
-and [full native transcript](../../evidence/runs/projection-native-20261113.jsonl)
+The retained native observation (`evidence/runs/projection-self-adoption-20261113.json`, git `b9c9c714c`)
+and full native transcript (`evidence/runs/projection-native-20261113.jsonl`, git `b9c9c714c`)
 show an API-authenticated Claude invocation explicitly loading the installed
 project settings. Its only tools were Read and Edit; one source-marker Edit
 triggered the hook and refreshed both document targets. An earlier invocation stopped before editing; its private account metadata

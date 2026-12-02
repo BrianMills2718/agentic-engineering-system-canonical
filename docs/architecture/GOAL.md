@@ -31,7 +31,7 @@ after a failure. Code and documentation alignment is a means to that outcome.
 Source: Brian, 2026-11-06, “the real driver which is autonomous effective coding agents”,
 preserved in the [Lockstep goal at its last independent revision](https://github.com/BrianMills2718/lockstep/blob/14768712cf0c0fe97a347c28267291fa3c487349/wiki/goal.md#what-lockstep-is-in-brians-words-2026-11-06).
 Brian, 2026-11-11, defines AES as the whole system, including Lockstep, feedback and
-policy ([repository scope](../../CLAUDE.md#current-state-2026-11-13)). This page
+policy ([repository scope](../../CLAUDE.md)). This page
 reconciles that existing direction; it does not adopt a new product design.
 
 ## Requirements Overview
@@ -120,7 +120,7 @@ and `.aes/target.yaml` retire consumer by consumer; compatibility is not the
 definition of AES's current goal.
 
 This repository's own `.aes/` target and earlier governance machinery were
-[retired on 2026-11-12](../retired/2026-11-12.md). The v0.2 greenfield outcome
+retired on 2026-11-12 (`docs/retired/2026-11-12.md`, git `b9c9c714c`). The v0.2 greenfield outcome
 remains a [historical implementation contract](greenfield-v0.2/README.md).
 It is not the whole system's entry point. The Hive implementation moved to
 personal-vps; it is not this repository's present product definition.

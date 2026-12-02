@@ -29,7 +29,7 @@ the requirements or a claim that their tests passed today.
 | Requirement copies and implementation coverage | [Projection and status](../openspec/specs/lockstep-projection/spec.md) | [Projector](../src/lockstep/checks/project.py), [status](../src/lockstep/checks/status.py) |
 | Source-owned descriptions, interfaces and evidence values | [Declared document facts](../openspec/specs/lockstep-doc-facts/spec.md) | [Fact projector](../src/lockstep/doc_projection.py) |
 | Feedback concerns kept as one GitHub issue per key, retitled to the current status | [Concern issue](../openspec/specs/concern-issue/spec.md) | [Adapter](../scripts/concern_issue.py) |
-| AES source-owned assessment and facts-only gate | [Declared document facts](../openspec/specs/lockstep-doc-facts/spec.md), as AES declares them | [Declarations](../lockstep.yaml), [native observation](../evidence/runs/projection-self-adoption-20261113.json) |
+| AES source-owned assessment and facts-only gate | [Declared document facts](../openspec/specs/lockstep-doc-facts/spec.md), as AES declares them | [Declarations](../lockstep.yaml), native observation (`evidence/runs/projection-self-adoption-20261113.json`, git `b9c9c714c`) |
 
 The [component contract](../docs/architecture/LOCKSTEP.md#current-mechanisms-and-their-limits)
 explains how these mechanisms fit together and which intended guarantees remain
@@ -49,11 +49,11 @@ unverified. A specification's presence is not runtime evidence.
 ## Where are observations and unresolved gaps?
 
 - [Current state](../.project-brain/now.md) names the latest documentation and work context.
-- [Retained acceptance observations](../docs/planning/runs/lockstep-acceptance/a1.json)
+- Retained acceptance observations (`docs/planning/runs/lockstep-acceptance/a1.json`, git `b9c9c714c`)
   are revision-bound records, with limits recorded in the
   [discussion ledger](open-questions.md).
-- [Source-fact acceptance](../docs/planning/source-facts-acceptance.md) and its
-  [bounded cold review](../docs/planning/cold-review.md) cover that particular slice.
+- Source-fact acceptance (`docs/planning/source-facts-acceptance.md`, git `b9c9c714c`) and its
+  bounded cold review (`docs/planning/cold-review.md`, git `b9c9c714c`) cover that particular slice.
 - [Test commands](../tests/README.md) explain how to obtain fresh execution evidence.
   This documentation repair makes no new claim of full product test coverage.
 - [Feedback loop notices](../openspec/specs/feedback-loop-notices/spec.md) governs the loop's concern filing and phone push, which no longer call Project Meta.

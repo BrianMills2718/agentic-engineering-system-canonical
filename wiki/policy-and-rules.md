@@ -8,7 +8,7 @@ last_checked: 2026-11-25
 
 # Policy and rules
 
-Policy states required behavior; mechanisms implement or observe it. Rules have one home: Brian's shared agent instructions in code2-workspace `agents/` (core.md and the topic files, with his words behind each in rule-sources.md), with client hooks and skills maintained at their own sources. Each rule's text names the check or hook that enforces it. AES kept a second, one-rule register and a page generated from it until 2026-11-25; they were retired so there is one list ([retirement record](../docs/retired/2026-11-25.md); Brian, 2026-11-25, "ia prpove yourr ecommednations though").
+Policy states required behavior; mechanisms implement or observe it. Rules have one home: Brian's shared agent instructions in code2-workspace `agents/` (core.md and the topic files, with his words behind each in rule-sources.md), with client hooks and skills maintained at their own sources. Each rule's text names the check or hook that enforces it. AES kept a second, one-rule register and a page generated from it until 2026-11-25; they were retired so there is one list (retirement record (`docs/retired/2026-11-25.md`, git `b9c9c714c`); Brian, 2026-11-25, "ia prpove yourr ecommednations though").
 
 Read [Feedback and policy](../docs/architecture/FEEDBACK_AND_POLICY.md) for the intended correction-to-follow-up path, responsibilities and dated evidence limits. The rule check `scripts/learning_loop/policies.py` reads the Policy ids named in core.md and the topic files and reports any with no entry in rule-sources.md; on 2026-11-25 it found 26 ids, 3 with no source entry. It does not show that a rule is enforced.
 

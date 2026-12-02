@@ -18,7 +18,7 @@ Start at the [navigational wiki](wiki/index.md) or the [documentation reading or
   distinguish intended behavior, implementation, dated observations and open gaps.
 
 Lockstep ships from `src/lockstep/` here. The old `aes` command and `.aes/target.yaml`
-retire consumer by consumer; the [retirement record](docs/retired/2026-11-12.md)
+retire consumer by consumer; the retirement record (`docs/retired/2026-11-12.md`, git `b9c9c714c`)
 explains this repository's historical governance. This reading-path repair changes
 no product behavior and does not certify every consumer's hooks or generated views.
 
@@ -95,7 +95,7 @@ checks:
   docmeta: off    # skipped
 ```
 
-`lockstep check <name>` runs one check (`trace`, `arch`, `test-first`, `sources`, `docmeta`, `project`); `lockstep check` with no name judges the whole tree against the plan; `lockstep layout` creates the planned files. The edit guard refuses edits to files outside the plan under `governed:` folders; while `governed:` is empty it refuses nothing. A planned file that existed before its `layout:` row keeps the `Implements:` block `lockstep check project` writes, and the guard and `lockstep check` treat it as current while that command would leave it unchanged (#977, #979). Copy a `lockstep.yaml` into another repository and change `owner:` and it works there. Design: [proposals/one-planning-tool/DESIGN.md](proposals/one-planning-tool/DESIGN.md).
+`lockstep check <name>` runs one check (`trace`, `arch`, `test-first`, `sources`, `docmeta`, `project`); `lockstep check` with no name judges the whole tree against the plan; `lockstep layout` creates the planned files. The edit guard refuses edits to files outside the plan under `governed:` folders; while `governed:` is empty it refuses nothing. A planned file that existed before its `layout:` row keeps the `Implements:` block `lockstep check project` writes, and the guard and `lockstep check` treat it as current while that command would leave it unchanged (#977, #979). Copy a `lockstep.yaml` into another repository and change `owner:` and it works there. Design: `proposals/one-planning-tool/DESIGN.md` (git `b9c9c714c`).
 
 ## Lineage
 

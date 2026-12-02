@@ -22,7 +22,7 @@ Source: the methodology adopted in [.agentic/repo.yaml](../../.agentic/repo.yaml
 | Wiki | Derived navigation and synthesis across sources | Organize a reading path around the reader's concern; link native authorities and preserve uncertainty. Do not add a competing editable copy of a source-owned fact. |
 | PRD and other conventional views | Decision 0004's design treats a PRD as a view of goals, actors, outcomes, journeys and requirements | That is the historical structured-record target, not a claim that a complete PRD generator or universal record schema operates today. Use the actual declared sources; do not invent a second PRD authority. |
 
-The upstream concern-root vocabulary is explicitly a **candidate**, not a frozen mandate to create every folder. Its categories distinguish ownership, authority and lifecycle. Native code, typed contracts and tool configuration retain their native homes. AES's repository declaration records routing, but some older provider and implementation fields still describe retired work; use the [retirement record](../retired/2026-11-12.md) when interpreting them.
+The upstream concern-root vocabulary is explicitly a **candidate**, not a frozen mandate to create every folder. Its categories distinguish ownership, authority and lifecycle. Native code, typed contracts and tool configuration retain their native homes. AES's repository declaration records routing, but some older provider and implementation fields still describe retired work; use the retirement record (`docs/retired/2026-11-12.md`, git `b9c9c714c`) when interpreting them.
 
 ## What belongs in a wiki summary?
 
@@ -30,7 +30,7 @@ A reader investigating one concern should be able to move from its intended beha
 
 Brian's [Decision 0013](../decisions/0013-truth-lives-where-it-is-edited.md) sharpens the editing boundary: a document's description belongs in that document; a code description belongs in its docstring. Catalogs and wiki views displaying those facts take them from that source. Rules applying to many artifacts remain authored once, with source-local projections where implemented. A hand-written description kept only in a remote wiki page cannot reliably follow edits to its subject.
 
-Cross-source synthesis still helps readers understand relationships and conflicts. It should explain those relationships with links, rather than silently owning facts that belong elsewhere. This wiki is a navigation layer; its existence does not prove all summaries are generated or fresh. Current projection work is described on [Lockstep's page](../../wiki/lockstep.md); the old docstring-wiki generator was [retired](../retired/2026-11-12.md).
+Cross-source synthesis still helps readers understand relationships and conflicts. It should explain those relationships with links, rather than silently owning facts that belong elsewhere. This wiki is a navigation layer; its existence does not prove all summaries are generated or fresh. Current projection work is described on [Lockstep's page](../../wiki/lockstep.md); the old docstring-wiki generator was retired (`docs/retired/2026-11-12.md`, git `b9c9c714c`).
 
 ## Current workflow versus historical design
 
@@ -74,7 +74,7 @@ repairs or retirement approvals.
   with its purpose, generated from the `layout:` rows in `lockstep.yaml` and kept
   complete by `make check`. It includes generated views, fixtures and history
   without promoting them to current authority.
-- [The source inventory](../planning/file-inventory.json) records per-file
+- The source inventory (`docs/planning/file-inventory.json`, git `b9c9c714c`) records per-file
   summaries, source locators, content identities and assessment reasons. It is a
   derived review record, not a replacement for source authorities.
 - Existing source descriptions are preferred where they accurately summarize

@@ -12,7 +12,7 @@ resolves:
 
 # Decision 0006 — Freeze the minimal AES architecture-realization contract on JSON Schema 2020-12
 
-Governs: docs/retired/2026-11-12.md
+Governs: wiki/history.md
 
 Source: inferred by agent (front matter: accepted under "Brian Mills delegated high-confidence planning authority", 2026-09-17; no words of Brian's recorded)
 

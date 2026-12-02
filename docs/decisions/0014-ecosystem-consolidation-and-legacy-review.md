@@ -83,6 +83,6 @@ and retirement are not completed by this documentation change.
 record together only where the same provider is named, and
 `scripts/check_capability_aliases.py` checks it against the native records. The
 ecosystem-ops merged view was fixed (ecosystem-ops PRs 201 and 202) and a
-[journey receipt](../../evidence/runs/discovery-journey-20261114.json) records two
+journey receipt (`evidence/runs/discovery-journey-20261114.json`, git `b9c9c714c`) records two
 capabilities end to end. Upstream instruction changes, retirement and any
 production rollout are still not done.
