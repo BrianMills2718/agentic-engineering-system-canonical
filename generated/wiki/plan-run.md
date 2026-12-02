@@ -15,7 +15,6 @@ The departure report SHALL list every file changed in commits since `REF` whose 
 Implemented by:
 
 - `lockstep.plan_run` — [`src/lockstep/plan_run.py:1`](../../src/lockstep/plan_run.py#L1)
-- `lockstep.plan_run` — [`src/lockstep/plan_run.py:1`](../../src/lockstep/plan_run.py#L1)
 
 - Scenario `a-file-outside-the-tasks-is-listed`: tested by `tests/lockstep/test_lockstep_plan_run.py::test_file_outside_tasks_listed` ([`tests/lockstep/test_lockstep_plan_run.py:70`](../../tests/lockstep/test_lockstep_plan_run.py#L70))
 - Scenario `a-name-added-to-tasks-md-after-ref-does-not-count`: tested by `tests/lockstep/test_lockstep_plan_run.py::test_name_added_after_ref_still_listed` ([`tests/lockstep/test_lockstep_plan_run.py:85`](../../tests/lockstep/test_lockstep_plan_run.py#L85))
@@ -33,7 +32,6 @@ Status: **implemented and tested**
 
 Implemented by:
 
-- `lockstep.plan_run` — [`src/lockstep/plan_run.py:1`](../../src/lockstep/plan_run.py#L1)
 - `lockstep.plan_run` — [`src/lockstep/plan_run.py:1`](../../src/lockstep/plan_run.py#L1)
 
 - Scenario `hidden-tests-are-outside-the-worktree-until-the-last-commit`: tested by `tests/lockstep/test_lockstep_plan_run.py::test_hidden_tests_outside_worktree_until_last_commit` ([`tests/lockstep/test_lockstep_plan_run.py:152`](../../tests/lockstep/test_lockstep_plan_run.py#L152))
@@ -54,8 +52,7 @@ Status: **implemented and tested**
 Implemented by:
 
 - `lockstep.plan_run` — [`src/lockstep/plan_run.py:1`](../../src/lockstep/plan_run.py#L1)
-- `lockstep.plan_run` — [`src/lockstep/plan_run.py:1`](../../src/lockstep/plan_run.py#L1)
-- `lockstep.plan_run.ship_command` — [`src/lockstep/plan_run.py:568`](../../src/lockstep/plan_run.py#L568)
+- `lockstep.plan_run.ship_command` — [`src/lockstep/plan_run.py:434`](../../src/lockstep/plan_run.py#L434)
 
 - Scenario `each-agent-gets-its-own-command`: tested by `tests/lockstep/test_lockstep_plan_run.py::test_agent_commands` ([`tests/lockstep/test_lockstep_plan_run.py:218`](../../tests/lockstep/test_lockstep_plan_run.py#L218))
 - Scenario `the-driver-does-not-merge`: tested by `tests/lockstep/test_lockstep_plan_run.py::test_driver_does_not_merge` ([`tests/lockstep/test_lockstep_plan_run.py:229`](../../tests/lockstep/test_lockstep_plan_run.py#L229))
@@ -71,7 +68,6 @@ The implementer's prompt and the acceptance-test writer's prompt SHALL say that 
 
 Implemented by:
 
-- `lockstep.plan_run` — [`src/lockstep/plan_run.py:1`](../../src/lockstep/plan_run.py#L1)
 - `lockstep.plan_run` — [`src/lockstep/plan_run.py:1`](../../src/lockstep/plan_run.py#L1)
 
 - Scenario `the-implementer-is-told-to-run-lockstep-layout`: tested by `tests/lockstep/test_lockstep_plan_run.py::test_implementer_told_to_run_lockstep_layout` ([`tests/lockstep/test_lockstep_plan_run.py:333`](../../tests/lockstep/test_lockstep_plan_run.py#L333))

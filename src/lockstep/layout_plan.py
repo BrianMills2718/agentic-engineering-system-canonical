@@ -3,27 +3,6 @@
 Implements: lockstep-plan-format/the-plan-is-openspec-plus-layout-rows, lockstep-plan-format/a-layout-row-lists-what-its-file-implements,
     lockstep-plan-format/a-document-outside-its-home-is-reported
 
-Requirement text (generated):
-    lockstep-plan-format/the-plan-is-openspec-plus-layout-rows: In a repository whose
-        `lockstep.yaml` has a `layout:` list and which has no `.aes/target.yaml`, Lockstep SHALL
-        take the planned files from the `layout:` rows (path, purpose, the OpenSpec requirements it
-        implements, its tests, optionally its typed exports), the governed folders from `governed:`,
-        and the requirement text from OpenSpec. A `governed:` entry ending in `/` covers every path
-        under it, `.` covers the whole repository, and any other entry covers that one file or a
-        folder of that name. A repository with `.aes/target.yaml` SHALL be read as before.
-    lockstep-plan-format/a-layout-row-lists-what-its-file-implements: Lockstep SHALL report, as a
-        layout problem, a layout row whose file names in an `Implements:` line a requirement that
-        the row's `implements` list leaves out, naming the row's path and each missing requirement
-        ID, so that the plan always names every requirement its code says it implements.
-    lockstep-plan-format/a-document-outside-its-home-is-reported: When `lockstep.yaml` declares
-        `document_homes:` (a mapping from a folder ending in `/`, or a file path, to what belongs
-        there), Lockstep SHALL report, as a layout problem, every tracked Markdown file that sits
-        under no declared home, naming the file and listing the homes. `README.md`, `AGENTS.md` and
-        `CLAUDE.md` anywhere (any letter case), files under a hidden folder or a `tests/` folder,
-        and a file a layout row names are not reported. A home written without its trailing `/` that
-        names a folder holds that folder. A `lockstep.yaml` without `document_homes:` is not
-        checked.
-
 This is the one plan format of the one-tool design (proposals/one-planning-tool/DESIGN.md, slice 2). A repository
 without `.aes/target.yaml` writes its plan as:
 
@@ -39,108 +18,7 @@ without `.aes/target.yaml` writes its plan as:
 `lockstep layout` work on it as they work on an AES plan. Each row's artifact ID is its path with `/` written as
 `:` (`artifact_id`), so a docstring's cog block can name it.
 
-[[[cog import lockstep.cogtext as c; c.docstring("src:lockstep:layout_plan.py", indent=0)]]]
-Plan (generated from lockstep.yaml layout and OpenSpec; edit the spec or the layout row, not this text):
-
-Implements: lockstep-plan-format/a-document-outside-its-home-is-reported, lockstep-plan-format/the-plan-is-openspec-plus-layout-rows, lockstep-plan-format/a-layout-row-lists-what-its-file-implements
-
-### Requirement: A document outside its home is reported
-
-When `lockstep.yaml` declares `document_homes:` (a mapping from a folder ending in `/`, or a file path, to what
-belongs there), Lockstep SHALL report, as a layout problem, every tracked Markdown file that sits under no declared
-home, naming the file and listing the homes. `README.md`, `AGENTS.md` and `CLAUDE.md` anywhere (any letter case), files under a
-hidden folder or a `tests/` folder, and a file a layout row names are not reported. A home written without its
-trailing `/` that names a folder holds that folder. A `lockstep.yaml` without `document_homes:` is not
-checked.
-
-Source: Brian, 2026-11-27 19:05: "like research goes in one place. generated files go in another". The closed list
-(a document must sit in a declared home, rather than its kind being guessed from its name) is inferred by agent: a
-document's kind cannot be read from its path, and prose meaning is not inferred with patterns.
-
-#### Scenario: A note outside every home is reported
-
-- **GIVEN** `document_homes:` declaring `research/` and `docs/architecture/`, and a committed `docs/notes.md`
-- **WHEN** the layout is checked
-- **THEN** the problem names `docs/notes.md` and lists `research/` and `docs/architecture/`; moved to
-  `research/notes.md`, it is not reported, and without `document_homes:` nothing is reported
-
-### Requirement: The plan is OpenSpec plus layout rows
-
-In a repository whose `lockstep.yaml` has a `layout:` list and which has no `.aes/target.yaml`, Lockstep SHALL take the
-planned files from the `layout:` rows (path, purpose, the OpenSpec requirements it implements, its tests, optionally
-its typed exports), the governed folders from `governed:`, and the requirement text from OpenSpec. A `governed:` entry
-ending in `/` covers every path under it, `.` covers the whole repository, and any other entry covers that one file or
-a folder of that name. A repository with
-`.aes/target.yaml` SHALL be read as before.
-
-Source: Brian, 2026-11-11, approving the one-tool design as written ("i approve single tool desing re d4"; `proposals/one-planning-tool/DESIGN.md`, slice 2: "Lockstep reads requirements from OpenSpec ... and layout from `lockstep.yaml`. `.aes/target.yaml` stays readable until lifelike and Team-Brains move off it"). How a `governed:` entry matches (`/`, `.`, a file or folder name) inferred by agent, 2026-11-24, after a review found a bare `Makefile` entry covered `Makefile.bak` and a list of top-level names missed a new top-level file.
-
-#### Scenario: The layout is laid out with first docstrings
-
-- **GIVEN** a layout row for `src/greeter/__init__.py` implementing `greeting/greet-by-name`, tested by `tests/test_greet.py`
-- **WHEN** `lockstep layout` runs
-- **THEN** the file is created with a docstring holding its `Implements:` line, the requirement and its scenarios word for word, the test names and its declared signature, and an existing file is left as it is
-
-#### Scenario: An unplanned file is refused against the layout
-
-- **GIVEN** `governed: [src/]` and no row for `src/greeter/extra.py`
-- **WHEN** an agent writes that file under `PCW_MODE=block`
-- **THEN** the edit hook refuses it and names `lockstep.yaml` as where the file must be planned
-
-#### Scenario: A planned file's edit hands over its requirement
-
-- **GIVEN** a laid-out planned file
-- **WHEN** an agent edits it
-- **THEN** the edit is allowed and the agent is handed the OpenSpec requirement text
-
-#### Scenario: The whole-tree check reads the layout
-
-- **GIVEN** a laid-out, committed layout repository
-- **WHEN** `lockstep check` runs, and again after an unplanned file is added under `src/`
-- **THEN** the first allows and the second blocks with that file as `unplanned`
-
-#### Scenario: A layout row must name real requirements
-
-- **GIVEN** a row whose `implements` names a requirement no spec defines, and a row with no purpose
-- **WHEN** the layout is checked
-- **THEN** both are reported, naming the row's path
-
-#### Scenario: A governed entry covers what it names
-
-- **GIVEN** `governed:` entries `src/`, `.`, `Makefile` and `src/lockstep`
-- **WHEN** paths are matched against each
-- **THEN** `src/` covers `src/a/b.py` but not `srcx/b.py`, `.` covers every path, `Makefile` covers `Makefile` but not `Makefile.bak`, and `src/lockstep` covers `src/lockstep/x.py` but not `src/lockstep_old.py`
-
-#### Scenario: An AES plan is still read
-
-- **GIVEN** a repository with `.aes/target.yaml`
-- **WHEN** Lockstep reads its plan
-- **THEN** the planned files come from `.aes/target.yaml` exactly as before
-
-### Requirement: A layout row lists what its file implements
-
-Lockstep SHALL report, as a layout problem, a layout row whose file names in an `Implements:` line a requirement
-that the row's `implements` list leaves out, naming the row's path and each missing requirement ID, so that the plan
-always names every requirement its code says it implements.
-
-Source: Brian, 2026-11-27 18:50: "The plan row (5) is empty: implements: [], tests: []. Here the link runs only
-through the docstring and the test marker, not through the plan. So the plan file can't tell you which requirements
-this file is meant to cover." The check form (report the contradiction, not every empty row) is inferred by agent from
-the 2026-11-28 measurement: 0 contradictions in a fresh template copy, 37 files in AES.
-
-#### Scenario: A row that leaves out its file's requirement is reported
-
-- **GIVEN** a laid-out file whose docstring says `Implements: greeting/greet-by-name` and whose row has `implements: []`
-- **WHEN** the layout is checked, and `lockstep check` runs on the committed tree
-- **THEN** the problem names the row's path and `greeting/greet-by-name`, and the check blocks; with the ID restored, neither reports it
-
-Tested by: tests/lockstep/test_lockstep_layout_plan.py
-
-Declares (typed signatures, from the plan):
-  document_homes(root: Path) -> dict[str, str]
-  misplaced_document(root: Path, rel: str) -> str | None
-  misplaced_documents(root: Path) -> list[str]
-[[[end]]]
+Implements: lockstep-plan-format/a-document-outside-its-home-is-reported
 """
 
 from __future__ import annotations

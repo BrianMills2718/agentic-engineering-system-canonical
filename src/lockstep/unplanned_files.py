@@ -7,88 +7,7 @@ are declared in Lockstep's side file, `lockstep.yaml` (`lockstep.side_file`). A 
 file has no document rule. `python -m lockstep.unplanned_files` reports every document at once and
 fails on an undeclared one or a problem in the side file; it is part of `make check`.
 
-[[[cog import lockstep.cogtext as c; c.docstring("src:lockstep:unplanned_files.py", indent=0)]]]
-Plan (generated from lockstep.yaml layout and OpenSpec; edit the spec or the layout row, not this text):
-
-Implements: lockstep-guard/a-refusal-lists-the-files-the-plan-allows, lockstep-plan-format/the-plan-is-openspec-plus-layout-rows, lockstep-plan-format/generated-wiki-pages-need-no-layout-row
-
-### Requirement: A refusal lists the files the plan allows
-
-When the edit hook refuses (or warns about) a write to a file the plan does not name, its message SHALL also list the files the plan does allow, read from whichever plan is in use (`lockstep.yaml` `layout:` rows or the planned artifacts of `.aes/target.yaml`): those in the refused file's folder first, at most 15, then "and N more".
-
-Source: Brian, 2026-11-11, "i approve single tool desing re d4" (proposals/one-planning-tool/DESIGN.md); acceptance entries A2 and A3 in docs/planning/acceptance-criteria.json
-
-#### Scenario: A refusal lists the files the plan allows
-
-- **GIVEN** a plan that names `src/greeter/__init__.py` and PCW_MODE=block
-- **WHEN** an agent writes `src/greeter/extra.py`, by an edit or by a shell command
-- **THEN** the refusal message lists `src/greeter/__init__.py` under "The plan does allow these files" and no more than 15 paths, with "and N more" for the rest
-
-### Requirement: The plan is OpenSpec plus layout rows
-
-In a repository whose `lockstep.yaml` has a `layout:` list and which has no `.aes/target.yaml`, Lockstep SHALL take the
-planned files from the `layout:` rows (path, purpose, the OpenSpec requirements it implements, its tests, optionally
-its typed exports), the governed folders from `governed:`, and the requirement text from OpenSpec. A `governed:` entry
-ending in `/` covers every path under it, `.` covers the whole repository, and any other entry covers that one file or
-a folder of that name. A repository with
-`.aes/target.yaml` SHALL be read as before.
-
-Source: Brian, 2026-11-11, approving the one-tool design as written ("i approve single tool desing re d4"; `proposals/one-planning-tool/DESIGN.md`, slice 2: "Lockstep reads requirements from OpenSpec ... and layout from `lockstep.yaml`. `.aes/target.yaml` stays readable until lifelike and Team-Brains move off it"). How a `governed:` entry matches (`/`, `.`, a file or folder name) inferred by agent, 2026-11-24, after a review found a bare `Makefile` entry covered `Makefile.bak` and a list of top-level names missed a new top-level file.
-
-#### Scenario: The layout is laid out with first docstrings
-
-- **GIVEN** a layout row for `src/greeter/__init__.py` implementing `greeting/greet-by-name`, tested by `tests/test_greet.py`
-- **WHEN** `lockstep layout` runs
-- **THEN** the file is created with a docstring holding its `Implements:` line, the requirement and its scenarios word for word, the test names and its declared signature, and an existing file is left as it is
-
-#### Scenario: An unplanned file is refused against the layout
-
-- **GIVEN** `governed: [src/]` and no row for `src/greeter/extra.py`
-- **WHEN** an agent writes that file under `PCW_MODE=block`
-- **THEN** the edit hook refuses it and names `lockstep.yaml` as where the file must be planned
-
-#### Scenario: A planned file's edit hands over its requirement
-
-- **GIVEN** a laid-out planned file
-- **WHEN** an agent edits it
-- **THEN** the edit is allowed and the agent is handed the OpenSpec requirement text
-
-#### Scenario: The whole-tree check reads the layout
-
-- **GIVEN** a laid-out, committed layout repository
-- **WHEN** `lockstep check` runs, and again after an unplanned file is added under `src/`
-- **THEN** the first allows and the second blocks with that file as `unplanned`
-
-#### Scenario: A layout row must name real requirements
-
-- **GIVEN** a row whose `implements` names a requirement no spec defines, and a row with no purpose
-- **WHEN** the layout is checked
-- **THEN** both are reported, naming the row's path
-
-#### Scenario: A governed entry covers what it names
-
-- **GIVEN** `governed:` entries `src/`, `.`, `Makefile` and `src/lockstep`
-- **WHEN** paths are matched against each
-- **THEN** `src/` covers `src/a/b.py` but not `srcx/b.py`, `.` covers every path, `Makefile` covers `Makefile` but not `Makefile.bak`, and `src/lockstep` covers `src/lockstep/x.py` but not `src/lockstep_old.py`
-
-#### Scenario: An AES plan is still read
-
-- **GIVEN** a repository with `.aes/target.yaml`
-- **WHEN** Lockstep reads its plan
-- **THEN** the planned files come from `.aes/target.yaml` exactly as before
-
-### Requirement: Generated wiki pages need no layout row
-
-A file under `generated/wiki/` SHALL NOT be reported as unplanned in a layout repository, and the Markdown file cap SHALL NOT count it.
-
-Source: Brian, 2026-11-17, "skip generated" (the cap); the layout-row exemption inferred by agent, since the pages change with the specs.
-
-#### Scenario: A generated page is not unplanned
-
-- **GIVEN** a layout repository governing `.` and a file `generated/wiki/index.md` with no layout row
-- **WHEN** the whole-tree rule judges it
-- **THEN** it is not reported as unplanned, and a file `generated/other.md` with no row still is
-[[[end]]] (sum: 9r1rl/pbTN)
+Implements: lockstep-guard/a-refusal-lists-the-files-the-plan-allows, lockstep-plan-format/the-plan-is-openspec-plus-layout-rows
 """
 
 from __future__ import annotations
@@ -124,11 +43,6 @@ def unplanned_reason(root: Path, rel: str, base: str | None = None) -> str | Non
     """Why `rel` is a file the plan does not declare, with how to declare it; or None.
 
     Implements: lockstep-plan-format/generated-wiki-pages-need-no-layout-row
-
-    Requirement text (generated):
-        lockstep-plan-format/generated-wiki-pages-need-no-layout-row: A file under `generated/wiki/`
-            SHALL NOT be reported as unplanned in a layout repository, and the Markdown file cap
-            SHALL NOT count it.
 
     None when the plan or the side file declares the file, when it is a legacy file (`aes adopt`),
     or when it is neither under a governed folder nor a document the side file's include matches.

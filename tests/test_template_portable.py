@@ -194,9 +194,9 @@ def test_a_fresh_copy_refuses_an_unplanned_source_file(tmp_path):
     assert rows["src/demo/core.py"]["exports"] == ["version() -> str"]
     for rel in rows:
         text = (out / rel).read_text()
-        assert "[[[" + "cog" in text and f'c.docstring("{rel.replace("/", ":")}"' in text, rel
+        assert "[[[" + "cog" not in text, rel
         assert added_symbol_problems(out, rel, text, None) == [], rel
-    assert "Implements:" not in (out / "src/demo/core.py").read_text()  # the generated text carries it
+    assert "Implements: core/reports-its-version" in (out / "src/demo/core.py").read_text()
     call = {"tool_name": "Write", "tool_input": {"file_path": str(out / "src/demo/extra.py"), "content": "x = 1\n"}}
     env = {k: v for k, v in os.environ.items() if k != "PCW_MODE"}
     done = subprocess.run([sys.executable, "-c", "from lockstep.hook import main; raise SystemExit(main())"],

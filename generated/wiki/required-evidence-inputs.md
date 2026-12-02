@@ -28,7 +28,7 @@ The evidence and reconciliation library APIs SHALL accept an optional mapping fr
 
 Implemented by:
 
-- `agentic_engineering_system.evidence.assess` — [`src/agentic_engineering_system/evidence.py:522`](../../src/agentic_engineering_system/evidence.py#L522)
+- `agentic_engineering_system.evidence.assess` — [`src/agentic_engineering_system/evidence.py:513`](../../src/agentic_engineering_system/evidence.py#L513)
 
 - Scenario `weak-history-cannot-mask-staleness`: tested by `tests/greenfield/test_evidence.py::test_required_subprocess_inputs_qualify_old_and_new_support` ([`tests/greenfield/test_evidence.py:409`](../../tests/greenfield/test_evidence.py#L409))
 - Scenario `refutation-is-retained`: tested by `tests/greenfield/test_evidence.py::test_required_inputs_keep_qualified_refutation` ([`tests/greenfield/test_evidence.py:437`](../../tests/greenfield/test_evidence.py#L437))

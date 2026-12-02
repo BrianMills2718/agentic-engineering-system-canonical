@@ -14,7 +14,7 @@ Status: **implemented and tested**
 
 Implemented by:
 
-- `learning_loop.notify.push` — [`scripts/learning_loop/notify.py:57`](../../scripts/learning_loop/notify.py#L57)
+- `learning_loop.notify.push` — [`scripts/learning_loop/notify.py:49`](../../scripts/learning_loop/notify.py#L49)
 
 - Scenario `link-preview-off-on-request`: tested by `tests/test_feedback_loop_notices.py::test_no_preview_sets_the_flag_and_message_id_is_returned` ([`tests/test_feedback_loop_notices.py:70`](../../tests/test_feedback_loop_notices.py#L70))
 

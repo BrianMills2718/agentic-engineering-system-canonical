@@ -390,6 +390,7 @@ layout:
   purpose: 'Agent edit hook (Claude Code and Codex PreToolUse): warn about, or refuse, an edit to a file the plan does not
     declare (behavior 5.1)'
   implements:
+  - lockstep-guard/derived-projection-targets-are-read-only-at-edit-time
   - lockstep-guard/the-edit-hook-names-the-home-of-a-misplaced-document
   - lockstep-guard/agents-get-requirement-text-from-the-shell-too
   - lockstep-guard/handing-over-text-never-approves-an-edit
@@ -3392,6 +3393,34 @@ layout:
   tests: []
 - path: openspec/changes/archive/2026-12-02-cli-help-init-verdicts-docs/specs/ship/spec.md
   purpose: Spec delta for ship skipped gate verdicts (retired after merge)
+  implements: []
+  tests: []
+- path: openspec/changes/archive/2026-12-02-pointer-docstrings-and-derived-guard/prior-art.json
+  purpose: Archived OpenSpec change file for pointer-docstrings-and-derived-guard (retired after merge)
+  implements: []
+  tests: []
+- path: openspec/changes/archive/2026-12-02-pointer-docstrings-and-derived-guard/proposal.md
+  purpose: Archived OpenSpec change file for pointer-docstrings-and-derived-guard (retired after merge)
+  implements: []
+  tests: []
+- path: openspec/changes/archive/2026-12-02-pointer-docstrings-and-derived-guard/specs/lockstep-guard/spec.md
+  purpose: Archived OpenSpec change file for pointer-docstrings-and-derived-guard (retired after merge)
+  implements: []
+  tests: []
+- path: openspec/changes/archive/2026-12-02-pointer-docstrings-and-derived-guard/specs/lockstep-plan-format/spec.md
+  purpose: Archived OpenSpec change file for pointer-docstrings-and-derived-guard (retired after merge)
+  implements: []
+  tests: []
+- path: openspec/changes/archive/2026-12-02-pointer-docstrings-and-derived-guard/specs/lockstep-projection/spec.md
+  purpose: Archived OpenSpec change file for pointer-docstrings-and-derived-guard (retired after merge)
+  implements: []
+  tests: []
+- path: openspec/changes/archive/2026-12-02-pointer-docstrings-and-derived-guard/specs/portable-template/spec.md
+  purpose: Archived OpenSpec change file for pointer-docstrings-and-derived-guard (retired after merge)
+  implements: []
+  tests: []
+- path: openspec/changes/archive/2026-12-02-pointer-docstrings-and-derived-guard/tasks.md
+  purpose: Archived OpenSpec change file for pointer-docstrings-and-derived-guard (retired after merge)
   implements: []
   tests: []
 # These declared fact blocks follow the general lockstep-doc-facts capability (openspec/specs/lockstep-doc-facts);

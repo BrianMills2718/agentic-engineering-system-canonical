@@ -15,7 +15,6 @@ Status: **implemented and tested**
 Implemented by:
 
 - `lockstep.lane_sweep` — [`src/lockstep/lane_sweep.py:1`](../../src/lockstep/lane_sweep.py#L1)
-- `lockstep.lane_sweep` — [`src/lockstep/lane_sweep.py:1`](../../src/lockstep/lane_sweep.py#L1)
 
 - Scenario `an-unmerged-lane-holding-ignored-non-cache-files-is-kept-and-not-archived`: tested by `tests/test_lane_sweep.py::test_an_unmerged_lane_holding_ignored_non_cache_files_is_kept_and_not_archived` ([`tests/test_lane_sweep.py:821`](../../tests/test_lane_sweep.py#L821))
 - Scenario `a-clean-idle-unmerged-lane-is-archived-and-removed-with-its-branch-kept`: tested by `tests/test_lane_sweep.py::test_a_clean_idle_unmerged_lane_is_archived_and_removed_with_its_branch_kept` ([`tests/test_lane_sweep.py:626`](../../tests/test_lane_sweep.py#L626))
@@ -78,7 +77,6 @@ The sweep SHALL keep a lane whose worktree contains a `.gitmodules` file and rep
 Implemented by:
 
 - `lockstep.lane_sweep` — [`src/lockstep/lane_sweep.py:1`](../../src/lockstep/lane_sweep.py#L1)
-- `lockstep.lane_sweep` — [`src/lockstep/lane_sweep.py:1`](../../src/lockstep/lane_sweep.py#L1)
 
 - Scenario `a-lane-with-submodules-is-kept-not-failed`: tested by `tests/test_lane_sweep.py::test_a_lane_with_submodules_is_kept_not_failed` ([`tests/test_lane_sweep.py:111`](../../tests/test_lane_sweep.py#L111))
 
@@ -125,8 +123,7 @@ Status: **implemented and tested**
 Implemented by:
 
 - `lockstep.lane_sweep` — [`src/lockstep/lane_sweep.py:1`](../../src/lockstep/lane_sweep.py#L1)
-- `lockstep.lane_sweep` — [`src/lockstep/lane_sweep.py:1`](../../src/lockstep/lane_sweep.py#L1)
-- `lockstep.lane_sweep.ignored_keep_reason` — [`src/lockstep/lane_sweep.py:1155`](../../src/lockstep/lane_sweep.py#L1155)
+- `lockstep.lane_sweep.ignored_keep_reason` — [`src/lockstep/lane_sweep.py:617`](../../src/lockstep/lane_sweep.py#L617)
 
 - Scenario `a-clean-lane-whose-commits-are-on-main-is-removed`: tested by `tests/test_lane_sweep.py::test_a_clean_lane_whose_commits_are_on_main_is_removed` ([`tests/test_lane_sweep.py:76`](../../tests/test_lane_sweep.py#L76))
 - Scenario `a-squash-merged-lane-is-removed`: tested by `tests/test_lane_sweep.py::test_a_squash_merged_lane_is_removed` ([`tests/test_lane_sweep.py:88`](../../tests/test_lane_sweep.py#L88))
@@ -160,7 +157,6 @@ The gh command that asks GitHub for a merged pull request SHALL be `$LANE_SWEEP_
 
 Implemented by:
 
-- `lockstep.lane_sweep` — [`src/lockstep/lane_sweep.py:1`](../../src/lockstep/lane_sweep.py#L1)
 - `lockstep.lane_sweep` — [`src/lockstep/lane_sweep.py:1`](../../src/lockstep/lane_sweep.py#L1)
 
 - Scenario `the-gh-wrapper-comes-from-graph-config`: tested by `tests/test_lane_sweep.py::test_the_gh_wrapper_comes_from_graph_config` ([`tests/test_lane_sweep.py:580`](../../tests/test_lane_sweep.py#L580))

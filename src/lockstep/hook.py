@@ -8,178 +8,7 @@ or stale projected docstrings (`lockstep.stale_edit`; `PCW_BLOCK_STALE=0` disabl
 then `guard.mode` in `lockstep.yaml`, then `warn` (always blocking `fixed:` globs). Appends every decision to
 `hook-<date>.jsonl` outside the checkout (`log_dir()`); `--would-block [--days 14]` summarizes would-block counts.
 
-[[[cog import lockstep.cogtext as c; c.docstring("src:lockstep:hook.py", indent=0)]]]
-Plan (generated from lockstep.yaml layout and OpenSpec; edit the spec or the layout row, not this text):
-
-Implements: lockstep-guard/the-edit-hook-names-the-home-of-a-misplaced-document, lockstep-guard/agents-get-requirement-text-from-the-shell-too, lockstep-guard/handing-over-text-never-approves-an-edit, lockstep-init/the-edit-guard-logs-outside-the-checkout, lockstep-package/lockstep-installs-from-aes-canonical, lockstep-guard/a-refusal-lists-the-files-the-plan-allows, lockstep-guard/an-unplanned-file-is-refused-where-the-plan-marks-it-fixed-and-warned-about-elsewhere
-
-### Requirement: The edit hook names the home of a misplaced document
-
-When `lockstep.yaml` declares `document_homes:` and an agent writes a Markdown file that sits under no home (the
-same rule as the layout check, for a file no layout row names and git does not ignore), the edit hook SHALL let the write through with a warning that names each home and
-what belongs there, and log `would_block`, unless the guard mode is `block`, where it SHALL refuse the write.
-
-Source: Brian, 2026-11-27 19:05: "research goes in one place. generated files go in another". Warn rather than
-refuse by default is inferred by agent from the guard's existing default (Brian, 2026-11-07, decision D7: Lockstep
-warns and blocks only what the plan marks fixed).
-
-#### Scenario: Writing a note outside every home is warned about
-
-- **GIVEN** `document_homes:` declaring `research/`, and guard mode `warn`
-- **WHEN** an agent writes `notes.md`
-- **THEN** the write goes through with a warning naming `research/` and what belongs there; writing
-  `research/notes.md` gives no such warning
-
-### Requirement: Agents get requirement text from the shell too
-
-In a repository with OpenSpec specs and no layout plan, the edit hook SHALL answer a shell command that names or writes a file whose docstrings carry `Implements:` lines with those requirements' text, without a `permissionDecision`, and SHALL log the call as `openspec_text` with the requirement IDs; a command naming no such file and no file a decision governs SHALL get no answer.
-
-Source: inferred by agent from the 2026-11-23 linked-chain acceptance run (Claude edited only through Bash, so the text never arrived); plan https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/ddf7c9e96d4392b021756f16f4fb5c4e5919be86/docs/planning/linked-chain-core-2026-11-23.md
-
-#### Scenario: A shell command on an implementing file gets its requirement text
-
-- **GIVEN** a file whose docstring says `Implements: ship/<requirement>`
-- **WHEN** the agent runs `cat` on it, writes it with a heredoc, or edits it with `sed -i`
-- **THEN** the hook's answer holds that requirement's text and no decision
-
-### Requirement: Handing over text never approves an edit
-
-When the edit hook lets a call through with only context (requirement text, a plan, a warning), its answer to Claude Code and to Codex SHALL carry that context without a `permissionDecision`, so the agent's own permission settings still decide whether the edit runs; a refusal SHALL keep `permissionDecision: deny` and its reason.
-
-Source: inferred by agent: Claude Code treats a PreToolUse `allow` as approving the call without the user's prompt (probe 2026-11-23: a context-only answer with no decision still reaches the model); the template now installs the hook in every copy (plan https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/ddf7c9e96d4392b021756f16f4fb5c4e5919be86/docs/planning/linked-chain-core-2026-11-23.md).
-
-#### Scenario: A context-only answer carries no decision
-
-- **GIVEN** an edit the hook lets through with requirement text
-- **WHEN** the hook answers for Claude Code
-- **THEN** the answer has `additionalContext` and no `permissionDecision`
-
-### Requirement: The edit guard logs outside the checkout
-
-The edit guard SHALL append its decision log to `hook-<date>.jsonl` in the folder named by `LOCKSTEP_LOG_DIR` when that is set, and otherwise in `${XDG_STATE_HOME:-~/.local/state}/lockstep/<repository name>/`, where the repository name is the main checkout's folder name for every worktree of it; `lockstep-hook --would-block` SHALL count records there and in the project's older `.lockstep/` and `.pcw/` folders.
-
-Source: Brian, 2026-11-11: "i approve single tool desing re d4" (proposals/one-planning-tool/DESIGN.md named `.lockstep/`); moved outside the checkout by issue #974, inferred by agent: logs inside a worktree were deleted with it after merge and a repository without the `.gitignore` line committed them (2026-11-19). Brian, 2026-11-20, "yes" to the local proofs, whose step 1 is this fix (docs/planning/next.goal.md). Brian, 2026-11-23, "i approve" to keeping the log outside the checkout, a departure from DESIGN.md:48 listed in back-on-design slice 3.
-
-#### Scenario: A decision is logged outside the checkout
-
-- **GIVEN** a project with the edit guard installed and `LOCKSTEP_LOG_DIR` unset
-- **WHEN** it decides on an edit
-- **THEN** `${XDG_STATE_HOME}/lockstep/<repository name>/hook-<date>.jsonl` holds the record, the project gains no `.lockstep/` or `.pcw/` folder, and records already in the project's `.lockstep/` and `.pcw/` are still counted
-
-#### Scenario: A worktree logs under its repository name
-
-- **GIVEN** a worktree whose `.git` file points into `<main>/.git/worktrees/<name>`
-- **WHEN** the guard picks its log folder
-- **THEN** it is the same folder as the main checkout's, so the log survives the worktree's removal
-
-#### Scenario: An override names the folder
-
-- **GIVEN** `LOCKSTEP_LOG_DIR` names a folder
-- **WHEN** the guard decides on an edit
-- **THEN** the record is written in that folder and `--would-block` counts it
-
-### Requirement: Lockstep installs from AES canonical
-
-Installing this repository SHALL provide the Python package `lockstep` and the commands `lockstep` and
-`lockstep-hook`, which run Lockstep's whole-tree check and its agent edit hook. Running `lockstep --help`
-or `lockstep -h` SHALL print the available subcommands and exit 0; an unknown subcommand or no arguments
-SHALL print the same usage to stderr and exit 2.
-
-Source: Brian, 2026-11-11, approving the one-tool design as written ("i approve single tool desing re d4"; `proposals/one-planning-tool/DESIGN.md`, slice 1); `--help` output approved by Brian, 2026-12-02 ("ok i approve all your reocmmendations").
-
-#### Scenario: The check runs from an install
-
-- **GIVEN** this repository installed into a fresh environment
-- **WHEN** `lockstep check --help` runs
-- **THEN** it exits 0 and prints the check's usage
-
-#### Scenario: Lockstep help lists subcommands
-
-- **GIVEN** this repository installed
-- **WHEN** `lockstep --help` runs
-- **THEN** it exits 0 and names the `init`, `check`, `layout`, `plan`, `status`, `show` and `refresh` subcommands
-
-### Requirement: A refusal lists the files the plan allows
-
-When the edit hook refuses (or warns about) a write to a file the plan does not name, its message SHALL also list the files the plan does allow, read from whichever plan is in use (`lockstep.yaml` `layout:` rows or the planned artifacts of `.aes/target.yaml`): those in the refused file's folder first, at most 15, then "and N more".
-
-Source: Brian, 2026-11-11, "i approve single tool desing re d4" (proposals/one-planning-tool/DESIGN.md); acceptance entries A2 and A3 in docs/planning/acceptance-criteria.json
-
-#### Scenario: A refusal lists the files the plan allows
-
-- **GIVEN** a plan that names `src/greeter/__init__.py` and PCW_MODE=block
-- **WHEN** an agent writes `src/greeter/extra.py`, by an edit or by a shell command
-- **THEN** the refusal message lists `src/greeter/__init__.py` under "The plan does allow these files" and no more than 15 paths, with "and N more" for the rest
-
-### Requirement: An unplanned file is refused where the plan marks it fixed and warned about elsewhere
-
-The edit hook SHALL refuse a write to a file under a governed folder that no `layout:` row names when the
-guard mode is `block`, or when it is `warn` and the file matches a `fixed:` glob. In other `warn` cases it
-SHALL allow the write with warning context and log `would_block`. In `off` it SHALL skip edit and shell
-guard checks, including fixed-file checks. The guard mode SHALL come from nonblank `PCW_MODE`, then
-`guard.mode` in `lockstep.yaml`, then `warn`. Each accepts `block`, `warn` or `off`; bare YAML `true`
-means block and `false` means off. The hook SHALL use block on invalid input and name invalid
-`PCW_MODE`. The side-file check SHALL name an invalid `guard.mode`. The template SHALL mark its
-package folder `fixed:`, so a fresh copy refuses an unplanned source file.
-
-Source: Brian, 2026-11-07, decision D7 (`lockstep` repository `.aes/plans/PLAN-014-WARN-BY-DEFAULT.yaml:5-7`):
-"Lockstep warns; it blocks only files the plan marks fixed, after two weeks of would-block counts"; Brian,
-2026-11-11, "i approve single tool desing re d4" (`proposals/one-planning-tool/DESIGN.md:30`, step 4: an unplanned
-write "is refused"); Brian, 2026-11-23, "i approve" to the template shipping its planned layout (back-on-design item
-c); Brian, 2026-11-25: "the whole systm should be configurable so you can congfigure what is on or off"
-(docs/planning/next.goal.md, parking item `guard.mode`). Reading the first two as one rule (refuse where marked fixed,
-which the template does for its package), and the order environment, then file, then warn, are inferred by agent.
-
-#### Scenario: A governed file outside every fixed glob is warned about
-
-- **GIVEN** a governed folder with no `fixed:` glob over it, no `guard.mode` and no `PCW_MODE` set
-- **WHEN** an agent writes a file there that no layout row names
-- **THEN** the write goes through with the refusal text as a warning and the hook log records `would_block`
-
-#### Scenario: A file under a fixed glob is refused
-
-- **GIVEN** a file matching a `fixed:` glob
-- **WHEN** an agent writes it without a plan entry
-- **THEN** the edit hook refuses the write
-
-#### Scenario: A fresh template copy refuses an unplanned source file
-
-- **GIVEN** a fresh copy of the template
-- **WHEN** an agent writes an unplanned file in the package folder
-- **THEN** the edit hook refuses it
-
-#### Scenario: guard.mode block refuses an unplanned governed file
-
-- **GIVEN** `lockstep.yaml` with `guard: {mode: block}`, no `fixed:` glob and no `PCW_MODE` set
-- **WHEN** an agent writes a governed file no layout row names
-- **THEN** the edit hook refuses it, and with `guard: {mode: warn}` instead the write goes through with the warning
-
-#### Scenario: PCW_MODE overrides guard.mode
-
-- **GIVEN** `lockstep.yaml` with `guard: {mode: block}`
-- **WHEN** `PCW_MODE=warn` is set and an agent writes an unplanned governed file
-- **THEN** the write goes through with the warning, and with `guard: {mode: warn}` and `PCW_MODE=block` it is refused
-
-#### Scenario: An unknown guard mode refuses and is reported
-
-- **GIVEN** `lockstep.yaml` with `guard: {mode: strict}`
-- **WHEN** an agent writes an unplanned governed file, and `python -m lockstep.unplanned_files` runs
-- **THEN** the edit hook refuses the write and the check names `guard.mode` and the value `strict`
-
-#### Scenario: Off skips a fixed-file edit and shell write
-
-- **GIVEN** a governed file covered by a fixed glob and no layout row for it
-- **WHEN** the agent tries an edit and a shell write with `guard.mode: off`
-- **THEN** the guard returns no decision, context or log for either call
-
-#### Scenario: Invalid environment mode fails closed
-
-- **GIVEN** a governed unplanned file with `guard.mode: warn`
-- **WHEN** `PCW_MODE=strict` overrides the file setting
-- **THEN** the guard refuses the edit and names the invalid environment setting
-
-Tested by: tests/lockstep/test_lockstep_openspec_text.py
-[[[end]]]
+Implements: lockstep-guard/the-edit-hook-names-the-home-of-a-misplaced-document, lockstep-guard/handing-over-text-never-approves-an-edit, lockstep-init/the-edit-guard-logs-outside-the-checkout, lockstep-package/lockstep-installs-from-aes-canonical, lockstep-guard/a-refusal-lists-the-files-the-plan-allows, lockstep-guard/an-unplanned-file-is-refused-where-the-plan-marks-it-fixed-and-warned-about-elsewhere
 """
 
 from __future__ import annotations
@@ -451,14 +280,6 @@ def _shell_spec_text(call: dict, cwd: Path, command: str) -> dict | None:
     `.py` path in the command, resolved after its `cd`s; nothing is refused.
 
     Implements: lockstep-guard/agents-get-requirement-text-from-the-shell-too
-
-    Requirement text (generated):
-        lockstep-guard/agents-get-requirement-text-from-the-shell-too: In a repository with OpenSpec
-            specs and no layout plan, the edit hook SHALL answer a shell command that names or
-            writes a file whose docstrings carry `Implements:` lines with those requirements' text,
-            without a `permissionDecision`, and SHALL log the call as `openspec_text` with the
-            requirement IDs; a command naming no such file and no file a decision governs SHALL get
-            no answer.
     """
     spec_root = find_spec_root(cwd)
     if spec_root is None:
@@ -486,6 +307,75 @@ def _shell_spec_text(call: dict, cwd: Path, command: str) -> dict | None:
     return _out("allow", None, "\n\n".join(texts))
 
 
+def _fact_block(text: str, ident: str) -> str | None:
+    """Return the exact `<!-- lockstep facts: ident -->...<!-- /lockstep facts: ident -->` span, or None."""
+    start, end = f"<!-- lockstep facts: {ident} -->", f"<!-- /lockstep facts: {ident} -->"
+    i = text.find(start)
+    if i < 0:
+        return None
+    j = text.find(end, i + len(start))
+    return text[i:j + len(end)] if j >= 0 else None
+
+
+def _derived_target_reason(root: Path, rel: str, call: dict, path: Path | None = None) -> str | None:
+    """Refusal reason when an edit/shell write touches a derived `generated/` file or `<!-- lockstep facts: -->` block.
+
+    Implements: lockstep-guard/derived-projection-targets-are-read-only-at-edit-time
+    """
+    from lockstep.side_file import _read
+    try:
+        raw = _read(root) or {}
+    except ValueError:
+        raw = {}
+    raw_projs = raw.get("projections")
+    projs = raw_projs if isinstance(raw_projs, list) else []
+    rows = [r for r in projs if isinstance(r, dict) and str(r.get("target") or "").strip("/") == rel]
+    if rel.startswith("generated/") and not _ignored(root, rel):
+        if rows:
+            sources = ", ".join(dict.fromkeys(str(r.get("source")) for r in rows if r.get("source")))
+            return (f"{rel} is generated from {sources}. Edit the owning source file instead, then run "
+                    "`uv run lockstep refresh` (or `uv run lockstep check project`).")
+        return (f"{rel} is generated output (never edit by hand). Edit the owning source in `openspec/specs/` or "
+                "`lockstep.yaml`, then run `uv run lockstep check project`.")
+    if not rows:
+        return None
+    if path is None or shell_command(call) is not None:
+        sources = ", ".join(dict.fromkeys(str(r.get("source")) for r in rows if r.get("source")))
+        return (f"{rel} holds projected fact block(s) owned by {sources}. Edit the owning source file instead "
+                "and run `uv run lockstep refresh`.")
+    from lockstep.symbol_gate import text_after
+    before = path.read_text(encoding="utf-8", errors="replace") if path.is_file() else ""
+    after = text_after(call, path)
+    if after is None:
+        return None
+    for row in rows:
+        ident, src = str(row.get("id") or ""), str(row.get("source") or "its owning source")
+        if ident and _fact_block(before, ident) != _fact_block(after, ident):
+            return (f"The `<!-- lockstep facts: {ident} -->` block in {rel} is projected from `{src}` "
+                    f"(source of truth). Edit `{src}` instead, then run `uv run lockstep refresh`.")
+    return None
+
+
+def _shell_derived_refusal(root: Path, targets: list[str], call: dict) -> dict | None:
+    """Refuse or warn when a shell write targets a derived file or projected fact block."""
+    for rel in targets:
+        if derived := _derived_target_reason(root, rel, call):
+            return _refuse_or_warn(root, [rel], {"tool": call.get("tool_name"), "files": [rel], "why": "derived_target"}, derived)
+    return None
+
+
+def _edit_prechecks(call: dict, root: Path, rel: str, path: Path) -> dict | None:
+    """Refuse or warn for log-entry, derived-target, or hand plan-file edits."""
+    if entry := entry_edit_reason(root, rel):
+        log(root, {"file": rel, "decision": "deny", "why": "log_entry"})
+        return _out("deny", entry)
+    if derived := _derived_target_reason(root, rel, call, path):
+        return _refuse_or_warn(root, [rel], {"file": rel, "why": "derived_target"}, derived)
+    if hand := _plan_edit(call, root, rel, path):
+        return _refuse_or_warn(root, [rel], {"file": rel, "why": "plan_edit"}, hand)
+    return None
+
+
 def decide_shell(call: dict, command: str) -> dict | None:
     """A shell command that names a planned file: hand over its plan; refuse writes (they would skip this hook).
 
@@ -505,6 +395,8 @@ def decide_shell(call: dict, command: str) -> dict | None:
         log(root, {"tool": call.get("tool_name"), "files": entries, "decision": "deny", "why": "log_entry"})
         return _out("deny", entry_edit_reason(root, entries[0]))
     targets = _shell_write_targets(root, cwd, command)
+    if derived_out := _shell_derived_refusal(root, targets, call):
+        return derived_out
     unplanned = [(rel, why) for rel in targets for why in [unplanned_reason(root, rel)] if why]
     if unplanned:
         rels = [rel for rel, _ in unplanned]
@@ -580,13 +472,8 @@ def decide(call: dict) -> dict | None:
             continue
         rel = path.resolve().relative_to(root.resolve()).as_posix()
         governing, governed = decision_packet(spec_root, rel, spec_ids) if spec_root is not None else ([], "")
-        entry = entry_edit_reason(root, rel)
-        if entry:
-            log(root, {"file": rel, "decision": "deny", "why": "log_entry"})
-            return _out("deny", entry)
-        hand = _plan_edit(call, root, rel, path)
-        if hand:
-            return _refuse_or_warn(root, [rel], {"file": rel, "why": "plan_edit"}, hand)
+        if precheck := _edit_prechecks(call, root, rel, path):
+            return precheck
         if answer := _out_of_place(root, rel, spec_text, governed):
             return answer
         art = artifact_for_path(root, rel)

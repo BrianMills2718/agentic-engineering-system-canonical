@@ -37,15 +37,6 @@ files. The file is data read with
 `yaml.safe_load`; nothing in it is executed. `load_side_file` keeps the well-formed entries;
 `side_file_problems` names everything else (unknown keys, duplicates, an empty purpose or rubric,
 a reference the plan does not hold), and `python -m lockstep.unplanned_files` fails on any of them.
-
-[[[cog import lockstep.cogtext as c; c.docstring("src:lockstep:side_file.py", indent=0)]]]
-Plan (generated from lockstep.yaml layout and OpenSpec; edit the spec or the layout row, not this text):
-
-Names no requirement; the layout row says why.
-
-Declares (typed signatures, from the plan):
-  guard_mode(data: dict) -> str | None
-[[[end]]]
 """
 
 from __future__ import annotations
