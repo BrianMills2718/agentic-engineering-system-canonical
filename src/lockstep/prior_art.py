@@ -95,12 +95,40 @@ def where(error) -> str:
     return "the record" if not error.absolute_path else "the record, at " + " > ".join(str(p) for p in error.absolute_path)
 
 
+_PRIOR_ART_HEADING = re.compile(r"^##\s+Prior\s+art\s*$", re.MULTILINE | re.IGNORECASE)
+_DECISION_WORD = re.compile(r"\b(?:adopt(?:ed|ing)?|combine(?:d|ing)?|fork(?:ed|ing)?|modify|modified|modifying|build(?:ing)?|built|reuse(?:d|ing)?|reject(?:ed|ing)?)\b", re.IGNORECASE)
+_UNDECIDED = re.compile(r"\b(?:tbd|todo|not yet evaluated)\b", re.IGNORECASE)
+
+
+def _inline_prior_art_problems(change: Path, repo: Path) -> list[str] | None:
+    """Validate an inline `## Prior art` section in `proposal.md`; return None if no such section exists."""
+    proposal = change / "proposal.md"
+    if not proposal.is_file():
+        return None
+    text = proposal.read_text(encoding="utf-8", errors="replace")
+    m = _PRIOR_ART_HEADING.search(text)
+    if not m:
+        return None
+    rest = text[m.end():]
+    nxt = re.search(r"^##\s+", rest, re.MULTILINE)
+    body = (rest[:nxt.start()] if nxt else rest).strip()
+    shown = proposal.relative_to(repo) if proposal.is_relative_to(repo) else proposal
+    if not body or _UNDECIDED.search(body):
+        return [f"{change.name}: {shown}: `## Prior art` section is empty or undecided (remove TBD/TODO/not yet evaluated)"]
+    if not _DECISION_WORD.search(body):
+        return [f"{change.name}: {shown}: `## Prior art` section must state a decision (adopt, combine, fork, modify, or build)"]
+    return []
+
+
 def problems(change: Path, repo: Path, validator) -> list[str]:
-    """Return what is wrong with the change's record, or an empty list when it passes."""
+    """Return what is wrong with the change's prior-art record (`prior-art.json` or inline `proposal.md`), or [] when valid."""
     record = change / "prior-art.json"
     shown = record.relative_to(repo) if record.is_relative_to(repo) else record
     if not record.is_file():
-        return [f"{change.name}: no prior-art record; create {shown} (rules, with a description of each field: {SCHEMA})"]
+        inline = _inline_prior_art_problems(change, repo)
+        if inline is not None:
+            return inline
+        return [f"{change.name}: no prior-art record; add a `## Prior art` section to `proposal.md` or create {shown} (schema: {SCHEMA})"]
     try:
         data = json.loads(record.read_text(encoding="utf-8"))
     except (OSError, ValueError) as err:
