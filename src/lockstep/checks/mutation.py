@@ -363,6 +363,40 @@ def show_diffs(mutmut: Path, keys: list[str], tree: Path, env: dict) -> dict[str
     return diffs
 
 
+def _prune_deleted_mutants(tree: Path) -> list[str]:
+    """Delete files in `mutants/` whose source path no longer exists in `tree`, so deleted tests do not break collection."""
+    mutants = tree / "mutants"
+    if not mutants.is_dir():
+        return []
+    removed = []
+    for path in sorted(mutants.rglob("*")):
+        if not path.is_file():
+            continue
+        rel = path.relative_to(mutants)
+        if rel.name == "mutmut-stats.json" or any(part in ("__pycache__", ".pytest_cache", ".lockstep") for part in rel.parts):
+            continue
+        if len(rel.parts) > 1 and not (tree / rel.parts[0]).exists():
+            continue
+        base = rel
+        if base.name.endswith(".broken"):
+            base = base.with_name(base.name.removesuffix(".broken"))
+        if base.name.endswith((".meta", ".spans")):
+            base = base.with_name(base.name.rsplit(".", 1)[0])
+        if not (tree / base).exists():
+            path.unlink(missing_ok=True)
+            removed.append(str(path.relative_to(tree)))
+    return removed
+
+
+def _prepare_mutants(tree: Path) -> list[str]:
+    """Clean unreadable `.meta` files and deleted-file leftovers in `mutants/` before running mutmut."""
+    notes = [f"set aside unreadable {b}" for b in set_aside_broken(tree)]
+    pruned = _prune_deleted_mutants(tree)
+    if pruned:
+        notes.append(f"pruned {len(pruned)} deleted file(s) from mutants/")
+    return notes
+
+
 def run(tree: Path, timeout: int = TIMEOUT, issue: bool = False, issue_repo: str | None = None,
         name: str | None = None) -> int:
     """Run mutmut in `tree`, print survivors by module and the summary line; keep the issue when `issue`."""
@@ -380,7 +414,7 @@ def run(tree: Path, timeout: int = TIMEOUT, issue: bool = False, issue_repo: str
         return 2
     state, progress = state_dir(tree) / "last-survivors.json", state_dir(tree) / "last-not-checked.json"
     env = {**os.environ, "PATH": f"{mutmut.parent}{os.pathsep}{os.environ.get('PATH', '')}"}
-    notes = [f"set aside unreadable {b}" for b in set_aside_broken(tree)]
+    notes = _prepare_mutants(tree)
     rc, out, secs = run_mutmut([str(mutmut), "run", "--max-children", "10"], tree, env, timeout)
     if rc:
         failing = sorted(set(FAILING.findall(out)))

@@ -264,6 +264,38 @@ def _list_issues(path: str, tok: str) -> Iterator[dict]:
         next_page = _next_issue_page(links)
 
 
+def _is_quota_error(err: str) -> bool:
+    """True when an OpenRouter/LLM error indicates exhausted credits or provider quota."""
+    low = err.lower()
+    return any(tok in low for tok in ("http 402", "insufficient credits", "quotaexhausted", "provider_quota_exhausted"))
+
+
+def _post_issue_labels(repo: str, num: int, labels: list[str], d: dict, qs: dict, tok: str,
+                       counts: collections.Counter, lines: list[str]) -> None:
+    """Apply labels and comment on one GitHub issue, updating counts on write failure."""
+    try:
+        gh("POST", f"/repos/{repo}/issues/{num}/labels", tok, {"labels": labels})
+        gh("POST", f"/repos/{repo}/issues/{num}/comments", tok, {"body": (
+            f"Learning loop label run ({qs['version']} questions, {MODEL}): **{', '.join(labels)}**\n\n"
+            f"choice `{d['choice']}`, p={d['p']}, confidence={d['confidence']}, runner-up `{d['second']}`. "
+            "Wrong label? Relabel by hand and add `kind:friction` to a new issue saying why.")})
+    except (urllib.error.URLError, TimeoutError, ValueError) as e:
+        counts["error"] += 1
+        lines[-1] += f" — GitHub write failed ({e}); not labelled"
+        counts[d["outcome"]] -= 1
+
+
+def _record_jev_error(num: int, err: str, remaining: int, counts: collections.Counter, lines: list[str]) -> bool:
+    """Record a failed Jev call and return True when quota exhaustion should stop the run."""
+    counts["error"] += 1
+    lines.append(f"- #{num}: Jev failed ({err[:120]}); left unlabelled")
+    if _is_quota_error(err):
+        counts["deferred_to_next_run"] += remaining
+        lines.append(f"- stopped early: quota exhausted; {remaining} remaining item(s) deferred")
+        return True
+    return False
+
+
 def cmd_issues(args) -> int:
     qs, tok = question_set(), github_token()
     seen = {}
@@ -282,14 +314,15 @@ def cmd_issues(args) -> int:
     # GitHub flags accounts past ~500 content writes an hour; each item is a label and a comment.
     deferred = todo[args.max_items:] if args.max_items else []
     counts["deferred_to_next_run"] = len(deferred)
-    for i in sorted(todo, key=lambda i: i["number"])[:args.max_items or None]:
+    batch = sorted(todo, key=lambda i: i["number"])[:args.max_items or None]
+    for idx, i in enumerate(batch):
         body = i.get("body") or ""
         m = re.search(r"^recommended_action:\s*(.+)$", body, re.M)
         state = {"learning": (i["title"] + "\n\n" + body)[:1800], "recommended_action": (m.group(1) if m else "")[:400]}
         r, err, secs = ask(state, qs["question"])
         if err:
-            counts["error"] += 1
-            lines.append(f"- #{i['number']}: Jev failed ({err[:120]}); left unlabelled")
+            if _record_jev_error(i["number"], err, len(batch) - idx - 1, counts, lines):
+                break
             continue
         d = decide(r["answers"], qs)
         cost += r.get("usage", {}).get("cost") or 0
@@ -299,16 +332,7 @@ def cmd_issues(args) -> int:
         counts[d["outcome"]] += 1
         if args.dry_run:
             continue
-        try:
-            gh("POST", f"/repos/{args.repo}/issues/{i['number']}/labels", tok, {"labels": labels})
-            gh("POST", f"/repos/{args.repo}/issues/{i['number']}/comments", tok, {"body": (
-                f"Learning loop label run ({qs['version']} questions, {MODEL}): **{', '.join(labels)}**\n\n"
-                f"choice `{d['choice']}`, p={d['p']}, confidence={d['confidence']}, runner-up `{d['second']}`. "
-                "Wrong label? Relabel by hand and add `kind:friction` to a new issue saying why.")})
-        except (urllib.error.URLError, TimeoutError, ValueError) as e:
-            counts["error"] += 1
-            lines[-1] += f" — GitHub write failed ({e}); not labelled"
-            counts[d["outcome"]] -= 1
+        _post_issue_labels(args.repo, i["number"], labels, d, qs, tok, counts, lines)
     summary = (f"learning loop issues run{' (dry run)' if args.dry_run else ''}: {len(seen)} open kind:* issues, "
                f"{dict(counts)}, cost=${cost:.4f}, questions={qs['version']}")
     print(summary)

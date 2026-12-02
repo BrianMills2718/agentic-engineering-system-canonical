@@ -946,11 +946,11 @@ class Run:
         print(line)
         self.write(line)
 
-    def step(self, name: str, cmd: list[str] | str, *, shell: bool = False) -> subprocess.CompletedProcess:
+    def step(self, name: str, cmd: list[str] | str, *, shell: bool = False, env: dict[str, str] | None = None) -> subprocess.CompletedProcess:
         """Run one step in the repository, print and log its exit status and time."""
         started = time.monotonic()
         result = subprocess.run(cmd, cwd=self.repo, shell=shell, capture_output=True, text=True,
-                                env={**os.environ, "NO_COLOR": "1"})
+                                env={**os.environ, "NO_COLOR": "1", **(env or {})})
         line = f"ship: {name}: exit status {result.returncode} ({time.monotonic() - started:.1f} s)"
         print(line)
         self.write(line)
@@ -1866,8 +1866,8 @@ def catch_up(run: Run, repo: Path, branch: str) -> str | None:
                         ["git", "-C", str(repo), "checkout", "--ours", "--", *conflicts])
         if took.returncode != 0 or run.step("stage it", ["git", "-C", str(repo), "add", "--", *conflicts]).returncode != 0:
             break
-        rebased = run.step("continue the rebase",
-                           ["git", "-C", str(repo), "-c", "core.editor=true", "rebase", "--continue"])
+        rebased = run.step("continue the rebase", ["git", "-C", str(repo), "-c", "core.editor=true", "rebase", "--continue"],
+                           env={"GIT_EDITOR": "true", "GIT_SEQUENCE_EDITOR": "true"})
         settled = True
     if rebased.returncode == 0:
         run.rebased_from = before
