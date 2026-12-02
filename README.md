@@ -26,7 +26,7 @@ no product behavior and does not certify every consumer's hooks or generated vie
 
 - Python 3.11 or newer is required ([pyproject.toml:9](pyproject.toml#L9)).
 - Install with uv: `uv venv .venv && uv pip install -e ".[dev]"` ([pyproject.toml:9](pyproject.toml#L9)).
-- `make check` runs the AGENTS.md sync check, pytest without slow tests, and mypy ([Makefile:19-29](Makefile#L19-L29)).
+- `make check` runs declared fact freshness, pytest without slow tests, instruction checks, trace/plan-copy/source-order checks, code2 format checks (arch, sources, docmeta, test-first, changed, suppressions, whole-tree, prior-art, md-cap, maintainability), and mypy ([Makefile:18-47](Makefile#L18-L47)).
 - `make check-full` adds the slow end-to-end tests ([Makefile:31-33](Makefile#L31-L33)).
 
 ## Make a repository

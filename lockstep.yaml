@@ -3370,6 +3370,30 @@ layout:
   - lockstep-plan-format/generated-wiki-pages-need-no-layout-row
   - lockstep-plan-format/python-m-lockstep-wiki-prints-the-layout-wiki
   tests: []
+- path: openspec/changes/archive/2026-12-02-cli-help-init-verdicts-docs/prior-art.json
+  purpose: Prior-art record for cli-help-init-verdicts-docs (retired after merge)
+  implements: []
+  tests: []
+- path: openspec/changes/archive/2026-12-02-cli-help-init-verdicts-docs/proposal.md
+  purpose: Proposal for cli-help-init-verdicts-docs (retired after merge)
+  implements: []
+  tests: []
+- path: openspec/changes/archive/2026-12-02-cli-help-init-verdicts-docs/tasks.md
+  purpose: Task list for cli-help-init-verdicts-docs (retired after merge)
+  implements: []
+  tests: []
+- path: openspec/changes/archive/2026-12-02-cli-help-init-verdicts-docs/specs/lockstep-init/spec.md
+  purpose: Spec delta for lockstep-init warn defaults (retired after merge)
+  implements: []
+  tests: []
+- path: openspec/changes/archive/2026-12-02-cli-help-init-verdicts-docs/specs/lockstep-package/spec.md
+  purpose: Spec delta for lockstep --help usage (retired after merge)
+  implements: []
+  tests: []
+- path: openspec/changes/archive/2026-12-02-cli-help-init-verdicts-docs/specs/ship/spec.md
+  purpose: Spec delta for ship skipped gate verdicts (retired after merge)
+  implements: []
+  tests: []
 # These declared fact blocks follow the general lockstep-doc-facts capability (openspec/specs/lockstep-doc-facts);
 # AES keeps no separate spec for them (Brian, 2026-11-23: "i approve", to Q51).
 projections:
@@ -3388,3 +3412,9 @@ projections:
     key: path
     link: path
     fields: [path, purpose]
+  - id: projection-open-questions
+    source: docs/planning/open-questions.json
+    target: wiki/open-questions.md
+    items: questions
+    key: id
+    fields: [id, status, owner, short]

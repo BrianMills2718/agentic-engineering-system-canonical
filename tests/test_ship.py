@@ -2052,7 +2052,17 @@ def test_refused_passed_and_off_gates_are_recorded(new_repo, tmp_path):
     lockstep_on_main(work, "planning:\n  gate: off\n")
     assert ship.main(["--repo", str(work), "--check", "true"]) == 0
     outcomes = {(v["gate"], v["outcome"]) for v in verdicts()}
-    assert ("planning gate", "off") in outcomes and ("one-page plans", "pass") in outcomes
+    assert ("planning gate", "off") in outcomes and ("one-page plans", "skipped") in outcomes
+
+
+@pytest.mark.req("ship/a-skipped-gate-is-recorded-as-skipped")
+def test_a_skipped_gate_is_recorded_as_skipped(repo, tmp_path, monkeypatch):
+    work, remote, _ = repo
+    fresh_validator(work, tmp_path, monkeypatch, 0)
+    assert ship.main(["--repo", str(work), "--check", "true"]) == 0
+    by_gate = {v["gate"]: v for v in verdicts()}
+    assert by_gate["one-page plans"]["outcome"] == "skipped" and by_gate["one-page plans"]["reason"]
+    assert by_gate["planning gate"]["outcome"] == "skipped" and by_gate["planning gate"]["reason"]
 
 
 # ---- the project graph named in lockstep.yaml (2026-11-26, docs/planning/next.goal.md parking list) ----------------

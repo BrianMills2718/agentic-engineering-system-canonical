@@ -1,36 +1,12 @@
-"""Agent edit hook (Claude Code and Codex PreToolUse): warn about, or refuse, an edit to a file the plan does not declare (behavior 5.1).
+"""Agent edit hook (Claude Code and Codex PreToolUse): warn about, or refuse, edits outside the plan (behavior 5.1).
 
-Reads the tool call on stdin. For an edit to a file it hands the agent the requirement text for that
-file. In a repository with OpenSpec specs, and when the file's docstring says `Implements:
-<capability>/<requirement>`, that text is the OpenSpec requirement word for word with its scenarios
-(`lockstep.openspec_text`, behavior 3.7); otherwise, for a planned file, it is the plan text from
-.aes/target.yaml (requirement, criterion, disproof, proving test). A repository with OpenSpec specs and
-no AES plan gets the OpenSpec text only: the structure checks below read the AES plan. A shell command
-that only names a planned file gets the same text.
-It always refuses an edit when the file is a change-log entry under the plans folder, or that
-folder or `.aes` itself: only `aes plan accept` writes an entry, and nothing edits or removes one
-(`lockstep.change_log`, behavior 4.2); a shell command that writes one is refused too, while reading
-one is allowed. That refusal protects append-only history, which a warning cannot.
-
-It would refuse an edit when:
-  - the file is under a governed folder but not in the plan, or is a document that
-    Lockstep's side file `lockstep.yaml` does not declare (`lockstep.unplanned_files`),
-  - the edit changes the plan file itself (.aes/target.yaml) by hand rather than through
-    `aes plan accept`; the warning names each changed item and every linked file and symbol
-    (`lockstep.plan_edit`, behavior 3.8),
-  - a shell command writes a file the plan does not declare (a redirect, tee, or a new file named
-    by an in-place or scripted write, following `cd`; parsed as shell words, never as prose),
-  - a shell command writes a planned file, skipping this check, or
-  - the file's projected docstring is out of date with the plan (`lockstep.stale_edit`,
-    behavior 3.4; PCW_BLOCK_STALE=0 turns that one into a plain allow).
-By default (decision D7, Brian 2026-11-07) it only warns: the edit goes through, the agent gets
-the refusal text after WARN_PREFIX, and the log records `"decision": "would_block"`. It refuses
-for a file matching a glob in the side file's `fixed` list, or everywhere when the guard mode is block: `PCW_MODE`
-when set, else `guard.mode` in lockstep.yaml (`blocks`). `pcw-hook --would-block [--days 14]` prints the would-block count per day.
-Every call the hook sees is appended to `hook-<date>.jsonl` in `log_dir()`, outside the project (#974): each decision, a
-shell write the plan has no rule for, and a call it lets through with nothing to say (`"decision":
-"pass"`), with the first characters of a shell command (Q21). Shell parsing misses a write whose path is built at run
-time; `pcw check` before the commit stays the guarantee.
+Reads the tool call on stdin. Hands over OpenSpec requirement text (via `Implements:`) or legacy `.aes/target.yaml`
+plan context. Always refuses writes to append-only change-log entries or `.aes` (`lockstep.change_log`, behavior 4.2).
+Refuses (or warns under `guard.mode: warn`, decision D7) on: unplanned governed files (`lockstep.unplanned_files`),
+hand edits to `.aes/target.yaml` (`lockstep.plan_edit`), shell writes to unplanned/planned files (`lockstep.shell_targets`),
+or stale projected docstrings (`lockstep.stale_edit`; `PCW_BLOCK_STALE=0` disables). Guard mode order: `PCW_MODE`,
+then `guard.mode` in `lockstep.yaml`, then `warn` (always blocking `fixed:` globs). Appends every decision to
+`hook-<date>.jsonl` outside the checkout (`log_dir()`); `--would-block [--days 14]` summarizes would-block counts.
 
 [[[cog import lockstep.cogtext as c; c.docstring("src:lockstep:hook.py", indent=0)]]]
 Plan (generated from lockstep.yaml layout and OpenSpec; edit the spec or the layout row, not this text):
@@ -105,15 +81,23 @@ Source: Brian, 2026-11-11: "i approve single tool desing re d4" (proposals/one-p
 ### Requirement: Lockstep installs from AES canonical
 
 Installing this repository SHALL provide the Python package `lockstep` and the commands `lockstep` and
-`lockstep-hook`, which run Lockstep's whole-tree check and its agent edit hook.
+`lockstep-hook`, which run Lockstep's whole-tree check and its agent edit hook. Running `lockstep --help`
+or `lockstep -h` SHALL print the available subcommands and exit 0; an unknown subcommand or no arguments
+SHALL print the same usage to stderr and exit 2.
 
-Source: Brian, 2026-11-11, approving the one-tool design as written ("i approve single tool desing re d4"; `proposals/one-planning-tool/DESIGN.md`, slice 1).
+Source: Brian, 2026-11-11, approving the one-tool design as written ("i approve single tool desing re d4"; `proposals/one-planning-tool/DESIGN.md`, slice 1); `--help` output approved by Brian, 2026-12-02 ("ok i approve all your reocmmendations").
 
 #### Scenario: The check runs from an install
 
 - **GIVEN** this repository installed into a fresh environment
 - **WHEN** `lockstep check --help` runs
 - **THEN** it exits 0 and prints the check's usage
+
+#### Scenario: Lockstep help lists subcommands
+
+- **GIVEN** this repository installed
+- **WHEN** `lockstep --help` runs
+- **THEN** it exits 0 and names the `init`, `check`, `layout`, `plan`, `status`, `show` and `refresh` subcommands
 
 ### Requirement: A refusal lists the files the plan allows
 

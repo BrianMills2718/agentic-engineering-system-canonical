@@ -141,15 +141,23 @@ Source: Brian, 2026-11-20, "yes" to proving Lockstep on a from-scratch repositor
 ### Requirement: Lockstep installs from AES canonical
 
 Installing this repository SHALL provide the Python package `lockstep` and the commands `lockstep` and
-`lockstep-hook`, which run Lockstep's whole-tree check and its agent edit hook.
+`lockstep-hook`, which run Lockstep's whole-tree check and its agent edit hook. Running `lockstep --help`
+or `lockstep -h` SHALL print the available subcommands and exit 0; an unknown subcommand or no arguments
+SHALL print the same usage to stderr and exit 2.
 
-Source: Brian, 2026-11-11, approving the one-tool design as written ("i approve single tool desing re d4"; `proposals/one-planning-tool/DESIGN.md`, slice 1).
+Source: Brian, 2026-11-11, approving the one-tool design as written ("i approve single tool desing re d4"; `proposals/one-planning-tool/DESIGN.md`, slice 1); `--help` output approved by Brian, 2026-12-02 ("ok i approve all your reocmmendations").
 
 #### Scenario: The check runs from an install
 
 - **GIVEN** this repository installed into a fresh environment
 - **WHEN** `lockstep check --help` runs
 - **THEN** it exits 0 and prints the check's usage
+
+#### Scenario: Lockstep help lists subcommands
+
+- **GIVEN** this repository installed
+- **WHEN** `lockstep --help` runs
+- **THEN** it exits 0 and names the `init`, `check`, `layout`, `plan`, `status`, `show` and `refresh` subcommands
 [[[end]]]
 """
 
@@ -476,6 +484,24 @@ def main(argv: list[str] | None = None) -> int:
     return 1 if result["decision"] == "block" else 0
 
 
+_CLI_USAGE = (
+    "usage: lockstep <command> [args...]\n\n"
+    "commands:\n"
+    "  init          install Lockstep config and hooks in a repository\n"
+    "  check [NAME]  whole-tree plan check, or one commit check (trace, arch, test-first, sources, docmeta, project, ...)\n"
+    "  layout        create missing planned files from lockstep.yaml\n"
+    "  plan check    run the configured planning validator\n"
+    "  accept        write or run hidden acceptance tests (`accept write|check`)\n"
+    "  run-plan      run one OpenSpec plan end to end with hidden acceptance tests\n"
+    "  status        show requirement coverage, test results, or `--parts`\n"
+    "  show FILE     print the requirements and plan context for one file\n"
+    "  refresh       refresh declared source-owned fact projections\n"
+    "  reads         list session writes with what was read beforehand\n"
+    "  record        run a command and record file versions for replay\n"
+    "  record-tree   record the tested git tree for `lockstep status`\n"
+    "  replay        serve a local session replay viewer"
+)
+
 _SUBCOMMANDS = {
     "refresh": ("lockstep.doc_projection", "refresh_cli"),
     "init": ("lockstep.init_repo", "init_cli"),
@@ -511,8 +537,11 @@ def cli() -> int:
     if args[:2] == ["check", "prior-art"]:
         from lockstep.prior_art import main as prior_art_main
         return prior_art_main(args[2:])
+    if args and args[0] in ("-h", "--help"):
+        print(_CLI_USAGE)
+        return 0
     if not args or args[0] != "check":
-        print("usage: pcw check --repo PATH [--base REF] [--json]", file=sys.stderr)
+        print(_CLI_USAGE, file=sys.stderr)
         return 2
     if len(args) > 1 and not args[1].startswith("-"):  # `lockstep check <name> ...`: one commit check
         from lockstep.checks.cli import run

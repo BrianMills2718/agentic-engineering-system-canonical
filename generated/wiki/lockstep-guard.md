@@ -85,7 +85,7 @@ In a repository with OpenSpec specs and no layout plan, the edit hook SHALL answ
 Implemented by:
 
 - `lockstep.hook` — [`src/lockstep/hook.py:1`](../../src/lockstep/hook.py#L1)
-- `lockstep.hook._shell_spec_text` — [`src/lockstep/hook.py:462`](../../src/lockstep/hook.py#L462)
+- `lockstep.hook._shell_spec_text` — [`src/lockstep/hook.py:446`](../../src/lockstep/hook.py#L446)
 - `lockstep.openspec_text` — [`src/lockstep/openspec_text.py:1`](../../src/lockstep/openspec_text.py#L1)
 
 - Scenario `a-shell-command-on-an-implementing-file-gets-its-requirement-text`: tested by `tests/lockstep/test_lockstep_openspec_text.py::test_a_shell_command_on_an_implementing_file_gets_its_requirement_text` ([`tests/lockstep/test_lockstep_openspec_text.py:164`](../../tests/lockstep/test_lockstep_openspec_text.py#L164))

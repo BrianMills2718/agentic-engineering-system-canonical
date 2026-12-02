@@ -663,5 +663,11 @@ Generated from [lockstep.yaml](../lockstep.yaml); edit the source, not this bloc
 | [tests/lockstep/test_record.py](../tests/lockstep/test_record.py) | Tests for lockstep record, one per recording scenario of lockstep-guard |
 | [src/lockstep/layout_wiki.py](../src/lockstep/layout_wiki.py) | Render the generated wiki of a layout repository (generated/wiki/index.md and one page per capability) from the requirements, Implements blocks, test tags and layout rows Lockstep already reads |
 | [tests/lockstep/test_lockstep_layout_wiki.py](../tests/lockstep/test_lockstep_layout_wiki.py) | Prove the layout wiki: pages per capability, stale check, no pages without the switch, unplanned exemption, python -m lockstep.wiki |
+| [openspec/changes/archive/2026-12-02-cli-help-init-verdicts-docs/prior-art.json](../openspec/changes/archive/2026-12-02-cli-help-init-verdicts-docs/prior-art.json) | Prior-art record for cli-help-init-verdicts-docs (retired after merge) |
+| [openspec/changes/archive/2026-12-02-cli-help-init-verdicts-docs/proposal.md](../openspec/changes/archive/2026-12-02-cli-help-init-verdicts-docs/proposal.md) | Proposal for cli-help-init-verdicts-docs (retired after merge) |
+| [openspec/changes/archive/2026-12-02-cli-help-init-verdicts-docs/tasks.md](../openspec/changes/archive/2026-12-02-cli-help-init-verdicts-docs/tasks.md) | Task list for cli-help-init-verdicts-docs (retired after merge) |
+| [openspec/changes/archive/2026-12-02-cli-help-init-verdicts-docs/specs/lockstep-init/spec.md](../openspec/changes/archive/2026-12-02-cli-help-init-verdicts-docs/specs/lockstep-init/spec.md) | Spec delta for lockstep-init warn defaults (retired after merge) |
+| [openspec/changes/archive/2026-12-02-cli-help-init-verdicts-docs/specs/lockstep-package/spec.md](../openspec/changes/archive/2026-12-02-cli-help-init-verdicts-docs/specs/lockstep-package/spec.md) | Spec delta for lockstep --help usage (retired after merge) |
+| [openspec/changes/archive/2026-12-02-cli-help-init-verdicts-docs/specs/ship/spec.md](../openspec/changes/archive/2026-12-02-cli-help-init-verdicts-docs/specs/ship/spec.md) | Spec delta for ship skipped gate verdicts (retired after merge) |
 
 <!-- /lockstep facts: projection-file-catalog -->
