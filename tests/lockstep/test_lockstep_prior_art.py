@@ -61,7 +61,7 @@ def test_no_record_on_a_change_that_adds_a_requirement(tmp_path):
     make_change(tmp_path)
     result = run(tmp_path)
     assert result.returncode == 1
-    assert "openspec/changes/add-x/prior-art.json" in result.stdout
+    assert "proposal.md" in result.stdout and "openspec/changes/add-x/prior-art.json" in result.stdout
 
 
 @pytest.mark.req("prior-art-check/complete-record")
@@ -70,6 +70,19 @@ def test_complete_record(tmp_path):
     result = run(tmp_path)
     assert result.returncode == 0, result.stdout
     assert "1 changes looked at, 1 need a record, 1 passes, 0 fails" in result.stdout
+
+
+@pytest.mark.req("prior-art-check/complete-record")
+def test_inline_prior_art_in_proposal_passes_and_rejects_placeholder(tmp_path):
+    base = make_change(tmp_path, name="inline-ok")
+    (base / "proposal.md").write_text("# Change\n\n## Prior art\n\n- Checked existing tool (decision: modify in place).\n")
+    ok = run(tmp_path)
+    assert ok.returncode == 0, ok.stdout
+    (base / "proposal.md").write_text("# Change\n\n## Prior art\n\n- Candidate A: not yet evaluated.\n")
+    bad = run(tmp_path)
+    assert bad.returncode == 1
+    (base / "proposal.md").write_text("# Change\n\n## Prior art\n\nTBD\n")
+    assert run(tmp_path).returncode == 1
 
 
 @pytest.mark.req("prior-art-check/invalid-json")

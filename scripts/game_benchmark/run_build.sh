@@ -8,6 +8,23 @@ dir=$BENCH/runs/$arm-$n; repo=$dir/repo; here=$(cd "$(dirname "$0")" && pwd)
 [[ -e $dir/build.jsonl ]] && { echo "$dir already built; refusing to rerun"; exit 1; }
 /home/brian/.local/bin/storage-policy --need-gib 2 gate || exit 75
 extra=(); [[ $arm == off ]] && extra=(--setting-sources user)
+# Disable personal user-level plugins (e.g. model-router, company-planning) on both arms so neither arm is silently altered.
+no_plugins=$(python3 - <<'PY'
+import json
+from pathlib import Path
+p = Path.home() / ".claude" / "settings.json"
+keys = {}
+if p.is_file():
+    try:
+        data = json.loads(p.read_text(encoding="utf-8"))
+        for k in (data.get("enabledPlugins") or {}):
+            keys[k] = False
+    except ValueError:
+        pass
+print(json.dumps({"enabledPlugins": keys}))
+PY
+)
+extra+=(--settings "$no_plugins")
 start=$(date +%s)
 (cd "$repo" && timeout 10800 claude -p "$(cat "$here/builder-prompt.txt")" --model "$MODEL" \
   --permission-mode bypassPermissions --output-format stream-json --verbose "${extra[@]}" \

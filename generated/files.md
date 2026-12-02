@@ -102,6 +102,9 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [lychee.toml](../lychee.toml) | Wiki citations link to a line on GitHub (`file.md#L9`); offline, lychee reads that as a missing heading. |
 | [meta-process/templates/agents.md.template](../meta-process/templates/agents.md.template) | {title} |
 | [openspec/changes/archive/.gitkeep](../openspec/changes/archive/.gitkeep) | Repository file |
+| [openspec/changes/archive/2026-12-02-inline-prior-art-in-proposal/proposal.md](../openspec/changes/archive/2026-12-02-inline-prior-art-in-proposal/proposal.md) | Inline prior-art check in proposal.md and game-benchmark plugin isolation |
+| [openspec/changes/archive/2026-12-02-inline-prior-art-in-proposal/specs/prior-art-check/spec.md](../openspec/changes/archive/2026-12-02-inline-prior-art-in-proposal/specs/prior-art-check/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-02-inline-prior-art-in-proposal/tasks.md](../openspec/changes/archive/2026-12-02-inline-prior-art-in-proposal/tasks.md) | Tasks |
 | [openspec/config.yaml](../openspec/config.yaml) | YAML configuration |
 | [openspec/specs/.gitkeep](../openspec/specs/.gitkeep) | Repository file |
 | [openspec/specs/client-manifest/spec.md](../openspec/specs/client-manifest/spec.md) | List every Claude Code and Codex client setting on a machine (models, effort, plugins, marketplaces, MCP servers and the rest of `~/.claude/settings.json` an... |
