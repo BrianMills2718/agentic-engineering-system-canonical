@@ -28,7 +28,7 @@ explains this repository's historical governance.
 - Python 3.11 or newer is required ([pyproject.toml:9](pyproject.toml#L9)).
 - Install with uv: `uv venv .venv && uv pip install -e ".[dev]"` ([pyproject.toml:9](pyproject.toml#L9)).
 - `make check` runs declared fact freshness, pytest without slow tests, instruction checks, trace/plan-copy/source-order checks, code2 format checks (arch, sources, docmeta, test-first, changed, suppressions, whole-tree, prior-art, md-cap, maintainability), and mypy ([Makefile:18-47](Makefile#L18-L47)).
-- `make check-full` adds the slow end-to-end tests ([Makefile:31-33](Makefile#L31-L33)).
+- `make check-full` adds the slow end-to-end tests ([Makefile:124](Makefile#L124)).
 
 ## Make a repository
 

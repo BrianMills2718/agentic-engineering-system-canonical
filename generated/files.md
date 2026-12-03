@@ -86,8 +86,6 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [lychee.toml](../lychee.toml) | Wiki citations link to a line on GitHub (`file.md#L9`); offline, lychee reads that as a missing heading. |
 | [meta-process/templates/agents.md.template](../meta-process/templates/agents.md.template) | {title} |
 | [openspec/changes/archive/.gitkeep](../openspec/changes/archive/.gitkeep) | Repository file |
-| [openspec/changes/archive/2026-12-03-consolidate-specs-under-40-md/proposal.md](../openspec/changes/archive/2026-12-03-consolidate-specs-under-40-md/proposal.md) | Consolidate 36 OpenSpec capabilities into 7 cohesive specs |
-| [openspec/changes/archive/2026-12-03-consolidate-specs-under-40-md/tasks.md](../openspec/changes/archive/2026-12-03-consolidate-specs-under-40-md/tasks.md) | Tasks |
 | [openspec/config.yaml](../openspec/config.yaml) | YAML configuration |
 | [openspec/specs/.gitkeep](../openspec/specs/.gitkeep) | Repository file |
 | [openspec/specs/lane-sweep/spec.md](../openspec/specs/lane-sweep/spec.md) | Finished git worktree and merged-branch cleanup (`lane_sweep.py` and `prune_merged_worktrees.py`). |
