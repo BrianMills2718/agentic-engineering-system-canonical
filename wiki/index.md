@@ -86,7 +86,7 @@ instructions come from (moved here from the retired hand catalog, 2026-11-24).
 
 Active decision records in this repository (superseded historical v0.1–v0.2 records 0001–0007, plus retired redundant `wiki/` wrappers and legacy `greenfield-v0.2` docs, live in git history at `git show 225c56f82:<path>`). Code2-workspace decision 0009 (AES and Lockstep fate) is a separate decision ([docs/decisions/0009-aes-and-lockstep-fate.md:27-28](https://github.com/BrianMills2718/code2-workspace/blob/b8b523d7ec59f54248dac2d7a780441b787d6921/docs/decisions/0009-aes-and-lockstep-fate.md#L27-L28)), summarised on [lockstep.md](lockstep.md).
 
-- [0008](../docs/decisions/0008-provider-independent-verification-with-transitive-subjects.md): provider-independent verification with transitive subjects (2026-09-21; referenced by `docs/model/trace.yaml`).
+- [0008](../docs/decisions/0008-provider-independent-verification-with-transitive-subjects.md): provider-independent verification with transitive subjects (2026-09-18; referenced by `docs/model/trace.yaml`).
 - [0009](../docs/decisions/0009-modular-product-design-without-parallel-aca-platform.md): modular product design without a parallel ACA platform (2026-09-22; AES-CAP-003 to 005 stand).
 - [0010](../docs/decisions/0010-greenfield-v0.2-accepted.md): AES v0.2 greenfield MVP accepted as realized (2026-09-25; referenced by `docs/model/trace.yaml`).
 - [0011](../docs/decisions/0011-inside-success-aes-archived-canonical-is-aes.md): this repository is AES; the Inside Success repository is archived (2026-09-26).
