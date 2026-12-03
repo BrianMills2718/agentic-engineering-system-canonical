@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Flat cap on Markdown files in Brian-owned repositories, with written exceptions.
 
-Rule (Brian, 2026-10-07): a repository Brian owns holds at most 100 git-tracked .md
+Rule (Brian, 2026-10-07; lowered from 100 to 40 for every repository, old ones included, 2026-12-02: "but i do
+want to get old repos to be well organized"): a repository Brian owns holds at most 40 git-tracked .md
 files unless it carries a clearly explained exception. Repositories other people or
 organizations own (Inside-Success, upstream projects) are out of scope.
 
@@ -63,7 +64,7 @@ only a folder that the next run removes once it is older than STALE_SECONDS.
 
 Classification uses paths and code assignments only, never document prose.
 
-    md_file_cap.py [--cap 100] [--graph PATH] [--json] [--repo PATH [--ref REF]]
+    md_file_cap.py [--cap 40] [--graph PATH] [--json] [--repo PATH [--ref REF]]
 
 --repo checks the given checkouts (at --ref, default their default branch) instead of the
 Brian-owned graph entries, for spot checks on repositories outside the daily scope.
@@ -102,7 +103,7 @@ def graph_owner(graph_path=None):
 
 
 EXCEPTION_FILE = ".md-file-cap.yaml"
-DEFAULT_CAP = 100
+DEFAULT_CAP = 40  # same number as the md-file-cap commit job in code2-workspace hooks/base.yml
 
 
 def git(path, *args):
@@ -480,7 +481,7 @@ def evaluate(checkouts, cap, ref_override=None):
         limit, reason, problem = read_exception(top, ref)
         allowed = limit or cap
         if slug.split("/")[0] != (OWNER or graph_owner()):  # a --repo spot check of someone else's repository: the cap is Brian's rule only
-            status, detail = "out-of-scope", "the 100-file cap applies to Brian-owned repositories only"
+            status, detail = "out-of-scope", f"the {cap}-file cap applies to Brian-owned repositories only"
         elif problem:
             status, detail = "over", problem
         elif n > allowed:
