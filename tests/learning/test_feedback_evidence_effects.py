@@ -137,6 +137,8 @@ def test_collector_backfills_and_files_human_corrections_once(tmp_path, monkeypa
 
 def test_nightly_effects_keep_watching_when_group_id_changes_and_revoke_once(tmp_path, monkeypatch):
     import licences as LC
+    # Issue #1132: stub R-401 derivation so make check does not require a sibling o2a checkout on disk.
+    monkeypatch.setattr(LC, "derive", lambda fx: "revoked" if "revoked" in fx["hyperedges"][0]["roles"] else "active")
     monkeypatch.setattr(PB, "OUT", tmp_path)
     monkeypatch.setattr(PB.LI, "question_set", lambda: {})
     monkeypatch.setattr(PB, "family", lambda *a: {"families": ["N"], "cost": 0})
