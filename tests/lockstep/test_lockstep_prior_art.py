@@ -78,11 +78,16 @@ def test_inline_prior_art_in_proposal_passes_and_rejects_placeholder(tmp_path):
     (base / "proposal.md").write_text("# Change\n\n## Prior art\n\n- Checked existing tool (decision: modify in place).\n")
     ok = run(tmp_path)
     assert ok.returncode == 0, ok.stdout
-    (base / "proposal.md").write_text("# Change\n\n## Prior art\n\n- Candidate A: not yet evaluated.\n")
-    bad = run(tmp_path)
-    assert bad.returncode == 1
-    (base / "proposal.md").write_text("# Change\n\n## Prior art\n\nTBD\n")
-    assert run(tmp_path).returncode == 1
+    for bad_body in (
+        "- Candidate A: not yet evaluated.\n",
+        "TBD\n",
+        "We have not decided whether to build or adopt yet.\n",
+        "No search performed; just building from scratch.\n",
+        "Decision: reject — skipped.\n",
+        "Decision: build\n",
+    ):
+        (base / "proposal.md").write_text(f"# Change\n\n## Prior art\n\n{bad_body}")
+        assert run(tmp_path).returncode == 1, bad_body
 
 
 @pytest.mark.req("prior-art-check/invalid-json")

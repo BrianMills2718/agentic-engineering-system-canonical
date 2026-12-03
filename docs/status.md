@@ -160,10 +160,10 @@ which tests cover each scenario at this commit. For pass or fail, run `make chec
 | `lockstep-projection/a-plan-closes-requirement-ids-only-when-they-pass` | not run at this revision | `lockstep.checks.status` (`src/lockstep/checks/status.py:1`), `lockstep.checks.status` (`src/lockstep/checks/status.py:1`) |
 | `lockstep-projection/show-prints-what-a-file-must-keep-true` | not run at this revision | `lockstep.checks.show` (`src/lockstep/checks/show.py:1`) |
 | `lockstep-projection/the-pytest-plugin-ships-as-a-pytest11-entry-point` | not run at this revision | `lockstep.checks.plugin` (`src/lockstep/checks/plugin.py:1`) |
-| `lockstep-projection/project-status-and-show-are-lockstep-commands` | not run at this revision | `lockstep.checks.cli._project` (`src/lockstep/checks/cli.py:195`), `lockstep.checks.cli.run_status` (`src/lockstep/checks/cli.py:226`), `lockstep.checks.cli.run_show` (`src/lockstep/checks/cli.py:286`) |
+| `lockstep-projection/project-status-and-show-are-lockstep-commands` | not run at this revision | `lockstep.checks.cli._project` (`src/lockstep/checks/cli.py:197`), `lockstep.checks.cli.run_status` (`src/lockstep/checks/cli.py:228`), `lockstep.checks.cli.run_show` (`src/lockstep/checks/cli.py:288`) |
 | `lockstep-projection/links-show-planned-files-and-exports` | not run at this revision | `lockstep.checks.status._layout_nodes` (`src/lockstep/checks/status.py:388`) |
 | `lockstep-projection/a-fixed-planned-file-without-a-plan-copy-is-reported` | not run at this revision | `lockstep.checks.project` (`src/lockstep/checks/project.py:1`) |
-| `lockstep-projection/status-lists-each-part-with-its-mode-and-last-gate-result` | not run at this revision | `lockstep.checks.cli._run_parts` (`src/lockstep/checks/cli.py:268`), `lockstep.checks.parts.parts` (`src/lockstep/checks/parts.py:65`) |
+| `lockstep-projection/status-lists-each-part-with-its-mode-and-last-gate-result` | not run at this revision | `lockstep.checks.cli._run_parts` (`src/lockstep/checks/cli.py:270`), `lockstep.checks.parts.parts` (`src/lockstep/checks/parts.py:65`) |
 | `lockstep-projection/the-project-check-reports-company-planning-plugin-drift` | not run at this revision | `lockstep.checks.plugin_settings` (`src/lockstep/checks/plugin_settings.py:1`) |
 | `lockstep-projection/a-fresh-copy-rewrites-its-results-page-after-each-commit` | not run at this revision | `template/lefthook.yml.jinja` (`template/lefthook.yml.jinja:1`) |
 | `machine-manifest/every-unit-has-a-source` | not run at this revision | `machine_manifest` (`scripts/machine_manifest.py:1`) |

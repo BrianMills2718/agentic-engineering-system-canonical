@@ -96,8 +96,8 @@ def where(error) -> str:
 
 
 _PRIOR_ART_HEADING = re.compile(r"^##\s+Prior\s+art\s*$", re.MULTILINE | re.IGNORECASE)
-_DECISION_WORD = re.compile(r"\b(?:adopt(?:ed|ing)?|combine(?:d|ing)?|fork(?:ed|ing)?|modify|modified|modifying|build(?:ing)?|built|reuse(?:d|ing)?|reject(?:ed|ing)?)\b", re.IGNORECASE)
-_UNDECIDED = re.compile(r"\b(?:tbd|todo|not yet evaluated)\b", re.IGNORECASE)
+_DECISION_LINE = re.compile(r"\bdecision\s*:\s*(adopt|combine|fork|modify|build)\b", re.IGNORECASE)
+_UNDECIDED = re.compile(r"\b(?:tbd|todo|not yet evaluated|undecided|not decided)\b", re.IGNORECASE)
 
 
 def _inline_prior_art_problems(change: Path, repo: Path) -> list[str] | None:
@@ -115,8 +115,12 @@ def _inline_prior_art_problems(change: Path, repo: Path) -> list[str] | None:
     shown = proposal.relative_to(repo) if proposal.is_relative_to(repo) else proposal
     if not body or _UNDECIDED.search(body):
         return [f"{change.name}: {shown}: `## Prior art` section is empty or undecided (remove TBD/TODO/not yet evaluated)"]
-    if not _DECISION_WORD.search(body):
-        return [f"{change.name}: {shown}: `## Prior art` section must state a decision (adopt, combine, fork, modify, or build)"]
+    dm = _DECISION_LINE.search(body)
+    if not dm:
+        return [f"{change.name}: {shown}: `## Prior art` section must state an explicit `Decision: adopt|combine|fork|modify|build`"]
+    remainder = re.sub(r"[\W_]+", " ", body[:dm.start()] + " " + body[dm.end():]).strip()
+    if len(remainder) < 12:
+        return [f"{change.name}: {shown}: `## Prior art` section must name at least one candidate or rationale alongside `Decision:`"]
     return []
 
 
