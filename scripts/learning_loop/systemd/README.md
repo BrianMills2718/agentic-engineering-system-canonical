@@ -1,7 +1,9 @@
 # Feedback loop jobs on Brian's PC (systemd user units)
 
-The collector and labels timers are enabled; scheduling alone does not establish a successful run.
-The other three units here (`feedback-problems`, `feedback-effects`, `feedback-fix-owner`) are installed in
+The collector and labels timers (`feedback-collector`, `feedback-labels`) were **disabled and retired** from
+`code2-workspace` `harness/manifest.json` and `aes-config/timers.yaml` on 2026-12-03 because the downstream
+learning loop has no active consumer. The other three units here (`feedback-problems`, `feedback-effects`,
+`feedback-fix-owner`) are installed in
 `~/.config/systemd/user` but their timers are **disabled and inactive** (read-only inspection, 2026-11-26).
 Their last retained production outputs are October 12–13. The reason to keep them off is now documented:
 the November 25 dry run (`docs/planning/next.goal.md` at `1b0943741`)
@@ -13,12 +15,12 @@ guide.html (`proposals/aes-learning-loop/review-page/guide.html`, git `b9c9c714c
 
 | Job | When | What it runs | What it writes | If it fails |
 |---|---|---|---|---|
-| Collector (`feedback-collector`), **on** | daily 03:30 | `collect_feedback.py --file --max-file 10` | `items-<date>.jsonl`, `reports-<date>.jsonl`, `runs.jsonl`, `state.sqlite`; one issue per report in the private log | unit fails, keyed agent concern |
+| Collector (`feedback-collector`), **off** since 2026-12-03 | daily 03:30 when on | `collect_feedback.py --file --max-file 10` | `items-<date>.jsonl`, `reports-<date>.jsonl`, `runs.jsonl`, `state.sqlite`; one issue per report in the private log | unit fails, keyed agent concern |
 | Weekly analysis (`feedback-problems`), **off** since about 2026-10-12 | Sunday 05:00 when on | `problems.py --file --days 14` | `problems-<date>.jsonl`, `problems-runs.jsonl`, `problems.sqlite`; "Feedback loop: adopt" concerns | unit fails, keyed agent concern |
 | Effect counter and rule check (`feedback-effects`), **off** since about 2026-10-12 | daily 07:30 when on | `problems.py --file --days 14 --effects-only`, then `policies.py` | `effects-<date>.jsonl`, `policies-runs.jsonl` | unit fails, keyed agent concern; a rule-check failure does not fail the unit but alerts on its own |
 | Fix owner (`feedback-fix-owner`), **off** since about 2026-10-13 | daily 09:00 when on | `fix_owner.py --max-items 10` | `fix-owner-<date>.jsonl` (full session trace), `fix-owner-runs.jsonl` | unit fails, keyed agent concern |
 | External idea digest (`external-ideas`), **on from 2026-11-16** | daily 04:15 | `external_ideas.py --profile ~/projects/data/external-ideas/projects.yaml` | `digest-<time>.md`, `digest-useful-<time>.md`, `seen.json`, `runs-<date>.jsonl` in `~/projects/data/external-ideas/` (private; never committed) | the unit fails (exit 1) when a subreddit is down or the judge fails; its posts are offered again next run |
-| Labels (`feedback-labels`), **on** | daily 05:00 | `label_items.py issues --other-concern-repo BrianMills2718/agent-skills` (at most 150 issues a run) | a `family:<letter>`, `fact` or `other` label and a comment on each open feedback issue; `labels-<date>.log` | unit fails, keyed agent concern; two or more open `other` items open the `taxonomy:unmatched-failures` concern in agent-skills, so an agent decides whether the failure-mode list needs a new family |
+| Labels (`feedback-labels`), **off** since 2026-12-03 | daily 05:00 when on | `label_items.py issues --other-concern-repo BrianMills2718/agent-skills` (at most 150 issues a run) | a `family:<letter>`, `fact` or `other` label and a comment on each open feedback issue; `labels-<date>.log` | unit fails, keyed agent concern; two or more open `other` items open the `taxonomy:unmatched-failures` concern in agent-skills, so an agent decides whether the failure-mode list needs a new family |
 
 All five, when on, run from `~/.hive-brain/aes`, a clone of AES `main` that each run refreshes first
 with `llm_client` from
