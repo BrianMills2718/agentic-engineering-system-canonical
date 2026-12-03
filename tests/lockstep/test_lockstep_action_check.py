@@ -10,6 +10,7 @@ Names no requirement; the layout row says why.
 import pytest
 
 import json
+from pathlib import Path
 
 from lockstep_support import sh
 from lockstep.action_check import action_decision, declared_actions, main
@@ -190,3 +191,24 @@ def test_command_reads_the_proposal_as_utf8(tmp_path, capsys):
     (tmp_path / "lockstep.yaml").write_text(SIDE)
     (tmp_path / "p.json").write_bytes(json.dumps({**MATCH, "body": "–"}, ensure_ascii=False).encode("utf-8"))
     assert main(["--repo", str(tmp_path), "--proposal", str(tmp_path / "p.json")]) == 0
+
+
+# Tightened against surviving mutants (code2-workspace #1137): the exact encoding name and the git hook switch-off.
+def test_the_side_file_is_opened_with_the_encoding_utf_8_by_name(tmp_path, monkeypatch):
+    (tmp_path / "lockstep.yaml").write_text(SIDE)
+    seen = []
+    real = Path.read_text
+    monkeypatch.setattr(Path, "read_text", lambda self, *a, **k: (seen.append((a, k)), real(self, *a, **k))[1])
+    declared_actions(tmp_path)
+    assert seen == [((), {"encoding": "utf-8"})]
+
+
+def test_the_base_revision_is_read_with_git_hooks_pointed_at_dev_null(tmp_path, monkeypatch):
+    import subprocess
+    (tmp_path / "lockstep.yaml").write_text(SIDE)
+    sh("git init -q -b main && git add -A && git commit -q -m base", tmp_path)
+    calls = []
+    real = subprocess.run
+    monkeypatch.setattr(subprocess, "run", lambda cmd, *a, **k: (calls.append(cmd), real(cmd, *a, **k))[1])
+    assert "ACT-BOARD-STATUS" in declared_actions(tmp_path, base="HEAD")
+    assert calls and all(c[:5] == ["git", "-c", "core.hooksPath=/dev/null", "-C", str(tmp_path)] for c in calls)
