@@ -10,7 +10,7 @@ from lockstep.checks.status import report
 from lockstep_checks_support import write, repo  # noqa: F401  (fixture)
 
 
-@pytest.mark.req("lockstep-projection/opening-quote-line-declarations-receive-canonical-text")
+@pytest.mark.req("lockstep-checks/opening-quote-line-declarations-receive-canonical-text", existing=True)
 @pytest.mark.parametrize("literal", [
     '\"\"\"Implements: core/do-the-thing\n\"\"\"',
     '\"\"\"Implements: core/do-the-thing\"\"\"',
@@ -33,7 +33,7 @@ def test_opening_quote_line_is_projected_without_losing_source(repo, literal):
     assert project(repo) == []
 
 
-@pytest.mark.req("lockstep-projection/opening-quote-line-declarations-receive-canonical-text")
+@pytest.mark.req("lockstep-checks/opening-quote-line-declarations-receive-canonical-text", existing=True)
 def test_inline_function_literal_keeps_unicode_prefix_and_following_statement(repo):
     path = write(repo, "src/pkg/core.py", 'def café(): "Implements: core/do-the-thing"; return 7\n')
     before = ast.parse(path.read_text()).body[0]
@@ -80,7 +80,7 @@ def reword(root: Path, old: str, new: str) -> None:
     spec.write_text(spec.read_text().replace(old, new))
 
 
-@pytest.mark.req("lockstep-projection/projection-rewrites-the-block")
+@pytest.mark.req("lockstep-checks/projection-rewrites-the-block", existing=True)
 def test_projection_writes_the_requirement_text_under_implements(linked):
     changed = project(linked)
     assert changed == ["src/pkg/mod.py"]
@@ -90,7 +90,7 @@ def test_projection_writes_the_requirement_text_under_implements(linked):
     assert project(linked, check=True) == []
 
 
-@pytest.mark.req("lockstep-projection/stale-requirement-text-fails-the-check")
+@pytest.mark.req("lockstep-checks/stale-requirement-text-fails-the-check", existing=True)
 def test_stale_requirement_text_fails_the_check(linked):
     project(linked)
     reword(linked, "SHALL do the thing.", "SHALL do the thing twice.")
@@ -99,7 +99,7 @@ def test_stale_requirement_text_fails_the_check(linked):
     assert (linked / "src/pkg/mod.py").read_text() == before
 
 
-@pytest.mark.req("lockstep-projection/projection-rewrites-the-block")
+@pytest.mark.req("lockstep-checks/projection-rewrites-the-block", existing=True)
 def test_projection_rewrites_the_block(linked):
     project(linked)
     reword(linked, "SHALL do the thing.", "SHALL do the thing twice.")
@@ -111,7 +111,7 @@ def test_projection_rewrites_the_block(linked):
     assert project(linked, check=True) == []
 
 
-@pytest.mark.req("lockstep-projection/projection-rewrites-the-block")
+@pytest.mark.req("lockstep-checks/projection-rewrites-the-block", existing=True)
 def test_module_docstring_and_long_text_wrap(repo):
     write(repo, "openspec/specs/core/spec.md", "## Requirements\n### Requirement: Do the thing\n" + "The tool SHALL do the thing " * 8 + "\nacross lines.\n\nSource: Brian\n\n#### Scenario: It works\n- **THEN** ok\n")
     write(repo, "src/pkg/core.py", '"""Core module.\n\nImplements: core/do-the-thing\n"""\n')
@@ -125,7 +125,7 @@ def test_module_docstring_and_long_text_wrap(repo):
     assert project(repo, check=True) == []
 
 
-@pytest.mark.req("lockstep-projection/plan-block-lists-coverage")
+@pytest.mark.req("lockstep-checks/plan-block-lists-coverage", existing=True)
 def test_plan_block_lists_coverage(linked):
     write(linked, "docs/plans/0001-x.md", "# Plan\n\nCloses: core/do-the-thing,\n    core/it-works\n\n## Goal\n\nText.\n")
     assert "docs/plans/0001-x.md" in project(linked)
@@ -141,7 +141,7 @@ def test_plan_block_lists_coverage(linked):
     assert project(linked, check=True) == []
 
 
-@pytest.mark.req("lockstep-projection/plan-block-lists-coverage")
+@pytest.mark.req("lockstep-checks/plan-block-lists-coverage", existing=True)
 def test_plan_block_goes_stale_and_is_rewritten(linked):
     write(linked, "docs/plans/0001-x.md", "Closes: core/do-the-thing\n")
     project(linked)
@@ -153,7 +153,7 @@ def test_plan_block_goes_stale_and_is_rewritten(linked):
     assert text.count("<!-- /lockstep status -->") == 1
 
 
-@pytest.mark.req("lockstep-projection/plan-block-lists-coverage")
+@pytest.mark.req("lockstep-checks/plan-block-lists-coverage", existing=True)
 def test_plan_block_says_what_is_missing(repo):
     write(repo, "docs/plans/0001-x.md", "Closes: core/do-the-thing, core/gone\n")
     project(repo)
@@ -162,7 +162,7 @@ def test_plan_block_says_what_is_missing(repo):
     assert "- `core/gone`: unknown ID" in text
 
 
-@pytest.mark.req("lockstep-projection/stale-requirement-text-fails-the-check")
+@pytest.mark.req("lockstep-checks/stale-requirement-text-fails-the-check", existing=True)
 def test_cli_check_exits_1_when_stale(linked, capsys):
     from lockstep.checks.cli import run
 
@@ -174,7 +174,7 @@ def test_cli_check_exits_1_when_stale(linked, capsys):
     assert "RESULT project stale=0 no_copy=0 exit=0" in capsys.readouterr().out
 
 
-@pytest.mark.req("lockstep-projection/plan-block-lists-coverage")
+@pytest.mark.req("lockstep-checks/plan-block-lists-coverage", existing=True)
 def test_markers_quoted_in_plan_prose_are_left_alone(linked):
     prose = "## Steps\n\nA block between `<!-- lockstep status -->` and `<!-- /lockstep status -->`.\n\nMore text.\n"
     write(linked, "docs/plans/0001-x.md", "Closes: core/do-the-thing\n\n" + prose)
@@ -197,7 +197,7 @@ def compiles_without_warning(text: str) -> None:
         compile(text, "core.py", "exec")
 
 
-@pytest.mark.req("lockstep-projection/projection-rewrites-the-block")
+@pytest.mark.req("lockstep-checks/projection-rewrites-the-block", existing=True)
 def test_backslashes_are_escaped_in_a_plain_docstring(repo):
     write(repo, "openspec/specs/core/spec.md", BACKSLASH_SPEC)
     path = write(repo, "src/pkg/core.py", '"""Core module.\n\nImplements: core/do-the-thing\n"""\n')
@@ -209,7 +209,7 @@ def test_backslashes_are_escaped_in_a_plain_docstring(repo):
     assert project(repo, check=True) == []
 
 
-@pytest.mark.req("lockstep-projection/projection-rewrites-the-block")
+@pytest.mark.req("lockstep-checks/projection-rewrites-the-block", existing=True)
 def test_backslashes_are_written_as_they_are_in_a_raw_docstring(repo):
     write(repo, "openspec/specs/core/spec.md", BACKSLASH_SPEC)
     path = write(repo, "src/pkg/core.py", 'r"""Core module.\n\nImplements: core/do-the-thing\n"""\n')

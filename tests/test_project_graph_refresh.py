@@ -72,7 +72,7 @@ def run_refresh(monkeypatch, where, live, push=True, **fake):
     return refresh.refresh(run, push=push, live=live, s=S), run.steps
 
 
-@pytest.mark.req("project-graph-refresh/step-log")
+@pytest.mark.req("project-graph/step-log", existing=True)
 def test_refresh_stops_at_the_first_failed_step_and_logs_it(where):
     run = refresh.Run()
     assert run("ok", [sys.executable, "-c", "print('hello')"]).returncode == 0
@@ -117,7 +117,7 @@ def test_an_unchanged_graph_commits_nothing(where, monkeypatch):
     assert problems == [] and "commit-graph" not in steps and git("-C", str(origin), "rev-parse", "main") == before
 
 
-@pytest.mark.req("project-graph-refresh/graph-lands-in-settings-repo")
+@pytest.mark.req("project-graph/graph-lands-in-settings-repo", existing=True)
 def test_a_changed_graph_is_committed_and_pushed_to_main_with_the_configured_identity(where, monkeypatch):
     origin, clone = settings_repo(where)
     problems, steps = run_refresh(monkeypatch, where, clone / "PROJECT_GRAPH.json", edit={"register-new-repositories"})
@@ -140,7 +140,7 @@ def test_a_refused_push_keeps_the_first_line_of_the_reason_and_prints_all_of_it(
     assert "gate: push refused, the first line says why" in out and "filler line 39" in out
 
 
-@pytest.mark.req("project-graph-refresh/graph-lands-in-settings-repo")
+@pytest.mark.req("project-graph/graph-lands-in-settings-repo", existing=True)
 def test_a_dirty_settings_repo_is_never_committed_or_pushed(where, monkeypatch):
     origin, clone = settings_repo(where)
     (clone / "graph-config.yaml").write_text("owner: someone-else-is-editing\n")
@@ -151,7 +151,7 @@ def test_a_dirty_settings_repo_is_never_committed_or_pushed(where, monkeypatch):
     assert (clone / "PROJECT_GRAPH.json").read_text() == "[]\n"
 
 
-@pytest.mark.req("project-graph-refresh/no-push-changes-nothing")
+@pytest.mark.req("project-graph/no-push-changes-nothing", existing=True)
 def test_no_push_runs_every_step_but_commits_pushes_and_files_nothing(where, monkeypatch):
     origin, clone = settings_repo(where)
     before = git("-C", str(origin), "rev-parse", "main")
@@ -167,7 +167,7 @@ def test_no_push_runs_every_step_but_commits_pushes_and_files_nothing(where, mon
     assert refresh.main(["--no-push"]) == 0 and filed == []
 
 
-@pytest.mark.req("project-graph-refresh/page-goes-to-data-branch")
+@pytest.mark.req("project-graph/page-goes-to-data-branch", existing=True)
 def test_data_branch_starts_empty_then_adds_commits_without_touching_main(where):
     origin, seed = where / "origin.git", where / "seed"
     git("init", "--bare", "-q", "-b", "main", str(origin))
@@ -192,7 +192,7 @@ def test_data_branch_starts_empty_then_adds_commits_without_touching_main(where)
     assert git("-C", str(origin), "log", "-1", "--format=%ae", branch).strip() == "test@example.invalid"
 
 
-@pytest.mark.req("project-graph-refresh/failure-opens-one-concern")
+@pytest.mark.req("project-graph/failure-opens-one-concern", existing=True)
 def test_concern_arguments_are_accepted_by_the_real_tool(where):
     """The first real run of the old job failed here: the call left out required arguments."""
     import re
@@ -224,7 +224,7 @@ def test_a_missing_setting_stops_loudly(where, monkeypatch, capsys):
     assert "graph_page.viewer" in err and "git_identity.email" in err
 
 
-@pytest.mark.req("project-graph-refresh/concern-body-carries-first-lines-and-log-path")
+@pytest.mark.req("project-graph/concern-body-carries-first-lines-and-log-path", existing=True)
 def test_the_concern_body_has_first_lines_and_the_log_path_from_home(where):
     seen = []
 

@@ -14,7 +14,7 @@ Like code2check, requirements in an active change (`openspec/changes/<name>/spec
 too and win over the spec, since that is where the requirement a file is being written to implement lives until
 the change is archived.
 
-Implements: lockstep-guard/agents-get-requirement-text-from-the-shell-too, lockstep-plan-format/the-plan-is-openspec-plus-layout-rows
+Implements: lockstep-guard/agents-get-requirement-text-from-the-shell-too, lockstep-checks/the-plan-is-openspec-plus-layout-rows
 """
 
 from __future__ import annotations

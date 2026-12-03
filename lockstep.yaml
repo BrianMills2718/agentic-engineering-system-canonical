@@ -1,4 +1,4 @@
-# Lockstep governs its own package: every file under src/lockstep/ is a layout row, and the edit hook refuses an unplanned one (openspec lockstep-plan-format/lockstep-governs-its-own-package).
+# Lockstep governs its own package: every file under src/lockstep/ is a layout row, and the edit hook refuses an unplanned one (openspec lockstep-checks/lockstep-governs-its-own-package).
 schema: lockstep.side.v1
 owner: BrianMills2718
 # Checks off by default that AES switches on (`lockstep check <name>`); helper-reuse stays off (a paid model call,
@@ -20,47 +20,47 @@ layout:
   purpose: 'Lockstep (package `lockstep` in AES canonical since 2026-11-11; before that repository lockstep, package `pcw`):
     keep a plan, code docstrings and a wiki in step'
   implements:
-  - lockstep-plan-format/lockstep-governs-its-own-package
-  - lockstep-plan-format/aes-plans-every-tracked-file
+  - lockstep-checks/lockstep-governs-its-own-package
+  - lockstep-checks/aes-plans-every-tracked-file
   tests: []
 - path: src/lockstep/action_check.py
   purpose: Judge a proposed non-code action against the actions Lockstep's side file declares (behavior 5.4)
   implements:
-  - lockstep-plan-format/old-route-checks-stay-while-a-repository-runs-them
+  - lockstep-checks/old-route-checks-stay-while-a-repository-runs-them
   tests:
   - tests/lockstep/test_lockstep_action_check.py
 - path: src/lockstep/aes_bridge.py
   purpose: 'Read the AES plan: compiled context per ID and the path-to-artifact map'
   implements:
-  - lockstep-plan-format/the-plan-is-openspec-plus-layout-rows
+  - lockstep-checks/the-plan-is-openspec-plus-layout-rows
   tests: []
   exports:
   - 'under_governed(relpath: str, entry: str) -> bool'
 - path: src/lockstep/behavior_check.py
   purpose: Report a behavior that lacks exactly one source file of its own or a criterion with a test route
   implements:
-  - lockstep-plan-format/old-route-checks-stay-while-a-repository-runs-them
+  - lockstep-checks/old-route-checks-stay-while-a-repository-runs-them
   tests:
   - tests/lockstep/test_lockstep_behavior_check.py
 - path: src/lockstep/change_list.py
   purpose: After a plan change, list every file and symbol whose plan text changed, as one list for the agent
   implements:
-  - lockstep-plan-format/old-route-checks-stay-while-a-repository-runs-them
+  - lockstep-checks/old-route-checks-stay-while-a-repository-runs-them
   tests:
   - tests/lockstep/test_lockstep_change_list.py
 - path: src/lockstep/change_log.py
   purpose: 'The append-only change log: one entry per accepted plan change, never edited afterwards'
   implements:
-  - lockstep-plan-format/old-route-checks-stay-while-a-repository-runs-them
+  - lockstep-checks/old-route-checks-stay-while-a-repository-runs-them
   tests:
   - tests/lockstep/test_lockstep_change_log.py
 - path: src/lockstep/check.py
   purpose: '`pcw check --repo PATH [--base REF] [--json]`: is a whole working tree still on its plan?'
   implements:
-  - lockstep-plan-format/the-plan-is-openspec-plus-layout-rows
-  - lockstep-plan-format/a-planned-file-without-a-cog-plan-copy-is-judged-by-its-implements-block
-  - lockstep-plan-format/every-refusal-in-a-layout-repository-names-a-layout-command
-  - lockstep-package/lockstep-installs-from-aes-canonical
+  - lockstep-checks/the-plan-is-openspec-plus-layout-rows
+  - lockstep-checks/a-planned-file-without-a-cog-plan-copy-is-judged-by-its-implements-block
+  - lockstep-checks/every-refusal-in-a-layout-repository-names-a-layout-command
+  - lockstep-checks/lockstep-installs-from-aes-canonical
   tests: []
 - path: src/lockstep/checks/__init__.py
   purpose: 'Lockstep''s commit checks, ported from code2check at code2-template 6ce00a9: `lockstep check <name>`'
@@ -94,8 +94,8 @@ layout:
   implements:
   - lockstep-checks/each-check-can-be-set-to-block-warn-or-off-in-lockstep-yaml
   - lockstep-checks/changed-count-line-and-exit-status
-  - lockstep-projection/project-status-and-show-are-lockstep-commands
-  - lockstep-projection/status-lists-each-part-with-its-mode-and-last-gate-result
+  - lockstep-checks/project-status-and-show-are-lockstep-commands
+  - lockstep-checks/status-lists-each-part-with-its-mode-and-last-gate-result
   tests:
   - tests/lockstep/checks/test_lockstep_check_changed.py
   - tests/lockstep/checks/test_lockstep_check_parts.py
@@ -157,13 +157,13 @@ layout:
 - path: src/lockstep/checks/plugin.py
   purpose: pytest plugin that registers the `req` marker linking a test to an OpenSpec scenario
   implements:
-  - lockstep-projection/the-pytest-plugin-ships-as-a-pytest11-entry-point
+  - lockstep-checks/the-pytest-plugin-ships-as-a-pytest11-entry-point
   tests:
   - tests/lockstep/checks/test_lockstep_check_plugin.py
 - path: src/lockstep/checks/parts.py
   purpose: '`lockstep status --parts`: each AES part''s mode from lockstep.yaml and the newest planning-gate record'
   implements:
-  - lockstep-projection/status-lists-each-part-with-its-mode-and-last-gate-result
+  - lockstep-checks/status-lists-each-part-with-its-mode-and-last-gate-result
   exports:
   - Part
   - verdicts_dir() -> Path
@@ -176,8 +176,8 @@ layout:
 - path: src/lockstep/checks/plugin_settings.py
   purpose: 'planning.skills: merge the Company Planning plugin keys into .claude/settings.json and report their drift'
   implements:
-  - lockstep-init/init-writes-the-company-planning-plugin-keys-when-planning-skills-is-on
-  - lockstep-projection/the-project-check-reports-company-planning-plugin-drift
+  - lockstep-guard/init-writes-the-company-planning-plugin-keys-when-planning-skills-is-on
+  - lockstep-checks/the-project-check-reports-company-planning-plugin-drift
   exports:
   - Setting
   - 'read_setting(text: str) -> tuple[Setting, str | None]'
@@ -206,12 +206,12 @@ layout:
   purpose: 'Projection: write each requirement''s text into the docstrings that implement it, and each plan''s coverage into
     the plan'
   implements:
-  - lockstep-projection/requirement-text-is-written-into-the-implementing-docstring
-  - lockstep-projection/status-flows-back-into-the-plan
-  - lockstep-projection/a-fixed-planned-file-without-a-plan-copy-is-reported
-  - lockstep-plan-format/a-layout-repository-generates-one-wiki-page-per-capability
-  - lockstep-plan-format/project-check-fails-on-stale-or-unreachable-wiki-pages
-  - lockstep-plan-format/a-generated-wiki-shows-test-results-at-this-checkout
+  - lockstep-checks/requirement-text-is-written-into-the-implementing-docstring
+  - lockstep-checks/status-flows-back-into-the-plan
+  - lockstep-checks/a-fixed-planned-file-without-a-plan-copy-is-reported
+  - lockstep-checks/a-layout-repository-generates-one-wiki-page-per-capability
+  - lockstep-checks/project-check-fails-on-stale-or-unreachable-wiki-pages
+  - lockstep-checks/a-generated-wiki-shows-test-results-at-this-checkout
   tests:
   - tests/lockstep/checks/test_lockstep_check_plugin.py
   - tests/lockstep/checks/test_lockstep_check_project.py
@@ -228,7 +228,7 @@ layout:
 - path: src/lockstep/checks/show.py
   purpose: 'Show what one source file must keep true: the requirements its docstrings implement, with their text and scenarios'
   implements:
-  - lockstep-projection/show-prints-what-a-file-must-keep-true
+  - lockstep-checks/show-prints-what-a-file-must-keep-true
   tests:
   - tests/lockstep/checks/test_lockstep_check_show.py
 - path: src/lockstep/checks/sources.py
@@ -320,11 +320,11 @@ layout:
   purpose: 'Status report: each requirement''s implementers, each scenario''s tests and whether they passed at this revision,
     and the IDs each plan has still to close'
   implements:
-  - lockstep-projection/status-links-each-requirement-to-its-code-and-tests
-  - lockstep-projection/status-reads-test-results-from-this-revision
-  - lockstep-projection/a-plan-closes-requirement-ids-only-when-they-pass
-  - lockstep-projection/the-docs-site-shows-coverage-at-its-commit
-  - lockstep-projection/links-show-planned-files-and-exports
+  - lockstep-checks/status-links-each-requirement-to-its-code-and-tests
+  - lockstep-checks/status-reads-test-results-from-this-revision
+  - lockstep-checks/a-plan-closes-requirement-ids-only-when-they-pass
+  - lockstep-checks/the-docs-site-shows-coverage-at-its-commit
+  - lockstep-checks/links-show-planned-files-and-exports
   tests:
   - tests/lockstep/checks/test_lockstep_check_links.py
   - tests/lockstep/checks/test_lockstep_check_status.py
@@ -356,12 +356,12 @@ layout:
 - path: src/lockstep/cogtext.py
   purpose: Render plan text for a docstring. Called from cog blocks
   implements:
-  - lockstep-plan-format/the-plan-is-openspec-plus-layout-rows
+  - lockstep-checks/the-plan-is-openspec-plus-layout-rows
   tests: []
 - path: src/lockstep/criterion_checks.py
   purpose: 'Check every success criterion names how it is checked: a test, a sign-off or an AI rubric (behavior 2.1)'
   implements:
-  - lockstep-plan-format/old-route-checks-stay-while-a-repository-runs-them
+  - lockstep-checks/old-route-checks-stay-while-a-repository-runs-them
   tests:
   - tests/lockstep/test_lockstep_criterion_checks.py
 - path: src/lockstep/decisions.py
@@ -373,23 +373,23 @@ layout:
 - path: src/lockstep/declared_reason.py
   purpose: Refuse a planned file whose declaration gives no reason (behavior 1.3)
   implements:
-  - lockstep-plan-format/old-route-checks-stay-while-a-repository-runs-them
+  - lockstep-checks/old-route-checks-stay-while-a-repository-runs-them
   tests:
   - tests/lockstep/test_lockstep_declared_reason.py
 - path: src/lockstep/doc_projection.py
   purpose: Project declared source-local facts into Markdown; never execute source or repository code
   implements:
-  - lockstep-doc-facts/declared-source-facts-have-one-authority
-  - lockstep-doc-facts/invalid-input-is-not-a-pass
-  - lockstep-doc-facts/installed-edit-and-merge-paths-maintain-facts
-  - lockstep-doc-facts/declared-record-arrays-project-as-rows
+  - lockstep-checks/declared-source-facts-have-one-authority
+  - lockstep-checks/invalid-input-is-not-a-pass
+  - lockstep-checks/installed-edit-and-merge-paths-maintain-facts
+  - lockstep-checks/declared-record-arrays-project-as-rows
   tests:
   - tests/lockstep/checks/test_lockstep_doc_projection.py
   - tests/lockstep/test_lockstep_init.py
 - path: src/lockstep/docstring_up.py
   purpose: Turn an edit to a docstring's plan text into a draft plan change, which the coding agent accepts
   implements:
-  - lockstep-plan-format/old-route-checks-stay-while-a-repository-runs-them
+  - lockstep-checks/old-route-checks-stay-while-a-repository-runs-them
   tests:
   - tests/lockstep/test_lockstep_docstring_up.py
 - path: src/lockstep/hook.py
@@ -400,8 +400,8 @@ layout:
   - lockstep-guard/the-edit-hook-names-the-home-of-a-misplaced-document
   - lockstep-guard/agents-get-requirement-text-from-the-shell-too
   - lockstep-guard/handing-over-text-never-approves-an-edit
-  - lockstep-init/the-edit-guard-logs-outside-the-checkout
-  - lockstep-package/lockstep-installs-from-aes-canonical
+  - lockstep-guard/the-edit-guard-logs-outside-the-checkout
+  - lockstep-checks/lockstep-installs-from-aes-canonical
   - lockstep-guard/a-refusal-lists-the-files-the-plan-allows
   - lockstep-guard/an-unplanned-file-is-refused-where-the-plan-marks-it-fixed-and-warned-about-elsewhere
   tests:
@@ -409,9 +409,9 @@ layout:
 - path: src/lockstep/init_repo.py
   purpose: '`lockstep init [--repo PATH] [--owner NAME] [--source URL]`: install Lockstep in a repository'
   implements:
-  - lockstep-init/init-installs-lockstep-in-a-repository-without-overwriting
-  - lockstep-init/installed-files-name-no-machine-and-read-their-settings-from-lockstep-yaml
-  - lockstep-init/init-upgrades-its-own-old-hook-command-only-where-lockstep-yaml-sets-the-guard
+  - lockstep-guard/init-installs-lockstep-in-a-repository-without-overwriting
+  - lockstep-guard/installed-files-name-no-machine-and-read-their-settings-from-lockstep-yaml
+  - lockstep-guard/init-upgrades-its-own-old-hook-command-only-where-lockstep-yaml-sets-the-guard
   tests:
   - tests/lockstep/test_lockstep_init.py
   - tests/test_plugin_settings.py
@@ -433,9 +433,9 @@ layout:
   purpose: 'The layout plan: OpenSpec says what the code must do, `layout:` rows in lockstep.yaml say which files exist and
     why'
   implements:
-  - lockstep-plan-format/a-document-outside-its-home-is-reported
-  - lockstep-plan-format/the-plan-is-openspec-plus-layout-rows
-  - lockstep-plan-format/a-layout-row-lists-what-its-file-implements
+  - lockstep-checks/a-document-outside-its-home-is-reported
+  - lockstep-checks/the-plan-is-openspec-plus-layout-rows
+  - lockstep-checks/a-layout-row-lists-what-its-file-implements
   tests:
   - tests/lockstep/test_lockstep_layout_plan.py
   exports:
@@ -445,7 +445,7 @@ layout:
 - path: src/lockstep/linked_tests.py
   purpose: 'Check tests and criteria link both ways: every named test file exists, every test file is named'
   implements:
-  - lockstep-plan-format/old-route-checks-stay-while-a-repository-runs-them
+  - lockstep-checks/old-route-checks-stay-while-a-repository-runs-them
   tests:
   - tests/lockstep/test_lockstep_linked_tests.py
 - path: src/lockstep/openspec_text.py
@@ -453,7 +453,7 @@ layout:
     plan text (behavior 3.7, issue #54)'
   implements:
   - lockstep-guard/agents-get-requirement-text-from-the-shell-too
-  - lockstep-plan-format/the-plan-is-openspec-plus-layout-rows
+  - lockstep-checks/the-plan-is-openspec-plus-layout-rows
   tests: []
 - path: src/lockstep/parent_text.py
   purpose: Put each parent requirement, word for word, before a behavior's own text in its docstring
@@ -462,9 +462,9 @@ layout:
 - path: src/lockstep/plan_check.py
   purpose: '`lockstep plan check [--repo PATH] [--json]`: run Company Planning''s validator on the repository''s plan'
   implements:
-  - lockstep-plan-check/lockstep-plan-check-runs-company-planning-s-validator
-  - lockstep-plan-check/the-validator-s-source-is-set-in-lockstep-yaml
-  - lockstep-plan-check/the-validator-can-use-an-installed-graph-schema
+  - lockstep-checks/lockstep-plan-check-runs-company-planning-s-validator
+  - lockstep-checks/the-validator-s-source-is-set-in-lockstep-yaml
+  - lockstep-checks/the-validator-can-use-an-installed-graph-schema
   exports:
   - 'validator_command(python: list[str], validator: str, repo: Path) -> list[str]'
   - 'fetch_planning_validator(run: Run) -> tuple[str | None, str | None]'
@@ -477,7 +477,7 @@ layout:
   purpose: Name the plan items an edit by hand to the plan file changes, and every file and symbol linked to them (behavior
     3.8)
   implements:
-  - lockstep-plan-format/old-route-checks-stay-while-a-repository-runs-them
+  - lockstep-checks/old-route-checks-stay-while-a-repository-runs-them
   tests:
   - tests/lockstep/test_lockstep_plan_edit.py
 - path: src/lockstep/plan_run.py
@@ -489,16 +489,16 @@ layout:
     Any], Path] | None, list[Path]]'
   - 'acceptance_record_refusal(run_id: str, record: dict[str, Any], head: str) -> str | None'
   implements:
-  - plan-run/a-departure-report-compares-the-change-with-its-plan
-  - plan-run/hidden-acceptance-tests-are-written-before-and-run-after-implementation
-  - plan-run/one-driver-runs-a-plan-with-claude-or-codex
-  - plan-run/the-agents-are-told-to-lay-out-the-planned-files
+  - ship/a-departure-report-compares-the-change-with-its-plan
+  - ship/hidden-acceptance-tests-are-written-before-and-run-after-implementation
+  - ship/one-driver-runs-a-plan-with-claude-or-codex
+  - ship/the-agents-are-told-to-lay-out-the-planned-files
   tests:
   - tests/lockstep/test_lockstep_plan_run.py
 - path: src/lockstep/plan_to_code.py
   purpose: 'Report where the committed code differs from the plan: a missing file, export or signature'
   implements:
-  - lockstep-plan-format/old-route-checks-stay-while-a-repository-runs-them
+  - lockstep-checks/old-route-checks-stay-while-a-repository-runs-them
   tests:
   - tests/lockstep/test_lockstep_plan_to_code.py
 - path: src/lockstep/prior-art.schema.json
@@ -508,21 +508,21 @@ layout:
 - path: src/lockstep/prior_art.py
   purpose: Refuse an OpenSpec change that adds a requirement but has no decided prior-art record
   implements:
-  - prior-art-check/a-change-that-adds-a-requirement-carries-a-prior-art-record
-  - prior-art-check/a-candidate-cannot-be-left-undecided-and-the-decision-must-follow-from-the-candidates
-  - prior-art-check/only-a-change-that-adds-a-requirement-from-the-start-date-needs-a-record
+  - ship/a-change-that-adds-a-requirement-carries-a-prior-art-record
+  - ship/a-candidate-cannot-be-left-undecided-and-the-decision-must-follow-from-the-candidates
+  - ship/only-a-change-that-adds-a-requirement-from-the-start-date-needs-a-record
   tests:
   - tests/lockstep/test_lockstep_prior_art.py
 - path: src/lockstep/requirement_status.py
   purpose: 'Status that comes up from the code, and one page per requirement: its text, its status and its change log'
   implements:
-  - lockstep-plan-format/old-route-checks-stay-while-a-repository-runs-them
+  - lockstep-checks/old-route-checks-stay-while-a-repository-runs-them
   tests:
   - tests/lockstep/test_lockstep_requirement_status.py
 - path: src/lockstep/scaffold.py
   purpose: '`python -m lockstep.scaffold`: create every file the plan declares that does not exist yet'
   implements:
-  - lockstep-plan-format/the-plan-is-openspec-plus-layout-rows
+  - lockstep-checks/the-plan-is-openspec-plus-layout-rows
   tests: []
 - path: src/lockstep/shell_targets.py
   purpose: 'Which paths a shell command writes: the parser the edit hook judges shell commands by (behavior 5.1)'
@@ -591,49 +591,49 @@ layout:
 - path: src/lockstep/signature_text.py
   purpose: Copy the typed signatures the plan declares for a file into its docstring (behavior 3.2)
   implements:
-  - lockstep-plan-format/the-plan-is-openspec-plus-layout-rows
+  - lockstep-checks/the-plan-is-openspec-plus-layout-rows
   tests: []
 - path: src/lockstep/stale_edit.py
   purpose: Stop an edit to a planned file while its docstring copy of the plan is stale (behavior 3.4)
   implements:
-  - lockstep-plan-format/a-planned-file-without-a-cog-plan-copy-is-judged-by-its-implements-block
+  - lockstep-checks/a-planned-file-without-a-cog-plan-copy-is-judged-by-its-implements-block
   tests: []
 - path: src/lockstep/symbol_gate.py
   purpose: Report the public functions and classes, and the declared signatures, that a change to a planned file adds against
     the plan (behavior 5.5)
   implements:
-  - lockstep-plan-format/every-refusal-in-a-layout-repository-names-a-layout-command
+  - lockstep-checks/every-refusal-in-a-layout-repository-names-a-layout-command
   tests: []
 - path: src/lockstep/unplanned_files.py
   purpose: Report a file the plan does not declare (behavior 1.1)
   implements:
   - lockstep-guard/a-refusal-lists-the-files-the-plan-allows
-  - lockstep-plan-format/the-plan-is-openspec-plus-layout-rows
-  - lockstep-plan-format/generated-wiki-pages-need-no-layout-row
+  - lockstep-checks/the-plan-is-openspec-plus-layout-rows
+  - lockstep-checks/generated-wiki-pages-need-no-layout-row
   tests: []
 - path: src/lockstep/unplanned_symbols.py
   purpose: Report a top-level function or class the plan does not declare with its types (behavior 1.2)
   implements:
-  - lockstep-plan-format/old-route-checks-stay-while-a-repository-runs-them
+  - lockstep-checks/old-route-checks-stay-while-a-repository-runs-them
   tests:
   - tests/lockstep/test_lockstep_unplanned_symbols.py
 - path: src/lockstep/wiki.py
   purpose: Build wiki pages from the plan, the evidence standing and the code docstrings
   implements:
-  - lockstep-plan-format/old-route-checks-stay-while-a-repository-runs-them
+  - lockstep-checks/old-route-checks-stay-while-a-repository-runs-them
   tests:
   - tests/lockstep/test_lockstep_wiki_reach.py
 - path: src/lockstep/wiki_reach.py
   purpose: Check every page of a generated wiki is within two links of its front page, each link with a summary (behavior
     6.2)
   implements:
-  - lockstep-plan-format/old-route-checks-stay-while-a-repository-runs-them
+  - lockstep-checks/old-route-checks-stay-while-a-repository-runs-them
   tests:
   - tests/lockstep/test_lockstep_wiki_reach.py
 - path: src/lockstep/work_units.py
   purpose: '`lockstep plan units [--repo PATH] [--json]`: is the plan''s work-unit DAG well formed, and what can start now?'
   implements:
-  - lockstep-plan-check/work-units-form-a-checked-dag
+  - lockstep-checks/work-units-form-a-checked-dag
   tests:
   - tests/lockstep/test_lockstep_work_units.py
 - path: src/lockstep/read_before_write.py
@@ -682,10 +682,10 @@ layout:
   purpose: Render the generated wiki of a layout repository (generated/wiki/index.md and one page per capability) from the
     requirements, Implements blocks, test tags and layout rows Lockstep already reads
   implements:
-  - lockstep-plan-format/a-layout-repository-generates-one-wiki-page-per-capability
-  - lockstep-plan-format/project-check-fails-on-stale-or-unreachable-wiki-pages
-  - lockstep-plan-format/python-m-lockstep-wiki-prints-the-layout-wiki
-  - lockstep-plan-format/a-generated-wiki-shows-test-results-at-this-checkout
+  - lockstep-checks/a-layout-repository-generates-one-wiki-page-per-capability
+  - lockstep-checks/project-check-fails-on-stale-or-unreachable-wiki-pages
+  - lockstep-checks/python-m-lockstep-wiki-prints-the-layout-wiki
+  - lockstep-checks/a-generated-wiki-shows-test-results-at-this-checkout
   tests:
   - tests/lockstep/test_lockstep_layout_wiki.py
   exports:

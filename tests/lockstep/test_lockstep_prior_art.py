@@ -56,7 +56,7 @@ def good(**changes):
     return rec
 
 
-@pytest.mark.req("prior-art-check/no-record-on-a-change-that-adds-a-requirement")
+@pytest.mark.req("ship/no-record-on-a-change-that-adds-a-requirement", existing=True)
 def test_no_record_on_a_change_that_adds_a_requirement(tmp_path):
     make_change(tmp_path)
     result = run(tmp_path)
@@ -64,7 +64,7 @@ def test_no_record_on_a_change_that_adds_a_requirement(tmp_path):
     assert "proposal.md" in result.stdout and "openspec/changes/add-x/prior-art.json" in result.stdout
 
 
-@pytest.mark.req("prior-art-check/complete-record")
+@pytest.mark.req("ship/complete-record", existing=True)
 def test_complete_record(tmp_path):
     make_change(tmp_path, record=GOOD)
     result = run(tmp_path)
@@ -72,7 +72,7 @@ def test_complete_record(tmp_path):
     assert "1 changes looked at, 1 need a record, 1 passes, 0 fails" in result.stdout
 
 
-@pytest.mark.req("prior-art-check/complete-record")
+@pytest.mark.req("ship/complete-record", existing=True)
 def test_inline_prior_art_in_proposal_passes_and_rejects_placeholder(tmp_path):
     base = make_change(tmp_path, name="inline-ok")
     for good_body in (
@@ -96,13 +96,13 @@ def test_inline_prior_art_in_proposal_passes_and_rejects_placeholder(tmp_path):
         assert run(tmp_path).returncode == 1, bad_body
 
 
-@pytest.mark.req("prior-art-check/invalid-json")
+@pytest.mark.req("ship/invalid-json", existing=True)
 def test_invalid_json(tmp_path):
     make_change(tmp_path, record="{not json")
     assert run(tmp_path).returncode == 1
 
 
-@pytest.mark.req("prior-art-check/verdict-not-yet-evaluated")
+@pytest.mark.req("ship/verdict-not-yet-evaluated", existing=True)
 def test_verdict_not_yet_evaluated(tmp_path):
     rec = good()
     rec["candidates"][1]["verdict"] = "not yet evaluated"
@@ -110,7 +110,7 @@ def test_verdict_not_yet_evaluated(tmp_path):
     assert run(tmp_path).returncode == 1
 
 
-@pytest.mark.req("prior-art-check/build-without-a-gap")
+@pytest.mark.req("ship/build-without-a-gap", existing=True)
 def test_build_without_a_gap(tmp_path):
     rec = good(decision="build", gap=None)
     rec["candidates"] = [rec["candidates"][1]]
@@ -118,7 +118,7 @@ def test_build_without_a_gap(tmp_path):
     assert run(tmp_path).returncode == 1
 
 
-@pytest.mark.req("prior-art-check/build-while-a-candidate-is-adopted")
+@pytest.mark.req("ship/build-while-a-candidate-is-adopted", existing=True)
 def test_build_while_a_candidate_is_adopted(tmp_path):
     rec = good(decision="build", gap="something")
     rec["candidates"][0]["verdict"] = "adopt"
@@ -126,13 +126,13 @@ def test_build_while_a_candidate_is_adopted(tmp_path):
     assert run(tmp_path).returncode == 1
 
 
-@pytest.mark.req("prior-art-check/adopt-without-an-adopted-candidate")
+@pytest.mark.req("ship/adopt-without-an-adopted-candidate", existing=True)
 def test_adopt_without_an_adopted_candidate(tmp_path):
     make_change(tmp_path, record=good(decision="adopt"))
     assert run(tmp_path).returncode == 1
 
 
-@pytest.mark.req("prior-art-check/search-with-nothing-outside")
+@pytest.mark.req("ship/search-with-nothing-outside", existing=True)
 def test_search_with_nothing_outside(tmp_path):
     rec = good()
     rec["searched"] = [rec["searched"][0]]
@@ -140,7 +140,7 @@ def test_search_with_nothing_outside(tmp_path):
     assert run(tmp_path).returncode == 1
 
 
-@pytest.mark.req("prior-art-check/only-modified-requirements")
+@pytest.mark.req("ship/only-modified-requirements", existing=True)
 def test_only_modified_requirements(tmp_path):
     make_change(tmp_path, header="## MODIFIED Requirements")
     result = run(tmp_path)
@@ -148,7 +148,7 @@ def test_only_modified_requirements(tmp_path):
     assert "0 need a record" in result.stdout
 
 
-@pytest.mark.req("prior-art-check/change-before-the-start-date")
+@pytest.mark.req("ship/change-before-the-start-date", existing=True)
 def test_change_before_the_start_date(tmp_path):
     make_change(tmp_path, created="2026-11-17")
     result = run(tmp_path)
@@ -168,7 +168,7 @@ def git(repo: Path, *args: str, date: str | None = None) -> None:
     subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True, env=env)
 
 
-@pytest.mark.req("prior-art-check/undated-change-first-committed-before-the-start-date")
+@pytest.mark.req("ship/undated-change-first-committed-before-the-start-date", existing=True)
 def test_undated_change_first_committed_before_the_start_date(tmp_path):
     undated(make_change(tmp_path))
     git(tmp_path, "init", "-q")
@@ -179,7 +179,7 @@ def test_undated_change_first_committed_before_the_start_date(tmp_path):
     assert "0 need a record" in result.stdout
 
 
-@pytest.mark.req("prior-art-check/undated-change-never-committed", existing=True)
+@pytest.mark.req("ship/undated-change-never-committed", existing=True)
 def test_undated_change_never_committed(tmp_path):
     undated(make_change(tmp_path))
     git(tmp_path, "init", "-q")
@@ -188,7 +188,7 @@ def test_undated_change_never_committed(tmp_path):
     assert "no prior-art record" in result.stdout
 
 
-@pytest.mark.req("prior-art-check/archived-change")
+@pytest.mark.req("ship/archived-change", existing=True)
 def test_archived_change(tmp_path):
     make_change(tmp_path, archived=True)
     result = run(tmp_path)
@@ -196,7 +196,7 @@ def test_archived_change(tmp_path):
     assert "0 changes looked at" in result.stdout
 
 
-@pytest.mark.req("prior-art-check/archived-change-named-by-files")
+@pytest.mark.req("ship/archived-change-named-by-files", existing=True)
 def test_archived_change_named_by_files(tmp_path):
     make_change(tmp_path, name="2026-11-18-add-x", archived=True)
     result = run(tmp_path, "--files", "openspec/changes/archive/2026-11-18-add-x/specs/cap/spec.md")
@@ -205,7 +205,7 @@ def test_archived_change_named_by_files(tmp_path):
     assert "1 changes looked at, 1 need a record, 0 passes, 1 fails" in result.stdout
 
 
-@pytest.mark.req("prior-art-check/files-limit-the-check")
+@pytest.mark.req("ship/files-limit-the-check", existing=True)
 def test_files_limit_the_check(tmp_path):
     make_change(tmp_path, name="has-record", record=GOOD)
     make_change(tmp_path, name="no-record")
@@ -214,7 +214,7 @@ def test_files_limit_the_check(tmp_path):
     assert run(tmp_path).returncode == 1
 
 
-@pytest.mark.req("prior-art-check/real-record-against-the-real-schema")
+@pytest.mark.req("ship/real-record-against-the-real-schema", existing=True)
 def test_real_record_against_the_real_schema():
     from jsonschema import Draft202012Validator
 
@@ -226,7 +226,7 @@ def test_real_record_against_the_real_schema():
     assert list(Draft202012Validator(schema).iter_errors(record)) == []
 
 
-@pytest.mark.req("prior-art-check/complete-record")
+@pytest.mark.req("ship/complete-record", existing=True)
 def test_lockstep_command_runs_the_check(tmp_path, monkeypatch):
     from lockstep import check
 

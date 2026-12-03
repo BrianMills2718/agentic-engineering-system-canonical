@@ -68,7 +68,7 @@ def test_explained_names_do_not_hide_new_repositories():
     assert len(out) == 1 and out[0][1] == ["genuinely-new-repo-zz9"]
 
 
-@pytest.mark.req("workspace-map-check/crash-is-not-a-finding")
+@pytest.mark.req("project-graph/crash-is-not-a-finding", existing=True)
 def test_a_crash_exits_2_not_the_findings_code_1(capsys):
     """Defect: an uncaught exception exited 1, the same code as 'findings exist', so a crashed daily check looked like a normal day with problems."""
     alert = _load("workspace_map_alert")
@@ -106,7 +106,7 @@ def test_an_import_missing_from_depends_on_is_named_with_its_package():
     assert wm.dependency_findings(lambda: Result) == {wm.DEPENDENCY_TITLE: ["app -> llm_client (llm_client)"]}
 
 
-@pytest.mark.req("workspace-map-check/undeclared-dependency-is-a-finding")
+@pytest.mark.req("project-graph/undeclared-dependency-is-a-finding", existing=True)
 def test_the_real_scanner_runs_over_the_configured_graph(tmp_path, monkeypatch):
     """The placeholder INFO line is gone: the ported scanner reads the graph PROJECT_GRAPH names."""
     lib, app = tmp_path / "libx", tmp_path / "app"
@@ -125,7 +125,7 @@ def test_the_real_scanner_runs_over_the_configured_graph(tmp_path, monkeypatch):
     assert wm.dependency_findings() == {}
 
 
-@pytest.mark.req("workspace-map-check/settings-come-from-config")
+@pytest.mark.req("project-graph/workspace-map-settings-come-from-config", existing=True)
 def test_missing_extras_file_stops_loudly(tmp_path, monkeypatch):
     graph = tmp_path / "PROJECT_GRAPH.json"
     graph.write_text("[]")
@@ -182,7 +182,7 @@ def _findings(mod, monkeypatch, f):
     monkeypatch.setattr(mod.wm, "check", lambda rows, ex: dict(f))
 
 
-@pytest.mark.req("workspace-map-check/clean-run-closes-only-an-open-concern")
+@pytest.mark.req("project-graph/clean-run-closes-only-an-open-concern", existing=True)
 def test_a_clean_run_closes_nothing_when_no_concern_is_open(alert, monkeypatch, tmp_path):
     _findings(alert, monkeypatch, {"INFO only": ["x"]})
     calls = Calls()
@@ -191,7 +191,7 @@ def test_a_clean_run_closes_nothing_when_no_concern_is_open(alert, monkeypatch, 
     assert json.loads((tmp_path / "state/workspace-map-check.json").read_text()) == {"open": False, "hash": None}
 
 
-@pytest.mark.req("workspace-map-check/alert-once-per-state-change")
+@pytest.mark.req("project-graph/alert-once-per-state-change", existing=True)
 def test_changed_findings_open_once_then_stay_silent(alert, monkeypatch, tmp_path):
     _findings(alert, monkeypatch, {"dangling symlink": ["old-link"], "INFO big dir": ["x"]})
     calls = Calls()
@@ -231,7 +231,7 @@ if __name__ == "__main__":
     sys.exit(pytest.main([__file__, "-q"]))
 
 
-@pytest.mark.req("workspace-map-check/offloaded-archive-entry-is-not-gone")
+@pytest.mark.req("project-graph/offloaded-archive-entry-is-not-gone", existing=True)
 def test_an_offloaded_archive_entry_is_not_reported_gone(tmp_path, monkeypatch):
     am = _load("archive_map")
     archive = tmp_path / "archive"

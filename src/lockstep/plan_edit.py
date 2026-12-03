@@ -7,7 +7,7 @@ warns with the answer: each changed item and the files whose docstrings carry it
 3.5's own rule (`lockstep.change_list`), so the agent is handed the linked functions at once. `pcw check`
 refuses the committed hand edit as well (behavior 5.2).
 
-Implements: lockstep-plan-format/old-route-checks-stay-while-a-repository-runs-them
+Implements: lockstep-checks/old-route-checks-stay-while-a-repository-runs-them
 """
 
 from __future__ import annotations

@@ -1,6 +1,6 @@
 [Unit]
 Description=Daily external idea digest: new subreddit posts judged for usefulness to Brian's projects (external_ideas.py --profile)
-Documentation=https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/main/openspec/specs/external-idea-intake/spec.md
+Documentation=https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/main/openspec/specs/learning-loop/spec.md
 
 [Service]
 Type=oneshot

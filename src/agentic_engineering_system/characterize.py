@@ -1,6 +1,6 @@
 """Revision-bound characterization and target drift (`RU-AES-CHARACTERIZE`, `SC-GF-006`).
 
-Implements: inert-characterization/git-inspection-is-inert
+Implements: learning-loop/git-inspection-is-inert
 
 `characterize(root)` records what the repository contains at HEAD under the
 governed roots of `.aes/project.yaml`: every file with its blob hash and size,

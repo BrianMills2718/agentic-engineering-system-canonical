@@ -5,7 +5,7 @@ folder, tracked or new; files `aes adopt` accepted as legacy are listed, not che
 test file is the locator of a verification subject whose proof kind is `deterministic_test`.
 A named file that is planned but not written yet is listed, not failing, as in `aes topology`.
 
-Implements: lockstep-plan-format/old-route-checks-stay-while-a-repository-runs-them
+Implements: lockstep-checks/old-route-checks-stay-while-a-repository-runs-them
 """
 
 from __future__ import annotations

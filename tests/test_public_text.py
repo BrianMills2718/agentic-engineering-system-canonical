@@ -11,7 +11,7 @@ sys.modules["public_text"] = pt
 spec.loader.exec_module(pt)
 
 
-@pytest.mark.req("failed-unit-watch/issue-body-carries-one-line-not-the-log")
+@pytest.mark.req("machine-ops/issue-body-carries-one-line-not-the-log", existing=True)
 def test_redact_home_paths_windows_users_emails_and_ips():
     text = ("open /home/alice/code2/x.py and /Users/bob/notes, home=/srv/me/a\n"
             r"C:\Users\carol\AppData\x.ps1 and C:/Users/carol/y" "\n"

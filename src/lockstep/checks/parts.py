@@ -65,7 +65,7 @@ def last_results(repo_name: str, folder: Path) -> dict[str, str]:
 def parts(repo: Path) -> list[Part]:
     """The rows for `lockstep status --parts`.
 
-    Implements: lockstep-projection/status-lists-each-part-with-its-mode-and-last-gate-result
+    Implements: lockstep-checks/status-lists-each-part-with-its-mode-and-last-gate-result
 
     Raises:
         config.ConfigError: lockstep.yaml is not YAML or holds a value the commit checks reject.

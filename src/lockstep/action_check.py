@@ -17,7 +17,7 @@ revision the side file is read as committed there, never from the working tree, 
 rewrite the rules it is judged by (issue #67). `python -m lockstep.action_check --proposal FILE` prints the
 decision as JSON and exits 0 on allow, 1 on hold, 2 when it could not judge.
 
-Implements: lockstep-plan-format/old-route-checks-stay-while-a-repository-runs-them
+Implements: lockstep-checks/old-route-checks-stay-while-a-repository-runs-them
 """
 
 from __future__ import annotations

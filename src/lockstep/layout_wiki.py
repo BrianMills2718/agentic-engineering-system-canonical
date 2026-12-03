@@ -1,6 +1,6 @@
 """Render the generated wiki of a layout repository (generated/wiki/index.md and one page per capability) from the requirements, implements blocks, test tags and layout rows lockstep already reads.
 
-Implements: lockstep-plan-format/a-layout-repository-generates-one-wiki-page-per-capability, lockstep-plan-format/project-check-fails-on-stale-or-unreachable-wiki-pages, lockstep-plan-format/python-m-lockstep-wiki-prints-the-layout-wiki
+Implements: lockstep-checks/a-layout-repository-generates-one-wiki-page-per-capability, lockstep-checks/project-check-fails-on-stale-or-unreachable-wiki-pages, lockstep-checks/python-m-lockstep-wiki-prints-the-layout-wiki
 """
 
 from __future__ import annotations
@@ -300,7 +300,7 @@ def orphan_pages(root: Path, keep: set[Path]) -> list[Path]:
 def results_page(status: Report) -> str:
     """The results page: each requirement and scenario with its pass or fail state, and each plan not yet passing.
 
-    Implements: lockstep-plan-format/a-generated-wiki-shows-test-results-at-this-checkout
+    Implements: lockstep-checks/a-generated-wiki-shows-test-results-at-this-checkout
 
     Args:
         status: The status report read with test results (`report(root)`).

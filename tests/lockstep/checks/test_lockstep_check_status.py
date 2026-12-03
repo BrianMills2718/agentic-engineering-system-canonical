@@ -70,7 +70,7 @@ def linked(repo: Path) -> Path:
     return repo
 
 
-@pytest.mark.req("lockstep-projection/status-lists-implementers-and-tests")
+@pytest.mark.req("lockstep-checks/status-lists-implementers-and-tests", existing=True)
 def test_status_lists_implementers_and_tests(linked):
     commit_all(linked)
     result = report(linked)
@@ -80,7 +80,7 @@ def test_status_lists_implementers_and_tests(linked):
     assert result.scenarios["core/it-works"].requirement == "core/do-the-thing"
 
 
-@pytest.mark.req("lockstep-projection/status-lists-implementers-and-tests")
+@pytest.mark.req("lockstep-checks/status-lists-implementers-and-tests", existing=True)
 def test_unlinked_items_say_so(repo):
     commit_all(repo)
     result = report(repo)
@@ -88,7 +88,7 @@ def test_unlinked_items_say_so(repo):
     assert result.scenarios["core/it-works"].state == "untested"
 
 
-@pytest.mark.req("lockstep-projection/results-from-this-revision-set-pass-and-fail")
+@pytest.mark.req("lockstep-checks/results-from-this-revision-set-pass-and-fail", existing=True)
 def test_results_from_this_revision_set_pass_and_fail(linked):
     sha = commit_all(linked)
     record(linked, sha, "pass")
@@ -102,14 +102,14 @@ def test_results_from_this_revision_set_pass_and_fail(linked):
     assert result.requirements["core/do-the-thing"].state == "failing"
 
 
-@pytest.mark.req("lockstep-projection/results-from-this-revision-set-pass-and-fail")
+@pytest.mark.req("lockstep-checks/results-from-this-revision-set-pass-and-fail", existing=True)
 def test_skipped_test_is_not_passing(linked):
     sha = commit_all(linked)
     record(linked, sha, "skip")
     assert report(linked).scenarios["core/it-works"].state == "skipped"
 
 
-@pytest.mark.req("lockstep-projection/results-from-this-revision-set-pass-and-fail")
+@pytest.mark.req("lockstep-checks/results-from-this-revision-set-pass-and-fail", existing=True)
 def test_a_failing_case_after_a_skipped_one_is_failing(linked):
     sha = commit_all(linked)
     record(linked, sha)
@@ -119,7 +119,7 @@ def test_a_failing_case_after_a_skipped_one_is_failing(linked):
     assert report(linked).scenarios["core/it-works"].state == "failing"
 
 
-@pytest.mark.req("lockstep-projection/results-from-another-revision-are-not-used")
+@pytest.mark.req("lockstep-checks/results-from-another-revision-are-not-used", existing=True)
 def test_results_from_another_revision_are_not_used(linked):
     old = commit_all(linked)
     write(linked, "README.md", "changed\n")
@@ -131,14 +131,14 @@ def test_results_from_another_revision_are_not_used(linked):
     assert result.counts()["not_run"] == 1
 
 
-@pytest.mark.req("lockstep-projection/results-from-another-revision-are-not-used")
+@pytest.mark.req("lockstep-checks/results-from-another-revision-are-not-used", existing=True)
 def test_results_from_a_dirty_tree_are_not_used(linked):
     sha = commit_all(linked)
     record(linked, sha, "pass", clean=False)
     assert report(linked).scenarios["core/it-works"].state == "not run at this revision"
 
 
-@pytest.mark.req("lockstep-projection/results-from-another-revision-are-not-used")
+@pytest.mark.req("lockstep-checks/results-from-another-revision-are-not-used", existing=True)
 def test_uncommitted_edit_after_the_run_voids_results(linked):
     sha = commit_all(linked)
     record(linked, sha, "pass")
@@ -146,7 +146,7 @@ def test_uncommitted_edit_after_the_run_voids_results(linked):
     assert report(linked).scenarios["core/it-works"].state == "not run at this revision"
 
 
-@pytest.mark.req("lockstep-projection/results-tested-on-the-files-that-were-then-committed-are-used")
+@pytest.mark.req("lockstep-checks/results-tested-on-the-files-that-were-then-committed-are-used", existing=True)
 def test_results_tested_on_the_files_that_were_then_committed_are_used(linked):
     old = commit_all(linked)
     write(linked, "src/pkg/new.py", "X = 1\n")  # an untracked file, as an agent's new file is before its commit
@@ -162,7 +162,7 @@ def test_results_tested_on_the_files_that_were_then_committed_are_used(linked):
     assert report(linked).scenarios["core/it-works"].state == "not run at this revision"
 
 
-@pytest.mark.req("lockstep-projection/results-tested-on-the-files-that-were-then-committed-are-used")
+@pytest.mark.req("lockstep-checks/results-tested-on-the-files-that-were-then-committed-are-used", existing=True)
 def test_a_tested_tree_that_differs_from_the_commit_is_not_used(linked):
     old = commit_all(linked)
     write(linked, "README.md", "tested\n")
@@ -173,7 +173,7 @@ def test_a_tested_tree_that_differs_from_the_commit_is_not_used(linked):
     assert report(linked).scenarios["core/it-works"].state == "not run at this revision"
 
 
-@pytest.mark.req("lockstep-projection/recording-the-tested-tree-leaves-the-index-alone")
+@pytest.mark.req("lockstep-checks/recording-the-tested-tree-leaves-the-index-alone", existing=True)
 def test_recording_a_tree_without_a_run_from_make_check_is_refused(linked):
     import os
 
@@ -187,7 +187,7 @@ def test_recording_a_tree_without_a_run_from_make_check_is_refused(linked):
     assert "tree" not in json.loads(run.read_text())
 
 
-@pytest.mark.req("lockstep-projection/recording-the-tested-tree-leaves-the-index-alone")
+@pytest.mark.req("lockstep-checks/recording-the-tested-tree-leaves-the-index-alone", existing=True)
 def test_recording_the_tested_tree_leaves_the_index_alone(linked):
     old = commit_all(linked)
     write(linked, "README.md", "staged\n")
@@ -205,7 +205,7 @@ def test_recording_the_tested_tree_leaves_the_index_alone(linked):
     assert run["tree"] == git(linked, "rev-parse", "HEAD^{tree}")
 
 
-@pytest.mark.req("lockstep-projection/open-ids-of-a-plan-are-listed")
+@pytest.mark.req("lockstep-checks/open-ids-of-a-plan-are-listed", existing=True)
 def test_open_ids_of_a_plan_are_listed(linked):
     write(linked, "docs/plans/0001-x.md", "# Plan\n\nCloses: core/do-the-thing,\n    core/no-such-id\n\nText.\n")
     sha = commit_all(linked)
@@ -216,7 +216,7 @@ def test_open_ids_of_a_plan_are_listed(linked):
     assert plans[0].open == {"core/do-the-thing": "failing", "core/no-such-id": "unknown"}
 
 
-@pytest.mark.req("lockstep-projection/open-ids-of-a-plan-are-listed")
+@pytest.mark.req("lockstep-checks/open-ids-of-a-plan-are-listed", existing=True)
 def test_a_plan_with_passing_ids_has_none_open(linked):
     write(linked, "openspec/changes/next/proposal.md", "## Why\n\nCloses: core/do-the-thing, core/it-works\n")
     sha = commit_all(linked)
@@ -226,7 +226,7 @@ def test_a_plan_with_passing_ids_has_none_open(linked):
     assert plans[0].open == {}
 
 
-@pytest.mark.req("lockstep-projection/open-ids-of-a-plan-are-listed")
+@pytest.mark.req("lockstep-checks/open-ids-of-a-plan-are-listed", existing=True)
 def test_an_archived_change_drops_out_and_its_ids_still_resolve(linked):
     write(linked, "openspec/changes/archive/2026-10-01-old/proposal.md", "Closes: core/do-the-thing\n")
     write(linked, "docs/plans/0002-y.md", "Closes: core/do-the-thing\n")
@@ -237,7 +237,7 @@ def test_an_archived_change_drops_out_and_its_ids_still_resolve(linked):
     assert plans[0].open == {}
 
 
-@pytest.mark.req("lockstep-projection/status-lists-implementers-and-tests")
+@pytest.mark.req("lockstep-checks/status-lists-implementers-and-tests", existing=True)
 def test_requirements_of_a_change_in_progress_are_listed(linked):
     write(linked, "openspec/changes/next/specs/extra/spec.md", "## ADDED Requirements\n### Requirement: New one\nThe tool SHALL.\n\n#### Scenario: New works\n- **THEN** ok\n")
     commit_all(linked)
@@ -246,7 +246,7 @@ def test_requirements_of_a_change_in_progress_are_listed(linked):
     assert result.scenarios["extra/new-works"].requirement == "extra/new-one"
 
 
-@pytest.mark.req("lockstep-projection/status-lists-implementers-and-tests")
+@pytest.mark.req("lockstep-checks/status-lists-implementers-and-tests", existing=True)
 def test_cli_prints_table_json_and_result_line(linked, capsys):
     from lockstep.checks.cli import run_status
 
@@ -264,7 +264,7 @@ def test_cli_prints_table_json_and_result_line(linked, capsys):
     assert data["plans"][0]["open"] == {}
 
 
-@pytest.mark.req("lockstep-projection/a-requirement-reworded-in-an-active-change-is-open-not-passing")
+@pytest.mark.req("lockstep-checks/a-requirement-reworded-in-an-active-change-is-open-not-passing", existing=True)
 def test_a_requirement_reworded_in_an_active_change_is_open_not_passing(linked):
     write(linked, "openspec/changes/reword/specs/core/spec.md",
           "## MODIFIED Requirements\n### Requirement: Do the thing\nThe tool SHALL do the thing better.\n\n"

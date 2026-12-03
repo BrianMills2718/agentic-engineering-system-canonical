@@ -3,7 +3,7 @@
 Called by the edit hook (`lockstep.hook`), which only warns unless the file is fixed or PCW_MODE=block
 (behavior 5.1). Set PCW_BLOCK_STALE=0 to allow a stale edit even then.
 
-Implements: lockstep-plan-format/a-planned-file-without-a-cog-plan-copy-is-judged-by-its-implements-block
+Implements: lockstep-checks/a-planned-file-without-a-cog-plan-copy-is-judged-by-its-implements-block
 """
 
 from __future__ import annotations

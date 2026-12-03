@@ -119,7 +119,7 @@ def transcript_paths(stamp_dir: Path) -> tuple[Path, Path]:
 
     ``latest`` is the SHARED record's file, not a private one. Both this module
     and operator_notification_record.py defaulted to
-    ~/.local/state/operator-notify/latest.txt and were overwriting each other --
+    ~/.local/state/learning-loop/latest.txt and were overwriting each other --
     a collision introduced when the shared record landed. The record owns that
     filename; this module keeps only the append-only history.log, which the
     record does not provide.

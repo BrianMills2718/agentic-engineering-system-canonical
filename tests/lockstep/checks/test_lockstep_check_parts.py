@@ -8,7 +8,7 @@ import pytest
 
 from lockstep.checks.cli import run_status
 
-REQ = "lockstep-projection/status-lists-each-part-with-its-mode-and-last-gate-result"
+REQ = "lockstep-checks/status-lists-each-part-with-its-mode-and-last-gate-result"
 
 
 def _repo(tmp_path: Path, yaml_text: str) -> Path:
@@ -32,7 +32,7 @@ def _rows(capsys: pytest.CaptureFixture[str], repo: Path) -> dict[str, dict[str,
     return {row["part"]: row for row in json.loads(capsys.readouterr().out)}
 
 
-@pytest.mark.req("lockstep-projection/each-part-s-mode-comes-from-the-working-tree-s-settings")
+@pytest.mark.req("lockstep-checks/each-part-s-mode-comes-from-the-working-tree-s-settings", existing=True)
 def test_each_part_mode_comes_from_the_working_tree_settings(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("SHIP_LOG_DIR", str(tmp_path / "logs"))
     repo = _repo(tmp_path, "checks:\n  trace: warn\nplanning:\n  gate: block\n")
@@ -48,7 +48,7 @@ def test_each_part_mode_comes_from_the_working_tree_settings(tmp_path, monkeypat
     assert rows["planning.gate"]["last"] == "no record"
 
 
-@pytest.mark.req("lockstep-projection/each-part-s-mode-comes-from-the-working-tree-s-settings")
+@pytest.mark.req("lockstep-checks/each-part-s-mode-comes-from-the-working-tree-s-settings", existing=True)
 def test_set_validator_skills_and_guard_are_listed(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("SHIP_LOG_DIR", str(tmp_path / "logs"))
     repo = _repo(tmp_path, "planning:\n  validator: {repo: /tmp/validator.git, ref: main}\n"
@@ -59,7 +59,7 @@ def test_set_validator_skills_and_guard_are_listed(tmp_path, monkeypatch, capsys
     assert rows["guard.mode"]["mode"] == "block"
 
 
-@pytest.mark.req("lockstep-projection/the-newest-planning-gate-record-for-this-repository-is-shown")
+@pytest.mark.req("lockstep-checks/the-newest-planning-gate-record-for-this-repository-is-shown", existing=True)
 def test_the_newest_record_for_this_repository_is_shown(tmp_path, monkeypatch, capsys):
     logs = tmp_path / "logs"
     monkeypatch.setenv("SHIP_LOG_DIR", str(logs))
@@ -81,7 +81,7 @@ def test_the_newest_record_for_this_repository_is_shown(tmp_path, monkeypatch, c
     assert "pass 2026-11-26T09:00:00 bbbbbbbb" in text and "default branch" in text
 
 
-@pytest.mark.req("lockstep-projection/unreadable-settings-exit-2")
+@pytest.mark.req("lockstep-checks/unreadable-settings-exit-2", existing=True)
 def test_unreadable_settings_exit_2(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("SHIP_LOG_DIR", str(tmp_path / "logs"))
     repo = _repo(tmp_path, "checks:\n  trace: loud\n")
@@ -96,7 +96,7 @@ def test_status_normalizes_guard_and_skills(tmp_path, capsys, mode, expected):
     assert rows["guard.mode"]["mode"] == rows["planning.skills"]["mode"] == expected
 
 
-@pytest.mark.req("lockstep-projection/unreadable-settings-exit-2")
+@pytest.mark.req("lockstep-checks/unreadable-settings-exit-2", existing=True)
 def test_settings_with_invalid_encoding_exit_2(tmp_path, capsys):
     repo = _repo(tmp_path, "{}\n")
     (repo / "lockstep.yaml").write_bytes(b"\xff")

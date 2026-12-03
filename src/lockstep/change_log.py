@@ -12,7 +12,7 @@ or edits or removes an earlier record, is reported. Merge commits are skipped (`
 commits they bring in are checked one by one. `entry_edit_reason` stops the edit earlier: the edit
 hook (`lockstep.hook`) refuses any write to a record, by an edit tool or the shell, before it happens.
 
-Implements: lockstep-plan-format/old-route-checks-stay-while-a-repository-runs-them
+Implements: lockstep-checks/old-route-checks-stay-while-a-repository-runs-them
 """
 
 from __future__ import annotations

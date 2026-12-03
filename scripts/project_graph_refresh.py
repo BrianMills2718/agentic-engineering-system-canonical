@@ -31,12 +31,12 @@ runtime clone of project-meta, landing through `ship`, and the ten pages derived
 by PROJECT_GRAPH, else ~/code2/aes-config/PROJECT_GRAPH.json. Settings come from `graph-config.yaml` beside it:
 `concern_repo`, `ssh_host_alias`, `graph_page` (`repo`, `data_branch`, `viewer`) and `git_identity` (`name`,
 `email`). PROJECT_GRAPH_REFRESH_RUNTIME and PROJECT_GRAPH_REFRESH_LOG_DIR move the clones and the log.
-Implements: project-graph-refresh/step-log
-Implements: project-graph-refresh/graph-lands-in-settings-repo
-Implements: project-graph-refresh/page-goes-to-data-branch
-Implements: project-graph-refresh/failure-opens-one-concern
-Implements: project-graph-refresh/concern-body-carries-first-lines-and-log-path
-Implements: project-graph-refresh/no-push-changes-nothing
+Implements: project-graph/step-log
+Implements: project-graph/graph-lands-in-settings-repo
+Implements: project-graph/page-goes-to-data-branch
+Implements: project-graph/failure-opens-one-concern
+Implements: project-graph/concern-body-carries-first-lines-and-log-path
+Implements: project-graph/no-push-changes-nothing
 """
 
 import argparse

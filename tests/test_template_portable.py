@@ -48,7 +48,7 @@ def render(tmp_path: Path, *data: str) -> Path:
     return out
 
 
-@pytest.mark.req("portable-template/default-copy-has-no-machine-bound-parts")
+@pytest.mark.req("lockstep-guard/default-copy-has-no-machine-bound-parts", existing=True)
 def test_default_copy_has_no_machine_bound_parts(tmp_path):
     out = render(tmp_path)
     hooks = (out / "lefthook.yml").read_text()
@@ -60,7 +60,7 @@ def test_default_copy_has_no_machine_bound_parts(tmp_path):
         assert line in answers
 
 
-@pytest.mark.req("portable-template/workspace-copy-keeps-the-remote")
+@pytest.mark.req("lockstep-guard/workspace-copy-keeps-the-remote", existing=True)
 def test_workspace_copy_keeps_the_remote(tmp_path):
     out = render(tmp_path, "code2_workspace=true")
     hooks = (out / "lefthook.yml").read_text()
@@ -69,7 +69,7 @@ def test_workspace_copy_keeps_the_remote(tmp_path):
     assert "git_user_name: BrianMills2718" in (out / ".copier-answers.yml").read_text()
 
 
-@pytest.mark.req("portable-template/the-template-is-served-from-here")
+@pytest.mark.req("lockstep-guard/the-template-is-served-from-here", existing=True)
 def test_the_template_is_served_from_here():
     copier = (ROOT / "copier.yml").read_text()
     assert "_subdirectory: template" in copier and ADDRESS in copier
@@ -86,7 +86,7 @@ def _commit(repo: Path, name: str) -> str:
     return done.stdout + done.stderr
 
 
-@pytest.mark.req("portable-template/a-moved-copy-and-a-worktree-still-run-the-hooks")
+@pytest.mark.req("lockstep-guard/a-moved-copy-and-a-worktree-still-run-the-hooks", existing=True)
 def test_a_moved_copy_and_a_worktree_still_run_the_hooks(tmp_path):
     if not shutil.which("lefthook"):
         pytest.skip("lefthook is not installed")
@@ -111,7 +111,7 @@ def test_a_moved_copy_and_a_worktree_still_run_the_hooks(tmp_path):
     assert "HOOK-MARKER" in _commit(tree, "in-worktree")
 
 
-@pytest.mark.req("lockstep-projection/a-commit-in-a-fresh-copy-rewrites-the-results-page")
+@pytest.mark.req("lockstep-checks/a-commit-in-a-fresh-copy-rewrites-the-results-page", existing=True)
 def test_a_commit_in_a_fresh_copy_rewrites_the_results_page(tmp_path):
     out = render(tmp_path)
     script = out / ".githooks" / "post-commit"
@@ -128,7 +128,7 @@ def test_machine_bound_names_each_mention(tmp_path):
     assert machine_bound(tmp_path) == ["AGENTS.md:1: Rules: `~/code2/AGENTS.md`"]
 
 
-@pytest.mark.req("portable-template/an-ignored-status-page-does-not-block-a-commit")
+@pytest.mark.req("lockstep-guard/an-ignored-status-page-does-not-block-a-commit", existing=True)
 def test_an_ignored_status_page_does_not_block_a_commit(tmp_path):
     out = render(tmp_path)
     assert "docs/status.md" in (out / ".gitignore").read_text().splitlines()
@@ -148,7 +148,7 @@ def test_an_ignored_status_page_does_not_block_a_commit(tmp_path):
     assert staged == ["src/demo/a.py"]
 
 
-@pytest.mark.req("portable-template/a-rendered-copy-has-both-hook-files")
+@pytest.mark.req("lockstep-guard/a-rendered-copy-has-both-hook-files", existing=True)
 def test_a_rendered_copy_has_both_hook_files(tmp_path):
     import json
     out = render(tmp_path)
@@ -161,7 +161,7 @@ def test_a_rendered_copy_has_both_hook_files(tmp_path):
     assert "docs/links.json" in (out / ".gitignore").read_text().splitlines()
 
 
-@pytest.mark.req("portable-template/a-rendered-copy-s-decision-governs-a-real-file")
+@pytest.mark.req("lockstep-guard/a-rendered-copy-s-decision-governs-a-real-file", existing=True)
 def test_a_rendered_copy_s_decision_governs_a_real_file(tmp_path):
     from lockstep.decisions import read
     out = render(tmp_path)
@@ -177,7 +177,7 @@ def _git(repo: Path, *args: str) -> None:
                    check=True, capture_output=True, text=True, env=env)
 
 
-@pytest.mark.req("portable-template/a-fresh-copy-refuses-an-unplanned-source-file")
+@pytest.mark.req("lockstep-guard/a-fresh-copy-refuses-an-unplanned-source-file", existing=True)
 @pytest.mark.req("lockstep-guard/a-fresh-template-copy-refuses-an-unplanned-source-file")
 def test_a_fresh_copy_refuses_an_unplanned_source_file(tmp_path):
     import json
@@ -212,7 +212,7 @@ def test_a_fresh_copy_refuses_an_unplanned_source_file(tmp_path):
 
 
 @pytest.mark.slow
-@pytest.mark.req("portable-template/an-update-of-an-older-copy-keeps-it-without-a-plan")
+@pytest.mark.req("lockstep-guard/an-update-of-an-older-copy-keeps-it-without-a-plan", existing=True)
 def test_an_update_of_an_older_copy_keeps_it_without_a_plan(tmp_path):
     import sys
 
@@ -268,7 +268,7 @@ def test_an_update_of_an_older_copy_keeps_it_without_a_plan(tmp_path):
 
 
 @pytest.mark.slow
-@pytest.mark.req("portable-template/a-default-copy-with-no-remote-passes-make-check")
+@pytest.mark.req("lockstep-guard/a-default-copy-with-no-remote-passes-make-check", existing=True)
 def test_a_default_copy_with_no_remote_passes_make_check(tmp_path):
     if not (shutil.which("uvx") and shutil.which("openspec")):
         pytest.skip("uvx or openspec is not installed")
@@ -319,7 +319,7 @@ def test_a_default_copy_with_no_remote_passes_make_check(tmp_path):
     assert allowed.returncode == 0, allowed.stdout[-2000:] + allowed.stderr[-2000:]
 
 
-@pytest.mark.req("portable-template/a-fresh-copy-has-the-wiki-and-checks-it")
+@pytest.mark.req("lockstep-guard/a-fresh-copy-has-the-wiki-and-checks-it", existing=True)
 def test_a_fresh_copy_has_the_wiki_and_checks_it(tmp_path):
     out = render(tmp_path)
     assert "generated_wiki: true" in (out / "lockstep.yaml").read_text(encoding="utf-8")
@@ -329,7 +329,7 @@ def test_a_fresh_copy_has_the_wiki_and_checks_it(tmp_path):
         assert "generated/wiki/index.md" in (out / name).read_text(encoding="utf-8")
 
 
-@pytest.mark.req("portable-template/both-clients-get-the-index-at-session-start")
+@pytest.mark.req("lockstep-guard/both-clients-get-the-index-at-session-start", existing=True)
 def test_both_clients_get_the_index_at_session_start(tmp_path):
     import json
 
@@ -347,7 +347,7 @@ def test_both_clients_get_the_index_at_session_start(tmp_path):
         assert got["hookEventName"] == "SessionStart" and index in got["additionalContext"], settings
 
 
-@pytest.mark.req("portable-template/a-fresh-copy-has-its-homes-and-no-misplaced-document")
+@pytest.mark.req("lockstep-guard/a-fresh-copy-has-its-homes-and-no-misplaced-document", existing=True)
 def test_a_fresh_copy_has_its_homes_and_no_misplaced_document(tmp_path):
     import yaml
 

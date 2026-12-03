@@ -10,7 +10,7 @@ working tree, never imported or run). A declared export the code lacks, or whose
 is behavior 5.3's report (`lockstep.plan_to_code`), not this one. `python -m lockstep.unplanned_symbols` is
 part of `make check`.
 
-Implements: lockstep-plan-format/old-route-checks-stay-while-a-repository-runs-them
+Implements: lockstep-checks/old-route-checks-stay-while-a-repository-runs-them
 """
 
 from __future__ import annotations

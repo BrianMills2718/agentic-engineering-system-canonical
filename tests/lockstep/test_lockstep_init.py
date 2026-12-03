@@ -25,7 +25,7 @@ def _snapshot(root: Path) -> dict[str, bytes]:
     return {p.relative_to(root).as_posix(): p.read_bytes() for p in root.rglob("*") if p.is_file() and ".git/" not in p.as_posix()}
 
 
-@pytest.mark.req("lockstep-init/fresh-repository-gets-all-four")
+@pytest.mark.req("lockstep-guard/fresh-repository-gets-all-four", existing=True)
 def test_fresh_repository_gets_all_four(tmp_path, capsys):
     root = _git_repo(tmp_path / "r")
     assert init_repo(root, owner="Acme") == 0
@@ -50,7 +50,7 @@ def test_fresh_repository_gets_all_four(tmp_path, capsys):
     assert all(f"wrote   {rel}" in out for rel in FILES)
 
 
-@pytest.mark.req("lockstep-init/a-second-run-changes-nothing")
+@pytest.mark.req("lockstep-guard/a-second-run-changes-nothing", existing=True)
 def test_a_second_run_changes_nothing(tmp_path, capsys):
     root = _git_repo(tmp_path / "r")
     init_repo(root)
@@ -62,7 +62,7 @@ def test_a_second_run_changes_nothing(tmp_path, capsys):
     assert all(f"skipped {rel}" in out for rel in FILES) and "wrote=0" in out
 
 
-@pytest.mark.req("lockstep-init/a-second-run-changes-nothing")
+@pytest.mark.req("lockstep-guard/a-second-run-changes-nothing", existing=True)
 def test_an_existing_lockstep_yaml_is_never_overwritten(tmp_path):
     root = _git_repo(tmp_path / "r")
     (root / "lockstep.yaml").write_text("checks:\n  trace: off\n")
@@ -70,7 +70,7 @@ def test_an_existing_lockstep_yaml_is_never_overwritten(tmp_path):
     assert (root / "lockstep.yaml").read_text() == "checks:\n  trace: off\n"
 
 
-@pytest.mark.req("lockstep-init/existing-settings-keep-their-other-keys")
+@pytest.mark.req("lockstep-guard/existing-settings-keep-their-other-keys", existing=True)
 def test_existing_settings_keep_their_other_keys(tmp_path):
     root = _git_repo(tmp_path / "r")
     other = {"type": "command", "command": "echo other"}
@@ -89,7 +89,7 @@ def test_existing_settings_keep_their_other_keys(tmp_path):
     assert sum("lockstep-hook" in h["command"] for e in pre for h in e["hooks"]) == 1
 
 
-@pytest.mark.req("lockstep-init/existing-settings-keep-their-other-keys")
+@pytest.mark.req("lockstep-guard/existing-settings-keep-their-other-keys", existing=True)
 def test_an_existing_lefthook_keeps_its_commands(tmp_path):
     root = _git_repo(tmp_path / "r")
     (root / "lefthook.yml").write_text("# mine\npre-commit:\n  commands:\n    lint:\n      run: ruff check\n")
@@ -99,7 +99,7 @@ def test_an_existing_lefthook_keeps_its_commands(tmp_path):
     assert text.startswith("# mine") and set(data["pre-commit"]["commands"]) == {"lint", "lockstep"}
 
 
-@pytest.mark.req('lockstep-doc-facts/installed-post-edit-hook-refreshes-and-precommit-rejects-stale')
+@pytest.mark.req('lockstep-checks/installed-post-edit-hook-refreshes-and-precommit-rejects-stale', existing=True)
 def test_init_upgrades_recognized_lefthook_command(tmp_path):
     root = _git_repo(tmp_path/'r')
     init_repo(root)
@@ -119,7 +119,7 @@ def test_init_upgrades_recognized_lefthook_command(tmp_path):
     assert path.read_bytes() == before
 
 
-@pytest.mark.req('lockstep-doc-facts/installed-post-edit-hook-refreshes-and-precommit-rejects-stale')
+@pytest.mark.req('lockstep-checks/installed-post-edit-hook-refreshes-and-precommit-rejects-stale', existing=True)
 @pytest.mark.parametrize('custom', [False, True])
 def test_init_preserves_custom_lefthook_and_does_not_skip_comments(tmp_path, custom):
     root = _git_repo(tmp_path/'r')
@@ -139,7 +139,7 @@ def test_init_preserves_custom_lefthook_and_does_not_skip_comments(tmp_path, cus
     assert path.read_bytes() == before
 
 
-@pytest.mark.req("lockstep-init/no-written-file-holds-an-absolute-path")
+@pytest.mark.req("lockstep-guard/no-written-file-holds-an-absolute-path", existing=True)
 def test_no_written_file_holds_an_absolute_path(tmp_path):
     root = _git_repo(tmp_path / "r")
     init_repo(root)
@@ -150,7 +150,7 @@ def test_no_written_file_holds_an_absolute_path(tmp_path):
             assert not token.startswith("/"), (rel, token)
 
 
-@pytest.mark.req("lockstep-init/owner-lands-in-lockstep-yaml")
+@pytest.mark.req("lockstep-guard/owner-lands-in-lockstep-yaml", existing=True)
 def test_owner_lands_in_lockstep_yaml(tmp_path):
     root = _git_repo(tmp_path / "a")
     init_repo(root, owner="Acme")
@@ -169,7 +169,7 @@ def test_owner_is_read_from_https_and_ssh_origins():
     assert owner_from_origin("") is None
 
 
-@pytest.mark.req("lockstep-init/a-lockstep-yaml-copied-to-another-repository-is-read-there")
+@pytest.mark.req("lockstep-guard/a-lockstep-yaml-copied-to-another-repository-is-read-there", existing=True)
 def test_a_lockstep_yaml_copied_to_another_repository_is_read_there(tmp_path):
     a = _git_repo(tmp_path / "a")
     init_repo(a, owner="Acme")
@@ -189,7 +189,7 @@ def test_cli_wires_init(tmp_path, monkeypatch, capsys):
     assert (root / "lockstep.yaml").is_file()
 
 
-@pytest.mark.req("lockstep-init/fresh-repository-gets-all-four")
+@pytest.mark.req("lockstep-guard/fresh-repository-gets-all-four", existing=True)
 def test_init_counts_brian_source_lines_as_human_by_default_and_takes_a_pattern(tmp_path):
     """`lockstep init` wrote `human_pattern: "human"`, which matched none of 124 `Source: Brian, <date>` lines.
 
@@ -250,7 +250,7 @@ def _guard_commands(root: Path) -> list[str]:
             if "lockstep-hook" in h["command"]]
 
 
-@pytest.mark.req("lockstep-init/an-old-hook-command-is-upgraded-where-guard-is-set")
+@pytest.mark.req("lockstep-guard/an-old-hook-command-is-upgraded-where-guard-is-set", existing=True)
 @pytest.mark.parametrize("guard", [True, "guard: {mode: warn}"])
 def test_an_old_hook_command_is_upgraded_where_guard_is_set(tmp_path, capsys, guard):
     root = _git_repo(tmp_path / "r")
@@ -265,7 +265,7 @@ def test_an_old_hook_command_is_upgraded_where_guard_is_set(tmp_path, capsys, gu
     assert "skipped .claude/settings.json" in out and "skipped .codex/hooks.json" in out
 
 
-@pytest.mark.req("lockstep-init/an-old-hook-command-stays-where-guard-is-not-set")
+@pytest.mark.req("lockstep-guard/an-old-hook-command-stays-where-guard-is-not-set", existing=True)
 @pytest.mark.parametrize("guard", [False, "guard:", "guard: {}", "guard: {mode: null}"])
 def test_an_old_hook_command_stays_where_guard_is_not_set(tmp_path, capsys, guard):
     root = _git_repo(tmp_path / "r")
@@ -276,7 +276,7 @@ def test_an_old_hook_command_stays_where_guard_is_not_set(tmp_path, capsys, guar
     assert "guard: {mode: block}" in capsys.readouterr().out
 
 
-@pytest.mark.req("lockstep-init/a-custom-hook-command-is-left-alone")
+@pytest.mark.req("lockstep-guard/a-custom-hook-command-is-left-alone", existing=True)
 def test_a_custom_hook_command_is_left_alone(tmp_path, capsys):
     root = _git_repo(tmp_path / "r")
     custom = "PCW_MODE=block uvx --from {s}@v1 lockstep-hook --extra"

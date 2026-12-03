@@ -67,7 +67,7 @@ def layout_repo(repo: Path, switch: bool = True) -> Path:
     return repo
 
 
-@pytest.mark.req("lockstep-plan-format/a-capability-page-shows-requirement-code-and-tests")
+@pytest.mark.req("lockstep-checks/a-capability-page-shows-requirement-code-and-tests", existing=True)
 def test_capability_page_shows_requirement_code_and_tests(repo):
     layout_repo(repo)
     index = (repo / "generated/wiki/index.md").read_text()
@@ -84,13 +84,13 @@ def test_capability_page_shows_requirement_code_and_tests(repo):
     assert project(repo, check=True) == []
 
 
-@pytest.mark.req("lockstep-plan-format/a-repository-without-the-switch-gets-no-pages")
+@pytest.mark.req("lockstep-checks/a-repository-without-the-switch-gets-no-pages", existing=True)
 def test_repository_without_the_switch_gets_no_pages(repo):
     layout_repo(repo, switch=False)
     assert not (repo / "generated").exists()
 
 
-@pytest.mark.req("lockstep-plan-format/a-capability-page-shows-requirement-code-and-tests")
+@pytest.mark.req("lockstep-checks/a-capability-page-shows-requirement-code-and-tests", existing=True)
 def test_page_of_a_removed_capability_is_removed(repo):
     layout_repo(repo)
     write(repo, "openspec/specs/other/spec.md", "## Purpose\nOther.\n\n## Requirements\n### Requirement: Go\nIt SHALL go.\n\n#### Scenario: Goes\n- **THEN** go\n")
@@ -102,7 +102,7 @@ def test_page_of_a_removed_capability_is_removed(repo):
     assert not (repo / "generated/wiki/other.md").exists()
 
 
-@pytest.mark.req("lockstep-plan-format/a-stale-page-fails-the-check")
+@pytest.mark.req("lockstep-checks/a-stale-page-fails-the-check", existing=True)
 def test_stale_page_fails_the_check_and_writes_nothing(repo):
     layout_repo(repo)
     write(repo, "tests/test_more.py", TEST.replace("test_works", "test_more"))
@@ -111,7 +111,7 @@ def test_stale_page_fails_the_check_and_writes_nothing(repo):
     assert (repo / "generated/wiki/core.md").read_text() == before
 
 
-@pytest.mark.req("lockstep-plan-format/a-stale-page-fails-the-check")
+@pytest.mark.req("lockstep-checks/a-stale-page-fails-the-check", existing=True)
 def test_link_without_summary_is_reported(repo, monkeypatch):
     from lockstep import layout_wiki
 
@@ -121,14 +121,14 @@ def test_link_without_summary_is_reported(repo, monkeypatch):
     assert any("no summary" in p for p in wiki_problems(repo))
 
 
-@pytest.mark.req("lockstep-plan-format/a-generated-page-is-not-unplanned")
+@pytest.mark.req("lockstep-checks/a-generated-page-is-not-unplanned", existing=True)
 def test_generated_page_is_not_unplanned(repo):
     layout_repo(repo)
     assert unplanned_reason(repo, "generated/wiki/core.md") is None
     assert unplanned_reason(repo, "generated/other.md") is not None
 
 
-@pytest.mark.req("lockstep-plan-format/the-wiki-command-works-in-a-layout-repository")
+@pytest.mark.req("lockstep-checks/the-wiki-command-works-in-a-layout-repository", existing=True)
 def test_python_m_wiki_prints_the_pages_in_a_layout_repository(repo):
     layout_repo(repo)
     done = subprocess.run([sys.executable, "-m", "lockstep.wiki"], cwd=repo, capture_output=True, text=True)
@@ -138,7 +138,7 @@ def test_python_m_wiki_prints_the_pages_in_a_layout_repository(repo):
     assert reach.returncode == 0 and "problems=0" in reach.stdout
 
 
-@pytest.mark.req("lockstep-plan-format/a-capability-page-shows-requirement-code-and-tests")
+@pytest.mark.req("lockstep-checks/a-capability-page-shows-requirement-code-and-tests", existing=True)
 def test_old_page_is_kept_when_writing_fails(repo, monkeypatch):
     layout_repo(repo)
     write(repo, "openspec/specs/other/spec.md", "## Purpose\nOther.\n\n## Requirements\n### Requirement: Go\nIt SHALL go.\n\n#### Scenario: Goes\n- **THEN** go\n")
@@ -154,7 +154,7 @@ def test_old_page_is_kept_when_writing_fails(repo, monkeypatch):
     assert (repo / "generated/wiki/other.md").is_file()
 
 
-@pytest.mark.req("lockstep-plan-format/a-capability-page-shows-requirement-code-and-tests")
+@pytest.mark.req("lockstep-checks/a-capability-page-shows-requirement-code-and-tests", existing=True)
 def test_capability_named_index_is_refused(repo):
     layout_repo(repo)
     write(repo, "openspec/specs/index/spec.md", "## Purpose\nIdx.\n\n## Requirements\n### Requirement: Go\nIt SHALL go.\n\n#### Scenario: Goes\n- **THEN** go\n")
@@ -162,7 +162,7 @@ def test_capability_named_index_is_refused(repo):
         project(repo)
 
 
-@pytest.mark.req("lockstep-plan-format/a-repository-without-the-switch-gets-no-pages")
+@pytest.mark.req("lockstep-checks/a-repository-without-the-switch-gets-no-pages", existing=True)
 def test_switch_that_is_not_a_boolean_is_refused(repo):
     layout_repo(repo, switch=False)
     plan = yaml.safe_load((repo / "lockstep.yaml").read_text())
@@ -209,7 +209,7 @@ def results_repo(repo: Path) -> Path:
     return repo
 
 
-@pytest.mark.req("lockstep-plan-format/results-at-this-commit-show-on-the-page")
+@pytest.mark.req("lockstep-checks/results-at-this-commit-show-on-the-page", existing=True)
 def test_results_at_this_commit_show_on_the_page(repo):
     results_repo(repo)
     project(repo)
@@ -222,7 +222,7 @@ def test_results_at_this_commit_show_on_the_page(repo):
     assert "(results.md)" not in (repo / "generated/wiki/index.md").read_text()
 
 
-@pytest.mark.req("lockstep-plan-format/results-from-another-commit-are-not-used")
+@pytest.mark.req("lockstep-checks/results-from-another-commit-are-not-used", existing=True)
 def test_results_from_another_commit_are_not_used(repo):
     results_repo(repo)
     write(repo, ".code2check/run.json", '{"commit": "0123456789abcdef", "clean": true}')
@@ -232,7 +232,7 @@ def test_results_from_another_commit_are_not_used(repo):
     assert "`core/it-works` | not run at this revision" in page
 
 
-@pytest.mark.req("lockstep-plan-format/the-page-is-build-output")
+@pytest.mark.req("lockstep-checks/the-page-is-build-output", existing=True)
 def test_results_page_is_build_output(repo):
     results_repo(repo)
     project(repo)
@@ -246,7 +246,7 @@ def test_results_page_is_build_output(repo):
     assert not (repo / "generated/wiki/results.md").exists()
 
 
-@pytest.mark.req("lockstep-plan-format/a-capability-page-shows-requirement-code-and-tests")
+@pytest.mark.req("lockstep-checks/a-capability-page-shows-requirement-code-and-tests", existing=True)
 def test_wiki_and_file_index_work_without_layout_rows(repo):
     write(repo, "lockstep.yaml", "schema: lockstep.side.v1\ngenerated_wiki: true\nfile_index: true\n")
     write(repo, "src/pkg/mod.py", IMPL)

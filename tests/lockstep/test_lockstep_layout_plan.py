@@ -52,7 +52,7 @@ def test_the_layout_rows_are_the_planned_files(lay):
     assert side_file_problems(lay, target(lay)) == []  # layout: and governed: are lockstep.yaml keys
 
 
-@pytest.mark.req("lockstep-plan-format/the-layout-is-laid-out-with-first-docstrings")
+@pytest.mark.req("lockstep-checks/the-layout-is-laid-out-with-first-docstrings", existing=True)
 def test_lockstep_layout_creates_each_file_with_its_requirement_criteria_and_tests(lay):
     out = _layout(lay)
     assert "src/greeter/__init__.py" in out and "tests/test_greet.py" in out
@@ -65,7 +65,7 @@ def test_lockstep_layout_creates_each_file_with_its_requirement_criteria_and_tes
     assert "already exists" in again and (lay / "src/greeter/__init__.py").read_text() == text   # never overwritten
 
 
-@pytest.mark.req("lockstep-plan-format/an-unplanned-file-is-refused-against-the-layout")
+@pytest.mark.req("lockstep-checks/an-unplanned-file-is-refused-against-the-layout", existing=True)
 def test_the_edit_hook_refuses_an_unplanned_file_and_names_the_layout(lay, monkeypatch, capsys):
     _layout(lay)
     call = {"hook_event_name": "PreToolUse", "cwd": str(lay), "tool_name": "Write",
@@ -75,7 +75,7 @@ def test_the_edit_hook_refuses_an_unplanned_file_and_names_the_layout(lay, monke
     assert "lockstep.yaml" in out["permissionDecisionReason"]
 
 
-@pytest.mark.req("lockstep-plan-format/an-unplanned-file-is-refused-against-the-layout")
+@pytest.mark.req("lockstep-checks/an-unplanned-file-is-refused-against-the-layout", existing=True)
 def test_the_shell_guard_reads_the_layout_too(lay, monkeypatch, capsys):
     _layout(lay)
     write = {"hook_event_name": "PreToolUse", "cwd": str(lay), "tool_name": "Bash",
@@ -87,7 +87,7 @@ def test_the_shell_guard_reads_the_layout_too(lay, monkeypatch, capsys):
     assert "permissionDecision" not in _hook(read, monkeypatch, capsys)
 
 
-@pytest.mark.req("lockstep-plan-format/a-planned-file-s-edit-hands-over-its-requirement")
+@pytest.mark.req("lockstep-checks/a-planned-file-s-edit-hands-over-its-requirement", existing=True)
 def test_the_edit_hook_hands_over_the_openspec_requirement(lay, monkeypatch, capsys):
     _layout(lay)
     sh("git add -A && git commit -q -m laid-out", lay)
@@ -99,7 +99,7 @@ def test_the_edit_hook_hands_over_the_openspec_requirement(lay, monkeypatch, cap
     assert "SHALL return `Hello, <name>!`" in out["additionalContext"]
 
 
-@pytest.mark.req("lockstep-plan-format/the-whole-tree-check-reads-the-layout")
+@pytest.mark.req("lockstep-checks/the-whole-tree-check-reads-the-layout", existing=True)
 def test_lockstep_check_allows_the_laid_out_tree_and_blocks_an_unplanned_file(lay):
     _layout(lay)
     sh("git add -A && git commit -q -m laid-out", lay)
@@ -110,7 +110,7 @@ def test_lockstep_check_allows_the_laid_out_tree_and_blocks_an_unplanned_file(la
     assert [(f["path"], f["kind"]) for f in out["files"] if f["blocks"]] == [("src/greeter/extra.py", "unplanned")]
 
 
-@pytest.mark.req("lockstep-plan-format/a-layout-row-must-name-real-requirements")
+@pytest.mark.req("lockstep-checks/a-layout-row-must-name-real-requirements", existing=True)
 def test_a_row_naming_an_unknown_requirement_or_no_purpose_is_reported(lay):
     assert layout_problems(lay) == []
     text = (lay / "lockstep.yaml").read_text()
@@ -122,7 +122,7 @@ def test_a_row_naming_an_unknown_requirement_or_no_purpose_is_reported(lay):
     assert any("tests/test_greet.py" in p and "purpose" in p for p in problems), problems
 
 
-@pytest.mark.req("lockstep-plan-format/a-row-that-leaves-out-its-file-s-requirement-is-reported")
+@pytest.mark.req("lockstep-checks/a-row-that-leaves-out-its-file-s-requirement-is-reported", existing=True)
 def test_a_row_that_leaves_out_its_files_requirement_is_reported(lay):
     _layout(lay)
     assert "Implements: greeting/greet-by-name" in (lay / "src/greeter/__init__.py").read_text()
@@ -141,7 +141,7 @@ def test_a_row_that_leaves_out_its_files_requirement_is_reported(lay):
     assert check(lay)["decision"] == "allow", check(lay)
 
 
-@pytest.mark.req("lockstep-plan-format/an-aes-plan-is-still-read")
+@pytest.mark.req("lockstep-checks/an-aes-plan-is-still-read", existing=True)
 def test_a_repository_with_an_aes_plan_is_read_as_before(proj):
     assert (proj / ".aes/target.yaml").is_file()
     assert artifact_for_path(proj, "src/greeter/__init__.py") == "ART-GREET"
@@ -204,7 +204,7 @@ def _edit_existing(lay: Path, monkeypatch, capsys) -> dict:
     return _hook(call, monkeypatch, capsys)
 
 
-@pytest.mark.req("lockstep-plan-format/an-existing-file-with-a-current-implements-block-can-be-edited")
+@pytest.mark.req("lockstep-checks/an-existing-file-with-a-current-implements-block-can-be-edited", existing=True)
 def test_a_file_written_before_its_layout_row_can_be_edited(lay, monkeypatch, capsys):
     (lay / "openspec/specs/greeting/spec.md").write_text(SPEC)
     (lay / "src/greeter").mkdir(parents=True)
@@ -217,7 +217,7 @@ def test_a_file_written_before_its_layout_row_can_be_edited(lay, monkeypatch, ca
     assert "SHALL return `Hello, <name>!`" in out["additionalContext"]
 
 
-@pytest.mark.req("lockstep-plan-format/a-stale-implements-block-names-the-command-that-fixes-it")
+@pytest.mark.req("lockstep-checks/a-stale-implements-block-names-the-command-that-fixes-it", existing=True)
 def test_a_stale_implements_block_is_refused_until_lockstep_check_project_runs(lay, monkeypatch, capsys):
     (lay / "openspec/specs/greeting/spec.md").write_text(SPEC)
     (lay / "src/greeter").mkdir(parents=True)
@@ -239,7 +239,7 @@ def _existing_committed(lay: Path) -> None:
     sh("git add -A && git commit -q -m existing", lay)
 
 
-@pytest.mark.req("lockstep-plan-format/the-commit-check-judges-an-implements-block-the-same-way")
+@pytest.mark.req("lockstep-checks/the-commit-check-judges-an-implements-block-the-same-way", existing=True)
 def test_the_commit_check_allows_a_current_implements_block_and_blocks_a_stale_one(lay):
     _existing_committed(lay)
     path = lay / "src/greeter/__init__.py"
@@ -251,7 +251,7 @@ def test_the_commit_check_allows_a_current_implements_block_and_blocks_a_stale_o
     assert check(lay)["decision"] == "allow"
 
 
-@pytest.mark.req("lockstep-plan-format/an-undeclared-public-symbol-names-the-layout-exports")
+@pytest.mark.req("lockstep-checks/an-undeclared-public-symbol-names-the-layout-exports", existing=True)
 def test_an_undeclared_public_function_points_to_the_layout_row(lay, monkeypatch, capsys):
     _existing_committed(lay)
     path = lay / "src/greeter/__init__.py"
@@ -265,7 +265,7 @@ def test_an_undeclared_public_function_points_to_the_layout_row(lay, monkeypatch
     assert "exports:" in reason and "lockstep.yaml" in reason and "aes plan" not in reason, reason
 
 
-@pytest.mark.req("lockstep-projection/a-planned-file-s-plan-copy-follows-a-reworded-requirement")
+@pytest.mark.req("lockstep-checks/a-planned-file-s-plan-copy-follows-a-reworded-requirement", existing=True)
 def test_a_planned_file_s_plan_copy_follows_a_reworded_requirement(lay):
     from lockstep.checks.project import project
     rel = "src/greeter/__init__.py"
@@ -280,7 +280,7 @@ def test_a_planned_file_s_plan_copy_follows_a_reworded_requirement(lay):
     assert rel not in project(lay)
 
 
-@pytest.mark.req("lockstep-projection/a-fixed-file-with-no-plan-copy-fails-the-check")
+@pytest.mark.req("lockstep-checks/a-fixed-file-with-no-plan-copy-fails-the-check", existing=True)
 def test_a_fixed_file_with_no_plan_copy_fails_the_check(lay):
     side = lay / "lockstep.yaml"
     side.write_text(side.read_text().replace("governed: [src/]", 'governed: [src/]\nfixed: ["src/greeter/*"]'))
@@ -291,7 +291,7 @@ def test_a_fixed_file_with_no_plan_copy_fails_the_check(lay):
     assert "no-copy" not in run.stdout, run.stdout
 
 
-@pytest.mark.req("lockstep-plan-format/a-refusal-points-to-lockstep-show-not-the-wiki")
+@pytest.mark.req("lockstep-checks/a-refusal-points-to-lockstep-show-not-the-wiki", existing=True)
 def test_a_refusal_in_a_layout_repository_points_to_lockstep_show(lay, monkeypatch, capsys):
     _layout(lay)
     call = {"hook_event_name": "PreToolUse", "cwd": str(lay), "tool_name": "Write",
@@ -301,7 +301,7 @@ def test_a_refusal_in_a_layout_repository_points_to_lockstep_show(lay, monkeypat
     assert "lockstep.wiki" not in reason, reason
 
 
-@pytest.mark.req("lockstep-plan-format/an-unplanned-file-is-refused-against-the-layout")
+@pytest.mark.req("lockstep-checks/an-unplanned-file-is-refused-against-the-layout", existing=True)
 def test_a_patch_is_refused_when_any_file_in_it_is_unplanned(lay, monkeypatch, capsys):
     """Open question Q26: an allowed first file in a patch used to let the rest of the patch through unchecked."""
     _layout(lay)
@@ -315,7 +315,7 @@ def test_a_patch_is_refused_when_any_file_in_it_is_unplanned(lay, monkeypatch, c
     assert "src/greeter/extra.py" in out["permissionDecisionReason"]
 
 
-@pytest.mark.req("lockstep-plan-format/an-unplanned-file-is-refused-against-the-layout")
+@pytest.mark.req("lockstep-checks/an-unplanned-file-is-refused-against-the-layout", existing=True)
 def test_a_rename_to_an_unplanned_name_is_refused(lay, monkeypatch, capsys):
     """Open question Q26: the new name in a patch's `*** Move to:` line is judged like any other written file."""
     _layout(lay)
@@ -344,7 +344,7 @@ def _home_problems(proj: Path) -> list[str]:
     return [p for p in layout_problems(proj) if "outside every document home" in p]
 
 
-@pytest.mark.req("lockstep-plan-format/a-note-outside-every-home-is-reported")
+@pytest.mark.req("lockstep-checks/a-note-outside-every-home-is-reported", existing=True)
 def test_a_note_outside_every_home_is_reported(lay):
     (lay / "docs").mkdir()
     (lay / "docs/notes.md").write_text("# Notes\n")
@@ -409,7 +409,7 @@ def test_writing_a_note_outside_every_home_is_warned_about(lay, monkeypatch, cap
     assert "would_block" in mine and "deny" in mine
 
 
-@pytest.mark.req("lockstep-plan-format/an-unplanned-file-is-refused-against-the-layout")
+@pytest.mark.req("lockstep-checks/an-unplanned-file-is-refused-against-the-layout", existing=True)
 def test_one_hook_run_parses_the_plan_file_once_with_the_fast_loader(lay, monkeypatch, capsys):
     # A 167 KB lockstep.yaml took 1.8 s per pure-Python parse; 17 parses made the hook outlast its caller's timeout.
     plan_text = (lay / "lockstep.yaml").read_text(encoding="utf-8")
@@ -430,7 +430,7 @@ def test_one_hook_run_parses_the_plan_file_once_with_the_fast_loader(lay, monkey
     assert len(loaders) <= 4, f"lockstep.yaml parsed {len(loaders)} times"
 
 
-@pytest.mark.req("lockstep-plan-format/a-row-that-leaves-out-its-file-s-requirement-is-reported")
+@pytest.mark.req("lockstep-checks/a-row-that-leaves-out-its-file-s-requirement-is-reported", existing=True)
 def test_a_python_file_that_does_not_parse_does_not_stop_the_layout_check(lay):
     _layout(lay)
     (lay / "src/greeter/scratch_py2.py").write_text('print "py2"\n')  # no layout row: never read
@@ -439,7 +439,7 @@ def test_a_python_file_that_does_not_parse_does_not_stop_the_layout_check(lay):
     assert layout_problems(lay) == []
 
 
-@pytest.mark.req("lockstep-plan-format/a-row-that-leaves-out-its-file-s-requirement-is-reported")
+@pytest.mark.req("lockstep-checks/a-row-that-leaves-out-its-file-s-requirement-is-reported", existing=True)
 def test_a_valid_file_with_a_byte_order_mark_or_declared_encoding_is_still_read(lay):
     _layout(lay)
     plan = (lay / "lockstep.yaml").read_text(encoding="utf-8")

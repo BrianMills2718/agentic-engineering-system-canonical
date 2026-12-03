@@ -44,16 +44,16 @@ to ~/projects/data/logs/aes-hub/<day>.log (AES_HUB_LOG_DIR moves it).
 Exit 0 when every source was read and the page published, 1 when a source or the publish failed (the page is still
 built), 2 when a setting is missing.
 
-Implements: hub-page/needs-you-comes-first
-Implements: hub-page/broken-services-grouped-by-cause
-Implements: hub-page/records-updates-are-for-information
-Implements: hub-page/approvals-are-a-footer-count
-Implements: hub-page/moved-issues-are-matched-by-concern-key
-Implements: hub-page/an-unread-source-is-not-checked
-Implements: hub-page/agent-work-is-not-needs-you
-Implements: hub-page/what-changed-since-the-last-run
-Implements: hub-page/links-to-each-source-page
-Implements: hub-page/page-goes-to-a-private-data-branch
+Implements: machine-ops/needs-you-comes-first
+Implements: machine-ops/broken-services-grouped-by-cause
+Implements: machine-ops/records-updates-are-for-information
+Implements: machine-ops/approvals-are-a-footer-count
+Implements: machine-ops/moved-issues-are-matched-by-concern-key
+Implements: machine-ops/an-unread-source-is-not-checked
+Implements: machine-ops/agent-work-is-not-needs-you
+Implements: machine-ops/what-changed-since-the-last-run
+Implements: machine-ops/links-to-each-source-page
+Implements: machine-ops/page-goes-to-a-private-data-branch
 """
 from __future__ import annotations
 

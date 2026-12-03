@@ -31,7 +31,7 @@ target_delta:
 """
 
 
-@pytest.mark.req("lockstep-plan-format/an-aes-plan-repository-s-checks-still-run", existing=True)
+@pytest.mark.req("lockstep-checks/an-aes-plan-repository-s-checks-still-run", existing=True)
 def test_status_is_read_from_aes_at_the_current_commit(planned):
     status = requirement_status(planned)
     assert status["revision"] == sh("git rev-parse HEAD", planned).strip()

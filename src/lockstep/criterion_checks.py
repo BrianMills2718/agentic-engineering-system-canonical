@@ -10,7 +10,7 @@ the repository (`external_boundaries`), names none of the three and is reported.
 that names a criterion the plan does not hold. `python -m lockstep.criterion_checks` is part of
 `make check`.
 
-Implements: lockstep-plan-format/old-route-checks-stay-while-a-repository-runs-them
+Implements: lockstep-checks/old-route-checks-stay-while-a-repository-runs-them
 """
 
 from __future__ import annotations

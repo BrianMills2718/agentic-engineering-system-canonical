@@ -4,7 +4,7 @@ Reads only the plan (.aes/target.yaml): which components target a behavior, whic
 artifacts those components list, and which verification subjects route its criteria. Whether
 a planned file exists yet is behavior 5.3's question (src/pcw/plan_to_code.py), not this one.
 
-Implements: lockstep-plan-format/old-route-checks-stay-while-a-repository-runs-them
+Implements: lockstep-checks/old-route-checks-stay-while-a-repository-runs-them
 """
 
 from __future__ import annotations

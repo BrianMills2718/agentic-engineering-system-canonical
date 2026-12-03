@@ -54,7 +54,7 @@ def _run(graph_path: Path, *extra_args: str) -> subprocess.CompletedProcess[str]
     )
 
 
-@pytest.mark.req("project-graph-taxonomy/records-are-validated")
+@pytest.mark.req("project-graph/records-are-validated", existing=True)
 def test_accepts_valid_fixture(tmp_path: Path) -> None:
     graph = tmp_path / "PROJECT_GRAPH.json"
     graph.write_text(json.dumps([_record()]), encoding="utf-8")
@@ -67,7 +67,7 @@ def test_accepts_valid_fixture(tmp_path: Path) -> None:
     assert payload["errors"] == []
 
 
-@pytest.mark.req("project-graph-taxonomy/records-are-validated")
+@pytest.mark.req("project-graph/records-are-validated", existing=True)
 def test_accepts_human_project_with_repository_manifest_pointer(tmp_path: Path) -> None:
     """Plan 251 permits non-filesystem project identity without pointer semantics."""
     graph = tmp_path / "PROJECT_GRAPH.json"
@@ -97,7 +97,7 @@ def test_accepts_human_project_with_repository_manifest_pointer(tmp_path: Path) 
     assert json.loads(result.stdout)["hard_errors"] == []
 
 
-@pytest.mark.req("project-graph-taxonomy/records-are-validated")
+@pytest.mark.req("project-graph/records-are-validated", existing=True)
 def test_rejects_unsafe_human_project_pointer(tmp_path: Path) -> None:
     """Plan 251 keeps machine paths out of durable project composition pointers."""
     graph = tmp_path / "PROJECT_GRAPH.json"
@@ -127,7 +127,7 @@ def test_rejects_unsafe_human_project_pointer(tmp_path: Path) -> None:
     assert "membership_manifest path must be repository-relative" in result.stdout
 
 
-@pytest.mark.req("project-graph-taxonomy/records-are-validated")
+@pytest.mark.req("project-graph/records-are-validated", existing=True)
 def test_rejects_unknown_portfolio_area(tmp_path: Path) -> None:
     graph = tmp_path / "PROJECT_GRAPH.json"
     graph.write_text(json.dumps([_record(portfolio_area="misc")]), encoding="utf-8")
@@ -138,7 +138,7 @@ def test_rejects_unknown_portfolio_area(tmp_path: Path) -> None:
     assert "unknown portfolio_area" in result.stdout
 
 
-@pytest.mark.req("project-graph-taxonomy/records-are-validated")
+@pytest.mark.req("project-graph/records-are-validated", existing=True)
 def test_rejects_unknown_organization_metadata(tmp_path: Path) -> None:
     graph = tmp_path / "PROJECT_GRAPH.json"
     graph.write_text(
@@ -165,7 +165,7 @@ def test_rejects_unknown_organization_metadata(tmp_path: Path) -> None:
     assert "unknown portfolio_tier" in result.stdout
 
 
-@pytest.mark.req("project-graph-taxonomy/records-are-validated")
+@pytest.mark.req("project-graph/records-are-validated", existing=True)
 def test_rejects_invalid_repository_governance(tmp_path: Path) -> None:
     graph = tmp_path / "PROJECT_GRAPH.json"
     graph.write_text(
@@ -201,7 +201,7 @@ def test_rejects_invalid_repository_governance(tmp_path: Path) -> None:
     assert "review.evidence must be a non-empty list" in result.stdout
 
 
-@pytest.mark.req("project-graph-taxonomy/records-are-validated")
+@pytest.mark.req("project-graph/records-are-validated", existing=True)
 def test_accepts_reviewed_repository_governance(tmp_path: Path) -> None:
     """A repository grant includes explicit ownership-review evidence."""
     graph = tmp_path / "PROJECT_GRAPH.json"
@@ -233,7 +233,7 @@ def test_accepts_reviewed_repository_governance(tmp_path: Path) -> None:
     assert payload["errors"] == []
 
 
-@pytest.mark.req("project-graph-taxonomy/records-are-validated")
+@pytest.mark.req("project-graph/records-are-validated", existing=True)
 def test_accepts_contained_repository_topology(tmp_path: Path) -> None:
     graph = tmp_path / "PROJECT_GRAPH.json"
     graph.write_text(
@@ -248,7 +248,7 @@ def test_accepts_contained_repository_topology(tmp_path: Path) -> None:
     assert payload["hard_errors"] == []
 
 
-@pytest.mark.req("project-graph-taxonomy/records-are-validated")
+@pytest.mark.req("project-graph/records-are-validated", existing=True)
 def test_accepts_reviewed_portable_repository_metadata(tmp_path: Path) -> None:
     graph = tmp_path / "PROJECT_GRAPH.json"
     graph.write_text(
@@ -272,7 +272,7 @@ def test_accepts_reviewed_portable_repository_metadata(tmp_path: Path) -> None:
     assert json.loads(result.stdout)["hard_errors"] == []
 
 
-@pytest.mark.req("project-graph-taxonomy/records-are-validated")
+@pytest.mark.req("project-graph/records-are-validated", existing=True)
 def test_rejects_unsafe_or_ambiguous_portable_repository_metadata(tmp_path: Path) -> None:
     graph = tmp_path / "PROJECT_GRAPH.json"
     graph.write_text(
@@ -313,7 +313,7 @@ def test_rejects_unsafe_or_ambiguous_portable_repository_metadata(tmp_path: Path
     assert any("default_branch must be" in error for error in payload["hard_errors"])
 
 
-@pytest.mark.req("project-graph-taxonomy/hard-errors-block")
+@pytest.mark.req("project-graph/hard-errors-block", existing=True)
 def test_hard_mode_rejects_malformed_repository_topology(tmp_path: Path) -> None:
     graph = tmp_path / "PROJECT_GRAPH.json"
     graph.write_text(
@@ -341,7 +341,7 @@ def test_hard_mode_rejects_malformed_repository_topology(tmp_path: Path) -> None
     assert "missing-mode: unknown repository_topology.mode None" in payload["hard_errors"]
 
 
-@pytest.mark.req("project-graph-taxonomy/hard-errors-block")
+@pytest.mark.req("project-graph/hard-errors-block", existing=True)
 def test_hard_mode_blocks_unreviewed_repository_governance(tmp_path: Path) -> None:
     """Governance grants without review evidence fail the hard check."""
     graph = tmp_path / "PROJECT_GRAPH.json"
@@ -369,7 +369,7 @@ def test_hard_mode_blocks_unreviewed_repository_governance(tmp_path: Path) -> No
     assert "repository_governance.review must be an object" in result.stdout
 
 
-@pytest.mark.req("project-graph-taxonomy/hard-errors-block")
+@pytest.mark.req("project-graph/hard-errors-block", existing=True)
 def test_hard_mode_reports_unknown_organization_metadata_without_blocking(tmp_path: Path) -> None:
     graph = tmp_path / "PROJECT_GRAPH.json"
     graph.write_text(
@@ -397,7 +397,7 @@ def test_hard_mode_reports_unknown_organization_metadata_without_blocking(tmp_pa
     assert len(payload["measured_errors"]) == 4
 
 
-@pytest.mark.req("project-graph-taxonomy/records-are-validated")
+@pytest.mark.req("project-graph/records-are-validated", existing=True)
 def test_accepts_pointer_only_record_without_physical_bucket(tmp_path: Path) -> None:
     graph = tmp_path / "PROJECT_GRAPH.json"
     graph.write_text(
@@ -421,7 +421,7 @@ def test_accepts_pointer_only_record_without_physical_bucket(tmp_path: Path) -> 
     assert payload["errors"] == []
 
 
-@pytest.mark.req("project-graph-taxonomy/records-are-validated")
+@pytest.mark.req("project-graph/records-are-validated", existing=True)
 def test_workspace_home_contract_errors_are_measured(tmp_path: Path) -> None:
     graph = tmp_path / "PROJECT_GRAPH.json"
     graph.write_text(
@@ -470,7 +470,7 @@ def test_workspace_home_contract_errors_are_measured(tmp_path: Path) -> None:
     assert "nested-home: nested-project record must inherit its parent workspace home" in payload["measured_errors"]
 
 
-@pytest.mark.req("project-graph-taxonomy/records-are-validated")
+@pytest.mark.req("project-graph/records-are-validated", existing=True)
 def test_needs_move_requires_explicit_move_metadata(tmp_path: Path) -> None:
     graph = tmp_path / "PROJECT_GRAPH.json"
     graph.write_text(
@@ -507,7 +507,7 @@ def test_needs_move_requires_explicit_move_metadata(tmp_path: Path) -> None:
     assert "missing-home: needs-move repository requires workspace_home" in payload["measured_errors"]
 
 
-@pytest.mark.req("project-graph-taxonomy/records-are-validated")
+@pytest.mark.req("project-graph/records-are-validated", existing=True)
 def test_pointer_only_record_with_physical_bucket_is_measured(tmp_path: Path) -> None:
     graph = tmp_path / "PROJECT_GRAPH.json"
     graph.write_text(
@@ -535,7 +535,7 @@ def test_pointer_only_record_with_physical_bucket_is_measured(tmp_path: Path) ->
     ]
 
 
-@pytest.mark.req("project-graph-taxonomy/records-are-validated")
+@pytest.mark.req("project-graph/records-are-validated", existing=True)
 def test_accepts_valid_branch_policy(tmp_path: Path) -> None:
     graph = tmp_path / "PROJECT_GRAPH.json"
     graph.write_text(
@@ -567,7 +567,7 @@ def test_accepts_valid_branch_policy(tmp_path: Path) -> None:
     assert result.returncode == 0
 
 
-@pytest.mark.req("project-graph-taxonomy/records-are-validated")
+@pytest.mark.req("project-graph/records-are-validated", existing=True)
 def test_rejects_malformed_branch_policy(tmp_path: Path) -> None:
     graph = tmp_path / "PROJECT_GRAPH.json"
     graph.write_text(
@@ -592,7 +592,7 @@ def test_rejects_malformed_branch_policy(tmp_path: Path) -> None:
     assert "branch_policy.canonical_checkout.reason must be non-empty" in result.stdout
 
 
-@pytest.mark.req("project-graph-taxonomy/records-are-validated")
+@pytest.mark.req("project-graph/records-are-validated", existing=True)
 def test_rejects_missing_required_utility_tags(tmp_path: Path) -> None:
     graph = tmp_path / "PROJECT_GRAPH.json"
     graph.write_text(json.dumps([_record(utility_tags=["pointer-record"])]), encoding="utf-8")
@@ -603,7 +603,7 @@ def test_rejects_missing_required_utility_tags(tmp_path: Path) -> None:
     assert "utility_tags missing area:data-reference, status:deleted" in result.stdout
 
 
-@pytest.mark.req("project-graph-taxonomy/records-are-validated")
+@pytest.mark.req("project-graph/records-are-validated", existing=True)
 def test_rejects_overlong_one_liner(tmp_path: Path) -> None:
     graph = tmp_path / "PROJECT_GRAPH.json"
     graph.write_text(json.dumps([_record(one_liner="x" * 221)]), encoding="utf-8")
@@ -614,7 +614,7 @@ def test_rejects_overlong_one_liner(tmp_path: Path) -> None:
     assert "one_liner exceeds 220 chars" in result.stdout
 
 
-@pytest.mark.req("project-graph-taxonomy/records-are-validated")
+@pytest.mark.req("project-graph/records-are-validated", existing=True)
 def test_rejects_dangling_depends_on(tmp_path: Path) -> None:
     graph = tmp_path / "PROJECT_GRAPH.json"
     graph.write_text(
@@ -628,7 +628,7 @@ def test_rejects_dangling_depends_on(tmp_path: Path) -> None:
     assert "depends_on references unknown id" in result.stdout
 
 
-@pytest.mark.req("project-graph-taxonomy/hard-errors-block")
+@pytest.mark.req("project-graph/hard-errors-block", existing=True)
 def test_hard_mode_blocks_dangling_depends_on(tmp_path: Path) -> None:
     graph = tmp_path / "PROJECT_GRAPH.json"
     graph.write_text(
@@ -644,7 +644,7 @@ def test_hard_mode_blocks_dangling_depends_on(tmp_path: Path) -> None:
     assert payload["hard_errors"] == ["sample: depends_on references unknown id 'nonexistent-project'"]
 
 
-@pytest.mark.req("project-graph-taxonomy/records-are-validated")
+@pytest.mark.req("project-graph/records-are-validated", existing=True)
 def test_rejects_dangling_supersedes(tmp_path: Path) -> None:
     graph = tmp_path / "PROJECT_GRAPH.json"
     graph.write_text(
@@ -658,7 +658,7 @@ def test_rejects_dangling_supersedes(tmp_path: Path) -> None:
     assert "supersedes references unknown id" in result.stdout
 
 
-@pytest.mark.req("project-graph-taxonomy/records-are-validated")
+@pytest.mark.req("project-graph/records-are-validated", existing=True)
 def test_rejects_dangling_superseded_by(tmp_path: Path) -> None:
     graph = tmp_path / "PROJECT_GRAPH.json"
     graph.write_text(
@@ -672,7 +672,7 @@ def test_rejects_dangling_superseded_by(tmp_path: Path) -> None:
     assert "superseded_by references unknown id" in result.stdout
 
 
-@pytest.mark.req("project-graph-taxonomy/records-are-validated")
+@pytest.mark.req("project-graph/records-are-validated", existing=True)
 def test_accepts_valid_cross_references(tmp_path: Path) -> None:
     old = _record(id="old-proj", superseded_by="new-proj")
     new = _record(
@@ -690,7 +690,7 @@ def test_accepts_valid_cross_references(tmp_path: Path) -> None:
     assert dangling == [], f"Unexpected dangling errors: {dangling}"
 
 
-@pytest.mark.req("project-graph-taxonomy/records-are-validated")
+@pytest.mark.req("project-graph/records-are-validated", existing=True)
 def test_rejects_sparse_active_record(tmp_path: Path) -> None:
     sparse = _record(
         status="active",
@@ -708,7 +708,7 @@ def test_rejects_sparse_active_record(tmp_path: Path) -> None:
     assert "capabilities" in result.stdout or "tags" in result.stdout or "one_liner" in result.stdout
 
 
-@pytest.mark.req("project-graph-taxonomy/records-are-validated")
+@pytest.mark.req("project-graph/records-are-validated", existing=True)
 def test_minimal_record_ok_tag_exempts_sparse_check(tmp_path: Path) -> None:
     exempt = _record(
         status="active",
@@ -727,7 +727,7 @@ def test_minimal_record_ok_tag_exempts_sparse_check(tmp_path: Path) -> None:
     assert sparse_errors == [], f"Unexpected sparse errors on exempt record: {sparse_errors}"
 
 
-@pytest.mark.req("project-graph-taxonomy/records-are-validated")
+@pytest.mark.req("project-graph/records-are-validated", existing=True)
 def test_rejects_stale_github_remote(tmp_path: Path) -> None:
     repo = tmp_path / "repo"
     repo.mkdir()
@@ -765,7 +765,7 @@ def test_rejects_stale_github_remote(tmp_path: Path) -> None:
     assert "github_repo does not match origin remote" in result.stdout
 
 
-@pytest.mark.req("project-graph-taxonomy/records-are-validated")
+@pytest.mark.req("project-graph/records-are-validated", existing=True)
 def test_rejects_mojibake_in_any_graph_string(tmp_path: Path) -> None:
     """#2308: cp1252-garbled UTF-8 (em dash -> 'a-hat euro quote') is a hard error."""
     garbled = "Research engine â€” multi-model; arrow Oâ†’A"
@@ -791,7 +791,7 @@ def test_rejects_mojibake_in_any_graph_string(tmp_path: Path) -> None:
     assert any(e.startswith("nested: mojibake in repository_governance.review.evidence[0]") for e in hard), hard
 
 
-@pytest.mark.req("project-graph-taxonomy/records-are-validated")
+@pytest.mark.req("project-graph/records-are-validated", existing=True)
 def test_accepts_correct_unicode_and_accented_text(tmp_path: Path) -> None:
     """Negative fixture: real em dash, arrows, emoji, and accents are not mojibake."""
     clean = "Research engine — multi-model → synthesis \U0001f64c café École naïve Ã"
@@ -812,7 +812,7 @@ def _git_checkout_with_origin(path: Path, origin_url: str) -> Path:
     return path
 
 
-@pytest.mark.req("project-graph-taxonomy/hard-errors-block")
+@pytest.mark.req("project-graph/hard-errors-block", existing=True)
 def test_hard_mode_blocks_github_repo_that_mismatches_origin(tmp_path: Path) -> None:
     """A stale github_repo (AES#672) must block `--fail-on hard`, not just be measured."""
     checkout = _git_checkout_with_origin(
@@ -836,7 +836,7 @@ def test_hard_mode_blocks_github_repo_that_mismatches_origin(tmp_path: Path) -> 
     ), hard_errors
 
 
-@pytest.mark.req("project-graph-taxonomy/hard-errors-block")
+@pytest.mark.req("project-graph/hard-errors-block", existing=True)
 def test_hard_mode_accepts_github_repo_matching_origin(tmp_path: Path) -> None:
     """The same checkout with a matching github_repo produces no origin hard error."""
     checkout = _git_checkout_with_origin(
@@ -852,7 +852,7 @@ def test_hard_mode_accepts_github_repo_matching_origin(tmp_path: Path) -> None:
     assert not any("origin remote" in error for error in hard_errors), hard_errors
 
 
-@pytest.mark.req("project-graph-taxonomy/hard-errors-block")
+@pytest.mark.req("project-graph/hard-errors-block", existing=True)
 def test_hard_mode_accepts_ssh_url_with_host_alias(tmp_path: Path) -> None:
     """tbench-task-study's origin is ssh://git@github-personal/owner/repo.git; it was misread as a mismatch."""
     checkout = _git_checkout_with_origin(
@@ -868,7 +868,7 @@ def test_hard_mode_accepts_ssh_url_with_host_alias(tmp_path: Path) -> None:
     assert not any("origin remote" in error for error in hard_errors), hard_errors
 
 
-@pytest.mark.req("project-graph-taxonomy/records-are-validated")
+@pytest.mark.req("project-graph/records-are-validated", existing=True)
 def test_origin_check_ignores_git_dir_inherited_from_a_hook(tmp_path: Path) -> None:
     """Under a pre-commit hook GIT_DIR names the committing repo; each checkout must still be read."""
     checkout = _git_checkout_with_origin(
@@ -894,7 +894,7 @@ def test_origin_check_ignores_git_dir_inherited_from_a_hook(tmp_path: Path) -> N
     assert not any("origin remote" in error for error in hard_errors), hard_errors
 
 
-@pytest.mark.req("project-graph-taxonomy/graph-path-is-configured")
+@pytest.mark.req("project-graph/graph-path-is-configured", existing=True)
 def test_default_graph_path_comes_from_the_environment(tmp_path: Path) -> None:
     graph = tmp_path / "PROJECT_GRAPH.json"
     graph.write_text(json.dumps([_record()]), encoding="utf-8")

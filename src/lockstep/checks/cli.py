@@ -197,7 +197,7 @@ def _instructions(root: Path, args: argparse.Namespace, cfg: Config) -> int:
 def _project(root: Path, args: argparse.Namespace, cfg: Config) -> int:
     """Rewrite generated blocks (or with --check, list stale ones) and return the exit status.
 
-    Implements: lockstep-projection/project-status-and-show-are-lockstep-commands
+    Implements: lockstep-checks/project-status-and-show-are-lockstep-commands
     """
     changed = project.project(root, check=args.check)
     for path in changed:
@@ -228,7 +228,7 @@ def _project(root: Path, args: argparse.Namespace, cfg: Config) -> int:
 def run_status(argv: list[str]) -> int:
     """`lockstep status [--json|--md] [--repo PATH]`: print the status table, JSON or Markdown page; exit 0.
 
-    Implements: lockstep-projection/project-status-and-show-are-lockstep-commands
+    Implements: lockstep-checks/project-status-and-show-are-lockstep-commands
 
     Args:
         argv: The options after `status`.
@@ -270,7 +270,7 @@ def run_status(argv: list[str]) -> int:
 def _run_parts(repo: Path, *, as_json: bool, md: bool) -> int:
     """`lockstep status --parts [--json]`: print each part's mode and last result; 2 for --md or unreadable settings.
 
-    Implements: lockstep-projection/status-lists-each-part-with-its-mode-and-last-gate-result
+    Implements: lockstep-checks/status-lists-each-part-with-its-mode-and-last-gate-result
     """
     from lockstep.checks import parts
     if md:
@@ -288,7 +288,7 @@ def _run_parts(repo: Path, *, as_json: bool, md: bool) -> int:
 def run_show(argv: list[str]) -> int:
     """`lockstep show FILE [--repo PATH]`: print the requirements a file implements; exit 0.
 
-    Implements: lockstep-projection/project-status-and-show-are-lockstep-commands
+    Implements: lockstep-checks/project-status-and-show-are-lockstep-commands
 
     Args:
         argv: The file, then options.

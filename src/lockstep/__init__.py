@@ -9,5 +9,5 @@ with them, OpenSpec is (`lockstep.openspec_text`).
 those docstrings, and an agent edit hook hands the same text to the agent and
 blocks an edit while a docstring is out of date with the plan.
 
-Implements: lockstep-plan-format/lockstep-governs-its-own-package, lockstep-plan-format/aes-plans-every-tracked-file
+Implements: lockstep-checks/lockstep-governs-its-own-package, lockstep-checks/aes-plans-every-tracked-file
 """

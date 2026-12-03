@@ -7,7 +7,7 @@ them. So the facts are of the last commit; uncommitted edits show once committed
 behavior 5.5) judges the edit's own text with the same AES reader, so an uncommitted edit that adds an
 undeclared symbol, changes a declared signature or removes a declared export is answered then (Q38).
 
-Implements: lockstep-plan-format/old-route-checks-stay-while-a-repository-runs-them
+Implements: lockstep-checks/old-route-checks-stay-while-a-repository-runs-them
 """
 
 from __future__ import annotations

@@ -51,7 +51,7 @@ def _record(repo_id: str, path: Path, **extra) -> dict:
     return {"id": repo_id, "path": str(path), "status": "active", **extra}
 
 
-@pytest.mark.req("project-graph-dependency-scan/undeclared-use-is-found")
+@pytest.mark.req("project-graph/undeclared-use-is-found", existing=True)
 def test_import_of_another_repos_src_package_is_a_link(tmp_path: Path) -> None:
     """A repo importing a src-layout package owned by another repo gets that link, naming the package."""
     lib = _repo(tmp_path, "lib_repo", {"src/shiny_lib/__init__.py": ""})
@@ -116,7 +116,7 @@ def test_declared_link_and_retired_records_are_skipped(tmp_path: Path) -> None:
     assert _scan(tmp_path, records) == []
 
 
-@pytest.mark.req("project-graph-dependency-scan/write-only-adds")
+@pytest.mark.req("project-graph/write-only-adds", existing=True)
 def test_write_only_adds_and_keeps_hand_written_links(tmp_path: Path) -> None:
     """--write appends detected links after the existing ones and never removes any."""
     records = [
@@ -198,7 +198,7 @@ def test_running_another_repos_command_is_a_link(tmp_path: Path, monkeypatch) ->
     }
 
 
-@pytest.mark.req("project-graph-dependency-scan/graph-from-config")
+@pytest.mark.req("project-graph/graph-from-config", existing=True)
 def test_graph_comes_from_project_graph_and_registry_is_optional(tmp_path: Path, monkeypatch) -> None:
     """No Project Meta path: the graph is PROJECT_GRAPH's, and without a registry only depends_on gaps are found."""
     for cache in (scanner._IMPORT_CACHE, scanner._LOCAL_NAMES_CACHE, scanner._REFERENCE_CACHE):
@@ -216,7 +216,7 @@ def test_graph_comes_from_project_graph_and_registry_is_optional(tmp_path: Path,
     assert "known_consumers check was skipped" in scanner.format_text(result)
 
 
-@pytest.mark.req("project-graph-dependency-scan/graph-from-config")
+@pytest.mark.req("project-graph/graph-from-config", existing=True)
 def test_a_missing_graph_stops_loudly_naming_where_to_put_it(tmp_path: Path, monkeypatch, capsys) -> None:
     monkeypatch.setenv("PROJECT_GRAPH", str(tmp_path / "absent.json"))
     monkeypatch.setattr(sys, "argv", ["check_capability_consumption.py"])

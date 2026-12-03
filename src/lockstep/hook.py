@@ -8,7 +8,7 @@ or stale projected docstrings (`lockstep.stale_edit`; `PCW_BLOCK_STALE=0` disabl
 then `guard.mode` in `lockstep.yaml`, then `warn` (always blocking `fixed:` globs). Appends every decision to
 `hook-<date>.jsonl` outside the checkout (`log_dir()`); `--would-block [--days 14]` summarizes would-block counts.
 
-Implements: lockstep-guard/the-edit-hook-names-the-home-of-a-misplaced-document, lockstep-guard/handing-over-text-never-approves-an-edit, lockstep-init/the-edit-guard-logs-outside-the-checkout, lockstep-package/lockstep-installs-from-aes-canonical, lockstep-guard/a-refusal-lists-the-files-the-plan-allows, lockstep-guard/an-unplanned-file-is-refused-where-the-plan-marks-it-fixed-and-warned-about-elsewhere
+Implements: lockstep-guard/the-edit-hook-names-the-home-of-a-misplaced-document, lockstep-guard/handing-over-text-never-approves-an-edit, lockstep-guard/the-edit-guard-logs-outside-the-checkout, lockstep-checks/lockstep-installs-from-aes-canonical, lockstep-guard/a-refusal-lists-the-files-the-plan-allows, lockstep-guard/an-unplanned-file-is-refused-where-the-plan-marks-it-fixed-and-warned-about-elsewhere
 """
 
 from __future__ import annotations

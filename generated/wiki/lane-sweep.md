@@ -4,6 +4,18 @@
 
 [All capabilities](index.md) — Spec: [openspec/specs/lane-sweep/spec.md](../../openspec/specs/lane-sweep/spec.md). Pass or fail is not shown here: read `generated/wiki/results.md` after `make check`, or run `lockstep status`.
 
+## a worktree is removed only on proof its branch landed
+
+ID: `lane-sweep/a-worktree-is-removed-only-on-proof-its-branch-landed` — Status: **implemented and tested**
+
+`scripts/prune_merged_worktrees.py` SHALL remove a linked worktree and its branch only when the forge shows a merged pull request for that exact branch whose merge commit is on the local default br... ([spec](../../openspec/specs/lane-sweep/spec.md))
+
+Implemented by:
+
+- `prune_merged_worktrees` — [`scripts/prune_merged_worktrees.py:1`](../../scripts/prune_merged_worktrees.py#L1)
+
+- Scenario `proven-merge-only`: tested by `tests/test_prune_merged_worktrees.py::test_exclude_keeps_a_provably_merged_worktree` ([`tests/test_prune_merged_worktrees.py:60`](../../tests/test_prune_merged_worktrees.py#L60)), `tests/test_prune_merged_worktrees.py::test_without_exclude_the_same_worktree_is_removed` ([`tests/test_prune_merged_worktrees.py:74`](../../tests/test_prune_merged_worktrees.py#L74)), `tests/test_prune_merged_worktrees.py::test_help_and_unknown_flags_never_prune` ([`tests/test_prune_merged_worktrees.py:87`](../../tests/test_prune_merged_worktrees.py#L87))
+
 ## archive then remove idle unmerged lanes
 
 ID: `lane-sweep/archive-then-remove-idle-unmerged-lanes` — Status: **implemented and tested**

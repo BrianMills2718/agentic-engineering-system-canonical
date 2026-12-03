@@ -97,8 +97,8 @@ def _add_exports(root: Path, artifact_id: str, exports: list[str]) -> None:
 
 
 # The trace check reads decorator markers only, so each parameter's scenario is a decorator here.
-@pytest.mark.req("inert-characterization/local-monitor-during-characterization")
-@pytest.mark.req("inert-characterization/local-monitor-during-producer-identity")
+@pytest.mark.req("learning-loop/local-monitor-during-characterization", existing=True)
+@pytest.mark.req("learning-loop/local-monitor-during-producer-identity", existing=True)
 @pytest.mark.parametrize("operation", ["characterize", "producer"])
 def test_readonly_inspection_does_not_run_repository_fsmonitor(root: Path, operation: str) -> None:
     marker = root / "monitor-called"

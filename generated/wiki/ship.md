@@ -4,6 +4,53 @@
 
 [All capabilities](index.md) — Spec: [openspec/specs/ship/spec.md](../../openspec/specs/ship/spec.md). Pass or fail is not shown here: read `generated/wiki/results.md` after `make check`, or run `lockstep status`.
 
+## a candidate cannot be left undecided and the decision must follow from the candidates
+
+ID: `ship/a-candidate-cannot-be-left-undecided-and-the-decision-must-follow-from-the-candidates` — Status: **implemented and tested**
+
+`src/lockstep/prior-art.schema.json` SHALL state every rule about the record's content, and the check SHALL apply it with the `jsonschema` package, not with rules written again in Python: each cand... ([spec](../../openspec/specs/ship/spec.md))
+
+Implemented by:
+
+- `lockstep.prior_art` — [`src/lockstep/prior_art.py:1`](../../src/lockstep/prior_art.py#L1)
+
+- Scenario `verdict-not-yet-evaluated`: tested by `tests/lockstep/test_lockstep_prior_art.py::test_verdict_not_yet_evaluated` ([`tests/lockstep/test_lockstep_prior_art.py:105`](../../tests/lockstep/test_lockstep_prior_art.py#L105))
+- Scenario `build-without-a-gap`: tested by `tests/lockstep/test_lockstep_prior_art.py::test_build_without_a_gap` ([`tests/lockstep/test_lockstep_prior_art.py:113`](../../tests/lockstep/test_lockstep_prior_art.py#L113))
+- Scenario `build-while-a-candidate-is-adopted`: tested by `tests/lockstep/test_lockstep_prior_art.py::test_build_while_a_candidate_is_adopted` ([`tests/lockstep/test_lockstep_prior_art.py:121`](../../tests/lockstep/test_lockstep_prior_art.py#L121))
+- Scenario `adopt-without-an-adopted-candidate`: tested by `tests/lockstep/test_lockstep_prior_art.py::test_adopt_without_an_adopted_candidate` ([`tests/lockstep/test_lockstep_prior_art.py:129`](../../tests/lockstep/test_lockstep_prior_art.py#L129))
+- Scenario `search-with-nothing-outside`: tested by `tests/lockstep/test_lockstep_prior_art.py::test_search_with_nothing_outside` ([`tests/lockstep/test_lockstep_prior_art.py:135`](../../tests/lockstep/test_lockstep_prior_art.py#L135))
+- Scenario `real-record-against-the-real-schema`: tested by `tests/lockstep/test_lockstep_prior_art.py::test_real_record_against_the_real_schema` ([`tests/lockstep/test_lockstep_prior_art.py:217`](../../tests/lockstep/test_lockstep_prior_art.py#L217))
+
+## a change that adds a requirement carries a prior art record
+
+ID: `ship/a-change-that-adds-a-requirement-carries-a-prior-art-record` — Status: **implemented and tested**
+
+`src/lockstep/prior_art.py` (`lockstep check prior-art`) SHALL fail (exit 1) for each unarchived OpenSpec change that needs a record and has neither a valid `prior-art.json` nor a decided inline `#... ([spec](../../openspec/specs/ship/spec.md))
+
+Implemented by:
+
+- `lockstep.prior_art` — [`src/lockstep/prior_art.py:1`](../../src/lockstep/prior_art.py#L1)
+
+- Scenario `no-record-on-a-change-that-adds-a-requirement`: tested by `tests/lockstep/test_lockstep_prior_art.py::test_no_record_on_a_change_that_adds_a_requirement` ([`tests/lockstep/test_lockstep_prior_art.py:59`](../../tests/lockstep/test_lockstep_prior_art.py#L59))
+- Scenario `complete-record`: tested by `tests/lockstep/test_lockstep_prior_art.py::test_complete_record` ([`tests/lockstep/test_lockstep_prior_art.py:67`](../../tests/lockstep/test_lockstep_prior_art.py#L67)), `tests/lockstep/test_lockstep_prior_art.py::test_inline_prior_art_in_proposal_passes_and_rejects_placeholder` ([`tests/lockstep/test_lockstep_prior_art.py:75`](../../tests/lockstep/test_lockstep_prior_art.py#L75)), `tests/lockstep/test_lockstep_prior_art.py::test_lockstep_command_runs_the_check` ([`tests/lockstep/test_lockstep_prior_art.py:229`](../../tests/lockstep/test_lockstep_prior_art.py#L229))
+- Scenario `invalid-json`: tested by `tests/lockstep/test_lockstep_prior_art.py::test_invalid_json` ([`tests/lockstep/test_lockstep_prior_art.py:99`](../../tests/lockstep/test_lockstep_prior_art.py#L99))
+
+## a departure report compares the change with its plan
+
+ID: `ship/a-departure-report-compares-the-change-with-its-plan` — Status: **implemented and tested**
+
+The departure report SHALL list every file changed in commits since `REF` whose repository-relative path does not appear in the change's `tasks.md` as read from `REF` and is neither the `path` of a... ([spec](../../openspec/specs/ship/spec.md))
+
+Implemented by:
+
+- `lockstep.plan_run` — [`src/lockstep/plan_run.py:1`](../../src/lockstep/plan_run.py#L1)
+
+- Scenario `a-file-outside-the-tasks-is-listed`: tested by `tests/lockstep/test_lockstep_plan_run.py::test_file_outside_tasks_listed` ([`tests/lockstep/test_lockstep_plan_run.py:70`](../../tests/lockstep/test_lockstep_plan_run.py#L70))
+- Scenario `a-name-added-to-tasks-md-after-ref-does-not-count`: tested by `tests/lockstep/test_lockstep_plan_run.py::test_name_added_after_ref_still_listed` ([`tests/lockstep/test_lockstep_plan_run.py:85`](../../tests/lockstep/test_lockstep_plan_run.py#L85))
+- Scenario `an-unticked-task-is-listed-archived-or-not`: tested by `tests/lockstep/test_lockstep_plan_run.py::test_unticked_task_listed_from_archive` ([`tests/lockstep/test_lockstep_plan_run.py:95`](../../tests/lockstep/test_lockstep_plan_run.py#L95))
+- Scenario `a-file-planned-by-a-layout-row-at-ref-is-not-listed`: tested by `tests/lockstep/test_lockstep_plan_run.py::test_file_planned_by_layout_row_not_listed` ([`tests/lockstep/test_lockstep_plan_run.py:305`](../../tests/lockstep/test_lockstep_plan_run.py#L305))
+- Scenario `a-row-s-test-file-and-a-spec-link-are-not-listed`: tested by `tests/lockstep/test_lockstep_plan_run.py::test_row_test_file_and_spec_link_not_listed` ([`tests/lockstep/test_lockstep_plan_run.py:318`](../../tests/lockstep/test_lockstep_plan_run.py#L318))
+
 ## a plan repair is never refused
 
 ID: `ship/a-plan-repair-is-never-refused` — Status: **implemented and tested**
@@ -119,6 +166,23 @@ Implemented by:
 - Scenario `refused-passed-and-off-gates-are-recorded`: tested by `tests/test_ship.py::test_refused_passed_and_off_gates_are_recorded` ([`tests/test_ship.py:2051`](../../tests/test_ship.py#L2051))
 - Scenario `a-skipped-gate-is-recorded-as-skipped`: tested by `tests/test_ship.py::test_a_skipped_gate_is_recorded_as_skipped` ([`tests/test_ship.py:2062`](../../tests/test_ship.py#L2062))
 
+## hidden acceptance tests are written before and run after implementation
+
+ID: `ship/hidden-acceptance-tests-are-written-before-and-run-after-implementation` — Status: **implemented and tested**
+
+`lockstep accept write <change>` SHALL run one headless agent session, in a detached worktree at `REF` that is removed afterwards and with no session history kept on disk, that writes pytest files... ([spec](../../openspec/specs/ship/spec.md))
+
+Implemented by:
+
+- `lockstep.plan_run` — [`src/lockstep/plan_run.py:1`](../../src/lockstep/plan_run.py#L1)
+
+- Scenario `hidden-tests-are-outside-the-worktree-until-the-last-commit`: tested by `tests/lockstep/test_lockstep_plan_run.py::test_hidden_tests_outside_worktree_until_last_commit` ([`tests/lockstep/test_lockstep_plan_run.py:152`](../../tests/lockstep/test_lockstep_plan_run.py#L152))
+- Scenario `a-hidden-test-that-passes-before-implementation-is-flagged`: tested by `tests/lockstep/test_lockstep_plan_run.py::test_hidden_test_passing_before_is_flagged` ([`tests/lockstep/test_lockstep_plan_run.py:175`](../../tests/lockstep/test_lockstep_plan_run.py#L175))
+- Scenario `a-name-collision-is-refused`: tested by `tests/lockstep/test_lockstep_plan_run.py::test_collision_refused` ([`tests/lockstep/test_lockstep_plan_run.py:186`](../../tests/lockstep/test_lockstep_plan_run.py#L186))
+- Scenario `uncommitted-work-is-reported`: tested by `tests/lockstep/test_lockstep_plan_run.py::test_uncommitted_reported` ([`tests/lockstep/test_lockstep_plan_run.py:200`](../../tests/lockstep/test_lockstep_plan_run.py#L200))
+- Scenario `the-implementer-is-not-told-where-the-tests-are`: tested by `tests/lockstep/test_lockstep_plan_run.py::test_implementer_not_told` ([`tests/lockstep/test_lockstep_plan_run.py:207`](../../tests/lockstep/test_lockstep_plan_run.py#L207))
+- Scenario `a-zero-exit-needs-evidence-of-passing-hidden-tests`: tested by `tests/lockstep/test_lockstep_plan_run.py::test_accept_check_cli_requires_pass_evidence` ([`tests/lockstep/test_lockstep_plan_run.py:247`](../../tests/lockstep/test_lockstep_plan_run.py#L247)), `tests/lockstep/test_lockstep_plan_run.py::test_a_custom_command_without_pytest_evidence_is_refused` ([`tests/lockstep/test_lockstep_plan_run.py:268`](../../tests/lockstep/test_lockstep_plan_run.py#L268)), `tests/lockstep/test_lockstep_plan_run.py::test_a_custom_command_that_runs_other_tests_is_refused` ([`tests/lockstep/test_lockstep_plan_run.py:283`](../../tests/lockstep/test_lockstep_plan_run.py#L283))
+
 ## hold a new repository to a deployed plan
 
 ID: `ship/hold-a-new-repository-to-a-deployed-plan` — Status: **implemented and tested**
@@ -209,6 +273,39 @@ Implemented by:
 - Scenario `a-repository-that-allows-no-merge-method-stops-before-the-check`: tested by `tests/test_ship.py::test_a_repository_that_allows_no_merge_method_stops_before_the_check` ([`tests/test_ship.py:338`](../../tests/test_ship.py#L338))
 - Scenario `the-merge-settings-are-read-before-the-check`: tested by `tests/test_ship.py::test_the_merge_settings_are_read_before_the_check` ([`tests/test_ship.py:350`](../../tests/test_ship.py#L350))
 - Scenario `settings-that-cannot-be-read-leave-the-method-unchanged`: tested by `tests/test_ship.py::test_settings_that_cannot_be_read_leave_the_method_unchanged` ([`tests/test_ship.py:357`](../../tests/test_ship.py#L357))
+
+## one driver runs a plan with claude or codex
+
+ID: `ship/one-driver-runs-a-plan-with-claude-or-codex` — Status: **implemented and tested**
+
+`lockstep run-plan <change> --agent claude|codex` SHALL run `accept write`, then one headless implementer session in a new worktree on branch `impl/<change>-<run id>`, then `accept check`, saving e... ([spec](../../openspec/specs/ship/spec.md))
+
+Implemented by:
+
+- `lockstep.plan_run` — [`src/lockstep/plan_run.py:1`](../../src/lockstep/plan_run.py#L1)
+- `lockstep.plan_run.ship_command` — [`src/lockstep/plan_run.py:434`](../../src/lockstep/plan_run.py#L434)
+
+- Scenario `each-agent-gets-its-own-command`: tested by `tests/lockstep/test_lockstep_plan_run.py::test_agent_commands` ([`tests/lockstep/test_lockstep_plan_run.py:218`](../../tests/lockstep/test_lockstep_plan_run.py#L218))
+- Scenario `the-driver-does-not-merge`: tested by `tests/lockstep/test_lockstep_plan_run.py::test_driver_does_not_merge` ([`tests/lockstep/test_lockstep_plan_run.py:229`](../../tests/lockstep/test_lockstep_plan_run.py#L229))
+- Scenario `the-printed-ship-command-matches-the-repository`: tested by `tests/lockstep/test_lockstep_plan_run.py::test_the_printed_ship_command_matches_the_repository` ([`tests/lockstep/test_lockstep_plan_run.py:291`](../../tests/lockstep/test_lockstep_plan_run.py#L291))
+
+## only a change that adds a requirement from the start date needs a record
+
+ID: `ship/only-a-change-that-adds-a-requirement-from-the-start-date-needs-a-record` — Status: **implemented and tested**
+
+The check SHALL require a record only for a change whose date is on or after `--since` (default 2026-11-18) and whose spec deltas hold a line exactly `## ADDED Requirements`. ([spec](../../openspec/specs/ship/spec.md))
+
+Implemented by:
+
+- `lockstep.prior_art` — [`src/lockstep/prior_art.py:1`](../../src/lockstep/prior_art.py#L1)
+
+- Scenario `only-modified-requirements`: tested by `tests/lockstep/test_lockstep_prior_art.py::test_only_modified_requirements` ([`tests/lockstep/test_lockstep_prior_art.py:143`](../../tests/lockstep/test_lockstep_prior_art.py#L143))
+- Scenario `change-before-the-start-date`: tested by `tests/lockstep/test_lockstep_prior_art.py::test_change_before_the_start_date` ([`tests/lockstep/test_lockstep_prior_art.py:151`](../../tests/lockstep/test_lockstep_prior_art.py#L151))
+- Scenario `undated-change-first-committed-before-the-start-date`: tested by `tests/lockstep/test_lockstep_prior_art.py::test_undated_change_first_committed_before_the_start_date` ([`tests/lockstep/test_lockstep_prior_art.py:171`](../../tests/lockstep/test_lockstep_prior_art.py#L171))
+- Scenario `undated-change-never-committed`: tested by `tests/lockstep/test_lockstep_prior_art.py::test_undated_change_never_committed` ([`tests/lockstep/test_lockstep_prior_art.py:182`](../../tests/lockstep/test_lockstep_prior_art.py#L182))
+- Scenario `archived-change`: tested by `tests/lockstep/test_lockstep_prior_art.py::test_archived_change` ([`tests/lockstep/test_lockstep_prior_art.py:191`](../../tests/lockstep/test_lockstep_prior_art.py#L191))
+- Scenario `archived-change-named-by-files`: tested by `tests/lockstep/test_lockstep_prior_art.py::test_archived_change_named_by_files` ([`tests/lockstep/test_lockstep_prior_art.py:199`](../../tests/lockstep/test_lockstep_prior_art.py#L199))
+- Scenario `files-limit-the-check`: tested by `tests/lockstep/test_lockstep_prior_art.py::test_files_limit_the_check` ([`tests/lockstep/test_lockstep_prior_art.py:208`](../../tests/lockstep/test_lockstep_prior_art.py#L208))
 
 ## planning gates are set in lockstep yaml
 
@@ -411,6 +508,18 @@ Implemented by:
 - Scenario `a-tree-that-already-passed-skips-the-check`: tested by `tests/test_ship.py::test_a_tree_that_already_passed_skips_the_check` ([`tests/test_ship.py:791`](../../tests/test_ship.py#L791))
 - Scenario `recheck-runs-the-check-again`: tested by `tests/test_ship.py::test_recheck_runs_the_check_again` ([`tests/test_ship.py:814`](../../tests/test_ship.py#L814))
 - Scenario `a-different-check-command-or-a-failed-check-is-not-skipped`: tested by `tests/test_ship.py::test_a_different_check_command_or_a_failed_check_is_not_skipped` ([`tests/test_ship.py:823`](../../tests/test_ship.py#L823))
+
+## the agents are told to lay out the planned files
+
+ID: `ship/the-agents-are-told-to-lay-out-the-planned-files` — Status: **implemented and tested**
+
+The implementer's prompt and the acceptance-test writer's prompt SHALL say that when `lockstep.yaml` has `layout:` rows, those rows name the files the plan creates or changes, with their exports; t... ([spec](../../openspec/specs/ship/spec.md))
+
+Implemented by:
+
+- `lockstep.plan_run` — [`src/lockstep/plan_run.py:1`](../../src/lockstep/plan_run.py#L1)
+
+- Scenario `the-implementer-is-told-to-run-lockstep-layout`: tested by `tests/lockstep/test_lockstep_plan_run.py::test_implementer_told_to_run_lockstep_layout` ([`tests/lockstep/test_lockstep_plan_run.py:333`](../../tests/lockstep/test_lockstep_plan_run.py#L333))
 
 ## the project graph is named in lockstep yaml
 

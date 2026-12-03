@@ -32,7 +32,7 @@ def _commit(path: Path) -> None:
     )
 
 
-@pytest.mark.req("instruction-audit/freshness-comes-from-git-history", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/freshness-comes-from-git-history", existing=True)  # ported unchanged from Project Meta
 @pytest.mark.parametrize("filename", ["AGENTS.md", "CLAUDE.md"])
 def test_scanner_uses_the_active_root_instruction_file(tmp_path: Path, filename: str) -> None:
     """AGENTS-only and legacy repos both produce a real instruction freshness score."""
@@ -48,7 +48,7 @@ def test_scanner_uses_the_active_root_instruction_file(tmp_path: Path, filename:
     assert {item["doc"] for item in report["docs"]} == {filename, "docs/guide.md"}
 
 
-@pytest.mark.req("instruction-audit/freshness-comes-from-git-history")
+@pytest.mark.req("learning-loop/freshness-comes-from-git-history", existing=True)
 def test_agents_md_wins_when_both_root_instruction_files_exist(tmp_path: Path) -> None:
     """The spec says AGENTS.md, else legacy CLAUDE.md; a repository with both is dated by AGENTS.md."""
     (tmp_path / "AGENTS.md").write_text("# Rules\n", encoding="utf-8")
@@ -60,7 +60,7 @@ def test_agents_md_wins_when_both_root_instruction_files_exist(tmp_path: Path) -
     assert report["primary_doc"] == "AGENTS.md"
 
 
-@pytest.mark.req("instruction-audit/freshness-comes-from-git-history", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/freshness-comes-from-git-history", existing=True)  # ported unchanged from Project Meta
 def test_docs_without_root_instructions_are_still_missing_instructions(tmp_path: Path) -> None:
     """A docs directory cannot make an instructionless repo appear healthy."""
     (tmp_path / "docs").mkdir()
@@ -72,7 +72,7 @@ def test_docs_without_root_instructions_are_still_missing_instructions(tmp_path:
     assert report["status"] == "no_instruction_file"
 
 
-@pytest.mark.req("instruction-audit/the-project-graph-comes-from-the-settings")
+@pytest.mark.req("learning-loop/the-project-graph-comes-from-the-settings", existing=True)
 @pytest.mark.parametrize("name", ["scan_doc_freshness_ecosystem", "audit_instruction_quality"])
 def test_the_project_graph_comes_from_the_settings(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, name: str) -> None:
     """Both audits read PROJECT_GRAPH, else the private aes-config graph; never a path beside the script."""

@@ -429,14 +429,14 @@ def _graph_owner(monkeypatch):
     monkeypatch.setenv("PROJECT_GRAPH_OWNER", "BrianMills2718")
 
 
-@pytest.mark.req("project-graph-config/owner-from-config")
+@pytest.mark.req("project-graph/owner-from-config", existing=True)
 def test_owner_is_read_from_the_settings_beside_the_graph(tmp_path, monkeypatch):
     monkeypatch.delenv("PROJECT_GRAPH_OWNER")
     (tmp_path / "graph-config.yaml").write_text("owner: someone\nother: x\n")
     assert m.graph_owner(str(tmp_path / "PROJECT_GRAPH.json")) == "someone"
 
 
-@pytest.mark.req("project-graph-config/no-owner-fails-loudly")
+@pytest.mark.req("project-graph/no-owner-fails-loudly", existing=True)
 def test_no_owner_named_fails_loudly(tmp_path, monkeypatch):
     monkeypatch.delenv("PROJECT_GRAPH_OWNER")
     with pytest.raises(SystemExit, match="PROJECT_GRAPH_OWNER"):
@@ -482,7 +482,7 @@ def test_archived_openspec_change_is_not_counted(tmp_path):
     assert m.count_md(str(repo), "HEAD") == 3
 
 
-@pytest.mark.req("lockstep-plan-format/a-generated-page-is-not-unplanned")
+@pytest.mark.req("lockstep-checks/a-generated-page-is-not-unplanned", existing=True)
 def test_generated_wiki_pages_are_not_counted_and_other_generated_names_stay_narrow(tmp_path):
     """The generated wiki pages (`generated/wiki/`) are not counted; a Markdown file beside them under docs/ is."""
     repo = git_repo(tmp_path, "w", {"generated/wiki/index.md": "x", "generated/wiki/core.md": "x", "docs/generated/wiki/a.md": "x"})

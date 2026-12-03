@@ -5,9 +5,9 @@ The path validator checks whether records point at real files. This checker
 guards the descriptive layer: concise one-liners, controlled portfolio areas,
 utility tags, duplicate ids/paths, and GitHub remotes for git-backed projects.
 
-Implements: project-graph-taxonomy/graph-path-is-configured
-Implements: project-graph-taxonomy/records-are-validated
-Implements: project-graph-taxonomy/hard-errors-block
+Implements: project-graph/graph-path-is-configured
+Implements: project-graph/records-are-validated
+Implements: project-graph/hard-errors-block
 """
 
 from __future__ import annotations

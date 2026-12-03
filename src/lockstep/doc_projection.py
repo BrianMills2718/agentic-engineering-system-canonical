@@ -1,9 +1,9 @@
 """Project declared source-local facts into Markdown; never execute source or repository code.
 
-Implements: lockstep-doc-facts/declared-source-facts-have-one-authority,
-    lockstep-doc-facts/invalid-input-is-not-a-pass,
-    lockstep-doc-facts/installed-edit-and-merge-paths-maintain-facts,
-    lockstep-doc-facts/declared-record-arrays-project-as-rows
+Implements: lockstep-checks/declared-source-facts-have-one-authority,
+    lockstep-checks/invalid-input-is-not-a-pass,
+    lockstep-checks/installed-edit-and-merge-paths-maintain-facts,
+    lockstep-checks/declared-record-arrays-project-as-rows
 
 
 Current assessment (agent-authored):
@@ -32,7 +32,7 @@ Evidence:
 
 Native edit marker: observed-host-edit
 
-Implements: lockstep-doc-facts/invalid-input-is-not-a-pass, lockstep-doc-facts/installed-edit-and-merge-paths-maintain-facts, lockstep-doc-facts/declared-record-arrays-project-as-rows
+Implements: lockstep-checks/invalid-input-is-not-a-pass, lockstep-checks/installed-edit-and-merge-paths-maintain-facts, lockstep-checks/declared-record-arrays-project-as-rows
 """
 from __future__ import annotations
 

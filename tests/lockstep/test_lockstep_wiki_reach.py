@@ -7,7 +7,7 @@ from lockstep.wiki import pages
 from lockstep.wiki_reach import reach_problems
 
 
-@pytest.mark.req("lockstep-plan-format/an-aes-plan-repository-s-checks-still-run", existing=True)
+@pytest.mark.req("lockstep-checks/an-aes-plan-repository-s-checks-still-run", existing=True)
 def test_a_built_wiki_reaches_every_page_within_two_links_with_summaries(planned):
     wiki = pages(planned, "greeter")
     assert set(wiki) == {"index.md", "components/CMP-GREETER.md", "requirements/OUT-001.md", "code.md", "change-log.md"}

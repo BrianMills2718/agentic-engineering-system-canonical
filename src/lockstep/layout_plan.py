@@ -1,7 +1,7 @@
 """The layout plan: OpenSpec says what the code must do, `layout:` rows in lockstep.yaml say which files exist and why.
 
-Implements: lockstep-plan-format/the-plan-is-openspec-plus-layout-rows, lockstep-plan-format/a-layout-row-lists-what-its-file-implements,
-    lockstep-plan-format/a-document-outside-its-home-is-reported
+Implements: lockstep-checks/the-plan-is-openspec-plus-layout-rows, lockstep-checks/a-layout-row-lists-what-its-file-implements,
+    lockstep-checks/a-document-outside-its-home-is-reported
 
 This is the one plan format of the one-tool design (proposals/one-planning-tool/DESIGN.md, slice 2). A repository
 without `.aes/target.yaml` writes its plan as:
@@ -18,7 +18,7 @@ without `.aes/target.yaml` writes its plan as:
 `lockstep layout` work on it as they work on an AES plan. Each row's artifact ID is its path with `/` written as
 `:` (`artifact_id`), so a docstring's cog block can name it.
 
-Implements: lockstep-plan-format/a-document-outside-its-home-is-reported
+Implements: lockstep-checks/a-document-outside-its-home-is-reported
 """
 
 from __future__ import annotations

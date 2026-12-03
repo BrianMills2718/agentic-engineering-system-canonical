@@ -26,7 +26,7 @@ MATCH = {"plan": "ACT-BOARD-STATUS", "kind": "board_update", "target": "Inside-S
          "body": "Status: the runner gate is live."}
 
 
-@pytest.mark.req("lockstep-plan-format/an-aes-plan-repository-s-checks-still-run", existing=True)
+@pytest.mark.req("lockstep-checks/an-aes-plan-repository-s-checks-still-run", existing=True)
 def test_a_matching_proposal_is_allowed_and_names_its_action(tmp_path):
     (tmp_path / "lockstep.yaml").write_text(SIDE)
     d = action_decision(tmp_path, MATCH)

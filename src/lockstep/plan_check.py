@@ -4,7 +4,7 @@ There is one plan checker: Company Planning's `validate_planning_package.py`. `s
 command runs the same validator, fetched and started by the same functions (`fetch_planning_validator` below, which
 `ship` calls, and `lockstep.ship.validator_python`), so a plan passes or fails the same way in both places. Until 2026-11-25 this file held a
 port of two of the validator's checks (the acceptance file and requirement coverage) and a copy of its citation-anchor
-code; they were removed so the rules live in one place (`openspec/specs/lockstep-plan-check/spec.md`).
+code; they were removed so the rules live in one place (`openspec/specs/lockstep-checks/spec.md`).
 
 The work-unit DAG (`docs/planning/work-units.json`, `lockstep plan units`) is Lockstep's own check and is added here.
 
@@ -12,7 +12,7 @@ Exit: the validator's status (0 passes, 1 problems; a package failing only fresh
 `ship`), 1 also when the work units have problems, 2 when there is no planning package or the validator cannot be
 fetched or run, or exits with another status.
 
-Implements: lockstep-plan-check/lockstep-plan-check-runs-company-planning-s-validator
+Implements: lockstep-checks/lockstep-plan-check-runs-company-planning-s-validator
 """
 
 from __future__ import annotations
@@ -89,7 +89,7 @@ def fetch_planning_validator(run: Run) -> tuple[str | None, str | None]:
     ~/code2/company-planning at origin/<ref>; the validator's folder is extracted into the log folder. `ship` and
     `lockstep plan check` both call this, so a plan is checked by one validator.
 
-    Implements: lockstep-plan-check/the-validator-s-source-is-set-in-lockstep-yaml
+    Implements: lockstep-checks/the-validator-s-source-is-set-in-lockstep-yaml
 
     Raises:
         ConfigError: `planning.validator` in lockstep.yaml is malformed.
@@ -144,7 +144,7 @@ def fetch_planning_validator(run: Run) -> tuple[str | None, str | None]:
 def validator_command(python: list[str], validator: str, repo: Path) -> list[str]:
     """Build the shared validator command, keeping the schema selected by the operator.
 
-    Implements: lockstep-plan-check/the-validator-can-use-an-installed-graph-schema
+    Implements: lockstep-checks/the-validator-can-use-an-installed-graph-schema
     """
     command = [*python, validator, "--repo", str(repo)]
     schema = os.environ.get("SHIP_TYPED_GRAPH_SCHEMA")

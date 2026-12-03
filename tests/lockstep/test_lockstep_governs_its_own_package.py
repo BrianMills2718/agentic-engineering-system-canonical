@@ -16,7 +16,7 @@ def _pretool_commands(settings: Path) -> list[str]:
     return [h.get("command", "") for entry in data.get("hooks", {}).get("PreToolUse", []) for h in entry.get("hooks", [])]
 
 
-@pytest.mark.req("lockstep-plan-format/every-package-file-is-planned-and-the-hook-refuses-an-unplanned-one")
+@pytest.mark.req("lockstep-checks/every-package-file-is-planned-and-the-hook-refuses-an-unplanned-one", existing=True)
 def test_every_package_file_is_planned_and_the_hook_refuses_an_unplanned_one(tmp_path):
     side = yaml.safe_load((ROOT / "lockstep.yaml").read_text())
     tracked = set(subprocess.run(["git", "-C", str(ROOT), "ls-files", "src/lockstep"], check=True,

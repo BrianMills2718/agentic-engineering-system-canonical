@@ -32,7 +32,7 @@ def configure(monkeypatch):
     monkeypatch.setenv("OPERATOR_TELEGRAM_CHAT_ID", "chat-555")
 
 
-@pytest.mark.req("feedback-loop-notices/attention-push-arrives")
+@pytest.mark.req("learning-loop/attention-push-arrives", existing=True)
 def test_accepted_message_is_delivered_send_only_and_secrets_not_leaked(monkeypatch):
     configure(monkeypatch)
     seen = []
@@ -47,7 +47,7 @@ def test_accepted_message_is_delivered_send_only_and_secrets_not_leaked(monkeypa
     assert "tok-SECRET" not in json.dumps(out) and "chat-555" not in json.dumps(out)
 
 
-@pytest.mark.req("feedback-loop-notices/attention-push-arrives")
+@pytest.mark.req("learning-loop/attention-push-arrives", existing=True)
 def test_credentials_read_from_secrets_file_lines(monkeypatch, tmp_path):
     f = tmp_path / "k.env"
     f.write_text("OTHER=x\nexport TELEGRAM_AGENTS_BOT_TOKEN='from-file'\nOPERATOR_TELEGRAM_CHAT_ID=9\n")
@@ -55,7 +55,7 @@ def test_credentials_read_from_secrets_file_lines(monkeypatch, tmp_path):
     assert notify.secret("TELEGRAM_AGENTS_BOT_TOKEN") == "from-file" and notify.secret("OPERATOR_TELEGRAM_CHAT_ID") == "9"
 
 
-@pytest.mark.req("feedback-loop-notices/failed-push-is-not-delivered")
+@pytest.mark.req("learning-loop/failed-push-is-not-delivered", existing=True)
 def test_missing_config_network_error_and_bad_answers(monkeypatch):
     assert not notify.push("t", "b")["delivered"]
     configure(monkeypatch)
@@ -67,7 +67,7 @@ def test_missing_config_network_error_and_bad_answers(monkeypatch):
     assert "401" in notify.push("t", "b", opener=http401)["evidence"]
 
 
-@pytest.mark.req("feedback-loop-notices/link-preview-off-on-request")
+@pytest.mark.req("learning-loop/link-preview-off-on-request", existing=True)
 def test_no_preview_sets_the_flag_and_message_id_is_returned(monkeypatch):
     configure(monkeypatch)
     seen = []
@@ -85,7 +85,7 @@ def test_no_preview_sets_the_flag_and_message_id_is_returned(monkeypatch):
     assert "message_id" not in failed
 
 
-@pytest.mark.req("feedback-loop-notices/no-project-meta-path")
+@pytest.mark.req("learning-loop/no-project-meta-path", existing=True)
 def test_loop_scripts_call_no_project_meta_script():
     for name in ("problems.py", "label_items.py", "fix_owner.py", "policies.py", "alert.py", "notify.py"):
         text = (ROOT / "scripts" / "learning_loop" / name).read_text()
@@ -96,7 +96,7 @@ def test_loop_scripts_call_no_project_meta_script():
     assert "notify_operator" not in text and "operator_notify_router" not in text
 
 
-@pytest.mark.req("feedback-loop-notices/loop-failures-are-concerns")
+@pytest.mark.req("learning-loop/loop-failures-are-concerns", existing=True)
 def test_file_alert_runs_the_aes_concern_adapter():
     calls = []
     class R:  # stands in for subprocess.CompletedProcess
@@ -108,7 +108,7 @@ def test_file_alert_runs_the_aes_concern_adapter():
     assert "--repo" in cmd and kw["timeout"] == 120
 
 
-@pytest.mark.req("learnings-register-frozen/register-read-only")
+@pytest.mark.req("learning-loop/register-read-only", existing=True)
 def test_collector_reads_frozen_copy_and_refuses_writes(monkeypatch, tmp_path, capsys):
     import collect_feedback as C
     (tmp_path / "e1.json").write_text(json.dumps({"entry_id": "lrn-1", "lesson": "widgets break when frobbed twice"}))

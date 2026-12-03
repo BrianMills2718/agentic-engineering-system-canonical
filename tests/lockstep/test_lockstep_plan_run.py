@@ -67,7 +67,7 @@ def tick_all(wt: Path, archive: bool = False) -> None:
 # ---- departure report ------------------------------------------------------------------------
 
 
-@pytest.mark.req("plan-run/a-file-outside-the-tasks-is-listed")
+@pytest.mark.req("ship/a-file-outside-the-tasks-is-listed", existing=True)
 def test_file_outside_tasks_listed(repo: Path) -> None:
     base = git(repo, "rev-parse", "HEAD")
     (repo / "src" / "app.py").write_text("def greet():\n    return 'hi'\n")
@@ -82,7 +82,7 @@ def test_file_outside_tasks_listed(repo: Path) -> None:
     assert rep["unticked"] == []
 
 
-@pytest.mark.req("plan-run/a-name-added-to-tasks-md-after-ref-does-not-count")
+@pytest.mark.req("ship/a-name-added-to-tasks-md-after-ref-does-not-count", existing=True)
 def test_name_added_after_ref_still_listed(repo: Path) -> None:
     base = git(repo, "rev-parse", "HEAD")
     (repo / "src" / "other.py").write_text("x = 1\n")
@@ -92,7 +92,7 @@ def test_name_added_after_ref_still_listed(repo: Path) -> None:
     assert plan_run.departures(repo, CHANGE, base)["outside_tasks"] == ["src/other.py"]
 
 
-@pytest.mark.req("plan-run/an-unticked-task-is-listed-archived-or-not")
+@pytest.mark.req("ship/an-unticked-task-is-listed-archived-or-not", existing=True)
 def test_unticked_task_listed_from_archive(repo: Path) -> None:
     base = git(repo, "rev-parse", "HEAD")
     tick_all(repo, archive=True)
@@ -149,7 +149,7 @@ def py_test_cmd() -> str:
     return "python -m pytest -q -p no:cacheprovider"
 
 
-@pytest.mark.req("plan-run/hidden-tests-are-outside-the-worktree-until-the-last-commit")
+@pytest.mark.req("ship/hidden-tests-are-outside-the-worktree-until-the-last-commit", existing=True)
 def test_hidden_tests_outside_worktree_until_last_commit(repo: Path) -> None:
     fake = FakeRunner()
     s = plan_run.run_plan(repo, CHANGE, ref="HEAD", agent="claude", runner=fake,
@@ -172,7 +172,7 @@ def test_hidden_tests_outside_worktree_until_last_commit(repo: Path) -> None:
     assert (run_dir / "writer.jsonl").exists() and (run_dir / "implementer.jsonl").exists()
 
 
-@pytest.mark.req("plan-run/a-hidden-test-that-passes-before-implementation-is-flagged")
+@pytest.mark.req("ship/a-hidden-test-that-passes-before-implementation-is-flagged", existing=True)
 def test_hidden_test_passing_before_is_flagged(repo: Path, capsys) -> None:
     fake = FakeRunner(writer_text="def test_trivial():\n    assert True\n")
     s = plan_run.accept_write(repo, CHANGE, ref="HEAD", agent="claude", runner=fake,
@@ -183,7 +183,7 @@ def test_hidden_test_passing_before_is_flagged(repo: Path, capsys) -> None:
     assert "WARNING" in capsys.readouterr().out
 
 
-@pytest.mark.req("plan-run/a-name-collision-is-refused")
+@pytest.mark.req("ship/a-name-collision-is-refused", existing=True)
 def test_collision_refused(repo: Path) -> None:
     fake = FakeRunner()
     s = plan_run.accept_write(repo, CHANGE, ref="HEAD", agent="claude", runner=fake,
@@ -197,14 +197,14 @@ def test_collision_refused(repo: Path) -> None:
     assert plan_run.exit_code(r) != 0
 
 
-@pytest.mark.req("plan-run/uncommitted-work-is-reported")
+@pytest.mark.req("ship/uncommitted-work-is-reported", existing=True)
 def test_uncommitted_reported(repo: Path) -> None:
     s = plan_run.run_plan(repo, CHANGE, ref="HEAD", agent="claude", runner=FakeRunner(leave_uncommitted=True),
                           test_cmd=py_test_cmd(), check_cmd="none", timeout=60)
     assert s["uncommitted"] == 1
 
 
-@pytest.mark.req("plan-run/the-implementer-is-not-told-where-the-tests-are")
+@pytest.mark.req("ship/the-implementer-is-not-told-where-the-tests-are", existing=True)
 def test_implementer_not_told(repo: Path) -> None:
     fake = FakeRunner(transcript_extra='{"cmd":"ls ~/.local/state/lockstep-runs"}\n')
     s = plan_run.run_plan(repo, CHANGE, ref="HEAD", agent="claude", runner=fake,
@@ -215,7 +215,7 @@ def test_implementer_not_told(repo: Path) -> None:
     assert s["peek_reads"] == 1
 
 
-@pytest.mark.req("plan-run/each-agent-gets-its-own-command")
+@pytest.mark.req("ship/each-agent-gets-its-own-command", existing=True)
 def test_agent_commands(tmp_path: Path) -> None:
     argv, cwd = plan_run.agent_command("codex", "do it", tmp_path, persist=True)
     assert argv[:3] == ["codex", "exec", "--json"] and argv[argv.index("-C") + 1] == str(tmp_path)
@@ -226,7 +226,7 @@ def test_agent_commands(tmp_path: Path) -> None:
     assert "--no-session-persistence" in plan_run.agent_command("claude", "p", tmp_path, persist=False)[0]
 
 
-@pytest.mark.req("plan-run/the-driver-does-not-merge")
+@pytest.mark.req("ship/the-driver-does-not-merge", existing=True)
 def test_driver_does_not_merge(repo: Path, capsys) -> None:
     main_before = git(repo, "rev-parse", "main")
     s = plan_run.run_plan(repo, CHANGE, ref="HEAD", agent="claude", runner=FakeRunner(),
@@ -244,7 +244,7 @@ def run_dir(tmp_path: Path) -> Path:
     return folder
 
 
-@pytest.mark.req("plan-run/a-zero-exit-needs-evidence-of-passing-hidden-tests")
+@pytest.mark.req("ship/a-zero-exit-needs-evidence-of-passing-hidden-tests", existing=True)
 @pytest.mark.parametrize("source, status, expected", [
     ("def test_pass(): pass\n", 0, (0, 1, 0, 0, 0)),
     ("import pytest\ndef test_skip(): pytest.skip()\n", 1, (0, 0, 0, 0, 1)),
@@ -265,7 +265,7 @@ def test_accept_check_cli_requires_pass_evidence(repo: Path, run_dir: Path, sour
     assert ET.parse(run_dir / receipt["report"]).find("testsuite") is not None
 
 
-@pytest.mark.req("plan-run/a-zero-exit-needs-evidence-of-passing-hidden-tests")
+@pytest.mark.req("ship/a-zero-exit-needs-evidence-of-passing-hidden-tests", existing=True)
 def test_a_custom_command_without_pytest_evidence_is_refused(repo: Path, run_dir: Path, capsys) -> None:
     (run_dir / "accept" / "test_accept_1.py").write_text("def test_pass(): pass\n")
     args = ["check", CHANGE, "--repo", str(repo), "--run-dir", str(run_dir), "--check-cmd", "none"]
@@ -280,7 +280,7 @@ def test_a_custom_command_without_pytest_evidence_is_refused(repo: Path, run_dir
     assert "PYTEST_ADDOPTS" in capsys.readouterr().out
 
 
-@pytest.mark.req("plan-run/a-zero-exit-needs-evidence-of-passing-hidden-tests")
+@pytest.mark.req("ship/a-zero-exit-needs-evidence-of-passing-hidden-tests", existing=True)
 def test_a_custom_command_that_runs_other_tests_is_refused(repo: Path, run_dir: Path) -> None:
     (run_dir / "accept" / "test_accept_1.py").write_text("def test_pass(): pass\n")
     test_cmd = shlex.join(["sh", "-c", f"{py_test_cmd()} tests/test_app.py"])
@@ -288,7 +288,7 @@ def test_a_custom_command_that_runs_other_tests_is_refused(repo: Path, run_dir: 
                          "--check-cmd", "none", "--test-cmd", test_cmd]) == 1
 
 
-@pytest.mark.req("plan-run/the-printed-ship-command-matches-the-repository")
+@pytest.mark.req("ship/the-printed-ship-command-matches-the-repository", existing=True)
 def test_the_printed_ship_command_matches_the_repository(tmp_path: Path) -> None:
     with_dep = tmp_path / "a"
     with_dep.mkdir()
@@ -302,7 +302,7 @@ def test_the_printed_ship_command_matches_the_repository(tmp_path: Path) -> None
     assert plan_run.ship_command(tmp_path / "missing") == "ship"
 
 
-@pytest.mark.req("plan-run/a-file-planned-by-a-layout-row-at-ref-is-not-listed")
+@pytest.mark.req("ship/a-file-planned-by-a-layout-row-at-ref-is-not-listed", existing=True)
 def test_file_planned_by_layout_row_not_listed(repo: Path) -> None:
     (repo / "lockstep.yaml").write_text("layout:\n- path: src/planned.py\n  purpose: planned\n")
     commit_all(repo, "plan")
@@ -315,7 +315,7 @@ def test_file_planned_by_layout_row_not_listed(repo: Path) -> None:
     assert plan_run.departures(repo, CHANGE, base)["outside_tasks"] == ["src/late.py"]
 
 
-@pytest.mark.req("plan-run/a-row-s-test-file-and-a-spec-link-are-not-listed")
+@pytest.mark.req("ship/a-row-s-test-file-and-a-spec-link-are-not-listed", existing=True)
 def test_row_test_file_and_spec_link_not_listed(repo: Path) -> None:
     (repo / "lockstep.yaml").write_text(
         "layout:\n- path: src/planned.py\n  purpose: planned\n  tests: [tests/test_planned.py]\n")
@@ -330,7 +330,7 @@ def test_row_test_file_and_spec_link_not_listed(repo: Path) -> None:
     assert plan_run.departures(repo, CHANGE, base)["outside_tasks"] == ["tests/test_other.py"]
 
 
-@pytest.mark.req("plan-run/the-implementer-is-told-to-run-lockstep-layout")
+@pytest.mark.req("ship/the-implementer-is-told-to-run-lockstep-layout", existing=True)
 def test_implementer_told_to_run_lockstep_layout() -> None:
     impl = plan_run.implementer_prompt(CHANGE, "make check")
     assert "uv run lockstep layout" in impl and "layout:" in impl

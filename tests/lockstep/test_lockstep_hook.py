@@ -329,7 +329,7 @@ def test_a_call_outside_any_project_is_not_logged(tmp_path, monkeypatch, capsys)
     assert not (tmp_path / ".lockstep").exists() and not (tmp_path / "state").exists()
 
 
-@pytest.mark.req("lockstep-init/a-decision-is-logged-outside-the-checkout")
+@pytest.mark.req("lockstep-guard/a-decision-is-logged-outside-the-checkout", existing=True)
 def test_a_decision_is_logged_outside_the_checkout_and_old_logs_still_count(proj, tmp_path, monkeypatch, capsys):
     run_hook(proj, "Write", {"file_path": str(proj / "src/greeter/extra.py")}, monkeypatch, capsys)
     today = dt.date.today().isoformat()
@@ -341,7 +341,7 @@ def test_a_decision_is_logged_outside_the_checkout_and_old_logs_still_count(proj
     assert would_block_counts(proj, days=14) == {today: 3}
 
 
-@pytest.mark.req("lockstep-init/a-worktree-logs-under-its-repository-name")
+@pytest.mark.req("lockstep-guard/a-worktree-logs-under-its-repository-name", existing=True)
 def test_a_worktree_logs_under_its_main_repository_name(tmp_path):
     main_repo, lane = tmp_path / "myrepo", tmp_path / "myrepo-lane"
     (main_repo / ".git" / "worktrees" / "myrepo-lane").mkdir(parents=True)
@@ -350,7 +350,7 @@ def test_a_worktree_logs_under_its_main_repository_name(tmp_path):
     assert log_dir(lane) == log_dir(main_repo) == tmp_path / "state" / "lockstep" / "myrepo"
 
 
-@pytest.mark.req("lockstep-init/a-worktree-logs-under-its-repository-name")
+@pytest.mark.req("lockstep-guard/a-worktree-logs-under-its-repository-name", existing=True)
 @pytest.mark.parametrize("layout", ["relative-claude-worktree", "bare"])
 def test_other_worktree_layouts_find_the_main_checkout(tmp_path, layout):
     if layout == "bare":
@@ -388,7 +388,7 @@ def test_a_same_named_repository_sharing_the_folder_is_not_counted(proj, monkeyp
     assert would_block_counts(proj, days=14) == {today: 1}
 
 
-@pytest.mark.req("lockstep-init/an-override-names-the-folder")
+@pytest.mark.req("lockstep-guard/an-override-names-the-folder", existing=True)
 def test_lockstep_log_dir_overrides_the_folder(proj, tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("LOCKSTEP_LOG_DIR", str(proj / ".lockstep"))
     run_hook(proj, "Write", {"file_path": str(proj / "src/greeter/extra.py")}, monkeypatch, capsys)

@@ -6,7 +6,7 @@ text and never wrapped, since a wrapped signature would no longer read as declar
 renderer (`lockstep.cogtext.render`, behavior 3.1) appends these lines, so `make project`, the
 stale-copy check (`pcw check`, the hook) and the plan text the hook hands an agent all carry them.
 
-Implements: lockstep-plan-format/the-plan-is-openspec-plus-layout-rows
+Implements: lockstep-checks/the-plan-is-openspec-plus-layout-rows
 """
 
 from __future__ import annotations

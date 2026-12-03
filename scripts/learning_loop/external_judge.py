@@ -1,7 +1,7 @@
 """Depth-aware usefulness judge for external ideas.
 
-Implements: external-idea-intake/the-usefulness-judge-reads-more-only-when-it-asks-to-and-only-what-it-asks-for
-Implements: external-idea-intake/the-profile-may-list-interests-and-the-judge-treats-them-like-projects
+Implements: learning-loop/the-usefulness-judge-reads-more-only-when-it-asks-to-and-only-what-it-asks-for
+Implements: learning-loop/the-profile-may-list-interests-and-the-judge-treats-them-like-projects
 
 Round 1: the model sees each post's title and opening text plus the project list and, per post, decides
 useful / not useful / need more (comments, linked pages, or both). Round 2: this code reads exactly what
@@ -147,7 +147,7 @@ def build_judge(projects: list[dict], call: Callable[[str], Verdicts],
     """`call(prompt) -> Verdicts` runs the model; `read_more` does the reading. Returns a Judge."""
     plist = "\n".join(f"- {p['name']}: {p['goal']}" for p in projects if p.get("kind") != "interest")
     ilist = [p for p in projects if p.get("kind") == "interest"]
-    if ilist:  # Implements: external-idea-intake/interests-listed-and-named
+    if ilist:  # Implements: learning-loop/interests-listed-and-named
         plist += ("\n\nInterests (things the person cares about; a post is also useful when it concretely serves "
                   "one, and you name the interest exactly as written, in place of or beside a project):\n"
                   + "\n".join(f"- {p['name']}: {p['goal']}" for p in ilist))

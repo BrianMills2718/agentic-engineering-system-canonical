@@ -19,7 +19,7 @@ def _declare_exports(proj, exports):
     path.write_text(yaml.safe_dump(t, sort_keys=False))
 
 
-@pytest.mark.req("lockstep-plan-format/an-aes-plan-repository-s-checks-still-run", existing=True)
+@pytest.mark.req("lockstep-checks/an-aes-plan-repository-s-checks-still-run", existing=True)
 def test_code_matching_the_plan_reports_nothing(proj):
     _declare_exports(proj, ["greet(name: str) -> str"])
     sh("git add -A && git commit -q -m exports", proj)

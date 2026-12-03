@@ -22,4 +22,4 @@ automatically regenerated. The [documentation contract](architecture/DOCUMENTATI
 distinguishes declared fact projection from authored explanation and site builds.
 
 AES's own declared fact blocks (`projections:` in `lockstep.yaml`) follow the general
-[declared document facts specification](../openspec/specs/lockstep-doc-facts/spec.md).
+[declared document facts specification](../openspec/specs/lockstep-checks/spec.md).

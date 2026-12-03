@@ -1,9 +1,9 @@
 """Run one OpenSpec plan with hidden acceptance tests and a departure report (spec plan-run).
 
-Implements: plan-run/a-departure-report-compares-the-change-with-its-plan
-Implements: plan-run/hidden-acceptance-tests-are-written-before-and-run-after-implementation
-Implements: plan-run/one-driver-runs-a-plan-with-claude-or-codex
-Implements: plan-run/the-agents-are-told-to-lay-out-the-planned-files
+Implements: ship/a-departure-report-compares-the-change-with-its-plan
+Implements: ship/hidden-acceptance-tests-are-written-before-and-run-after-implementation
+Implements: ship/one-driver-runs-a-plan-with-claude-or-codex
+Implements: ship/the-agents-are-told-to-lay-out-the-planned-files
 
 `lockstep accept write <change>` has a separate headless agent session write pytest files from the plan
 into a run folder outside every worktree; `lockstep accept check <change>`, run in the implementer's
@@ -435,7 +435,7 @@ def ship_command(repo: Path) -> str:
     """`uv run ship` when the repository's pyproject.toml depends on agentic-engineering-system (which installs
     `ship`), else `ship`.
 
-    Implements: plan-run/one-driver-runs-a-plan-with-claude-or-codex
+    Implements: ship/one-driver-runs-a-plan-with-claude-or-codex
     """
     import tomllib
 

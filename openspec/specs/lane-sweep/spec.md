@@ -2,9 +2,7 @@
 
 ## Purpose
 
-Finished git worktrees (lanes) and their branches are removed automatically, minutes after their work reaches the remote default branch. A lane whose work was never merged is removed only after 72 hours idle, and only after its tip is kept in a local archive ref and a verified bundle, with its branch kept. A lane holding uncommitted changes, or 1 MiB or more of ignored files that are not regenerable caches, is never removed.
-
-Ported into AES from code2-workspace commit eafa8e06894917f0d297e281202b60e86b12f819 (2026-11-16) under the AES consolidation plan, item 7 (Brian, 2026-11-16, Decision 25). The installed `lane-sweep` command and its timer still run the workspace copy until a side-by-side run switches them over. In the port, the gh wrapper per GitHub account and the canonical-lock tool became the person's settings (`graph-config.yaml`), not code.
+Finished git worktree and merged-branch cleanup (`lane_sweep.py` and `prune_merged_worktrees.py`).
 
 ## Requirements
 
@@ -443,3 +441,20 @@ since 2026-11-13 were in one repository, and nothing in the sweep's output showe
 - **GIVEN** a repository with nine kept lanes
 - **WHEN** the sweep runs
 - **THEN** its output and the day's log have the line `lanes kept per repository: <repository> 9 (more than 8)`
+
+### Requirement: A worktree is removed only on proof its branch landed
+
+`scripts/prune_merged_worktrees.py` SHALL remove a linked worktree and its branch only when the forge shows a merged
+pull request for that exact branch whose merge commit is on the local default branch, or when merging the branch into
+the default branch would change no file. Every other worktree SHALL be kept and printed with the reason. A path given
+with `--exclude` SHALL be kept even when proven merged; `--dry-run` SHALL remove nothing; `--help` and any unknown flag
+SHALL remove nothing.
+
+Source: inferred by agent, carried over unchanged from Project Meta `b743c308a` (the incidents of 2026-09-07, 2026-09-08
+and 2026-09-15 are in the script and its tests).
+
+#### Scenario: proven-merge-only
+
+- **WHEN** a worktree's branch adds nothing to the default branch and the worktree is passed with `--exclude`
+- **THEN** the worktree and its branch are kept and the output says `excluded: caller protection`; without
+  `--exclude` the same worktree is removed, and with `--help` or `--dryrun` it is kept

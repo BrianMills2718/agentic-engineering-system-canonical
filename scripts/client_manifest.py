@@ -13,11 +13,11 @@ Read-only: it reads `~/.claude/settings.json`, `~/.claude.json` (MCP server name
 installed_plugins.json` and `known_marketplaces.json`, `~/.codex/config.toml` and the agent-skills manifests, and
 writes nothing but `--out`. A value whose key name or text looks like a credential is never written, only its name.
 
-Implements: client-manifest/every-setting-has-an-owner
-Implements: client-manifest/owned-settings-hold-no-value
-Implements: client-manifest/no-secret-values-are-written
-Implements: client-manifest/disk-is-compared-with-the-manifest
-Implements: client-manifest/output-is-stable
+Implements: machine-ops/every-setting-has-an-owner
+Implements: machine-ops/owned-settings-hold-no-value
+Implements: machine-ops/no-secret-values-are-written
+Implements: machine-ops/disk-is-compared-with-the-manifest
+Implements: machine-ops/client-manifest-output-is-stable
 """
 from __future__ import annotations
 
@@ -58,7 +58,7 @@ def _json(path: Path) -> dict:
 def safe(key: str, value: Any, home: str) -> Any:
     """The value with the home folder as {{HOME}}; anything named or shaped like a credential is withheld.
 
-    Implements: client-manifest/no-secret-values-are-written
+    Implements: machine-ops/no-secret-values-are-written
     """
     if SECRET_NAME.search(key):
         return WITHHELD
@@ -73,7 +73,7 @@ def safe(key: str, value: Any, home: str) -> Any:
 
 def _entry(owner: str, key: str, value: Any, home: str) -> dict:
     """
-    Implements: client-manifest/owned-settings-hold-no-value
+    Implements: machine-ops/owned-settings-hold-no-value
     """
     return {"owner": owner, "value": safe(key, value, home)} if owner == HERE else {"owner": owner}
 
@@ -93,8 +93,8 @@ def _leaves(data: dict, prefix: str = "") -> dict[str, Any]:
 def build(home: Path, agent_skills: Path) -> dict:
     """The manifest as data, keys sorted, no timestamp.
 
-    Implements: client-manifest/every-setting-has-an-owner
-    Implements: client-manifest/output-is-stable
+    Implements: machine-ops/every-setting-has-an-owner
+    Implements: machine-ops/client-manifest-output-is-stable
     """
     h = str(home)
     cs = _jsonc(agent_skills / ".rulesync/client-settings.jsonc")
@@ -165,7 +165,7 @@ def compare(current: dict, recorded: dict) -> dict[str, list[str]]:
     """same, differ (owner or recorded value changed), missing (in the manifest, not on disk), unrecorded
     (on disk, not in the manifest), and plugin versions that moved (reported, never a failure).
 
-    Implements: client-manifest/disk-is-compared-with-the-manifest
+    Implements: machine-ops/disk-is-compared-with-the-manifest
     """
     now, before = entries(current), entries(recorded)
     out: dict[str, list[str]] = {"same": [], "differ": [], "missing": [], "unrecorded": [], "version-changed": []}

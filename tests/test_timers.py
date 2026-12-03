@@ -21,7 +21,7 @@ def write(tmp_path, jobs):
     return path
 
 
-@pytest.mark.req("timer-config/jobs-become-units")
+@pytest.mark.req("machine-ops/jobs-become-units", existing=True)
 def test_job_becomes_a_oneshot_service_and_a_scheduled_timer(tmp_path):
     files = t.render(t.load(write(tmp_path, [JOB])))
     assert set(files) == {"demo.service", "demo.timer"}
@@ -30,20 +30,20 @@ def test_job_becomes_a_oneshot_service_and_a_scheduled_timer(tmp_path):
     assert "OnCalendar=*-*-* 03:00:00" in files["demo.timer"] and "RandomizedDelaySec=5m" in files["demo.timer"]
 
 
-@pytest.mark.req("timer-config/incomplete-job-is-refused")
+@pytest.mark.req("machine-ops/incomplete-job-is-refused", existing=True)
 @pytest.mark.parametrize("change", [{"why": ""}, {"name": "Bad Name"}, {"surprise": 1}, {"exec_start": None}])
 def test_incomplete_or_unknown_job_is_refused(tmp_path, change):
     with pytest.raises(ValueError):
         t.load(write(tmp_path, [{**JOB, **change}]))
 
 
-@pytest.mark.req("timer-config/incomplete-job-is-refused")
+@pytest.mark.req("machine-ops/incomplete-job-is-refused", existing=True)
 def test_repeated_name_is_refused(tmp_path):
     with pytest.raises(ValueError, match="twice"):
         t.load(write(tmp_path, [JOB, JOB]))
 
 
-@pytest.mark.req("timer-config/install-backs-up-first")
+@pytest.mark.req("machine-ops/install-backs-up-first", existing=True)
 def test_install_backs_up_the_old_file_then_writes_then_reloads(tmp_path):
     files = t.render(t.load(write(tmp_path, [JOB])))
     live, backup = tmp_path / "live", tmp_path / "backup"
@@ -59,7 +59,7 @@ def test_install_backs_up_the_old_file_then_writes_then_reloads(tmp_path):
     assert t.install(files, live, backup, run=lambda *a, **k: calls.append("again")) == [] and calls == [["systemctl", "--user", "daemon-reload"]]
 
 
-@pytest.mark.req("timer-config/jobs-become-units")
+@pytest.mark.req("machine-ops/jobs-become-units", existing=True)
 def test_hourly_after_finish_schedule_and_log_name_are_rendered(tmp_path):
     job = {**JOB, "syslog_identifier": "demo-log",
            "schedule": {"on_boot_sec": "10min", "on_unit_inactive_sec": "1h", "persistent": True}}
@@ -68,7 +68,7 @@ def test_hourly_after_finish_schedule_and_log_name_are_rendered(tmp_path):
     assert "SyslogIdentifier=demo-log" in files["demo.service"]
 
 
-@pytest.mark.req("timer-config/install-never-writes-through-a-link")
+@pytest.mark.req("machine-ops/install-never-writes-through-a-link", existing=True)
 def test_install_replaces_a_symlinked_unit_without_touching_its_target(tmp_path):
     repo = tmp_path / "repo"
     repo.mkdir()

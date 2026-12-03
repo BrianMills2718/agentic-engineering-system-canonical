@@ -330,7 +330,7 @@ def test_harness_kwargs_full_for_repairer_and_isolated_for_reviewer(tmp_path):
 # --------------------------------------------------------------------------- verifier gates
 
 
-@pytest.mark.req("concern-repair-verifier/five-gates-pass-root-cause-fix")
+@pytest.mark.req("learning-loop/five-gates-pass-root-cause-fix", existing=True)
 @needs_llm_client
 def test_verifier_passes_a_root_cause_fix_and_uses_the_other_client_as_reviewer(tmp_path):
     repo, state = _repair_repo(tmp_path, fixed=True, control_catches=True, resolved=True)
@@ -344,7 +344,7 @@ def test_verifier_passes_a_root_cause_fix_and_uses_the_other_client_as_reviewer(
     assert canonical_ok, detail
 
 
-@pytest.mark.req("concern-repair-verifier/patch-is-rejected")
+@pytest.mark.req("learning-loop/patch-is-rejected", existing=True)
 def test_verifier_rejects_patch_whose_control_does_not_fail_on_observed_revision(tmp_path):
     repo, state = _repair_repo(tmp_path, fixed=True, control_catches=False, resolved=True)
     review = _reviewer()
@@ -358,7 +358,7 @@ def test_verifier_rejects_patch_whose_control_does_not_fail_on_observed_revision
     assert comments and "concern-repair-backoff-until" in comments[0][-1]
 
 
-@pytest.mark.req("concern-repair-verifier/patch-is-rejected")
+@pytest.mark.req("learning-loop/patch-is-rejected", existing=True)
 def test_verifier_rejects_fix_that_does_not_pass_its_own_control(tmp_path):
     repo, state = _repair_repo(tmp_path, fixed=False, control_catches=True, resolved=True)
     passed, record = feedback.verify_repair(repo, state, review_trace_id="r", review=_reviewer(), run=FakeGh())
@@ -374,7 +374,7 @@ _INLINE_GUARD_PROOF = [
 ]
 
 
-@pytest.mark.req("concern-repair-verifier/proof-fails-closed")
+@pytest.mark.req("learning-loop/proof-fails-closed", existing=True)
 @needs_llm_client
 def test_recurrence_proof_can_fail_when_the_control_is_the_fix_itself(tmp_path):
     """Live #1883 run: the verifier copied the prevention paths (the fix itself) onto the observed
@@ -390,7 +390,7 @@ def test_recurrence_proof_can_fail_when_the_control_is_the_fix_itself(tmp_path):
     assert passed, [g.model_dump() for g in record.gates]
 
 
-@pytest.mark.req("concern-repair-verifier/proof-fails-closed")
+@pytest.mark.req("learning-loop/proof-fails-closed", existing=True)
 def test_recurrence_proof_rejects_harness_that_copies_the_fix_onto_observed(tmp_path):
     """Declaring the fix file as harness makes the observed revision equal the fix, so the proof
     cannot distinguish them and must be rejected."""
@@ -403,7 +403,7 @@ def test_recurrence_proof_rejects_harness_that_copies_the_fix_onto_observed(tmp_
     assert not {g.gate: g for g in record.gates}["recurrence_proof_executed"].passed
 
 
-@pytest.mark.req("concern-repair-verifier/patch-is-rejected")
+@pytest.mark.req("learning-loop/patch-is-rejected", existing=True)
 @needs_llm_client
 def test_verifier_rejects_when_reviewer_judges_patch_only(tmp_path):
     repo, state = _repair_repo(tmp_path, fixed=True, control_catches=True, resolved=True)
@@ -414,14 +414,14 @@ def test_verifier_rejects_when_reviewer_judges_patch_only(tmp_path):
     assert not gates["independent_root_cause_review"].passed
 
 
-@pytest.mark.req("concern-repair-verifier/patch-is-rejected")
+@pytest.mark.req("learning-loop/patch-is-rejected", existing=True)
 def test_verifier_rejects_unresolved_source_signal(tmp_path):
     repo, state = _repair_repo(tmp_path, fixed=True, control_catches=True, resolved=False)
     passed, record = feedback.verify_repair(repo, state, review_trace_id="r", review=_reviewer(), run=FakeGh())
     assert not passed and not {g.gate: g for g in record.gates}["source_signal_green"].passed
 
 
-@pytest.mark.req("concern-repair-verifier/patch-is-rejected")
+@pytest.mark.req("learning-loop/patch-is-rejected", existing=True)
 def test_verifier_rejects_prevention_path_not_in_diff(tmp_path):
     report = _report(prevention_mechanism={**_report()["prevention_mechanism"], "paths": ["scripts/untouched.py"]})
     repo, state = _repair_repo(tmp_path, fixed=True, control_catches=True, resolved=True, report=report)

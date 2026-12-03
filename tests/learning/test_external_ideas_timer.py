@@ -6,7 +6,7 @@ import pytest
 SYSTEMD = Path(__file__).resolve().parents[2] / "scripts" / "learning_loop" / "systemd"
 
 
-@pytest.mark.req("external-idea-intake/daily-timer-runs-intake")
+@pytest.mark.req("learning-loop/daily-timer-runs-intake", existing=True)
 def test_timer_is_daily_and_service_runs_intake_with_profile():
     timer = (SYSTEMD / "external-ideas.timer").read_text()
     service = (SYSTEMD / "external-ideas.service").read_text()

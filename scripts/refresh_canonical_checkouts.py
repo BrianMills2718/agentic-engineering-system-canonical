@@ -54,10 +54,10 @@ differences, each because AES does not carry the thing the old code leaned on:
     registered checkout. The "checkouts a unit operates on in place" list is read from the JSON file named by
     IN_PLACE_BASELINE, else ``unattended_execution_sources_baseline.json`` beside the graph; a missing file means no
     checkout is skipped as in place.
-Implements: graph-checkout-refresh/settings-come-from-config
-Implements: graph-checkout-refresh/never-discards-local-work
-Implements: graph-checkout-refresh/graph-sweep-covers-registered-checkouts
-Implements: graph-checkout-refresh/stuck-checkouts-raise-a-concern
+Implements: project-graph/checkout-refresh-settings-come-from-config
+Implements: project-graph/never-discards-local-work
+Implements: project-graph/graph-sweep-covers-registered-checkouts
+Implements: project-graph/stuck-checkouts-raise-a-concern
 """
 
 from __future__ import annotations

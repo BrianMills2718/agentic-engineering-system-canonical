@@ -25,7 +25,7 @@ def _repo(root: Path, source='docs/plan.md', fields=None, symbol=None):
     return root
 
 
-@pytest.mark.req('lockstep-doc-facts/markdown-facts-regenerate-and-stale-check-is-read-only')
+@pytest.mark.req('lockstep-checks/markdown-facts-regenerate-and-stale-check-is-read-only', existing=True)
 def test_markdown_facts_regenerate_and_stale_check_is_read_only(tmp_path):
     root = _repo(tmp_path)
     before = (root/'wiki/index.md').read_bytes()
@@ -42,7 +42,7 @@ def test_markdown_facts_regenerate_and_stale_check_is_read_only(tmp_path):
     assert '| status | done |' in (root/'wiki/index.md').read_text()
 
 
-@pytest.mark.req('lockstep-doc-facts/python-description-and-interface-are-static')
+@pytest.mark.req('lockstep-checks/python-description-and-interface-are-static', existing=True)
 def test_python_description_and_interface_are_static(tmp_path):
     root = _repo(tmp_path, source='api.py', fields=['description', 'signature'], symbol='greet')
     p = root/'api.py'
@@ -57,7 +57,7 @@ def test_python_description_and_interface_are_static(tmp_path):
     assert 'Say hello loudly.' in (root/'wiki/index.md').read_text()
 
 
-@pytest.mark.req('lockstep-doc-facts/markdown-facts-regenerate-and-stale-check-is-read-only')
+@pytest.mark.req('lockstep-checks/markdown-facts-regenerate-and-stale-check-is-read-only', existing=True)
 def test_plan_target_composes_facts_and_coverage(tmp_path):
     root = _repo(tmp_path)
     spec = root/'openspec/specs/demo/spec.md'
@@ -77,7 +77,7 @@ def test_plan_target_composes_facts_and_coverage(tmp_path):
     assert project.project(root) == []
 
 
-@pytest.mark.req('lockstep-doc-facts/python-description-and-interface-are-static')
+@pytest.mark.req('lockstep-checks/python-description-and-interface-are-static', existing=True)
 def test_python_docstring_fact_sees_generated_requirement_copy(tmp_path):
     root = _repo(tmp_path, source='src/api.py', fields=['docstring'])
     (root/'src').mkdir()
@@ -91,7 +91,7 @@ def test_python_docstring_fact_sees_generated_requirement_copy(tmp_path):
     assert project.project(root, check=True) == []
 
 
-@pytest.mark.req('lockstep-doc-facts/python-description-and-interface-are-static')
+@pytest.mark.req('lockstep-checks/python-description-and-interface-are-static', existing=True)
 def test_docstring_fact_drops_cog_marker_lines(tmp_path):
     root = _repo(tmp_path, source='src/api.py', fields=['docstring'])
     (root/'src').mkdir()
@@ -103,7 +103,7 @@ def test_docstring_fact_drops_cog_marker_lines(tmp_path):
     assert opener not in page and end not in page
 
 
-@pytest.mark.req('lockstep-doc-facts/python-description-and-interface-are-static')
+@pytest.mark.req('lockstep-checks/python-description-and-interface-are-static', existing=True)
 def test_class_signature_preserves_creation_keywords(tmp_path):
     root = _repo(tmp_path, source='api.py', fields=['signature'], symbol='A')
     source = root/'api.py'
@@ -115,7 +115,7 @@ def test_class_signature_preserves_creation_keywords(tmp_path):
     assert project.project(root, check=True) == ['wiki/index.md']
 
 
-@pytest.mark.req('lockstep-doc-facts/invalid-projection-input-fails-before-writing')
+@pytest.mark.req('lockstep-checks/invalid-projection-input-fails-before-writing', existing=True)
 def test_full_file_coverage_target_collision_refuses_before_any_write(tmp_path):
     root = _repo(tmp_path)
     spec = root/'openspec/specs/demo/spec.md'
@@ -131,7 +131,7 @@ def test_full_file_coverage_target_collision_refuses_before_any_write(tmp_path):
     assert status.read_bytes() == before
 
 
-@pytest.mark.req('lockstep-doc-facts/evidence-fields-are-read-from-native-records')
+@pytest.mark.req('lockstep-checks/evidence-fields-are-read-from-native-records', existing=True)
 @pytest.mark.parametrize('name', ['evidence.json', 'evidence.yaml'])
 def test_evidence_fields_are_read_from_native_records(tmp_path, name):
     root = _repo(tmp_path, source=name, fields=['result'])
@@ -143,7 +143,7 @@ def test_evidence_fields_are_read_from_native_records(tmp_path, name):
     assert 'wiki/index.md' in project.project(root, check=True)
 
 
-@pytest.mark.req('lockstep-doc-facts/evidence-fields-are-read-from-native-records')
+@pytest.mark.req('lockstep-checks/evidence-fields-are-read-from-native-records', existing=True)
 def test_yaml_date_scalar_is_stable(tmp_path):
     root = _repo(tmp_path, source='record.yaml', fields=['date'])
     (root/'record.yaml').write_text('date: 2026-11-12\n')
@@ -152,7 +152,7 @@ def test_yaml_date_scalar_is_stable(tmp_path):
     assert project.project(root, check=True) == []
 
 
-@pytest.mark.req('lockstep-doc-facts/markdown-facts-regenerate-and-stale-check-is-read-only')
+@pytest.mark.req('lockstep-checks/markdown-facts-regenerate-and-stale-check-is-read-only', existing=True)
 def test_source_base_url_and_scalar_html_are_portable(tmp_path):
     root = _repo(tmp_path)
     cfg = yaml.safe_load((root/'lockstep.yaml').read_text())
@@ -165,7 +165,7 @@ def test_source_base_url_and_scalar_html_are_portable(tmp_path):
     assert '<script>' not in page and '&lt;script&gt;' in page and '&#124;' in page
 
 
-@pytest.mark.req('lockstep-doc-facts/invalid-projection-input-fails-before-writing')
+@pytest.mark.req('lockstep-checks/invalid-projection-input-fails-before-writing', existing=True)
 @pytest.mark.parametrize('url', ['javascript:alert(1)', 'https://user:password@example.test/', 12])
 def test_invalid_source_base_url_refuses_generation(tmp_path, url):
     root = _repo(tmp_path)
@@ -177,7 +177,7 @@ def test_invalid_source_base_url_refuses_generation(tmp_path, url):
     assert (root/'wiki/index.md').read_bytes() == before
 
 
-@pytest.mark.req('lockstep-doc-facts/invalid-projection-input-fails-before-writing')
+@pytest.mark.req('lockstep-checks/invalid-projection-input-fails-before-writing', existing=True)
 @pytest.mark.parametrize('fault', ['missing_field', 'missing_source', 'missing_marker', 'duplicate_marker', 'traversal', 'symlink'])
 def test_invalid_projection_input_fails_before_writing(tmp_path, fault):
     root = _repo(tmp_path)
@@ -205,7 +205,7 @@ def test_invalid_projection_input_fails_before_writing(tmp_path, fault):
     assert not (root/'docs/status.md').exists()
 
 
-@pytest.mark.req('lockstep-doc-facts/refresh-only-updates-declared-facts')
+@pytest.mark.req('lockstep-checks/refresh-only-updates-declared-facts', existing=True)
 def test_refresh_only_updates_declared_facts(tmp_path, monkeypatch):
     from lockstep.doc_projection import refresh_cli
     root = _repo(tmp_path)
@@ -218,7 +218,7 @@ def test_refresh_only_updates_declared_facts(tmp_path, monkeypatch):
     assert event['inputs'][0]['facts'] == {'description': 'Own description', 'status': 'active'}
 
 
-@pytest.mark.req('lockstep-doc-facts/installed-post-edit-hook-refreshes-and-precommit-rejects-stale')
+@pytest.mark.req('lockstep-checks/installed-post-edit-hook-refreshes-and-precommit-rejects-stale', existing=True)
 def test_refresh_records_source_error_without_raw_tool_input(tmp_path, monkeypatch):
     import io
     from lockstep.doc_projection import refresh_cli
@@ -236,7 +236,7 @@ def test_refresh_records_source_error_without_raw_tool_input(tmp_path, monkeypat
     assert 'private tool payload' not in trace
 
 
-@pytest.mark.req('lockstep-doc-facts/invalid-projection-input-fails-before-writing')
+@pytest.mark.req('lockstep-checks/invalid-projection-input-fails-before-writing', existing=True)
 def test_refresh_refuses_escaping_trace_symlink_before_writes(tmp_path):
     from datetime import datetime, timezone
     from lockstep.doc_projection import refresh_cli
@@ -252,7 +252,7 @@ def test_refresh_refuses_escaping_trace_symlink_before_writes(tmp_path):
     assert outside.read_text() == 'preserve\n'
 
 
-@pytest.mark.req('lockstep-doc-facts/refresh-only-updates-declared-facts')
+@pytest.mark.req('lockstep-checks/refresh-only-updates-declared-facts', existing=True)
 def test_empty_repository_does_not_invent_coverage(tmp_path):
     (tmp_path/'docs').mkdir()
     assert project.project(tmp_path, check=True) == []
@@ -260,7 +260,7 @@ def test_empty_repository_does_not_invent_coverage(tmp_path):
     assert not (tmp_path/'docs/status.md').exists()
 
 
-@pytest.mark.req('lockstep-doc-facts/refresh-only-updates-declared-facts')
+@pytest.mark.req('lockstep-checks/refresh-only-updates-declared-facts', existing=True)
 def test_refresh_ignores_unrelated_file_edit(tmp_path, monkeypatch):
     import io
     from lockstep.doc_projection import refresh_cli
@@ -274,7 +274,7 @@ def test_refresh_ignores_unrelated_file_edit(tmp_path, monkeypatch):
     assert not (root/'.lockstep').exists()
 
 
-@pytest.mark.req('lockstep-doc-facts/installed-post-edit-hook-refreshes-and-precommit-rejects-stale')
+@pytest.mark.req('lockstep-checks/installed-post-edit-hook-refreshes-and-precommit-rejects-stale', existing=True)
 @pytest.mark.parametrize('client', ['claude', 'codex'])
 def test_installed_post_edit_hook_refreshes_and_precommit_rejects_stale(tmp_path, client):
     from lockstep.init_repo import init_repo
@@ -304,7 +304,7 @@ def _array_repo(tmp_path, suffix='json'):
     return root, source
 
 
-@pytest.mark.req('lockstep-doc-facts/array-facts-remain-current')
+@pytest.mark.req('lockstep-checks/array-facts-remain-current', existing=True)
 @pytest.mark.parametrize('suffix', ['json', 'yaml'])
 def test_array_facts_remain_current(tmp_path, suffix):
     root, source = _array_repo(tmp_path, suffix)
@@ -323,7 +323,7 @@ def test_array_facts_remain_current(tmp_path, suffix):
     assert project.project(root, check=True) == []
 
 
-@pytest.mark.req('lockstep-doc-facts/invalid-array-facts-fail-before-writing')
+@pytest.mark.req('lockstep-checks/invalid-array-facts-fail-before-writing', existing=True)
 @pytest.mark.parametrize('units', [None, {}, [None], [{'id':'A'}], [{'status':'done'}],
                                   [{'id':'', 'status':'done'}], [{'id':'A', 'status':None}],
                                   [{'id':'A','status':[]}], [{'id':'A','status':'ok'}, {'id':'A','status':'done'}]])
@@ -335,7 +335,7 @@ def test_invalid_array_facts_fail_before_writing(tmp_path, units):
     assert (root/'wiki/index.md').read_bytes() == before
 
 
-@pytest.mark.req('lockstep-doc-facts/array-facts-remain-current')
+@pytest.mark.req('lockstep-checks/array-facts-remain-current', existing=True)
 @pytest.mark.parametrize('client', ['claude', 'codex'])
 def test_array_edit_through_native_refresh(tmp_path, monkeypatch, client):
     import io
@@ -356,7 +356,7 @@ def test_array_edit_through_native_refresh(tmp_path, monkeypatch, client):
     assert '| A&#124;&lt; | accepted |' in (root/'wiki/index.md').read_text()
 
 
-@pytest.mark.req('lockstep-doc-facts/invalid-array-facts-fail-before-writing')
+@pytest.mark.req('lockstep-checks/invalid-array-facts-fail-before-writing', existing=True)
 @pytest.mark.parametrize('items', [None, '', 1])
 def test_invalid_array_declaration_refused(tmp_path, items):
     root, _ = _array_repo(tmp_path)
@@ -368,7 +368,7 @@ def test_invalid_array_declaration_refused(tmp_path, items):
     assert (root/'wiki/index.md').read_bytes() == before
 
 
-@pytest.mark.req('lockstep-doc-facts/a-record-array-keyed-by-another-field-projects')
+@pytest.mark.req('lockstep-checks/a-record-array-keyed-by-another-field-projects', existing=True)
 def test_record_array_keyed_by_path_projects(tmp_path):
     root = _repo(tmp_path, source='plan.yaml', fields=['path', 'purpose'])
     cfg = yaml.safe_load((root/'lockstep.yaml').read_text())
@@ -386,7 +386,7 @@ def test_record_array_keyed_by_path_projects(tmp_path):
     assert (root/'wiki/index.md').read_bytes() == before
 
 
-@pytest.mark.req('lockstep-doc-facts/a-record-array-keyed-by-another-field-projects')
+@pytest.mark.req('lockstep-checks/a-record-array-keyed-by-another-field-projects', existing=True)
 @pytest.mark.parametrize('key', ['', 1, 'missing'])
 def test_invalid_record_key_refused(tmp_path, key):
     root, _ = _array_repo(tmp_path)
@@ -398,7 +398,7 @@ def test_invalid_record_key_refused(tmp_path, key):
     assert (root/'wiki/index.md').read_bytes() == before
 
 
-@pytest.mark.req('lockstep-doc-facts/a-record-array-keyed-by-another-field-projects')
+@pytest.mark.req('lockstep-checks/a-record-array-keyed-by-another-field-projects', existing=True)
 def test_link_field_renders_relative_links(tmp_path):
     root = _repo(tmp_path, source='plan.yaml', fields=['path', 'purpose'])
     cfg = yaml.safe_load((root/'lockstep.yaml').read_text())
@@ -423,7 +423,7 @@ def test_link_field_renders_relative_links(tmp_path):
     assert run(['project', '--repo', str(root)]) == 2
 
 
-@pytest.mark.req('lockstep-doc-facts/installed-post-edit-hook-refreshes-and-precommit-rejects-stale')
+@pytest.mark.req('lockstep-checks/installed-post-edit-hook-refreshes-and-precommit-rejects-stale', existing=True)
 def test_refresh_updates_generated_wiki_and_file_index_on_source_edit(tmp_path, monkeypatch):
     import io
     from lockstep.doc_projection import refresh_cli

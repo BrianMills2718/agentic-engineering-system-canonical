@@ -9,7 +9,7 @@ source finds only real blocks.
 `cog -r -c` writes the block from the plan; `cog --check -c` fails when the
 plan changed and the block was not regenerated, or when someone hand-edited it.
 
-Implements: lockstep-plan-format/the-plan-is-openspec-plus-layout-rows
+Implements: lockstep-checks/the-plan-is-openspec-plus-layout-rows
 """
 
 from __future__ import annotations

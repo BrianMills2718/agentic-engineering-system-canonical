@@ -7,7 +7,7 @@ chain of links found to it) or never reached (no chain exists), a link to a page
 link's own line or table row). A hand-written wiki is held to the same rule by the workspace's
 `md_file_cap.py`. `python -m lockstep.wiki_reach --package pcw` is part of `make check`.
 
-Implements: lockstep-plan-format/old-route-checks-stay-while-a-repository-runs-them
+Implements: lockstep-checks/old-route-checks-stay-while-a-repository-runs-them
 """
 
 from __future__ import annotations

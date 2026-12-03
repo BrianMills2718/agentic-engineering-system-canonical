@@ -136,7 +136,7 @@ def test_no_decisions_folder_means_no_decision_text(tmp_path):
     assert packet(tmp_path, "scripts/ship.py", [REQ]) == ([], "")
 
 
-@pytest.mark.req("lockstep-projection/the-link-file-lists-decisions-and-what-they-govern")
+@pytest.mark.req("lockstep-checks/the-link-file-lists-decisions-and-what-they-govern", existing=True)
 def test_the_link_file_lists_decisions_and_what_they_govern(repo):
     from lockstep.checks.project import project
     from lockstep.checks.status import LINKS_FILE

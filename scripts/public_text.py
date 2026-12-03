@@ -8,8 +8,8 @@ here match the shape of a path or an address, never the meaning of a sentence.
                       email addresses to `<email>`, IPv4 addresses to `<ip>`
     first_line(text)  the first non-empty line, redacted, at most 300 characters
 
-Implements: failed-unit-watch/issue-body-carries-one-line-not-the-log
-Implements: project-graph-refresh/concern-body-carries-first-lines-and-log-path
+Implements: machine-ops/issue-body-carries-one-line-not-the-log
+Implements: project-graph/concern-body-carries-first-lines-and-log-path
 """
 from __future__ import annotations
 

@@ -45,7 +45,7 @@ def _kinds(report) -> set[str]:
     return {finding.kind for finding in report.findings}
 
 
-@pytest.mark.req("instruction-audit/quality-findings-are-advisory", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/quality-findings-are-advisory", existing=True)  # ported unchanged from Project Meta
 def test_oversized_flags_only_files_past_the_guidance(audit, tmp_path: Path):
     """A long file is flagged; a short one is not."""
 
@@ -59,7 +59,7 @@ def test_oversized_flags_only_files_past_the_guidance(audit, tmp_path: Path):
     assert "oversized" not in _kinds(audit.audit_repo(other))
 
 
-@pytest.mark.req("instruction-audit/quality-findings-are-advisory", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/quality-findings-are-advisory", existing=True)  # ported unchanged from Project Meta
 def test_agents_only_repo_audits_root_and_nested_instructions(audit, tmp_path: Path):
     """An AGENTS-only repository must not disappear from the quality audit."""
 
@@ -78,7 +78,7 @@ def test_agents_only_repo_audits_root_and_nested_instructions(audit, tmp_path: P
     )
 
 
-@pytest.mark.req("instruction-audit/quality-findings-are-advisory", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/quality-findings-are-advisory", existing=True)  # ported unchanged from Project Meta
 def test_markdown_bullets_are_not_directory_trees(audit, tmp_path: Path):
     """A bulleted list is a list. Treating it as a tree produced 13 false findings."""
 
@@ -88,7 +88,7 @@ def test_markdown_bullets_are_not_directory_trees(audit, tmp_path: Path):
     assert "derivable" not in _kinds(audit.audit_repo(tmp_path))
 
 
-@pytest.mark.req("instruction-audit/quality-findings-are-advisory", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/quality-findings-are-advisory", existing=True)  # ported unchanged from Project Meta
 def test_rendered_tree_is_flagged_as_derivable(audit, tmp_path: Path):
     """Box-drawing glyphs are a real tree an agent should read from disk."""
 
@@ -98,7 +98,7 @@ def test_rendered_tree_is_flagged_as_derivable(audit, tmp_path: Path):
     assert "derivable" in _kinds(audit.audit_repo(tmp_path))
 
 
-@pytest.mark.req("instruction-audit/quality-findings-are-advisory", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/quality-findings-are-advisory", existing=True)  # ported unchanged from Project Meta
 def test_markdown_table_is_not_a_directory_tree(audit, tmp_path: Path):
     """`|-----|-----|` opens with a pipe and dashes; deleting it breaks the table."""
 
@@ -110,7 +110,7 @@ def test_markdown_table_is_not_a_directory_tree(audit, tmp_path: Path):
     assert "derivable" not in _kinds(audit.audit_repo(tmp_path))
 
 
-@pytest.mark.req("instruction-audit/quality-findings-are-advisory", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/quality-findings-are-advisory", existing=True)  # ported unchanged from Project Meta
 def test_flow_diagram_is_not_a_directory_tree(audit, tmp_path: Path):
     """Box-drawing glyphs also draw pipelines, which no checkout can supply."""
 
@@ -120,7 +120,7 @@ def test_flow_diagram_is_not_a_directory_tree(audit, tmp_path: Path):
     assert "derivable" not in _kinds(audit.audit_repo(tmp_path))
 
 
-@pytest.mark.req("instruction-audit/quality-findings-are-advisory", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/quality-findings-are-advisory", existing=True)  # ported unchanged from Project Meta
 def test_misplaced_block_is_attributed_to_the_owning_child(audit, tmp_path: Path):
     """A parent block referencing only one instruction-owning child belongs there."""
 
@@ -137,7 +137,7 @@ def test_misplaced_block_is_attributed_to_the_owning_child(audit, tmp_path: Path
     assert "scripts" in findings[0].detail
 
 
-@pytest.mark.req("instruction-audit/quality-findings-are-advisory", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/quality-findings-are-advisory", existing=True)  # ported unchanged from Project Meta
 def test_routing_pointer_is_not_misplaced_content(audit, tmp_path: Path):
     """Parents are supposed to route. One pointer is routing, not content."""
 
@@ -151,7 +151,7 @@ def test_routing_pointer_is_not_misplaced_content(audit, tmp_path: Path):
     assert "misplaced" not in _kinds(audit.audit_repo(tmp_path))
 
 
-@pytest.mark.req("instruction-audit/quality-findings-are-advisory", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/quality-findings-are-advisory", existing=True)  # ported unchanged from Project Meta
 def test_child_repeating_ancestor_lines_is_duplication(audit, tmp_path: Path):
     """The ancestor is always in context when the child is."""
 
@@ -164,7 +164,7 @@ def test_child_repeating_ancestor_lines_is_duplication(audit, tmp_path: Path):
     assert "duplicated" in _kinds(audit.audit_repo(tmp_path))
 
 
-@pytest.mark.req("instruction-audit/quality-findings-are-advisory", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/quality-findings-are-advisory", existing=True)  # ported unchanged from Project Meta
 def test_archived_trees_are_excluded(audit, tmp_path: Path):
     """Retired lineage variants once supplied 138 of one repo's 150 findings."""
 
@@ -178,7 +178,7 @@ def test_archived_trees_are_excluded(audit, tmp_path: Path):
     assert report.findings == []
 
 
-@pytest.mark.req("instruction-audit/quality-findings-are-advisory", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/quality-findings-are-advisory", existing=True)  # ported unchanged from Project Meta
 def test_non_utf8_file_is_skipped_not_fatal(audit, tmp_path: Path, capsys):
     """One bad file must not abort an audit spanning 77 repositories."""
 

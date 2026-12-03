@@ -33,7 +33,7 @@ notify = _load("notify_operator_under_test", "scripts/notify_operator.py")
 NOW = datetime(2026, 9, 8, 12, 0, tzinfo=timezone.utc)
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_first_notification_is_always_allowed(tmp_path: Path) -> None:
     """A condition nobody has been told about must never be rate-limited away."""
     allowed, reason = notify.due(tmp_path, "daily-audit", 12.0, NOW)
@@ -41,7 +41,7 @@ def test_first_notification_is_always_allowed(tmp_path: Path) -> None:
     assert reason == "never sent"
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_repeat_inside_the_interval_is_suppressed(tmp_path: Path) -> None:
     """msg.exe steals focus; an unthrottled caller trains the operator to dismiss it."""
     notify.record_sent(tmp_path, "daily-audit", NOW - timedelta(hours=3))
@@ -50,7 +50,7 @@ def test_repeat_inside_the_interval_is_suppressed(tmp_path: Path) -> None:
     assert "next in" in reason
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_repeat_after_the_interval_is_allowed(tmp_path: Path) -> None:
     """Suppression must expire, or one early failure mutes the channel forever."""
     notify.record_sent(tmp_path, "daily-audit", NOW - timedelta(hours=13))
@@ -58,7 +58,7 @@ def test_repeat_after_the_interval_is_allowed(tmp_path: Path) -> None:
     assert allowed is True
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_corrupt_stamp_does_not_suppress(tmp_path: Path) -> None:
     """A damaged stamp file must fail toward reaching the operator, not away.
 
@@ -72,7 +72,7 @@ def test_corrupt_stamp_does_not_suppress(tmp_path: Path) -> None:
     assert allowed is True
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_zero_interval_disables_rate_limiting(tmp_path: Path) -> None:
     """--min-interval-hours 0 is the documented way to force a send when testing."""
     notify.record_sent(tmp_path, "daily-audit", NOW)
@@ -81,7 +81,7 @@ def test_zero_interval_disables_rate_limiting(tmp_path: Path) -> None:
     assert reason == "no interval configured"
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_key_separates_rate_limit_buckets(tmp_path: Path) -> None:
     """One noisy condition must not silence an unrelated one."""
     notify.record_sent(tmp_path, "daily-audit", NOW)
@@ -89,7 +89,7 @@ def test_key_separates_rate_limit_buckets(tmp_path: Path) -> None:
     assert allowed is True
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_key_is_filesystem_sanitised(tmp_path: Path) -> None:
     """A key with a slash must not escape the stamp directory."""
     notify.record_sent(tmp_path, "../escape/attempt", NOW)
@@ -98,7 +98,7 @@ def test_key_is_filesystem_sanitised(tmp_path: Path) -> None:
     assert written[0].parent == tmp_path
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_stamp_roundtrip_records_the_time(tmp_path: Path) -> None:
     """Suppression is only correct if the recorded timestamp is read back exactly."""
     notify.record_sent(tmp_path, "daily-audit", NOW)
@@ -151,14 +151,14 @@ def _cli(tmp_path: Path, *extra: str) -> int:
     ])
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_the_desk_dialog_is_gone() -> None:
     """Issue #1958: no msg.exe send path survives in this module."""
     assert not hasattr(notify, "send")
     assert not hasattr(notify, "MSG_EXE_CANDIDATES")
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_cli_dry_run_does_not_deliver(tmp_path: Path, routes) -> None:
     calls, _ = routes
     assert _cli(tmp_path, "--dry-run") == 0
@@ -166,7 +166,7 @@ def test_cli_dry_run_does_not_deliver(tmp_path: Path, routes) -> None:
     assert not (tmp_path / "stamps" / "k.json").exists()
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_cli_default_is_agent_work_not_an_interruption(tmp_path: Path, routes) -> None:
     calls, _ = routes
     assert _cli(tmp_path) == 0
@@ -175,7 +175,7 @@ def test_cli_default_is_agent_work_not_an_interruption(tmp_path: Path, routes) -
     assert "b" in history
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_cli_needs_human_messages_once_per_state(tmp_path: Path, routes) -> None:
     calls, _ = routes
     act = ("--action", "Say: finish Google access setup")
@@ -186,7 +186,7 @@ def test_cli_needs_human_messages_once_per_state(tmp_path: Path, routes) -> None
     assert calls == ["toast", "telegram", "concern"] * 2
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_cli_refuses_jargon_in_what_brian_sees(tmp_path: Path, routes) -> None:
     calls, _ = routes
     code = notify.main([
@@ -197,7 +197,7 @@ def test_cli_refuses_jargon_in_what_brian_sees(tmp_path: Path, routes) -> None:
     assert code == 2 and calls == []
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_cli_needs_human_failure_exits_non_zero_and_does_not_stamp(tmp_path: Path, routes) -> None:
     calls, state = routes
     state["telegram_ok"] = False
@@ -207,7 +207,7 @@ def test_cli_needs_human_failure_exits_non_zero_and_does_not_stamp(tmp_path: Pat
     assert calls.count("telegram") == 2, "a failed message to Brian is retried"
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_cli_suppressed_send_returns_success(tmp_path: Path, routes) -> None:
     """Being rate-limited is not an error; a non-zero exit would redden the audit."""
     calls, _ = routes
@@ -216,7 +216,7 @@ def test_cli_suppressed_send_returns_success(tmp_path: Path, routes) -> None:
     assert calls == []
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_state_stamp_roundtrip_and_clear(tmp_path: Path) -> None:
     notify.record_sent(tmp_path, "k", NOW, state="token-missing")
     assert notify.last_state(tmp_path, "k") == "token-missing"
@@ -226,7 +226,7 @@ def test_state_stamp_roundtrip_and_clear(tmp_path: Path) -> None:
     notify.clear_sent(tmp_path, "k")  # idempotent
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_transcript_records_the_full_untruncated_message(tmp_path):
     """Keep the whole message in the append-only history."""
     now = notify.datetime.now(notify.timezone.utc)
@@ -241,7 +241,7 @@ def test_transcript_records_the_full_untruncated_message(tmp_path):
     assert "daily-audit" in written
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_transcript_history_appends_rather_than_replacing(tmp_path):
     now = notify.datetime.now(notify.timezone.utc)
     notify.write_transcript(tmp_path, "k", "First", "first body", now)

@@ -26,8 +26,8 @@ and the project-workbench-evidence-ladder finding (a policy that's been
 advisory since inception, never actually checked at scale): validate the
 signal is genuinely useful before promoting it into a gate anywhere.
 
-Implements: instruction-audit/freshness-comes-from-git-history
-Implements: instruction-audit/the-project-graph-comes-from-the-settings
+Implements: learning-loop/freshness-comes-from-git-history
+Implements: learning-loop/the-project-graph-comes-from-the-settings
 """
 
 from __future__ import annotations

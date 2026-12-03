@@ -6,7 +6,7 @@ enter the plan with no reason at all. This names each such file. `python -m lock
 is part of `make check`, and `pcw check` refuses an accepted plan change whose resulting plan
 holds one (`lockstep.check`).
 
-Implements: lockstep-plan-format/old-route-checks-stay-while-a-repository-runs-them
+Implements: lockstep-checks/old-route-checks-stay-while-a-repository-runs-them
 """
 
 from __future__ import annotations

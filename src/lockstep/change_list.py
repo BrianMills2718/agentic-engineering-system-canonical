@@ -7,7 +7,7 @@ the list to its refusal when an edit meets a stale copy (behavior 3.4), so the a
 the files at once instead of one refusal per file. `make project` refreshes the docstrings;
 the code under them is the agent's to review.
 
-Implements: lockstep-plan-format/old-route-checks-stay-while-a-repository-runs-them
+Implements: lockstep-checks/old-route-checks-stay-while-a-repository-runs-them
 """
 
 from __future__ import annotations

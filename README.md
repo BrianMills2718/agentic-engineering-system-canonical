@@ -50,7 +50,7 @@ with `layout:` and `planning:` gates opt-in/off by default): `PreToolUse` (`lock
 before `lockstep.yaml` existed adds no `lockstep.yaml` and leaves its starter files under `src/<package>/` unchanged.
 The project and Python package names can differ. The copy's `AGENTS.md` explains how to recover
 from the checks its Makefile runs.
-Spec: [portable-template](openspec/specs/portable-template/spec.md); why this layout:
+Spec: [portable-template](openspec/specs/lockstep-guard/spec.md); why this layout:
 [decision 0015](docs/decisions/0015-off-the-shelf-documentation-stack.md).
 
 ## Run one plan and merge it
@@ -71,9 +71,7 @@ install `ship` with `uvx --from git+https://github.com/BrianMills2718/agentic-en
 It needs `git`, `uv` and a logged-in [GitHub CLI](https://cli.github.com/). `ship` automatically routes `gh` calls
 by the repository's `origin` owner (`github_accounts:` in `graph-config.yaml` or a matching `gh-<owner>` wrapper on
 `PATH`, unless `GH_CONFIG_DIR` or `SHIP_GH` is explicitly set) and keeps the current lane when invoked from inside it
-unless `--sweep-current` is passed. Specs:
-[plan-run](openspec/specs/plan-run/spec.md), [ship](openspec/specs/ship/spec.md),
-[prior-art-check](openspec/specs/prior-art-check/spec.md).
+unless `--sweep-current` is passed. Spec: [ship](openspec/specs/ship/spec.md) (covers `ship`, `plan-run`, and `prior-art-check`).
 
 ## Install Lockstep in a repository
 
@@ -179,4 +177,4 @@ compare enabled targets conservatively because scripts can write paths not evide
 This is source-copy freshness, not proof that an authored description is true
 of its implementation. Narrative explanation and behavioral adequacy still need
 their own source review. The contract is
-[lockstep-doc-facts](openspec/specs/lockstep-doc-facts/spec.md).
+[lockstep-doc-facts](openspec/specs/lockstep-checks/spec.md).

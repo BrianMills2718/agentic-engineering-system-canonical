@@ -19,15 +19,15 @@ It never writes an Environment= value or an EnvironmentFile's path or contents, 
 The manifest's hand-written sections (`scripts`: where each script a unit runs comes from when it is in no git repository;
 `windows_layer`; `other_machines`) are not built from the disk: `build --out FILE` keeps them from the FILE it replaces.
 
-Implements: machine-manifest/every-unit-has-a-source
-Implements: machine-manifest/local-only-units-are-reported
-Implements: machine-manifest/missing-or-untracked-target-is-reported
-Implements: machine-manifest/output-is-stable
-Implements: machine-manifest/no-environment-values-are-written
-Implements: machine-manifest/repository-copies-can-be-compared
-Implements: machine-manifest/install-never-deletes-or-writes-through-links
-Implements: machine-manifest/every-script-outside-git-has-a-record
-Implements: machine-manifest/script-copies-can-be-compared-and-installed
+Implements: machine-ops/every-unit-has-a-source
+Implements: machine-ops/local-only-units-are-reported
+Implements: machine-ops/missing-or-untracked-target-is-reported
+Implements: machine-ops/machine-manifest-output-is-stable
+Implements: machine-ops/no-environment-values-are-written
+Implements: machine-ops/repository-copies-can-be-compared
+Implements: machine-ops/install-never-deletes-or-writes-through-links
+Implements: machine-ops/every-script-outside-git-has-a-record
+Implements: machine-ops/script-copies-can-be-compared-and-installed
 """
 from __future__ import annotations
 
@@ -118,7 +118,7 @@ def _expand(token: str) -> str:
 
 
 def source_of(path: Path, git: Git) -> dict:
-    """The source of one unit or drop-in file. Implements: machine-manifest/every-unit-has-a-source"""
+    """The source of one unit or drop-in file. Implements: machine-ops/every-unit-has-a-source"""
     linked = path.is_symlink() or path.parent.is_symlink()
     if linked:
         target = path.resolve()
@@ -196,7 +196,7 @@ def describe(family: dict[str, Path], dropins: list[Path], git: Git, unit_dir: P
     for kind in UNIT_KINDS:
         if kind in family:
             entry[kind] = {"file": family[kind].name, "source": source_of(family[kind], git)}
-    # Implements: machine-manifest/no-environment-values-are-written (only counts of Environment= lines are kept)
+    # Implements: machine-ops/no-environment-values-are-written (only counts of Environment= lines are kept)
     texts = {kind: parse(p.read_text(errors="replace")) for kind, p in family.items() if p.exists()}
     drop_texts = [(d, parse(d.read_text(errors="replace")) if d.exists() else []) for d in dropins]
     if "timer" in entry:
@@ -274,7 +274,7 @@ def systemctl_is_enabled(unit: str) -> str:
 def build(unit_dir: Path, is_enabled: Callable[[str], str] = systemctl_is_enabled) -> dict:
     """The manifest as data, sorted by unit name; no timestamp, so an unchanged machine gives the same bytes.
 
-    Implements: machine-manifest/output-is-stable
+    Implements: machine-ops/machine-manifest-output-is-stable
     """
     git = Git()
     families, dropins = scan(unit_dir)
@@ -312,8 +312,8 @@ def findings(current: dict, recorded: dict | None, copied: set[str] | frozenset[
     `copied` holds the paths whose units-repository copy matches the disk (`compare_units` same and link-same):
     a local-only file or a symlink outside git listed there is reported under `copied`, which does not fail.
 
-    Implements: machine-manifest/local-only-units-are-reported
-    Implements: machine-manifest/missing-or-untracked-target-is-reported
+    Implements: machine-ops/local-only-units-are-reported
+    Implements: machine-ops/missing-or-untracked-target-is-reported
     """
     now = files_of(current)
     result: dict[str, list[str]] = {"local-only": [], "bad-target": [], "gone-from-disk": [], "not-in-manifest": [],
@@ -357,7 +357,7 @@ OUTSIDE_GIT = ("not-in-git", "no-remote")
 def unrecorded_scripts(current: dict, recorded: dict | None) -> list[str]:
     """`script (unit)` for each unit script outside git, not an OS program, with no entry in the recorded `scripts`.
 
-    Implements: machine-manifest/every-script-outside-git-has-a-record
+    Implements: machine-ops/every-script-outside-git-has-a-record
     """
     known = {s.get("path") for s in ((recorded or {}).get("scripts") or []) if isinstance(s, dict)}
     out = set()
@@ -408,7 +408,7 @@ def _through_link(unit_dir: Path, rel: str) -> bool:
 def compare_units(unit_dir: Path, units_repo: Path) -> dict[str, list[str]]:
     """Disk against repository copies: same, differ, missing, and `linked` (disk path is a symlink or under one).
 
-    Implements: machine-manifest/repository-copies-can-be-compared
+    Implements: machine-ops/repository-copies-can-be-compared
     """
     files, links = repo_copies(units_repo)
     out: dict[str, list[str]] = {"same": [], "differ": [], "missing": [], "linked": [], "link-same": [], "link-differ": []}
@@ -433,7 +433,7 @@ def install_units(unit_dir: Path, units_repo: Path, apply: bool, backup_root: Pa
     """Copy repository copies that are missing or differ; back up a differing disk file first; never delete.
 
     A destination that is a symlink, or sits under one, is skipped and reported, never written through.
-    Implements: machine-manifest/install-never-deletes-or-writes-through-links
+    Implements: machine-ops/install-never-deletes-or-writes-through-links
     """
     today = today or datetime.date.today().isoformat()
     files, _ = repo_copies(units_repo)
@@ -477,7 +477,7 @@ def compare_scripts(scripts: list[dict], config_repo: Path) -> dict[str, list[st
     failure, because the unit re-extracts the file before it runs). `installed-tool` and `missing`: whether the path
     exists. A file absent from the disk is never a failure: a clean machine lacks it until installed.
 
-    Implements: machine-manifest/script-copies-can-be-compared-and-installed
+    Implements: machine-ops/script-copies-can-be-compared-and-installed
     """
     keys = ("same", "differ", "missing-on-disk", "missing-copy", "repo-same", "repo-differ", "repo-stale",
             "repo-unreadable", "tool-present", "tool-absent", "still-missing", "now-present", "bad-record")
@@ -520,7 +520,7 @@ def install_scripts(scripts: list[dict], config_repo: Path, apply: bool,
     A differing disk file is backed up first; nothing is deleted; a path that is a symlink or sits under one is
     skipped and reported. Only `copied` records are installed: repo files come from their repository, tools from
     their package.
-    Implements: machine-manifest/script-copies-can-be-compared-and-installed
+    Implements: machine-ops/script-copies-can-be-compared-and-installed
     """
     today = today or datetime.date.today().isoformat()
     found = compare_scripts(scripts, config_repo)
@@ -615,7 +615,7 @@ def main(argv: list[str] | None = None, is_enabled: Callable[[str], str] = syste
     current = build(a.unit_dir, is_enabled)
     if a.command == "build":
         if a.out and a.out.exists():
-            # Implements: machine-manifest/every-script-outside-git-has-a-record (hand sections survive a rebuild)
+            # Implements: machine-ops/every-script-outside-git-has-a-record (hand sections survive a rebuild)
             carry_over(current, yaml.safe_load(a.out.read_text()))
         text = dump(current)
         if a.out:

@@ -1,8 +1,8 @@
 """`lockstep init [--repo PATH] [--owner NAME] [--source URL]`: install Lockstep in a repository.
 
-Implements: lockstep-init/init-installs-lockstep-in-a-repository-without-overwriting
-Implements: lockstep-init/installed-files-name-no-machine-and-read-their-settings-from-lockstep-yaml
-Implements: lockstep-init/init-upgrades-its-own-old-hook-command-only-where-lockstep-yaml-sets-the-guard
+Implements: lockstep-guard/init-installs-lockstep-in-a-repository-without-overwriting
+Implements: lockstep-guard/installed-files-name-no-machine-and-read-their-settings-from-lockstep-yaml
+Implements: lockstep-guard/init-upgrades-its-own-old-hook-command-only-where-lockstep-yaml-sets-the-guard
 
 Writes, each only when absent (nothing is overwritten; what was written and what was skipped is printed):
 

@@ -32,7 +32,7 @@ class _Config:
         self.lines.append((name, line))
 
 
-@pytest.mark.req("lockstep-projection/the-plugin-registers-the-req-marker")
+@pytest.mark.req("lockstep-checks/the-plugin-registers-the-req-marker", existing=True)
 def test_plugin_registers_the_req_marker():
     config = _Config()
     plugin.pytest_configure(config)
@@ -40,13 +40,13 @@ def test_plugin_registers_the_req_marker():
     assert config.lines[0][1].startswith("req(id, existing=False)")
 
 
-@pytest.mark.req("lockstep-projection/the-plugin-registers-the-req-marker")
+@pytest.mark.req("lockstep-checks/the-plugin-registers-the-req-marker", existing=True)
 def test_plugin_is_a_pytest11_entry_point():
     found = {e.name: e.value for e in entry_points(group="pytest11")}
     assert found["lockstep"] == "lockstep.checks.plugin"
 
 
-@pytest.mark.req("lockstep-projection/the-plugin-registers-the-req-marker")
+@pytest.mark.req("lockstep-checks/the-plugin-registers-the-req-marker", existing=True)
 def test_plugin_and_the_ini_marker_can_both_register(tmp_path):
     write(tmp_path, "test_x.py", 'import pytest\n\n@pytest.mark.req("a/b")\ndef test_x():\n    pass\n')
     write(tmp_path, "pytest.ini", "[pytest]\nmarkers = req(c): declared in the ini too\n")
@@ -55,7 +55,7 @@ def test_plugin_and_the_ini_marker_can_both_register(tmp_path):
     assert done.returncode == 0 and "1 passed" in done.stdout, done.stdout + done.stderr
 
 
-@pytest.mark.req("lockstep-projection/the-commands-are-top-level-and-check-modes-apply")
+@pytest.mark.req("lockstep-checks/the-commands-are-top-level-and-check-modes-apply", existing=True)
 def test_top_level_status_and_show_and_check_project(repo, monkeypatch, capsys):
     from lockstep.check import cli
 
@@ -71,7 +71,7 @@ def test_top_level_status_and_show_and_check_project(repo, monkeypatch, capsys):
         assert status == (1 if argv[0] == "check" else 0)
 
 
-@pytest.mark.req("lockstep-projection/the-commands-are-top-level-and-check-modes-apply")
+@pytest.mark.req("lockstep-checks/the-commands-are-top-level-and-check-modes-apply", existing=True)
 @pytest.mark.parametrize("mode,exit_,words", [("warn", 0, "warning: project failed"), ("off", 0, "project: skipped (off)")])
 def test_project_mode_from_lockstep_yaml(repo, mode, exit_, words, capsys):
     from lockstep.checks.cli import run
@@ -84,7 +84,7 @@ def test_project_mode_from_lockstep_yaml(repo, mode, exit_, words, capsys):
     assert (repo / "src/pkg/mod.py").read_text() == before
 
 
-@pytest.mark.req("lockstep-projection/the-commands-are-top-level-and-check-modes-apply")
+@pytest.mark.req("lockstep-checks/the-commands-are-top-level-and-check-modes-apply", existing=True)
 def test_source_folders_come_from_either_pyproject_table(repo):
     from lockstep.checks.project import project
 
@@ -95,7 +95,7 @@ def test_source_folders_come_from_either_pyproject_table(repo):
         (repo / "lib/m.py").unlink()
 
 
-@pytest.mark.req("lockstep-projection/a-plan-block-written-by-code2check-is-replaced-not-duplicated")
+@pytest.mark.req("lockstep-checks/a-plan-block-written-by-code2check-is-replaced-not-duplicated", existing=True)
 def test_old_code2check_block_is_replaced(repo):
     from lockstep.checks.project import project
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Route one operator notification to whoever can act on it, and prove arrival.
 
-Implements: operator-notify/notices-route-by-who-must-act
+Implements: learning-loop/notices-route-by-who-must-act
 
 Plan #269 Step 2; re-routed 2026-10-06 (issue #1958). Moved here from Project Meta
 (``scripts/operator_notify_router.py`` at ``ee2957b1f``) on 2026-11-17, AES consolidation plan row 11. The
@@ -137,7 +137,7 @@ def settings() -> dict:
 def concern_repo(repo: str | None = None) -> str:
     """The repository concerns are filed in: the argument, else the environment, else the settings.
 
-    Implements: operator-notify/the-concern-repository-comes-from-the-settings
+    Implements: learning-loop/the-concern-repository-comes-from-the-settings
     """
     resolved = repo or os.environ.get(CONCERN_REPO_ENV, "") or str(settings().get("concern_repo") or "")
     if not resolved:
@@ -154,7 +154,7 @@ def repo_holding_open_concern(ci, repo: str, key: str, run) -> str:
     Concerns filed before the move (Project Meta) stay where they are while open, so a recurrence comments on the
     issue Brian already has instead of opening a second one in the new repository.
 
-    Implements: operator-notify/an-open-legacy-concern-is-not-duplicated
+    Implements: learning-loop/an-open-legacy-concern-is-not-duplicated
     """
     for legacy in settings().get("legacy_concern_repos") or []:
         if legacy == repo:
@@ -552,7 +552,7 @@ def deliver_toast(title: str, action: str, details: str, *, key: str) -> Deliver
     except OSError as exc:
         return DeliveryResult(route="toast", delivered=False, evidence="send_failed",
                               detail=f"could not write the full-text file: {exc}")
-    launch = f"file:///C:/Users/{user}/AppData/Local/operator-notify/{name}"
+    launch = f"file:///C:/Users/{user}/AppData/Local/learning-loop/{name}"
     xml = (
         f'<toast activationType="protocol" launch="{_xml_escape(launch)}">'
         f'<visual><binding template="ToastGeneric"><text>{_xml_escape(title)}</text>'
@@ -780,7 +780,7 @@ def notify(
     A suppressed notice is recorded as delivered with the suppression named in
     its route: the person or agent was already told about this key.
 
-    Implements: operator-notify/notices-route-by-who-must-act
+    Implements: learning-loop/notices-route-by-who-must-act
     """
     if severity not in ROUTES_BY_SEVERITY:
         raise RouterError(

@@ -57,7 +57,7 @@ def unit(manifest, name):
     return next(u for u in manifest["units"] if u["name"] == name)
 
 
-@pytest.mark.req("machine-manifest/every-unit-has-a-source")
+@pytest.mark.req("machine-ops/every-unit-has-a-source", existing=True)
 def test_every_unit_and_dropin_has_a_source(machine):
     manifest = m.build(machine, is_enabled=enabled)
     files = m.files_of(manifest)
@@ -74,7 +74,7 @@ def test_every_unit_and_dropin_has_a_source(machine):
     assert unit(manifest, "handmade")["enabled"] == "enabled"
 
 
-@pytest.mark.req("machine-manifest/local-only-units-are-reported")
+@pytest.mark.req("machine-ops/local-only-units-are-reported", existing=True)
 def test_local_only_files_are_reported_and_fail_the_check(machine, tmp_path, capsys):
     found = m.findings(m.build(machine, is_enabled=enabled), None)
     assert found["local-only"] == ["handmade.service", "handmade.timer", "tracked.service.d/override.conf",
@@ -110,7 +110,7 @@ def run_check(units, repo, manifest):
                   is_enabled=enabled)
 
 
-@pytest.mark.req("machine-manifest/identical-copies-do-not-fail")
+@pytest.mark.req("machine-ops/identical-copies-do-not-fail", existing=True)
 def test_identical_repository_copies_are_counted_and_do_not_fail(backed_up, capsys):
     units, repo, manifest = backed_up
     assert run_check(units, repo, manifest) == 0
@@ -120,7 +120,7 @@ def test_identical_repository_copies_are_counted_and_do_not_fail(backed_up, caps
     assert "(not a failure): 3" in out and "  hand.timer" in out and "  masked.service" in out
 
 
-@pytest.mark.req("machine-manifest/identical-copies-do-not-fail")
+@pytest.mark.req("machine-ops/identical-copies-do-not-fail", existing=True)
 def test_a_missing_differing_or_absent_copy_still_fails(backed_up, tmp_path, capsys):
     units, repo, manifest = backed_up
     (repo / "hand.timer").unlink()
@@ -134,7 +134,7 @@ def test_a_missing_differing_or_absent_copy_still_fails(backed_up, tmp_path, cap
     assert "(a) local-only files, lost on a clean machine: 2" in out and "(not a failure): 0" in out
 
 
-@pytest.mark.req("machine-manifest/identical-copies-do-not-fail")
+@pytest.mark.req("machine-ops/identical-copies-do-not-fail", existing=True)
 def test_a_recorded_link_counts_only_when_its_target_matches(backed_up, capsys):
     units, repo, manifest = backed_up
     (repo / "masked.service.symlink").write_text("/elsewhere\n")
@@ -143,7 +143,7 @@ def test_a_recorded_link_counts_only_when_its_target_matches(backed_up, capsys):
     assert "uncommitted: 1\n  masked.service (target not in a git repository)" in out and "(not a failure): 2" in out
 
 
-@pytest.mark.req("machine-manifest/missing-or-untracked-target-is-reported")
+@pytest.mark.req("machine-ops/missing-or-untracked-target-is-reported", existing=True)
 def test_missing_or_untracked_targets_and_drift_are_reported(machine):
     recorded = m.build(machine, is_enabled=enabled)
     found = m.findings(recorded, recorded)
@@ -155,7 +155,7 @@ def test_missing_or_untracked_targets_and_drift_are_reported(machine):
     assert drift["gone-from-disk"] == ["handmade.timer"] and drift["not-in-manifest"] == ["new.timer"]
 
 
-@pytest.mark.req("machine-manifest/missing-or-untracked-target-is-reported")
+@pytest.mark.req("machine-ops/missing-or-untracked-target-is-reported", existing=True)
 def test_clean_machine_passes_the_check(tmp_path):
     units = tmp_path / "units"
     units.mkdir()
@@ -164,7 +164,7 @@ def test_clean_machine_passes_the_check(tmp_path):
     assert not any(m.findings(manifest, manifest).values())
 
 
-@pytest.mark.req("machine-manifest/output-is-stable")
+@pytest.mark.req("machine-ops/machine-manifest-output-is-stable", existing=True)
 def test_output_is_sorted_and_identical_across_builds(machine):
     first = m.dump(m.build(machine, is_enabled=enabled))
     assert first == m.dump(m.build(machine, is_enabled=enabled))
@@ -172,7 +172,7 @@ def test_output_is_sorted_and_identical_across_builds(machine):
     assert names == sorted(names)
 
 
-@pytest.mark.req("machine-manifest/no-environment-values-are-written")
+@pytest.mark.req("machine-ops/no-environment-values-are-written", existing=True)
 def test_no_environment_value_or_argument_is_written(machine):
     text = m.dump(m.build(machine, is_enabled=enabled))
     assert SECRET not in text and "TOKEN" not in text and "--flag" not in text and ".secrets" not in text
@@ -181,7 +181,7 @@ def test_no_environment_value_or_argument_is_written(machine):
     assert unit(yaml.safe_load(text), "tracked")["service"]["environment_settings"] == 1
 
 
-@pytest.mark.req("machine-manifest/no-environment-values-are-written")
+@pytest.mark.req("machine-ops/no-environment-values-are-written", existing=True)
 def test_inline_commands_keep_only_the_program_and_modules_are_named():
     assert m.command_parts(f"/bin/bash -c 'curl -H {SECRET} x'") == ("/bin/bash", None, None)
     assert m.command_parts("/usr/bin/python3 -m pkg.job --token abc") == ("/usr/bin/python3", None, "pkg.job")
@@ -206,7 +206,7 @@ def copies(tmp_path):
     return repo, disk, tmp_path / "backup"
 
 
-@pytest.mark.req("machine-manifest/repository-copies-can-be-compared")
+@pytest.mark.req("machine-ops/repository-copies-can-be-compared", existing=True)
 def test_check_units_counts_same_differ_missing_and_fails_on_differ(copies, capsys):
     repo, disk, _ = copies
     found = m.compare_units(disk, repo)
@@ -219,7 +219,7 @@ def test_check_units_counts_same_differ_missing_and_fails_on_differ(copies, caps
     assert m.main(["check-units", "--unit-dir", str(disk), "--units-repo", str(repo)]) == 0
 
 
-@pytest.mark.req("machine-manifest/install-never-deletes-or-writes-through-links")
+@pytest.mark.req("machine-ops/install-never-deletes-or-writes-through-links", existing=True)
 def test_install_units_dry_run_is_the_default_and_writes_nothing(copies, capsys):
     repo, disk, backup = copies
     assert m.main(["install-units", "--unit-dir", str(disk), "--units-repo", str(repo), "--backup-root", str(backup)]) == 0
@@ -227,7 +227,7 @@ def test_install_units_dry_run_is_the_default_and_writes_nothing(copies, capsys)
     assert not (disk / "missing.service").exists() and "old" in (disk / "differ.service").read_text() and not backup.exists()
 
 
-@pytest.mark.req("machine-manifest/install-never-deletes-or-writes-through-links")
+@pytest.mark.req("machine-ops/install-never-deletes-or-writes-through-links", existing=True)
 def test_install_units_backs_up_before_replacing_and_never_writes_through_a_link(copies):
     repo, disk, backup = copies
     (disk / "extra.service").write_text("only on disk\n")
@@ -239,7 +239,7 @@ def test_install_units_backs_up_before_replacing_and_never_writes_through_a_link
     assert not any((disk / "elsewhere").iterdir()) and (disk / "a.service.d").is_symlink()
 
 
-@pytest.mark.req("machine-manifest/identical-copies-do-not-fail")
+@pytest.mark.req("machine-ops/identical-copies-do-not-fail", existing=True)
 def test_a_recorded_link_to_a_file_outside_git_still_fails(backed_up, tmp_path, capsys):
     units, repo, manifest = backed_up
     outside = tmp_path / "outside.service"
@@ -280,7 +280,7 @@ def scripted(tmp_path):
     return units, config, manifest, tool, installed
 
 
-@pytest.mark.req("machine-manifest/every-script-outside-git-has-a-record")
+@pytest.mark.req("machine-ops/every-script-outside-git-has-a-record", existing=True)
 def test_a_script_outside_git_needs_a_record_and_hand_sections_survive_build(scripted, capsys):
     units, config, manifest, tool, _ = scripted
     args = ["check", "--unit-dir", str(units), "--manifest", str(manifest), "--units-repo", str(config / "none")]
@@ -298,7 +298,7 @@ def test_a_script_outside_git_needs_a_record_and_hand_sections_survive_build(scr
     assert m.unrecorded_scripts(os_only, None) == []
 
 
-@pytest.mark.req("machine-manifest/script-copies-can-be-compared-and-installed")
+@pytest.mark.req("machine-ops/script-copies-can-be-compared-and-installed", existing=True)
 def test_check_scripts_compares_copies_and_repo_files(scripted, capsys):
     _, config, manifest, tool, installed = scripted
     args = ["check-scripts", "--manifest", str(manifest), "--config-repo", str(config)]
@@ -319,7 +319,7 @@ def test_check_scripts_compares_copies_and_repo_files(scripted, capsys):
     assert f"  repo-stale: {installed}" in out and f"  missing-copy: {tool}" in out
 
 
-@pytest.mark.req("machine-manifest/script-copies-can-be-compared-and-installed")
+@pytest.mark.req("machine-ops/script-copies-can-be-compared-and-installed", existing=True)
 def test_install_scripts_is_a_dry_run_by_default_backs_up_and_skips_links(scripted, tmp_path, capsys):
     _, config, manifest, tool, _ = scripted
     tool.write_text("#!/bin/sh\necho changed\n")

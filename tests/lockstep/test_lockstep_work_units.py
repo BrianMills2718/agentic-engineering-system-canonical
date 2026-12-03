@@ -1,4 +1,4 @@
-"""`lockstep plan units`: the work-unit DAG (spec lockstep-plan-check/work-units-form-a-checked-dag)."""
+"""`lockstep plan units`: the work-unit DAG (spec lockstep-checks/work-units-form-a-checked-dag)."""
 
 import json
 from pathlib import Path
@@ -18,25 +18,25 @@ def write(repo: Path, units: list) -> None:
     p.write_text(json.dumps({"record_type": "work_units", "units": units}), encoding="utf-8")
 
 
-@pytest.mark.req("lockstep-plan-check/independent-units-are-both-ready")
+@pytest.mark.req("lockstep-checks/independent-units-are-both-ready", existing=True)
 def test_independent_units_are_both_ready():
     r = analyse({"record_type": "work_units", "units": [unit("A", touches=["a.py"]), unit("B", touches=["b.py"])]})
     assert r["problems"] == [] and r["ready"] == ["A", "B"] and r["conflicts"] == []
 
 
-@pytest.mark.req("lockstep-plan-check/a-cycle-fails")
+@pytest.mark.req("lockstep-checks/a-cycle-fails", existing=True)
 def test_cycle_fails():
     r = analyse({"record_type": "work_units", "units": [unit("A", ["B"]), unit("B", ["A"])]})
     assert any("cycle" in p for p in r["problems"])
 
 
-@pytest.mark.req("lockstep-plan-check/a-dependency-on-a-missing-unit-fails")
+@pytest.mark.req("lockstep-checks/a-dependency-on-a-missing-unit-fails", existing=True)
 def test_missing_dependency_fails():
     r = analyse({"record_type": "work_units", "units": [unit("A", ["Z"])]})
     assert any("A" in p and "Z" in p for p in r["problems"])
 
 
-@pytest.mark.req("lockstep-plan-check/independent-units-touching-one-file-are-flagged")
+@pytest.mark.req("lockstep-checks/independent-units-touching-one-file-are-flagged", existing=True)
 def test_independent_units_touching_one_file_conflict_but_dependent_ones_do_not():
     r = analyse({"record_type": "work_units", "units": [
         unit("A", touches=["src/x.py"]), unit("B", touches=["src/x.py"]), unit("C", ["A"], ["src/x.py"])]})
@@ -44,7 +44,7 @@ def test_independent_units_touching_one_file_conflict_but_dependent_ones_do_not(
                               {"units": ["B", "C"], "files": ["src/x.py"]}]
 
 
-@pytest.mark.req("lockstep-plan-check/a-merged-unit-needs-evidence")
+@pytest.mark.req("lockstep-checks/a-merged-unit-needs-evidence", existing=True)
 def test_merged_needs_evidence_and_unlocks_dependents():
     bad = analyse({"record_type": "work_units", "units": [unit("A", status="merged")]})
     assert any("evidence" in p for p in bad["problems"])

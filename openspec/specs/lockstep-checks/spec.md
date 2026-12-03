@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Lockstep's commit checks, ported from code2check: trace, arch, test-first, sources and docmeta refuse a plan, code, test, diagram or wiki that has drifted, each switchable to block, warn or off in `lockstep.yaml` (`proposals/one-planning-tool/DESIGN.md`, slice 4).
+Lockstep validation, traceability, plan format, doc-fact projection, and packaging checks.
 
 ## Requirements
 
@@ -1072,3 +1072,825 @@ took 5 seconds on 2026-11-28, and the same machine had run test suites about 70 
 - **GIVEN** an npx whose LikeC4 writes output after the process running the check has been killed
 - **WHEN** it writes
 - **THEN** the write succeeds and it runs to its end
+
+### Requirement: Declared source facts have one authority
+
+`lockstep check project` SHALL generate Markdown fact blocks declared by
+`projections` in `lockstep.yaml`, each with id, source, target and fields,
+with an optional Python symbol. It SHALL read Markdown YAML front matter,
+JSON/YAML mapping fields and Python AST descriptions and signatures without
+importing or executing source. `--check` SHALL report stale target paths and
+exit 1 without writing. Generation SHALL preserve unrelated target content,
+include a relative source link (or an HTTP(S) source_base_url link when configured), escape HTML and table delimiters in projected scalar values, and remain idempotent. Consumers with no recognized OpenSpec requirement text SHALL project only
+declared facts, without creating an empty coverage page or rewriting historical plans.
+
+Source: Brian, 2026-11-12, "its not jsut a status tag ... ther should be hooks and stuff that automatically keep this all up to date", followed by "ok proceed"; AES-CTX-004 and accepted Decision 0013.
+
+#### Scenario: Markdown facts regenerate and stale check is read only
+
+- **GIVEN** a declared wiki block for a plan's description and status
+- **WHEN** the source changes from active to done
+- **THEN** check mode exits 1 without writes and generation updates both facts while preserving other prose
+
+#### Scenario: Python description and interface are static
+
+- **GIVEN** a source module that would fail if imported, with a documented function
+- **WHEN** its description or signature changes
+- **THEN** the AST projection detects and repairs the stale block without executing the module
+
+#### Scenario: Evidence fields are read from native records
+
+- **GIVEN** a JSON or YAML evidence record's result is projected
+- **WHEN** that native result changes
+- **THEN** the target is stale until regenerated from that record
+
+### Requirement: Invalid input is not a pass
+
+Projection SHALL reject missing sources or fields, invalid or duplicate marker
+pairs and paths escaping the repository, including symlinks. It SHALL validate
+all declared fact projections before any projection write and report invalid
+input with exit 2. Targets SHALL NOT also be sources.
+
+Source: inferred by agent from AES-POL-002, source-local authority and the read-only untrusted-tree boundary.
+
+#### Scenario: Invalid projection input fails before writing
+
+- **GIVEN** a missing field/source/marker, duplicate marker or escaping path
+- **WHEN** generation or checking is requested
+- **THEN** it exits 2, names the problem and leaves every target unchanged
+
+### Requirement: Installed edit and merge paths maintain facts
+
+`lockstep refresh` SHALL refresh declared source-local fact blocks (`projections:`), and when `lockstep.yaml` sets `generated_wiki: true` or `file_index: true` SHALL also refresh `generated/wiki/` and `generated/files.md` whenever `.py`, test, `openspec/`, `lockstep.yaml`, or non-generated Markdown files are edited, without regenerating requirement docstrings. `lockstep init` and the starter template SHALL install it as a PostToolUse hook for Claude Code and Codex while preserving existing hooks. It SHALL include `lockstep check project --check` in the pre-commit command so edits bypassing hooks are still checked. Refresh SHALL append one trace per run to a daily projection log with source/target hashes and rewritten paths. When neither `projections:` nor `generated_wiki` nor `file_index` is enabled, refresh SHALL be a fast no-op.
+
+Source: Brian, 2026-11-12, "ther should be hooks and stuff that automatically keep this all up to date"; extending PostToolUse refresh to `generated/wiki/` and `generated/files.md` approved by Brian, 2026-12-02 (`/grill-me` and `/goal`).
+
+#### Scenario: Refresh only updates declared facts
+
+- **GIVEN** a consumer with declared fact blocks and a docs directory (and neither `generated_wiki` nor `file_index` enabled)
+- **WHEN** refresh runs
+- **THEN** only those blocks change and no empty coverage page is created
+
+#### Scenario: Installed post edit hook refreshes and precommit rejects stale
+
+- **GIVEN** fresh initialization or a repository with `generated_wiki: true` and `file_index: true`
+- **WHEN** the installed refresh command receives a source edit event
+- **THEN** it updates declared fact targets as well as `generated/wiki/` and `generated/files.md` and records the rewrite in the trace; a source edit bypassing the hook fails the read-only freshness check
+
+### Requirement: Declared record arrays project as rows
+
+A projection MAY declare `items` as the name of a top-level JSON or YAML array. It MAY declare `key`, the name of the field that identifies each record (default `id`). It MAY declare `link`, one of its fields whose values are repository-relative paths; that column SHALL render as a relative Markdown link from the target to the path, and a path that is absolute or climbs out with `..` SHALL fail. Its `fields` SHALL include that key and identify scalar fields in each record. The projector SHALL render one escaped Markdown table row per source record in source order and preserve the source link and markers. Each record SHALL have a distinct nonempty string key and each selected field SHALL be a non-null scalar. Missing arrays, invalid records, missing fields and duplicate keys SHALL fail before any target write. The check and installed refresh paths SHALL apply the same validation and freshness rules as ordinary projections; refresh traces SHALL record selected array facts and source identity.
+
+Source: inferred by agent from Brian's 2026-11-12 request for hooks that keep documentation current and Company Planning's work-unit status records.  The optional `key` and `link` are inferred by agent, so `lockstep.yaml` layout rows (keyed by `path`) can project (change every-file-planned, 2026-11-24).
+
+#### Scenario: Array facts remain current
+
+- **GIVEN** a declared projection of unit IDs and statuses from a native record array
+- **WHEN** a status changes
+- **THEN** the read-only check reports stale without writing and refresh updates the matching row in source order
+
+#### Scenario: A record array keyed by another field projects
+
+- **GIVEN** a projection with `key: path` and `link: path` over records that have `path` and `purpose` and no `id`
+- **WHEN** projection runs
+- **THEN** one row per record is written in source order with each path a relative link, and a duplicate `path` or a path climbing out with `..` exits 2 without writing
+
+#### Scenario: Invalid array facts fail before writing
+
+- **GIVEN** an array with missing or non-scalar selected fields, invalid or duplicate IDs, or an invalid array
+- **WHEN** projection or refresh is requested
+- **THEN** it exits 2 and leaves every target unchanged
+
+### Requirement: Lockstep installs from AES canonical
+
+Installing this repository SHALL provide the Python package `lockstep` and the commands `lockstep` and
+`lockstep-hook`, which run Lockstep's whole-tree check and its agent edit hook. Running `lockstep --help`
+or `lockstep -h` SHALL print the available subcommands and exit 0; an unknown subcommand or no arguments
+SHALL print the same usage to stderr and exit 2.
+
+Source: Brian, 2026-11-11, approving the one-tool design as written ("i approve single tool desing re d4"; `proposals/one-planning-tool/DESIGN.md`, slice 1); `--help` output approved by Brian, 2026-12-02 ("ok i approve all your reocmmendations").
+
+#### Scenario: The check runs from an install
+
+- **GIVEN** this repository installed into a fresh environment
+- **WHEN** `lockstep check --help` runs
+- **THEN** it exits 0 and prints the check's usage
+
+#### Scenario: Lockstep help lists subcommands
+
+- **GIVEN** this repository installed
+- **WHEN** `lockstep --help` runs
+- **THEN** it exits 0 and names the `init`, `check`, `layout`, `plan`, `status`, `show` and `refresh` subcommands
+
+### Requirement: The old pcw names keep working
+
+The commands `pcw` and `pcw-hook`, `python -m pcw.<module>` and cog blocks that say `import pcw.cogtext as c`
+SHALL run the same code as their `lockstep` names, until every user has moved.
+
+Source: Brian, 2026-11-11, approving the one-tool design as written; its slice 1 says "`pcw` and `pcw-hook` stay as alias entry points so lifelike and Team-Brains' vendored runner keep working".
+
+#### Scenario: An old module path runs the new code
+
+- **GIVEN** this repository installed
+- **WHEN** `python -m pcw.check --help` runs
+- **THEN** it runs `lockstep/check.py` and exits 0
+
+#### Scenario: An old cog block is still a valid plan copy
+
+- **GIVEN** a planned file whose docstring block says `import pcw.cogtext as c`
+- **WHEN** Lockstep's check reads it
+- **THEN** it is judged as a Lockstep plan copy, exactly as `import lockstep.cogtext as c` is
+
+### Requirement: Work units form a checked DAG
+
+`lockstep plan units` SHALL read `docs/planning/work-units.json` (record type `work_units`, a list `units`) and exit 1, naming each problem, unless: each unit has a unique `id`, a `title`, a `depends_on` list of existing unit ids (empty means it can start now), a `touches` list of repository paths, and a `status` of `planned`, `in progress` or `merged`; a `merged` unit has `evidence`; and the dependencies contain no cycle. It SHALL print the units that are ready (not merged, every dependency merged), the longest chain of unmerged units, and each pair of unmerged units with no dependency path between them whose `touches` overlap (paths are compared as exact strings, so a directory and a file inside it do not overlap). It exits 2 when the file is missing or not JSON. `lockstep plan check` SHALL report the same problems when the file is present.
+
+Source: Brian, 2026-11-14: "we should always have a dag as part of the plans so we can optimally parallelize and stay on track"; approved with "i apporve your recs".
+
+#### Scenario: Independent units are both ready
+
+- **GIVEN** units A and B with empty `depends_on` and different `touches`
+- **WHEN** `lockstep plan units` runs
+- **THEN** it exits 0 and lists both as ready
+
+#### Scenario: A cycle fails
+
+- **GIVEN** unit A depending on B and B depending on A
+- **WHEN** `lockstep plan units` runs
+- **THEN** it exits 1 and names the cycle
+
+#### Scenario: A dependency on a missing unit fails
+
+- **GIVEN** a unit whose `depends_on` names an id no unit has
+- **WHEN** `lockstep plan units` runs
+- **THEN** it exits 1 and names the unit and the missing id
+
+#### Scenario: Independent units touching one file are flagged
+
+- **GIVEN** unmerged units A and B with no dependency path between them that both touch `src/x.py`
+- **WHEN** `lockstep plan units` runs
+- **THEN** it reports the conflict naming both units and the file
+
+#### Scenario: A merged unit needs evidence
+
+- **GIVEN** a `merged` unit without `evidence`
+- **WHEN** `lockstep plan units` runs
+- **THEN** it exits 1 naming the unit
+
+### Requirement: `lockstep plan check` runs Company Planning's validator
+
+`lockstep plan check` SHALL accept `--repo PATH` (default the current directory) and `--json`. It SHALL run Company
+Planning's `validate_planning_package.py` on `docs/planning/planning-package.json` under the repository, fetched from
+origin/main of Company Planning and run by the same function and interpreter choice `ship` uses (so
+`SHIP_PLANNING_VALIDATOR`, `SHIP_COMPANY_PLANNING` and `SHIP_VALIDATOR_PYTHON` work the same), print the validator's
+output, and exit with the validator's exit status, except that, as in `ship`, a package that fails only the freshness
+check (it passes with `--no-freshness`) exits 0 with a warning. When `docs/planning/work-units.json` exists it SHALL also report the
+work-unit problems and exit 1 when there are any. It SHALL exit 2, saying why, when the repository has no planning
+package or the validator cannot be fetched or run, or exits with a status other than 0 or 1. With `--json` it SHALL print one object with `ok`, the validator's
+exit status and output, and the work-unit problems. Lockstep SHALL hold no copy of the validator's checks.
+
+Source: Brian, 2026-11-11: "i approve single tool desing re d4" (`proposals/one-planning-tool/DESIGN.md`, slice 5: "`lockstep plan check` validates it"); one plan checker approved by Brian, 2026-11-25: "ia prpove yourr ecommednations though" (Company Planning's validator kept as that checker: inferred by agent, the archived one-plan-checker proposal, restored by `docs/retired/2026-11-25.md`).
+
+#### Scenario: The validator's verdict is the command's verdict
+
+- **GIVEN** a repository with a planning package and a validator that exits 1
+- **WHEN** `lockstep plan check` runs
+- **THEN** it prints the validator's output and exits 1; with a validator that exits 0 it exits 0
+
+#### Scenario: A package out of date only by freshness passes with a warning
+
+- **GIVEN** a validator that exits 1, and 0 with `--no-freshness`
+- **WHEN** `lockstep plan check` runs
+- **THEN** it exits 0 and prints a warning that the package is out of date
+
+#### Scenario: A repository with no planning package cannot be checked
+
+- **GIVEN** a repository without `docs/planning/planning-package.json`
+- **WHEN** `lockstep plan check` runs
+- **THEN** it exits 2 and names the missing package
+
+#### Scenario: Work-unit problems are added
+
+- **GIVEN** a planning package the validator passes and a work-units file with a unit depending on a missing unit
+- **WHEN** `lockstep plan check` runs
+- **THEN** it exits 1 and names the work-unit problem
+
+### Requirement: The validator's source is set in lockstep.yaml
+
+`ship` and `lockstep plan check` SHALL take Company Planning's validator from the first of: `SHIP_PLANNING_VALIDATOR`
+(a file, used as given); `SHIP_COMPANY_PLANNING` (a local Company Planning checkout, read at `origin/<ref>`);
+`planning.validator.repo` in `lockstep.yaml` on the repository's default branch at `origin` (an address git can clone,
+kept as a bare clone under `$XDG_CACHE_HOME/lockstep/`, default `~/.cache/lockstep/`, in a folder named by a hash of
+the address, cloned or fetched under a file lock with `GIT_TERMINAL_PROMPT=0`, ssh `BatchMode=yes` and a 300-second
+timeout, and read at `<ref>`); else `~/code2/company-planning` read at `origin/<ref>`. `planning.validator.ref` SHALL
+name a branch, `main` when absent. Each run SHALL print and log the line `ship: planning validator: <source>` naming
+the source that won and why, and SHALL print and log a warning when an environment variable overrides a configured
+repository. A `planning.validator` that is not a mapping of a text `repo` and an optional text `ref` SHALL refuse with
+a configuration error naming the setting. A clone or fetch that fails or times out SHALL be reported as the validator
+not fetchable, naming the address. Credentials SHALL come only from the user's own git setup, never from
+`lockstep.yaml`.
+
+Source: Brian, 2026-11-25: "the whole systm should be configurable so you can congfigure what is on or off or any other settings. for any piece." Inferred by agent: the order of sources, the cache, the default branch `main` and the log line (`docs/planning/next.goal.md`, slice 2).
+
+#### Scenario: A configured repository is the source
+
+- **GIVEN** `lockstep.yaml` on the default branch naming `planning.validator.repo`, and neither environment variable set
+- **WHEN** `lockstep plan check` runs
+- **THEN** the validator from that repository runs, and the output names that repository as the source
+
+#### Scenario: An environment variable overrides a configured repository with a warning
+
+- **GIVEN** a configured repository and `SHIP_COMPANY_PLANNING` set
+- **WHEN** `lockstep plan check` runs
+- **THEN** the validator from `SHIP_COMPANY_PLANNING` runs and a warning names the configured repository it overrode
+
+#### Scenario: The ref picks the branch
+
+- **GIVEN** a configured repository whose `release` branch holds a different validator, and `ref: release`
+- **WHEN** `lockstep plan check` runs
+- **THEN** the validator from the `release` branch runs
+
+#### Scenario: An unreachable configured repository cannot be fetched
+
+- **GIVEN** a configured repository address that does not exist
+- **WHEN** `lockstep plan check` runs
+- **THEN** it exits 2 and names the address it could not fetch
+
+#### Scenario: A bad validator setting is a configuration error
+
+- **GIVEN** `planning.validator` set to a text instead of a mapping
+- **WHEN** `lockstep plan check` runs
+- **THEN** it exits 2 and names `planning.validator`
+
+### Requirement: The validator can use an installed graph schema
+
+When the operator sets a nonempty `SHIP_TYPED_GRAPH_SCHEMA`, both `ship` and `lockstep plan check` SHALL pass that local path as the value of the Company Planning validator's `--typed-graph-schema` option for the initial check and any freshness retry. An unset or empty variable SHALL leave the option absent so that the selected validator uses its own default. The validator SHALL continue to judge the graph.
+
+Source: Brian, 2026-11-27, AES clean Linux validator goal. Inferred by agent: reuse the upstream CLI option and the existing trusted shell settings for validator dependencies.
+
+#### Scenario: Both validator entry points use the installed graph schema
+
+- **GIVEN** an operator-provisioned schema whose path contains a space and a real package due for a fresh review
+- **WHEN** either command runs the validator and retries without the freshness check
+- **THEN** both invocations receive the same schema path as one argument
+
+### Requirement: The plan is OpenSpec plus layout rows
+
+In a repository whose `lockstep.yaml` has a `layout:` list and which has no `.aes/target.yaml`, Lockstep SHALL take the
+planned files from the `layout:` rows (path, purpose, the OpenSpec requirements it implements, its tests, optionally
+its typed exports), the governed folders from `governed:`, and the requirement text from OpenSpec. `lockstep layout`
+SHALL create missing planned Python files with a concise module docstring holding the row's purpose and its
+`Implements:` pointer line (without `[[[cog` blocks or copied requirement prose), plus stubs for any declared exports,
+leaving existing files untouched. A `governed:` entry ending in `/` covers every path under it, `.` covers the whole
+repository, and any other entry covers that one file or a folder of that name. A repository with `.aes/target.yaml`
+SHALL be read and scaffolded as before.
+
+Source: Brian, 2026-11-11 ("i approve single tool desing re d4"); pointer-only layout docstrings approved by Brian, 2026-12-02 ("ok i approve all your reocmmendations", D2-A).
+
+#### Scenario: The layout is laid out with first docstrings
+
+- **GIVEN** a layout row for `src/greeter/__init__.py` implementing `greeting/greet-by-name`, tested by `tests/test_greet.py`
+- **WHEN** `lockstep layout` runs
+- **THEN** the file is created with a docstring holding its purpose and `Implements: greeting/greet-by-name` (and no `[[[cog` block or copied requirement prose), plus stubs for declared exports, and an existing file is left as it is
+
+#### Scenario: An unplanned file is refused against the layout
+
+- **GIVEN** `governed: [src/]` and no row for `src/greeter/extra.py`
+- **WHEN** an agent writes that file under `PCW_MODE=block`
+- **THEN** the edit hook refuses it and names `lockstep.yaml` as where the file must be planned
+
+#### Scenario: A planned file's edit hands over its requirement
+
+- **GIVEN** a laid-out planned file
+- **WHEN** an agent edits it
+- **THEN** the edit is allowed and the agent is handed the OpenSpec requirement text
+
+#### Scenario: The whole-tree check reads the layout
+
+- **GIVEN** a laid-out, committed layout repository
+- **WHEN** `lockstep check` runs, and again after an unplanned file is added under `src/`
+- **THEN** the first allows and the second blocks with that file as `unplanned`
+
+#### Scenario: A layout row must name real requirements
+
+- **GIVEN** a row whose `implements` names a requirement no spec defines, and a row with no purpose
+- **WHEN** the layout is checked
+- **THEN** both are reported, naming the row's path
+
+#### Scenario: A governed entry covers what it names
+
+- **GIVEN** `governed:` entries `src/`, `.`, `Makefile` and `src/lockstep`
+- **WHEN** paths are matched against each
+- **THEN** `src/` covers `src/a/b.py` but not `srcx/b.py`, `.` covers every path, `Makefile` covers `Makefile` but not `Makefile.bak`, and `src/lockstep` covers `src/lockstep/x.py` but not `src/lockstep_old.py`
+
+#### Scenario: An AES plan is still read
+
+- **GIVEN** a repository with `.aes/target.yaml`
+- **WHEN** Lockstep reads its plan
+- **THEN** the planned files come from `.aes/target.yaml` exactly as before
+
+### Requirement: A planned file without a cog plan copy is judged by its Implements block
+
+In a layout repository (no `.aes/target.yaml`), a planned file with no cog plan copy carries `Implements:` pointers rather than committed requirement prose; the edit hook and whole-tree check SHALL treat it as current even when a requirement is reworded, and SHALL still hand over the live OpenSpec requirement text at edit time. A file that retains a cog plan copy, and a repository with `.aes/target.yaml`, SHALL be judged as before.
+
+Source: Brian, 2026-12-02 ("ok i approve all your reocmmendations", D2-A: pointer-only docstrings in layout repos); supersedes the 2026-11-20 stale-prose refusal for layout repos without cog blocks.
+
+#### Scenario: An existing file with a current Implements block can be edited
+
+- **GIVEN** a planned file in a layout repository holding an `Implements:` pointer and no cog block
+- **WHEN** an agent edits it under `PCW_MODE=block`
+- **THEN** the edit is allowed and the agent is handed the live requirement text
+
+#### Scenario: A stale Implements block names the command that fixes it
+
+- **GIVEN** that pointer-only file and an active change that rewords its requirement
+- **WHEN** an agent edits it under `PCW_MODE=block`
+- **THEN** the edit is allowed without requiring regenerated prose in the `.py` file, and the agent is handed the updated requirement text
+
+### Requirement: Every refusal in a layout repository names a layout command
+
+In a layout repository, the whole-tree commit check SHALL judge a planned file's docstring the same way the edit hook does (allowing pointer-only files without cog blocks and naming `uv run lockstep check project` for any remaining stale cog block). A refusal for an undeclared, removed or retyped public symbol SHALL name the file's layout row `exports:` in lockstep.yaml as where to declare it. Every edit-hook refusal SHALL end by pointing to the layout rows in `lockstep.yaml` and to `uv run lockstep show <file>`, and SHALL NOT point to `python -m lockstep.wiki`. A repository with `.aes/target.yaml` SHALL keep its current wording.
+
+Source: Brian, 2026-11-20; updated 2026-12-02 ("ok i approve all your reocmmendations", D2-A).
+
+#### Scenario: The commit check judges an Implements block the same way
+
+- **GIVEN** a committed pointer-only file edited in the working tree after an active change rewords its requirement
+- **WHEN** `lockstep check` runs
+- **THEN** it allows the pointer-only file without blocking as stale
+
+#### Scenario: An undeclared public symbol names the layout exports
+
+- **GIVEN** a planned layout file
+- **WHEN** an agent's edit adds a public function its layout row does not export, under `PCW_MODE=block`
+- **THEN** the edit is refused naming the row's `exports:` in lockstep.yaml and not `aes plan`
+
+#### Scenario: A refusal points to lockstep show, not the wiki
+
+- **GIVEN** a layout repository with no `.aes/` folder
+- **WHEN** the edit hook refuses a write to an unplanned file
+- **THEN** the refusal names `uv run lockstep show` and does not name `python -m lockstep.wiki`
+
+### Requirement: Lockstep governs its own package
+
+The design this repository ships says: Its opinionated approach starts with planned structure: name the behavioral units, the files that hold them, their public typed seams, the requirements they implement and the tests or other checks that establish success. Then implement inside those boundaries. In the layout route, OpenSpec owns behavior and `lockstep.yaml` owns file purpose, requirement links, test paths and optional exports. This repository SHALL follow it for its own package: its `lockstep.yaml` SHALL list `src/lockstep/` under `governed:`, SHALL mark it `fixed:`, and SHALL have one `layout:` row for every file tracked under `src/lockstep/`; its `.claude/settings.json` and `.codex/hooks.json` SHALL run `lockstep-hook` before edits.
+
+Source: Brian, 2026-11-23, "i approve" to turning the full system on in AES (`https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/ddf7c9e96d4392b021756f16f4fb5c4e5919be86/docs/planning/back-on-design-2026-11-23.md`); the checkable form inferred by agent.
+
+#### Scenario: Every package file is planned and the hook refuses an unplanned one
+
+- **GIVEN** this repository at HEAD
+- **WHEN** its `lockstep.yaml` and client settings are read
+- **THEN** every tracked file under `src/lockstep/` has a layout row, `src/lockstep/` is governed and fixed, both client settings run `lockstep-hook` on PreToolUse, and the hook refuses a write to `src/lockstep/not_planned.py`
+
+### Requirement: Old-route checks stay while a repository runs them
+
+For a repository with `.aes/target.yaml`, Lockstep SHALL keep the checks that plan route uses, each importable as
+`lockstep.<name>` and `pcw.<name>`, and runnable as `python -m` under both names where it has a command line:
+`action_check`, `behavior_check`, `change_list`, `change_log`, `criterion_checks`, `declared_reason`,
+`docstring_up`, `linked_tests`, `plan_edit`, `plan_to_code`, `requirement_status`, `unplanned_symbols`, `wiki` and
+`wiki_reach`. One SHALL be retired, with a dated record under
+`docs/retired/`, only once no repository in `~/code2` runs it (code2-workspace decision 0009: `.aes/target.yaml`
+retires one repository at a time).
+
+Source: Brian, 2026-11-23: "i approve", to Q54 in `docs/planning/open-questions.json` ("write one requirement for
+the ones the core calls; retire the rest"); the 2026-11-23 search found all 14 still run, so none retired (inferred by
+agent from that search).
+
+#### Scenario: An AES-plan repository's checks still run
+
+- **GIVEN** a repository with `.aes/target.yaml`
+- **WHEN** its Makefile or edit hook runs one of the 14 checks
+- **THEN** the check runs as before, as each module's own tests show
+
+### Requirement: AES plans every tracked file
+
+This repository's `lockstep.yaml` SHALL govern `src/lockstep/` (laying out every file tracked under `src/lockstep/` without duplicating non-package files in `layout:`) and SHALL set `file_index: true` so `lockstep check project` generates `generated/files.md` directly from each Git-tracked file's own file-local metadata (module docstring first sentence, Markdown front-matter `description:` / `## Purpose` / `# Heading`, or comment/type fallback), linked from `wiki/index.md`.
+
+Source: Brian, 2026-11-13, AES #849 ("Every Git-tracked file must be reachable and summarized from `wiki/index.md`"); file-local index and shrinking AES `lockstep.yaml` to `src/lockstep/` approved by Brian, 2026-12-02 ("ok i approve all your reocmmendations", D4).
+
+#### Scenario: Every tracked file has a planned row and the catalog page is current
+
+- **GIVEN** this repository at HEAD
+- **WHEN** its tracked files, `lockstep.yaml` and `generated/files.md` are read
+- **THEN** `lockstep.yaml` governs `src/lockstep/` with `file_index: true` and no `layout:` rows outside `src/lockstep/`, `generated/files.md` is current with a file-local summary for every tracked file, and `wiki/index.md` links `generated/files.md`
+
+### Requirement: A layout repository generates one wiki page per capability
+
+In a repository with `lockstep.yaml` (and no `.aes/target.yaml`) whose `lockstep.yaml` says `generated_wiki: true` (with or without a `layout:` section), `lockstep check project` SHALL write `generated/wiki/index.md`, with one line per OpenSpec capability (its summary and a link to its page), and `generated/wiki/<capability>.md` for each capability; when `file_index: true` is set, it SHALL also write `generated/files.md` from file-local metadata without requiring `layout:`. Each capability page SHALL be purely navigational: it SHALL link to `index.md` and to the owning `openspec/specs/<capability>/spec.md`, and for each requirement SHALL list a one-line summary (first sentence of the requirement text, without copying subsequent paragraphs or full normative prose) linking to the spec, the deduplicated symbols whose docstrings implement it with their `file:line`, each scenario with the tests tagged with its ID, and the requirement's coverage state (unimplemented, untested, or implemented and tested). The pages SHALL hold no commit hash and no pass or fail result, so they are the same in every checkout; `lockstep status` gives pass or fail. A page for a capability that no longer exists SHALL be removed.
+
+Source: Brian, 2026-11-27, plan doc "AES next steps: plan for discussion", Milestone 1 step 1; purely navigational one-line summaries approved 2026-12-02 (D4); decoupling `generated_wiki` and `file_index` from `layout:` approved by Brian, 2026-12-02 (`/grill-me` and `/goal`).
+
+#### Scenario: A capability page shows requirement, code and tests
+
+- **GIVEN** a repository with `lockstep.yaml` setting `generated_wiki: true` (with or without `layout:`), a multi-sentence requirement implemented by a function and a scenario with a tagged test
+- **WHEN** `lockstep check project` runs
+- **THEN** `generated/wiki/index.md` has one line for the capability and its page links to the owning spec, shows only a one-line requirement summary (not later sentences or paragraphs), lists deduplicated implementing `file:line` links, the test, and coverage state
+
+#### Scenario: A repository without the switch gets no pages
+
+- **GIVEN** a layout repository without `generated_wiki`
+- **WHEN** `lockstep check project` runs
+- **THEN** no `generated/wiki/` folder is written
+
+### Requirement: Project check fails on stale or unreachable wiki pages
+
+`lockstep check project --check` SHALL name each `generated/wiki/` page that differs from what would be written, and SHALL exit 1. It SHALL also report each generated page that is more than two links from the index or whose link has no summary beside it, and exit 1.
+
+Source: Brian, 2026-11-27, plan doc "AES next steps: plan for discussion", Milestone 1 step 1 (restore the dropped wiki generator); told the agent to proceed without waiting. Reusing the existing reachability rule inferred by agent.
+
+#### Scenario: A stale page fails the check
+
+- **GIVEN** committed generated pages and a test added after
+- **WHEN** `lockstep check project --check` runs
+- **THEN** it names the capability page and exits 1, and it writes nothing
+
+### Requirement: Generated wiki pages need no layout row
+
+A file under `generated/wiki/` SHALL NOT be reported as unplanned in a layout repository, and the Markdown file cap SHALL NOT count it.
+
+Source: Brian, 2026-11-17, "skip generated" (the cap); the layout-row exemption inferred by agent, since the pages change with the specs.
+
+#### Scenario: A generated page is not unplanned
+
+- **GIVEN** a layout repository governing `.` and a file `generated/wiki/index.md` with no layout row
+- **WHEN** the whole-tree rule judges it
+- **THEN** it is not reported as unplanned, and a file `generated/other.md` with no row still is
+
+### Requirement: Python m lockstep wiki prints the layout wiki
+
+`python -m lockstep.wiki` in a layout repository SHALL print the generated wiki pages as plain text and exit 0, and `python -m lockstep.wiki_reach` there SHALL check them, instead of failing for want of `.aes/project.yaml`.
+
+Source: Brian, 2026-11-27, plan doc "AES next steps: plan for discussion", Milestone 1 step 1 (restore the dropped wiki generator); told the agent to proceed without waiting.
+
+#### Scenario: The wiki command works in a layout repository
+
+- **GIVEN** a layout repository with no `.aes/` folder
+- **WHEN** `python -m lockstep.wiki` runs
+- **THEN** it prints the index and each capability page and exits 0
+
+### Requirement: A generated wiki shows test results at this checkout
+
+In a layout repository whose `lockstep.yaml` says `generated_wiki: true` and whose git ignores `generated/wiki/results.md`, `lockstep check project` SHALL write that page with every requirement and scenario and the state `lockstep status` gives them (passing, failing, skipped, not run at this revision, untested, unimplemented), a line naming the commit the test results are from or why no results were used, and each plan or change whose `Closes:` IDs are not all passing with those IDs. `--check` SHALL NOT report the page and a run SHALL NOT remove it. When git does not ignore the path the page SHALL NOT be written. The committed index SHALL name the page on one line without linking to it.
+
+Source: Brian, 2026-11-27, plan doc "AES next steps: plan for discussion", Milestone 1 step 2 ("tests pass at <commit>" written back) and decision 12 (results kept outside git, shown when regenerated); told the agent to proceed without waiting. The page path, the ignore condition and the plan section are inferred by agent: a committed page holding results would make itself stale.
+
+#### Scenario: Results at this commit show on the page
+
+- **GIVEN** a layout repository with `generated_wiki: true`, the results page ignored by git, and test results recorded at HEAD on a clean tree
+- **WHEN** `lockstep check project` runs
+- **THEN** `generated/wiki/results.md` names that commit and shows a passing scenario as passing and a failing one as failing, and lists the plan that closes the failing ID
+
+#### Scenario: Results from another commit are not used
+
+- **GIVEN** the same repository with results recorded at an older commit
+- **WHEN** `lockstep check project` runs
+- **THEN** the page says the results are from the older commit and shows the tested scenarios as not run at this revision
+
+#### Scenario: The page is build output
+
+- **GIVEN** the same repository after `lockstep check project` wrote the page
+- **WHEN** the results change and `lockstep check project --check` runs
+- **THEN** it does not name `generated/wiki/results.md`, and a run of `lockstep check project` keeps the page; without the ignore entry no page is written
+
+### Requirement: A layout row lists what its file implements
+
+Lockstep SHALL report, as a layout problem, a layout row whose file names in an `Implements:` line a requirement
+that the row's `implements` list leaves out, naming the row's path and each missing requirement ID, so that the plan
+always names every requirement its code says it implements.
+
+Source: Brian, 2026-11-27 18:50: "The plan row (5) is empty: implements: [], tests: []. Here the link runs only
+through the docstring and the test marker, not through the plan. So the plan file can't tell you which requirements
+this file is meant to cover." The check form (report the contradiction, not every empty row) is inferred by agent from
+the 2026-11-28 measurement: 0 contradictions in a fresh template copy, 37 files in AES.
+
+#### Scenario: A row that leaves out its file's requirement is reported
+
+- **GIVEN** a laid-out file whose docstring says `Implements: greeting/greet-by-name` and whose row has `implements: []`
+- **WHEN** the layout is checked, and `lockstep check` runs on the committed tree
+- **THEN** the problem names the row's path and `greeting/greet-by-name`, and the check blocks; with the ID restored, neither reports it
+
+### Requirement: A document outside its home is reported
+
+When `lockstep.yaml` declares `document_homes:` (a mapping from a folder ending in `/`, or a file path, to what
+belongs there), Lockstep SHALL report, as a layout problem, every tracked Markdown file that sits under no declared
+home, naming the file and listing the homes. `README.md`, `AGENTS.md` and `CLAUDE.md` anywhere (any letter case), files under a
+hidden folder or a `tests/` folder, and a file a layout row names are not reported. A home written without its
+trailing `/` that names a folder holds that folder. A `lockstep.yaml` without `document_homes:` is not
+checked.
+
+Source: Brian, 2026-11-27 19:05: "like research goes in one place. generated files go in another". The closed list
+(a document must sit in a declared home, rather than its kind being guessed from its name) is inferred by agent: a
+document's kind cannot be read from its path, and prose meaning is not inferred with patterns.
+
+#### Scenario: A note outside every home is reported
+
+- **GIVEN** `document_homes:` declaring `research/` and `docs/architecture/`, and a committed `docs/notes.md`
+- **WHEN** the layout is checked
+- **THEN** the problem names `docs/notes.md` and lists `research/` and `docs/architecture/`; moved to
+  `research/notes.md`, it is not reported, and without `document_homes:` nothing is reported
+
+### Requirement: Requirement text is written into the implementing docstring
+
+In a repository without a `layout:` plan, `lockstep check project` SHALL write the text of each requirement a docstring implements, word for word, in a marked block under its `Implements:` line, and `lockstep check project --check` SHALL fail when a block differs from the spec, writing nothing. In a repository with a `layout:` plan, `lockstep check project` SHALL keep docstrings pointer-only (not writing `Requirement text (generated):` blocks and removing any legacy `Requirement text (generated):` block), while still updating any remaining cog plan copies. It SHALL print one `rewrote <path>` line per file it rewrote, preserve unrelated Python source, and remain idempotent.
+
+Source: Brian, 2026-11-11 ("i approve single tool desing re d4"); pointer-only layout docstrings approved by Brian, 2026-12-02 ("ok i approve all your reocmmendations", D2-A).
+
+#### Scenario: Opening quote line declarations receive canonical text
+
+- **GIVEN** a non-layout repository with a docstring whose `Implements:` content starts on the opening quote line
+- **WHEN** `project` runs
+- **THEN** the text is written under it, other source is unchanged, and a second run changes nothing
+
+#### Scenario: Projection rewrites the block
+
+- **GIVEN** a non-layout repository where a spec requirement is reworded after its block was written
+- **WHEN** `project` runs
+- **THEN** the block holds the new wording once
+
+#### Scenario: Stale requirement text fails the check
+
+- **GIVEN** a non-layout repository where a block differs from the spec
+- **WHEN** `project --check` runs
+- **THEN** it exits 1, names the file and writes nothing
+
+#### Scenario: A planned file's plan copy follows a reworded requirement
+
+- **GIVEN** a layout repository whose planned file carries a pointer-only `Implements:` docstring (and no cog block), and a legacy `Requirement text (generated):` block
+- **WHEN** `project` runs, then runs again
+- **THEN** `project` removes the legacy generated block, writes no new `Requirement text (generated):` block, keeps the `Implements:` pointer, and the second run changes nothing
+
+### Requirement: Status flows back into the plan
+
+`lockstep check project` SHALL write a generated status block into each plan that has a `Closes:` line, listing each ID with its implementers and tests, and `--check` SHALL fail when the block is stale. A block written by code2check SHALL be replaced, not left beside the new one.
+
+Source: Brian, 2026-11-11: "i approve single tool desing re d4"; proposals/one-planning-tool/DESIGN.md, slice 6 ("Requirement text in docstrings" and "Status per requirement" rows)
+
+#### Scenario: Plan block lists coverage
+
+- **GIVEN** a plan with a `Closes:` line
+- **WHEN** `project` runs
+- **THEN** a block after the `Closes:` paragraph lists each ID's implementers and tests
+
+#### Scenario: A plan block written by code2check is replaced not duplicated
+
+- **GIVEN** a plan holds a code2check status block
+- **WHEN** `project` runs
+- **THEN** one lockstep block remains and no code2check marker
+
+### Requirement: The docs site shows coverage at its commit
+
+`lockstep check project` SHALL write `docs/status.md` in a repository with a `docs/` folder and recognized OpenSpec requirements, listing every requirement and scenario with the state `lockstep status` gives when no test run is recorded, and `--check` SHALL fail when the page is stale, except that when git ignores `docs/status.md` the page is build output and `--check` SHALL not report it.
+
+Source: Brian, 2026-11-11: "i approve single tool desing re d4"; proposals/one-planning-tool/DESIGN.md, slice 6 ("Requirement text in docstrings" and "Status per requirement" rows). Inferred by agent, 2026-11-21 (code2-template#37, clean-home milestone run): an ignored page is build output, so parallel plans do not conflict on it. Brian, 2026-11-23, "i approve" to the page staying at `docs/status.md` rather than the wiki (DESIGN.md:47), listed in back-on-design slice 3
+
+#### Scenario: Status page lists every requirement with its coverage state
+
+- **GIVEN** a repository with `docs/`
+- **WHEN** `project` runs
+- **THEN** `docs/status.md` lists every requirement and scenario with its state
+
+#### Scenario: Stale status page fails the check
+
+- **GIVEN** a test is added after the page was written
+- **WHEN** `project --check` runs
+- **THEN** it names `docs/status.md`
+
+#### Scenario: An ignored status page is not reported stale
+
+- **GIVEN** a repository whose `.gitignore` lists `docs/status.md`, and a test added after the page was written
+- **WHEN** `project --check` runs
+- **THEN** it does not name `docs/status.md`, and `project` still rewrites the page
+
+### Requirement: Status links each requirement to its code and tests
+
+`lockstep status` SHALL list, for each requirement, the symbols whose docstrings implement it with each symbol's `file:line`, and for each scenario, the tests marked with its ID, recomputed from the repository on every run, as a table, as JSON (`--json`) or as the Markdown page (`--md`). `lockstep check project` SHALL write `docs/links.json` in a repository with a `docs/` folder and recognized OpenSpec requirements: a `version` and a list of `nodes`, each with `id`, `type` (`capability`, `requirement`, `scenario`, `test`, `file`, `symbol`, `plan`, `quote` or `decision`), `title`, `file`, `line` and `links` (the IDs of the nodes it points to: capability to its requirements, requirement to its scenarios and implementing symbols, scenario to its tests, symbol and test to their file, plan to the IDs on its `Closes:` line, quote to the ID in its `lockstep quote` marker, decision to the files, folders, requirements and capabilities its `Governs:` line names), and `--check` SHALL not report the file when git ignores it. A `plan` node SHALL be written for each plan in `docs/plans/` and each active or archived OpenSpec change proposal with a `Closes:` line, with `state` `active` or `archived`; a `quote` node, with ID `<file>:<line>`, for each quote marker, with `state` from the trace check; an ID either names that no node has SHALL be listed in its `unknown` field, not in `links`. Each requirement node SHALL carry `source`, the text of its `Source:` line, and `source_kind`, as the sources check classifies it. A `decision` node, with ID `decision/<file stem>`, SHALL be written for each record in `docs/decisions/`, with `status`, `superseded_by`, `source`, `source_kind` and `governs` (every `Governs:` target as written); a path target SHALL also be a `file` node.
+
+Source: Brian, 2026-11-11: "i approve single tool desing re d4"; proposals/one-planning-tool/DESIGN.md, slice 6 ("Requirement text in docstrings" and "Status per requirement" rows)
+
+Source: Brian, 2026-11-23: "isnt there like a file that has how everythign is linked to everythign else like how capabilities link to fils link to successc riteria"; plan https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/ddf7c9e96d4392b021756f16f4fb5c4e5919be86/docs/planning/linked-chain-core-2026-11-23.md
+
+Source: Brian, 2026-11-23: "i approve" (decision -> requirement or code links that the hook hands over, read from lines that already exist); plan https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/ddf7c9e96d4392b021756f16f4fb5c4e5919be86/docs/planning/links-existing-lines-2026-11-23.md
+
+#### Scenario: Status lists implementers and tests
+
+- **GIVEN** a requirement with an implementer and a marked test
+- **WHEN** `lockstep status` runs
+- **THEN** both appear, and a RESULT line ends the output
+
+#### Scenario: The link file lists the whole chain
+
+- **GIVEN** a requirement with an implementing function and a scenario with a marked test
+- **WHEN** `lockstep check project` runs
+- **THEN** `docs/links.json` holds the capability, requirement, scenario, test, symbol and both files as nodes, linked capability to requirement to scenario to test, and requirement to symbol to file with its line
+
+Source: Brian, 2026-11-23: "i approve" (reading the existing `Closes:`, `Source:` and quote lines into `links.json`); plan https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/ddf7c9e96d4392b021756f16f4fb5c4e5919be86/docs/planning/links-existing-lines-2026-11-23.md
+
+#### Scenario: The link file reads plans, sources and quotes
+
+- **GIVEN** a plan and an archived change proposal with `Closes:` lines, a document with a quote marker, and a requirement with a `Source:` line
+- **WHEN** `lockstep check project` runs
+- **THEN** `docs/links.json` has an active and an archived `plan` node and a `quote` node linking to the IDs they name, and the requirement node carries its source and its source kind
+
+#### Scenario: The link file lists decisions and what they govern
+
+- **GIVEN** decision records with `Governs:` lines naming a file, a folder, a capability and a rule ID, one of them superseded
+- **WHEN** `lockstep check project` runs
+- **THEN** `docs/links.json` has a `decision` node for each, linking to the file, folder and capability nodes, with its status, successor, source and every target as written
+
+### Requirement: Status reads test results from this revision
+
+`lockstep status` SHALL mark a scenario passing, failing or skipped only from a test-result file recorded at the current commit with a clean tree, or recorded on working files whose git tree equals the current commit's tree when nothing is uncommitted now, and SHALL mark it `not run at this revision` otherwise. `make check` SHALL record that git tree in `.code2check/run.json` as `tree`, through `lockstep record-tree`, after its last step that rewrites files and also when a test fails: the tree of the tracked files and the untracked files git does not ignore, as they are on disk, built in a temporary index so that the repository's own index is not changed. `lockstep record-tree` SHALL record nothing and exit 1 when there is no run record from `make check`, or its test-result file is older than that record.
+
+Source: Brian, 2026-11-11: "i approve single tool desing re d4"; proposals/one-planning-tool/DESIGN.md, slice 6 ("Requirement text in docstrings" and "Status per requirement" rows). Brian, 2026-11-27 18:50: "Pass or fail only appears after make check on that exact commit, and it isn't written back into this page". The tree rule is inferred by agent from the 2026-11-28 isolated Haiku run on a fresh copy (commit 1fcf203), which ran `make check`, committed exactly what it tested, and was told its results were recorded with uncommitted changes.
+
+#### Scenario: Results from this revision set pass and fail
+
+- **GIVEN** results recorded at HEAD on a clean tree
+- **WHEN** `lockstep status` runs
+- **THEN** scenarios are passing or failing as recorded
+
+#### Scenario: Results from another revision are not used
+
+- **GIVEN** results recorded at an older commit
+- **WHEN** `lockstep status` runs
+- **THEN** scenarios are `not run at this revision`
+
+#### Scenario: Results tested on the files that were then committed are used
+
+- **GIVEN** results recorded with uncommitted changes, with the tree of those working files, and those files then committed unchanged
+- **WHEN** `lockstep status` runs
+- **THEN** scenarios are passing or failing as recorded, and the note says the tested tree matches the commit
+- **AND** after one more edit to a tracked file, scenarios are `not run at this revision`
+
+#### Scenario: Recording the tested tree leaves the index alone
+
+- **GIVEN** a repository with a staged change, an unstaged change and a new untracked file
+- **WHEN** `lockstep record-tree` runs
+- **THEN** `.code2check/run.json` keeps its `commit` and `clean` and gains `tree`, which equals the tree of a commit of all three files, and `git diff --cached` is the same as before
+
+### Requirement: A plan closes requirement ids only when they pass
+
+`lockstep status` SHALL read the `Closes:` line of each plan and OpenSpec change and report each listed ID that is unimplemented, untested or not passing as open for that plan. It SHALL give a requirement or scenario the state `changed, not archived` when an active change's spec delta holds text for it that differs from the spec's (runs of whitespace counting as one space), whatever its tests' results, and SHALL report it as open for a plan that lists it.
+
+Source: Brian, 2026-11-11: "i approve single tool desing re d4"; proposals/one-planning-tool/DESIGN.md, slice 6 ("Requirement text in docstrings" and "Status per requirement" rows). The `changed, not archived` state: Brian, 2026-11-17: "if there is a change in the nromative docuemtnation then ... the gaps relevant to that normative docuemntation need to be replanned" (code2-workspace issue 842); its name and rule are inferred by agent.
+
+#### Scenario: Open ids of a plan are listed
+
+- **GIVEN** a plan closing an ID that fails and an ID that does not exist
+- **WHEN** `lockstep status` runs
+- **THEN** both are listed as open with their state
+
+#### Scenario: A requirement reworded in an active change is open, not passing
+
+- **GIVEN** a requirement with an implementer and a passing test, and an active change whose spec delta gives it a different statement and whose proposal lists it on its `Closes:` line
+- **WHEN** `lockstep status` runs
+- **THEN** the requirement's state is `changed, not archived` and the plan lists it as open
+
+### Requirement: Show prints what a file must keep true
+
+`lockstep show FILE` SHALL print each requirement the file's docstrings implement, with its text, its scenarios and their status.
+
+Source: Brian, 2026-11-11: "i approve single tool desing re d4"; proposals/one-planning-tool/DESIGN.md, slice 6 ("Requirement text in docstrings" and "Status per requirement" rows)
+
+#### Scenario: Show lists a file's requirements
+
+- **GIVEN** a file implementing one requirement
+- **WHEN** `lockstep show FILE` runs
+- **THEN** the requirement, its text, its scenarios and states print
+
+### Requirement: The pytest plugin ships as a pytest11 entry point
+
+Installing Lockstep SHALL register the `req` marker with pytest through a `pytest11` entry point (`lockstep.checks.plugin`), and registering it SHALL stay compatible with a project that also declares `req` in its own pytest configuration.
+
+Source: Brian, 2026-11-11: "i approve single tool desing re d4"; proposals/one-planning-tool/DESIGN.md, slice 6 ("Requirement text in docstrings" and "Status per requirement" rows)
+
+#### Scenario: The plugin registers the req marker
+
+- **GIVEN** Lockstep is installed
+- **WHEN** pytest starts with `--strict-markers`
+- **THEN** tests marked `req` run, with or without the project's own declaration
+
+### Requirement: Project, status and show are Lockstep commands
+
+`lockstep check project`, `lockstep status` and `lockstep show` SHALL be commands of the one `lockstep` tool; `project` SHALL take its mode (block, warn or off) from `lockstep.yaml` like the other checks, and SHALL read source and test folders from `[tool.lockstep]` in `pyproject.toml`, else from `[tool.code2check]`.
+
+Source: Brian, 2026-11-11: "i approve single tool desing re d4"; proposals/one-planning-tool/DESIGN.md, slice 6 ("Requirement text in docstrings" and "Status per requirement" rows)
+
+#### Scenario: The commands are top-level and check modes apply
+
+- **GIVEN** a repository with a stale docstring block
+- **WHEN** `lockstep check project --check` runs with mode block, warn or off
+- **THEN** it exits 1, exits 0 with a warning, or skips
+
+### Requirement: Links show planned files and exports
+
+In a repository whose `lockstep.yaml` has `layout:` rows, `docs/links.json` SHALL hold a `file` node for each row's path and a `symbol` node for each declared export, each with `state` `planned` when the file (or, for an export, the top-level function or class of that name in the file) does not exist yet and `exists` when it does. A row's `file` node SHALL link to the requirements the row implements and to its test files; an export's `symbol` node, with ID the file's module path and the export name, SHALL link to the file. An implementer found in a comment line (no Python symbol) SHALL link its requirement to the `file` node directly.
+
+Source: Brian, 2026-11-23: "i approve", item (c) of `https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/ddf7c9e96d4392b021756f16f4fb5c4e5919be86/docs/planning/back-on-design-2026-11-23.md`; `docs/architecture/LOCKSTEP.md:23-26` (requirement, file and symbol are one chain); plan `https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/ddf7c9e96d4392b021756f16f4fb5c4e5919be86/docs/planning/template-layout-2026-11-23.md`, step 4.
+
+#### Scenario: A planned file that does not exist yet is shown as planned
+
+- **GIVEN** a layout row for `src/pkg/new.py` implementing `core/do-the-thing`, with tests `tests/test_new.py` and export `make() -> int`, and no such file
+- **WHEN** the links are built
+- **THEN** node `src/pkg/new.py` has type `file`, state `planned` and links to `core/do-the-thing` and `tests/test_new.py`, and node `pkg.new.make` has type `symbol`, state `planned` and links to `src/pkg/new.py`
+
+#### Scenario: A laid-out file with its export is shown as existing
+
+- **GIVEN** the same row and `src/pkg/new.py` defining `def make() -> int`
+- **WHEN** the links are built
+- **THEN** both nodes have state `exists`
+
+### Requirement: A fixed planned file without a plan copy is reported
+
+In a layout repository, `fixed:` planned Python files hold `Implements:` pointers rather than committed `[[[cog` plan copies, so `lockstep check project` SHALL NOT report `no-copy` for pointer-only files under `fixed:` globs.
+
+Source: Brian, 2026-12-02 ("ok i approve all your reocmmendations", D2-A); supersedes Q53's cog-copy requirement for layout repositories.
+
+#### Scenario: A fixed file with no plan copy fails the check
+
+- **GIVEN** `fixed: ["src/greeter/*"]` and a layout row for `src/greeter/__init__.py` whose file has a clean pointer docstring with no cog block
+- **WHEN** `lockstep check project --check` runs
+- **THEN** it reports no `no-copy` error and exits 0
+
+### Requirement: Status lists each part with its mode and last gate result
+
+`lockstep status --parts` SHALL print one row per AES part: each commit check named in `lockstep-checks`' check list
+with its mode (`block`, `warn` or `off`, defaults as the commit checks apply them), `planning.gate` and
+`planning.one_page_plans` (default `warn`), `planning.validator` and `planning.skills` only when `lockstep.yaml` sets
+them, `guard.mode` (`warn (default)` when unset), and `rules` and `feedback` as `per-repository control unavailable`. Modes SHALL be read from
+`lockstep.yaml` in the working tree with the same mode normalization as the hook and plugin settings, and the output SHALL say that ship reads the planning settings from the default
+branch at origin. For `planning.gate` and `planning.one_page_plans` the last result SHALL be the outcome, time and short
+head of the newest record (by its `time`) among `planning-verdicts/*.jsonl` in ship's log folder (`$SHIP_LOG_DIR`, else
+`~/code2/.ship-logs` where `~/code2` exists, else the XDG state folder) whose `repo` is this repository's owner/name from
+origin, gate `planning gate` or `one-page plans`; every other row, and a gate with no matching record, SHALL say
+`no record`. A record line that is not JSON SHALL be skipped. `--json` SHALL print the rows as a JSON list. The command
+SHALL exit 0, and 2 when `lockstep.yaml` cannot be read or holds a value the commit checks reject.
+
+Source: Brian, 2026-11-25: "the whole systm should be configurable so you can congfigure what is on or off or any other settings. for any piece" (docs/planning/next.goal.md, parking item "`lockstep status` prints each part's mode and last result"). Inferred by agent: the parts table is a `--parts` flag on the existing `lockstep status` (already the requirement report), the row list, and showing a record's outcome rather than its mode text.
+
+#### Scenario: Each part's mode comes from the working tree's settings
+
+- **GIVEN** a repository whose `lockstep.yaml` sets `checks: {trace: warn}` and `planning: {gate: block}` and no guard
+- **WHEN** `lockstep status --parts --json` runs
+- **THEN** trace is `warn`, mutation is `off`, arch is `block`, `planning.gate` is `block`, `planning.one_page_plans` is `warn`, `guard.mode` is `warn (default)`, rules and feedback are `per-repository control unavailable`, and no validator row is listed
+
+#### Scenario: The newest planning-gate record for this repository is shown
+
+- **GIVEN** ship's log folder holding records for this repository's planning gate on two days and a newer record for another repository
+- **WHEN** `lockstep status --parts` runs
+- **THEN** the planning gate row shows the outcome and head of this repository's newer record, and `planning.one_page_plans` says `no record`
+
+#### Scenario: Unreadable settings exit 2
+
+- **GIVEN** a `lockstep.yaml` whose check mode is not block, warn or off
+- **WHEN** `lockstep status --parts` runs
+- **THEN** it exits 2 naming the problem
+
+### Requirement: The project check reports Company Planning plugin drift
+
+`lockstep check project` SHALL compare `.claude/settings.json` in the working tree with `planning.skills` in `lockstep.yaml`, with no network, looking only at whether `extraKnownMarketplaces.inside-success.source` is `{source: github, repo: <marketplace>}` (repository compared without letter case) and `enabledPlugins."company-planning@inside-success"` is `true`. A missing key or file SHALL print a `refused:` line under `mode: block` (and make the check exit 1) and a `warning:` line under `warn`; under `off` or no `skills` key nothing SHALL be looked at. A conflict (another source or repository, or an `enabledPlugins` value that is not `true`, such as an opt-out `false`) SHALL only print a `warning:` line naming the key, whatever the mode. While `extraKnownMarketplaces.inside-success` names another source or repository, a missing `enabledPlugins` entry SHALL NOT get a line of its own, since `lockstep init` withholds it until that source is fixed; the conflict's `warning:` line names the entry to change or remove before running `lockstep init`. Each line SHALL name `lockstep init` as the fix. A bad `skills` value (unknown mode, marketplace not `owner/repo` or missing when on) SHALL be refused naming its line in `lockstep.yaml`, and SHALL also be named by the side-file check; `ship`'s `planning_modes` SHALL NOT validate `skills`, so it never stops a merge. The check adds no name to `checks:`.
+
+Source: Brian, 2026-11-25, the settings model adopted in docs/planning/next.goal.md ("Company Planning skills | per-person plugin install | slice 3"); slice 3 planned in full 2026-11-26 in docs/planning/next.goal.md ("Drift check, inside `lockstep check project`", "Not a ship gate"). Inferred by agent (review of init-keeps-refusing, 2026-11-28): the missing `enabledPlugins` line is dropped under a source conflict because its advice, `lockstep init`, could not clear it. Inferred by agent: the check rides on `project` so the lefthook command init generates stays unchanged in existing repositories.
+
+#### Scenario: A deleted enabledPlugins entry refuses under block and warns under warn
+
+- **GIVEN** a repository init wrote the keys into, then `enabledPlugins` lost its `company-planning@inside-success` entry
+- **WHEN** `lockstep check project` runs with `planning.skills.mode` block, then warn
+- **THEN** under block it prints a `refused:` line naming the key and `lockstep init` and exits 1; under warn it prints a `warning:` line and exits 0
+
+#### Scenario: A conflict only warns
+
+- **GIVEN** `.claude/settings.json` naming another `inside-success` repository, or `enabledPlugins` set to `false`
+- **WHEN** `lockstep check project` runs under `block`
+- **THEN** it prints a `warning:` line naming the key and the drift adds no failure
+
+#### Scenario: A conflicting source without enabledPlugins names the source to fix
+
+- **GIVEN** `.claude/settings.json` whose `inside-success` names another repository and no `enabledPlugins` entry
+- **WHEN** `lockstep check project` runs under `block`
+- **THEN** it prints one `warning:` line naming `extraKnownMarketplaces.inside-success` and `lockstep init`, no `refused:` line, and exits 0
+
+#### Scenario: Off is not looked at
+
+- **GIVEN** `planning.skills.mode: off` and no plugin keys
+- **WHEN** `lockstep check project` runs
+- **THEN** it prints no skills line
+
+#### Scenario: A bad skills value is named with its line and ship ignores it
+
+- **GIVEN** `planning.skills` with an unknown mode, or a marketplace that is not `owner/repo`
+- **WHEN** the side-file check and `lockstep check project` run, and `planning_modes` reads the file
+- **THEN** both checks name `planning.skills` and the line, and `planning_modes` returns the gate modes without error
+
+### Requirement: A fresh copy rewrites its results page after each commit
+
+A fresh copy of the template SHALL run `lockstep check project` from a tracked `post-commit` hook (`.githooks/post-commit`, a lefthook `post-commit` job), so that its git-ignored `generated/wiki/results.md` gives pass or fail for the new commit when the commit holds the files `make check` tested.
+
+Source: Brian, 2026-11-27 18:50: "Pass or fail only appears after make check on that exact commit, and it isn't written back into this page". Running it from a post-commit hook is inferred by agent: the pre-commit hook runs before the commit exists, so it cannot name it.
+
+#### Scenario: A commit in a fresh copy rewrites the results page
+
+- **GIVEN** a fresh copy of the template
+- **WHEN** its hooks are read
+- **THEN** `.githooks/post-commit` is executable and runs lefthook's `post-commit` jobs, and `lefthook.yml` has a `post-commit` job that runs `lockstep check project`

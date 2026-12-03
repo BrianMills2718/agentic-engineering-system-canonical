@@ -7,7 +7,7 @@ are declared in Lockstep's side file, `lockstep.yaml` (`lockstep.side_file`). A 
 file has no document rule. `python -m lockstep.unplanned_files` reports every document at once and
 fails on an undeclared one or a problem in the side file; it is part of `make check`.
 
-Implements: lockstep-guard/a-refusal-lists-the-files-the-plan-allows, lockstep-plan-format/the-plan-is-openspec-plus-layout-rows
+Implements: lockstep-guard/a-refusal-lists-the-files-the-plan-allows, lockstep-checks/the-plan-is-openspec-plus-layout-rows
 """
 
 from __future__ import annotations
@@ -42,7 +42,7 @@ def declared_file(side: SideFile, rel: str) -> str | None:
 def unplanned_reason(root: Path, rel: str, base: str | None = None) -> str | None:
     """Why `rel` is a file the plan does not declare, with how to declare it; or None.
 
-    Implements: lockstep-plan-format/generated-wiki-pages-need-no-layout-row
+    Implements: lockstep-checks/generated-wiki-pages-need-no-layout-row
 
     None when the plan or the side file declares the file, when it is a legacy file (`aes adopt`),
     or when it is neither under a governed folder nor a document the side file's include matches.

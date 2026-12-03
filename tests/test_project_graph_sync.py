@@ -33,7 +33,7 @@ def names(repos):
     return [r["nameWithOwner"] for r in sync.missing_repos(GRAPH, EXTRAS, repos, "BrianMills2718")]
 
 
-@pytest.mark.req("project-graph-sync/missing-repositories-get-a-record")
+@pytest.mark.req("project-graph/missing-repositories-get-a-record", existing=True)
 def test_a_new_repo_in_any_account_is_missing():
     assert sorted(names([row("BrianMills2718/new"), row("Inside-Success/new2")])) == ["BrianMills2718/new", "Inside-Success/new2"]
 
@@ -56,7 +56,7 @@ def test_archived_repos_are_not_required():
     assert names([row("BrianMills2718/old", isArchived=True)]) == []
 
 
-@pytest.mark.req("project-graph-sync/missing-repositories-get-a-record")
+@pytest.mark.req("project-graph/missing-repositories-get-a-record", existing=True)
 def test_new_record_is_unreviewed_without_a_checkout_and_names_its_source():
     rec = sync.new_record(row("Inside-Success/no-such-repo-zz", description="Does a thing"), set(), "2026-11-05", CFG)
     assert rec["id"] == "repo-no-such-repo-zz" and rec["status"] == "unreviewed" and rec["one_liner"] == "Does a thing"
@@ -106,7 +106,7 @@ def _config_dir(tmp_path, cfg, monkeypatch):
     return tmp_path / "PROJECT_GRAPH.json"
 
 
-@pytest.mark.req("project-graph-sync/settings-come-from-config")
+@pytest.mark.req("project-graph/sync-settings-come-from-config", existing=True)
 def test_a_missing_setting_stops_loudly_and_writes_nothing(tmp_path, monkeypatch, capsys):
     monkeypatch.delenv("PROJECT_GRAPH_OWNER", raising=False)
     graph = _config_dir(tmp_path, {"owner": "me", "github_accounts": {"me": "gh"}, "record_source": {"owner": "a", "other": "b"}}, monkeypatch)
@@ -115,7 +115,7 @@ def test_a_missing_setting_stops_loudly_and_writes_nothing(tmp_path, monkeypatch
     assert "default_home" in capsys.readouterr().err and graph.read_text() == "[]\n"
 
 
-@pytest.mark.req("project-graph-sync/settings-come-from-config")
+@pytest.mark.req("project-graph/sync-settings-come-from-config", existing=True)
 def test_write_adds_records_using_the_configured_settings(tmp_path, monkeypatch):
     monkeypatch.delenv("PROJECT_GRAPH_OWNER", raising=False)
     graph = _config_dir(tmp_path, {**CFG, "owner": "me", "github_accounts": {"me": "gh"}, "default_home": str(tmp_path / "h/{name}")}, monkeypatch)
