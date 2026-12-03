@@ -1,3 +1,9 @@
+limit: 99
+reason: >
+  Temporary, set 2026-12-02 when the cap fell from 100 to 40 for every repository (Brian, 2026-12-02: "but i do want
+  to get old repos to be well organized"). 99 is today's count, so no new Markdown file can be added while the AES v2
+  goal (docs/planning/next.goal.md) retires documents; lower this limit as files go, down to the 40 target, then
+  delete these three lines.
 layout_ok:
   - path: template
     reason: >
