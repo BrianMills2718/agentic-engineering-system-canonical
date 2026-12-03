@@ -403,3 +403,20 @@ def test_template_fetches_remote_hooks_and_links_generated_wiki(tmp_path):
     assert "REMOTE-HOOK-RAN" in output and "LOCAL-HOOK-RAN" in output
     assert (out / ".git/info/lefthook-remotes").is_dir()
     assert (out / ".githooks/pre-commit").read_text(encoding="utf-8") == before
+    # Failing remote fetch must fail closed loudly rather than silently skipping shared security hooks.
+    shutil.rmtree(out / ".git/info/lefthook-remotes")
+    (out / "lefthook.yml").write_text(
+        "remotes:\n  - git_url: /nonexistent/remote-hooks.git\n    ref: main\n    configs:\n      - base.yml\n"
+        "no_auto_install: true\npre-commit:\n  jobs:\n    - name: local\n      run: echo LOCAL-HOOK-RAN\n",
+        encoding="utf-8",
+    )
+    (out / "broken-remote").write_text("x")
+    env = {"PATH": os.environ["PATH"], "HOME": str(out.parent), "GIT_CONFIG_NOSYSTEM": "1"}
+    subprocess.run(["git", "-C", str(out), "add", "lefthook.yml", "broken-remote"], check=True, env=env)
+    failed = subprocess.run(["git", "-C", str(out), "-c", "user.name=t", "-c", "user.email=t@example.invalid",
+                             "commit", "-m", "fail-closed"], capture_output=True, text=True, env=env)
+    assert failed.returncode != 0 and "ALLOW_MISSING_LEFTHOOK_REMOTES=1" in failed.stderr
+    bypass = subprocess.run(["git", "-C", str(out), "-c", "user.name=t", "-c", "user.email=t@example.invalid",
+                             "commit", "-m", "bypass-once"], capture_output=True, text=True,
+                            env={**env, "ALLOW_MISSING_LEFTHOOK_REMOTES": "1"})
+    assert bypass.returncode == 0 and "LOCAL-HOOK-RAN" in (bypass.stdout + bypass.stderr)

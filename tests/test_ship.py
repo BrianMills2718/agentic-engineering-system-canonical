@@ -730,7 +730,11 @@ def test_a_fresh_worktree_gets_its_environment_before_the_check(repo, tmp_path, 
     (work / "a.txt").write_text("c\n")
     git(work, "commit", "-q", "-am", "another change")
     assert ship.main(["--repo", str(work), "--check", "true"]) == 0
-    assert log.read_text().splitlines() == ["uv sync --all-extras", "npm ci"], "a present environment is left alone"
+    assert log.read_text().splitlines() == ["uv sync --all-extras", "npm ci"], "non-Makefile check skips uv sync and present node_modules is left alone"
+    (work / "a.txt").write_text("d\n")
+    git(work, "commit", "-q", "-am", "makefile re-check")
+    assert ship.main(["--repo", str(work)]) == 0
+    assert log.read_text().splitlines() == ["uv sync --all-extras", "npm ci", "uv sync --all-extras"], "Makefile check resyncs .venv and leaves node_modules alone"
 
 
 @pytest.mark.req("ship/a-failing-environment-setup-pushes-nothing")
@@ -757,6 +761,7 @@ def test_a_failing_environment_setup_leaves_no_empty_folder(repo, tmp_path, monk
     assert (work / "node_modules").exists() is False
 
 
+@pytest.mark.req("ship/a-makefile-check-resyncs-an-existing-virtual-environment-and-keeps-it-on-failure", existing=True)
 def test_makefile_check_resyncs_existing_venv_and_preserves_it_on_failure(repo, tmp_path, monkeypatch):
     """Issues #1018 and #1084: an empty or partial .venv still gets `uv sync --all-extras` before `make check`."""
     work, _, _ = repo
