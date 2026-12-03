@@ -127,7 +127,7 @@ which tests cover each scenario at this commit. For pass or fail, run `make chec
 | `lockstep-guard/the-edit-hook-names-the-home-of-a-misplaced-document` | not run at this revision | `lockstep.hook` (`src/lockstep/hook.py:1`) |
 | `lockstep-guard/the-replay-shows-each-write-s-plan-standing-requirement-progress-and-the-wiki-read` | not run at this revision | `lockstep.replay` (`src/lockstep/replay.py:1`) |
 | `lockstep-guard/a-command-s-file-changes-are-recorded-for-replay` | not run at this revision | `lockstep.record` (`src/lockstep/record.py:1`) |
-| `lockstep-guard/derived-projection-targets-are-read-only-at-edit-time` | not run at this revision | `lockstep.hook._derived_target_reason` (`src/lockstep/hook.py:320`) |
+| `lockstep-guard/derived-projection-targets-are-read-only-at-edit-time` | not run at this revision | `lockstep.hook._derived_target_reason` (`src/lockstep/hook.py:322`) |
 | `lockstep-init/init-installs-lockstep-in-a-repository-without-overwriting` | not run at this revision | `lockstep.init_repo` (`src/lockstep/init_repo.py:1`) |
 | `lockstep-init/installed-files-name-no-machine-and-read-their-settings-from-lockstep-yaml` | not run at this revision | `lockstep.init_repo` (`src/lockstep/init_repo.py:1`) |
 | `lockstep-init/the-edit-guard-logs-outside-the-checkout` | not run at this revision | `lockstep.hook` (`src/lockstep/hook.py:1`) |

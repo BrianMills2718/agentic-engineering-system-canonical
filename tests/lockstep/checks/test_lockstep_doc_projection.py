@@ -447,3 +447,15 @@ def test_refresh_updates_generated_wiki_and_file_index_on_source_edit(tmp_path, 
     assert 'Updated reactive summary.' in (root / 'generated/files.md').read_text()
     trace = json.loads(next((root / '.lockstep').glob('projection-*.jsonl')).read_text().splitlines()[-1])
     assert 'generated/wiki/core.md' in trace['rewrote'] and 'generated/files.md' in trace['rewrote']
+    targets = {o['target']: o['sha256'] for o in trace['outputs']}
+    assert 'generated/wiki/core.md' in targets and len(targets['generated/wiki/core.md']) == 64
+    assert 'generated/files.md' in targets and len(targets['generated/files.md']) == 64
+    # Editing a non-.py/.md file (e.g. pyproject.toml) also refreshes generated/files.md when file_index: true.
+    toml = root / 'pyproject.toml'
+    toml.write_text('# Project metadata updated\n[project]\nname = "demo"\n')
+    subprocess.run(['git', 'init', '-q', str(root)], check=True)
+    subprocess.run(['git', '-C', str(root), 'add', 'pyproject.toml'], check=True)
+    monkeypatch.setattr(sys, 'stdin', io.StringIO(json.dumps({
+        'cwd': str(root), 'tool_name': 'Edit', 'tool_input': {'file_path': str(toml)}})))
+    assert refresh_cli(['--client', 'claude']) == 0
+    assert 'pyproject.toml' in (root / 'generated/files.md').read_text()

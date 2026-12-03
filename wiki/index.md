@@ -3,7 +3,7 @@ type: Index
 title: AES canonical wiki
 description: Navigate AES purpose, Lockstep planning and two-way projection, documentation roles, feedback, policy and evidence
 status: current
-last_checked: 2026-11-13
+last_checked: 2026-12-02
 ---
 
 # Agentic Engineering System (AES)
@@ -13,15 +13,16 @@ This is the build wiki for people and agents changing AES.
 ## What AES is now
 
 AES helps autonomous coding agents deliver software that stays true to its intent.
-Its functional map includes **planning** (Company Planning), **Lockstep**, the
-**feedback loop** and the **policy layer**.
-Read the [owning goal and thesis](../docs/architecture/GOAL.md) for the full account.
+As of 2026-12-02 (lean AES v2, [docs/planning/next.goal.md](../docs/planning/next.goal.md)),
+this repository focuses on one tool: **Lockstep + OpenSpec + LikeC4 + `ship`**.
+Machine-wide rules live in `code2-workspace`, Company Planning gates are opt-in (`off` by default),
+and the feedback loop timers are disabled.
+Read the [owning goal and thesis](../docs/architecture/GOAL.md) for the historical context.
 
-Lockstep starts with planned behavioral units, file structure, typed interfaces and
-tests. Requirements flow into code docstrings; implementation status flows back
-into the documents. Source-local normative edits have an explicit change path.
-This wiki provides concise navigation to those sources. These are the intended
-relationships; [implementation limits](../docs/architecture/LOCKSTEP.md#current-mechanisms-and-their-limits)
+Lockstep links OpenSpec specifications, pointer-only `Implements:` docstrings,
+`@pytest.mark.req` tests, and LikeC4 → `import-linter` layer contracts, keeping
+`generated/wiki/` and `generated/files.md` synced via `PostToolUse` `lockstep refresh`.
+This wiki provides concise navigation to those sources. [Implementation limits](../docs/architecture/LOCKSTEP.md#current-mechanisms-and-their-limits)
 and [open concerns](open-questions.md) remain visible.
 
 ## Start from your question
@@ -63,11 +64,11 @@ component or an active timer does not settle those questions.
 ## Complete file catalog
 
 [Every tracked file and its purpose](../generated/files.md) covers code, tests,
-configuration, instructions, fixtures, evidence and documentation. It is generated
-from the `layout:` rows in `lockstep.yaml`; `make check` fails when a tracked file
-has no row or the page is stale (requirement
-`lockstep-plan-format/aes-plans-every-tracked-file`). Role and review disposition
-as of 2026-11-13 stay in the source inventory (`docs/planning/file-inventory.json`, git `b9c9c714c`).
+configuration, instructions, fixtures and documentation. When `file_index: true`
+is set in `lockstep.yaml`, `lockstep refresh` and `lockstep check project` generate
+it directly from each file's own docstring, front matter, or heading (using `layout:`
+rows where declared). Role and review disposition as of 2026-11-13 stay in git history
+(`docs/planning/file-inventory.json`, git `b9c9c714c`).
 
 [Documentation assessment](../docs/architecture/DOCUMENTATION.md#coverage-and-consolidation-assessment)
 explains overlap, unique information and consolidation recommendations. File

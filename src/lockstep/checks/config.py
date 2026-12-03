@@ -69,7 +69,7 @@ def _mutation_settings(data: dict) -> tuple[str | None, object]:
 
 
 def planning_modes(data: object) -> dict[str, str]:
-    """`block`, `warn` or `off` for each of PLANNING_KEYS from a parsed lockstep.yaml; PLANNING_DEFAULT (`warn`) when absent.
+    """`block`, `warn` or `off` for each of PLANNING_KEYS from a parsed lockstep.yaml; PLANNING_DEFAULT (`off`) when absent.
 
     Implements: ship/planning-gates-are-set-in-lockstep-yaml
 

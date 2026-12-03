@@ -290,7 +290,9 @@ def _shell_spec_text(call: dict, cwd: Path, command: str) -> dict | None:
         for base in dirs:
             path = (base / token).resolve()
             if path.is_file() and path.is_relative_to(spec_root.resolve()):
-                names.add(path.relative_to(spec_root.resolve()).as_posix())
+                rel = path.relative_to(spec_root.resolve()).as_posix()
+                if not _ignored(spec_root, rel):
+                    names.add(rel)
     ids: list[str] = []
     decisions: list[str] = []
     texts: list[str] = []
@@ -396,14 +398,20 @@ def _layout_free_shell(call: dict, cwd: Path, command: str) -> dict | None:
 
 
 def _layout_free_edit(call: dict, start: Path, path: Path, spec_root: Path | None, spec_ids: list[str], spec_text: str) -> tuple[dict | None, str | None]:
-    """Narrow PreToolUse edit handling when no `.aes/` or `layout:` plan exists: guard derived targets, allow normal edits."""
+    """Narrow PreToolUse edit handling when no `.aes/` or `layout:` plan exists: guard derived targets and document_homes, allow normal edits."""
     if (side_root := _side_root(start)) is not None and not _guard_is_off(side_root):
-        if (rel := _rel_in_root(side_root, path)) and (derived := _derived_target_reason(side_root, rel, call, path)):
-            log(side_root, {"file": rel, "decision": "deny", "why": "derived_target"})
-            return _out("deny", derived), None
+        if (rel := _rel_in_root(side_root, path)):
+            if derived := _derived_target_reason(side_root, rel, call, path):
+                log(side_root, {"file": rel, "decision": "deny", "why": "derived_target"})
+                return _out("deny", derived), None
+            from lockstep.layout_plan import misplaced_document
+            if not _ignored(side_root, rel) and (home := misplaced_document(side_root, rel)):
+                return _refuse_or_warn(side_root, [rel], {"file": rel, "why": "document_home"}, home, spec_text or None), None
     if spec_root is None:
         return None, None
-    rel = path.resolve().relative_to(spec_root.resolve()).as_posix()
+    rel = _rel_in_root(spec_root, path)
+    if rel is None:
+        return None, None
     governing, governed = decision_packet(spec_root, rel, spec_ids)
     if not spec_ids and not governing:
         return None, None
@@ -422,7 +430,7 @@ def decide_shell(call: dict, command: str) -> dict | None:
 
     cwd = Path(call.get("cwd") or os.getcwd())
     root = find_root(cwd)
-    if _guard_is_off(root):
+    if _guard_is_off(root or _side_root(cwd)):
         return None
     if root is None:
         return _layout_free_shell(call, cwd, command)
@@ -483,7 +491,7 @@ def _enabled_edit_paths(call: dict) -> Iterator[tuple[Path, Path, Path | None]]:
         path = Path(raw) if Path(raw).is_absolute() else cwd / raw
         start = path.parent if path.parent.exists() else cwd
         root = find_root(start)
-        if not _guard_is_off(root):
+        if not _guard_is_off(root or _side_root(start)):
             yield path, start, root
 
 
@@ -632,8 +640,8 @@ def _log_pass(call: dict) -> None:
     cwd = Path(call.get("cwd") or os.getcwd())
     paths = [Path(raw) if Path(raw).is_absolute() else cwd / raw for raw in paths_from_call(call)]
     start = next((p.parent for p in paths if p.parent.exists()), cwd)
-    root = find_root(start)
-    if root is None:
+    root = find_root(start) or _side_root(start)
+    if root is None or _guard_is_off(root):
         return
     files = []
     for path in paths:

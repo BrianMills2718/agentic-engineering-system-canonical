@@ -549,3 +549,62 @@ def test_layout_free_repo_blocks_generated_edits_and_allows_normal_python_edits(
     allowed = decide({"cwd": str(root), "tool_name": "Write",
                       "tool_input": {"file_path": str(root / "src/brand_new.py"), "content": '"""New module."""\n'}})
     assert allowed is None or allowed.get("hookSpecificOutput", {}).get("permissionDecision") != "deny"
+
+
+def test_layout_free_guard_regressions(tmp_path, monkeypatch):
+    """Audit regressions: out-of-repo nonexistent parent, guard.mode off, ignored .venv shell read, _log_pass, and document_homes."""
+    import io
+
+    from lockstep.hook import main as hook_main
+
+    root = tmp_path / "lean"
+    (root / "openspec" / "specs" / "core").mkdir(parents=True)
+    (root / "openspec" / "specs" / "core" / "spec.md").write_text(
+        "## Purpose\nCore.\n\n## Requirements\n### Requirement: Do it\nShall do it.\n"
+    )
+    (root / "src").mkdir()
+    (root / "src" / "app.py").write_text('"""App.\n\nImplements: core/do-it\n"""\n')
+    (root / ".venv" / "pkg").mkdir(parents=True)
+    (root / ".venv" / "pkg" / "mod.py").write_text('"""Foreign.\n\nImplements: foreign/missing\n"""\n')
+    (root / ".gitignore").write_text(".venv/\n")
+    (root / "lockstep.yaml").write_text(
+        "schema: lockstep.side.v1\ngenerated_wiki: true\ndocument_homes:\n  openspec/: specs\n  generated/: gen\n"
+    )
+    subprocess.run(["git", "init", "-q", str(root)], check=True)
+    monkeypatch.delenv("PCW_MODE", raising=False)
+    log_folder = tmp_path / "logs"
+    monkeypatch.setenv("LOCKSTEP_LOG_DIR", str(log_folder))
+
+    # 1. Writing to a nonexistent directory outside the repo must not crash with ValueError.
+    outside = tmp_path / "nonexistent_parent_dir" / "foo.py"
+    assert decide({"cwd": str(root), "tool_name": "Write",
+                   "tool_input": {"file_path": str(outside), "content": "x = 1\n"}}) is None
+
+    # 2. Shell command reading a git-ignored .venv/.py file must not emit fake missing-requirement text.
+    assert decide({"cwd": str(root), "tool_name": "Bash",
+                   "tool_input": {"command": "sed -n 1,5p .venv/pkg/mod.py"}}) is None
+
+    # 3. Misplaced Markdown file outside document_homes triggers a document_home warning/refusal in layout-free repos.
+    stray = decide({"cwd": str(root), "tool_name": "Write",
+                    "tool_input": {"file_path": str(root / "stray.md"), "content": "# stray\n"}})
+    assert stray is not None and "document_homes" in (
+        stray["hookSpecificOutput"].get("permissionDecisionReason")
+        or stray["hookSpecificOutput"].get("additionalContext") or ""
+    )
+
+    # 4. Passing call in a layout-free repo is logged by _log_pass.
+    monkeypatch.setattr(sys, "argv", ["lockstep-hook"])
+    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps({
+        "cwd": str(root), "tool_name": "Write",
+        "tool_input": {"file_path": str(root / "src/plain.py"), "content": "x = 1\n"},
+    })))
+    assert hook_main() == 0
+    logged = [json.loads(line) for p in log_folder.glob("hook-*.jsonl") for line in p.read_text().splitlines()]
+    assert any(r.get("decision") == "pass" and "src/plain.py" in (r.get("files") or []) for r in logged)
+
+    # 5. guard.mode: off suppresses PreToolUse OpenSpec handover on both Edit and Bash in layout-free repos.
+    (root / "lockstep.yaml").write_text("schema: lockstep.side.v1\nguard:\n  mode: off\n")
+    assert decide({"cwd": str(root), "tool_name": "Edit",
+                   "tool_input": {"file_path": str(root / "src/app.py"), "old_string": "App.", "new_string": "App2."}}) is None
+    assert decide({"cwd": str(root), "tool_name": "Bash",
+                   "tool_input": {"command": "cat src/app.py"}}) is None
