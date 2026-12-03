@@ -555,6 +555,8 @@ layout:
   - ship/settings-come-from-config
   - ship/regenerate-a-status-page-conflict-and-rerun-hidden-tests-after-ship-s-own-rebase
   - ship/validate-the-planning-package-only-when-the-merge-changes-plan-content
+  - ship/route-gh-by-repository-owner
+  - ship/do-not-delete-the-caller-s-live-working-directory
   tests:
   - tests/test_ship.py
 - path: src/lockstep/passed_checks.py
@@ -571,8 +573,10 @@ layout:
   purpose: Refuse to publish a commit of a public repository that no privacy check read, and record reads and overrides
   implements:
   - ship/publish-only-commits-a-privacy-check-read
+  - ship/route-gh-by-repository-owner
   exports:
   - 'add_arguments(parser: argparse.ArgumentParser) -> None'
+  - 'gh_for_repo(repo: Path, slug: str | None=None) -> str'
   - 'keeping_reads(repo: Path, rebase: Callable[[], str | None], say: Callable[[str], None]) -> str | None'
   - 'record_command(repo: Path, sha: str, by: str | None, say: Callable[[str], None], fail: Callable[[str], int]) -> int'
   - 'refusal(repo: Path, head: str, override: str | None, say: Callable[[str], None]) -> str | None'

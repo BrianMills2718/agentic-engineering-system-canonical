@@ -282,7 +282,7 @@ Measured 2026-11-14 on ecosystem-ops 23d961d (the merged view after PRs 201 and 
 the Project Meta catalogue at f1e27c9 and the local contract registry and
 observability database (read-only). Receipt:
 discovery-journey-20261114.json (`evidence/runs/discovery-journey-20261114.json`, git `b9c9c714c`),
-produced by `scripts/discovery_journey.py`; no model call.
+produced by `scripts/discovery_journey.py` (retired at `239604540`; `git show 239604540~1:scripts/discovery_journey.py`); no model call.
 
 **Alias table.** [0014-capability-aliases.yaml](../decisions/0014-capability-aliases.yaml)
 has 16 rows covering all 10 catalogue families, 4 ACA packages and 3 ACA candidates
@@ -316,8 +316,8 @@ source `capability_catalog` named `missing`, 55 rows all `unknown`, 0 catalogue-
 Catalogue invalid YAML: named `invalid`, same result. Contract registry invalid:
 named `invalid`; the other sources still produce 71 rows. Provider schema version
 changed in the source (1.0.0 to 9.9.9): the view shows the new version on the next
-read, because it stores no copy. The stored receipt now records a digest per source and
-`scripts/discovery_journey.py --check-receipt` names each source as fresh, stale, missing or
+read, because it stores no copy. The stored receipt recorded a digest per source and
+`scripts/discovery_journey.py --check-receipt` (retired at `239604540`) named each source as fresh, stale, missing or
 unrecorded (exits 1 unless all are fresh). Exercised on a copy: unchanged is fresh, a revised
 source is stale, a deleted source is missing, a receipt without digests is unrecorded; the
 real receipt checked fresh against the real sources when written. The observability database
@@ -483,6 +483,22 @@ sections and a pinned revision, with proposed disposition and unresolved materia
    `scripts/relationships.yaml` (Q40).
 5. **Earlier AES designs and evidence:** retirement record and harvest read (ninth
    reading). Remaining: the code and complete traces behind a selected harvested item.
+
+## Workspace into AES split
+
+Folded from the retired proposal `docs/planning/workspace-into-aes-split.md` (`git show e7eb4acd5:docs/planning/workspace-into-aes-split.md`; Q45). Nothing in `code2-workspace` has moved; this summarizes the approved Option A direction (Brian, 2026-11-14: portable core in public AES, personal rules and identity as configuration in a private profile repository, machine templates in AES with values in the profile).
+
+| Folder or file (`code2-workspace`, 1,055 tracked files on 2026-11-14) | Files | Proposal | Reason |
+| --- | ---: | --- | --- |
+| `agents/core.md`, `agents/index.md`, `AGENTS.md`, `agents/code-folder*.md` | 5 | split | Generic rules to core using "the user"; personal hard lines, quotes, dates, and accessibility rules to the private profile |
+| `agents/topics/*.md` | 16 | split per file | Generic method to core; `project-rules.md`, `glossary.md`, and `shared-state.md` to the private profile whole |
+| `agents/rule-sources.md` | 1 | profile | Personal quotes and incident history |
+| `hooks/` (`base.yml`, markdownlint, `outward_send_log.py`) | 3 | core | Shared commit checks; user name parameterized |
+| `scripts/` | 85 | split per file | Generic tools (`ship.py`, `lane_sweep.py`, `repo_format.py`, `doc_reachability.py`, `archive_dir.py`, `batch.py`) to core; personal/machine scripts to machine layer |
+| `systemd/`, `windows/`, `launchd/` | 129 | machine | Templates in AES, values in the private profile |
+| `config/`, `proposals/` | 262 | profile | Safety-net/allowlists/secret names and personal review history |
+| `.claude/`, `.agents/`, `harness/` | 20 | read first | Classify per file when the split runs |
+| `openspec/`, `tests/`, `docs/`, `wiki/` | 517 | follow the item | Move alongside the file each describes |
 
 This begins the continuing review Brian requested. The completed portion is the
 first source pass and consolidation direction; the queue remains explicit.

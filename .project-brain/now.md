@@ -453,7 +453,7 @@ and [operator commands](../scripts/learning_loop/systemd/README.md).
 
 **Slice 0b (2026-11-14):** `https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/2b2c089f002f2eb165bdc2b55ac69adcdbc2da24/docs/planning/project-meta-docs-triage.md` proposes, per folder, what to read, archive or regenerate among Project Meta's 2,734 docs files (1,604 read and 1,130 archive by the fixed rule, then overridden for generated wiki folders and `ops`). Nothing moved; Brian's approval of slices is still open (Q44).
 
-**Workspace split (2026-11-14):** Brian approved core in AES, personal rules and identity in a private profile repository, identity as configuration. `docs/planning/workspace-into-aes-split.md` is the folder-level proposal (Q45); nothing in code2-workspace moved.
+**Workspace split (2026-11-14):** Brian approved core in AES, personal rules and identity in a private profile repository, identity as configuration. The folder-level proposal (Q45) is folded into `docs/architecture/ECOSYSTEM.md#workspace-into-aes-split` (full original at `git show e7eb4acd5:docs/planning/workspace-into-aes-split.md`); nothing in code2-workspace moved.
 
 **Slice 0 done (2026-11-14):** `https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/2b2c089f002f2eb165bdc2b55ac69adcdbc2da24/docs/planning/project-meta-ledger.md` lists what still calls Project Meta (89 files named by 73 distinct repositories, 10 enabled timers, 15 commands). Brian approved the slice order (Decision 5); nothing in Project Meta was changed.
 

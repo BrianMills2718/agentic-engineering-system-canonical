@@ -5,7 +5,8 @@ Brian, 2026-11-17: "every cpaability/featuer shoul dhave a prior art search so t
 we need to. that needs to be ienforced. the cost is weeks/months workign ont his and nto really making any
 progress because nothing is anything mroe than text"
 
-A change needs `prior-art.json` in its folder when it is `openspec/changes/<name>/` (under `archive/` only when
+A change needs an inline `## Prior art` section in `proposal.md` (with `Decision: adopt|combine|fork|modify|build`
+and candidate/rationale prose) or a `prior-art.json` in its folder when it is `openspec/changes/<name>/` (under `archive/` only when
 `--files` names it),
 its `.openspec.yaml` `created` date is on or after `--since` (a missing or unreadable date falls back to the
 date git first committed a file in the change folder; a change with neither counts as needing one), and a `specs/**/spec.md` in it has a line that is exactly `## ADDED Requirements`.

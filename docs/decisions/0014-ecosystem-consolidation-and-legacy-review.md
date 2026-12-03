@@ -81,7 +81,7 @@ and retirement are not completed by this documentation change.
 2026-11-14 update (inferred by agent; a working default until Brian says yes): the
 [alias table](0014-capability-aliases.yaml) ties each job, catalogue family and ACA
 record together only where the same provider is named, and
-`scripts/check_capability_aliases.py` checks it against the native records. The
+`scripts/check_capability_aliases.py` (retired at `239604540`; `git show 239604540~1:scripts/check_capability_aliases.py`) checked it against the native records. The
 ecosystem-ops merged view was fixed (ecosystem-ops PRs 201 and 202) and a
 journey receipt (`evidence/runs/discovery-journey-20261114.json`, git `b9c9c714c`) records two
 capabilities end to end. Upstream instruction changes, retirement and any
