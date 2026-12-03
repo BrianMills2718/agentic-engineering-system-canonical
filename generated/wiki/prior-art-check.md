@@ -14,12 +14,12 @@ Implemented by:
 
 - `lockstep.prior_art` — [`src/lockstep/prior_art.py:1`](../../src/lockstep/prior_art.py#L1)
 
-- Scenario `verdict-not-yet-evaluated`: tested by `tests/lockstep/test_lockstep_prior_art.py::test_verdict_not_yet_evaluated` ([`tests/lockstep/test_lockstep_prior_art.py:94`](../../tests/lockstep/test_lockstep_prior_art.py#L94))
-- Scenario `build-without-a-gap`: tested by `tests/lockstep/test_lockstep_prior_art.py::test_build_without_a_gap` ([`tests/lockstep/test_lockstep_prior_art.py:102`](../../tests/lockstep/test_lockstep_prior_art.py#L102))
-- Scenario `build-while-a-candidate-is-adopted`: tested by `tests/lockstep/test_lockstep_prior_art.py::test_build_while_a_candidate_is_adopted` ([`tests/lockstep/test_lockstep_prior_art.py:110`](../../tests/lockstep/test_lockstep_prior_art.py#L110))
-- Scenario `adopt-without-an-adopted-candidate`: tested by `tests/lockstep/test_lockstep_prior_art.py::test_adopt_without_an_adopted_candidate` ([`tests/lockstep/test_lockstep_prior_art.py:118`](../../tests/lockstep/test_lockstep_prior_art.py#L118))
-- Scenario `search-with-nothing-outside`: tested by `tests/lockstep/test_lockstep_prior_art.py::test_search_with_nothing_outside` ([`tests/lockstep/test_lockstep_prior_art.py:124`](../../tests/lockstep/test_lockstep_prior_art.py#L124))
-- Scenario `real-record-against-the-real-schema`: tested by `tests/lockstep/test_lockstep_prior_art.py::test_real_record_against_the_real_schema` ([`tests/lockstep/test_lockstep_prior_art.py:206`](../../tests/lockstep/test_lockstep_prior_art.py#L206))
+- Scenario `verdict-not-yet-evaluated`: tested by `tests/lockstep/test_lockstep_prior_art.py::test_verdict_not_yet_evaluated` ([`tests/lockstep/test_lockstep_prior_art.py:99`](../../tests/lockstep/test_lockstep_prior_art.py#L99))
+- Scenario `build-without-a-gap`: tested by `tests/lockstep/test_lockstep_prior_art.py::test_build_without_a_gap` ([`tests/lockstep/test_lockstep_prior_art.py:107`](../../tests/lockstep/test_lockstep_prior_art.py#L107))
+- Scenario `build-while-a-candidate-is-adopted`: tested by `tests/lockstep/test_lockstep_prior_art.py::test_build_while_a_candidate_is_adopted` ([`tests/lockstep/test_lockstep_prior_art.py:115`](../../tests/lockstep/test_lockstep_prior_art.py#L115))
+- Scenario `adopt-without-an-adopted-candidate`: tested by `tests/lockstep/test_lockstep_prior_art.py::test_adopt_without_an_adopted_candidate` ([`tests/lockstep/test_lockstep_prior_art.py:123`](../../tests/lockstep/test_lockstep_prior_art.py#L123))
+- Scenario `search-with-nothing-outside`: tested by `tests/lockstep/test_lockstep_prior_art.py::test_search_with_nothing_outside` ([`tests/lockstep/test_lockstep_prior_art.py:129`](../../tests/lockstep/test_lockstep_prior_art.py#L129))
+- Scenario `real-record-against-the-real-schema`: tested by `tests/lockstep/test_lockstep_prior_art.py::test_real_record_against_the_real_schema` ([`tests/lockstep/test_lockstep_prior_art.py:211`](../../tests/lockstep/test_lockstep_prior_art.py#L211))
 
 ## a change that adds a requirement carries a prior art record
 
@@ -32,8 +32,8 @@ Implemented by:
 - `lockstep.prior_art` — [`src/lockstep/prior_art.py:1`](../../src/lockstep/prior_art.py#L1)
 
 - Scenario `no-record-on-a-change-that-adds-a-requirement`: tested by `tests/lockstep/test_lockstep_prior_art.py::test_no_record_on_a_change_that_adds_a_requirement` ([`tests/lockstep/test_lockstep_prior_art.py:59`](../../tests/lockstep/test_lockstep_prior_art.py#L59))
-- Scenario `complete-record`: tested by `tests/lockstep/test_lockstep_prior_art.py::test_complete_record` ([`tests/lockstep/test_lockstep_prior_art.py:67`](../../tests/lockstep/test_lockstep_prior_art.py#L67)), `tests/lockstep/test_lockstep_prior_art.py::test_inline_prior_art_in_proposal_passes_and_rejects_placeholder` ([`tests/lockstep/test_lockstep_prior_art.py:75`](../../tests/lockstep/test_lockstep_prior_art.py#L75)), `tests/lockstep/test_lockstep_prior_art.py::test_lockstep_command_runs_the_check` ([`tests/lockstep/test_lockstep_prior_art.py:218`](../../tests/lockstep/test_lockstep_prior_art.py#L218))
-- Scenario `invalid-json`: tested by `tests/lockstep/test_lockstep_prior_art.py::test_invalid_json` ([`tests/lockstep/test_lockstep_prior_art.py:88`](../../tests/lockstep/test_lockstep_prior_art.py#L88))
+- Scenario `complete-record`: tested by `tests/lockstep/test_lockstep_prior_art.py::test_complete_record` ([`tests/lockstep/test_lockstep_prior_art.py:67`](../../tests/lockstep/test_lockstep_prior_art.py#L67)), `tests/lockstep/test_lockstep_prior_art.py::test_inline_prior_art_in_proposal_passes_and_rejects_placeholder` ([`tests/lockstep/test_lockstep_prior_art.py:75`](../../tests/lockstep/test_lockstep_prior_art.py#L75)), `tests/lockstep/test_lockstep_prior_art.py::test_lockstep_command_runs_the_check` ([`tests/lockstep/test_lockstep_prior_art.py:223`](../../tests/lockstep/test_lockstep_prior_art.py#L223))
+- Scenario `invalid-json`: tested by `tests/lockstep/test_lockstep_prior_art.py::test_invalid_json` ([`tests/lockstep/test_lockstep_prior_art.py:93`](../../tests/lockstep/test_lockstep_prior_art.py#L93))
 
 ## only a change that adds a requirement from the start date needs a record
 
@@ -45,10 +45,10 @@ Implemented by:
 
 - `lockstep.prior_art` — [`src/lockstep/prior_art.py:1`](../../src/lockstep/prior_art.py#L1)
 
-- Scenario `only-modified-requirements`: tested by `tests/lockstep/test_lockstep_prior_art.py::test_only_modified_requirements` ([`tests/lockstep/test_lockstep_prior_art.py:132`](../../tests/lockstep/test_lockstep_prior_art.py#L132))
-- Scenario `change-before-the-start-date`: tested by `tests/lockstep/test_lockstep_prior_art.py::test_change_before_the_start_date` ([`tests/lockstep/test_lockstep_prior_art.py:140`](../../tests/lockstep/test_lockstep_prior_art.py#L140))
-- Scenario `undated-change-first-committed-before-the-start-date`: tested by `tests/lockstep/test_lockstep_prior_art.py::test_undated_change_first_committed_before_the_start_date` ([`tests/lockstep/test_lockstep_prior_art.py:160`](../../tests/lockstep/test_lockstep_prior_art.py#L160))
-- Scenario `undated-change-never-committed`: tested by `tests/lockstep/test_lockstep_prior_art.py::test_undated_change_never_committed` ([`tests/lockstep/test_lockstep_prior_art.py:171`](../../tests/lockstep/test_lockstep_prior_art.py#L171))
-- Scenario `archived-change`: tested by `tests/lockstep/test_lockstep_prior_art.py::test_archived_change` ([`tests/lockstep/test_lockstep_prior_art.py:180`](../../tests/lockstep/test_lockstep_prior_art.py#L180))
-- Scenario `archived-change-named-by-files`: tested by `tests/lockstep/test_lockstep_prior_art.py::test_archived_change_named_by_files` ([`tests/lockstep/test_lockstep_prior_art.py:188`](../../tests/lockstep/test_lockstep_prior_art.py#L188))
-- Scenario `files-limit-the-check`: tested by `tests/lockstep/test_lockstep_prior_art.py::test_files_limit_the_check` ([`tests/lockstep/test_lockstep_prior_art.py:197`](../../tests/lockstep/test_lockstep_prior_art.py#L197))
+- Scenario `only-modified-requirements`: tested by `tests/lockstep/test_lockstep_prior_art.py::test_only_modified_requirements` ([`tests/lockstep/test_lockstep_prior_art.py:137`](../../tests/lockstep/test_lockstep_prior_art.py#L137))
+- Scenario `change-before-the-start-date`: tested by `tests/lockstep/test_lockstep_prior_art.py::test_change_before_the_start_date` ([`tests/lockstep/test_lockstep_prior_art.py:145`](../../tests/lockstep/test_lockstep_prior_art.py#L145))
+- Scenario `undated-change-first-committed-before-the-start-date`: tested by `tests/lockstep/test_lockstep_prior_art.py::test_undated_change_first_committed_before_the_start_date` ([`tests/lockstep/test_lockstep_prior_art.py:165`](../../tests/lockstep/test_lockstep_prior_art.py#L165))
+- Scenario `undated-change-never-committed`: tested by `tests/lockstep/test_lockstep_prior_art.py::test_undated_change_never_committed` ([`tests/lockstep/test_lockstep_prior_art.py:176`](../../tests/lockstep/test_lockstep_prior_art.py#L176))
+- Scenario `archived-change`: tested by `tests/lockstep/test_lockstep_prior_art.py::test_archived_change` ([`tests/lockstep/test_lockstep_prior_art.py:185`](../../tests/lockstep/test_lockstep_prior_art.py#L185))
+- Scenario `archived-change-named-by-files`: tested by `tests/lockstep/test_lockstep_prior_art.py::test_archived_change_named_by_files` ([`tests/lockstep/test_lockstep_prior_art.py:193`](../../tests/lockstep/test_lockstep_prior_art.py#L193))
+- Scenario `files-limit-the-check`: tested by `tests/lockstep/test_lockstep_prior_art.py::test_files_limit_the_check` ([`tests/lockstep/test_lockstep_prior_art.py:202`](../../tests/lockstep/test_lockstep_prior_art.py#L202))

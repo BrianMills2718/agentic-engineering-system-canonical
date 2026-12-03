@@ -62,9 +62,9 @@ ID: `lockstep-projection/project-status-and-show-are-lockstep-commands` — Stat
 
 Implemented by:
 
-- `lockstep.checks.cli._project` — [`src/lockstep/checks/cli.py:195`](../../src/lockstep/checks/cli.py#L195)
-- `lockstep.checks.cli.run_status` — [`src/lockstep/checks/cli.py:226`](../../src/lockstep/checks/cli.py#L226)
-- `lockstep.checks.cli.run_show` — [`src/lockstep/checks/cli.py:286`](../../src/lockstep/checks/cli.py#L286)
+- `lockstep.checks.cli._project` — [`src/lockstep/checks/cli.py:197`](../../src/lockstep/checks/cli.py#L197)
+- `lockstep.checks.cli.run_status` — [`src/lockstep/checks/cli.py:228`](../../src/lockstep/checks/cli.py#L228)
+- `lockstep.checks.cli.run_show` — [`src/lockstep/checks/cli.py:288`](../../src/lockstep/checks/cli.py#L288)
 
 - Scenario `the-commands-are-top-level-and-check-modes-apply`: tested by `tests/lockstep/checks/test_lockstep_check_plugin.py::test_top_level_status_and_show_and_check_project` ([`tests/lockstep/checks/test_lockstep_check_plugin.py:58`](../../tests/lockstep/checks/test_lockstep_check_plugin.py#L58)), `tests/lockstep/checks/test_lockstep_check_plugin.py::test_project_mode_from_lockstep_yaml` ([`tests/lockstep/checks/test_lockstep_check_plugin.py:74`](../../tests/lockstep/checks/test_lockstep_check_plugin.py#L74)), `tests/lockstep/checks/test_lockstep_check_plugin.py::test_source_folders_come_from_either_pyproject_table` ([`tests/lockstep/checks/test_lockstep_check_plugin.py:87`](../../tests/lockstep/checks/test_lockstep_check_plugin.py#L87))
 
@@ -132,7 +132,7 @@ ID: `lockstep-projection/status-lists-each-part-with-its-mode-and-last-gate-resu
 
 Implemented by:
 
-- `lockstep.checks.cli._run_parts` — [`src/lockstep/checks/cli.py:268`](../../src/lockstep/checks/cli.py#L268)
+- `lockstep.checks.cli._run_parts` — [`src/lockstep/checks/cli.py:270`](../../src/lockstep/checks/cli.py#L270)
 - `lockstep.checks.parts.parts` — [`src/lockstep/checks/parts.py:65`](../../src/lockstep/checks/parts.py#L65)
 
 - Scenario `each-part-s-mode-comes-from-the-working-tree-s-settings`: tested by `tests/lockstep/checks/test_lockstep_check_parts.py::test_each_part_mode_comes_from_the_working_tree_settings` ([`tests/lockstep/checks/test_lockstep_check_parts.py:35`](../../tests/lockstep/checks/test_lockstep_check_parts.py#L35)), `tests/lockstep/checks/test_lockstep_check_parts.py::test_set_validator_skills_and_guard_are_listed` ([`tests/lockstep/checks/test_lockstep_check_parts.py:51`](../../tests/lockstep/checks/test_lockstep_check_parts.py#L51))

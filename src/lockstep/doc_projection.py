@@ -382,6 +382,65 @@ def _run_refresh(root: Path, call: dict, rows: list[dict], run_facts: bool, run_
     return changed
 
 
+_READONLY_CMDS = frozenset({
+    "cat", "ls", "head", "tail", "grep", "rg", "wc", "pwd", "which", "stat", "file",
+    "tree", "echo", "printf", "true", "false", "cut", "sort", "uniq", "tr", "awk",
+})
+_READONLY_GIT = frozenset({
+    "status", "log", "diff", "show", "rev-parse", "branch", "ls-files", "grep",
+    "describe", "remote", "tag", "blame", "check-ignore",
+})
+
+
+def _is_readonly_segment(segment: str) -> bool:
+    """True when one shell pipeline segment is unambiguously read-only."""
+    import shlex
+    try:
+        words = shlex.split(segment)
+    except ValueError:
+        return False
+    while words and (words[0] in {"env", "command"} or "=" in words[0]):
+        words = words[1:]
+    if not words:
+        return True
+    cmd, rest = words[0], words[1:]
+    if cmd == "cd":
+        return True
+    if cmd in _READONLY_CMDS:
+        return True
+    if cmd == "sed":
+        return not any(w == "-i" or w.startswith("-i") or w == "--in-place" for w in rest)
+    if cmd == "find":
+        return not any(w in {"-delete", "-exec", "-execdir", "-ok", "-okdir"} for w in rest)
+    if cmd == "git":
+        sub = next((w for w in rest if not w.startswith("-") and w not in {"-C"}), "")
+        if "-C" in rest:
+            idx = rest.index("-C")
+            after = rest[idx + 2:] if idx + 2 <= len(rest) else []
+            sub = next((w for w in after if not w.startswith("-")), "")
+        return sub in _READONLY_GIT
+    return False
+
+
+def _is_readonly_shell(command: str) -> bool:
+    """Conservative fast-path: True only when a Bash command has no redirects/substitutions and every segment is read-only."""
+    if any(tok in command for tok in (">", "<<", "`", "$(", "\n")):
+        return False
+    parts = re.split(r"&&|\|\||[;|]", command)
+    return bool(parts) and all(_is_readonly_segment(p.strip()) for p in parts if p.strip())
+
+
+def _client_edited_paths(call: dict) -> tuple[set[Path] | None, bool]:
+    """Return `(edited_paths, skip)` for a client PostToolUse payload; read-only Bash calls set `skip=True`."""
+    from lockstep.hook import paths_from_call, shell_command
+    paths = paths_from_call(call)
+    if paths:
+        cwd = Path(call.get('cwd') or os.getcwd())
+        return {(Path(p) if Path(p).is_absolute() else cwd/p).resolve() for p in paths}, False
+    cmd = shell_command(call)
+    return None, bool(cmd and _is_readonly_shell(cmd))
+
+
 def refresh_cli(argv: list[str]) -> int:
     """PostToolUse refresh of declared facts plus generated/wiki/ and generated/files.md; no enabled target is a fast no-op."""
     parser = argparse.ArgumentParser(prog='lockstep refresh')
@@ -405,11 +464,9 @@ def refresh_cli(argv: list[str]) -> int:
         rows = declarations(root)
         edited: set[Path] | None = None
         if args.client:
-            from lockstep.hook import paths_from_call
-            paths = paths_from_call(call)
-            if paths:
-                cwd = Path(call.get('cwd') or os.getcwd())
-                edited = {(Path(p) if Path(p).is_absolute() else cwd/p).resolve() for p in paths}
+            edited, skip = _client_edited_paths(call)
+            if skip:
+                return 0
         run_facts, run_wiki = _refresh_targets(root, rows, edited)
         if not run_facts and not run_wiki:
             return 0

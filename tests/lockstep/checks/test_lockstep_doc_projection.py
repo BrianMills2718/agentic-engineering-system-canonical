@@ -459,3 +459,10 @@ def test_refresh_updates_generated_wiki_and_file_index_on_source_edit(tmp_path, 
         'cwd': str(root), 'tool_name': 'Edit', 'tool_input': {'file_path': str(toml)}})))
     assert refresh_cli(['--client', 'claude']) == 0
     assert 'pyproject.toml' in (root / 'generated/files.md').read_text()
+    # Read-only Bash commands skip refresh without appending another trace row.
+    trace_file = next((root / '.lockstep').glob('projection-*.jsonl'))
+    before_lines = len(trace_file.read_text().splitlines())
+    monkeypatch.setattr(sys, 'stdin', io.StringIO(json.dumps({
+        'cwd': str(root), 'tool_name': 'Bash', 'tool_input': {'command': 'git status --short && sed -n 1,5p src/pkg/mod.py'}})))
+    assert refresh_cli(['--client', 'claude']) == 0
+    assert len(trace_file.read_text().splitlines()) == before_lines
