@@ -133,8 +133,13 @@ def record_tree_cli(argv: list[str]) -> int:
     ap.add_argument("--repo", type=Path, default=Path.cwd())
     root = ap.parse_args(argv).repo
     path = root / RUN
-    run = json.loads(path.read_text()) if path.exists() else {}
-    if not run.get("commit") or not (root / RESULTS).exists() or (root / RESULTS).stat().st_mtime < path.stat().st_mtime:
+    results = root / RESULTS
+    if not path.exists() or not results.exists():
+        print(f"record-tree: no {RUN} from make check with {RESULTS} written after it in {root}; nothing recorded")
+        return 1
+    run_stat = path.stat()
+    run = json.loads(path.read_text())
+    if not run.get("commit") or results.stat().st_mtime < run_stat.st_mtime:
         print(f"record-tree: no {RUN} from make check with {RESULTS} written after it in {root}; nothing recorded")
         return 1
     tree = _tested_tree(root)
@@ -144,6 +149,8 @@ def record_tree_cli(argv: list[str]) -> int:
     run["tree"] = tree
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(run) + "\n")
+    # Preserve run.json's original mtime so re-running record-tree on the same make check run stays valid (#1123).
+    os.utime(path, ns=(run_stat.st_atime_ns, run_stat.st_mtime_ns))
     print(f"record-tree: tested tree {tree[:12]} recorded in {RUN}")
     return 0
 

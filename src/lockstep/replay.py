@@ -147,7 +147,8 @@ class _Events:
                 i = _dict(c.get("input"))
                 self.tool(t, str(c.get("name", "")), str(c.get("id", "")), here,
                           path=i.get("file_path") or i.get("notebook_path"), command=i.get("command"),
-                          description=i.get("description"), content=i.get("content"), old=i.get("old_string"),
+                          description=i.get("description"), content=i.get("content"),
+                          old=i.get("old_string") or "\n".join(str(x.get("old_string", "")) for x in _dicts(i.get("edits"))),
                           new=i.get("new_string") or i.get("new_source") or "\n".join(
                               str(x.get("new_string", "")) for x in _dicts(i.get("edits"))), think_ms=think)
                 if not (i.get("command") or i.get("file_path") or i.get("notebook_path")):
@@ -270,10 +271,10 @@ def _layout(root: Path) -> tuple[set[str], list[str]]:
 
 def _adds(e: dict, f: str) -> bool:
     """Whether an edit of `lockstep.yaml` added a line naming `f`: its new text holds it and its old text does not
-    (a diff: an added line holds it). A whole rewrite or a MultiEdit, whose earlier text is not kept, adds nothing."""
+    (a diff: an added line holds it). A whole rewrite (or MultiEdit lacking old text) adds nothing."""
     if e.get("diff"):
         return any(line.startswith("+") and f in line for line in e["new"].splitlines())
-    if e["tool"] in ("Write", "MultiEdit"):
+    if e["tool"] == "Write" or (e["tool"] == "MultiEdit" and not e["old"]):
         return False
     return f in e["new"] and f not in e["old"]
 
@@ -353,22 +354,43 @@ def _main_checkout(events: list[dict], root: Path) -> str:
     return max(counts, key=lambda k: counts[k]) if counts else ""
 
 
+def _stat_tag(path: Path) -> tuple[str, int, int]:
+    """(path, size, mtime_ns) for cache invalidation, or (-1, -1) when absent."""
+    try:
+        st = path.stat()
+        return (str(path), st.st_size, st.st_mtime_ns)
+    except OSError:
+        return (str(path), -1, -1)
+
+
 class _Site:
-    """What the page asks for, answered from one session file; a session is read again only when its file changed."""
+    """What the page asks for, answered from one session file; refreshes when transcript or plan files change."""
 
     def __init__(self, transcript: Path, root: Path, store: Path | None, store_prefix: str) -> None:
         self.transcript, self.root, self.store, self.store_prefix = transcript, root, store, store_prefix
         self.page = importlib.resources.files("lockstep").joinpath("replay.html").read_bytes()
-        self.cache: dict[str, tuple[tuple, bytes]] = {}
+        self.cache: dict[str, tuple[tuple, list[Path], bytes]] = {}
+
+    def _sig(self, watched: list[Path]) -> tuple:
+        extra = [self.root / "lockstep.yaml", *watched]
+        if self.store:
+            extra.append(self.store / "timeline.jsonl")
+        return (_signature(self.transcript), tuple(_stat_tag(p) for p in dict.fromkeys(extra)))
 
     def data(self, agent: str) -> bytes:
-        sig = _signature(self.transcript)
-        if agent not in self.cache or self.cache[agent][0] != sig:
-            events = session_events(self.transcript, self.root, agent)
-            body = {"session": agent, "events": events, "checkout": _main_checkout(events, self.root),
-                    "changes": _changes(self.store, self.store_prefix)}
-            self.cache[agent] = (sig, json.dumps(body).encode())
-        return self.cache[agent][1]
+        cached = self.cache.get(agent)
+        if cached is not None and cached[0] == self._sig(cached[1]):
+            return cached[2]
+        events = session_events(self.transcript, self.root, agent)
+        prefixes = {checkout_of(self.root, f) for e in events
+                    for f in ([e["path"]] if e.get("tool") in _WRITE_TOOLS and e.get("path") else []) + e.get("writes", [])
+                    if not f.startswith("/")}
+        watched = sorted((self.root / p / "lockstep.yaml" for p in prefixes), key=str)
+        body = {"session": agent, "events": events, "checkout": _main_checkout(events, self.root),
+                "changes": _changes(self.store, self.store_prefix)}
+        payload = json.dumps(body).encode()
+        self.cache[agent] = (self._sig(watched), watched, payload)
+        return payload
 
     def blob(self, sha: str) -> bytes | None:
         if not self.store or len(sha) != 64 or not sha.isalnum():
@@ -386,8 +408,13 @@ class _Site:
         """The plan for one file: its layout row (or None), whether a governed folder and a fixed glob cover it,
         and the id and text of each requirement its row or its docstring says it implements, read from the
         checkout that holds the file."""
-        prefix = checkout_of(self.root, shown)
-        root, rel = self.root / prefix, shown[len(prefix):]
+        resolved_root = self.root.resolve()
+        candidate = (self.root / shown).resolve() if shown and not Path(shown).is_absolute() else None
+        if candidate is None or not candidate.is_relative_to(resolved_root):
+            return {"file": shown, "row": None, "governed": False, "fixed": False, "requirements": []}
+        safe = candidate.relative_to(resolved_root).as_posix()
+        prefix = checkout_of(self.root, safe)
+        root, rel = self.root / prefix, safe[len(prefix):]
         data = _plan_data(root)
         rows = [r for r in data.get("layout") or [] if isinstance(r, dict) and r.get("path") == rel]
         row = rows[0] if rows else None
@@ -396,7 +423,10 @@ class _Site:
         ids = [str(i) for i in (row or {}).get("implements") or []]
         path = root / rel
         if path.is_file() and path.resolve().is_relative_to(root.resolve()):
-            ids += [i for i, _, _ in implementers(root, only=path.resolve()) if i not in ids]
+            try:
+                ids += [i for i, _, _ in implementers(root, only=path.resolve()) if i not in ids]
+            except (OSError, SyntaxError):
+                pass
         text = read_plan(root).text if ids else {}
         return {"file": shown, "row": row, "governed": governed, "fixed": fixed,
                 "requirements": [{"id": i, "text": text.get(i, "")} for i in ids]}
@@ -475,7 +505,7 @@ def make_server(transcript: Path, root: Path, store: Path | None, port: int, sto
                 return self.send(b"wrong host", "text/plain", 403)
             try:
                 return self.send(*site.answer(self.path))
-            except (OSError, ValueError) as exc:  # a session file being rewritten, or one that stopped parsing
+            except (OSError, ValueError, SyntaxError) as exc:  # rewriting transcript, invalid data, or unparseable .py
                 return self.send(json.dumps({"error": str(exc)}).encode(), code=500)
 
         def log_message(self, *args: object) -> None:

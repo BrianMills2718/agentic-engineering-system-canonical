@@ -187,6 +187,14 @@ def test_recording_a_tree_without_a_run_from_make_check_is_refused(linked):
     assert "tree" not in json.loads(run.read_text())
 
 
+def test_record_tree_succeeds_when_run_twice_on_the_same_make_check(linked):
+    """Issue #1123 (#4): re-running record-tree preserves run.json mtime so the second run still succeeds."""
+    old = commit_all(linked)
+    record(linked, old, "pass", clean=False)
+    assert status.record_tree_cli(["--repo", str(linked)]) == 0
+    assert status.record_tree_cli(["--repo", str(linked)]) == 0
+
+
 @pytest.mark.req("lockstep-checks/recording-the-tested-tree-leaves-the-index-alone", existing=True)
 def test_recording_the_tested_tree_leaves_the_index_alone(linked):
     old = commit_all(linked)

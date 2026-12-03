@@ -431,3 +431,47 @@ def test_a_multiedit_of_the_plan_whose_old_text_is_unseen_does_not_downgrade(rep
          "updated")))
     writes = [e for e in session_events(t, repo) if e["kind"] == "tool"]
     assert [e.get("planned") for e in writes] == ["planned", None]
+
+
+def test_replay_defects_multiedit_add_syntax_error_traversal_cache_and_sri(repo, tmp_path_factory):
+    """Issue #1123: MultiEdit row additions, SyntaxError handling, traversal guard, plan cache invalidation, and SRI."""
+    # 1. MultiEdit that adds a new layout row marks the earlier write "row added later".
+    (repo / "lockstep.yaml").write_text("governed: [src/]\nlayout:\n- path: src/added.py\n  purpose: Added\n")
+    t = _write(repo / "t.jsonl", _claude(
+        ("Write", {"file_path": str(repo / "src/added.py"), "content": "x = 1\n"}, "File created"),
+        ("MultiEdit", {"file_path": str(repo / "lockstep.yaml"), "edits": [
+            {"old_string": "layout:\n", "new_string": "layout:\n- path: src/added.py\n  purpose: Added\n"}]},
+         "updated")))
+    writes = [e for e in session_events(t, repo) if e["kind"] == "tool"]
+    assert [e.get("planned") for e in writes] == ["row added later", None]
+
+    # 2. Traversal in /api/plan does not read a sibling repo's lockstep.yaml.
+    sibling = tmp_path_factory.mktemp("sibling")
+    (sibling / ".git").mkdir()
+    (sibling / "lockstep.yaml").write_text("governed: [src/]\nlayout:\n- path: src/secret.py\n  purpose: Secret\n")
+    rel_escape = os.path.relpath(sibling / "src/secret.py", repo)
+
+    # 3. Unparseable Python file does not drop connections on /api/plan or /api/status; cache refreshes on plan edit.
+    (repo / "src/broken.py").write_text("def broken(:\n")
+    server = make_server(t, repo, None, 0)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        port = server.server_address[1]
+        code, body = _get(port, f"/api/plan?file={rel_escape}")
+        assert code == 200 and json.loads(body)["row"] is None
+        code, body = _get(port, "/api/plan?file=src/broken.py")
+        assert code == 200 and json.loads(body)["file"] == "src/broken.py"
+        with pytest.raises(urllib.error.HTTPError) as exc:
+            urllib.request.urlopen(f"http://127.0.0.1:{port}/api/status", timeout=5)
+        assert exc.value.code == 500 and "error" in json.loads(exc.value.read())
+        # Cache invalidates when lockstep.yaml changes without touching the transcript.
+        first = json.loads(_get(port, "/api/data?session=main")[1])["events"]
+        assert [e.get("planned") for e in first if e["kind"] == "tool"][0] == "row added later"
+        (repo / "lockstep.yaml").write_text("governed: [src/]\nlayout: []\n")
+        second = json.loads(_get(port, "/api/data?session=main")[1])["events"]
+        assert [e.get("planned") for e in second if e["kind"] == "tool"][0] == "unplanned"
+        page = _get(port, "/")[1].decode()
+        assert 'integrity="sha384-' in page and 'crossorigin="anonymous"' in page
+    finally:
+        server.shutdown()
+        server.server_close()
