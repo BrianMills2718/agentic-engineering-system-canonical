@@ -19,6 +19,80 @@ Implemented by:
 - Scenario `the-command-s-exit-status-is-kept`: tested by `tests/lockstep/test_record.py::test_the_exit_status_is_kept_and_the_last_write_saved` ([`tests/lockstep/test_record.py:71`](../../tests/lockstep/test_record.py#L71)), `tests/lockstep/test_record.py::test_a_save_that_fails_mid_run_is_reported_and_the_command_is_still_waited_for` ([`tests/lockstep/test_record.py:95`](../../tests/lockstep/test_record.py#L95))
 - Scenario `a-store-inside-the-watched-folder-is-refused`: tested by `tests/lockstep/test_record.py::test_a_store_that_already_holds_a_recording_is_refused` ([`tests/lockstep/test_record.py:109`](../../tests/lockstep/test_record.py#L109)), `tests/lockstep/test_record.py::test_a_store_inside_the_watched_folder_is_refused` ([`tests/lockstep/test_record.py:117`](../../tests/lockstep/test_record.py#L117))
 
+## a copy hands an editing agent the requirement text
+
+ID: `lockstep-guard/a-copy-hands-an-editing-agent-the-requirement-text` — Status: **implemented and tested**
+
+A repository made from the template SHALL include `.claude/settings.json` and `.codex/hooks.json` whose PreToolUse hooks run `uv run lockstep-hook` (the copy's own locked Lockstep) on file edits an... ([spec](../../openspec/specs/lockstep-guard/spec.md))
+
+Implemented by:
+
+- `copier.yml` — [`copier.yml:5`](../../copier.yml#L5)
+
+- Scenario `a-rendered-copy-has-both-hook-files`: tested by `tests/test_template_portable.py::test_a_rendered_copy_has_both_hook_files` ([`tests/test_template_portable.py:151`](../../tests/test_template_portable.py#L151))
+- Scenario `a-rendered-copy-s-decision-governs-a-real-file`: tested by `tests/test_template_portable.py::test_a_rendered_copy_s_decision_governs_a_real_file` ([`tests/test_template_portable.py:164`](../../tests/test_template_portable.py#L164))
+
+## a copy runs its commit checks after a move and in every worktree
+
+ID: `lockstep-guard/a-copy-runs-its-commit-checks-after-a-move-and-in-every-worktree` — Status: **implemented and tested**
+
+A repository made from the template SHALL hold tracked, executable `.githooks/pre-commit` and `.githooks/pre-push` scripts that each run `lefthook run` for their hook and name no machine path, and... ([spec](../../openspec/specs/lockstep-guard/spec.md))
+
+Implemented by:
+
+- `copier.yml` — [`copier.yml:34`](../../copier.yml#L34)
+
+- Scenario `a-moved-copy-and-a-worktree-still-run-the-hooks`: tested by `tests/test_template_portable.py::test_a_moved_copy_and_a_worktree_still_run_the_hooks` ([`tests/test_template_portable.py:89`](../../tests/test_template_portable.py#L89))
+
+## a fresh copy declares where each kind of document lives
+
+ID: `lockstep-guard/a-fresh-copy-declares-where-each-kind-of-document-lives` — Status: **implemented and tested**
+
+A fresh copy of the template SHALL declare `document_homes:` in its `lockstep.yaml` (design in `docs/architecture/`, decisions in `docs/decisions/`, requirements and change proposals in `openspec/`... ([spec](../../openspec/specs/lockstep-guard/spec.md))
+
+Implemented by:
+
+- `template/lockstep.yaml.jinja` — [`template/lockstep.yaml.jinja:2`](../../template/lockstep.yaml.jinja#L2)
+
+- Scenario `a-fresh-copy-has-its-homes-and-no-misplaced-document`: tested by `tests/test_template_portable.py::test_a_fresh_copy_has_its_homes_and_no_misplaced_document` ([`tests/test_template_portable.py:350`](../../tests/test_template_portable.py#L350))
+
+## a fresh copy generates and checks its wiki
+
+ID: `lockstep-guard/a-fresh-copy-generates-and-checks-its-wiki` — Status: **implemented and tested**
+
+A repository made with `copier copy` SHALL set `generated_wiki: true` in its `lockstep.yaml`, hold committed `generated/wiki/` pages written by its `lockstep check project`, and run `lockstep check... ([spec](../../openspec/specs/lockstep-guard/spec.md))
+
+Implemented by:
+
+- `copier.yml` — [`copier.yml:11`](../../copier.yml#L11)
+
+- Scenario `a-fresh-copy-has-the-wiki-and-checks-it`: tested by `tests/test_template_portable.py::test_a_fresh_copy_has_the_wiki_and_checks_it` ([`tests/test_template_portable.py:322`](../../tests/test_template_portable.py#L322))
+
+## a fresh copy ships its planned file layout
+
+ID: `lockstep-guard/a-fresh-copy-ships-its-planned-file-layout` — Status: **implemented and tested**
+
+A repository made with `copier copy` SHALL include a lean `lockstep.yaml` setting `generated_wiki: true`, `file_index: true`, and `document_homes:`, without requiring `layout:` rows, `governed:`, o... ([spec](../../openspec/specs/lockstep-guard/spec.md))
+
+Implemented by:
+
+- `template/lockstep.yaml.jinja` — [`template/lockstep.yaml.jinja:1`](../../template/lockstep.yaml.jinja#L1)
+
+- Scenario `a-fresh-copy-refuses-an-unplanned-source-file`: tested by `tests/test_template_portable.py::test_a_fresh_copy_refuses_an_unplanned_source_file` ([`tests/test_template_portable.py:180`](../../tests/test_template_portable.py#L180))
+- Scenario `a-default-copy-with-no-remote-passes-make-check`: tested by `tests/test_template_portable.py::test_a_default_copy_with_no_remote_passes_make_check` ([`tests/test_template_portable.py:271`](../../tests/test_template_portable.py#L271))
+
+## a fresh copy starts each session with the wiki index
+
+ID: `lockstep-guard/a-fresh-copy-starts-each-session-with-the-wiki-index` — Status: **implemented and tested**
+
+A repository made with `copier copy` SHALL have a `SessionStart` hook in both `.claude/settings.json` and `.codex/hooks.json` that prints the text of `generated/wiki/index.md` as the session's adde... ([spec](../../openspec/specs/lockstep-guard/spec.md))
+
+Implemented by:
+
+- `copier.yml` — [`copier.yml:9`](../../copier.yml#L9)
+
+- Scenario `both-clients-get-the-index-at-session-start`: tested by `tests/test_template_portable.py::test_both_clients_get_the_index_at_session_start` ([`tests/test_template_portable.py:332`](../../tests/test_template_portable.py#L332))
+
 ## a refusal lists the files the plan allows
 
 ID: `lockstep-guard/a-refusal-lists-the-files-the-plan-allows` — Status: **implemented and tested**
@@ -31,6 +105,18 @@ Implemented by:
 - `lockstep.unplanned_files` — [`src/lockstep/unplanned_files.py:1`](../../src/lockstep/unplanned_files.py#L1)
 
 - Scenario `a-refusal-lists-the-files-the-plan-allows`: tested by `tests/lockstep/test_lockstep_hook.py::test_a_refusal_lists_the_files_the_plan_does_allow` ([`tests/lockstep/test_lockstep_hook.py:399`](../../tests/lockstep/test_lockstep_hook.py#L399)), `tests/lockstep/test_lockstep_hook.py::test_the_list_is_capped_and_puts_the_same_folder_first` ([`tests/lockstep/test_lockstep_hook.py:410`](../../tests/lockstep/test_lockstep_hook.py#L410))
+
+## a repository made with the defaults works for anyone
+
+ID: `lockstep-guard/a-repository-made-with-the-defaults-works-for-anyone` — Status: **implemented and tested**
+
+A repository made with `copier copy --defaults` SHALL have a `lefthook.yml` with no `remotes:` block, whose pre-commit jobs refuse a staged `.env` file and run `gitleaks` on the staged changes; an... ([spec](../../openspec/specs/lockstep-guard/spec.md))
+
+Implemented by:
+
+- `template/lefthook.yml.jinja` — [`template/lefthook.yml.jinja:1`](../../template/lefthook.yml.jinja#L1)
+
+- Scenario `default-copy-has-no-machine-bound-parts`: tested by `tests/test_template_portable.py::test_default_copy_has_no_machine_bound_parts` ([`tests/test_template_portable.py:51`](../../tests/test_template_portable.py#L51))
 
 ## a session replay shows each hand over and read mark
 
@@ -64,6 +150,18 @@ Implemented by:
 - Scenario `the-hand-over-is-marked`: tested by `tests/lockstep/test_read_before_write.py::test_the_hand_over_is_marked` ([`tests/lockstep/test_read_before_write.py:93`](../../tests/lockstep/test_read_before_write.py#L93))
 - Scenario `a-created-file-is-new-not-unread`: tested by `tests/lockstep/test_read_before_write.py::test_a_created_file_is_new` ([`tests/lockstep/test_read_before_write.py:101`](../../tests/lockstep/test_read_before_write.py#L101))
 - Scenario `an-unreadable-transcript-exits-2`: tested by `tests/lockstep/test_read_before_write.py::test_an_unreadable_transcript_exits_2` ([`tests/lockstep/test_read_before_write.py:111`](../../tests/lockstep/test_read_before_write.py#L111))
+
+## a workspace repository keeps the shared hooks
+
+ID: `lockstep-guard/a-workspace-repository-keeps-the-shared-hooks` — Status: **implemented and tested**
+
+With `code2_workspace: true`, the template SHALL write today's `lefthook.yml` (the `code2-workspace` remote with `hooks/base.yml`) an `AGENTS.md` that links the workspace rules, and set the local g... ([spec](../../openspec/specs/lockstep-guard/spec.md))
+
+Implemented by:
+
+- `template/lefthook.yml.jinja` — [`template/lefthook.yml.jinja:1`](../../template/lefthook.yml.jinja#L1)
+
+- Scenario `workspace-copy-keeps-the-remote`: tested by `tests/test_template_portable.py::test_workspace_copy_keeps_the_remote` ([`tests/test_template_portable.py:63`](../../tests/test_template_portable.py#L63))
 
 ## agents get requirement text from the shell too
 
@@ -148,6 +246,81 @@ Implemented by:
 
 - Scenario `a-context-only-answer-carries-no-decision`: tested by `tests/lockstep/test_lockstep_hook.py::test_claude_context_only_answer_carries_no_decision_and_deny_keeps_it` ([`tests/lockstep/test_lockstep_hook.py:55`](../../tests/lockstep/test_lockstep_hook.py#L55))
 
+## init installs lockstep in a repository without overwriting
+
+ID: `lockstep-guard/init-installs-lockstep-in-a-repository-without-overwriting` — Status: **implemented and tested**
+
+`lockstep init` SHALL write, for each of these that is absent, `lockstep.yaml` (a `checks:` map setting every commit check to `block` except `maintainability`, `helper-reuse` and `mutation`, which... ([spec](../../openspec/specs/lockstep-guard/spec.md))
+
+Implemented by:
+
+- `lockstep.init_repo` — [`src/lockstep/init_repo.py:1`](../../src/lockstep/init_repo.py#L1)
+
+- Scenario `fresh-repository-gets-all-four`: tested by `tests/lockstep/test_lockstep_init.py::test_fresh_repository_gets_all_four` ([`tests/lockstep/test_lockstep_init.py:28`](../../tests/lockstep/test_lockstep_init.py#L28)), `tests/lockstep/test_lockstep_init.py::test_init_counts_brian_source_lines_as_human_by_default_and_takes_a_pattern` ([`tests/lockstep/test_lockstep_init.py:192`](../../tests/lockstep/test_lockstep_init.py#L192))
+- Scenario `a-second-run-changes-nothing`: tested by `tests/lockstep/test_lockstep_init.py::test_a_second_run_changes_nothing` ([`tests/lockstep/test_lockstep_init.py:53`](../../tests/lockstep/test_lockstep_init.py#L53)), `tests/lockstep/test_lockstep_init.py::test_an_existing_lockstep_yaml_is_never_overwritten` ([`tests/lockstep/test_lockstep_init.py:65`](../../tests/lockstep/test_lockstep_init.py#L65))
+- Scenario `existing-settings-keep-their-other-keys`: tested by `tests/lockstep/test_lockstep_init.py::test_existing_settings_keep_their_other_keys` ([`tests/lockstep/test_lockstep_init.py:73`](../../tests/lockstep/test_lockstep_init.py#L73)), `tests/lockstep/test_lockstep_init.py::test_an_existing_lefthook_keeps_its_commands` ([`tests/lockstep/test_lockstep_init.py:92`](../../tests/lockstep/test_lockstep_init.py#L92))
+
+## init upgrades its own old hook command only where lockstep yaml sets the guard
+
+ID: `lockstep-guard/init-upgrades-its-own-old-hook-command-only-where-lockstep-yaml-sets-the-guard` — Status: **implemented and tested**
+
+When a settings or hooks file holds the edit-guard command an earlier `lockstep init` wrote (exactly `PCW_MODE=block uvx --from <source> lockstep-hook`, with its client prefix or suffix), `lockstep... ([spec](../../openspec/specs/lockstep-guard/spec.md))
+
+Implemented by:
+
+- `lockstep.init_repo` — [`src/lockstep/init_repo.py:1`](../../src/lockstep/init_repo.py#L1)
+
+- Scenario `an-old-hook-command-is-upgraded-where-guard-is-set`: tested by `tests/lockstep/test_lockstep_init.py::test_an_old_hook_command_is_upgraded_where_guard_is_set` ([`tests/lockstep/test_lockstep_init.py:253`](../../tests/lockstep/test_lockstep_init.py#L253))
+- Scenario `an-old-hook-command-stays-where-guard-is-not-set`: tested by `tests/lockstep/test_lockstep_init.py::test_an_old_hook_command_stays_where_guard_is_not_set` ([`tests/lockstep/test_lockstep_init.py:268`](../../tests/lockstep/test_lockstep_init.py#L268))
+- Scenario `a-custom-hook-command-is-left-alone`: tested by `tests/lockstep/test_lockstep_init.py::test_a_custom_hook_command_is_left_alone` ([`tests/lockstep/test_lockstep_init.py:279`](../../tests/lockstep/test_lockstep_init.py#L279))
+
+## init writes the company planning plugin keys when planning skills is on
+
+ID: `lockstep-guard/init-writes-the-company-planning-plugin-keys-when-planning-skills-is-on` — Status: **implemented and tested**
+
+When `planning.skills` in `lockstep.yaml` is `{mode: block|warn, marketplace: OWNER/REPO}`, `lockstep init` SHALL merge into `.claude/settings.json` the marketplace `inside-success` (`extraKnownMar... ([spec](../../openspec/specs/lockstep-guard/spec.md))
+
+Implemented by:
+
+- `lockstep.checks.plugin_settings` — [`src/lockstep/checks/plugin_settings.py:1`](../../src/lockstep/checks/plugin_settings.py#L1)
+
+- Scenario `block-writes-the-keys-and-a-second-run-skips-them`: tested by `tests/test_plugin_settings.py::test_block_writes_the_keys_and_a_second_run_skips_them` ([`tests/test_plugin_settings.py:44`](../../tests/test_plugin_settings.py#L44))
+- Scenario `warn-also-writes-the-keys`: tested by `tests/test_plugin_settings.py::test_warn_also_writes_the_keys` ([`tests/test_plugin_settings.py:70`](../../tests/test_plugin_settings.py#L70))
+- Scenario `the-keys-merge-into-existing-settings`: tested by `tests/test_plugin_settings.py::test_the_keys_merge_into_existing_settings` ([`tests/test_plugin_settings.py:77`](../../tests/test_plugin_settings.py#L77))
+- Scenario `a-malformed-settings-file-exits-2`: tested by `tests/test_plugin_settings.py::test_a_malformed_settings_file_exits_2` ([`tests/test_plugin_settings.py:90`](../../tests/test_plugin_settings.py#L90))
+- Scenario `off-writes-nothing-and-keeps-what-exists`: tested by `tests/test_plugin_settings.py::test_off_writes_nothing_and_keeps_what_exists` ([`tests/test_plugin_settings.py:99`](../../tests/test_plugin_settings.py#L99))
+- Scenario `another-source-or-an-opt-out-is-a-conflict-left-as-it-is`: tested by `tests/test_plugin_settings.py::test_another_source_or_an_opt_out_is_a_conflict_left_as_it_is` ([`tests/test_plugin_settings.py:116`](../../tests/test_plugin_settings.py#L116))
+- Scenario `a-conflicting-source-does-not-turn-the-plugin-on`: tested by `tests/test_plugin_settings.py::test_a_conflicting_source_does_not_turn_the_plugin_on` ([`tests/test_plugin_settings.py:139`](../../tests/test_plugin_settings.py#L139))
+- Scenario `autoupdate-is-tolerated`: tested by `tests/test_plugin_settings.py::test_autoupdate_is_tolerated` ([`tests/test_plugin_settings.py:148`](../../tests/test_plugin_settings.py#L148))
+- Scenario `init-prints-the-codex-commands-and-the-install-line`: tested by `tests/test_plugin_settings.py::test_init_prints_the_codex_commands_and_the_install_line` ([`tests/test_plugin_settings.py:159`](../../tests/test_plugin_settings.py#L159)), `tests/test_plugin_settings.py::test_init_leaves_a_missing_or_symlinked_agents_md_alone` ([`tests/test_plugin_settings.py:179`](../../tests/test_plugin_settings.py#L179))
+- Scenario `a-bad-skills-value-stops-init`: tested by `tests/test_plugin_settings.py::test_a_bad_skills_value_stops_init` ([`tests/test_plugin_settings.py:192`](../../tests/test_plugin_settings.py#L192))
+
+## installed files name no machine and read their settings from lockstep yaml
+
+ID: `lockstep-guard/installed-files-name-no-machine-and-read-their-settings-from-lockstep-yaml` — Status: **implemented and tested**
+
+Files `lockstep init` writes SHALL contain no absolute path and no `/home/`; the hook commands SHALL install Lockstep from a git address with `uvx`. ([spec](../../openspec/specs/lockstep-guard/spec.md))
+
+Implemented by:
+
+- `lockstep.init_repo` — [`src/lockstep/init_repo.py:1`](../../src/lockstep/init_repo.py#L1)
+
+- Scenario `no-written-file-holds-an-absolute-path`: tested by `tests/lockstep/test_lockstep_init.py::test_no_written_file_holds_an_absolute_path` ([`tests/lockstep/test_lockstep_init.py:142`](../../tests/lockstep/test_lockstep_init.py#L142))
+- Scenario `owner-lands-in-lockstep-yaml`: tested by `tests/lockstep/test_lockstep_init.py::test_owner_lands_in_lockstep_yaml` ([`tests/lockstep/test_lockstep_init.py:153`](../../tests/lockstep/test_lockstep_init.py#L153))
+- Scenario `a-lockstep-yaml-copied-to-another-repository-is-read-there`: tested by `tests/lockstep/test_lockstep_init.py::test_a_lockstep_yaml_copied_to_another_repository_is_read_there` ([`tests/lockstep/test_lockstep_init.py:172`](../../tests/lockstep/test_lockstep_init.py#L172))
+
+## make a repository from this repository
+
+ID: `lockstep-guard/make-a-repository-from-this-repository` — Status: **implemented and tested**
+
+This repository SHALL hold the template, so `copier copy --trust gh:BrianMills2718/agentic-engineering-system-canonical <dir>` makes a repository: `copier.yml` at the root with `_subdirectory: temp... ([spec](../../openspec/specs/lockstep-guard/spec.md))
+
+Implemented by:
+
+- `copier.yml` — [`copier.yml:2`](../../copier.yml#L2)
+
+- Scenario `the-template-is-served-from-here`: tested by `tests/test_template_portable.py::test_the_template_is_served_from_here` ([`tests/test_template_portable.py:72`](../../tests/test_template_portable.py#L72))
+
 ## shell commands are judged by the paths they write
 
 ID: `lockstep-guard/shell-commands-are-judged-by-the-paths-they-write` — Status: **implemented and tested**
@@ -162,6 +335,32 @@ Implemented by:
 - Scenario `an-echo-redirect-creating-an-unplanned-file-is-refused`: tested by `tests/lockstep/test_lockstep_shell_targets.py::test_echo_redirect_creating_an_unplanned_file_is_refused` ([`tests/lockstep/test_lockstep_shell_targets.py:30`](../../tests/lockstep/test_lockstep_shell_targets.py#L30))
 - Scenario `a-python-one-liner-creating-an-unplanned-file-is-refused`: tested by `tests/lockstep/test_lockstep_shell_targets.py::test_python_one_liner_creating_an_unplanned_file_is_refused` ([`tests/lockstep/test_lockstep_shell_targets.py:35`](../../tests/lockstep/test_lockstep_shell_targets.py#L35))
 - Scenario `copying-a-planned-file-out-is-allowed`: tested by `tests/lockstep/test_lockstep_shell_targets.py::test_copying_a_planned_file_out_is_allowed` ([`tests/lockstep/test_lockstep_shell_targets.py:40`](../../tests/lockstep/test_lockstep_shell_targets.py#L40))
+
+## the commit check stages rewritten files that git tracks
+
+ID: `lockstep-guard/the-commit-check-stages-rewritten-files-that-git-tracks` — Status: **implemented and tested**
+
+The `lockstep-fast` pre-commit job of a copy SHALL stage each file `lockstep check project` reports as rewritten, except a file git ignores, and SHALL then run `make fast`. ([spec](../../openspec/specs/lockstep-guard/spec.md))
+
+Implemented by:
+
+- `template/lefthook.yml.jinja` — [`template/lefthook.yml.jinja:1`](../../template/lefthook.yml.jinja#L1)
+
+- Scenario `an-ignored-status-page-does-not-block-a-commit`: tested by `tests/test_template_portable.py::test_an_ignored_status_page_does_not_block_a_commit` ([`tests/test_template_portable.py:131`](../../tests/test_template_portable.py#L131))
+
+## the edit guard logs outside the checkout
+
+ID: `lockstep-guard/the-edit-guard-logs-outside-the-checkout` — Status: **implemented and tested**
+
+The edit guard SHALL append its decision log to `hook-<date>.jsonl` in the folder named by `LOCKSTEP_LOG_DIR` when that is set, and otherwise in `${XDG_STATE_HOME:-~/.local/state}/lockstep/<reposit... ([spec](../../openspec/specs/lockstep-guard/spec.md))
+
+Implemented by:
+
+- `lockstep.hook` — [`src/lockstep/hook.py:1`](../../src/lockstep/hook.py#L1)
+
+- Scenario `a-decision-is-logged-outside-the-checkout`: tested by `tests/lockstep/test_lockstep_hook.py::test_a_decision_is_logged_outside_the_checkout_and_old_logs_still_count` ([`tests/lockstep/test_lockstep_hook.py:332`](../../tests/lockstep/test_lockstep_hook.py#L332))
+- Scenario `a-worktree-logs-under-its-repository-name`: tested by `tests/lockstep/test_lockstep_hook.py::test_a_worktree_logs_under_its_main_repository_name` ([`tests/lockstep/test_lockstep_hook.py:344`](../../tests/lockstep/test_lockstep_hook.py#L344)), `tests/lockstep/test_lockstep_hook.py::test_other_worktree_layouts_find_the_main_checkout` ([`tests/lockstep/test_lockstep_hook.py:353`](../../tests/lockstep/test_lockstep_hook.py#L353))
+- Scenario `an-override-names-the-folder`: tested by `tests/lockstep/test_lockstep_hook.py::test_lockstep_log_dir_overrides_the_folder` ([`tests/lockstep/test_lockstep_hook.py:391`](../../tests/lockstep/test_lockstep_hook.py#L391))
 
 ## the edit hook names the home of a misplaced document
 
@@ -217,3 +416,15 @@ Implemented by:
 - Scenario `a-later-document-mention-does-not-downgrade-a-planned-write`: tested by `tests/lockstep/test_replay.py::test_a_later_document_mention_does_not_downgrade_a_planned_write` ([`tests/lockstep/test_replay.py:367`](../../tests/lockstep/test_replay.py#L367)), `tests/lockstep/test_replay.py::test_a_multiedit_of_the_plan_whose_old_text_is_unseen_does_not_downgrade` ([`tests/lockstep/test_replay.py:424`](../../tests/lockstep/test_replay.py#L424))
 - Scenario `a-write-inside-a-worktree-is-judged-by-that-worktree-s-plan`: tested by `tests/lockstep/test_replay.py::test_a_write_inside_a_worktree_is_judged_by_its_plan` ([`tests/lockstep/test_replay.py:316`](../../tests/lockstep/test_replay.py#L316))
 - Scenario `the-status-and-wiki-routes-answer`: tested by `tests/lockstep/test_replay.py::test_the_status_and_wiki_routes_answer` ([`tests/lockstep/test_replay.py:298`](../../tests/lockstep/test_replay.py#L298))
+
+## updating an older copy adds no layout plan
+
+ID: `lockstep-guard/updating-an-older-copy-adds-no-layout-plan` — Status: **implemented and tested**
+
+`copier update` of a copy made before the template shipped `lockstep.yaml` SHALL NOT add `lockstep.yaml` and SHALL leave the copy's starter source files under `src/<package>/` unchanged, while addi... ([spec](../../openspec/specs/lockstep-guard/spec.md))
+
+Implemented by:
+
+- `copier.yml` — [`copier.yml:13`](../../copier.yml#L13)
+
+- Scenario `an-update-of-an-older-copy-keeps-it-without-a-plan`: tested by `tests/test_template_portable.py::test_an_update_of_an_older_copy_keeps_it_without_a_plan` ([`tests/test_template_portable.py:215`](../../tests/test_template_portable.py#L215))

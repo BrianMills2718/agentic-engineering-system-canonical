@@ -16,7 +16,7 @@ interests:
 """
 
 
-@pytest.mark.req("external-idea-intake/interests-listed-and-named")
+@pytest.mark.req("learning-loop/interests-listed-and-named", existing=True)
 def test_profile_loads_interests_and_judge_prompt_lists_them(tmp_path):
     p = tmp_path / "p.yaml"
     p.write_text(PROFILE)
@@ -34,7 +34,7 @@ def test_profile_loads_interests_and_judge_prompt_lists_them(tmp_path):
     assert out["a"][0] == ["ontology"] and "ontology" in judge.names and judge.interests == {"ontology"}
 
 
-@pytest.mark.req("external-idea-intake/interests-listed-and-named")
+@pytest.mark.req("learning-loop/interests-listed-and-named", existing=True)
 def test_no_interests_section_without_interests():
     prompts = []
     judge = J.build_judge([{"name": "aes", "goal": "g"}], lambda pr: (prompts.append(pr) or J.Verdicts(verdicts=[])),
@@ -43,7 +43,7 @@ def test_no_interests_section_without_interests():
     assert "Interests (" not in prompts[0] and judge.interests == set()
 
 
-@pytest.mark.req("external-idea-intake/bad-interest-refused")
+@pytest.mark.req("learning-loop/bad-interest-refused", existing=True)
 def test_interest_without_goal_is_refused(tmp_path):
     p = tmp_path / "p.yaml"
     p.write_text('projects:\n  - {name: aes, goal: "g"}\ninterests:\n  - {name: "ontology"}\n')
@@ -52,7 +52,7 @@ def test_interest_without_goal_is_refused(tmp_path):
     assert "ontology" in str(exc.value)
 
 
-@pytest.mark.req("external-idea-intake/interests-listed-and-named")
+@pytest.mark.req("learning-loop/interests-listed-and-named", existing=True)
 def test_useful_digest_prints_interests_line_separately(tmp_path):
     import test_external_ideas as T  # noqa: E402 - reuse the intake test helpers (fake listing, config writer)
     out = tmp_path / "out"

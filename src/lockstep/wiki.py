@@ -4,7 +4,7 @@ Called from a mkdocs-gen-files script, so pages exist only at build time and
 cannot drift from the plan: there is no hand-written copy to go stale. Code
 pages use mkdocstrings, which renders the same docstrings `cog` projected.
 
-Implements: lockstep-plan-format/old-route-checks-stay-while-a-repository-runs-them
+Implements: lockstep-checks/old-route-checks-stay-while-a-repository-runs-them
 """
 
 from __future__ import annotations

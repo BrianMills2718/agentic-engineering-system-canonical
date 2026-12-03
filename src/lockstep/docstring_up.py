@@ -18,7 +18,7 @@ Anything else is reported and the file is left alone: an edit to a copy that was
 earlier plan (which lines are the edit cannot be told), a block with no checksum, or an edit that
 adds, removes or renames an item or changes a "Proven by" line (change the plan by a proposal).
 
-Implements: lockstep-plan-format/old-route-checks-stay-while-a-repository-runs-them
+Implements: lockstep-checks/old-route-checks-stay-while-a-repository-runs-them
 """
 
 from __future__ import annotations

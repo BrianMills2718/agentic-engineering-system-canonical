@@ -106,7 +106,7 @@ acceptance thresholds.
 
 ## Where does truth live?
 
-Current Lockstep behavior is specified in [OpenSpec](../../openspec/specs/lockstep-plan-format/spec.md);
+Current Lockstep behavior is specified in [OpenSpec](../../openspec/specs/lockstep-checks/spec.md);
 planned layout lives in each consumer's `lockstep.yaml`. Code, tests and recorded
 evidence own implementation observations. Descriptions belong in the artifact
 they describe. Plans, decisions, research and evidence retain distinct lifecycles.

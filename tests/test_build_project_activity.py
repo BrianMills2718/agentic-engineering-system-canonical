@@ -24,7 +24,7 @@ def _no_github(monkeypatch):
     monkeypatch.setattr(bpa, "github_facts", lambda accounts: ({}, "stubbed: no network in tests"))
 
 
-@pytest.mark.req("project-activity-snapshot/last-commit-per-checkout")
+@pytest.mark.req("project-graph/last-commit-per-checkout", existing=True)
 def test_checkout_state_and_missing_path(tmp_path, monkeypatch):
     _no_github(monkeypatch)
     repo = tmp_path / "alpha"
@@ -52,7 +52,7 @@ def test_checkout_state_and_missing_path(tmp_path, monkeypatch):
     assert out["summary"]["on_this_machine"] == 1 and "open_prs_error" not in out
 
 
-@pytest.mark.req("project-activity-snapshot/last-commit-per-checkout")
+@pytest.mark.req("project-graph/last-commit-per-checkout", existing=True)
 def test_failed_pr_lookup_is_recorded(tmp_path, monkeypatch):
     _no_github(monkeypatch)
     graph = tmp_path / "PROJECT_GRAPH.json"
@@ -62,7 +62,7 @@ def test_failed_pr_lookup_is_recorded(tmp_path, monkeypatch):
     assert out["open_prs_error"].endswith("offline") and "open_prs" not in out["projects"][0]
 
 
-@pytest.mark.req("project-activity-snapshot/last-commit-per-checkout")
+@pytest.mark.req("project-graph/last-commit-per-checkout", existing=True)
 def test_a_git_call_that_hangs_reads_as_empty(monkeypatch):
     """One stuck checkout must not stall the whole snapshot past the refresh's step limit (2026-11-05)."""
     def hang(*a, **k):
@@ -72,7 +72,7 @@ def test_a_git_call_that_hangs_reads_as_empty(monkeypatch):
     assert bpa.git("/nowhere", "status", "--porcelain") == ""
 
 
-@pytest.mark.req("project-activity-snapshot/settings-come-from-config")
+@pytest.mark.req("project-graph/activity-snapshot-settings-come-from-config", existing=True)
 def test_missing_accounts_setting_stops_loudly_naming_where_to_set_it(tmp_path):
     graph = tmp_path / "PROJECT_GRAPH.json"
     graph.write_text("[]")
@@ -81,7 +81,7 @@ def test_missing_accounts_setting_stops_loudly_naming_where_to_set_it(tmp_path):
     assert "github_accounts" in str(stop.value) and str(tmp_path / "graph-config.yaml") in str(stop.value)
 
 
-@pytest.mark.req("project-activity-snapshot/settings-come-from-config")
+@pytest.mark.req("project-graph/activity-snapshot-settings-come-from-config", existing=True)
 def test_accounts_and_owner_are_read_beside_the_graph(tmp_path, monkeypatch):
     graph = tmp_path / "PROJECT_GRAPH.json"
     graph.write_text("[]")

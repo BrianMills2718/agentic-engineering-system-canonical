@@ -28,7 +28,7 @@ TEST = '''
 '''
 
 
-@pytest.mark.req("lockstep-projection/the-link-file-lists-the-whole-chain")
+@pytest.mark.req("lockstep-checks/the-link-file-lists-the-whole-chain", existing=True)
 def test_the_link_file_lists_the_whole_chain(repo: Path):
     write(repo, "docs/index.md", "# Docs\n")
     write(repo, "src/pkg/mod.py", IMPL)
@@ -81,7 +81,7 @@ def test_one_run_gives_the_lines_after_its_own_docstring_rewrite(repo: Path):
     assert nodes["pkg.mod.later"]["line"] == line
 
 
-@pytest.mark.req("lockstep-projection/the-link-file-reads-plans-sources-and-quotes")
+@pytest.mark.req("lockstep-checks/the-link-file-reads-plans-sources-and-quotes", existing=True)
 def test_the_link_file_reads_plans_sources_and_quotes(repo: Path):
     import subprocess
     spec = (repo / "openspec/specs/core/spec.md").read_text().replace(
@@ -121,7 +121,7 @@ def _layout_nodes(repo: Path) -> dict:
     return {n["id"]: n for n in json.loads((repo / LINKS_FILE).read_text())["nodes"]}
 
 
-@pytest.mark.req("lockstep-projection/a-planned-file-that-does-not-exist-yet-is-shown-as-planned")
+@pytest.mark.req("lockstep-checks/a-planned-file-that-does-not-exist-yet-is-shown-as-planned", existing=True)
 def test_a_planned_file_that_does_not_exist_yet_is_shown_as_planned(repo: Path):
     nodes = _layout_nodes(repo)
     f, s = nodes["src/pkg/new.py"], nodes["pkg.new.make"]
@@ -130,7 +130,7 @@ def test_a_planned_file_that_does_not_exist_yet_is_shown_as_planned(repo: Path):
     assert (s["type"], s["state"], s["links"]) == ("symbol", "planned", ["src/pkg/new.py"])
 
 
-@pytest.mark.req("lockstep-projection/a-laid-out-file-with-its-export-is-shown-as-existing")
+@pytest.mark.req("lockstep-checks/a-laid-out-file-with-its-export-is-shown-as-existing", existing=True)
 def test_a_laid_out_file_with_its_export_is_shown_as_existing(repo: Path):
     write(repo, "src/pkg/new.py", '"""New."""\n\n\ndef make() -> int:\n    return 1\n')
     nodes = _layout_nodes(repo)

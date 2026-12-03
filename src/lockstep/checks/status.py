@@ -1,11 +1,11 @@
 """Status report: each requirement's implementers, each scenario's tests and whether they passed at this revision, and the IDs each plan has still to close.
 
-Implements: lockstep-projection/status-links-each-requirement-to-its-code-and-tests,
-    lockstep-projection/status-reads-test-results-from-this-revision,
-    lockstep-projection/a-plan-closes-requirement-ids-only-when-they-pass
+Implements: lockstep-checks/status-links-each-requirement-to-its-code-and-tests,
+    lockstep-checks/status-reads-test-results-from-this-revision,
+    lockstep-checks/a-plan-closes-requirement-ids-only-when-they-pass
 
 
-Implements: lockstep-projection/a-plan-closes-requirement-ids-only-when-they-pass
+Implements: lockstep-checks/a-plan-closes-requirement-ids-only-when-they-pass
 """
 
 import argparse
@@ -120,7 +120,7 @@ def _tested_tree(root: Path) -> str:
 def record_tree_cli(argv: list[str]) -> int:
     """`lockstep record-tree`: add the tested tree to the run record `make check` wrote.
 
-    Implements: lockstep-projection/status-reads-test-results-from-this-revision
+    Implements: lockstep-checks/status-reads-test-results-from-this-revision
 
     Args:
         argv: `--repo PATH` (default: the current folder).
@@ -290,7 +290,7 @@ def report(root: Path, use_results: bool = True) -> Report:
 def markdown(result: Report) -> str:
     """Return the report as a Markdown page: requirements, then scenarios, each with its state and links.
 
-    Implements: lockstep-projection/the-docs-site-shows-coverage-at-its-commit
+    Implements: lockstep-checks/the-docs-site-shows-coverage-at-its-commit
 
 
     Args:
@@ -329,7 +329,7 @@ def markdown(result: Report) -> str:
 def links(result: Report, root: Path | None = None) -> dict:
     """Return the link file: every capability, requirement, scenario, test, symbol and file, and what each points to.
 
-    Implements: lockstep-projection/status-links-each-requirement-to-its-code-and-tests
+    Implements: lockstep-checks/status-links-each-requirement-to-its-code-and-tests
 
     Args:
         result: The report to read the links from.
@@ -388,7 +388,7 @@ def links(result: Report, root: Path | None = None) -> dict:
 def _layout_nodes(root: Path, node: Callable[..., dict], link: Callable[[dict, str], None]) -> None:
     """Add a `file` node per `lockstep.yaml` layout row and a `symbol` node per export, each `planned` or `exists`.
 
-    Implements: lockstep-projection/links-show-planned-files-and-exports
+    Implements: lockstep-checks/links-show-planned-files-and-exports
     """
     import ast
 

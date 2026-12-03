@@ -109,7 +109,7 @@ def needs_keys(rec):
     return sorted(i["key"] for g in rec["needs_you"].values() for i in g or [])
 
 
-@pytest.mark.req("hub-page/needs-you-comes-first")
+@pytest.mark.req("machine-ops/needs-you-comes-first", existing=True)
 def test_needs_you_is_the_first_section_and_lists_only_what_waits():
     rec = build()
     page = h.render(rec, h.settings(CFG))
@@ -126,7 +126,7 @@ def test_needs_you_is_the_first_section_and_lists_only_what_waits():
     assert "Rebuilt every hour." in h.render(rec, {**h.settings(CFG), "refresh": "every hour"})
 
 
-@pytest.mark.req("hub-page/needs-you-comes-first")
+@pytest.mark.req("machine-ops/needs-you-comes-first", existing=True)
 def test_every_colour_comes_with_a_word_and_the_page_fits_a_phone():
     page = h.render(build(), h.settings(CFG))
     assert 'name="viewport"' in page and "max-width:760px" in page
@@ -136,7 +136,7 @@ def test_every_colour_comes_with_a_word_and_the_page_fits_a_phone():
         assert tag in page
 
 
-@pytest.mark.req("hub-page/an-unread-source-is-not-checked")
+@pytest.mark.req("machine-ops/an-unread-source-is-not-checked", existing=True)
 def test_a_source_that_cannot_be_read_is_not_checked_never_zero():
     rec = build(FakeRun(fail={"failed-units", "waiting-"}))
     page = h.render(rec, h.settings(CFG))
@@ -146,7 +146,7 @@ def test_a_source_that_cannot_be_read_is_not_checked_never_zero():
     assert "1 source not checked" in page  # of Needs you's two sources, the issue search
 
 
-@pytest.mark.req("hub-page/an-unread-source-is-not-checked")
+@pytest.mark.req("machine-ops/an-unread-source-is-not-checked", existing=True)
 def test_unread_failure_reasons_are_not_checked_and_the_services_still_show():
     rec = build(read_failures_=failures_unread)
     page = h.render(rec, h.settings(CFG))
@@ -154,7 +154,7 @@ def test_unread_failure_reasons_are_not_checked_and_the_services_still_show():
     assert "Reason not checked: the failing-jobs page was not read." in page
 
 
-@pytest.mark.req("hub-page/an-unread-source-is-not-checked")
+@pytest.mark.req("machine-ops/an-unread-source-is-not-checked", existing=True)
 def test_a_missing_label_is_reported_not_read_as_none():
     rec = build(FakeRun(labels=("owner:agent",)))
     src = next(x for x in rec["sources"] if x["name"].startswith("AES concerns"))
@@ -162,7 +162,7 @@ def test_a_missing_label_is_reported_not_read_as_none():
     assert rec["needs_you"]["concerns"] is None
 
 
-@pytest.mark.req("hub-page/what-changed-since-the-last-run")
+@pytest.mark.req("machine-ops/what-changed-since-the-last-run", existing=True)
 def test_what_changed_names_new_and_cleared_items():
     previous = build()
     previous["tracked"] = [i for i in previous["tracked"] if i["key"] != "unit:backup.service"]
@@ -176,7 +176,7 @@ def test_what_changed_names_new_and_cleared_items():
     assert "Cleared items (1)" in page and "#9 Slice one" in page
 
 
-@pytest.mark.req("hub-page/what-changed-since-the-last-run")
+@pytest.mark.req("machine-ops/what-changed-since-the-last-run", existing=True)
 def test_an_unread_source_is_never_shown_as_cleared():
     previous = build()
     rec = build(FakeRun(fail={"failed-units"}), previous=json.loads(json.dumps(previous)))
@@ -184,14 +184,14 @@ def test_an_unread_source_is_never_shown_as_cleared():
     assert h.changes(None, rec, {})["compared"] is False
 
 
-@pytest.mark.req("hub-page/links-to-each-source-page")
+@pytest.mark.req("machine-ops/links-to-each-source-page", existing=True)
 def test_each_configured_source_page_is_linked():
     page = h.render(build(), h.settings(CFG))
     for link in CFG["hub_page"]["links"]:
         assert f'href="{link["url"]}"' in page
 
 
-@pytest.mark.req("hub-page/page-goes-to-a-private-data-branch")
+@pytest.mark.req("machine-ops/page-goes-to-a-private-data-branch", existing=True)
 def test_settings_name_the_private_branch_and_a_missing_one_stops():
     s = h.settings(CFG)
     assert s["remote"] == "git@github-test:someone/private-data.git" and s["data_branch"] == "shaping/hub-data"
@@ -200,7 +200,7 @@ def test_settings_name_the_private_branch_and_a_missing_one_stops():
         h.settings(broken)
 
 
-@pytest.mark.req("hub-page/page-goes-to-a-private-data-branch")
+@pytest.mark.req("machine-ops/page-goes-to-a-private-data-branch", existing=True)
 def test_publish_pushes_only_to_the_data_branch(tmp_path):
     run = FakeRun()
     run_diff_changed = run.__call__
@@ -216,7 +216,7 @@ def test_publish_pushes_only_to_the_data_branch(tmp_path):
     assert not any("main" in str(c) for _, cmd in run.calls for c in cmd)
 
 
-@pytest.mark.req("hub-page/what-changed-since-the-last-run")
+@pytest.mark.req("machine-ops/what-changed-since-the-last-run", existing=True)
 def test_an_item_that_only_moved_section_is_neither_new_nor_cleared():
     # a record from before the split: every failed unit and every waiting issue sat under Needs you
     rec_now = build()
@@ -230,7 +230,7 @@ def test_an_item_that_only_moved_section_is_neither_new_nor_cleared():
     assert rec["changed"]["compared"] and rec["changed"]["new"] == [] and rec["changed"]["cleared"] == []
 
 
-@pytest.mark.req("hub-page/broken-services-grouped-by-cause")
+@pytest.mark.req("machine-ops/broken-services-grouped-by-cause", existing=True)
 def test_failed_services_are_grouped_by_cause_and_not_counted_under_needs_you():
     rec = build()
     page = h.render(rec, h.settings(CFG))
@@ -248,7 +248,7 @@ def test_failed_services_are_grouped_by_cause_and_not_counted_under_needs_you():
     assert "pace.service (owner said not a concern)" in broken
 
 
-@pytest.mark.req("hub-page/broken-services-grouped-by-cause")
+@pytest.mark.req("machine-ops/broken-services-grouped-by-cause", existing=True)
 def test_an_issue_that_belongs_to_a_service_is_listed_once():
     rec = build()
     page = h.render(rec, h.settings(CFG))
@@ -260,7 +260,7 @@ def test_an_issue_that_belongs_to_a_service_is_listed_once():
     assert all(c["name"] != "Gone" for c in h.build_record(s, FakeRun(), NOW, None, approvals, failures)["broken"])
 
 
-@pytest.mark.req("hub-page/records-updates-are-for-information")
+@pytest.mark.req("machine-ops/records-updates-are-for-information", existing=True)
 def test_records_status_notices_go_to_fyi_by_label_and_title_prefix():
     rec = build()
     page = h.render(rec, h.settings(CFG))
@@ -273,7 +273,7 @@ def test_records_status_notices_go_to_fyi_by_label_and_title_prefix():
     assert "Records requests: 2 need you" not in fyi
 
 
-@pytest.mark.req("hub-page/approvals-are-a-footer-count")
+@pytest.mark.req("machine-ops/approvals-are-a-footer-count", existing=True)
 def test_approvals_are_a_footer_count_with_no_significance_field():
     rec = build()
     page = h.render(rec, h.settings(CFG))
@@ -291,9 +291,9 @@ MOVED = [issue(50, "Records request r9: denied", repo="someone/new", key="record
          issue(54, "Records requests: 1 email matches none", repo="someone/new", key="records-unmatched")]
 
 
-@pytest.mark.req("hub-page/broken-services-grouped-by-cause")
-@pytest.mark.req("hub-page/records-updates-are-for-information")
-@pytest.mark.req("hub-page/moved-issues-are-matched-by-concern-key")
+@pytest.mark.req("machine-ops/broken-services-grouped-by-cause", existing=True)
+@pytest.mark.req("machine-ops/records-updates-are-for-information", existing=True)
+@pytest.mark.req("machine-ops/moved-issues-are-matched-by-concern-key", existing=True)
 def test_issues_moved_to_another_repository_are_sorted_by_their_concern_key():
     class Moved(FakeRun):
         def __call__(self, name, cmd, cwd=None, timeout=120):
@@ -310,7 +310,7 @@ def test_issues_moved_to_another_repository_are_sorted_by_their_concern_key():
     assert h.parse_issues(json.dumps([issue(1, "x")]))[0]["concern_key"] == ""
 
 
-@pytest.mark.req("hub-page/agent-work-is-not-needs-you")
+@pytest.mark.req("machine-ops/agent-work-is-not-needs-you", existing=True)
 def test_an_issue_an_agent_owns_goes_to_agent_work_not_needs_you():
     agent = issue(60, "Wire the new check", ["owner:agent"], repo="someone/proj")
 

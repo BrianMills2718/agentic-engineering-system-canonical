@@ -35,7 +35,7 @@ def _plan() -> dict:
     }
 
 
-@pytest.mark.req("lockstep-plan-format/an-aes-plan-repository-s-checks-still-run", existing=True)
+@pytest.mark.req("lockstep-checks/an-aes-plan-repository-s-checks-still-run", existing=True)
 def test_each_break_is_reported_once_and_nothing_else():
     problems = behavior_problems(_plan())
     assert problems == [

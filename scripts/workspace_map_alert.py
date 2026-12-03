@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Run the ~/code workspace check and tell the operator about NEW problems, once.
 
-Implements: workspace-map-check/alert-once-per-state-change
-Implements: workspace-map-check/crash-is-not-a-finding
+Implements: project-graph/alert-once-per-state-change
+Implements: project-graph/crash-is-not-a-finding
 
 Wraps scripts/workspace_map.py --check with this repository's existing channels (nothing new invented):
   * GitHub concern  scripts/concern_issue.py  (one keyed concern, closed when resolved), filed in the concern

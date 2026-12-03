@@ -28,7 +28,7 @@ def repo(tmp_path, monkeypatch):
     return root
 
 
-@pytest.mark.req("lockstep-plan-check/the-validator-s-verdict-is-the-command-s-verdict")
+@pytest.mark.req("lockstep-checks/the-validator-s-verdict-is-the-command-s-verdict", existing=True)
 @pytest.mark.parametrize("code", [0, 1])
 def test_the_validators_verdict_is_the_commands_verdict(repo, monkeypatch, capsys, code):
     monkeypatch.setenv("FAKE_EXIT", str(code))
@@ -37,7 +37,7 @@ def test_the_validators_verdict_is_the_commands_verdict(repo, monkeypatch, capsy
     assert "validator ran on" in out and "planning-package.json" in out
 
 
-@pytest.mark.req("lockstep-plan-check/a-package-out-of-date-only-by-freshness-passes-with-a-warning")
+@pytest.mark.req("lockstep-checks/a-package-out-of-date-only-by-freshness-passes-with-a-warning", existing=True)
 def test_a_package_out_of_date_only_by_freshness_passes_with_a_warning(repo, monkeypatch, capsys):
     monkeypatch.setenv("FAKE_EXIT", "1")
     monkeypatch.setenv("FRESH_ONLY", "1")
@@ -70,7 +70,7 @@ def test_ship_progress_lines_stay_off_json_output(repo, monkeypatch, capsys, tmp
     assert "real fetch ran" in data["validator"]["output"] and "ship: fetch company-planning" in captured.err
 
 
-@pytest.mark.req("lockstep-plan-check/a-repository-with-no-planning-package-cannot-be-checked")
+@pytest.mark.req("lockstep-checks/a-repository-with-no-planning-package-cannot-be-checked", existing=True)
 def test_a_repository_with_no_planning_package_cannot_be_checked(repo, monkeypatch, capsys):
     monkeypatch.setenv("FAKE_EXIT", "0")
     (repo / "docs/planning/planning-package.json").unlink()
@@ -78,7 +78,7 @@ def test_a_repository_with_no_planning_package_cannot_be_checked(repo, monkeypat
     assert "no planning package" in capsys.readouterr().out
 
 
-@pytest.mark.req("lockstep-plan-check/work-unit-problems-are-added")
+@pytest.mark.req("lockstep-checks/work-unit-problems-are-added", existing=True)
 def test_work_unit_problems_are_added(repo, monkeypatch, capsys):
     monkeypatch.setenv("FAKE_EXIT", "0")
     (repo / "docs/planning/work-units.json").write_text(json.dumps({"record_type": "work_units", "units": [
@@ -148,7 +148,7 @@ def configured(repo, tmp_path, monkeypatch):
     return repo
 
 
-@pytest.mark.req("lockstep-plan-check/a-configured-repository-is-the-source")
+@pytest.mark.req("lockstep-checks/a-configured-repository-is-the-source", existing=True)
 def test_a_configured_repository_is_the_source(configured, tmp_path, capsys):
     cp = _company_planning(tmp_path)
     _settings_on_main(configured, tmp_path, f"planning:\n  validator:\n    repo: {cp}\n")
@@ -158,7 +158,7 @@ def test_a_configured_repository_is_the_source(configured, tmp_path, capsys):
     assert f"ship: planning validator: {cp}" in captured.err
 
 
-@pytest.mark.req("lockstep-plan-check/an-environment-variable-overrides-a-configured-repository-with-a-warning")
+@pytest.mark.req("lockstep-checks/an-environment-variable-overrides-a-configured-repository-with-a-warning", existing=True)
 def test_an_environment_variable_overrides_a_configured_repository_with_a_warning(configured, tmp_path, capsys,
                                                                                     monkeypatch):
     cp = _company_planning(tmp_path)
@@ -172,7 +172,7 @@ def test_an_environment_variable_overrides_a_configured_repository_with_a_warnin
     assert "warning" in captured.err and "git@example.invalid:x/y.git" in captured.err
 
 
-@pytest.mark.req("lockstep-plan-check/the-ref-picks-the-branch")
+@pytest.mark.req("lockstep-checks/the-ref-picks-the-branch", existing=True)
 def test_the_ref_picks_the_branch(configured, tmp_path, capsys):
     cp = _company_planning(tmp_path, branches=("main", "release"))
     _settings_on_main(configured, tmp_path, f"planning:\n  validator:\n    repo: {cp}\n    ref: release\n")
@@ -180,7 +180,7 @@ def test_the_ref_picks_the_branch(configured, tmp_path, capsys):
     assert "validator from release" in capsys.readouterr().out
 
 
-@pytest.mark.req("lockstep-plan-check/an-unreachable-configured-repository-cannot-be-fetched")
+@pytest.mark.req("lockstep-checks/an-unreachable-configured-repository-cannot-be-fetched", existing=True)
 def test_an_unreachable_configured_repository_cannot_be_fetched(configured, tmp_path, capsys):
     missing = tmp_path / "no-such-company-planning"
     _settings_on_main(configured, tmp_path, f"planning:\n  validator:\n    repo: {missing}\n")
@@ -188,14 +188,14 @@ def test_an_unreachable_configured_repository_cannot_be_fetched(configured, tmp_
     assert str(missing) in capsys.readouterr().out
 
 
-@pytest.mark.req("lockstep-plan-check/a-bad-validator-setting-is-a-configuration-error")
+@pytest.mark.req("lockstep-checks/a-bad-validator-setting-is-a-configuration-error", existing=True)
 def test_a_bad_validator_setting_is_a_configuration_error(configured, tmp_path, capsys):
     _settings_on_main(configured, tmp_path, "planning:\n  validator: somewhere\n")
     assert plan_cli(["check", "--repo", str(configured)]) == 2
     assert "planning.validator" in capsys.readouterr().out
 
 
-@pytest.mark.req("lockstep-plan-check/a-configured-repository-is-the-source")
+@pytest.mark.req("lockstep-checks/a-configured-repository-is-the-source", existing=True)
 def test_two_first_uses_share_one_validator_cache(configured, tmp_path, monkeypatch):
     import fcntl
     from concurrent.futures import ThreadPoolExecutor

@@ -69,7 +69,7 @@ def pair(tmp_path):
     return upstream, clone
 
 
-@pytest.mark.req("graph-checkout-refresh/never-discards-local-work")
+@pytest.mark.req("project-graph/never-discards-local-work", existing=True)
 def test_fetches_and_fast_forwards_a_clean_default_branch(pair):
     """The ordinary case: the checkout is behind and can safely catch up."""
     _, clone = pair
@@ -80,7 +80,7 @@ def test_fetches_and_fast_forwards_a_clean_default_branch(pair):
     assert (clone / "fact.txt").read_text(encoding="utf-8") == "new"
 
 
-@pytest.mark.req("graph-checkout-refresh/never-discards-local-work")
+@pytest.mark.req("project-graph/never-discards-local-work", existing=True)
 def test_never_touches_a_checkout_with_uncommitted_work(pair):
     """Another writer's in-flight changes are not this script's to move."""
     _, clone = pair
@@ -92,7 +92,7 @@ def test_never_touches_a_checkout_with_uncommitted_work(pair):
     assert (clone / "fact.txt").read_text(encoding="utf-8") == "someone is editing this"
 
 
-@pytest.mark.req("graph-checkout-refresh/never-discards-local-work")
+@pytest.mark.req("project-graph/never-discards-local-work", existing=True)
 def test_never_touches_a_checkout_on_a_feature_branch(pair):
     """A lane sitting on its own branch must not be fast-forwarded onto main."""
     _, clone = pair
@@ -102,7 +102,7 @@ def test_never_touches_a_checkout_on_a_feature_branch(pair):
     assert "not the default branch" in result["note"]
 
 
-@pytest.mark.req("graph-checkout-refresh/never-discards-local-work")
+@pytest.mark.req("project-graph/never-discards-local-work", existing=True)
 def test_reports_zero_behind_without_claiming_it_advanced(pair):
     """A current checkout is silent, not a false positive."""
     upstream, clone = pair
@@ -112,7 +112,7 @@ def test_reports_zero_behind_without_claiming_it_advanced(pair):
     assert second["advanced"] is False
 
 
-@pytest.mark.req("graph-checkout-refresh/never-discards-local-work")
+@pytest.mark.req("project-graph/never-discards-local-work", existing=True)
 def test_reports_ahead_default_branch_as_noncanonical(pair):
     """A local-only default-branch commit must never be called current."""
     _, clone = pair
@@ -130,7 +130,7 @@ def test_reports_ahead_default_branch_as_noncanonical(pair):
     assert "ahead of origin/main" in result["note"]
 
 
-@pytest.mark.req("graph-checkout-refresh/never-discards-local-work")
+@pytest.mark.req("project-graph/never-discards-local-work", existing=True)
 def test_reports_diverged_default_branch_as_noncanonical(pair):
     """A checkout with both local and remote commits must fail the currentness gate."""
     _, clone = pair
@@ -146,7 +146,7 @@ def test_reports_diverged_default_branch_as_noncanonical(pair):
     assert "diverged" in result["note"]
 
 
-@pytest.mark.req("graph-checkout-refresh/never-discards-local-work")
+@pytest.mark.req("project-graph/never-discards-local-work", existing=True)
 def test_reports_exact_tip_on_feature_branch_as_noncanonical(pair):
     """Revision equality does not make a feature-branch checkout canonical."""
     _, clone = pair
@@ -162,7 +162,7 @@ def test_reports_exact_tip_on_feature_branch_as_noncanonical(pair):
     assert "not the default branch" in result["note"]
 
 
-@pytest.mark.req("graph-checkout-refresh/never-discards-local-work")
+@pytest.mark.req("project-graph/never-discards-local-work", existing=True)
 def test_strict_mode_fails_for_ahead_checkout(pair, tmp_path, monkeypatch):
     """The fleet gate must propagate an ahead-only anomaly to its exit status."""
     _, clone = pair
@@ -179,7 +179,7 @@ def test_strict_mode_fails_for_ahead_checkout(pair, tmp_path, monkeypatch):
     assert module.main(["--strict", "--no-session-repo"]) == 1
 
 
-@pytest.mark.req("graph-checkout-refresh/never-discards-local-work")
+@pytest.mark.req("project-graph/never-discards-local-work", existing=True)
 def test_stale_origin_head_falls_back_to_an_existing_default_ref(pair):
     """A deleted remote default must not make a valid origin/main unknowable."""
 
@@ -193,7 +193,7 @@ def test_stale_origin_head_falls_back_to_an_existing_default_ref(pair):
     assert result["advanced"] is True
 
 
-@pytest.mark.req("graph-checkout-refresh/never-discards-local-work")
+@pytest.mark.req("project-graph/never-discards-local-work", existing=True)
 def test_stale_origin_head_repairs_to_nonstandard_advertised_default(tmp_path):
     upstream = tmp_path / "upstream"
     upstream.mkdir()
@@ -218,7 +218,7 @@ def test_stale_origin_head_repairs_to_nonstandard_advertised_default(tmp_path):
     )
 
 
-@pytest.mark.req("graph-checkout-refresh/never-discards-local-work")
+@pytest.mark.req("project-graph/never-discards-local-work", existing=True)
 def test_exits_zero_by_default_even_when_a_target_is_stale(pair, tmp_path, monkeypatch):
     """Session-start hooks must not block a session; --strict is opt-in."""
     module = _load()
@@ -262,7 +262,7 @@ def test_exits_zero_by_default_even_when_a_target_is_stale(pair, tmp_path, monke
     ],
     ids=["stale", "unknown", "unreachable"],
 )
-@pytest.mark.req("graph-checkout-refresh/never-discards-local-work")
+@pytest.mark.req("project-graph/never-discards-local-work", existing=True)
 def test_strict_json_fails_for_every_noncurrent_result(
     tmp_path, monkeypatch, capsys, outcome
 ):
@@ -281,7 +281,7 @@ def test_strict_json_fails_for_every_noncurrent_result(
     assert json.loads(capsys.readouterr().out)["results"][0]["name"] == "clone"
 
 
-@pytest.mark.req("graph-checkout-refresh/never-discards-local-work")
+@pytest.mark.req("project-graph/never-discards-local-work", existing=True)
 def test_stale_report_handles_target_without_a_registered_reason(tmp_path, monkeypatch, capsys):
     """Explicit target overrides need not have TARGETS metadata."""
     module = _load()
@@ -307,7 +307,7 @@ def test_stale_report_handles_target_without_a_registered_reason(tmp_path, monke
     assert "Do not trust its working tree for authoritative project content." in output
 
 
-@pytest.mark.req("graph-checkout-refresh/never-discards-local-work")
+@pytest.mark.req("project-graph/never-discards-local-work", existing=True)
 def test_shallow_clone_at_exact_upstream_tip_is_current(tmp_path):
     """Exact tip identity is conclusive even when older history is shallow."""
     module = _load()
@@ -331,7 +331,7 @@ def test_shallow_clone_at_exact_upstream_tip_is_current(tmp_path):
     assert result["advanced"] is False
 
 
-@pytest.mark.req("graph-checkout-refresh/never-discards-local-work")
+@pytest.mark.req("project-graph/never-discards-local-work", existing=True)
 def test_shallow_clone_fast_forwards_when_head_is_proven_ancestor(tmp_path):
     module = _load()
     upstream = tmp_path / "upstream"
@@ -357,7 +357,7 @@ def test_shallow_clone_fast_forwards_when_head_is_proven_ancestor(tmp_path):
     assert (shallow / "f.txt").read_text(encoding="utf-8") == "two"
 
 
-@pytest.mark.req("graph-checkout-refresh/never-discards-local-work")
+@pytest.mark.req("project-graph/never-discards-local-work", existing=True)
 def test_diverged_shallow_clone_remains_unknown(tmp_path):
     module = _load()
     upstream = tmp_path / "upstream"
@@ -386,7 +386,7 @@ def test_diverged_shallow_clone_remains_unknown(tmp_path):
     assert "not provably an ancestor" in result["note"]
 
 
-@pytest.mark.req("graph-checkout-refresh/never-discards-local-work")
+@pytest.mark.req("project-graph/never-discards-local-work", existing=True)
 def test_unknown_result_is_never_folded_into_all_current(tmp_path, monkeypatch, capsys):
     """The exact defect class this script exists to prevent: UNKNOWN silently read as CURRENT."""
     module = _load()
@@ -413,7 +413,7 @@ def test_unknown_result_is_never_folded_into_all_current(tmp_path, monkeypatch, 
     assert module.main(["--targets", "clone", "--strict"]) == 1
 
 
-@pytest.mark.req("graph-checkout-refresh/never-discards-local-work")
+@pytest.mark.req("project-graph/never-discards-local-work", existing=True)
 def test_current_session_repo_resolves_a_plain_checkout(tmp_path):
     """A session sitting directly in a checkout is detected by its HOME-relative path."""
     module = _load()
@@ -433,7 +433,7 @@ def test_current_session_repo_resolves_a_plain_checkout(tmp_path):
     assert rel == "code/active/agentic-engineering-system"
 
 
-@pytest.mark.req("graph-checkout-refresh/never-discards-local-work")
+@pytest.mark.req("project-graph/never-discards-local-work", existing=True)
 def test_current_session_repo_resolves_through_a_worktree(tmp_path):
     """A worktree's own feature branch must not be diffed against origin's default branch."""
     module = _load()
@@ -459,7 +459,7 @@ def test_current_session_repo_resolves_through_a_worktree(tmp_path):
     assert rel == "code/active/agentic-engineering-system"
 
 
-@pytest.mark.req("graph-checkout-refresh/never-discards-local-work")
+@pytest.mark.req("project-graph/never-discards-local-work", existing=True)
 def test_current_session_repo_returns_none_outside_a_repo(tmp_path):
     """A cwd with no repo must not crash or be silently treated as a target."""
     module = _load()
@@ -474,7 +474,7 @@ def test_current_session_repo_returns_none_outside_a_repo(tmp_path):
     assert detected is None
 
 
-@pytest.mark.req("graph-checkout-refresh/never-discards-local-work")
+@pytest.mark.req("project-graph/never-discards-local-work", existing=True)
 def test_default_invocation_adds_the_session_repo_when_missing_from_targets(tmp_path, monkeypatch):
     """The 2026-09-02 AES gap: a repo not in TARGETS must still be caught by default."""
     module = _load()
@@ -512,7 +512,7 @@ def test_default_invocation_adds_the_session_repo_when_missing_from_targets(tmp_
     assert (session_repo / "fact.txt").read_text(encoding="utf-8") == "new"
 
 
-@pytest.mark.req("graph-checkout-refresh/never-discards-local-work")
+@pytest.mark.req("project-graph/never-discards-local-work", existing=True)
 def test_explicit_targets_do_not_auto_add_the_session_repo(tmp_path, monkeypatch):
     """--targets must mean exactly that list; auto-detection is a default-only convenience."""
     module = _load()
@@ -537,7 +537,7 @@ def test_explicit_targets_do_not_auto_add_the_session_repo(tmp_path, monkeypatch
     assert "code/active/agentic-engineering-system" not in names
 
 
-@pytest.mark.req("graph-checkout-refresh/never-discards-local-work")
+@pytest.mark.req("project-graph/never-discards-local-work", existing=True)
 def test_no_session_repo_flag_suppresses_auto_detection(tmp_path, monkeypatch):
     """The explicit opt-out must actually opt out."""
     module = _load()
@@ -561,14 +561,14 @@ def test_no_session_repo_flag_suppresses_auto_detection(tmp_path, monkeypatch):
     assert stamp["results"] == []
 
 
-@pytest.mark.req("graph-checkout-refresh/never-discards-local-work")
+@pytest.mark.req("project-graph/never-discards-local-work", existing=True)
 def test_resolve_target_matches_exact_key():
     module = _load()
     targets = {"code/active/project-meta": "reason"}
     assert module.resolve_target("code/active/project-meta", targets) == "code/active/project-meta"
 
 
-@pytest.mark.req("graph-checkout-refresh/never-discards-local-work")
+@pytest.mark.req("project-graph/never-discards-local-work", existing=True)
 def test_resolve_target_resolves_a_unique_basename():
     """`--targets project-meta` must resolve to the real key, not stay literal."""
     module = _load()
@@ -579,7 +579,7 @@ def test_resolve_target_resolves_a_unique_basename():
     assert module.resolve_target("project-meta", targets) == "code/active/project-meta"
 
 
-@pytest.mark.req("graph-checkout-refresh/never-discards-local-work")
+@pytest.mark.req("project-graph/never-discards-local-work", existing=True)
 def test_resolve_target_leaves_an_ambiguous_basename_unresolved():
     module = _load()
     targets = {
@@ -589,14 +589,14 @@ def test_resolve_target_leaves_an_ambiguous_basename_unresolved():
     assert module.resolve_target("foo", targets) == "foo"
 
 
-@pytest.mark.req("graph-checkout-refresh/never-discards-local-work")
+@pytest.mark.req("project-graph/never-discards-local-work", existing=True)
 def test_resolve_target_leaves_an_unmatched_name_unresolved():
     module = _load()
     targets = {"code/active/project-meta": "reason"}
     assert module.resolve_target("nonexistent-repo", targets) == "nonexistent-repo"
 
 
-@pytest.mark.req("graph-checkout-refresh/never-discards-local-work")
+@pytest.mark.req("project-graph/never-discards-local-work", existing=True)
 def test_targets_short_name_resolves_and_actually_refreshes(tmp_path, monkeypatch):
     """Regression: `--targets project-meta` silently vanished the target and
     printed "all current" with zero checks performed (2026-09-02/03 -- this
@@ -635,7 +635,7 @@ def test_targets_short_name_resolves_and_actually_refreshes(tmp_path, monkeypatc
     assert (clone / "fact.txt").read_text(encoding="utf-8") == "new"
 
 
-@pytest.mark.req("graph-checkout-refresh/never-discards-local-work")
+@pytest.mark.req("project-graph/never-discards-local-work", existing=True)
 def test_unmatched_targets_value_is_reported_unreachable_not_all_current(tmp_path, monkeypatch, capsys):
     """A `--targets` value matching nothing must never silently produce 'all current'."""
     module = _load()
@@ -668,7 +668,7 @@ def _seed_stamp(stamp_path, *, results, ran_at=None):
     )
 
 
-@pytest.mark.req("graph-checkout-refresh/never-discards-local-work")
+@pytest.mark.req("project-graph/never-discards-local-work", existing=True)
 def test_throttled_run_still_reports_a_persistent_noncanonical_problem(tmp_path, monkeypatch, capsys):
     """Regression for the 2026-09-14 silent-for-hours incident.
 
@@ -706,7 +706,7 @@ def test_throttled_run_still_reports_a_persistent_noncanonical_problem(tmp_path,
     assert exit_code == 0  # --strict not passed
 
 
-@pytest.mark.req("graph-checkout-refresh/never-discards-local-work")
+@pytest.mark.req("project-graph/never-discards-local-work", existing=True)
 def test_throttled_run_stays_quiet_when_cached_state_was_clean(tmp_path, monkeypatch, capsys):
     """Positive control: the ordinary quiet/throttled case is unaffected."""
     module = _load()
@@ -733,7 +733,7 @@ def test_throttled_run_stays_quiet_when_cached_state_was_clean(tmp_path, monkeyp
     assert exit_code == 0
 
 
-@pytest.mark.req("graph-checkout-refresh/never-discards-local-work")
+@pytest.mark.req("project-graph/never-discards-local-work", existing=True)
 def test_throttled_strict_json_still_exits_nonzero_for_cached_problem(tmp_path, monkeypatch, capsys):
     """--strict must not lose its signal just because the run was throttled."""
     module = _load()
@@ -761,7 +761,7 @@ def test_throttled_strict_json_still_exits_nonzero_for_cached_problem(tmp_path, 
     assert exit_code == 1
 
 
-@pytest.mark.req("graph-checkout-refresh/never-discards-local-work")
+@pytest.mark.req("project-graph/never-discards-local-work", existing=True)
 def test_throttle_still_skips_silently_with_no_cached_results(tmp_path, monkeypatch, capsys):
     """A stamp with no results key (or an empty one) falls back to the old skip, not a crash."""
     module = _load()
@@ -791,7 +791,7 @@ def _behind_clone(home: Path, rel: str) -> tuple[Path, Path]:
     return upstream, clone
 
 
-@pytest.mark.req("graph-checkout-refresh/graph-sweep-covers-registered-checkouts")
+@pytest.mark.req("project-graph/graph-sweep-covers-registered-checkouts", existing=True)
 def test_graph_targets_lists_registered_checkouts_and_skips_in_place_mirrors(tmp_path):
     """2026-09-26: most registered checkouts had no scheduled refresh at all."""
     module = _load()
@@ -814,7 +814,7 @@ def test_graph_targets_lists_registered_checkouts_and_skips_in_place_mirrors(tmp
     assert module.graph_targets(tmp_path, graph) == ["code/plain-repo"]
 
 
-@pytest.mark.req("graph-checkout-refresh/graph-sweep-covers-registered-checkouts")
+@pytest.mark.req("project-graph/graph-sweep-covers-registered-checkouts", existing=True)
 def test_all_graph_refreshes_unlisted_checkout_without_touching_the_stamp(tmp_path, monkeypatch):
     module = _load()
     _up, clone = _behind_clone(tmp_path, "code/plain-repo")
@@ -852,7 +852,7 @@ def _row(name, behind, noncanonical, fetched=True):
             "advanced": False, "unknown": False, "note": f"note for {name}"}
 
 
-@pytest.mark.req("graph-checkout-refresh/stuck-checkouts-raise-a-concern")
+@pytest.mark.req("project-graph/stuck-checkouts-raise-a-concern", existing=True)
 def test_stuck_rows_names_only_checkouts_held_far_behind_by_local_changes():
     """2026-10-12: AES canonical sat 494 commits behind for a week behind one stray edit,
     and the sweep only wrote that to the journal. A clean checkout far behind is not stuck
@@ -868,7 +868,7 @@ def test_stuck_rows_names_only_checkouts_held_far_behind_by_local_changes():
     assert [r["name"] for r in module.stuck_rows(rows, 20)] == ["code/aes", "code/dodaf"]
 
 
-@pytest.mark.req("graph-checkout-refresh/stuck-checkouts-raise-a-concern")
+@pytest.mark.req("project-graph/stuck-checkouts-raise-a-concern", existing=True)
 def test_stuck_checkout_opens_one_keyed_concern_naming_each_repo():
     module = _load()
     gh = _FakeGh()
@@ -882,7 +882,7 @@ def test_stuck_checkout_opens_one_keyed_concern_naming_each_repo():
     assert "Trace-Review: none" in body
 
 
-@pytest.mark.req("graph-checkout-refresh/stuck-checkouts-raise-a-concern")
+@pytest.mark.req("project-graph/stuck-checkouts-raise-a-concern", existing=True)
 def test_concern_closes_when_no_checkout_is_stuck():
     module = _load()
     marker = "<!-- concern-key: graph-checkouts-stuck-behind -->"
@@ -892,7 +892,7 @@ def test_concern_closes_when_no_checkout_is_stuck():
     assert ["issue", "close", "7", "-R", "Owner/concerns", "--reason", "completed"] in gh.calls
 
 
-@pytest.mark.req("graph-checkout-refresh/stuck-checkouts-raise-a-concern")
+@pytest.mark.req("project-graph/stuck-checkouts-raise-a-concern", existing=True)
 def test_all_graph_sweep_routes_a_real_dirty_behind_checkout_to_the_concern(tmp_path, monkeypatch):
     """End to end through main(): a clone with uncommitted work is left behind and reaches the alarm."""
     module = _load()
@@ -912,7 +912,7 @@ def test_all_graph_sweep_routes_a_real_dirty_behind_checkout_to_the_concern(tmp_
     assert (clone / "fact.txt").read_text(encoding="utf-8") == "someone is editing this"
 
 
-@pytest.mark.req("graph-checkout-refresh/stuck-checkouts-raise-a-concern")
+@pytest.mark.req("project-graph/stuck-checkouts-raise-a-concern", existing=True)
 def test_a_dead_concern_route_fails_the_sweep(tmp_path, monkeypatch):
     module = _load()
     monkeypatch.setattr(module.Path, "home", staticmethod(lambda: tmp_path))
@@ -926,7 +926,7 @@ def test_a_dead_concern_route_fails_the_sweep(tmp_path, monkeypatch):
     assert module.main(["--all-graph", "--json", "--no-session-repo"]) == 1
 
 
-@pytest.mark.req("graph-checkout-refresh/settings-come-from-config")
+@pytest.mark.req("project-graph/checkout-refresh-settings-come-from-config", existing=True)
 def test_missing_concern_repo_stops_loudly_naming_where_to_set_it(monkeypatch):
     module = _load()
     monkeypatch.delenv("CONCERN_REPO", raising=False)
@@ -936,7 +936,7 @@ def test_missing_concern_repo_stops_loudly_naming_where_to_set_it(monkeypatch):
     assert "CONCERN_REPO" in str(stop.value) and "/nonexistent/graph-config.yaml" in str(stop.value)
 
 
-@pytest.mark.req("graph-checkout-refresh/never-discards-local-work")
+@pytest.mark.req("project-graph/never-discards-local-work", existing=True)
 def test_a_checkout_holding_a_lock_receipt_is_left_alone(pair):
     """AES carries no lock controller, so a locked checkout is reported, never unlocked or moved."""
     _, clone = pair

@@ -30,7 +30,7 @@ def entry(name="a", **kw):
     return base
 
 
-@pytest.mark.req("external-idea-intake/invalid-config-refused")
+@pytest.mark.req("learning-loop/invalid-config-refused", existing=True)
 @pytest.mark.parametrize("bad", [entry(listing="hot"), entry(reason=""), entry(limit=0), entry(min_score=-1)])
 def test_invalid_config_refused_without_fetch(tmp_path, bad):
     calls = []
@@ -38,14 +38,14 @@ def test_invalid_config_refused_without_fetch(tmp_path, bad):
     assert rc != 0 and calls == []
 
 
-@pytest.mark.req("external-idea-intake/invalid-config-refused")
+@pytest.mark.req("learning-loop/invalid-config-refused", existing=True)
 def test_duplicate_name_refused(tmp_path):
     calls = []
     rc = E.run(write_cfg(tmp_path, [entry("a"), entry("A")]), tmp_path / "out", fetch=lambda *a: calls.append(a), now=NOW)
     assert rc != 0 and calls == []
 
 
-@pytest.mark.req("external-idea-intake/digest-filters-and-ranks")
+@pytest.mark.req("learning-loop/digest-filters-and-ranks", existing=True)
 def test_filters_and_ranks_and_second_run_is_empty(tmp_path):
     posts = [post("seen", 99, 1), post("low", 1, 1), post("old", 99, 30), post("p1", 10, 2), post("p2", 40, 3)]
     out = tmp_path / "out"
@@ -64,7 +64,7 @@ def test_filters_and_ranks_and_second_run_is_empty(tmp_path):
     assert "tp1" not in next(out.glob("digest-*.md")).read_text()
 
 
-@pytest.mark.req("external-idea-intake/repeated-failure-is-down")
+@pytest.mark.req("learning-loop/repeated-failure-is-down", existing=True)
 def test_repeated_failure_is_down_others_continue(tmp_path):
     def fetch(sub, listing, limit, window):
         if sub == "bad":
@@ -78,7 +78,7 @@ def test_repeated_failure_is_down_others_continue(tmp_path):
     assert any(r.get("subreddit") == "bad" and r.get("status") == "down" for r in log)
 
 
-@pytest.mark.req("external-idea-intake/output-outside-repo")
+@pytest.mark.req("learning-loop/output-outside-repo", existing=True)
 def test_all_files_under_out(tmp_path):
     out = tmp_path / "out"
     fetch = lambda sub, *a: {"subreddit": sub, "listing": "top", "count": 0, "results": []}
@@ -89,14 +89,14 @@ def test_all_files_under_out(tmp_path):
     assert new and all(out in p.parents or p == out for p in new)
 
 
-@pytest.mark.req("external-idea-intake/invalid-config-refused")
+@pytest.mark.req("learning-loop/invalid-config-refused", existing=True)
 def test_shipped_config_is_valid_and_excludes_locallama():
     cfg = E.load_config(Path(E.__file__).with_name("external_sources.yaml"))
     names = [e["name"] for e in cfg]
     assert len(names) == 8 and "LocalLLaMA" not in names
 
 
-@pytest.mark.req("external-idea-intake/digest-filters-and-ranks")
+@pytest.mark.req("learning-loop/digest-filters-and-ranks", existing=True)
 def test_malformed_post_is_skipped_not_fatal(tmp_path):
     posts = [{"id": "m", "title": "x"}, {**post("n", None, 1)}, post("ok", 10, 1)]
     out = tmp_path / "out"
@@ -106,7 +106,7 @@ def test_malformed_post_is_skipped_not_fatal(tmp_path):
     assert "tok" in d and "tm" not in d.replace("tok", "")
 
 
-@pytest.mark.req("external-idea-intake/repeated-failure-is-down")
+@pytest.mark.req("learning-loop/repeated-failure-is-down", existing=True)
 def test_retry_success_and_different_errors(tmp_path):
     n = {"a": 0, "b": 0}
     def fetch(sub, *a):
@@ -123,7 +123,7 @@ def test_retry_success_and_different_errors(tmp_path):
     assert st == {"a": "ok", "b": "failed"}
 
 
-@pytest.mark.req("external-idea-intake/invalid-config-refused")
+@pytest.mark.req("learning-loop/invalid-config-refused", existing=True)
 def test_corrupt_seen_and_bad_yaml_refused(tmp_path):
     out = tmp_path / "out"; out.mkdir()
     (out / "seen.json").write_text("{trunc")
@@ -138,7 +138,7 @@ def _fetch3(sub, *a):
     return {"subreddit": sub, "listing": "top", "count": 3, "results": [post("u1", 10, 1, sub), post("u2", 20, 1, sub), post("u3", 30, 1, sub)]}
 
 
-@pytest.mark.req("external-idea-intake/useful-digest-groups-by-project")
+@pytest.mark.req("learning-loop/useful-digest-groups-by-project", existing=True)
 def test_useful_digest_groups_and_ignores_unknown_id(tmp_path):
     out = tmp_path / "out"
     judge = lambda sub, posts: {"u2": (["aes"], "adopt this"), "ghost": (["aes"], "not fetched")}
@@ -150,7 +150,7 @@ def test_useful_digest_groups_and_ignores_unknown_id(tmp_path):
     assert all(f"tu{i}" in score_only for i in (1, 2, 3))
 
 
-@pytest.mark.req("external-idea-intake/judge-failure-keeps-posts-unseen")
+@pytest.mark.req("learning-loop/judge-failure-keeps-posts-unseen", existing=True)
 def test_judge_failure_keeps_posts_unseen(tmp_path):
     out = tmp_path / "out"
     def judge(sub, posts):
@@ -168,7 +168,7 @@ def test_profile_validation(tmp_path):
         E.load_profile(bad)
 
 
-@pytest.mark.req("external-idea-intake/judge-failure-keeps-posts-unseen")
+@pytest.mark.req("learning-loop/judge-failure-keeps-posts-unseen", existing=True)
 def test_failed_subreddit_is_named_in_digest_and_others_continue(tmp_path):
     out = tmp_path / "out"
     def judge(sub, posts):
@@ -181,7 +181,7 @@ def test_failed_subreddit_is_named_in_digest_and_others_continue(tmp_path):
     assert "tu1" in next(out.glob("digest-useful-*.md")).read_text()
 
 
-@pytest.mark.req("external-idea-intake/useful-digest-groups-by-project")
+@pytest.mark.req("learning-loop/useful-digest-groups-by-project", existing=True)
 def test_unknown_project_names_dropped_and_judged_posts_marked_seen(tmp_path):
     out = tmp_path / "out"
     def judge(sub, posts):
@@ -193,7 +193,7 @@ def test_unknown_project_names_dropped_and_judged_posts_marked_seen(tmp_path):
     assert sorted(json.loads((out / "seen.json").read_text())) == ["u1", "u2", "u3"]
 
 
-@pytest.mark.req("external-idea-intake/already-assessed-dropped")
+@pytest.mark.req("learning-loop/already-assessed-dropped", existing=True)
 def test_already_assessed_posts_are_dropped(tmp_path):
     raw = tmp_path / "raw"; (raw / "2026-11-16-reddit-u2-some-slug").mkdir(parents=True)
     out = tmp_path / "out"
@@ -203,7 +203,7 @@ def test_already_assessed_posts_are_dropped(tmp_path):
     assert E.assessed_ids(raw) == {"u2"}
 
 
-@pytest.mark.req("external-idea-intake/judge-failure-keeps-posts-unseen")
+@pytest.mark.req("learning-loop/judge-failure-keeps-posts-unseen", existing=True)
 def test_unjudged_posts_stay_unseen_and_are_offered_again(tmp_path):
     out = tmp_path / "out"
     def judge(sub, posts):

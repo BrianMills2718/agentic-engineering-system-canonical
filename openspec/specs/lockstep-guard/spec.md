@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Lockstep's edit hook judges a shell command by the paths it writes, found by code2check's shell-target parser (`src/lockstep/shell_targets.py`; `proposals/one-planning-tool/DESIGN.md`, slice 3).
+Edit-time PreToolUse guard, repository initialization, and Copier starter template.
 
 ## Requirements
 
@@ -493,3 +493,333 @@ Source: Brian, 2026-12-02 ("you wouldnt be able to edit the current impelemtnati
 - **GIVEN** a repository with `lockstep.yaml` (with or without `layout:`) and `generated/wiki/core.md`
 - **WHEN** an agent writes or edits `generated/wiki/core.md` (and separately creates or edits a normal `.py` file when `layout:` is absent)
 - **THEN** the hook denies the edit to `generated/wiki/core.md` naming `openspec/specs/` and `lockstep check project`, and allows the normal `.py` edit without blocking
+
+### Requirement: Init installs Lockstep in a repository without overwriting
+
+`lockstep init` SHALL write, for each of these that is absent, `lockstep.yaml` (a `checks:` map setting every commit check to `block` except `maintainability`, `helper-reuse` and `mutation`, which it writes as `off` with a comment saying what each does, `owner`, `sources.human_pattern`, a `planning:` section setting `gate` and `one_page_plans` to `off` with a comment saying what each does, a `guard:` section setting `mode` to `block` with a comment saying what it does, empty `governed` and `layout`), a Claude Code PreToolUse hook in `.claude/settings.json`, a Codex PreToolUse hook in `.codex/hooks.json`, neither setting `PCW_MODE`, and a `lockstep` pre-commit command in `lefthook.yml` (which leaves those three out). It SHALL print one line per file it wrote or skipped, SHALL leave an existing `lockstep.yaml` unchanged, SHALL add its hook to an existing settings or hooks file without removing other keys, and a second run SHALL change nothing.
+
+Source: Brian, 2026-12-02 (lean AES v2 `off` defaults for `planning.gate` and `one_page_plans` settled in `/grill-me` and `/goal`).
+
+#### Scenario: Fresh repository gets all four
+
+- **GIVEN** an empty git repository
+- **WHEN** `lockstep init` runs
+- **THEN** `lockstep.yaml`, `.claude/settings.json`, `.codex/hooks.json` and `lefthook.yml` exist and each names Lockstep,
+  and `lockstep.yaml` sets every check to `block` except `maintainability`, `helper-reuse` and `mutation`, set to `off`, `planning:` sets `gate` and `one_page_plans` to `off`, `guard:` sets `mode` to `block`, and no hook command holds `PCW_MODE`
+
+#### Scenario: A second run changes nothing
+
+- **GIVEN** a repository `lockstep init` already ran in
+- **WHEN** it runs again
+- **THEN** every file is byte-identical and each is reported as skipped
+
+#### Scenario: Existing settings keep their other keys
+
+- **GIVEN** a `.claude/settings.json` with other keys and another PreToolUse hook
+- **WHEN** `lockstep init` runs
+- **THEN** those remain and the Lockstep hook is added once
+
+### Requirement: Installed files name no machine and read their settings from lockstep.yaml
+
+Files `lockstep init` writes SHALL contain no absolute path and no `/home/`; the hook commands SHALL install Lockstep from a git address with `uvx`. `--owner` SHALL set `owner:` in `lockstep.yaml`, else the owner of the git `origin` remote, else a placeholder. `--human-pattern` SHALL set `sources.human_pattern`, else the checks' own default. The checks SHALL read their modes, `owner` and `sources.human_pattern` from `lockstep.yaml`, so a file copied from one repository works in another.
+
+Source: Brian, 2026-11-11: "i approve single tool desing re d4"; proposals/one-planning-tool/DESIGN.md, "Nothing names Brian's machine" and acceptance A5
+
+#### Scenario: No written file holds an absolute path
+
+- **GIVEN** a fresh repository
+- **WHEN** `lockstep init` runs
+- **THEN** no file it wrote contains `/home/`, `~/` or a path starting with `/`
+
+#### Scenario: Owner lands in lockstep.yaml
+
+- **GIVEN** a fresh repository
+- **WHEN** `lockstep init --owner Acme` runs
+- **THEN** `lockstep.yaml` says `owner: Acme`
+
+#### Scenario: A lockstep.yaml copied to another repository is read there
+
+- **GIVEN** a `lockstep.yaml` from `init` with one check set to `warn`
+- **WHEN** it is copied into another repository
+- **THEN** that repository's checks read the same modes and owner
+
+### Requirement: The edit guard logs outside the checkout
+
+The edit guard SHALL append its decision log to `hook-<date>.jsonl` in the folder named by `LOCKSTEP_LOG_DIR` when that is set, and otherwise in `${XDG_STATE_HOME:-~/.local/state}/lockstep/<repository name>/`, where the repository name is the main checkout's folder name for every worktree of it; `lockstep-hook --would-block` SHALL count records there and in the project's older `.lockstep/` and `.pcw/` folders.
+
+Source: Brian, 2026-11-11: "i approve single tool desing re d4" (proposals/one-planning-tool/DESIGN.md named `.lockstep/`); moved outside the checkout by issue #974, inferred by agent: logs inside a worktree were deleted with it after merge and a repository without the `.gitignore` line committed them (2026-11-19). Brian, 2026-11-20, "yes" to the local proofs, whose step 1 is this fix (docs/planning/next.goal.md). Brian, 2026-11-23, "i approve" to keeping the log outside the checkout, a departure from DESIGN.md:48 listed in back-on-design slice 3.
+
+#### Scenario: A decision is logged outside the checkout
+
+- **GIVEN** a project with the edit guard installed and `LOCKSTEP_LOG_DIR` unset
+- **WHEN** it decides on an edit
+- **THEN** `${XDG_STATE_HOME}/lockstep/<repository name>/hook-<date>.jsonl` holds the record, the project gains no `.lockstep/` or `.pcw/` folder, and records already in the project's `.lockstep/` and `.pcw/` are still counted
+
+#### Scenario: A worktree logs under its repository name
+
+- **GIVEN** a worktree whose `.git` file points into `<main>/.git/worktrees/<name>`
+- **WHEN** the guard picks its log folder
+- **THEN** it is the same folder as the main checkout's, so the log survives the worktree's removal
+
+#### Scenario: An override names the folder
+
+- **GIVEN** `LOCKSTEP_LOG_DIR` names a folder
+- **WHEN** the guard decides on an edit
+- **THEN** the record is written in that folder and `--would-block` counts it
+
+### Requirement: Init upgrades its own old hook command only where lockstep.yaml sets the guard
+
+When a settings or hooks file holds the edit-guard command an earlier `lockstep init` wrote (exactly `PCW_MODE=block uvx --from <source> lockstep-hook`, with its client prefix or suffix), `lockstep init` SHALL rewrite that command to the current one when the repository's `lockstep.yaml` has a `guard:` section that sets `mode`, and SHALL otherwise leave it unchanged and print a line saying to add `guard: {mode: block}` to `lockstep.yaml` and run `lockstep init` again. Any other Lockstep hook command SHALL be left unchanged.
+
+Source: inferred by agent: dropping the hardcode without this would leave installed repositories with `PCW_MODE=block`, which wins over `guard.mode`, while rewriting it in a repository whose `lockstep.yaml` has no `guard:` would silently turn its refusals into warnings; the same exact-match rule `lockstep init` already uses for its lefthook command. Requiring `mode`, not the bare key, is inferred by agent (audit 2026-11-27, R2): an empty `guard:` line reads as no mode, so the hook falls back to `warn`, and rewriting the command there turned refusing into warning.
+
+#### Scenario: An old hook command is upgraded where guard is set
+
+- **GIVEN** `.claude/settings.json` holding the old `PCW_MODE=block` command and `lockstep.yaml` with `guard: {mode: block}`
+- **WHEN** `lockstep init` runs
+- **THEN** the command no longer holds `PCW_MODE`, the file is reported as written, and a second run reports it skipped
+
+#### Scenario: An old hook command stays where guard is not set
+
+- **GIVEN** `.claude/settings.json` holding the old `PCW_MODE=block` command and `lockstep.yaml` with no `guard:` section, or a `guard:` line with nothing under it
+- **WHEN** `lockstep init` runs
+- **THEN** the command is unchanged and the output says to add `guard: {mode: block}`
+
+#### Scenario: A custom hook command is left alone
+
+- **GIVEN** `.claude/settings.json` holding a `lockstep-hook` command init did not write and `lockstep.yaml` with `guard:`
+- **WHEN** `lockstep init` runs
+- **THEN** the command is unchanged
+
+### Requirement: Init writes the Company Planning plugin keys when planning.skills is on
+
+When `planning.skills` in `lockstep.yaml` is `{mode: block|warn, marketplace: OWNER/REPO}`, `lockstep init` SHALL merge into `.claude/settings.json` the marketplace `inside-success` (`extraKnownMarketplaces.inside-success.source` = `{source: github, repo: OWNER/REPO}`) and `enabledPlugins."company-planning@inside-success": true`, keeping every other key, and SHALL print `wrote`, `skipped` (everything already matches) or `conflict` for `planning.skills`. It SHALL never overwrite an `inside-success` entry with another source or repository, nor an `enabledPlugins` value that is not `true` (a `false` is a person opting out); each is named in a `conflict` line and left as it is. While `extraKnownMarketplaces.inside-success` names another source or repository, it SHALL NOT add the `enabledPlugins` entry, so the plugin is not turned on from a source the setting did not name; it SHALL still add a missing marketplace entry beside an opt-out `false`. Extra fields such as `autoUpdate` SHALL be kept and SHALL NOT count as a difference. A `.claude/settings.json` that is not valid JSON SHALL make init exit 2. With `mode: off` or no `skills` key it SHALL write and remove nothing for this setting. When on, it SHALL print the two Codex commands with the configured address (`codex plugin marketplace add OWNER/REPO`, `codex plugin add company-planning@inside-success`), reading and writing nothing in `~/.codex/`, and the Claude Code project commands: list marketplaces, register the configured `OWNER/REPO` with `--scope project` only when `inside-success` is absent, then run `claude plugin install company-planning@inside-success --scope project`; it SHALL add that line once to an existing, non-symlinked `AGENTS.md` under a `## Company Planning plugin` heading, and otherwise only print it. A `skills` value with an unknown mode or a marketplace that is not `owner/repo` (or missing when on) SHALL make init exit 2 naming the line. A fresh `lockstep.yaml` SHALL hold the key commented out.
+
+Source: Brian, 2026-11-25, the settings model adopted in docs/planning/next.goal.md ("Company Planning skills | per-person plugin install | slice 3": "the whole systm should be configurable so you can congfigure what is on or off"); slice 3 planned in full 2026-11-26 in docs/planning/next.goal.md, with one independent read. Inferred by agent (audit 2026-11-27, R3): withholding `enabledPlugins` while the marketplace conflicts, since turning it on loaded the plugin from the other source. Inferred by agent: `off` is the default (this switch writes files), no default address (as slice 2), the AGENTS.md note goes only into an existing non-symlinked file (a symlinked AGENTS.md is another repository's source).
+
+#### Scenario: Block writes the keys and a second run skips them
+
+- **GIVEN** a repository whose `lockstep.yaml` says `planning: {skills: {mode: block, marketplace: Inside-Success/company-planning}}`
+- **WHEN** `lockstep init` runs twice
+- **THEN** the first run prints `wrote   planning.skills`, `.claude/settings.json` holds both keys beside the Lockstep hooks, `lockstep check project` reports no skills problem, and the second run prints `skipped planning.skills` and changes no file
+
+#### Scenario: Warn also writes the keys
+
+- **GIVEN** `planning.skills.mode: warn` with a marketplace
+- **WHEN** `lockstep init` runs
+- **THEN** both keys are written
+
+#### Scenario: The keys merge into existing settings
+
+- **GIVEN** a `.claude/settings.json` with other keys and hooks
+- **WHEN** `lockstep init` runs with skills on
+- **THEN** those keys and hooks remain and both plugin keys are added
+
+#### Scenario: A malformed settings file exits 2
+
+- **GIVEN** a `.claude/settings.json` that is not valid JSON and skills on
+- **WHEN** `lockstep init` runs
+- **THEN** it exits 2 and the file is unchanged
+
+#### Scenario: Off writes nothing and keeps what exists
+
+- **GIVEN** `planning.skills.mode: off`, or no `skills` key, and a settings file already holding the plugin keys
+- **WHEN** `lockstep init` runs
+- **THEN** the plugin keys are left exactly as they were, none are added to a file without them, and no Codex or install line is printed
+
+#### Scenario: Another source or an opt-out is a conflict left as it is
+
+- **GIVEN** a settings file whose `inside-success` names another repository, or whose `enabledPlugins` entry is `false`
+- **WHEN** `lockstep init` runs with skills on
+- **THEN** it prints `conflict planning.skills` with a line naming the key, and that value is unchanged
+
+#### Scenario: A conflicting source does not turn the plugin on
+
+- **GIVEN** a settings file whose `inside-success` names another repository and no `enabledPlugins` entry
+- **WHEN** `lockstep init` runs with skills on
+- **THEN** it prints `conflict planning.skills` and the settings file still has no `enabledPlugins` entry for the plugin
+
+#### Scenario: autoUpdate is tolerated
+
+- **GIVEN** the wanted `inside-success` entry with `autoUpdate: true` added
+- **WHEN** `lockstep init` runs
+- **THEN** it prints `skipped planning.skills` and the field stays
+
+#### Scenario: Init prints the Codex commands and the install line
+
+- **GIVEN** skills on with marketplace `Inside-Success/company-planning` and an existing `AGENTS.md`
+- **WHEN** `lockstep init` runs twice
+- **THEN** it prints `codex plugin marketplace add Inside-Success/company-planning`, `codex plugin add company-planning@inside-success` and the ordered Claude marketplace list, conditional project registration and project install commands, and `AGENTS.md` points to registration before its single install line
+
+#### Scenario: A bad skills value stops init
+
+- **GIVEN** `planning.skills` with mode `sometimes`, or a marketplace `not a repo`
+- **WHEN** `lockstep init` runs
+- **THEN** it exits 2 naming `planning.skills` and the line of `lockstep.yaml`
+
+### Requirement: A repository made with the defaults works for anyone
+
+A repository made with `copier copy --defaults` SHALL have a `lefthook.yml` with no `remotes:` block, whose pre-commit jobs refuse a staged `.env` file and run `gitleaks` on the staged changes; an `AGENTS.md`, `pyproject.toml` and `lefthook.yml` that name no home-folder path (`~/`), SSH alias, person or e-mail address of the template's owner, other than the public URL Lockstep installs from; no `authors` line when `author` is empty; no local git `user.name` or `user.email` unless `git_user_name` and `git_user_email` were answered; and `.copier-answers.yml` with `code2_workspace: false`, `ship_planning_gate: false` and `ship_one_page_plans: false`. Its `make check` SHALL exit 0.
+
+Source: Brian, 2026-11-20: "the whole thing should be configurable and shareable/protable. we shoudl start with the minimal core than add on other things as needed after the first minimal core milestone". The specific blockers and defaults inferred by agent from a fresh copy on 2026-11-20 (agentic-engineering-system-canonical docs/planning/minimal-core-2026-11-20.md section 7).
+
+#### Scenario: Default copy has no machine-bound parts
+
+- **GIVEN** the template rendered with `--defaults`, a project name and a description
+- **WHEN** its files are read
+- **THEN** `lefthook.yml` has no `remotes:` and has the jobs `no-env-file` and `secrets-staged`, `AGENTS.md`, `pyproject.toml` and `lefthook.yml` contain no `~/`, `github-personal`, `Brian` (outside the Lockstep URL) or e-mail address, the local git config has no `user.name`, the answers file has the three `false` answers, and `make check` exits 0
+
+### Requirement: A workspace repository keeps the shared hooks
+
+With `code2_workspace: true`, the template SHALL write today's `lefthook.yml` (the `code2-workspace` remote with `hooks/base.yml`) an `AGENTS.md` that links the workspace rules, and set the local git identity to Brian's GitHub name and no-reply address unless other values are answered.
+
+Source: inferred by agent: Brian's own repositories keep the shared hooks and rules they use today (code2-workspace AGENTS.md, "Checks").
+
+#### Scenario: Workspace copy keeps the remote
+
+- **GIVEN** the template rendered with `code2_workspace=true`
+- **WHEN** `lefthook.yml` and `AGENTS.md` are read
+- **THEN** `lefthook.yml` names the `code2-workspace` remote and `hooks/base.yml`, `AGENTS.md` links `~/code2/AGENTS.md`, and a commit succeeds on a machine with no global git identity
+
+### Requirement: Make a repository from this repository
+
+This repository SHALL hold the template, so `copier copy --trust gh:BrianMills2718/agentic-engineering-system-canonical <dir>` makes a repository: `copier.yml` at the root with `_subdirectory: template`, and the README naming that command.
+
+Source: Brian, 2026-11-21: "i thoguht as canoncial was one repo that contained all this stuff?", then "yes" to moving code2-template into this repository (session 5651a525).
+
+#### Scenario: The template is served from here
+
+- **GIVEN** this repository
+- **WHEN** `copier.yml` and `README.md` are read
+- **THEN** `copier.yml` sets `_subdirectory: template` and names `gh:BrianMills2718/agentic-engineering-system-canonical`, and the README gives the `copier copy` command with that address
+
+### Requirement: A copy runs its commit checks after a move and in every worktree
+
+A repository made from the template SHALL hold tracked, executable `.githooks/pre-commit` and `.githooks/pre-push`
+scripts that each run `lefthook run` for their hook and name no machine path, and the copier tasks SHALL set the local
+`core.hooksPath` to the relative path `.githooks`, so a commit in a moved copy or in any worktree runs the
+`lefthook.yml` jobs.
+
+Source: Brian, 2026-11-20: "the whole thing should be configurable and shareable/protable"; inferred by agent from the
+2026-11-21 milestone run, where a moved copy committed with no hooks because `core.hooksPath` held an absolute path.
+
+#### Scenario: A moved copy and a worktree still run the hooks
+
+- **GIVEN** a rendered copy with `core.hooksPath` set as the copier task sets it and a `lefthook.yml` job that prints a marker
+- **WHEN** the copy's folder is moved and a commit is made there, and a commit is made in a new worktree of it
+- **THEN** both commits print the marker, and the hook scripts contain no home-folder path
+
+### Requirement: The commit check stages rewritten files that git tracks
+
+The `lockstep-fast` pre-commit job of a copy SHALL stage each file `lockstep check project` reports as rewritten,
+except a file git ignores, and SHALL then run `make fast`. An ignored rewritten file SHALL NOT make the commit fail.
+
+Source: inferred by agent (archived change 2026-11-22-hook-skips-ignored-rewrites, proposal.md: the 2026-11-22 second-user test failure, exit 123)
+
+#### Scenario: An ignored status page does not block a commit
+
+- **GIVEN** a copy whose `.gitignore` lists `docs/status.md`
+- **WHEN** the job runs and `lockstep check project` reports `rewrote docs/status.md` and `rewrote src/demo/a.py`
+- **THEN** the job exits 0, `src/demo/a.py` is staged and `docs/status.md` is not
+
+### Requirement: A copy hands an editing agent the requirement text
+
+A repository made from the template SHALL include `.claude/settings.json` and `.codex/hooks.json` whose PreToolUse hooks run `uv run lockstep-hook` (the copy's own locked Lockstep) on file edits and shell commands, without `PCW_MODE=block`, and SHALL git-ignore `docs/links.json`. Its first decision record SHALL carry a `- Governs:` line naming a file the copy has.
+
+Source: Brian, 2026-11-23: "isnt this the whole thing that makes the whle systme work?"; AES docs/architecture/GOAL.md:88; plan https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/ddf7c9e96d4392b021756f16f4fb5c4e5919be86/docs/planning/linked-chain-core-2026-11-23.md
+
+Source: Brian, 2026-11-23: "i approve" (decision -> requirement or code links that the hook hands over, read from lines that already exist); plan https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/ddf7c9e96d4392b021756f16f4fb5c4e5919be86/docs/planning/links-existing-lines-2026-11-23.md
+
+#### Scenario: A rendered copy has both hook files
+
+- **GIVEN** the template rendered with its defaults
+- **WHEN** its `.claude/settings.json` and `.codex/hooks.json` are read
+- **THEN** each runs `uv run lockstep-hook` on edits, neither sets `PCW_MODE=block`, and `.gitignore` lists `docs/links.json`
+
+#### Scenario: A rendered copy's decision governs a real file
+
+- **GIVEN** the template rendered with its defaults
+- **WHEN** its decision records are read
+- **THEN** decision 0001's `Governs:` target is `docs/architecture/model.c4`, a file in the copy
+
+### Requirement: A fresh copy ships its planned file layout
+
+A repository made with `copier copy` SHALL include a lean `lockstep.yaml` setting `generated_wiki: true`, `file_index: true`, and `document_homes:`, without requiring `layout:` rows, `governed:`, or `fixed:` by default (`layout:` and `planning:` are opt-in). Each starter file (`__init__.py`, `core.py`, `cli.py`) SHALL hold a concise docstring and `Implements:` pointer for its requirements (with no cog block). Its edit hook SHALL refuse direct edits to `generated/` while allowing new or edited `.py` files without blocking mid-turn, its `PostToolUse` hook SHALL run `lockstep refresh`, and its `make check` SHALL enforce OpenSpec `trace`, `sources`, `project --check`, LikeC4 `arch` (`lint-imports` and `arch check`), `test-first`, `changed`, `suppressions`, `maintainability`, `wiki_reach`, `docmeta`, and `zensical build --strict`.
+
+Source: Brian, 2026-12-02 (lean ~10-line template `lockstep.yaml`, opt-in `layout:`, narrow PreToolUse guard, and PostToolUse refresh approved in `/grill-me` and `/goal`).
+
+#### Scenario: A fresh copy refuses an unplanned source file
+
+- **GIVEN** the template rendered with its defaults
+- **WHEN** its `lockstep.yaml` is read and the edit hook is asked about writing `generated/wiki/core.md` and `src/demo/extra.py`
+- **THEN** `lockstep.yaml` sets `generated_wiki: true` and `file_index: true` with no `layout:` section, starter files carry no cog block and `src/demo/core.py` carries `Implements: core/reports-its-version`, the edit hook denies direct writes to `generated/wiki/core.md`, and allows writing `src/demo/extra.py` without blocking
+
+#### Scenario: A default copy with no remote passes make check
+
+- **GIVEN** a copy made with its defaults and tasks, with one commit and no remote
+- **WHEN** `make check` runs
+- **THEN** it exits 0 and its output shows the checks allowing the tree
+
+### Requirement: Updating an older copy adds no layout plan
+
+`copier update` of a copy made before the template shipped `lockstep.yaml` SHALL NOT add `lockstep.yaml` and SHALL
+leave the copy's starter source files under `src/<package>/` unchanged, while adding or updating the template's other
+files.
+
+Source: inferred by agent (cold review finding 1 of https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/ddf7c9e96d4392b021756f16f4fb5c4e5919be86/docs/planning/template-layout-2026-11-23.md: a plan added to an older copy's existing files would refuse them; `_skip_if_exists` protects only a file that already exists; and the 2026-11-23 advisor finding that an update of a copy made from template `2e8791447` replaced `core.py`'s `Implements:` line with a cog block naming a missing row, failing `lockstep check trace`)
+
+#### Scenario: An update of an older copy keeps it without a plan
+
+- **GIVEN** a committed copy made from template version `2e8791447`, which had no `lockstep.yaml`
+- **WHEN** it is updated to the current template
+- **THEN** it has no `lockstep.yaml`, its starter source files are unchanged, `lockstep check trace` exits 0 in it,
+  and its `AGENTS.md` names `uv run lockstep layout`
+
+### Requirement: A fresh copy generates and checks its wiki
+
+A repository made with `copier copy` SHALL set `generated_wiki: true` in its `lockstep.yaml`, hold committed `generated/wiki/` pages written by its `lockstep check project`, and run `lockstep check project --check`, `python -m lockstep.wiki_reach` and `lockstep check docmeta` in its `make check`. Its `AGENTS.md` SHALL tell the agent to read `generated/wiki/index.md` first, and its `docs/index.md` SHALL name that index.
+
+Source: Brian, 2026-11-27, plan doc "AES next steps: plan for discussion", Milestone 1 step 1 (restore the dropped wiki generator); told the agent to proceed without waiting. Which checks run is inferred by agent.
+
+#### Scenario: A fresh copy has the wiki and checks it
+
+- **GIVEN** the template rendered with its defaults
+- **WHEN** its files are read
+- **THEN** its `lockstep.yaml` sets `generated_wiki: true`, its Makefile runs `python -m lockstep.wiki_reach` and `lockstep check docmeta`, and its `AGENTS.md` and `docs/index.md` name `generated/wiki/index.md`
+
+### Requirement: A fresh copy starts each session with the wiki index
+
+A repository made with `copier copy` SHALL have a `SessionStart` hook in both `.claude/settings.json` and
+`.codex/hooks.json` that prints the text of `generated/wiki/index.md` as the session's added context
+(`hookSpecificOutput.additionalContext`, with `hookEventName` `SessionStart`), and prints nothing when that file does
+not exist.
+
+Source: Brian, 2026-11-27: "the wiki is more for tha gent than anyone. python is fine as the first mielstone ... it
+always has the high leve navtiational wiki index in its context". A hook rather than an instruction, and the same
+hook for Claude and Codex, are inferred by agent (core.md: Claude and Codex behave the same).
+
+#### Scenario: Both clients get the index at session start
+
+- **GIVEN** the template rendered with its defaults
+- **WHEN** the `SessionStart` hook command of `.claude/settings.json` and of `.codex/hooks.json` runs in it
+- **THEN** each prints JSON whose `hookSpecificOutput.additionalContext` holds the text of `generated/wiki/index.md`
+
+### Requirement: A fresh copy declares where each kind of document lives
+
+A fresh copy of the template SHALL declare `document_homes:` in its `lockstep.yaml` (design in `docs/architecture/`,
+decisions in `docs/decisions/`, requirements and change proposals in `openspec/`, research in `research/`, retained
+observations in `evidence/`, generator output in `generated/` and the documentation site's generated copies, and its
+front pages), ship an
+empty `research/` folder, and list the homes in its AGENTS.md, so that its
+own `make check` reports no misplaced document when it is created.
+
+Source: Brian, 2026-11-27 18:51 and 19:05 (see the proposal). The homes are the concern roots of wiki_methodology
+`docs/architecture/REPOSITORY_CONCERN_ROOTS.md` at 0cddc6b1d, which AES adopts (`.agentic/repo.yaml`); choosing only
+the ones a fresh copy uses on day one is inferred by agent.
+
+#### Scenario: A fresh copy has its homes and no misplaced document
+
+- **GIVEN** a fresh copy of the template
+- **WHEN** its layout is checked
+- **THEN** `lockstep.yaml` declares `research/` and `generated/` among its homes, the `research/` folder exists, and no
+  document is reported outside its home

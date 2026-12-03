@@ -45,7 +45,7 @@ def _isolate_operator_secrets(monkeypatch, tmp_path):
     monkeypatch.delenv(router.CONCERN_REPO_ENV, raising=False)
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_topic_falls_back_to_the_one_key_in_the_secrets_file(monkeypatch, tmp_path):
     """2026-09-14: scheduled units logged ntfy not_configured although the topic
     existed in the secrets file, because the units never load that file."""
@@ -72,7 +72,7 @@ def _store(path: Path, payloads: list[tuple[datetime, str]]) -> Path:
     return path
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_absence_from_the_store_is_reported_as_absence_not_as_unknown(tmp_path):
     """Distinguish "Windows says it never arrived" from "could not check".
 
@@ -92,7 +92,7 @@ def test_absence_from_the_store_is_reported_as_absence_not_as_unknown(tmp_path):
     assert "1 notification" in (result.detail or "")
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_presence_in_the_store_is_an_observed_arrival(tmp_path):
     """The toast is gated on evidence, not banned.
 
@@ -112,7 +112,7 @@ def test_presence_in_the_store_is_an_observed_arrival(tmp_path):
     assert result.evidence == "observed_arrival"
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_an_unreachable_store_is_unverifiable_not_delivered(tmp_path):
     """Not being able to check must never read as success.
 
@@ -126,7 +126,7 @@ def test_an_unreachable_store_is_unverifiable_not_delivered(tmp_path):
     assert result.evidence == "unverifiable"
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_a_notification_older_than_the_window_is_not_counted(tmp_path):
     """An arrival must be THIS send's, not a lookalike from hours ago."""
     db = _store(
@@ -151,7 +151,7 @@ def _forbid(name):
     return _explode
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_no_desk_popup_route_exists_anywhere():
     """Issue #1958: the msg.exe dialog was truncated, uncopyable, and handed
     Brian work an agent should do. No severity may route to it again."""
@@ -163,7 +163,7 @@ def test_no_desk_popup_route_exists_anywhere():
         assert "MSG_EXE" not in text and "System32/msg.exe" not in text, script.name
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_the_default_goes_to_an_agent_and_never_to_brian(tmp_path, monkeypatch):
     """Brian, 2026-10-06: 'these should go to an autonomous agent to fix unless
     my input is actually needed.' A caller that says nothing is agent work."""
@@ -182,7 +182,7 @@ def test_the_default_goes_to_an_agent_and_never_to_brian(tmp_path, monkeypatch):
     assert record.read_all(tmp_path)[-1].delivered is True
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_a_failed_route_records_the_reason_and_leaves_it_outstanding(tmp_path, monkeypatch):
     """A concern register that cannot be reached is a failure, recorded with why."""
     monkeypatch.setattr(router, "deliver_concern", lambda **k: _result(
@@ -198,7 +198,7 @@ def test_a_failed_route_records_the_reason_and_leaves_it_outstanding(tmp_path, m
     assert "gh: network down" in (outstanding[0].failure_reason or "")
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_info_severity_records_without_interrupting(tmp_path):
     """`info` reaches no route by design: it is recorded and surfaced at session start."""
     entry, results = router.notify(
@@ -211,13 +211,13 @@ def test_info_severity_records_without_interrupting(tmp_path):
     assert "no route is attempted" in (outstanding[0].failure_reason or "")
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_an_unsupported_severity_fails_loudly(tmp_path):
     with pytest.raises(router.RouterError):
         router.notify(key="k", title="t", body="b", severity="whenever", record_dir=tmp_path)
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_a_suppressed_repeat_still_records_and_is_not_reported_as_a_failure(tmp_path, monkeypatch):
     """A repeat within the interval is recorded, delivered once, and not 'undelivered'."""
     sent: list[str] = []
@@ -237,7 +237,7 @@ def test_a_suppressed_repeat_still_records_and_is_not_reported_as_a_failure(tmp_
     assert "suppressed" in (record.read_all(tmp_path)[-1].route or "")
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_suppression_never_silences_a_notice_that_was_never_delivered(tmp_path, monkeypatch):
     """Suppression keys off a real delivery, so a failed one suppresses nothing."""
     monkeypatch.setattr(router, "deliver_concern", lambda **k: _result(
@@ -278,7 +278,7 @@ def _needs_human_fakes(monkeypatch, telegram_ok=True):
     return calls
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_needs_human_messages_brian_once_per_state_not_every_day(tmp_path, monkeypatch):
     """The google-access popup repeated daily for a week with identical text.
     One message per condition; a new condition is a new message; resolving the
@@ -317,7 +317,7 @@ def test_needs_human_messages_brian_once_per_state_not_every_day(tmp_path, monke
     assert [r.route for r in run("token-revoked")] == ["toast", "telegram", "concern"], "recurrence after a fix"
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_needs_human_is_not_delivered_until_telegram_lands(tmp_path, monkeypatch):
     """A concern filed while the message to Brian failed has not told Brian.
     Not stamped, recorded undelivered, exit non-zero, retried next run."""
@@ -343,7 +343,7 @@ def _telegram_env(monkeypatch, tmp_path, token="123:SECRET", chat="999"):
     monkeypatch.setenv(router.SECRETS_FILE_ENV, str(secrets))
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_telegram_sends_full_plain_text_and_trusts_only_ok_with_message_id(monkeypatch, tmp_path):
     import json as _json
 
@@ -368,7 +368,7 @@ def test_telegram_sends_full_plain_text_and_trusts_only_ok_with_message_id(monke
     assert result.detail == "message_id 501,502"
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_telegram_without_a_message_id_is_not_delivered_and_never_leaks_the_token(monkeypatch, tmp_path):
     import json as _json
 
@@ -386,7 +386,7 @@ def test_telegram_without_a_message_id_is_not_delivered_and_never_leaks_the_toke
     assert result.delivered is False and "SECRET" not in (result.detail or "")
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_telegram_unconfigured_is_not_delivered(monkeypatch, tmp_path):
     _telegram_env(monkeypatch, tmp_path, chat="")
     monkeypatch.delenv(router.TELEGRAM_CHAT_ENV, raising=False)
@@ -395,7 +395,7 @@ def test_telegram_unconfigured_is_not_delivered(monkeypatch, tmp_path):
     assert router.TELEGRAM_CHAT_ENV in (result.detail or "")
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_the_concern_route_files_a_keyed_issue_labelled_for_brian_when_he_must_act(monkeypatch):
     gh_calls: list[list[str]] = []
 
@@ -444,7 +444,7 @@ def _ntfy_lines(*messages: str) -> str:
     )
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_the_ntfy_check_asks_for_history_and_not_just_what_arrives_next(monkeypatch):
     """The ntfy poll defaults to `since=none`, so a check without it is always empty.
 
@@ -472,7 +472,7 @@ def test_the_ntfy_check_asks_for_history_and_not_just_what_arrives_next(monkeypa
     assert "poll=1" in seen[0]
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_reaching_the_broker_is_not_claimed_as_reaching_the_phone(monkeypatch):
     """A hit in ntfy's store proves the message left here, not that it was shown.
 
@@ -493,7 +493,7 @@ def test_reaching_the_broker_is_not_claimed_as_reaching_the_phone(monkeypatch):
     assert result.evidence != "observed_arrival"
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_an_unconfigured_topic_is_unverifiable_not_delivered():
     """Before 2026-09-09 no ntfy topic had ever been set, and nothing said so."""
     result = router.verify_ntfy_arrival(
@@ -505,7 +505,7 @@ def test_an_unconfigured_topic_is_unverifiable_not_delivered():
     assert "OPERATOR_NTFY_TOPIC" in (result.detail or "")
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_a_published_message_absent_from_the_broker_is_not_delivered(monkeypatch):
     """The POST returning 200 is this machine talking about itself."""
     monkeypatch.setattr(
@@ -521,7 +521,7 @@ def test_a_published_message_absent_from_the_broker_is_not_delivered(monkeypatch
     assert result.evidence == "observed_absence"
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_attention_and_urgent_are_the_phone_push_only(tmp_path, monkeypatch):
     """The ecosystem-ops notifiers keep their ntfy push; the desk dialog that
     used to precede it is gone."""
@@ -538,7 +538,7 @@ def test_attention_and_urgent_are_the_phone_push_only(tmp_path, monkeypatch):
     assert record.undelivered(tmp_path) == []
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_the_arrival_check_is_retried_because_publishing_is_not_instant(monkeypatch):
     """Measured 2026-09-09: a real send reported absent, then was found moments later.
 
@@ -566,7 +566,7 @@ def test_the_arrival_check_is_retried_because_publishing_is_not_instant(monkeypa
     assert polls.count("poll") == 2, "gave the broker a moment, then asked again"
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_a_genuinely_absent_message_still_fails_after_the_retries(monkeypatch):
     """The retry must not become a loop that eventually calls anything delivered."""
     monkeypatch.setattr(router.time, "sleep", lambda _s: None)
@@ -583,7 +583,7 @@ def test_a_genuinely_absent_message_still_fails_after_the_retries(monkeypatch):
     assert result.evidence == "observed_absence"
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_the_arrival_window_never_narrows_to_a_few_seconds(monkeypatch):
     """A window of seconds is at the mercy of clock skew against ntfy's clock.
 
@@ -603,7 +603,7 @@ def test_the_arrival_window_never_narrows_to_a_few_seconds(monkeypatch):
     assert f"since={router.MIN_NTFY_WINDOW_SECONDS}s" in seen[0]
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_the_ntfy_headers_a_migrating_caller_already_used_survive_the_move(monkeypatch):
     """Consolidation that silently downgrades its first consumers gets reverted.
 
@@ -635,7 +635,7 @@ def test_the_ntfy_headers_a_migrating_caller_already_used_survive_the_move(monke
     assert headers["markdown"] == "no"
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_a_title_outside_latin1_is_sent_rather_than_crashing(monkeypatch):
     """A truncated title ends in "…"; http.client cannot put that in a header."""
     monkeypatch.setattr(router.time, "sleep", lambda _s: None)
@@ -659,7 +659,7 @@ def test_a_title_outside_latin1_is_sent_rather_than_crashing(monkeypatch):
     assert str(make_header(decode_header(title))) == "Decide: keep the lane…"
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_a_caller_that_sets_nothing_still_gets_a_sane_default(monkeypatch):
     """Optional fields must not become required to send a plain notification."""
     monkeypatch.setattr(router.time, "sleep", lambda _s: None)
@@ -681,7 +681,7 @@ def test_a_caller_that_sets_nothing_still_gets_a_sane_default(monkeypatch):
     assert "markdown" not in headers, "markdown defaults on; only 'no' is worth sending"
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_notify_forwards_the_headers_to_the_ntfy_route(monkeypatch, tmp_path):
     """The passthrough has to survive the dispatch layer, not just the transport."""
     seen: dict = {}
@@ -703,7 +703,7 @@ def test_notify_forwards_the_headers_to_the_ntfy_route(monkeypatch, tmp_path):
     assert seen["markdown"] is False
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_needs_human_wording_is_short_plain_and_free_of_paths(tmp_path, monkeypatch):
     """Brian, 2026-10-06: alerts 'need to be concise and simply understandable.'
     The sender refuses visible text that is long or carries paths/error names."""
@@ -726,7 +726,7 @@ def test_needs_human_wording_is_short_plain_and_free_of_paths(tmp_path, monkeypa
     assert record.read_all(tmp_path) == [], "refused before anything is recorded or sent"
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_needs_human_telegram_leads_with_the_short_alert_then_details(monkeypatch, tmp_path):
     import json as _json
 
@@ -745,14 +745,14 @@ def test_needs_human_telegram_leads_with_the_short_alert_then_details(monkeypatc
     assert texts[1].startswith("Details:") and "~/.secrets/x.json" in texts[1]
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_toasts_never_reach_the_real_desktop_from_a_test():
     result = router.deliver_toast("t", "a", "d", key="k")
     assert result.delivered is False and result.evidence == "not_configured"
 
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_toast_arrival_is_found_despite_wsl_windows_clock_skew(tmp_path):
     """2026-10-06: WSL ran 2m48s ahead of Windows; a 5-second window reported a
     toast that was in the store as absent. The nonce'd needle carries identity."""
@@ -802,7 +802,7 @@ def _open_issue(key: str, number: int = 2713) -> dict:
     return {"number": number, "state": "OPEN", "title": "t", "body": f"b\n\n<!-- concern-key: {key} -->\n"}
 
 
-@pytest.mark.req("operator-notify/concern-repository-comes-from-the-settings")
+@pytest.mark.req("learning-loop/concern-repository-comes-from-the-settings", existing=True)
 def test_the_concern_repository_comes_from_the_settings(tmp_path, monkeypatch):
     """Project Meta hard-coded its own repository; AES reads it from the private settings."""
     _settings(tmp_path, monkeypatch, "operator_notify:\n  concern_repo: o/aes\n  waiting_label: waiting:x\n")
@@ -817,7 +817,7 @@ def test_the_concern_repository_comes_from_the_settings(tmp_path, monkeypatch):
     assert router.concern_repo() == "o/env"
 
 
-@pytest.mark.req("operator-notify/concern-repository-comes-from-the-settings")
+@pytest.mark.req("learning-loop/concern-repository-comes-from-the-settings", existing=True)
 def test_no_named_concern_repository_fails_the_route_and_says_so(tmp_path, monkeypatch):
     """A missing setting is a failed route with the reason, never a guess at a repository."""
     gh = _Register({})
@@ -827,7 +827,7 @@ def test_no_named_concern_repository_fails_the_route_and_says_so(tmp_path, monke
     assert gh.calls == []
 
 
-@pytest.mark.req("operator-notify/an-open-legacy-concern-is-not-duplicated")
+@pytest.mark.req("learning-loop/an-open-legacy-concern-is-not-duplicated", existing=True)
 def test_an_open_concern_in_the_old_repository_is_updated_there_not_duplicated(tmp_path, monkeypatch):
     """project-meta #2713 (key usage-pace, waiting:brian) was open at the move; a recurrence must comment on it."""
     _settings(tmp_path, monkeypatch,
@@ -841,7 +841,7 @@ def test_an_open_concern_in_the_old_repository_is_updated_there_not_duplicated(t
     assert not [c for c in gh.calls if c[:2] != ["issue", "list"] and "o/aes" in c]
 
 
-@pytest.mark.req("operator-notify/an-open-legacy-concern-is-not-duplicated")
+@pytest.mark.req("learning-loop/an-open-legacy-concern-is-not-duplicated", existing=True)
 def test_a_closed_or_missing_legacy_concern_files_in_the_new_repository(tmp_path, monkeypatch):
     """Only an open concern stays put; anything else is filed where agents now work."""
     _settings(tmp_path, monkeypatch,
@@ -853,7 +853,7 @@ def test_a_closed_or_missing_legacy_concern_files_in_the_new_repository(tmp_path
     assert result.delivered and result.detail == "o/aes created https://github.com/o/aes/issues/1"
 
 
-@pytest.mark.req("operator-notify/an-open-legacy-concern-is-not-duplicated")
+@pytest.mark.req("learning-loop/an-open-legacy-concern-is-not-duplicated", existing=True)
 def test_resolve_closes_the_open_legacy_concern(tmp_path, monkeypatch):
     _settings(tmp_path, monkeypatch,
               "operator_notify:\n  concern_repo: o/aes\n  legacy_concern_repos: [o/project-meta]\n")

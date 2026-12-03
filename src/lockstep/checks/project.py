@@ -1,10 +1,10 @@
 """Projection: write each requirement's text into the docstrings that implement it, and each plan's coverage into the plan.
 
-Implements: lockstep-projection/requirement-text-is-written-into-the-implementing-docstring,
-    lockstep-projection/status-flows-back-into-the-plan
+Implements: lockstep-checks/requirement-text-is-written-into-the-implementing-docstring,
+    lockstep-checks/status-flows-back-into-the-plan
 
 
-Implements: lockstep-projection/status-flows-back-into-the-plan, lockstep-projection/a-fixed-planned-file-without-a-plan-copy-is-reported, lockstep-plan-format/a-layout-repository-generates-one-wiki-page-per-capability, lockstep-plan-format/project-check-fails-on-stale-or-unreachable-wiki-pages, lockstep-plan-format/a-generated-wiki-shows-test-results-at-this-checkout
+Implements: lockstep-checks/status-flows-back-into-the-plan, lockstep-checks/a-fixed-planned-file-without-a-plan-copy-is-reported, lockstep-checks/a-layout-repository-generates-one-wiki-page-per-capability, lockstep-checks/project-check-fails-on-stale-or-unreachable-wiki-pages, lockstep-checks/a-generated-wiki-shows-test-results-at-this-checkout
 """
 
 import ast
@@ -272,7 +272,7 @@ def _project_once(root: Path, check: bool = False) -> list[str]:
 def _wiki(root: Path, coverage: Report, contents: dict[Path, str], check: bool) -> list[str]:
     """Add the generated wiki pages to `contents`; return the old pages it no longer writes (the caller removes them).
 
-    Implements: lockstep-plan-format/a-layout-repository-generates-one-wiki-page-per-capability
+    Implements: lockstep-checks/a-layout-repository-generates-one-wiki-page-per-capability
 
     Args:
         root: Repository root.
@@ -300,7 +300,7 @@ def _wiki(root: Path, coverage: Report, contents: dict[Path, str], check: bool) 
 def _results_page(root: Path, status: Report, contents: dict[Path, str], check: bool) -> None:
     """Stage `generated/wiki/results.md` when the wiki is on and git ignores the page; never under --check.
 
-    Implements: lockstep-plan-format/a-generated-wiki-shows-test-results-at-this-checkout
+    Implements: lockstep-checks/a-generated-wiki-shows-test-results-at-this-checkout
 
     Args:
         root: Repository root.
@@ -318,7 +318,7 @@ def _results_page(root: Path, status: Report, contents: dict[Path, str], check: 
 def wiki_problems(root: Path) -> list[str]:
     """List the ways the generated wiki breaks the two-link and summary rule.
 
-    Implements: lockstep-plan-format/project-check-fails-on-stale-or-unreachable-wiki-pages
+    Implements: lockstep-checks/project-check-fails-on-stale-or-unreachable-wiki-pages
 
     Args:
         root: Repository root.

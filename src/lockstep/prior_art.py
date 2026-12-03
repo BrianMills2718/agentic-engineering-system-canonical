@@ -21,9 +21,9 @@ Ported from code2-workspace scripts/prior_art_check.py at ec500633 (2026-11-20) 
 can run it on any machine (docs/planning/minimal-core-2026-11-20.md, section 7). Standard library plus jsonschema
 only, so it runs as a plain file.
 
-Implements: prior-art-check/a-change-that-adds-a-requirement-carries-a-prior-art-record
-Implements: prior-art-check/a-candidate-cannot-be-left-undecided-and-the-decision-must-follow-from-the-candidates
-Implements: prior-art-check/only-a-change-that-adds-a-requirement-from-the-start-date-needs-a-record
+Implements: ship/a-change-that-adds-a-requirement-carries-a-prior-art-record
+Implements: ship/a-candidate-cannot-be-left-undecided-and-the-decision-must-follow-from-the-candidates
+Implements: ship/only-a-change-that-adds-a-requirement-from-the-start-date-needs-a-record
 """
 import argparse
 import json

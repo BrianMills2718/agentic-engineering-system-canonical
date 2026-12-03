@@ -1,6 +1,6 @@
 """Status that comes up from the code, and one page per requirement: its text, its status and its change log.
 
-Implements: lockstep-plan-format/old-route-checks-stay-while-a-repository-runs-them
+Implements: lockstep-checks/old-route-checks-stay-while-a-repository-runs-them
 """
 
 from __future__ import annotations

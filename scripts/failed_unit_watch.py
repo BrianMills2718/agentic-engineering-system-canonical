@@ -41,9 +41,9 @@ carried by the issues), 2 when either sweep could not run or could not file an i
 (including Healthchecks.io unreachable twice, or HEALTHCHECKS_API_KEY missing from
 ~/.secrets/api_keys.env).
 
-Implements: failed-unit-watch/issue-body-carries-one-line-not-the-log
-Implements: failed-unit-watch/ssh-host-alias-remotes-find-their-repository
-Implements: failed-unit-watch/settings-come-from-config
+Implements: machine-ops/issue-body-carries-one-line-not-the-log
+Implements: machine-ops/ssh-host-alias-remotes-find-their-repository
+Implements: machine-ops/settings-come-from-config
 
 Usage:
   python3 scripts/failed_unit_watch.py            # sweep and report

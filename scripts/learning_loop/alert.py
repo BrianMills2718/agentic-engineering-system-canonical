@@ -1,6 +1,6 @@
 """File one agent-fixable failure of the loop itself as a keyed concern (no push).
 
-Implements: feedback-loop-notices/loop-failures-are-concerns
+Implements: learning-loop/loop-failures-are-concerns
 
 Replaces the loop's agent-severity alerts that went through the Project Meta notice scripts (retirement plan, slice 2).
 """

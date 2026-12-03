@@ -1,6 +1,6 @@
 """Read the AES plan: compiled context per ID and the path-to-artifact map.
 
-Implements: lockstep-plan-format/the-plan-is-openspec-plus-layout-rows
+Implements: lockstep-checks/the-plan-is-openspec-plus-layout-rows
 """
 
 from __future__ import annotations

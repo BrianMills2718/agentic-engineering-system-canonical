@@ -38,7 +38,7 @@ file and a final `OUTCOME` line; `--json` prints the same as one object.
 This is behavior 5.2 (before commit, the whole tree); the unplanned-file rule it applies is
 behavior 1.1 (`lockstep.unplanned_files`).
 
-Implements: lockstep-plan-format/the-plan-is-openspec-plus-layout-rows, lockstep-plan-format/a-planned-file-without-a-cog-plan-copy-is-judged-by-its-implements-block, lockstep-plan-format/every-refusal-in-a-layout-repository-names-a-layout-command, lockstep-package/lockstep-installs-from-aes-canonical
+Implements: lockstep-checks/the-plan-is-openspec-plus-layout-rows, lockstep-checks/a-planned-file-without-a-cog-plan-copy-is-judged-by-its-implements-block, lockstep-checks/every-refusal-in-a-layout-repository-names-a-layout-command, lockstep-checks/lockstep-installs-from-aes-canonical
 """
 
 from __future__ import annotations

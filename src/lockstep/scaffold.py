@@ -4,7 +4,7 @@ Each new source or test file gets a module docstring holding a cog block for
 its planned artifact, so `make project` can write the plan's words into it.
 Existing files are never touched. Prints what it created.
 
-Implements: lockstep-plan-format/the-plan-is-openspec-plus-layout-rows
+Implements: lockstep-checks/the-plan-is-openspec-plus-layout-rows
 """
 
 from __future__ import annotations

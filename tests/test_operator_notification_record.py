@@ -28,7 +28,7 @@ def _load(name: str, relative: str):
 record = _load("operator_notification_record_under_test", "scripts/operator_notification_record.py")
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_record_keeps_a_body_longer_than_the_dialog_can_show(tmp_path: Path) -> None:
     """Keep the full body even when a route cannot show it.
 
@@ -46,7 +46,7 @@ def test_record_keeps_a_body_longer_than_the_dialog_can_show(tmp_path: Path) -> 
     assert body in record.read_all(tmp_path)[0].body
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_a_notification_is_recorded_before_delivery_is_attempted(tmp_path: Path) -> None:
     """Append-first is the contract. A crash, rate limit, or dead transport.
 
@@ -60,7 +60,7 @@ def test_a_notification_is_recorded_before_delivery_is_attempted(tmp_path: Path)
     assert record.undelivered(tmp_path), "not-yet-delivered counts as outstanding"
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_transport_failure_is_recorded_with_its_reason(tmp_path: Path) -> None:
     """WSL interop was down on 2026-09-08 (UtilAcceptVsock: accept4 failed 110).
 
@@ -82,7 +82,7 @@ def test_transport_failure_is_recorded_with_its_reason(tmp_path: Path) -> None:
     assert "NOT DELIVERED" in outstanding[0].render()
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_an_undelivered_notification_cannot_be_recorded_without_a_reason(tmp_path: Path) -> None:
     """Silence is the failure mode. A route that fails without saying why is.
 
@@ -96,7 +96,7 @@ def test_an_undelivered_notification_cannot_be_recorded_without_a_reason(tmp_pat
     assert "reason" in str(excinfo.value)
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_a_later_success_supersedes_an_earlier_failure(tmp_path: Path) -> None:
     """A retried notification must stop appearing as outstanding, without the.
 
@@ -112,7 +112,7 @@ def test_a_later_success_supersedes_an_earlier_failure(tmp_path: Path) -> None:
     assert len(record.read_all(tmp_path)) == 3, "the failed attempt stays in the record"
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_one_corrupt_line_does_not_hide_the_rest(tmp_path: Path) -> None:
     """Losing one notification to a bad write is recoverable; losing every later.
 
@@ -127,7 +127,7 @@ def test_one_corrupt_line_does_not_hide_the_rest(tmp_path: Path) -> None:
     assert keys == ["first", "second"]
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_an_unsupported_severity_fails_loudly(tmp_path: Path) -> None:
     with pytest.raises(record.NotificationRecordError):
         record.append(
@@ -135,7 +135,7 @@ def test_an_unsupported_severity_fails_loudly(tmp_path: Path) -> None:
         )
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_the_record_is_machine_readable(tmp_path: Path) -> None:
     """escalation_inbox.py consumes this as a source, so each line must parse."""
     now = datetime(2026, 9, 8, 23, 0, tzinfo=timezone.utc)
@@ -148,7 +148,7 @@ def test_the_record_is_machine_readable(tmp_path: Path) -> None:
     assert payload["delivered"] is None
 
 
-@pytest.mark.req("operator-notify/routes-by-severity", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("learning-loop/routes-by-severity", existing=True)  # ported unchanged from Project Meta
 def test_notify_operator_cli_can_redirect_the_shared_record(tmp_path, monkeypatch) -> None:
     """Keep tests out of the operator's real record.
 

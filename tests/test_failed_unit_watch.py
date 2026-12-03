@@ -296,7 +296,7 @@ def test_a_failed_issue_search_is_a_sweep_error_but_the_sweep_still_runs(monkeyp
     assert calls == [("open", "o/project-meta", "failed-unit:a.service")]  # the ordinary sweep still ran
 
 
-@pytest.mark.req("failed-unit-watch/settings-come-from-config")
+@pytest.mark.req("machine-ops/settings-come-from-config", existing=True)
 def test_missing_settings_stop_loudly(monkeypatch, tmp_path):
     monkeypatch.delenv("PROJECT_GRAPH_OWNER", raising=False)
     monkeypatch.setattr(fuw, "CONFIG", tmp_path / "graph-config.yaml")
@@ -312,7 +312,7 @@ def _entry(ident, message, ts="1763370486000000", host="WINDOWS-HOST", pid="2295
                        "_HOSTNAME": host, "_PID": pid})
 
 
-@pytest.mark.req("failed-unit-watch/issue-body-carries-one-line-not-the-log")
+@pytest.mark.req("machine-ops/issue-body-carries-one-line-not-the-log", existing=True)
 def test_the_line_is_the_newest_one_the_job_printed_without_host_or_pid():
     """AES #945 (2026-11-17) carried 14 journal lines with the host name; the one that said why was the job's own."""
     journal = "\n".join([
@@ -338,7 +338,7 @@ def test_a_line_printed_as_bytes_and_a_home_path_are_made_readable_and_redacted(
     assert fuw.pick_line(_entry("python3", raw)).endswith("wrote ~/projects/x.json")
 
 
-@pytest.mark.req("failed-unit-watch/issue-body-carries-one-line-not-the-log")
+@pytest.mark.req("machine-ops/issue-body-carries-one-line-not-the-log", existing=True)
 def test_failed_unit_body_has_the_line_and_the_journalctl_pointer_and_no_log_block(monkeypatch, tmp_path):
     bodies = []
     state_file = tmp_path / "state.json"
@@ -356,6 +356,6 @@ def test_failed_unit_body_has_the_line_and_the_journalctl_pointer_and_no_log_blo
     assert "```" not in bodies[0] and "Last journal lines" not in bodies[0]
 
 
-@pytest.mark.req("failed-unit-watch/ssh-host-alias-remotes-find-their-repository")
+@pytest.mark.req("machine-ops/ssh-host-alias-remotes-find-their-repository", existing=True)
 def test_repo_from_remote_reads_the_github_com_host_alias():
     assert fuw.repo_from_remote("git@github.com-personal:BrianMills2718/brent-chatgpt.git\n") == "BrianMills2718/brent-chatgpt"

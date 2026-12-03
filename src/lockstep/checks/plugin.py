@@ -1,6 +1,6 @@
 """pytest plugin that registers the `req` marker linking a test to an OpenSpec scenario.
 
-Implements: lockstep-projection/the-pytest-plugin-ships-as-a-pytest11-entry-point
+Implements: lockstep-checks/the-pytest-plugin-ships-as-a-pytest11-entry-point
 """
 
 

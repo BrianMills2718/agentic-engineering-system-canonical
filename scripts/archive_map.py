@@ -5,7 +5,7 @@
                                  archives that hold the ONLY copy of something. An entry whose folder was
                                  offloaded to Drive names the exact tar in `offloaded:` and is not "gone".
 
-Implements: workspace-map-check/settings-come-from-config
+Implements: project-graph/workspace-map-settings-come-from-config
 
 Two sources, nothing invented:
   * archive_map_registry.yaml  hand-written purpose / why / restore for each ~/archive entry. One person's own
@@ -154,7 +154,7 @@ def entries():
 def offloaded(item):
     """The exact Drive tar an offloaded entry names, or "" (offload-cold moves idle ~/archive folders to Drive).
 
-    Implements: workspace-map-check/offloaded-archive-entry-is-not-gone"""
+    Implements: project-graph/offloaded-archive-entry-is-not-gone"""
     tar = (item or {}).get("offloaded") or ""
     return tar if isinstance(tar, str) and tar.endswith(".tar.gz") else ""
 

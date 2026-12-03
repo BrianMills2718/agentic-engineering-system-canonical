@@ -36,7 +36,7 @@ def documented(repo: Path) -> Path:
     return repo
 
 
-@pytest.mark.req("lockstep-projection/status-page-lists-every-requirement-with-its-coverage-state")
+@pytest.mark.req("lockstep-checks/status-page-lists-every-requirement-with-its-coverage-state", existing=True)
 def test_status_page_lists_every_requirement_with_its_coverage_state(documented):
     assert "docs/status.md" in project(documented)
     page = (documented / STATUS_PAGE).read_text()
@@ -49,7 +49,7 @@ def test_status_page_lists_every_requirement_with_its_coverage_state(documented)
     assert project(documented, check=True) == []
 
 
-@pytest.mark.req("lockstep-projection/stale-status-page-fails-the-check")
+@pytest.mark.req("lockstep-checks/stale-status-page-fails-the-check", existing=True)
 def test_stale_status_page_fails_the_check(documented):
     project(documented)
     write(documented, "tests/test_more.py", TEST.replace("test_works", "test_again"))
@@ -58,14 +58,14 @@ def test_stale_status_page_fails_the_check(documented):
     assert "`tests/test_mod.py::test_works`, `tests/test_more.py::test_again`" in (documented / STATUS_PAGE).read_text()
 
 
-@pytest.mark.req("lockstep-projection/status-page-lists-every-requirement-with-its-coverage-state")
+@pytest.mark.req("lockstep-checks/status-page-lists-every-requirement-with-its-coverage-state", existing=True)
 def test_no_page_without_a_docs_folder(repo):
     write(repo, "src/pkg/mod.py", IMPL)
     project(repo)
     assert not (repo / STATUS_PAGE).exists()
 
 
-@pytest.mark.req("lockstep-projection/status-page-lists-every-requirement-with-its-coverage-state")
+@pytest.mark.req("lockstep-checks/status-page-lists-every-requirement-with-its-coverage-state", existing=True)
 def test_cli_status_md(documented, capsys):
     from lockstep.checks.cli import run_status
 
@@ -75,7 +75,7 @@ def test_cli_status_md(documented, capsys):
     assert "| `core/do-the-thing` |" in out
 
 
-@pytest.mark.req("lockstep-projection/an-ignored-status-page-is-not-reported-stale")
+@pytest.mark.req("lockstep-checks/an-ignored-status-page-is-not-reported-stale", existing=True)
 def test_an_ignored_status_page_is_not_reported_stale(documented):
     import subprocess
 

@@ -455,7 +455,7 @@ class EvidenceReport:
 def _dependency_path(root: Path, value: str) -> PurePosixPath:
     """Normalize a literal repository path and reject traversal, patterns and outside symlinks.
 
-    Implements: required-evidence-inputs/literal-repository-path-coverage
+    Implements: learning-loop/literal-repository-path-coverage
     """
     if (not isinstance(value, str) or not value.strip() or "\\" in value
             or PurePosixPath(value).is_absolute() or PureWindowsPath(value).drive
@@ -517,7 +517,7 @@ def assess(root: Path, required_dependency_paths: dict[str, list[str]] | None = 
     observations are retained, and normal Git/target freshness remains unchanged. Legacy
     records without dependency_basis use their dependency_paths as declared coverage.
 
-    Implements: required-evidence-inputs/required-declared-input-coverage
+    Implements: learning-loop/required-declared-input-coverage
     """
     from .trace_review import check_source_review
     root = Path(root).resolve()

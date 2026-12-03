@@ -41,7 +41,7 @@ def _wanted_source(repo: str = MIRROR) -> dict:
     return {"source": {"source": "github", "repo": repo}}
 
 
-@pytest.mark.req("lockstep-init/block-writes-the-keys-and-a-second-run-skips-them")
+@pytest.mark.req("lockstep-guard/block-writes-the-keys-and-a-second-run-skips-them", existing=True)
 def test_block_writes_the_keys_and_a_second_run_skips_them(tmp_path, capsys):
     root = _repo(tmp_path)
     side = root / "lockstep.yaml"
@@ -67,14 +67,14 @@ def test_block_writes_the_keys_and_a_second_run_skips_them(tmp_path, capsys):
     assert side.read_bytes() == original_side
 
 
-@pytest.mark.req("lockstep-init/warn-also-writes-the-keys")
+@pytest.mark.req("lockstep-guard/warn-also-writes-the-keys", existing=True)
 def test_warn_also_writes_the_keys(tmp_path, capsys):
     root = _repo(tmp_path, f"{{mode: warn, marketplace: {MIRROR}}}")
     assert init_repo(root) == 0
     assert _settings(root)["enabledPlugins"][PLUGIN] is True
 
 
-@pytest.mark.req("lockstep-init/the-keys-merge-into-existing-settings")
+@pytest.mark.req("lockstep-guard/the-keys-merge-into-existing-settings", existing=True)
 def test_the_keys_merge_into_existing_settings(tmp_path, capsys):
     root = _repo(tmp_path)
     other_hook = {"matcher": "Bash", "hooks": [{"type": "command", "command": "echo other"}]}
@@ -87,7 +87,7 @@ def test_the_keys_merge_into_existing_settings(tmp_path, capsys):
     assert data["enabledPlugins"] == {"other@else": True, PLUGIN: True}
 
 
-@pytest.mark.req("lockstep-init/a-malformed-settings-file-exits-2")
+@pytest.mark.req("lockstep-guard/a-malformed-settings-file-exits-2", existing=True)
 def test_a_malformed_settings_file_exits_2(tmp_path, capsys):
     root = _repo(tmp_path)
     (root / ".claude").mkdir()
@@ -96,7 +96,7 @@ def test_a_malformed_settings_file_exits_2(tmp_path, capsys):
     assert (root / SETTINGS).read_text() == "{not json"
 
 
-@pytest.mark.req("lockstep-init/off-writes-nothing-and-keeps-what-exists")
+@pytest.mark.req("lockstep-guard/off-writes-nothing-and-keeps-what-exists", existing=True)
 @pytest.mark.parametrize("skills", ["{mode: off}", "{mode: false}", None])
 def test_off_writes_nothing_and_keeps_what_exists(tmp_path, capsys, skills):
     root = _repo(tmp_path, skills)
@@ -113,7 +113,7 @@ def test_off_writes_nothing_and_keeps_what_exists(tmp_path, capsys, skills):
     assert data["enabledPlugins"] == kept["enabledPlugins"]
 
 
-@pytest.mark.req("lockstep-init/another-source-or-an-opt-out-is-a-conflict-left-as-it-is")
+@pytest.mark.req("lockstep-guard/another-source-or-an-opt-out-is-a-conflict-left-as-it-is", existing=True)
 @pytest.mark.parametrize("existing, key", [
     ({"extraKnownMarketplaces": {"inside-success": _wanted_source("BrianMills2718/company-planning")}},
      "extraKnownMarketplaces.inside-success"),
@@ -136,7 +136,7 @@ def test_another_source_or_an_opt_out_is_a_conflict_left_as_it_is(tmp_path, caps
     assert "conflict planning.skills" in out and key in out
 
 
-@pytest.mark.req("lockstep-init/a-conflicting-source-does-not-turn-the-plugin-on")
+@pytest.mark.req("lockstep-guard/a-conflicting-source-does-not-turn-the-plugin-on", existing=True)
 def test_a_conflicting_source_does_not_turn_the_plugin_on(tmp_path, capsys):
     root = _repo(tmp_path)
     _write_settings(root, {"extraKnownMarketplaces": {"inside-success": _wanted_source("Someone/else")}})
@@ -145,7 +145,7 @@ def test_a_conflicting_source_does_not_turn_the_plugin_on(tmp_path, capsys):
     assert PLUGIN not in _settings(root).get("enabledPlugins", {})
 
 
-@pytest.mark.req("lockstep-init/autoupdate-is-tolerated")
+@pytest.mark.req("lockstep-guard/autoupdate-is-tolerated", existing=True)
 def test_autoupdate_is_tolerated(tmp_path, capsys):
     root = _repo(tmp_path)
     _write_settings(root, {"extraKnownMarketplaces": {"inside-success": {**_wanted_source(), "autoUpdate": True}},
@@ -156,7 +156,7 @@ def test_autoupdate_is_tolerated(tmp_path, capsys):
     assert drift(root) == ([], [])
 
 
-@pytest.mark.req("lockstep-init/init-prints-the-codex-commands-and-the-install-line")
+@pytest.mark.req("lockstep-guard/init-prints-the-codex-commands-and-the-install-line", existing=True)
 def test_init_prints_the_codex_commands_and_the_install_line(tmp_path, capsys):
     root = _repo(tmp_path)
     (root / "AGENTS.md").write_text("# Agents\n\nRules.\n")
@@ -176,7 +176,7 @@ def test_init_prints_the_codex_commands_and_the_install_line(tmp_path, capsys):
     assert "marketplace is absent" in text
 
 
-@pytest.mark.req("lockstep-init/init-prints-the-codex-commands-and-the-install-line")
+@pytest.mark.req("lockstep-guard/init-prints-the-codex-commands-and-the-install-line", existing=True)
 def test_init_leaves_a_missing_or_symlinked_agents_md_alone(tmp_path, capsys):
     root = _repo(tmp_path)
     assert init_repo(root) == 0
@@ -189,7 +189,7 @@ def test_init_leaves_a_missing_or_symlinked_agents_md_alone(tmp_path, capsys):
     assert source.read_text() == "# Shared\n"
 
 
-@pytest.mark.req("lockstep-init/a-bad-skills-value-stops-init")
+@pytest.mark.req("lockstep-guard/a-bad-skills-value-stops-init", existing=True)
 @pytest.mark.parametrize("skills, word", [(f"{{mode: sometimes, marketplace: {MIRROR}}}", "sometimes"),
                                           ("{mode: block, marketplace: not a repo}", "not a repo"),
                                           ("{mode: block}", "marketplace")])
@@ -200,7 +200,7 @@ def test_a_bad_skills_value_stops_init(tmp_path, capsys, skills, word):
     assert "planning.skills" in err and word in err and "line 5" in err
 
 
-@pytest.mark.req("lockstep-projection/a-deleted-enabledplugins-entry-refuses-under-block-and-warns-under-warn")
+@pytest.mark.req("lockstep-checks/a-deleted-enabledplugins-entry-refuses-under-block-and-warns-under-warn", existing=True)
 def test_a_deleted_enabledplugins_entry_refuses_under_block_and_warns_under_warn(tmp_path, capsys):
     root = _repo(tmp_path)
     init_repo(root)
@@ -217,7 +217,7 @@ def test_a_deleted_enabledplugins_entry_refuses_under_block_and_warns_under_warn
     assert f"warning: planning.skills: {SETTINGS} has no enabledPlugins.{PLUGIN}" in out
 
 
-@pytest.mark.req("lockstep-projection/a-conflict-only-warns")
+@pytest.mark.req("lockstep-checks/a-conflict-only-warns", existing=True)
 @pytest.mark.parametrize("existing", [
     {"extraKnownMarketplaces": {"inside-success": _wanted_source("BrianMills2718/company-planning")},
      "enabledPlugins": {PLUGIN: True}},
@@ -239,7 +239,7 @@ def test_repository_is_compared_without_letter_case(tmp_path):
     assert drift(root) == ([], [])
 
 
-@pytest.mark.req("lockstep-projection/a-conflicting-source-without-enabledplugins-names-the-source-to-fix")
+@pytest.mark.req("lockstep-checks/a-conflicting-source-without-enabledplugins-names-the-source-to-fix", existing=True)
 def test_a_conflicting_source_without_enabledplugins_names_the_source_to_fix(tmp_path, capsys):
     root = _repo(tmp_path)  # mode block
     _write_settings(root, {"extraKnownMarketplaces": {"inside-success": _wanted_source("Someone/else")}})
@@ -251,7 +251,7 @@ def test_a_conflicting_source_without_enabledplugins_names_the_source_to_fix(tmp
     assert "refused: planning.skills" not in capsys.readouterr().out
 
 
-@pytest.mark.req("lockstep-projection/off-is-not-looked-at")
+@pytest.mark.req("lockstep-checks/off-is-not-looked-at", existing=True)
 @pytest.mark.parametrize("skills", ["{mode: off}", None])
 def test_off_is_not_looked_at(tmp_path, capsys, skills):
     root = _repo(tmp_path, skills)
@@ -260,7 +260,7 @@ def test_off_is_not_looked_at(tmp_path, capsys, skills):
     assert "skills" not in capsys.readouterr().out
 
 
-@pytest.mark.req("lockstep-projection/a-bad-skills-value-is-named-with-its-line-and-ship-ignores-it")
+@pytest.mark.req("lockstep-checks/a-bad-skills-value-is-named-with-its-line-and-ship-ignores-it", existing=True)
 @pytest.mark.parametrize("skills, word", [(f"{{mode: sometimes, marketplace: {MIRROR}}}", "sometimes"),
                                           ("{mode: warn, marketplace: https://github.com/a/b}", "https://github.com/a/b"),
                                           ("[block]", "mapping")])

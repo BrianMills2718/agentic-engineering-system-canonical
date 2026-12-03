@@ -57,7 +57,7 @@ def _make_repo_with_mergeable_worktree(tmp_path: Path) -> tuple[Path, Path, str]
     return repo, worktree, branch
 
 
-@pytest.mark.req("prune-merged-worktrees/proven-merge-only", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("lane-sweep/proven-merge-only", existing=True)  # ported unchanged from Project Meta
 def test_exclude_keeps_a_provably_merged_worktree(tmp_path: Path) -> None:
     repo, worktree, branch = _make_repo_with_mergeable_worktree(tmp_path)
 
@@ -71,7 +71,7 @@ def test_exclude_keeps_a_provably_merged_worktree(tmp_path: Path) -> None:
     assert verify.returncode == 0, "excluded branch must not be force-deleted either"
 
 
-@pytest.mark.req("prune-merged-worktrees/proven-merge-only", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("lane-sweep/proven-merge-only", existing=True)  # ported unchanged from Project Meta
 def test_without_exclude_the_same_worktree_is_removed(tmp_path: Path) -> None:
     """Control: confirms the fixture actually proves a real removal absent --exclude,
     so the exclude test above is verifying a real veto, not an already-inert case."""
@@ -84,7 +84,7 @@ def test_without_exclude_the_same_worktree_is_removed(tmp_path: Path) -> None:
     assert not worktree.exists(), "control case: without --exclude, a provably-merged worktree is removed"
 
 
-@pytest.mark.req("prune-merged-worktrees/proven-merge-only", existing=True)  # ported unchanged from Project Meta
+@pytest.mark.req("lane-sweep/proven-merge-only", existing=True)  # ported unchanged from Project Meta
 def test_help_and_unknown_flags_never_prune(tmp_path: Path) -> None:
     """Observed 2026-09-15: `--help` was silently ignored and ran a real prune, removing three worktrees.
 

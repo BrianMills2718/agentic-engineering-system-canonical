@@ -51,7 +51,7 @@ def _owners(manifest):
     return {k: e["owner"] for k, e in m.entries(manifest).items()}
 
 
-@pytest.mark.req("client-manifest/every-setting-has-an-owner")
+@pytest.mark.req("machine-ops/every-setting-has-an-owner", existing=True)
 def test_every_setting_on_disk_gets_its_owner(machine):
     own = _owners(m.build(*machine))
     assert own["claude settings availableModels"] == m.SETTINGS
@@ -72,7 +72,7 @@ def test_every_setting_on_disk_gets_its_owner(machine):
     assert own["codex mcp_servers handmade"] == m.NONE
 
 
-@pytest.mark.req("client-manifest/owned-settings-hold-no-value")
+@pytest.mark.req("machine-ops/owned-settings-hold-no-value", existing=True)
 def test_only_unowned_settings_carry_a_value(machine):
     for key, entry in m.entries(m.build(*machine)).items():
         assert ("value" in entry) == (entry["owner"] == m.HERE and " plugins " not in key), key
@@ -81,7 +81,7 @@ def test_only_unowned_settings_carry_a_value(machine):
     assert built["claude"]["marketplaces"]["official"]["value"] == {"source": "github", "repo": "vendor/official"}
 
 
-@pytest.mark.req("client-manifest/no-secret-values-are-written")
+@pytest.mark.req("machine-ops/no-secret-values-are-written", existing=True)
 def test_no_credential_reaches_the_manifest(machine):
     home, _ = machine
     text = m.dump(m.build(*machine))
@@ -94,7 +94,7 @@ def test_no_credential_reaches_the_manifest(machine):
     assert built["codex"]["settings"]["provider.api_key"]["value"] == m.WITHHELD
 
 
-@pytest.mark.req("client-manifest/disk-is-compared-with-the-manifest")
+@pytest.mark.req("machine-ops/disk-is-compared-with-the-manifest", existing=True)
 def test_check_counts_and_exit(machine, tmp_path, capsys):
     home, skills = machine
     saved = tmp_path / "client-layer.yaml"
@@ -129,14 +129,14 @@ def test_check_counts_and_exit(machine, tmp_path, capsys):
     assert m.main(["check", *args]) == 0  # missing alone: a clean machine lacks settings until they are applied
 
 
-@pytest.mark.req("client-manifest/disk-is-compared-with-the-manifest")
+@pytest.mark.req("machine-ops/disk-is-compared-with-the-manifest", existing=True)
 def test_check_without_a_manifest_fails(machine, tmp_path):
     home, skills = machine
     assert m.main(["check", "--home", str(home), "--agent-skills", str(skills),
                    "--manifest", str(tmp_path / "none.yaml")]) == 1
 
 
-@pytest.mark.req("client-manifest/output-is-stable")
+@pytest.mark.req("machine-ops/client-manifest-output-is-stable", existing=True)
 def test_build_is_stable_and_sorted(machine):
     first, second = m.dump(m.build(*machine)), m.dump(m.build(*machine))
     assert first == second

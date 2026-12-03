@@ -46,7 +46,7 @@ def _reworded(proj) -> str:
     return yaml.safe_dump(t, sort_keys=False)
 
 
-@pytest.mark.req("lockstep-plan-format/an-aes-plan-repository-s-checks-still-run", existing=True)
+@pytest.mark.req("lockstep-checks/an-aes-plan-repository-s-checks-still-run", existing=True)
 def test_a_changed_item_is_named_with_every_linked_file_and_symbol(proj):
     _with_exports(proj)
     reason = plan_edit_reason(proj, TARGET, _reworded(proj))

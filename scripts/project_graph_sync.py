@@ -20,8 +20,8 @@ from `graph-config.yaml` beside the graph: `owner`, `github_accounts`, `default_
 repository lives, `{name}` filled in), `record_source` (`owner:` and `other:`, the `source` of a new record), and
 `organizations` (per GitHub account: `home`, `id_prefix`, `tags`, `utility_tags`). A missing setting stops the run
 and names where to set it.
-Implements: project-graph-sync/settings-come-from-config
-Implements: project-graph-sync/missing-repositories-get-a-record
+Implements: project-graph/sync-settings-come-from-config
+Implements: project-graph/missing-repositories-get-a-record
 """
 
 import argparse

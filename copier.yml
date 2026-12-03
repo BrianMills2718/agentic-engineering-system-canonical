@@ -1,16 +1,16 @@
 # Copier template for a code2 repository. Use: uvx copier copy --trust gh:BrianMills2718/agentic-engineering-system-canonical <path>
-# Implements: portable-template/make-a-repository-from-this-repository
+# Implements: lockstep-guard/make-a-repository-from-this-repository
 # The next line stands for template/.claude/settings.json, template/.codex/hooks.json, template/.gitignore and decision
 # 0001 (JSON files hold no comments).
-# Implements: portable-template/a-copy-hands-an-editing-agent-the-requirement-text
+# Implements: lockstep-guard/a-copy-hands-an-editing-agent-the-requirement-text
 _subdirectory: template
 _min_copier_version: "9.4.0"
 _answers_file: .copier-answers.yml
-# Implements: portable-template/a-fresh-copy-starts-each-session-with-the-wiki-index
+# Implements: lockstep-guard/a-fresh-copy-starts-each-session-with-the-wiki-index
 # (the SessionStart hook in template/.claude/settings.json and template/.codex/hooks.json; JSON holds no comments.)
-# Implements: portable-template/a-fresh-copy-generates-and-checks-its-wiki
+# Implements: lockstep-guard/a-fresh-copy-generates-and-checks-its-wiki
 # (template/lockstep.yaml.jinja sets generated_wiki; template/Makefile runs the wiki checks; template/AGENTS.md.jinja names the index.)
-# Implements: portable-template/updating-an-older-copy-adds-no-layout-plan
+# Implements: lockstep-guard/updating-an-older-copy-adds-no-layout-plan
 # A fresh copy gets lockstep.yaml; `copier update` of an older copy does not, since a plan added to existing files
 # would refuse them (`_skip_if_exists` protects only a file that already exists). The starter source files are left
 # alone on update too: they belong to the copy, and their new cog blocks name layout rows an older copy lacks (the
@@ -31,7 +31,7 @@ _tasks:
   - make docs-specs
   - uv run lockstep check arch gen
   - uv run lockstep check project
-  # Implements: portable-template/a-copy-runs-its-commit-checks-after-a-move-and-in-every-worktree
+  # Implements: lockstep-guard/a-copy-runs-its-commit-checks-after-a-move-and-in-every-worktree
   # Relative, so every worktree and a moved copy find the tracked .githooks scripts (an absolute path silently ran no hooks after a move).
   - git config --local core.hooksPath .githooks
 

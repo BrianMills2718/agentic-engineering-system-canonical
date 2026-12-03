@@ -39,7 +39,7 @@ def linked(repo: Path) -> Path:
     return repo
 
 
-@pytest.mark.req("lockstep-projection/show-lists-a-file-s-requirements")
+@pytest.mark.req("lockstep-checks/show-lists-a-file-s-requirements", existing=True)
 def test_show_lists_a_file_s_requirements(linked):
     text = show(linked, linked / "src/pkg/mod.py")
     assert "core/do-the-thing" in text
@@ -49,14 +49,14 @@ def test_show_lists_a_file_s_requirements(linked):
     assert "not run at this revision" in text
 
 
-@pytest.mark.req("lockstep-projection/show-lists-a-file-s-requirements")
+@pytest.mark.req("lockstep-checks/show-lists-a-file-s-requirements", existing=True)
 def test_show_says_when_a_file_implements_nothing(linked):
     write(linked, "src/pkg/plain.py", '"""Nothing linked."""\n')
     assert show(linked, linked / "src/pkg/plain.py") == ""
     assert show(linked, "src/pkg/plain.py") == ""
 
 
-@pytest.mark.req("lockstep-projection/show-lists-a-file-s-requirements")
+@pytest.mark.req("lockstep-checks/show-lists-a-file-s-requirements", existing=True)
 def test_cli_show(linked, capsys):
     assert run_show(["--repo", str(linked), "src/pkg/mod.py"]) == 0
     out = capsys.readouterr().out

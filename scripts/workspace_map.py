@@ -3,8 +3,8 @@
 
   workspace_map.py --check [--report P]   print clutter findings; exit 1 if any need action; write report P
 
-Implements: workspace-map-check/settings-come-from-config
-Implements: workspace-map-check/undeclared-dependency-is-a-finding
+Implements: project-graph/workspace-map-settings-come-from-config
+Implements: project-graph/undeclared-dependency-is-a-finding
 
 Sources of truth (this script invents nothing):
   * PROJECT_GRAPH.json           purpose (one_liner), status, origin of every registered project
@@ -191,7 +191,7 @@ def undeclared_dependency_links(scan=None):
     A use is an import, a path into the provider's folder, or a run of its command.
 
     scan defaults to check_capability_consumption.run_scan over the configured graph (a minute or more over every
-    local repo). Implements: workspace-map-check/undeclared-dependency-is-a-finding"""
+    local repo). Implements: project-graph/undeclared-dependency-is-a-finding"""
     if scan is None:
         sys.path.insert(0, os.path.join(REPO, "scripts"))
         import check_capability_consumption as consumption

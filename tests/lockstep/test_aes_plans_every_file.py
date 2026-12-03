@@ -16,7 +16,7 @@ def _git(*args: str) -> list[str]:
     return subprocess.run(["git", "-C", str(ROOT), *args], check=True, capture_output=True, text=True).stdout.splitlines()
 
 
-@pytest.mark.req("lockstep-plan-format/every-tracked-file-has-a-planned-row-and-the-catalog-page-is-current")
+@pytest.mark.req("lockstep-checks/every-tracked-file-has-a-planned-row-and-the-catalog-page-is-current", existing=True)
 def test_every_tracked_file_has_a_planned_row_and_the_catalog_page_is_current():
     side = yaml.safe_load((ROOT / "lockstep.yaml").read_text())
     tracked = set(_git("ls-files"))
@@ -36,7 +36,7 @@ def test_every_tracked_file_has_a_planned_row_and_the_catalog_page_is_current():
     assert "generated/files.md" in (ROOT / "wiki/index.md").read_text()
 
 
-@pytest.mark.req("lockstep-plan-format/a-governed-entry-covers-what-it-names")
+@pytest.mark.req("lockstep-checks/a-governed-entry-covers-what-it-names", existing=True)
 def test_a_governed_entry_covers_what_it_names():
     assert under_governed("src/a/b.py", "src/") and not under_governed("srcx/b.py", "src/")
     assert under_governed("anything/at/all.txt", ".") and under_governed("top.json", "./")

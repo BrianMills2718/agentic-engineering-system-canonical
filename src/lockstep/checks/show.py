@@ -1,6 +1,6 @@
 """Show what one source file must keep true: the requirements its docstrings implement, with their text and scenarios.
 
-Implements: lockstep-projection/show-prints-what-a-file-must-keep-true
+Implements: lockstep-checks/show-prints-what-a-file-must-keep-true
 
 """
 

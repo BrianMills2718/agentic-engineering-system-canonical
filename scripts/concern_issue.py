@@ -5,7 +5,7 @@ ADR-2026-09-14 (one feedback concern lifecycle) makes GitHub Issues the single
 register of open/closed feedback concerns. Native evidence (logs, receipts,
 registers) stays where it is; this adapter only owns concern identity and state.
 
-Implements: concern-issue/an-open-concern-s-title-follows-the-repository-s-current-status
+Implements: learning-loop/an-open-concern-s-title-follows-the-repository-s-current-status
 
 Identity is a stable key, carried as a hidden marker in the issue body
 (``<!-- concern-key: KEY -->``) under the ``concern:feedback`` label:

@@ -406,7 +406,7 @@ def test_uncommitted_python_test_cannot_be_discovered(root: Path) -> None:
         record(root, "VS-WG5-PROMPTS", [], command=PASS)
 
 
-@pytest.mark.req("required-evidence-inputs/weak-history-cannot-mask-staleness")
+@pytest.mark.req("learning-loop/weak-history-cannot-mask-staleness", existing=True)
 def test_required_subprocess_inputs_qualify_old_and_new_support(with_test: Path) -> None:
     required = {"VS-WG5-PROMPTS": ["src/whygame5/"]}
     weak = record(with_test, "VS-WG5-PROMPTS", [], command=[sys.executable, PROMPTS])
@@ -434,7 +434,7 @@ def test_required_subprocess_inputs_qualify_old_and_new_support(with_test: Path)
         oid: state for oid, state, _ in qualified.observations}
 
 
-@pytest.mark.req("required-evidence-inputs/refutation-is-retained")
+@pytest.mark.req("learning-loop/refutation-is-retained", existing=True)
 def test_required_inputs_keep_qualified_refutation(with_test: Path) -> None:
     weak = record(with_test, "VS-WG5-PROMPTS", [], command=PASS)
     failed = record(with_test, "VS-WG5-PROMPTS", ["src/whygame5"], command=FAIL)
@@ -447,7 +447,7 @@ def test_required_inputs_keep_qualified_refutation(with_test: Path) -> None:
 
 
 @pytest.mark.parametrize("unsafe", ["../escape", "/tmp/input", "C:\\inputs", "src/../../escape", "src/*", ":(top)src", "src/\ninput"])
-@pytest.mark.req("required-evidence-inputs/unsafe-paths-fail")
+@pytest.mark.req("learning-loop/unsafe-paths-fail", existing=True)
 def test_required_inputs_reject_unsafe_paths(with_test: Path, unsafe: str) -> None:
     with pytest.raises(EvidenceError):
         assess(with_test, {"VS-WG5-PROMPTS": [unsafe]})
@@ -465,7 +465,7 @@ def test_required_directory_is_not_covered_by_one_child_file(with_test: Path) ->
                "SC-WG5-001").requirements[0].status == "NO_CURRENT_SUPPORT"
 
 
-@pytest.mark.req("required-evidence-inputs/legacy-route-inference")
+@pytest.mark.req("learning-loop/legacy-route-inference", existing=True)
 def test_required_inputs_infer_legacy_route_and_preserve_dependency_fallback(root: Path) -> None:
     required = {"VS-WG5-PROMPTS": [PROMPTS]}
     _observe(root, "OBS-LEGACY-WEAK", "ER-WG5-001-01", "SUPPORTS", [RUN])

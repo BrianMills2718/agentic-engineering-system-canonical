@@ -4,7 +4,7 @@
 `lockstep check project` calls `drift` (refusals and warnings). Neither touches the network or `~/.codex/`; Codex has no
 per-repository plugin config, so init only prints `codex_commands`.
 
-Implements: lockstep-init/init-writes-the-company-planning-plugin-keys-when-planning-skills-is-on, lockstep-projection/the-project-check-reports-company-planning-plugin-drift
+Implements: lockstep-guard/init-writes-the-company-planning-plugin-keys-when-planning-skills-is-on, lockstep-checks/the-project-check-reports-company-planning-plugin-drift
 """
 
 from __future__ import annotations

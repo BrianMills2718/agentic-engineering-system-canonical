@@ -2100,7 +2100,7 @@ def test_an_unusable_planning_project_graph_is_refused(tmp_path, monkeypatch, ca
     assert not on_remote(remote, "feature")
 
 
-@pytest.mark.req("lockstep-plan-check/both-validator-entry-points-use-the-installed-graph-schema")
+@pytest.mark.req("lockstep-checks/both-validator-entry-points-use-the-installed-graph-schema", existing=True)
 @pytest.mark.parametrize("command", ["plan", "ship"])
 def test_installed_graph_schema_reaches_both_validator_runs(repo, tmp_path, monkeypatch, command):
     """The freshness retry uses the same schema as the strict check, including paths with spaces."""
