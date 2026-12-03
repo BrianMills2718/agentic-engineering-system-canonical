@@ -16,6 +16,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 from collections.abc import Callable
 from pathlib import Path
@@ -173,6 +174,58 @@ def _on_github(url: str) -> bool:
     return bool({"hostname github.com", "hostname ssh.github.com"} & set(resolved))
 
 
+def _owner_from_remote(url: str) -> str | None:
+    """Extract the GitHub owner from an SSH or HTTPS remote URL, or None for local paths."""
+    u = url.strip().rstrip("/").removesuffix(".git")
+    m = re.match(r"^(?:https?|git|ssh)://[^/]+/([^/]+)/[^/]+$", u)
+    if m:
+        return m.group(1)
+    m = re.match(r"^[^/@\s]+@[^:\s]+:([^/]+)/[^/]+$", u)
+    return m.group(1) if m else None
+
+
+def _github_accounts() -> dict[str, str]:
+    """Read `github_accounts:` from graph-config.yaml beside PROJECT_GRAPH (or lane_sweep.CONFIG)."""
+    from lockstep import lane_sweep
+    env = os.environ.get("PROJECT_GRAPH")
+    path = Path(env).parent / "graph-config.yaml" if env else lane_sweep.CONFIG
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return {}
+    block = re.search(r"^github_accounts:[^\n]*\n((?:[ \t]+[^\n]*\n?)*)", text, re.M)
+    return dict(re.findall(r"^[ \t]+([^\s:#]+):[ \t]*([^\s#]+)", block.group(1), re.M)) if block else {}
+
+
+def gh_for_repo(repo: Path, slug: str | None = None) -> str:
+    """Select the gh executable for `repo` by its origin owner.
+
+    Implements: ship/route-gh-by-repository-owner
+    """
+    if named := os.environ.get("SHIP_GH"):
+        return named
+    if os.environ.get("GH_CONFIG_DIR"):
+        return "gh"
+    owner: str | None = None
+    if slug and "/" in slug and not slug.startswith("/"):
+        owner = slug.split("/", 1)[0]
+    else:
+        proc = subprocess.run(["git", "-C", str(repo), "remote", "get-url", "origin"], capture_output=True, text=True)
+        if proc.returncode == 0:
+            owner = _owner_from_remote(proc.stdout)
+    if not owner:
+        return "gh"
+    accounts = _github_accounts()
+    wrapper = accounts.get(owner) or next((v for k, v in accounts.items() if k.lower() == owner.lower()), None)
+    if wrapper and shutil.which(wrapper):
+        return wrapper
+    low = owner.lower()
+    for cand in dict.fromkeys((f"gh-{low}", f"gh-{re.sub(r'[^a-z0-9]', '', low)}")):
+        if cand != "gh-" and shutil.which(cand):
+            return cand
+    return "gh"
+
+
 def _visibility(repo: Path) -> str:
     """The most open visibility among the repositories a push to origin writes to, or "UNREADABLE"."""
     seen = "UNREADABLE"
@@ -181,7 +234,8 @@ def _visibility(repo: Path) -> str:
             return "UNREADABLE"
         # By name, not by remote: a bare `gh repo view` may pick `upstream`, and cannot read an SSH host alias.
         name = "/".join(re.split(r"[/:]", url.rstrip("/").removesuffix(".git"))[-2:])
-        done = subprocess.run(["gh", "repo", "view", name, "--json", "visibility"], cwd=repo, capture_output=True,
+        gh = gh_for_repo(repo, name)
+        done = subprocess.run([gh, "repo", "view", name, "--json", "visibility"], cwd=repo, capture_output=True,
                               text=True)
         try:
             seen = json.loads(done.stdout)["visibility"].upper() if done.returncode == 0 else "UNREADABLE"

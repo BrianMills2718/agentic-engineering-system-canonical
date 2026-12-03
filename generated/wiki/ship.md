@@ -79,7 +79,7 @@ A one-page plan is a `.md` file committed under `docs/plans/` that carries the l
 Implemented by:
 
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
-- `lockstep.ship.one_page_plan_refusal` — [`src/lockstep/ship.py:386`](../../src/lockstep/ship.py#L386)
+- `lockstep.ship.one_page_plan_refusal` — [`src/lockstep/ship.py:387`](../../src/lockstep/ship.py#L387)
 
 - Scenario `a-complete-one-page-plan-merges`: tested by `tests/test_ship.py::test_a_complete_one_page_plan_merges` ([`tests/test_ship.py:1310`](../../tests/test_ship.py#L1310))
 - Scenario `a-one-page-plan-missing-a-part-is-refused`: tested by `tests/test_ship.py::test_a_one_page_plan_missing_a_part_is_refused` ([`tests/test_ship.py:1322`](../../tests/test_ship.py#L1322)), `tests/test_ship.py::test_a_renamed_one_page_plan_is_checked_under_its_new_name` ([`tests/test_ship.py:1340`](../../tests/test_ship.py#L1340))
@@ -91,6 +91,19 @@ Implemented by:
 - Scenario `a-format-quoted-in-a-code-block-is-not-a-one-page-plan`: tested by `tests/test_ship.py::test_a_format_quoted_in_a_code_block_is_not_a_one_page_plan` ([`tests/test_ship.py:1437`](../../tests/test_ship.py#L1437))
 - Scenario `a-plan-repair-or-an-upkeep-only-branch-does-not-excuse-an-incomplete-one-page-plan`: tested by `tests/test_ship.py::test_a_plan_repair_does_not_excuse_an_incomplete_one_page_plan` ([`tests/test_ship.py:1350`](../../tests/test_ship.py#L1350)), `tests/test_ship.py::test_an_upkeep_only_branch_does_not_excuse_an_incomplete_one_page_plan` ([`tests/test_ship.py:1362`](../../tests/test_ship.py#L1362))
 - Scenario `with-no-merge-base-every-committed-one-page-plan-is-checked`: tested by `tests/test_ship.py::test_with_no_merge_base_every_committed_one_page_plan_is_checked` ([`tests/test_ship.py:1373`](../../tests/test_ship.py#L1373))
+
+## do not delete the caller s live working directory
+
+ID: `ship/do-not-delete-the-caller-s-live-working-directory` — Status: **implemented and tested**
+
+When `ship` is invoked from a current working directory inside the worktree lane being shipped and neither `--keep-lane` nor `--sweep-current` is set, `ship` SHALL keep that lane via `--keep-lane`... ([spec](../../openspec/specs/ship/spec.md))
+
+Implemented by:
+
+- `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
+
+- Scenario `running-ship-from-inside-a-lane-keeps-it-and-sweeps-other-lanes`: tested by `tests/test_ship.py::test_running_ship_from_inside_a_lane_keeps_it_and_sweeps_other_lanes` ([`tests/test_ship.py:2405`](../../tests/test_ship.py#L2405))
+- Scenario `sweep-current-removes-the-lane-even-when-invoked-from-inside-it`: tested by `tests/test_ship.py::test_sweep_current_removes_the_lane_even_when_invoked_from_inside_it` ([`tests/test_ship.py:2421`](../../tests/test_ship.py#L2421))
 
 ## every planning gate run is recorded
 
@@ -272,7 +285,7 @@ After it has caught up with the default branch and before it runs the check, `sc
 Implemented by:
 
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
-- `lockstep.ship.accept_refusal` — [`src/lockstep/ship.py:607`](../../src/lockstep/ship.py#L607)
+- `lockstep.ship.accept_refusal` — [`src/lockstep/ship.py:608`](../../src/lockstep/ship.py#L608)
 
 - Scenario `a-passing-record-at-head-merges`: tested by `tests/test_ship.py::test_a_passing_hidden_test_record_at_head_merges` ([`tests/test_ship.py:1760`](../../tests/test_ship.py#L1760)), `tests/test_ship.py::test_a_record_made_on_a_detached_head_is_found_by_its_commit` ([`tests/test_ship.py:1814`](../../tests/test_ship.py#L1814))
 - Scenario `a-failing-or-out-of-date-record-is-refused`: tested by `tests/test_ship.py::test_a_failing_or_out_of_date_hidden_test_record_is_refused` ([`tests/test_ship.py:1769`](../../tests/test_ship.py#L1769)), `tests/test_ship.py::test_the_newest_record_counts` ([`tests/test_ship.py:1798`](../../tests/test_ship.py#L1798)), `tests/test_ship.py::test_an_unreadable_record_is_skipped_with_a_warning` ([`tests/test_ship.py:1821`](../../tests/test_ship.py#L1821))
@@ -288,7 +301,7 @@ Before the planning gate and the check, `ship` SHALL run Lockstep's prior-art ch
 Implemented by:
 
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
-- `lockstep.ship.prior_art_refusal` — [`src/lockstep/ship.py:426`](../../src/lockstep/ship.py#L426)
+- `lockstep.ship.prior_art_refusal` — [`src/lockstep/ship.py:427`](../../src/lockstep/ship.py#L427)
 
 - Scenario `a-change-with-no-record-is-refused`: tested by `tests/test_ship.py::test_a_change_with_no_record_is_refused` ([`tests/test_ship.py:1564`](../../tests/test_ship.py#L1564))
 - Scenario `a-change-with-a-record-merges`: tested by `tests/test_ship.py::test_a_change_with_a_record_merges` ([`tests/test_ship.py:1574`](../../tests/test_ship.py#L1574))
@@ -352,10 +365,24 @@ When the rebase in "Rebase a branch that is behind the default branch before che
 Implemented by:
 
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
-- `lockstep.ship.regenerate` — [`src/lockstep/ship.py:909`](../../src/lockstep/ship.py#L909)
+- `lockstep.ship.regenerate` — [`src/lockstep/ship.py:914`](../../src/lockstep/ship.py#L914)
 
 - Scenario `a-conflict-only-in-the-status-page-is-regenerated`: tested by `tests/test_ship.py::test_a_conflict_only_in_the_status_page_is_regenerated` ([`tests/test_ship.py:1905`](../../tests/test_ship.py#L1905)), `tests/test_ship.py::test_a_status_page_conflict_with_another_conflict_still_stops` ([`tests/test_ship.py:1919`](../../tests/test_ship.py#L1919)), `tests/test_ship.py::test_a_commit_that_only_changed_the_status_page_is_dropped_and_regenerated` ([`tests/test_ship.py:1978`](../../tests/test_ship.py#L1978)), `tests/test_ship.py::test_a_regenerate_that_changes_other_files_stops` ([`tests/test_ship.py:2000`](../../tests/test_ship.py#L2000))
 - Scenario `hidden-tests-run-again-after-ship-s-own-rebase`: tested by `tests/test_ship.py::test_hidden_tests_run_again_after_ships_own_rebase` ([`tests/test_ship.py:1945`](../../tests/test_ship.py#L1945)), `tests/test_ship.py::test_a_record_out_of_date_without_a_ship_rebase_is_still_refused` ([`tests/test_ship.py:1969`](../../tests/test_ship.py#L1969)), `tests/test_ship.py::test_a_record_under_another_branch_name_is_found_after_ships_rebase` ([`tests/test_ship.py:1990`](../../tests/test_ship.py#L1990))
+
+## route gh by repository owner
+
+ID: `ship/route-gh-by-repository-owner` — Status: **implemented and tested**
+
+`ship` and its `privacy_gate` visibility probe SHALL select the `gh` executable for a repository by its `origin` owner instead of hardcoding plain `gh`: use `SHIP_GH` when set, else plain `gh` when... ([spec](../../openspec/specs/ship/spec.md))
+
+Implemented by:
+
+- `lockstep.privacy_gate.gh_for_repo` — [`src/lockstep/privacy_gate.py:200`](../../src/lockstep/privacy_gate.py#L200)
+- `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
+
+- Scenario `configured-or-path-owner-wrapper-is-used-instead-of-plain-gh`: tested by `tests/test_ship.py::test_configured_or_path_owner_wrapper_is_used_instead_of_plain_gh` ([`tests/test_ship.py:2353`](../../tests/test_ship.py#L2353))
+- Scenario `explicit-gh-config-dir-keeps-plain-gh`: tested by `tests/test_ship.py::test_explicit_gh_config_dir_keeps_plain_gh` ([`tests/test_ship.py:2389`](../../tests/test_ship.py#L2389))
 
 ## settings come from config
 
@@ -409,7 +436,7 @@ Before running the validator, `scripts/ship.py` SHALL ask whether the merge (fro
 
 Implemented by:
 
-- `lockstep.ship.plan_content_unchanged` — [`src/lockstep/ship.py:295`](../../src/lockstep/ship.py#L295)
+- `lockstep.ship.plan_content_unchanged` — [`src/lockstep/ship.py:296`](../../src/lockstep/ship.py#L296)
 
 - Scenario `a-code-only-merge-skips-the-validator`: tested by `tests/test_ship.py::test_a_code_only_merge_skips_the_validator` ([`tests/test_ship.py:910`](../../tests/test_ship.py#L910))
 - Scenario `a-plan-change-is-validated`: tested by `tests/test_ship.py::test_a_plan_change_is_validated` ([`tests/test_ship.py:922`](../../tests/test_ship.py#L922)), `tests/test_ship.py::test_a_plan_change_that_passes_merges` ([`tests/test_ship.py:935`](../../tests/test_ship.py#L935)), `tests/test_ship.py::test_a_change_to_the_package_itself_is_validated` ([`tests/test_ship.py:947`](../../tests/test_ship.py#L947))

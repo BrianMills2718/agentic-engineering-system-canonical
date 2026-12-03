@@ -18,7 +18,6 @@ when branch protection or rulesets require linear history). Planning gates read 
 list or a complete one-page plan; validator runs under a fixed interpreter (`$SHIP_VALIDATOR_PYTHON`,
 `/usr/bin/python3`, or `uv run --no-project`). Hidden acceptance (`lockstep accept check`) and check slots
 (`$SHIP_CHECK_SLOTS`, default 3) are enforced before merge.
-turns the limit off.
 
 Implements: ship/install-ship-as-a-command-from-the-public-repository
 Implements: ship/merge-only-the-commit-whose-check-passed
@@ -41,6 +40,8 @@ Implements: ship/merge-with-a-method-the-repository-allows
 Implements: ship/limit-how-many-checks-run-at-once
 Implements: ship/settings-come-from-config
 Implements: ship/regenerate-a-status-page-conflict-and-rerun-hidden-tests-after-ship-s-own-rebase
+Implements: ship/route-gh-by-repository-owner
+Implements: ship/do-not-delete-the-caller-s-live-working-directory
 """
 import argparse
 import contextlib
@@ -88,7 +89,7 @@ def default_log_dir(name: str) -> Path:
     if workspace.is_dir():
         return workspace / f".{name}-logs"
     return Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local" / "state") / name / "logs"
-PRIOR_ART_RULE = "prior-art rule (every OpenSpec change that adds a requirement holds a decided prior-art.json; rules: lockstep/prior-art.schema.json)"
+PRIOR_ART_RULE = "prior-art rule (every OpenSpec change that adds a requirement holds an inline `## Prior art` section in proposal.md or a decided prior-art.json)"
 PLANNING_RULE = "planning rule (agents/topics/working-method.md, \"Starting work on a project\")"
 NEW_RULE = "new-repository rule (agents/topics/working-method.md, \"Starting work on a project\")"
 # The one-page plan for small planned work (Brian, 2026-11-15, "6 all": decision record 0010). The marker line, the
@@ -856,39 +857,45 @@ def read_json(result: subprocess.CompletedProcess):
         return None
 
 
-def requires_linear_history(run: Run, branch: str) -> bool:
+def _gh_for(run: Run, repo: Path) -> str:
+    """Resolve the owner-routed gh executable for `repo` and log non-default wrappers."""
+    gh = privacy_gate.gh_for_repo(repo)
+    if gh != "gh":
+        run.say(f"ship: gh wrapper: {gh}")
+    return gh
+
+
+def requires_linear_history(run: Run, branch: str, gh: str = "gh") -> bool:
     """Return whether the branch's protection or an active ruleset requires linear history.
 
     Unprotected, or protection this login cannot read (404, 403), counts as not required: GitHub enforces
     the rule at merge time, and a rule that cannot be seen is no reason to refuse before the check.
     """
     protection = read_json(run.step(f"read protection of {branch} (exit 1 with a 404 means none)",
-                                    ["gh", "api", f"repos/{{owner}}/{{repo}}/branches/{branch}/protection"]))
+                                    [gh, "api", f"repos/{{owner}}/{{repo}}/branches/{branch}/protection"]))
     if isinstance(protection, dict) and (protection.get("required_linear_history") or {}).get("enabled"):
         return True
     rules = read_json(run.step(f"read rulesets of {branch}",
-                               ["gh", "api", f"repos/{{owner}}/{{repo}}/rules/branches/{branch}"]))
+                               [gh, "api", f"repos/{{owner}}/{{repo}}/rules/branches/{branch}"]))
     return isinstance(rules, list) and any(isinstance(r, dict) and r.get("type") == "required_linear_history"
                                            for r in rules)
 
 
-def choose_method(run: Run, requested: str | None) -> str | None:
+def choose_method(run: Run, requested: str | None, gh: str = "gh") -> str | None:
     """Return the merge method to use, or None when the repository allows none (the caller stops the run).
 
     Read before the check, so a repository that cannot take the merge costs no check. Settings that cannot
     be read leave the old behaviour (the requested method, else merge) and say so.
     """
-    info = read_json(run.step("read merge settings", ["gh", "repo", "view", "--json", SETTINGS_FIELDS]))
+    info = read_json(run.step("read merge settings", [gh, "repo", "view", "--json", SETTINGS_FIELDS]))
     if not isinstance(info, dict):
         method = requested or "merge"
-        note = f"ship: merge settings unreadable; using {method} unchecked"
-        print(note)
-        run.write(note)
+        run.say(f"ship: merge settings unreadable; using {method} unchecked")
         return method
     allowed = [m for m in FALLBACK_ORDER if info.get(ENABLED_BY[m], True)]
     branch = (info.get("defaultBranchRef") or {}).get("name")
     why = "the repository's settings disable it"
-    if branch and "merge" in allowed and requires_linear_history(run, branch):
+    if branch and "merge" in allowed and requires_linear_history(run, branch, gh=gh):
         allowed.remove("merge")
         why = f"{branch} requires linear history"
     if not allowed:
@@ -900,9 +907,7 @@ def choose_method(run: Run, requested: str | None) -> str | None:
     chosen = allowed[0]
     if wanted is None:
         return chosen
-    note = f"ship: merge method: {wanted or 'the default'} is not allowed ({why}); using {chosen}"
-    print(note)
-    run.write(note)
+    run.say(f"ship: merge method: {wanted or 'the default'} is not allowed ({why}); using {chosen}")
     return chosen
 
 
@@ -978,17 +983,15 @@ def catch_up(run: Run, repo: Path, branch: str) -> str | None:
                         ["git", "-C", str(repo), "checkout", "--ours", "--", *conflicts])
         if took.returncode != 0 or run.step("stage it", ["git", "-C", str(repo), "add", "--", *conflicts]).returncode != 0:
             break
-        rebased = run.step("continue the rebase", ["git", "-C", str(repo), "-c", "core.editor=true", "rebase", "--continue"],
-                           env={"GIT_EDITOR": "true", "GIT_SEQUENCE_EDITOR": "true"})
+        rebased = run.step("continue the rebase", ["git", "-C", str(repo), "-c", "core.editor=true", "rebase", "--continue"], env={"GIT_EDITOR": "true", "GIT_SEQUENCE_EDITOR": "true"})
         settled = True
     if rebased.returncode == 0:
         run.rebased_from = before
         note(f"rebased onto {default} ({git(repo, 'rev-parse', '--short', default)})")
         return regenerate(run, repo, note) if settled else None
     run.step("abort the rebase", ["git", "-C", str(repo), "rebase", "--abort"])
-    return (f"{branch} conflicts with {default} in: {', '.join(conflicts) or 'paths git did not name'}; the branch is "
-            f"unchanged. Rebase it onto {default} and resolve these (a log file may take `merge=union` in "
-            ".gitattributes), then ship again")
+    return (f"{branch} conflicts with {default} in: {', '.join(conflicts) or 'paths git did not name'}; the branch is unchanged. "
+            f"Rebase it onto {default} and resolve these (a log file may take `merge=union` in .gitattributes), then ship again")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -998,8 +1001,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--check", default=DEFAULT_CHECK)
     parser.add_argument("--method", choices=sorted(METHODS.values()))
     parser.add_argument("--recheck", action="store_true", help="run the check even if this tree already passed it")
-    parser.add_argument("--keep-lane", action="store_true",
-                        help="after the merge, do not remove this lane (also SHIP_KEEP_LANE=1)")
+    parser.add_argument("--keep-lane", action="store_true", help="after the merge, do not remove this lane (also SHIP_KEEP_LANE=1)")
+    parser.add_argument("--sweep-current", action="store_true", help="remove the current lane even when ship is invoked from inside it")
     privacy_gate.add_arguments(parser)
     args = parser.parse_args(argv)
     repo = Path(git(args.repo, "rev-parse", "--show-toplevel"))
@@ -1046,9 +1049,9 @@ def main(argv: list[str] | None = None) -> int:
             line = (f"ship: planning gate not met ({refused}), but this branch is upkeep only ({len(changed)} files: "
                     "model names, dependency versions, lock files, documentation or record-only folders "
                     f"{', '.join(RECORD_PATHS)}), so it may merge")
-        print(line)
-        run.write(line)
-    method = choose_method(run, args.method)
+        run.say(line)
+    gh = _gh_for(run, repo)
+    method = choose_method(run, args.method, gh=gh)
     if not method:
         return run.fail("no merge method is allowed on this repository; nothing was pushed")
     unread = privacy_gate.refusal(repo, head, args.privacy_override, run.say)
@@ -1057,10 +1060,8 @@ def main(argv: list[str] | None = None) -> int:
     tree = git(repo, "rev-parse", "HEAD^{tree}")
     passed = None if args.recheck else already_passed(tree, args.check)
     if passed:
-        line = (f"ship: check skipped: tree {tree[:12]} already passed `{args.check}` at {passed.get('time')} "
+        run.say(f"ship: check skipped: tree {tree[:12]} already passed `{args.check}` at {passed.get('time')} "
                 f"(head {str(passed.get('head'))[:8]})")
-        print(line)
-        run.write(line)
     else:
         with check_slot(run, repo) as slot:
             if slot is None:
@@ -1080,31 +1081,29 @@ def main(argv: list[str] | None = None) -> int:
         return run.fail("the check changed the tree or HEAD; commit what it wrote and ship again")
     if not passed:
         record_pass(repo, tree, args.check, head)
-    status = _merge(run, branch, head, method)
+    status = _merge(run, branch, head, method, gh=gh)
     if status == 0:
-        sweep_lanes(run, repo, keep=args.keep_lane or os.environ.get("SHIP_KEEP_LANE") == "1")
+        sweep_lanes(run, repo, keep=args.keep_lane or os.environ.get("SHIP_KEEP_LANE") == "1", sweep_current=args.sweep_current)
     return status
 
 
-def _merge(run: "Run", branch: str, head: str, method: str) -> int:
+def _merge(run: "Run", branch: str, head: str, method: str, gh: str = "gh") -> int:
     """Push the checked head, open the pull request when there is none, merge it and read it back."""
     if run.step("push", ["git", "push", "-u", "origin", branch]).returncode != 0:
         return run.fail("push failed")
     # Only an open one: `gh pr view <branch>` also returns a merged pull request, and merging that again
     # exits 0 and reads back MERGED while the new commit never lands (code2-workspace #206, 2026-11-07).
-    view = run.step("find open pull request", ["gh", "pr", "list", "--head", branch, "--state", "open",
-                                                "--json", "number", "-q", ".[0].number"])
+    view = run.step("find open pull request", [gh, "pr", "list", "--head", branch, "--state", "open", "--json", "number", "-q", ".[0].number"])
     number = view.stdout.strip() if view.returncode == 0 else ""
     if not number:
-        created = run.step("open pull request", ["gh", "pr", "create", "--fill", "--head", branch])
+        created = run.step("open pull request", [gh, "pr", "create", "--fill", "--head", branch])
         if created.returncode != 0:
             return run.fail("could not open the pull request")
         number = created.stdout.strip().rsplit("/", 1)[-1]
-    merged = run.step(f"merge #{number} ({method})", ["gh", "pr", "merge", number, f"--{method}",
-                                                      "--match-head-commit", head])
+    merged = run.step(f"merge #{number} ({method})", [gh, "pr", "merge", number, f"--{method}", "--match-head-commit", head])
     if merged.returncode != 0:
         return run.fail(f"gh pr merge #{number} failed")
-    state = run.step(f"read back #{number}", ["gh", "pr", "view", number, "--json", "state,mergeCommit"])
+    state = run.step(f"read back #{number}", [gh, "pr", "view", number, "--json", "state,mergeCommit"])
     data = json.loads(state.stdout or "{}") if state.returncode == 0 else {}
     if data.get("state") != "MERGED":
         return run.fail(f"#{number} reads back as {data.get('state', 'unknown')}, not MERGED")
@@ -1117,24 +1116,24 @@ def sweep_script() -> Path:
     return Path(__file__).resolve().with_name("lane_sweep.py")
 
 
-def sweep_lanes(run: "Run", repo: Path, keep: bool = False) -> None:
-    """Remove this repository's finished lanes, this one included unless keep, now that its pull request merged.
-
-    The merge already proved this lane's tip is the merged head, so it skips the idle wait; every
-    other check in lane_sweep still applies. With keep, this lane is passed as --keep-lane and stays
-    for the caller (BrianMills2718/dodaf#563). A failed sweep never fails the ship.
-    """
-    sweep = sweep_script()
+def sweep_lanes(run: "Run", repo: Path, keep: bool = False, sweep_current: bool = False) -> None:
+    """Remove finished lanes; keep this one when `keep` or caller cwd is inside it unless `sweep_current`."""
     try:
-        lane = git(repo, "rev-parse", "--show-toplevel")
-        main_repo = Path(git(repo, "rev-parse", "--path-format=absolute", "--git-common-dir")).parent
-        mode = "--keep-lane" if keep else "--merged-lane"
-        run.step("sweep finished lanes", [sys.executable, str(sweep), "--apply", "--repo", str(main_repo),
-                                          mode, lane])
+        lane = Path(git(repo, "rev-parse", "--show-toplevel")).resolve()
+        main_repo = Path(git(repo, "rev-parse", "--path-format=absolute", "--git-common-dir")).parent.resolve()
+        try:
+            inside_lane = Path.cwd().resolve().is_relative_to(lane) and lane != main_repo
+        except OSError:
+            inside_lane = False
+        keep_cwd = inside_lane and not keep and not sweep_current
+        mode = "--keep-lane" if (keep or keep_cwd) else "--merged-lane"
+        run.step("sweep finished lanes", [sys.executable, str(sweep_script()), "--apply", "--repo", str(main_repo), mode, str(lane)])
         if keep:
-            line = "ship: kept this lane (--keep-lane); the periodic sweep removes it once idle"
-            print(line)
-            run.write(line)
+            run.say("ship: kept this lane (--keep-lane); the periodic sweep removes it once idle")
+        elif keep_cwd:
+            run.say(f"ship: kept current lane (cwd is inside {lane}); run `cd {main_repo}` or pass --sweep-current to remove it now")
+        elif inside_lane:
+            run.say(f"ship: removed current lane; run `cd {main_repo}`")
     except (OSError, subprocess.SubprocessError) as exc:
         run.write(f"ship: lane sweep did not run: {exc}")
 

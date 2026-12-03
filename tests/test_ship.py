@@ -2348,3 +2348,86 @@ def test_privacy_signature_display_does_not_cancel_a_read(repo, monkeypatch, tmp
     assert read_at_head(work) == 0
     git(work, "config", "log.showSignature", "true")
     assert refused(work) is None
+
+
+@pytest.mark.req("ship/configured-or-path-owner-wrapper-is-used-instead-of-plain-gh")
+def test_configured_or_path_owner_wrapper_is_used_instead_of_plain_gh(repo, tmp_path, monkeypatch):
+    from lockstep.privacy_gate import gh_for_repo
+
+    work, remote, gh_log = repo
+    bindir = tmp_path / "org-bin"
+    bindir.mkdir()
+    wrapper = bindir / "gh-acmeorg"
+    wrapper.write_text(FAKE_GH)
+    wrapper.chmod(wrapper.stat().st_mode | stat.S_IEXEC)
+    cfg_dir = tmp_path / "cfg"
+    cfg_dir.mkdir()
+    (cfg_dir / "graph-config.yaml").write_text("github_accounts:\n  Acme-Org: gh-acmeorg\n")
+    monkeypatch.setenv("PROJECT_GRAPH", str(cfg_dir / "PROJECT_GRAPH.json"))
+    monkeypatch.setenv("PATH", f"{bindir}{os.pathsep}{os.environ['PATH']}")
+    monkeypatch.delenv("GH_CONFIG_DIR", raising=False)
+    monkeypatch.delenv("SHIP_GH", raising=False)
+
+    # Configured github_accounts entry resolves to gh-acmeorg.
+    assert gh_for_repo(work, "Acme-Org/widget") == "gh-acmeorg"
+    # Even without graph-config, PATH discovery finds gh-acmeorg for Acme-Org.
+    monkeypatch.setenv("PROJECT_GRAPH", str(tmp_path / "missing" / "PROJECT_GRAPH.json"))
+    assert gh_for_repo(work, "Acme-Org/widget") == "gh-acmeorg"
+    # Local bare remote stays on plain gh.
+    assert gh_for_repo(work) == "gh"
+
+    # End-to-end ship uses the resolved wrapper for every gh call.
+    monkeypatch.setenv("SHIP_GH", "gh-acmeorg")
+    called = tmp_path / "org-gh.log"
+    monkeypatch.setenv("FAKE_GH_LOG", str(called))
+    assert ship.main(["--repo", str(work), "--check", "true", "--keep-lane"]) == 0
+    logged = called.read_text()
+    assert "repo view" in logged and "pr create" in logged and "pr merge" in logged
+    assert not gh_log.exists()
+
+
+@pytest.mark.req("ship/explicit-gh-config-dir-keeps-plain-gh")
+def test_explicit_gh_config_dir_keeps_plain_gh(repo, tmp_path, monkeypatch):
+    from lockstep.privacy_gate import gh_for_repo
+
+    work, _, _ = repo
+    bindir = tmp_path / "org-bin"
+    bindir.mkdir()
+    wrapper = bindir / "gh-acmeorg"
+    wrapper.write_text("#!/bin/sh\nexit 0\n")
+    wrapper.chmod(wrapper.stat().st_mode | stat.S_IEXEC)
+    monkeypatch.setenv("PATH", f"{bindir}{os.pathsep}{os.environ['PATH']}")
+    monkeypatch.delenv("SHIP_GH", raising=False)
+    monkeypatch.setenv("GH_CONFIG_DIR", str(tmp_path / "custom-gh"))
+    assert gh_for_repo(work, "Acme-Org/widget") == "gh"
+
+
+@pytest.mark.req("ship/running-ship-from-inside-a-lane-keeps-it-and-sweeps-other-lanes")
+def test_running_ship_from_inside_a_lane_keeps_it_and_sweeps_other_lanes(repo, tmp_path, monkeypatch, capsys):
+    work, remote, _ = repo
+    git(work, "checkout", "-q", "main")
+    other = shipped_lane(work, tmp_path, "other-idle")
+    git(work, "pull", "-q", "--ff-only", "origin", "main")
+    lane = shipped_lane(work, tmp_path, "inside-kept")
+    make_idle(other)
+    monkeypatch.chdir(lane)
+    assert ship.main(["--check", "true"]) == 0
+    out = capsys.readouterr().out
+    assert f"cd {work.resolve()}" in out and "--sweep-current" in out
+    assert lane.exists()
+    assert not other.exists()
+
+
+@pytest.mark.req("ship/sweep-current-removes-the-lane-even-when-invoked-from-inside-it")
+def test_sweep_current_removes_the_lane_even_when_invoked_from_inside_it(repo, tmp_path, monkeypatch, capsys):
+    work, remote, _ = repo
+    git(work, "checkout", "-q", "main")
+    lane = shipped_lane(work, tmp_path, "inside-swept")
+    monkeypatch.chdir(lane)
+    try:
+        assert ship.main(["--check", "true", "--sweep-current"]) == 0
+        out = capsys.readouterr().out
+        assert f"cd {work.resolve()}" in out
+        assert not lane.exists()
+    finally:
+        monkeypatch.chdir(work)

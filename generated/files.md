@@ -86,6 +86,9 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [lychee.toml](../lychee.toml) | Wiki citations link to a line on GitHub (`file.md#L9`); offline, lychee reads that as a missing heading. |
 | [meta-process/templates/agents.md.template](../meta-process/templates/agents.md.template) | {title} |
 | [openspec/changes/archive/.gitkeep](../openspec/changes/archive/.gitkeep) | Repository file |
+| [openspec/changes/archive/2026-12-03-ship-owner-gh-and-safe-cwd/proposal.md](../openspec/changes/archive/2026-12-03-ship-owner-gh-and-safe-cwd/proposal.md) | Change: Route `ship` `gh` calls by repository owner and protect caller's cwd during lane sweep |
+| [openspec/changes/archive/2026-12-03-ship-owner-gh-and-safe-cwd/specs/ship/spec.md](../openspec/changes/archive/2026-12-03-ship-owner-gh-and-safe-cwd/specs/ship/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-03-ship-owner-gh-and-safe-cwd/tasks.md](../openspec/changes/archive/2026-12-03-ship-owner-gh-and-safe-cwd/tasks.md) | Tasks |
 | [openspec/config.yaml](../openspec/config.yaml) | YAML configuration |
 | [openspec/specs/.gitkeep](../openspec/specs/.gitkeep) | Repository file |
 | [openspec/specs/client-manifest/spec.md](../openspec/specs/client-manifest/spec.md) | List every Claude Code and Codex client setting on a machine (models, effort, plugins, marketplaces, MCP servers and the rest of `~/.claude/settings.json` an... |
