@@ -171,7 +171,7 @@ In a repository with OpenSpec specs and no layout plan, the edit hook SHALL answ
 
 Implemented by:
 
-- `lockstep.hook._shell_spec_text` — [`src/lockstep/hook.py:275`](../../src/lockstep/hook.py#L275)
+- `lockstep.hook._shell_spec_text` — [`src/lockstep/hook.py:279`](../../src/lockstep/hook.py#L279)
 - `lockstep.openspec_text` — [`src/lockstep/openspec_text.py:1`](../../src/lockstep/openspec_text.py#L1)
 
 - Scenario `a-shell-command-on-an-implementing-file-gets-its-requirement-text`: tested by `tests/lockstep/test_lockstep_openspec_text.py::test_a_shell_command_on_an_implementing_file_gets_its_requirement_text` ([`tests/lockstep/test_lockstep_openspec_text.py:164`](../../tests/lockstep/test_lockstep_openspec_text.py#L164))
@@ -228,7 +228,7 @@ In a repository with `lockstep.yaml` (with or without a `layout:` section), when
 
 Implemented by:
 
-- `lockstep.hook._derived_target_reason` — [`src/lockstep/hook.py:322`](../../src/lockstep/hook.py#L322)
+- `lockstep.hook._derived_target_reason` — [`src/lockstep/hook.py:326`](../../src/lockstep/hook.py#L326)
 
 - Scenario `editing-inside-a-projected-fact-block-is-refused-naming-the-source`: tested by `tests/lockstep/test_lockstep_hook.py::test_editing_inside_projected_fact_block_is_refused_and_outside_is_allowed` ([`tests/lockstep/test_lockstep_hook.py:507`](../../tests/lockstep/test_lockstep_hook.py#L507))
 - Scenario `editing-prose-outside-a-projected-fact-block-is-allowed`: tested by `tests/lockstep/test_lockstep_hook.py::test_editing_inside_projected_fact_block_is_refused_and_outside_is_allowed` ([`tests/lockstep/test_lockstep_hook.py:508`](../../tests/lockstep/test_lockstep_hook.py#L508))

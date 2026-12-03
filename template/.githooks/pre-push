@@ -1,4 +1,13 @@
 #!/bin/sh
 # Runs the lefthook.yml jobs for the git pre-push hook. Tracked, and found through the relative
 # core.hooksPath .githooks, so worktrees and moved copies keep their checks.
+if grep -q '^remotes:' lefthook.yml 2>/dev/null; then
+  common="$(git rev-parse --git-common-dir 2>/dev/null)"
+  if [ -n "$common" ] && [ ! -d "$common/info/lefthook-remotes" ]; then
+    tmp_hooks="$(mktemp -d)"
+    GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0="$tmp_hooks" \
+      lefthook install -f >/dev/null 2>&1 || true
+    rm -rf "$tmp_hooks"
+  fi
+fi
 exec lefthook run pre-push "$@"

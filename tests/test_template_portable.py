@@ -375,3 +375,31 @@ def test_a_fresh_copy_has_its_homes_and_no_misplaced_document(tmp_path):
     assert any("stray_notes.md" in p for p in misplaced_documents(out))
     blocked = whole_tree_check(out)
     assert blocked["decision"] == "block" and any("stray_notes.md" in f["reason"] for f in blocked["files"])
+
+
+def test_template_fetches_remote_hooks_and_links_generated_wiki(tmp_path):
+    """Issue #1135: README links generated wiki + file index, and .githooks fetches lefthook remotes once."""
+    if not shutil.which("lefthook"):
+        pytest.skip("lefthook is not installed")
+    out = render(tmp_path)
+    readme = (out / "README.md").read_text(encoding="utf-8")
+    assert "(generated/wiki/index.md)" in readme and "(generated/files.md)" in readme
+    rem = tmp_path / "remote-hooks"
+    rem.mkdir()
+    _git(rem, "init", "-q", "-b", "main")
+    (rem / "base.yml").write_text("pre-commit:\n  jobs:\n    - name: from-remote\n      run: echo REMOTE-HOOK-RAN\n")
+    _git(rem, "add", "-A")
+    _git(rem, "commit", "-qm", "init")
+    (out / "lefthook.yml").write_text(
+        f"remotes:\n  - git_url: {rem}\n    ref: main\n    configs:\n      - base.yml\n"
+        "no_auto_install: true\npre-commit:\n  jobs:\n    - name: local\n      run: echo LOCAL-HOOK-RAN\n",
+        encoding="utf-8",
+    )
+    _git(out, "init", "-q", "-b", "main")
+    _git(out, "config", "--local", "core.hooksPath", ".githooks")
+    before = (out / ".githooks/pre-commit").read_text(encoding="utf-8")
+    _git(out, "add", "-A")
+    output = _commit(out, "check-remote")
+    assert "REMOTE-HOOK-RAN" in output and "LOCAL-HOOK-RAN" in output
+    assert (out / ".git/info/lefthook-remotes").is_dir()
+    assert (out / ".githooks/pre-commit").read_text(encoding="utf-8") == before

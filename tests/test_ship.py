@@ -757,6 +757,22 @@ def test_a_failing_environment_setup_leaves_no_empty_folder(repo, tmp_path, monk
     assert (work / "node_modules").exists() is False
 
 
+def test_makefile_check_resyncs_existing_venv_and_preserves_it_on_failure(repo, tmp_path, monkeypatch):
+    """Issues #1018 and #1084: an empty or partial .venv still gets `uv sync --all-extras` before `make check`."""
+    work, _, _ = repo
+    log = fake_env_tools(work, tmp_path, monkeypatch, node=False, make_check="true")
+    (work / ".venv").mkdir()
+    (work / ".venv" / "keep").write_text("existing\n")
+    assert ship.main(["--repo", str(work)]) == 0
+    assert log.read_text().splitlines() == ["uv sync --all-extras"]
+    # On a failed sync, a pre-existing .venv must not be deleted.
+    (work / "a.txt").write_text("d\n")
+    git(work, "commit", "-q", "-am", "trigger re-check")
+    monkeypatch.setenv("FAKE_UV_EXIT", "1")
+    assert ship.main(["--repo", str(work)]) == 1
+    assert (work / ".venv" / "keep").is_file()
+
+
 @pytest.mark.req("ship/a-custom-check-does-not-sync-the-python-environment")
 def test_a_custom_check_does_not_sync_the_python_environment(repo, tmp_path, monkeypatch, capsys):
     work, remote, _ = repo
