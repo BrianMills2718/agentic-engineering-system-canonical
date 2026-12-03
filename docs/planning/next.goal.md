@@ -37,7 +37,11 @@ A fresh Copier copy (`uvx copier copy --trust gh:BrianMills2718/agentic-engineer
 | PR #1143 (PR 7) | Done (2026-12-02) | Decoupled `generated_wiki` and `file_index` from `layout:`, extended `PostToolUse` `lockstep refresh` to wiki + file index, narrowed layout-free `PreToolUse` derived-target guard, wired `PostToolUse` into `template/` |
 | PR #1145 (PR 8) | Done (2026-12-02) | Defaulted `planning.gate` and `one_page_plans` to `off`, simplified `template/lockstep.yaml.jinja` (layout-free), updated this goal doc, verified cold Copier end-to-end test on `origin/main` |
 | Slice 9 — Standalone 4-session Python benchmark | Done (calibration pair 1, 2026-12-02) | Completed 1 ON vs. 1 OFF 4-session `ledgerflow` pair (`13/13` hidden tests and `0` layer violations on both arms; `on-cal1` `make check` exit 0, 78 `PostToolUse` runs / 25 auto-rewrites / 0 errors; surfaced template/hook regressions fixed in audit repair PR) |
-| Human step (non-gating) | Waiting after Slice 9 | Brian reviews the 1-pair calibration trace report and chooses whether to fix surfaced AES gaps, dogfood on one personal Python repo (`dodaf`), or run pairs 2–3 before any team rollout |
+| PRs #1146–#1147 | Done (2026-12-02) | Fixed audit regressions (`document_homes:` in layout-free mode, `guard.mode: off`, `.lockstep/` gitignore, sha256 `outputs`), tightened inline `## Prior art` check, fast-path skipped read-only `Bash` in `PostToolUse`, added `arch-gen` hint |
+| Validation Slice 1 — `dodaf` dogfood | Done (2026-12-02, `dodaf` PR #597) | Adopted layout-free `lockstep.yaml` (`generated_wiki: true`, `file_index: true`, `document_homes:`, `PreToolUse`/`PostToolUse` hooks) and 1 traced OpenSpec capability (`pack-loading`); verified live hook/refresh trace and `make check` exit 0 in 5.1s |
+| Validation Slice 2 — `v2-large` 4-session Python benchmark | In progress (2026-12-02) | Seeded 66-file 6-layer `opsledger` repo with 5 cross-cutting invariants and zero prompt leakage in Sessions 2–4; running 1 ON vs. 1 OFF calibration pair outside git (`~/projects/data/aes-pybench/v2-large/`) |
+| Validation Slice 3 — AES `.md` trim | Done (2026-12-02) | Trimmed counted `.md` from 99 to 69 (`<= 70`) and lowered `.md-file-cap.yaml` limit to 69 while keeping all 36 `openspec/specs/` files intact |
+| Human step (non-gating) | Waiting after Slice 2 | Brian reviews the `dodaf` PR, `v2-large` full-trace report, and lowered AES `.md` count (`69`), then decides on benchmark pairs 2–3 or `openspec/specs/` consolidation toward `<= 40` |
 
 ## Boundaries and verification
 

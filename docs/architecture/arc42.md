@@ -6,7 +6,7 @@ status: current
 # AES architecture (arc42 map)
 
 Sections follow [arc42](https://arc42.org). AES already keeps each of these facts in one owning document, so this
-page only points there; it adds no second account. The reading order is in the [architecture reading guide](README.md).
+page only points there; it adds no second account. The reading order is in the [documentation index](../index.md).
 
 ## 1. Introduction and goals
 

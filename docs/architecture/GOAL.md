@@ -121,7 +121,7 @@ definition of AES's current goal.
 
 This repository's own `.aes/` target and earlier governance machinery were
 retired on 2026-11-12 (`docs/retired/2026-11-12.md`, git `b9c9c714c`). The v0.2 greenfield outcome
-remains a [historical implementation contract](greenfield-v0.2/README.md).
+remains a historical implementation contract (`docs/architecture/greenfield-v0.2/README.md`, git `225c56f82`).
 It is not the whole system's entry point. The Hive implementation moved to
 personal-vps; it is not this repository's present product definition.
 

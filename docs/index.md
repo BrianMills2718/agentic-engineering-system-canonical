@@ -14,8 +14,8 @@ reading order:
 3. [Documentation roles and source ownership](architecture/DOCUMENTATION.md).
 4. [Feedback and policy contracts](architecture/FEEDBACK_AND_POLICY.md).
 5. [Current state](../.project-brain/now.md) and [discussion ledger](../wiki/open-questions.md).
-6. [Detailed architecture clauses](architecture/SYSTEM_BOUNDARY.md).
-7. [Architecture guide](architecture/README.md) for retained implementation history.
+6. [Detailed architecture clauses](architecture/SYSTEM_BOUNDARY.md) and [arc42 map](architecture/arc42.md).
+7. [Greenfield getting started](greenfield/GETTING_STARTED.md) and [failure modes](failure-modes.md) for retained legacy tooling.
 
 This is curated navigation with source links, not a claim that every entry is
 automatically regenerated. The [documentation contract](architecture/DOCUMENTATION.md)

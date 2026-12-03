@@ -1,9 +1,9 @@
-limit: 99
+limit: 69
 reason: >
-  Temporary, set 2026-12-02 when the cap fell from 100 to 40 for every repository (Brian, 2026-12-02: "but i do want
-  to get old repos to be well organized"). 99 is today's count, so no new Markdown file can be added while the AES v2
-  goal (docs/planning/next.goal.md) retires documents; lower this limit as files go, down to the 40 target, then
-  delete the limit and reason lines.
+  Temporary, lowered from 99 to 69 on 2026-12-02 after retiring 30 redundant wiki wrappers, legacy greenfield-v0.2
+  docs, superseded historical ADRs (0001-0007), stale duplicate .project-brain snapshots, and gitignoring generated
+  docs/status.md. 36 of the remaining 69 counted files are active openspec/specs/*/spec.md files; reaching the 40
+  target requires consolidating OpenSpec capabilities in a dedicated spec-consolidation pass.
 layout_ok:
   - path: template
     reason: >

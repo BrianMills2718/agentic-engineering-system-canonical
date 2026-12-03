@@ -6,7 +6,6 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 
 | File | Summary |
 | --- | --- |
-| [.agentic/events/README.md](../.agentic/events/README.md) | Agentic events |
 | [.agentic/relationships.yaml](../.agentic/relationships.yaml) | YAML configuration |
 | [.agentic/repo.yaml](../.agentic/repo.yaml) | YAML configuration |
 | [.agents/skills/.openspec-target](../.agents/skills/.openspec-target) | Repository file |
@@ -36,9 +35,6 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [.markdownlint-cli2.yaml](../.markdownlint-cli2.yaml) | Generated pages stay as written; AGENTS.md keeps its existing formatting. |
 | [.md-file-cap.yaml](../.md-file-cap.yaml) | YAML configuration |
 | [.project-brain/now.md](../.project-brain/now.md) | AES simplification in progress; Phase 1 and pointer-only docstrings landed (updated 2026-12-02) |
-| [.project-brain/project.md](../.project-brain/project.md) | Project: Agentic Engineering System (AES) |
-| [.project-brain/state.md](../.project-brain/state.md) | State (2026-11-13) |
-| [.project-brain/truth.md](../.project-brain/truth.md) | Decisions and rejected alternatives |
 | [AGENTS.md](../AGENTS.md) | Agentic Engineering System — Canonical governance |
 | [CLAUDE.md](../CLAUDE.md) | Markdown document |
 | [Makefile](../Makefile) | AES canonical checks. |
@@ -50,7 +46,6 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [docs/architecture/FEEDBACK_AND_POLICY.md](../docs/architecture/FEEDBACK_AND_POLICY.md) | The purpose, ownership and evidence limits of AES feedback and policy |
 | [docs/architecture/GOAL.md](../docs/architecture/GOAL.md) | AES helps autonomous coding agents deliver software that stays true to its intent through linked plans, code, evidence, policy and feedback |
 | [docs/architecture/LOCKSTEP.md](../docs/architecture/LOCKSTEP.md) | Lockstep plans linked behavioral structure and projects normative intent and observed status between code and documentation |
-| [docs/architecture/README.md](../docs/architecture/README.md) | Current AES architecture reading order and scope of retained v0.1 and v0.2 designs |
 | [docs/architecture/SYSTEM_BOUNDARY.md](../docs/architecture/SYSTEM_BOUNDARY.md) | Canonical AES system boundary |
 | [docs/architecture/aes.c4](../docs/architecture/aes.c4) | LikeC4 architecture diagram |
 | [docs/architecture/arc42.md](../docs/architecture/arc42.md) | The arc42 section map for AES, each section pointing to the document that owns it |
@@ -58,23 +53,13 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [docs/architecture/greenfield-v0.2/03-lifecycle.yaml](../docs/architecture/greenfield-v0.2/03-lifecycle.yaml) | Accepted AES v0.2 greenfield architecture. |
 | [docs/architecture/greenfield-v0.2/04-greenfield-mvp.yaml](../docs/architecture/greenfield-v0.2/04-greenfield-mvp.yaml) | Accepted AES v0.2 greenfield architecture. |
 | [docs/architecture/greenfield-v0.2/12-greenfield-mvp-semantic-instance.yaml](../docs/architecture/greenfield-v0.2/12-greenfield-mvp-semantic-instance.yaml) | Accepted AES v0.2 greenfield architecture. |
-| [docs/architecture/greenfield-v0.2/13-greenfield-materialization.md](../docs/architecture/greenfield-v0.2/13-greenfield-materialization.md) | AES v0.2 Greenfield MVP materialization candidate |
 | [docs/architecture/greenfield-v0.2/14-initialization-contract.yaml](../docs/architecture/greenfield-v0.2/14-initialization-contract.yaml) | Accepted AES v0.2 greenfield architecture. |
 | [docs/architecture/greenfield-v0.2/15-planning-contract.yaml](../docs/architecture/greenfield-v0.2/15-planning-contract.yaml) | Accepted AES v0.2 greenfield architecture. |
 | [docs/architecture/greenfield-v0.2/16-record-shapes.yaml](../docs/architecture/greenfield-v0.2/16-record-shapes.yaml) | Accepted AES v0.2 greenfield architecture. |
 | [docs/architecture/greenfield-v0.2/20-realization-topology.yaml](../docs/architecture/greenfield-v0.2/20-realization-topology.yaml) | Accepted AES v0.2 greenfield architecture. |
-| [docs/architecture/greenfield-v0.2/23-greenfield-cli-product-contract.md](../docs/architecture/greenfield-v0.2/23-greenfield-cli-product-contract.md) | AES v0.2 Greenfield CLI/product contract |
-| [docs/architecture/greenfield-v0.2/README.md](../docs/architecture/greenfield-v0.2/README.md) | AES v0.2 greenfield architecture (accepted) |
 | [docs/architecture/lockstep.c4](../docs/architecture/lockstep.c4) | LikeC4 architecture diagram |
 | [docs/architecture/pane/aes_loop.txt](../docs/architecture/pane/aes_loop.txt) | Text file |
 | [docs/architecture/pane/aes_parts.txt](../docs/architecture/pane/aes_parts.txt) | Text file |
-| [docs/decisions/0001-canonical-convergence-boundary.md](../docs/decisions/0001-canonical-convergence-boundary.md) | Why AES was restarted as a clean canonical repository and what it converges from |
-| [docs/decisions/0002-company-planning-aes-profile-before-fork.md](../docs/decisions/0002-company-planning-aes-profile-before-fork.md) | Use a Company Planning profile inside AES before changing or forking Company Planning |
-| [docs/decisions/0003-component-local-normative-context-and-symbol-inheritance.md](../docs/decisions/0003-component-local-normative-context-and-symbol-inheritance.md) | Normative context lives beside each component and symbols inherit their component's scope |
-| [docs/decisions/0004-compact-structured-normative-records-and-generated-views.md](../docs/decisions/0004-compact-structured-normative-records-and-generated-views.md) | Normative records are compact structured data with generated conventional views |
-| [docs/decisions/0005-aes-component-scope-and-consequential-seam-typing.md](../docs/decisions/0005-aes-component-scope-and-consequential-seam-typing.md) | An AES component is a governance scope and only consequential seams are typed early |
-| [docs/decisions/0006-minimal-architecture-realization-json-schema.md](../docs/decisions/0006-minimal-architecture-realization-json-schema.md) | Freeze the minimal architecture-realization contract on JSON Schema 2020-12 |
-| [docs/decisions/0007-provider-independent-verification-and-blob-evidence-carry-forward.md](../docs/decisions/0007-provider-independent-verification-and-blob-evidence-carry-forward.md) | Superseded first version of provider-independent verification with blob-level evidence carry-forward |
 | [docs/decisions/0008-provider-independent-verification-with-transitive-subjects.md](../docs/decisions/0008-provider-independent-verification-with-transitive-subjects.md) | Verification is provider-independent and evidence is reused only while its executed subjects are unchanged |
 | [docs/decisions/0009-modular-product-design-without-parallel-aca-platform.md](../docs/decisions/0009-modular-product-design-without-parallel-aca-platform.md) | Apply modular product design through AES instead of building a parallel platform |
 | [docs/decisions/0010-greenfield-v0.2-accepted.md](../docs/decisions/0010-greenfield-v0.2-accepted.md) | The AES v0.2 greenfield MVP was accepted as realized and replaces the v0.1 line as current |
@@ -95,19 +80,12 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [docs/planning/open-questions.json](../docs/planning/open-questions.json) | JSON data |
 | [docs/planning/trace-accepted.txt](../docs/planning/trace-accepted.txt) | Text file |
 | [docs/rules/legacy-dispositions.yaml](../docs/rules/legacy-dispositions.yaml) | YAML configuration |
-| [docs/status.md](../docs/status.md) | Requirement status |
 | [enforced_planning/__init__.py](../enforced_planning/__init__.py) | Importable package surfaces for enforced-planning. |
 | [lefthook.yml](../lefthook.yml) | YAML configuration |
 | [lockstep.yaml](../lockstep.yaml) | Lockstep governs its own package: every file under src/lockstep/ is a layout row, and the edit hook refuses an unplanned one (openspec lockstep-plan-format/l... |
 | [lychee.toml](../lychee.toml) | Wiki citations link to a line on GitHub (`file.md#L9`); offline, lychee reads that as a missing heading. |
 | [meta-process/templates/agents.md.template](../meta-process/templates/agents.md.template) | {title} |
 | [openspec/changes/archive/.gitkeep](../openspec/changes/archive/.gitkeep) | Repository file |
-| [openspec/changes/archive/2026-12-02-lean-defaults-and-template/proposal.md](../openspec/changes/archive/2026-12-02-lean-defaults-and-template/proposal.md) | Lean ship planning defaults, layout-free template, and focused 1-tool goal doc |
-| [openspec/changes/archive/2026-12-02-lean-defaults-and-template/specs/lockstep-guard/spec.md](../openspec/changes/archive/2026-12-02-lean-defaults-and-template/specs/lockstep-guard/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-02-lean-defaults-and-template/specs/lockstep-init/spec.md](../openspec/changes/archive/2026-12-02-lean-defaults-and-template/specs/lockstep-init/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-02-lean-defaults-and-template/specs/portable-template/spec.md](../openspec/changes/archive/2026-12-02-lean-defaults-and-template/specs/portable-template/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-02-lean-defaults-and-template/specs/ship/spec.md](../openspec/changes/archive/2026-12-02-lean-defaults-and-template/specs/ship/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-02-lean-defaults-and-template/tasks.md](../openspec/changes/archive/2026-12-02-lean-defaults-and-template/tasks.md) | Tasks |
 | [openspec/config.yaml](../openspec/config.yaml) | YAML configuration |
 | [openspec/specs/.gitkeep](../openspec/specs/.gitkeep) | Repository file |
 | [openspec/specs/client-manifest/spec.md](../openspec/specs/client-manifest/spec.md) | List every Claude Code and Codex client setting on a machine (models, effort, plugins, marketplaces, MCP servers and the rest of `~/.claude/settings.json` an... |
@@ -180,7 +158,6 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [scripts/game_benchmark/score.py](../scripts/game_benchmark/score.py) | Score one graded build: fidelity = mean over contract items, pass 1, partial 0.5, fail 0). |
 | [scripts/game_benchmark/setup_arm.sh](../scripts/game_benchmark/setup_arm.sh) | Shell script |
 | [scripts/game_benchmark/verdict-schema.json](../scripts/game_benchmark/verdict-schema.json) | JSON data |
-| [scripts/hive/README.md](../scripts/hive/README.md) | scripts/hive |
 | [scripts/hive/brain_fresh.py](../scripts/hive/brain_fresh.py) | Is a project's brain older than the work done since? |
 | [scripts/hub_page.py](../scripts/hub_page.py) | The AES hub page: one page whose top section, "Needs you", lists only what the owner must decide or do, then broken services grouped by cause, then records u... |
 | [scripts/lane_sweep.py](../scripts/lane_sweep.py) | Moved to src/lockstep/lane_sweep.py (2026-11-20, so `uvx` can install `ship` from the public repository). |
@@ -190,7 +167,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [scripts/learning_loop/evidence.py](../scripts/learning_loop/evidence.py) | Resolve feedback references and count independent, verified observations. |
 | [scripts/learning_loop/external_ideas.py](../scripts/learning_loop/external_ideas.py) | External idea intake: watch the subreddits named in external_sources.yaml, write a ranked digest. |
 | [scripts/learning_loop/external_judge.py](../scripts/learning_loop/external_judge.py) | Depth-aware usefulness judge for external ideas. |
-| [scripts/learning_loop/external_sources.yaml](../scripts/learning_loop/external_sources.yaml) | Subreddits the feedback loop watches for outside ideas (see wiki/external-sources-watch.md). |
+| [scripts/learning_loop/external_sources.yaml](../scripts/learning_loop/external_sources.yaml) | Subreddits the feedback loop watches for outside ideas (archived notes: wiki/external-sources-watch.md, git 225c56f82). |
 | [scripts/learning_loop/feedback_log.py](../scripts/learning_loop/feedback_log.py) | Closeout Feedback fields -> feedback-report.v1 records -> the private feedback log. |
 | [scripts/learning_loop/fix_owner.py](../scripts/learning_loop/fix_owner.py) | Weekly owner for the fixes the feedback loop licenses (plan aes-learning-loop, S6). |
 | [scripts/learning_loop/label_items.py](../scripts/learning_loop/label_items.py) | Label lessons with Jev into failure-mode families (AES learning loop, slices 1-2). |
@@ -354,7 +331,6 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [template/src/{{package_name}}/core.py.jinja](../template/src/%7B%7Bpackage_name%7D%7D/core.py.jinja) | Copier template |
 | [template/tests/test_core.py.jinja](../template/tests/test_core.py.jinja) | Copier template |
 | [template/{{_copier_conf.answers_file}}.jinja](../template/%7B%7B_copier_conf.answers_file%7D%7D.jinja) | Copier template |
-| [tests/README.md](../tests/README.md) | Tests |
 | [tests/conftest.py](../tests/conftest.py) | Every test runs as on a clean machine: no machine-wide Git config, so no machine-wide hooks. |
 | [tests/greenfield/fixtures/whygame5-54043e2/.aes/project.yaml](../tests/greenfield/fixtures/whygame5-54043e2/.aes/project.yaml) | YAML configuration |
 | [tests/greenfield/fixtures/whygame5-54043e2/.aes/target.yaml](../tests/greenfield/fixtures/whygame5-54043e2/.aes/target.yaml) | YAML configuration |
@@ -440,7 +416,6 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [tests/lockstep/lockstep-plan-sample/.aes/project.yaml](../tests/lockstep/lockstep-plan-sample/.aes/project.yaml) | YAML configuration |
 | [tests/lockstep/lockstep-plan-sample/.aes/target.yaml](../tests/lockstep/lockstep-plan-sample/.aes/target.yaml) | YAML configuration |
 | [tests/lockstep/lockstep-plan-sample/.codex/hooks.json](../tests/lockstep/lockstep-plan-sample/.codex/hooks.json) | JSON data |
-| [tests/lockstep/lockstep-plan-sample/README.md](../tests/lockstep/lockstep-plan-sample/README.md) | Lockstep's own plan, frozen as a test sample |
 | [tests/lockstep/lockstep-plan-sample/src/pcw/action_check.py](../tests/lockstep/lockstep-plan-sample/src/pcw/action_check.py) | Judge a proposed non-code action against the actions Lockstep's side file declares (behavior 5.4). |
 | [tests/lockstep/lockstep_support.py](../tests/lockstep/lockstep_support.py) | Shared fixtures: the smallest example (example-simple), adopted, planned and committed. |
 | [tests/lockstep/test_aes_plans_every_file.py](../tests/lockstep/test_aes_plans_every_file.py) | AES's `lockstep.yaml` governs `src/lockstep/` and projects a file-local catalog to `generated/files.md`. |
@@ -516,17 +491,6 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [tests/test_timers.py](../tests/test_timers.py) | Repository file |
 | [tests/test_workspace_map.py](../tests/test_workspace_map.py) | Tests for scripts/workspace_map.py, scripts/archive_map.py and scripts/workspace_map_alert.py. |
 | [uv.lock](../uv.lock) | Repository file |
-| [wiki/external-ideas.md](../wiki/external-ideas.md) | Third-party posts captured as raw sources and what each could offer AES, with limits |
-| [wiki/external-sources-watch.md](../wiki/external-sources-watch.md) | The subreddits behind the external ideas reviewed so far, what each gave, and how to check them again |
-| [wiki/feedback-loop.md](../wiki/feedback-loop.md) | Where feedback comes from, how it should reach verified changes, and what is currently unproven |
-| [wiki/glossary.md](../wiki/glossary.md) | Names a reader meets in this repository and what each means, with the document that defines it |
-| [wiki/goal.md](../wiki/goal.md) | Route to the current AES purpose and distinguish it from retired greenfield governance |
-| [wiki/history.md](../wiki/history.md) | History only. |
 | [wiki/index.md](../wiki/index.md) | Navigate AES purpose, Lockstep planning and two-way projection, documentation roles, feedback, policy and evidence |
 | [wiki/lockstep.md](../wiki/lockstep.md) | Navigate Lockstep purpose, planned behavioral structure, source-local context, implementation and evidence |
 | [wiki/open-questions.md](../wiki/open-questions.md) | Navigational index of open and resolved AES questions, projected directly from docs/planning/open-questions.json |
-| [wiki/policy-and-rules.md](../wiki/policy-and-rules.md) | Where AES policy is owned (code2-workspace agents/), what AES keeps, and how enforcement differs from instruction |
-| [wiki/requirements.md](../wiki/requirements.md) | Route to current Lockstep behavior contracts and distinguish them from retained engine and feedback requirements |
-| [wiki/research-and-lessons.md](../wiki/research-and-lessons.md) | One line per research synthesis, non-normative inputs that informed AES |
-| [wiki/run-and-deploy.md](../wiki/run-and-deploy.md) | Install, test, run the feedback jobs, and check them |
-| [wiki/system-model.md](../wiki/system-model.md) | Find the current whole-system map, component code, entry points, stores and retained library boundaries |
