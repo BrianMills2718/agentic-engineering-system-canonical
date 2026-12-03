@@ -1,4 +1,4 @@
-# Subreddits the feedback loop watches for outside ideas (see wiki/external-sources-watch.md).
+# Subreddits the feedback loop watches for outside ideas (archived notes: wiki/external-sources-watch.md, git 225c56f82).
 # Source: Brian, 2026-11-16 ("you should be able to put the subreddits to examine ... in the configuration").
 # listing: top | new. window: day | week | month | year (time filter for top, age limit for both).
 # Not listed: r/LocalLLaMA (Brian, 2026-11-16: "take locallama off the list").

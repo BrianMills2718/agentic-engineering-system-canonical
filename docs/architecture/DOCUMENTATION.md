@@ -7,7 +7,7 @@ status: current
 
 AES keeps each fact with its owning source and presents related facts together for a reader. A research finding, an accepted requirement, a plan and an execution receipt can concern the same feature without becoming interchangeable kinds of truth. This page reconciles existing architecture and decisions; it introduces no new document schema or enforcement.
 
-Source: the methodology adopted in [.agentic/repo.yaml](../../.agentic/repo.yaml), specifically [documentation architecture](https://github.com/BrianMills2718/wiki_methodology/blob/0cddc6b1d75a9dbc39019cfa2ce6183aac790cbe/docs/architecture/AGENTIC_CODING_DOCUMENTATION_ARCHITECTURE.md) and [concern-root vocabulary](https://github.com/BrianMills2718/wiki_methodology/blob/0cddc6b1d75a9dbc39019cfa2ce6183aac790cbe/docs/architecture/REPOSITORY_CONCERN_ROOTS.md); AES [Decision 0004](../decisions/0004-compact-structured-normative-records-and-generated-views.md) and Brian's accepted [Decision 0013](../decisions/0013-truth-lives-where-it-is-edited.md).
+Source: the methodology adopted in [.agentic/repo.yaml](../../.agentic/repo.yaml), specifically [documentation architecture](https://github.com/BrianMills2718/wiki_methodology/blob/0cddc6b1d75a9dbc39019cfa2ce6183aac790cbe/docs/architecture/AGENTIC_CODING_DOCUMENTATION_ARCHITECTURE.md) and [concern-root vocabulary](https://github.com/BrianMills2718/wiki_methodology/blob/0cddc6b1d75a9dbc39019cfa2ce6183aac790cbe/docs/architecture/REPOSITORY_CONCERN_ROOTS.md); AES Decision 0004 (git `225c56f82`) and Brian's accepted [Decision 0013](../decisions/0013-truth-lives-where-it-is-edited.md).
 
 ## Which source owns what?
 

@@ -336,8 +336,8 @@ Read [the complete catalog](../generated/files.md) and
 [coverage/consolidation assessment](../docs/architecture/DOCUMENTATION.md#coverage-and-consolidation-assessment).
 Planning is an explicit whole-system function, supplied by Company Planning;
 Lockstep represents and checks its output. The
-[policy source map](../wiki/policy-and-rules.md#where-are-the-hundreds-of-project-meta-policies)
-now links the original 263-entry Project Meta registry and current shared rules.
+[owning external sources](../wiki/index.md#owning-external-sources)
+list links the original 263-entry Project Meta registry and current shared rules.
 
 **Next:** discuss recorded consolidation choices and the open
 runtime concerns. Do not infer policy retirement, enable jobs, or alter code
@@ -408,7 +408,7 @@ This does not certify arbitrary narrative accuracy or all consumer rollout.
 
 **Lockstep component (2026-11-07):** Brian's Lockstep delivery goal continues the AES component described in [the current architecture boundary](../wiki/index.md#what-aes-is-now); since 2026-11-12 Lockstep is built in this repository (above). Coding agents and Project Brains consume it.
 
-**Evidence input qualification (2026-11-07):** the retained AES library now accepts optional `required_dependency_paths` on `evidence.assess` and `reconcile.reconcile`. Lockstep can require declared subprocess inputs before evidence contributes to standing; incomplete historical current observations become UNKNOWN, so they cannot mask later staleness of correctly recorded evidence. Existing default calls and record shapes are unchanged. This narrow component API increment does not restart the retired self-governance program. [Current architecture and specification](../docs/architecture/greenfield-v0.2/README.md).
+**Evidence input qualification (2026-11-07):** the retained AES library now accepts optional `required_dependency_paths` on `evidence.assess` and `reconcile.reconcile`. Lockstep can require declared subprocess inputs before evidence contributes to standing; incomplete historical current observations become UNKNOWN, so they cannot mask later staleness of correctly recorded evidence. Existing default calls and record shapes are unchanged. This narrow component API increment does not restart the retired self-governance program. Historical greenfield contract: `docs/architecture/greenfield-v0.2/README.md` (git `225c56f82`).
 
 **Where AES stands (2026-11-12):** AES is the name for the whole agent system: Lockstep, the feedback loop and Brian's agent policy (Brian, 2026-11-11: "aes is the whole sysem lockstep is one part. aes include the whole feedback and policy system"). The map is code2-workspace `docs/architecture/model.c4`; the decision is code2-workspace [decision 0009](https://github.com/BrianMills2718/code2-workspace/blob/main/docs/decisions/0009-aes-and-lockstep-fate.md) (Brian, 2026-11-10, "i aprpove"; amendment 1's Lockstep wind-down was withdrawn by Brian on 2026-11-11, and amendment 3 made Lockstep part of AES canonical).
 

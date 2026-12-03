@@ -14,7 +14,7 @@ partially_supersedes:
 
 # Decision 0010 - AES v0.2 greenfield MVP accepted as realized
 
-Governs: RULE-DRIFT-DETECTED, RULE-INSUFFICIENT-NOT-GREEN, docs/architecture/greenfield-v0.2/README.md
+Governs: RULE-DRIFT-DETECTED, RULE-INSUFFICIENT-NOT-GREEN
 
 Source: inferred by agent (front matter accepted_by: "Brian Mills (2026-09-25 roadmap operating rule; phase 7b instruction)"; commit 62fe041ba; no verbatim words recorded)
 
@@ -42,8 +42,7 @@ decisions, and what is explicitly not claimed.
 the `aes` command, and the `.aes/` materialization — as the architecture that
 governs AES canonical's governed roots and whygame5.
 
-- The accepted architecture documents are
-  [`docs/architecture/greenfield-v0.2/`](../architecture/greenfield-v0.2/README.md):
+- The accepted architecture documents lived under `docs/architecture/greenfield-v0.2/` (retired to git `225c56f82`):
   plain copies of the ten realized candidates, each amended where the build
   differs from the candidate and listing its amendments. The proposal
   directory stays in place as lineage, not authority.
