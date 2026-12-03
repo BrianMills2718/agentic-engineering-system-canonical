@@ -162,7 +162,7 @@ def md_cap_concern(dry_run=False, test=False, runner=subprocess.run):
     unreach = sum(r.get("reach") in ("orphans", "no-wiki") for r in bad)
     misplaced = sum(r.get("layout") == "findings" for r in bad)
     drifted = sum(r.get("durable") == "findings" for r in bad)
-    title = (f"{prefix}Docs rule: {over} repos over 100 .md, {unreach} with docs not reachable from wiki/index.md, "
+    title = (f"{prefix}Docs rule: {over} repos over {md_file_cap.DEFAULT_CAP} .md, {unreach} with docs not reachable from wiki/index.md, "
              f"{misplaced} with documents outside their declared layout, {drifted} with a failing durable document set")[:200]
     body = (f"{prefix}Rule: a Brian-owned repo holds at most {md_file_cap.DEFAULT_CAP} git-tracked .md files unless it has a "
             f"`{md_file_cap.EXCEPTION_FILE}` with a `limit` and a plain `reason` (Brian, 2026-10-07). For each repo below, work in "
