@@ -38,10 +38,11 @@ lock stopped the collector from 2026-10-17 to 2026-10-26.
 
 ```bash
 # install or reinstall after changing these files; enable only the timers you mean to run
-# (today: collector and labels)
+# (as of 2026-12-03 all feedback-* timers are disabled; enable explicitly only after dry-run stop rules pass)
 cp scripts/learning_loop/systemd/feedback-*.{service,timer} ~/.config/systemd/user/
 systemctl --user daemon-reload
-for t in collector labels; do systemctl --user enable --now feedback-$t.timer; done
+# example to enable one timer intentionally:
+# systemctl --user enable --now feedback-collector.timer
 
 systemctl --user list-timers 'feedback-*'           # next and last run of each
 systemctl --user start feedback-collector.service    # run one job now
