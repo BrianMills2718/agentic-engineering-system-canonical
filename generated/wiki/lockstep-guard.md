@@ -126,7 +126,7 @@ Implemented by:
 
 ID: `lockstep-guard/derived-projection-targets-are-read-only-at-edit-time` — Status: **implemented and tested**
 
-In a repository with `lockstep.yaml`, when an agent edit or shell write targets a tracked/non-ignored file under `generated/` or modifies lines inside a `<!-- lockstep facts: <id> -->` ... ([spec](../../openspec/specs/lockstep-guard/spec.md))
+In a repository with `lockstep.yaml` (with or without a `layout:` section), when an agent edit or shell write targets a tracked/non-ignored file under `generated/` or modifies lines inside a `<!--... ([spec](../../openspec/specs/lockstep-guard/spec.md))
 
 Implemented by:
 
@@ -134,7 +134,7 @@ Implemented by:
 
 - Scenario `editing-inside-a-projected-fact-block-is-refused-naming-the-source`: tested by `tests/lockstep/test_lockstep_hook.py::test_editing_inside_projected_fact_block_is_refused_and_outside_is_allowed` ([`tests/lockstep/test_lockstep_hook.py:507`](../../tests/lockstep/test_lockstep_hook.py#L507))
 - Scenario `editing-prose-outside-a-projected-fact-block-is-allowed`: tested by `tests/lockstep/test_lockstep_hook.py::test_editing_inside_projected_fact_block_is_refused_and_outside_is_allowed` ([`tests/lockstep/test_lockstep_hook.py:508`](../../tests/lockstep/test_lockstep_hook.py#L508))
-- Scenario `editing-a-generated-wiki-file-directly-is-refused`: tested by `tests/lockstep/test_lockstep_hook.py::test_editing_generated_wiki_file_directly_is_refused` ([`tests/lockstep/test_lockstep_hook.py:523`](../../tests/lockstep/test_lockstep_hook.py#L523))
+- Scenario `editing-a-generated-wiki-file-directly-is-refused`: tested by `tests/lockstep/test_lockstep_hook.py::test_editing_generated_wiki_file_directly_is_refused` ([`tests/lockstep/test_lockstep_hook.py:523`](../../tests/lockstep/test_lockstep_hook.py#L523)), `tests/lockstep/test_lockstep_hook.py::test_layout_free_repo_blocks_generated_edits_and_allows_normal_python_edits` ([`tests/lockstep/test_lockstep_hook.py:534`](../../tests/lockstep/test_lockstep_hook.py#L534))
 
 ## handing over text never approves an edit
 

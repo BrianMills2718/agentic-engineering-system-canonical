@@ -244,3 +244,21 @@ def test_results_page_is_build_output(repo):
     (repo / "generated/wiki/results.md").unlink()
     project(repo)
     assert not (repo / "generated/wiki/results.md").exists()
+
+
+@pytest.mark.req("lockstep-plan-format/a-capability-page-shows-requirement-code-and-tests")
+def test_wiki_and_file_index_work_without_layout_rows(repo):
+    write(repo, "lockstep.yaml", "schema: lockstep.side.v1\ngenerated_wiki: true\nfile_index: true\n")
+    write(repo, "src/pkg/mod.py", IMPL)
+    write(repo, "tests/test_mod.py", TEST)
+    project(repo)
+    assert (repo / "generated/wiki/index.md").is_file()
+    page = (repo / "generated/wiki/core.md").read_text()
+    assert "[openspec/specs/core/spec.md](../../openspec/specs/core/spec.md)" in page
+    assert "The tool SHALL do the thing." in page
+    assert "Extra normative details live only in the spec file" not in page
+    assert "Status: **implemented and tested**" in page
+    files_md = (repo / "generated/files.md").read_text()
+    assert "[src/pkg/mod.py](../src/pkg/mod.py)" in files_md
+    assert "Core module." in files_md
+    assert project(repo, check=True) == []

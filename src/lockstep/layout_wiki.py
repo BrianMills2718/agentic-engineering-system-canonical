@@ -32,19 +32,19 @@ _EXT_LABELS = {".json": "JSON data", ".jsonl": "JSONL data", ".yaml": "YAML conf
 
 
 def enabled(root: Path) -> bool:
-    """Say whether the repository asks for a generated wiki: a layout plan and `generated_wiki: true` in lockstep.yaml.
+    """Say whether the repository asks for a generated wiki: `generated_wiki: true` in lockstep.yaml (with or without `layout:`).
 
     Args:
         root: Repository root.
 
     Returns:
-        True when both hold.
+        True when `generated_wiki: true` is set in `lockstep.yaml` and no legacy `.aes/target.yaml` governs the repo.
 
     Raises:
         ValueError: `generated_wiki` is set to something other than true or false, which would
             otherwise turn the wiki off without a word.
     """
-    if not has_layout(root):
+    if (root / ".aes" / "target.yaml").is_file() or not (root / "lockstep.yaml").is_file():
         return False
     value = _data(root).get("generated_wiki", False)
     if not isinstance(value, bool):
@@ -140,8 +140,8 @@ def _pages(root: Path, coverage: Report) -> dict[str, str]:
 
 
 def _file_index_enabled(root: Path) -> bool:
-    """Say whether `lockstep.yaml` turns on file-local `generated/files.md` (`file_index: true`)."""
-    if not has_layout(root):
+    """Say whether `lockstep.yaml` turns on file-local `generated/files.md` (`file_index: true`), with or without `layout:`."""
+    if (root / ".aes" / "target.yaml").is_file() or not (root / "lockstep.yaml").is_file():
         return False
     value = _data(root).get("file_index", False)
     if not isinstance(value, bool):
@@ -153,7 +153,8 @@ def _tracked_files(root: Path) -> list[str]:
     proc = subprocess.run(["git", "-C", str(root), "ls-files"], capture_output=True, text=True)
     if proc.returncode == 0:
         return [p for p in proc.stdout.splitlines() if p and (root / p).is_file()]
-    return sorted(p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file() and ".git" not in p.parts)
+    skip = {".git", ".lockstep", ".code2check", ".venv", "__pycache__", ".pytest_cache"}
+    return sorted(p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file() and not skip.intersection(p.parts))
 
 
 def _py_summary(text: str) -> str:

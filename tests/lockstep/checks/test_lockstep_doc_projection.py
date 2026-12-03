@@ -421,3 +421,29 @@ def test_link_field_renders_relative_links(tmp_path):
     cfg['projections'][0]['link'] = 'missing'
     (root/'lockstep.yaml').write_text(yaml.safe_dump(cfg))
     assert run(['project', '--repo', str(root)]) == 2
+
+
+@pytest.mark.req('lockstep-doc-facts/installed-post-edit-hook-refreshes-and-precommit-rejects-stale')
+def test_refresh_updates_generated_wiki_and_file_index_on_source_edit(tmp_path, monkeypatch):
+    import io
+    from lockstep.doc_projection import refresh_cli
+    root = tmp_path / 'reactive'
+    (root / 'openspec/specs/core').mkdir(parents=True)
+    (root / 'src/pkg').mkdir(parents=True)
+    (root / 'openspec/specs/core/spec.md').write_text(
+        '## Purpose\nCore capability.\n\n## Requirements\n### Requirement: Do thing\nThe tool SHALL do it.\n\n#### Scenario: Works\n- **THEN** ok\n')
+    (root / 'lockstep.yaml').write_text('schema: lockstep.side.v1\ngenerated_wiki: true\nfile_index: true\n')
+    mod = root / 'src/pkg/mod.py'
+    mod.write_text('"""Initial summary."""\n')
+    project.project(root)
+    assert 'Status: **unimplemented**' in (root / 'generated/wiki/core.md').read_text()
+    assert 'Initial summary.' in (root / 'generated/files.md').read_text()
+    mod.write_text('"""Updated reactive summary.\n\nImplements: core/do-thing\n"""\n')
+    monkeypatch.chdir(root)
+    monkeypatch.setattr(sys, 'stdin', io.StringIO(json.dumps({
+        'cwd': str(root), 'tool_name': 'Edit', 'tool_input': {'file_path': str(mod)}})))
+    assert refresh_cli(['--client', 'claude']) == 0
+    assert 'Status: **implemented, a scenario has no test**' in (root / 'generated/wiki/core.md').read_text()
+    assert 'Updated reactive summary.' in (root / 'generated/files.md').read_text()
+    trace = json.loads(next((root / '.lockstep').glob('projection-*.jsonl')).read_text().splitlines()[-1])
+    assert 'generated/wiki/core.md' in trace['rewrote'] and 'generated/files.md' in trace['rewrote']

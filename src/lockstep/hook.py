@@ -356,11 +356,21 @@ def _derived_target_reason(root: Path, rel: str, call: dict, path: Path | None =
     return None
 
 
+def _side_root(start: Path) -> Path | None:
+    """Nearest directory at or above `start` holding `lockstep.yaml` (with or without `layout:`)."""
+    start = start.resolve()
+    for candidate in [start, *start.parents]:
+        if (candidate / "lockstep.yaml").is_file():
+            return candidate
+    return None
+
+
 def _shell_derived_refusal(root: Path, targets: list[str], call: dict) -> dict | None:
-    """Refuse or warn when a shell write targets a derived file or projected fact block."""
+    """Refuse when a shell write targets a derived file or projected fact block."""
     for rel in targets:
         if derived := _derived_target_reason(root, rel, call):
-            return _refuse_or_warn(root, [rel], {"tool": call.get("tool_name"), "files": [rel], "why": "derived_target"}, derived)
+            log(root, {"tool": call.get("tool_name"), "files": [rel], "decision": "deny", "why": "derived_target"})
+            return _out("deny", derived)
     return None
 
 
@@ -370,10 +380,36 @@ def _edit_prechecks(call: dict, root: Path, rel: str, path: Path) -> dict | None
         log(root, {"file": rel, "decision": "deny", "why": "log_entry"})
         return _out("deny", entry)
     if derived := _derived_target_reason(root, rel, call, path):
-        return _refuse_or_warn(root, [rel], {"file": rel, "why": "derived_target"}, derived)
+        log(root, {"file": rel, "decision": "deny", "why": "derived_target"})
+        return _out("deny", derived)
     if hand := _plan_edit(call, root, rel, path):
         return _refuse_or_warn(root, [rel], {"file": rel, "why": "plan_edit"}, hand)
     return None
+
+
+def _layout_free_shell(call: dict, cwd: Path, command: str) -> dict | None:
+    """Narrow PreToolUse shell handling when no `.aes/` or `layout:` plan exists: guard derived targets, hand over OpenSpec text."""
+    if (side_root := _side_root(cwd)) is not None and not _guard_is_off(side_root):
+        if denied := _shell_derived_refusal(side_root, _shell_write_targets(side_root, cwd, command), call):
+            return denied
+    return _shell_spec_text(call, cwd, command)
+
+
+def _layout_free_edit(call: dict, start: Path, path: Path, spec_root: Path | None, spec_ids: list[str], spec_text: str) -> tuple[dict | None, str | None]:
+    """Narrow PreToolUse edit handling when no `.aes/` or `layout:` plan exists: guard derived targets, allow normal edits."""
+    if (side_root := _side_root(start)) is not None and not _guard_is_off(side_root):
+        if (rel := _rel_in_root(side_root, path)) and (derived := _derived_target_reason(side_root, rel, call, path)):
+            log(side_root, {"file": rel, "decision": "deny", "why": "derived_target"})
+            return _out("deny", derived), None
+    if spec_root is None:
+        return None, None
+    rel = path.resolve().relative_to(spec_root.resolve()).as_posix()
+    governing, governed = decision_packet(spec_root, rel, spec_ids)
+    if not spec_ids and not governing:
+        return None, None
+    log(spec_root, {"file": rel, "decision": "allow", "why": "openspec_text", "requirements": spec_ids,
+                    **({"decisions": governing} if governing else {})})
+    return None, "\n\n".join(x for x in (spec_text, governed) if x)
 
 
 def decide_shell(call: dict, command: str) -> dict | None:
@@ -389,7 +425,7 @@ def decide_shell(call: dict, command: str) -> dict | None:
     if _guard_is_off(root):
         return None
     if root is None:
-        return _shell_spec_text(call, cwd, command)
+        return _layout_free_shell(call, cwd, command)
     entries = _log_entry_writes(root, cwd, command)
     if entries:
         log(root, {"tool": call.get("tool_name"), "files": entries, "decision": "deny", "why": "log_entry"})
@@ -459,16 +495,11 @@ def decide(call: dict) -> dict | None:
     for path, start, root in _enabled_edit_paths(call):
         spec_root, spec_ids, spec_text = _spec_packet(start, path)
         if root is None:
-            # OpenSpec specs and no AES plan: the requirement text is all there is to hand over.
-            if spec_root is None:
-                continue
-            rel = path.resolve().relative_to(spec_root.resolve()).as_posix()
-            governing, governed = decision_packet(spec_root, rel, spec_ids)
-            if not spec_ids and not governing:
-                continue
-            log(spec_root, {"file": rel, "decision": "allow", "why": "openspec_text", "requirements": spec_ids,
-                            **({"decisions": governing} if governing else {})})
-            allowed.append("\n\n".join(x for x in (spec_text, governed) if x))
+            denied, packet = _layout_free_edit(call, start, path, spec_root, spec_ids, spec_text)
+            if denied is not None:
+                return denied
+            if packet:
+                allowed.append(packet)
             continue
         rel = path.resolve().relative_to(root.resolve()).as_posix()
         governing, governed = decision_packet(spec_root, rel, spec_ids) if spec_root is not None else ([], "")

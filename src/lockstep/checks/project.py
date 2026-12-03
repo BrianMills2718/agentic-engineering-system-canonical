@@ -117,11 +117,12 @@ def _plan_copies(root: Path, source: str) -> str:
 
 
 def _source_text(path: Path, text: dict[str, str], root: Path | None = None) -> str:
-    """Return the file's content with every generated docstring block rewritten (or stripped in layout repos)."""
+    """Return the file's content with every generated docstring block rewritten (or stripped when pointer-only)."""
     from lockstep.layout_plan import has_layout
+    from lockstep.layout_wiki import _file_index_enabled, enabled as wiki_enabled
 
     original = path.read_text()
-    is_layout = root is not None and has_layout(root)
+    is_layout = root is not None and (has_layout(root) or wiki_enabled(root) or _file_index_enabled(root))
     if root is not None:
         original = _plan_copies(root, original)
     lines = original.split("\n")
@@ -237,9 +238,10 @@ def _project_once(root: Path, check: bool = False) -> list[str]:
         Paths relative to root of the files rewritten (or stale), source files first, then plans, then `docs/status.md` and `docs/links.json`.
     """
     from lockstep.layout_plan import has_layout
+    from lockstep.layout_wiki import _file_index_enabled, enabled as wiki_enabled
 
     text = {**read_plan(root).text, **read_plan(root, changes=True).text}
-    if not text and not has_layout(root):
+    if not text and not has_layout(root) and not wiki_enabled(root) and not _file_index_enabled(root):
         return project_facts(root, check=check)
     page = root / STATUS_PAGE
     if any((root / row['target']).resolve() == page.resolve() for row in declarations(root)):

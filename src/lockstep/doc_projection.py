@@ -300,8 +300,81 @@ def _declared_inputs(root: Path) -> list[dict]:
         return []
 
 
+def _is_wiki_source_edit(root: Path, edited: set[Path]) -> bool:
+    """True when an edited path can affect generated/wiki/ or generated/files.md (and is not itself generated output)."""
+    for path in edited:
+        try:
+            rel = path.relative_to(root).as_posix()
+        except ValueError:
+            continue
+        if rel.startswith(("generated/", ".lockstep/", ".code2check/")):
+            continue
+        if rel == "lockstep.yaml" or rel.endswith((".py", ".md")) or rel.startswith(("openspec/", "tests/")):
+            return True
+    return False
+
+
+def _refresh_wiki_and_index(root: Path) -> list[str]:
+    """Refresh generated/wiki/*.md and generated/files.md when enabled in lockstep.yaml; return relative paths rewritten."""
+    from lockstep.checks.status import report
+    from lockstep.layout_wiki import FILES_PAGE, _file_index_enabled, _file_index_page, enabled, orphan_pages, wiki_contents
+
+    has_wiki, has_index = enabled(root), _file_index_enabled(root)
+    if not has_wiki and not has_index:
+        return []
+    staged: dict[Path, str] = {}
+    gone: list[Path] = []
+    if has_wiki:
+        coverage = report(root, use_results=False)
+        pages = wiki_contents(root, coverage)
+        staged.update(pages)
+        gone = orphan_pages(root, set(pages))
+    if has_index:
+        staged[root / FILES_PAGE] = _file_index_page(root)
+    for path in staged:
+        path.parent.mkdir(parents=True, exist_ok=True)
+    changed = project_facts(root, check=False, rendered=staged)
+    for old in gone:
+        old.unlink()
+        changed.append(old.relative_to(root).as_posix())
+    return changed
+
+
+def _refresh_targets(root: Path, rows: list[dict], edited: set[Path] | None) -> tuple[bool, bool]:
+    """Return (run_facts, run_wiki) for a PostToolUse refresh call."""
+    from lockstep.layout_wiki import _file_index_enabled, enabled
+
+    want_wiki = enabled(root) or _file_index_enabled(root)
+    if edited is None:
+        return bool(rows), want_wiki
+    applicable = {(root/row[k]).resolve() for row in rows for k in ('source', 'target')}
+    run_facts = bool(rows) and (bool(edited.intersection(applicable)) or (root/'lockstep.yaml').resolve() in edited)
+    run_wiki = want_wiki and _is_wiki_source_edit(root, edited)
+    return run_facts, run_wiki
+
+
+def _run_refresh(root: Path, call: dict, rows: list[dict], run_facts: bool, run_wiki: bool) -> list[str]:
+    """Execute staged fact and wiki refreshes, append one trace record, and return rewritten paths."""
+    _trace_path(root)  # Validate the append path before any projection write.
+    changed: list[str] = []
+    inputs: list[dict] = []
+    outputs: list[dict] = []
+    if run_facts:
+        changed += project_facts(root)
+        inputs = [{'source': row['source'], 'fields': row['fields'],
+                   'sha256': hashlib.sha256((root/row['source']).read_bytes()).hexdigest(),
+                   'facts': _facts(root/row['source'], row['fields'], row.get('symbol'), items=row.get('items'), key=row.get('key', 'id')),
+                   **({'items': row['items']} if 'items' in row else {})} for row in rows]
+        outputs = [{'target': row['target'], 'sha256': hashlib.sha256((root/row['target']).read_bytes()).hexdigest()} for row in rows]
+    if run_wiki:
+        changed += _refresh_wiki_and_index(root)
+    event = {'tool': call.get('tool_name'), 'inputs': inputs, 'outputs': outputs, 'rewrote': changed, 'exit_status': 0}
+    _append_trace(root, event)
+    return changed
+
+
 def refresh_cli(argv: list[str]) -> int:
-    """PostToolUse refresh of declared facts only; no declarations is a fast no-op."""
+    """PostToolUse refresh of declared facts plus generated/wiki/ and generated/files.md; no enabled target is a fast no-op."""
     parser = argparse.ArgumentParser(prog='lockstep refresh')
     parser.add_argument('--repo', type=Path)
     parser.add_argument('--client', choices=('claude', 'codex'))
@@ -321,29 +394,17 @@ def refresh_cli(argv: list[str]) -> int:
             return 0
         root = root.resolve()
         rows = declarations(root)
-        if not rows:
-            return 0
+        edited: set[Path] | None = None
         if args.client:
             from lockstep.hook import paths_from_call
             paths = paths_from_call(call)
             if paths:
                 cwd = Path(call.get('cwd') or os.getcwd())
                 edited = {(Path(p) if Path(p).is_absolute() else cwd/p).resolve() for p in paths}
-                applicable = {(root/row[k]).resolve() for row in rows for k in ('source', 'target')}
-                if not edited.intersection(applicable) and (root/'lockstep.yaml').resolve() not in edited:
-                    return 0
-            # Shell writes can be dynamic. With no concrete edit path, compare declared
-            # facts conservatively; no arbitrary command from the configuration runs.
-        _trace_path(root)  # Validate the append path before any projection write.
-        changed = project_facts(root)
-        # One append-only daily trace; source bytes and generated output can be opened at these paths.
-        inputs = [{'source': row['source'], 'fields': row['fields'],
-                   'sha256': hashlib.sha256((root/row['source']).read_bytes()).hexdigest(),
-                   'facts': _facts(root/row['source'], row['fields'], row.get('symbol'), items=row.get('items'), key=row.get('key', 'id')),
-                   **({'items': row['items']} if 'items' in row else {})} for row in rows]
-        outputs = [{'target': row['target'], 'sha256': hashlib.sha256((root/row['target']).read_bytes()).hexdigest()} for row in rows]
-        event = {'tool': call.get('tool_name'), 'inputs': inputs, 'outputs': outputs, 'rewrote': changed, 'exit_status': 0}
-        _append_trace(root, event)
+        run_facts, run_wiki = _refresh_targets(root, rows, edited)
+        if not run_facts and not run_wiki:
+            return 0
+        changed = _run_refresh(root, call, rows, run_facts, run_wiki)
         for rel in changed:
             print(f'rewrote {rel}')
         print(f'RESULT refresh rewrote={len(changed)} exit=0')

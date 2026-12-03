@@ -25,8 +25,8 @@ In a layout repository whose `lockstep.yaml` says `generated_wiki: true` and who
 Implemented by:
 
 - `lockstep.checks.project` — [`src/lockstep/checks/project.py:1`](../../src/lockstep/checks/project.py#L1)
-- `lockstep.checks.project._results_page` — [`src/lockstep/checks/project.py:298`](../../src/lockstep/checks/project.py#L298)
-- `lockstep.layout_wiki.results_page` — [`src/lockstep/layout_wiki.py:293`](../../src/lockstep/layout_wiki.py#L293)
+- `lockstep.checks.project._results_page` — [`src/lockstep/checks/project.py:300`](../../src/lockstep/checks/project.py#L300)
+- `lockstep.layout_wiki.results_page` — [`src/lockstep/layout_wiki.py:294`](../../src/lockstep/layout_wiki.py#L294)
 
 - Scenario `results-at-this-commit-show-on-the-page`: tested by `tests/lockstep/test_lockstep_layout_wiki.py::test_results_at_this_commit_show_on_the_page` ([`tests/lockstep/test_lockstep_layout_wiki.py:212`](../../tests/lockstep/test_lockstep_layout_wiki.py#L212))
 - Scenario `results-from-another-commit-are-not-used`: tested by `tests/lockstep/test_lockstep_layout_wiki.py::test_results_from_another_commit_are_not_used` ([`tests/lockstep/test_lockstep_layout_wiki.py:225`](../../tests/lockstep/test_lockstep_layout_wiki.py#L225))
@@ -36,15 +36,15 @@ Implemented by:
 
 ID: `lockstep-plan-format/a-layout-repository-generates-one-wiki-page-per-capability` — Status: **implemented and tested**
 
-In a layout repository whose `lockstep.yaml` says `generated_wiki: true`, `lockstep check project` SHALL write `generated/wiki/index.md`, with one line per OpenSpec capability (its summary and a li... ([spec](../../openspec/specs/lockstep-plan-format/spec.md))
+In a repository with `lockstep.yaml` (and no `.aes/target.yaml`) whose `lockstep.yaml` says `generated_wiki: true` (with or without a `layout:` section), `lockstep check project` SHALL write `gener... ([spec](../../openspec/specs/lockstep-plan-format/spec.md))
 
 Implemented by:
 
 - `lockstep.checks.project` — [`src/lockstep/checks/project.py:1`](../../src/lockstep/checks/project.py#L1)
-- `lockstep.checks.project._wiki` — [`src/lockstep/checks/project.py:270`](../../src/lockstep/checks/project.py#L270)
+- `lockstep.checks.project._wiki` — [`src/lockstep/checks/project.py:272`](../../src/lockstep/checks/project.py#L272)
 - `lockstep.layout_wiki` — [`src/lockstep/layout_wiki.py:1`](../../src/lockstep/layout_wiki.py#L1)
 
-- Scenario `a-capability-page-shows-requirement-code-and-tests`: tested by `tests/lockstep/test_lockstep_layout_wiki.py::test_capability_page_shows_requirement_code_and_tests` ([`tests/lockstep/test_lockstep_layout_wiki.py:70`](../../tests/lockstep/test_lockstep_layout_wiki.py#L70)), `tests/lockstep/test_lockstep_layout_wiki.py::test_page_of_a_removed_capability_is_removed` ([`tests/lockstep/test_lockstep_layout_wiki.py:93`](../../tests/lockstep/test_lockstep_layout_wiki.py#L93)), `tests/lockstep/test_lockstep_layout_wiki.py::test_old_page_is_kept_when_writing_fails` ([`tests/lockstep/test_lockstep_layout_wiki.py:141`](../../tests/lockstep/test_lockstep_layout_wiki.py#L141)), `tests/lockstep/test_lockstep_layout_wiki.py::test_capability_named_index_is_refused` ([`tests/lockstep/test_lockstep_layout_wiki.py:157`](../../tests/lockstep/test_lockstep_layout_wiki.py#L157))
+- Scenario `a-capability-page-shows-requirement-code-and-tests`: tested by `tests/lockstep/test_lockstep_layout_wiki.py::test_capability_page_shows_requirement_code_and_tests` ([`tests/lockstep/test_lockstep_layout_wiki.py:70`](../../tests/lockstep/test_lockstep_layout_wiki.py#L70)), `tests/lockstep/test_lockstep_layout_wiki.py::test_page_of_a_removed_capability_is_removed` ([`tests/lockstep/test_lockstep_layout_wiki.py:93`](../../tests/lockstep/test_lockstep_layout_wiki.py#L93)), `tests/lockstep/test_lockstep_layout_wiki.py::test_old_page_is_kept_when_writing_fails` ([`tests/lockstep/test_lockstep_layout_wiki.py:141`](../../tests/lockstep/test_lockstep_layout_wiki.py#L141)), `tests/lockstep/test_lockstep_layout_wiki.py::test_capability_named_index_is_refused` ([`tests/lockstep/test_lockstep_layout_wiki.py:157`](../../tests/lockstep/test_lockstep_layout_wiki.py#L157)), `tests/lockstep/test_lockstep_layout_wiki.py::test_wiki_and_file_index_work_without_layout_rows` ([`tests/lockstep/test_lockstep_layout_wiki.py:249`](../../tests/lockstep/test_lockstep_layout_wiki.py#L249))
 - Scenario `a-repository-without-the-switch-gets-no-pages`: tested by `tests/lockstep/test_lockstep_layout_wiki.py::test_repository_without_the_switch_gets_no_pages` ([`tests/lockstep/test_lockstep_layout_wiki.py:87`](../../tests/lockstep/test_lockstep_layout_wiki.py#L87)), `tests/lockstep/test_lockstep_layout_wiki.py::test_switch_that_is_not_a_boolean_is_refused` ([`tests/lockstep/test_lockstep_layout_wiki.py:165`](../../tests/lockstep/test_lockstep_layout_wiki.py#L165))
 
 ## a layout row lists what its file implements
@@ -158,7 +158,7 @@ ID: `lockstep-plan-format/project-check-fails-on-stale-or-unreachable-wiki-pages
 Implemented by:
 
 - `lockstep.checks.project` — [`src/lockstep/checks/project.py:1`](../../src/lockstep/checks/project.py#L1)
-- `lockstep.checks.project.wiki_problems` — [`src/lockstep/checks/project.py:316`](../../src/lockstep/checks/project.py#L316)
+- `lockstep.checks.project.wiki_problems` — [`src/lockstep/checks/project.py:318`](../../src/lockstep/checks/project.py#L318)
 - `lockstep.layout_wiki` — [`src/lockstep/layout_wiki.py:1`](../../src/lockstep/layout_wiki.py#L1)
 
 - Scenario `a-stale-page-fails-the-check`: tested by `tests/lockstep/test_lockstep_layout_wiki.py::test_stale_page_fails_the_check_and_writes_nothing` ([`tests/lockstep/test_lockstep_layout_wiki.py:105`](../../tests/lockstep/test_lockstep_layout_wiki.py#L105)), `tests/lockstep/test_lockstep_layout_wiki.py::test_link_without_summary_is_reported` ([`tests/lockstep/test_lockstep_layout_wiki.py:114`](../../tests/lockstep/test_lockstep_layout_wiki.py#L114))

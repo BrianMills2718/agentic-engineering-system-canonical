@@ -105,6 +105,11 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [openspec/changes/archive/2026-12-02-inline-prior-art-in-proposal/proposal.md](../openspec/changes/archive/2026-12-02-inline-prior-art-in-proposal/proposal.md) | Inline prior-art check in proposal.md and game-benchmark plugin isolation |
 | [openspec/changes/archive/2026-12-02-inline-prior-art-in-proposal/specs/prior-art-check/spec.md](../openspec/changes/archive/2026-12-02-inline-prior-art-in-proposal/specs/prior-art-check/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-02-inline-prior-art-in-proposal/tasks.md](../openspec/changes/archive/2026-12-02-inline-prior-art-in-proposal/tasks.md) | Tasks |
+| [openspec/changes/archive/2026-12-02-reactive-wiki-refresh-and-narrow-guard/proposal.md](../openspec/changes/archive/2026-12-02-reactive-wiki-refresh-and-narrow-guard/proposal.md) | Reactive wiki/file-index refresh on PostToolUse and narrow layout-free PreToolUse guard |
+| [openspec/changes/archive/2026-12-02-reactive-wiki-refresh-and-narrow-guard/specs/lockstep-doc-facts/spec.md](../openspec/changes/archive/2026-12-02-reactive-wiki-refresh-and-narrow-guard/specs/lockstep-doc-facts/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-02-reactive-wiki-refresh-and-narrow-guard/specs/lockstep-guard/spec.md](../openspec/changes/archive/2026-12-02-reactive-wiki-refresh-and-narrow-guard/specs/lockstep-guard/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-02-reactive-wiki-refresh-and-narrow-guard/specs/lockstep-plan-format/spec.md](../openspec/changes/archive/2026-12-02-reactive-wiki-refresh-and-narrow-guard/specs/lockstep-plan-format/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-02-reactive-wiki-refresh-and-narrow-guard/tasks.md](../openspec/changes/archive/2026-12-02-reactive-wiki-refresh-and-narrow-guard/tasks.md) | Tasks |
 | [openspec/config.yaml](../openspec/config.yaml) | YAML configuration |
 | [openspec/specs/.gitkeep](../openspec/specs/.gitkeep) | Repository file |
 | [openspec/specs/client-manifest/spec.md](../openspec/specs/client-manifest/spec.md) | List every Claude Code and Codex client setting on a machine (models, effort, plugins, marketplaces, MCP servers and the rest of `~/.claude/settings.json` an... |

@@ -12,6 +12,18 @@
         ]
       }
     ],
+    "PostToolUse": [
+      {
+        "matcher": "apply_patch|Edit|Write|Bash|shell|exec_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uv run --quiet lockstep refresh --client codex",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
     "SessionStart": [
       {
         "hooks": [
