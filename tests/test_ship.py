@@ -2431,3 +2431,21 @@ def test_sweep_current_removes_the_lane_even_when_invoked_from_inside_it(repo, t
         assert not lane.exists()
     finally:
         monkeypatch.chdir(work)
+
+
+def test_sweep_current_does_not_claim_removed_when_lane_remains(repo, tmp_path, monkeypatch, capsys):
+    work, remote, _ = repo
+    git(work, "checkout", "-q", "main")
+    lane = shipped_lane(work, tmp_path, "inside-kept-on-fail")
+    fake_sweep = tmp_path / "noop_sweep.py"
+    fake_sweep.write_text("import sys; sys.exit(1)\n")
+    monkeypatch.setattr(ship, "sweep_script", lambda: fake_sweep)
+    monkeypatch.chdir(lane)
+    try:
+        assert ship.main(["--check", "true", "--sweep-current"]) == 0
+        out = capsys.readouterr().out
+        assert "removed current lane" not in out
+        assert "still exists after lane sweep" in out
+        assert lane.exists()
+    finally:
+        monkeypatch.chdir(work)

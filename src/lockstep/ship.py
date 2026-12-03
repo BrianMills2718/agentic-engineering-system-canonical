@@ -1133,7 +1133,7 @@ def sweep_lanes(run: "Run", repo: Path, keep: bool = False, sweep_current: bool 
         elif keep_cwd:
             run.say(f"ship: kept current lane (cwd is inside {lane}); run `cd {main_repo}` or pass --sweep-current to remove it now")
         elif inside_lane:
-            run.say(f"ship: removed current lane; run `cd {main_repo}`")
+            run.say(f"ship: removed current lane; run `cd {main_repo}`" if not lane.exists() else f"ship: kept current lane ({lane} still exists after lane sweep)")
     except (OSError, subprocess.SubprocessError) as exc:
         run.write(f"ship: lane sweep did not run: {exc}")
 
