@@ -38,7 +38,7 @@ and [open concerns](open-questions.md) remain visible.
 | Which code and tests implement each OpenSpec capability's requirements? | [Generated wiki index](../generated/wiki/index.md) | [OpenSpec specs](../openspec/specs/lockstep-plan-format/spec.md) (pages written by `lockstep check project`, never edited) |
 | What are the detailed requirements? | [Requirement navigation](requirements.md) | [System clauses](../docs/architecture/SYSTEM_BOUNDARY.md) and [Lockstep behavior spec](../openspec/specs/lockstep-plan-format/spec.md) |
 | Where are code, data and external boundaries? | [System model](system-model.md) | Whole-system inventory (`docs/planning/SYSTEM_MODEL.md`, git `b9c9c714c`) |
-| What evidence measures whether AES helps coding agents? | [Benchmark plan and results](../docs/planning/next.goal.md#game-benchmark-plan-one-page-plan-2026-11-26-revised-after-one-cold-read) | [Current evidence and open work](../.project-brain/now.md) |
+| What evidence measures whether AES helps coding agents? | [Lean AES v2 plan and benchmark](../docs/planning/next.goal.md) | [Current evidence and open work](../.project-brain/now.md) |
 | How do I install, check and operate it? | [Commands](run-and-deploy.md) | [README](../README.md) and [feedback operator guide](../scripts/learning_loop/systemd/README.md) |
 | What does a term mean? | [Glossary](glossary.md) | Domain model (`docs/planning/DOMAIN.md`, git `b9c9c714c`) |
 | Which older designs and choices were retained or retired? | [History](history.md) | Retirement record (`docs/retired/2026-11-12.md`, git `b9c9c714c`) |

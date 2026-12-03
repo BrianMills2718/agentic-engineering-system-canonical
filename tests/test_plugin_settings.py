@@ -272,7 +272,7 @@ def test_a_bad_skills_value_is_named_with_its_line_and_ship_ignores_it(tmp_path,
     out = capsys.readouterr().out
     assert "refused: planning.skills" in out and "line 5" in out
     data = yaml.safe_load((root / "lockstep.yaml").read_text())
-    assert planning_modes(data) == {"gate": "warn", "one_page_plans": "warn"}
+    assert planning_modes(data) == {"gate": "warn", "one_page_plans": "off"}
 
 
 def test_fresh_lockstep_yaml_holds_the_key_commented_out(tmp_path, capsys):

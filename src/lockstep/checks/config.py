@@ -32,8 +32,8 @@ MODES = ("block", "warn", "off")
 SIDE_FILE = "lockstep.yaml"
 # ship's two planning gates (lockstep.yaml `planning:`), read by ship from the default branch: docs/planning/next.goal.md.
 PLANNING_KEYS = ("gate", "one_page_plans")
-# Absent means warn (Brian, 2026-11-25: "i agree witht he warn but we should be recoridn these so we can review them").
-PLANNING_DEFAULT = "warn"
+# Absent means off unless a repository explicitly opts in (Brian, 2026-12-02: lean AES v2 after 1,800-verdict audit).
+PLANNING_DEFAULT = "off"
 
 
 class ConfigError(ValueError):

@@ -2025,12 +2025,16 @@ def verdicts() -> list[dict]:
 
 @pytest.mark.req("ship/an-absent-planning-setting-warns")
 def test_an_absent_planning_setting_warns(new_repo, monkeypatch, capsys):
+    import importlib
     import lockstep.checks.config as config
-    monkeypatch.setattr(config, "PLANNING_DEFAULT", "warn")
+    importlib.reload(config)
+    assert config.PLANNING_DEFAULT == "off"
     work, remote, _ = new_repo
     assert ship.main(["--repo", str(work), "--check", "true"]) == 0
     assert on_remote(remote, "feature")
-    assert "ship: warning: planning gate:" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "ship: planning gate: off (lockstep.yaml planning.gate: off)" in out
+    assert "ship: warning: planning gate:" not in out
 
 
 @pytest.mark.req("ship/a-warned-gate-is-recorded")
