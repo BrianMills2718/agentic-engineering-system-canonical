@@ -249,7 +249,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [src/lockstep/passed_checks.py](../src/lockstep/passed_checks.py) | ship's record of trees whose check passed, one JSON line each in $SHIP_STATE_DIR/passed.jsonl. |
 | [src/lockstep/plan_check.py](../src/lockstep/plan_check.py) | `lockstep plan check [--repo PATH] [--json]`: run Company Planning's validator on the repository's plan. |
 | [src/lockstep/plan_edit.py](../src/lockstep/plan_edit.py) | Name the plan items an edit by hand to the plan file changes, and every file and symbol linked to them (behavior 3.8). |
-| [src/lockstep/plan_run.py](../src/lockstep/plan_run.py) | Run one OpenSpec plan with hidden acceptance tests and a departure report (spec plan-run). |
+| [src/lockstep/plan_run.py](../src/lockstep/plan_run.py) | Run one OpenSpec plan with hidden acceptance tests and a departure report (spec ship). |
 | [src/lockstep/plan_to_code.py](../src/lockstep/plan_to_code.py) | Report where the committed code differs from the plan: a missing file, export or signature. |
 | [src/lockstep/prior-art.schema.json](../src/lockstep/prior-art.schema.json) | The record an OpenSpec change that adds a requirement must hold as prior-art.json: what must exist, where the author looked in our own work and outside it, a... |
 | [src/lockstep/prior_art.py](../src/lockstep/prior_art.py) | Refuse an OpenSpec change that adds a requirement but has no decided prior-art record. |
@@ -343,7 +343,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [tests/lockstep/checks/test_lockstep_check_docmeta.py](../tests/lockstep/checks/test_lockstep_check_docmeta.py) | Tests for the docmeta check over a repository's wiki/ folder. |
 | [tests/lockstep/checks/test_lockstep_check_helper_reuse.py](../tests/lockstep/checks/test_lockstep_check_helper_reuse.py) | `lockstep check helper-reuse`: which functions count as new, the two calls, the cache and the input budget. |
 | [tests/lockstep/checks/test_lockstep_check_instructions.py](../tests/lockstep/checks/test_lockstep_check_instructions.py) | Tests for `lockstep check instructions` (the blocking instruction-file rules). |
-| [tests/lockstep/checks/test_lockstep_check_links.py](../tests/lockstep/checks/test_lockstep_check_links.py) | Tests for the generated link file `docs/links.json` (spec lockstep-projection). |
+| [tests/lockstep/checks/test_lockstep_check_links.py](../tests/lockstep/checks/test_lockstep_check_links.py) | Tests for the generated link file `docs/links.json` (spec lockstep-checks). |
 | [tests/lockstep/checks/test_lockstep_check_maintainability.py](../tests/lockstep/checks/test_lockstep_check_maintainability.py) | `lockstep check maintainability`: only findings this branch adds fail; old ones never do; off unless switched on. |
 | [tests/lockstep/checks/test_lockstep_check_mutation.py](../tests/lockstep/checks/test_lockstep_check_mutation.py) | `lockstep check mutation`: mutmut survivors by module, a broken run fails, one agent issue; per repository. |
 | [tests/lockstep/checks/test_lockstep_check_parts.py](../tests/lockstep/checks/test_lockstep_check_parts.py) | Tests for `lockstep status --parts`: each part's mode and its last planning-gate result. |
@@ -412,7 +412,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [tests/lockstep/test_lockstep_parent_text.py](../tests/lockstep/test_lockstep_parent_text.py) | Behavior 7.1: a behavior's docstring carries its parent requirement in full, before its own text. |
 | [tests/lockstep/test_lockstep_plan_check.py](../tests/lockstep/test_lockstep_plan_check.py) | `lockstep plan check`: runs Company Planning's validator the way ship does, plus the work-unit DAG. |
 | [tests/lockstep/test_lockstep_plan_edit.py](../tests/lockstep/test_lockstep_plan_edit.py) | Behavior 3.8: an edit by hand to the plan file is warned about at edit time, with every linked file and symbol. |
-| [tests/lockstep/test_lockstep_plan_run.py](../tests/lockstep/test_lockstep_plan_run.py) | Tests for `lockstep accept write`, `accept check`, `run-plan` and the departure report (spec plan-run). |
+| [tests/lockstep/test_lockstep_plan_run.py](../tests/lockstep/test_lockstep_plan_run.py) | Tests for `lockstep accept write`, `accept check`, `run-plan` and the departure report (spec ship). |
 | [tests/lockstep/test_lockstep_plan_to_code.py](../tests/lockstep/test_lockstep_plan_to_code.py) | Behavior 5.3: a missing planned file, a missing export and a changed signature are each reported. |
 | [tests/lockstep/test_lockstep_prior_art.py](../tests/lockstep/test_lockstep_prior_art.py) | Tests for src/lockstep/prior_art.py (ported from code2-workspace tests/test_prior_art_check.py at ec500633) on throwaway repositories. |
 | [tests/lockstep/test_lockstep_requirement_status.py](../tests/lockstep/test_lockstep_requirement_status.py) | Behavior 4.1: one page per requirement, its status from the code and the evidence, none typed. |
@@ -458,7 +458,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [tests/test_scan_doc_freshness_ecosystem.py](../tests/test_scan_doc_freshness_ecosystem.py) | Root instruction freshness follows the active source during migration. |
 | [tests/test_ship.py](../tests/test_ship.py) | Tests for scripts/ship.py against a throwaway repository, a bare remote and a fake gh. |
 | [tests/test_sort_legacy.py](../tests/test_sort_legacy.py) | The legacy sort's evidence check rejects answers its quote or the file facts do not support. |
-| [tests/test_template_portable.py](../tests/test_template_portable.py) | Tests that the template in this repository renders a portable repository (spec portable-template). |
+| [tests/test_template_portable.py](../tests/test_template_portable.py) | Tests that the template in this repository renders a portable repository (spec lockstep-guard). |
 | [tests/test_timers.py](../tests/test_timers.py) | Repository file |
 | [tests/test_workspace_map.py](../tests/test_workspace_map.py) | Tests for scripts/workspace_map.py, scripts/archive_map.py and scripts/workspace_map_alert.py. |
 | [uv.lock](../uv.lock) | Repository file |

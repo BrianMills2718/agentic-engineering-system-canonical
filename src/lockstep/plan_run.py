@@ -1,4 +1,4 @@
-"""Run one OpenSpec plan with hidden acceptance tests and a departure report (spec plan-run).
+"""Run one OpenSpec plan with hidden acceptance tests and a departure report (spec ship).
 
 Implements: ship/a-departure-report-compares-the-change-with-its-plan
 Implements: ship/hidden-acceptance-tests-are-written-before-and-run-after-implementation

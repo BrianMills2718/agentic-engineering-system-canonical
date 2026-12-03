@@ -20,7 +20,7 @@ implementation, linking requirements, success criteria, tests, files and symbols
 The planner supplies that decomposition; Lockstep represents, scaffolds, projects
 and checks it. A module list by itself is not the whole intended plan.
 
-Code: this repository, package `lockstep` in [src/lockstep/](../src/lockstep/__init__.py) (`pcw` kept as an alias package), spec [lockstep-package](../openspec/specs/lockstep-checks/spec.md). The old repository [BrianMills2718/lockstep](https://github.com/BrianMills2718/lockstep) is kept as history.
+Code: this repository, package `lockstep` in [src/lockstep/](../src/lockstep/__init__.py) (`pcw` kept as an alias package), spec [lockstep-checks](../openspec/specs/lockstep-checks/spec.md). The old repository [BrianMills2718/lockstep](https://github.com/BrianMills2718/lockstep) is kept as history.
 
 ## What it is
 
@@ -55,8 +55,8 @@ Code: this repository, package `lockstep` in [src/lockstep/](../src/lockstep/__i
 
 ## Changes made in this repository for Lockstep
 
-- 2026-11-07: `evidence.assess` and `reconcile.reconcile` accept optional `required_dependency_paths`, so Lockstep can require declared inputs before evidence counts ([.project-brain/now.md:7](https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/b0d4cbd174e78c075eed5248beb00509d636d0b0/.project-brain/now.md#L7)); spec: [required-evidence-inputs](../openspec/specs/learning-loop/spec.md).
-- 2026-11-08: characterization and producer-identity Git readers disable repository hooks and fsmonitor commands ([.project-brain/now.md:3](https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/b0d4cbd174e78c075eed5248beb00509d636d0b0/.project-brain/now.md#L3)); spec: [inert-characterization](../openspec/specs/learning-loop/spec.md).
+- 2026-11-07: `evidence.assess` and `reconcile.reconcile` accept optional `required_dependency_paths`, so Lockstep can require declared inputs before evidence counts ([.project-brain/now.md:7](https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/b0d4cbd174e78c075eed5248beb00509d636d0b0/.project-brain/now.md#L7)); spec: [learning-loop](../openspec/specs/learning-loop/spec.md).
+- 2026-11-08: characterization and producer-identity Git readers disable repository hooks and fsmonitor commands ([.project-brain/now.md:3](https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/b0d4cbd174e78c075eed5248beb00509d636d0b0/.project-brain/now.md#L3)); spec: [learning-loop](../openspec/specs/learning-loop/spec.md).
 - Neither change restarts the retired self-governance program ([.project-brain/now.md:5](https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/b0d4cbd174e78c075eed5248beb00509d636d0b0/.project-brain/now.md#L5)).
 
 ## Boundaries and open integration questions

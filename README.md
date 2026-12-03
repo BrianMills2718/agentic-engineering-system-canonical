@@ -50,7 +50,7 @@ with `layout:` and `planning:` gates opt-in/off by default): `PreToolUse` (`lock
 before `lockstep.yaml` existed adds no `lockstep.yaml` and leaves its starter files under `src/<package>/` unchanged.
 The project and Python package names can differ. The copy's `AGENTS.md` explains how to recover
 from the checks its Makefile runs.
-Spec: [portable-template](openspec/specs/lockstep-guard/spec.md); why this layout:
+Spec: [lockstep-guard](openspec/specs/lockstep-guard/spec.md); why this layout:
 [decision 0015](docs/decisions/0015-off-the-shelf-documentation-stack.md).
 
 ## Run one plan and merge it
@@ -177,4 +177,4 @@ compare enabled targets conservatively because scripts can write paths not evide
 This is source-copy freshness, not proof that an authored description is true
 of its implementation. Narrative explanation and behavioral adequacy still need
 their own source review. The contract is
-[lockstep-doc-facts](openspec/specs/lockstep-checks/spec.md).
+[lockstep-checks](openspec/specs/lockstep-checks/spec.md).

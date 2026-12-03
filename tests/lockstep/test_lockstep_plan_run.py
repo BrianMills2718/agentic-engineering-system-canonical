@@ -1,4 +1,4 @@
-"""Tests for `lockstep accept write`, `accept check`, `run-plan` and the departure report (spec plan-run).
+"""Tests for `lockstep accept write`, `accept check`, `run-plan` and the departure report (spec ship).
 
 No model is called: every agent session is a fake runner that writes files and commits.
 """

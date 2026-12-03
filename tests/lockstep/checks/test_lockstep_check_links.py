@@ -1,4 +1,4 @@
-"""Tests for the generated link file `docs/links.json` (spec lockstep-projection)."""
+"""Tests for the generated link file `docs/links.json` (spec lockstep-checks)."""
 
 import json
 from pathlib import Path
