@@ -97,16 +97,9 @@ SHALL allow the write with warning context and log `would_block`. In `off` it SH
 guard checks, including fixed-file checks. The guard mode SHALL come from nonblank `PCW_MODE`, then
 `guard.mode` in `lockstep.yaml`, then `warn`. Each accepts `block`, `warn` or `off`; bare YAML `true`
 means block and `false` means off. The hook SHALL use block on invalid input and name invalid
-`PCW_MODE`. The side-file check SHALL name an invalid `guard.mode`. The template SHALL mark its
-package folder `fixed:`, so a fresh copy refuses an unplanned source file.
+`PCW_MODE`. The side-file check SHALL name an invalid `guard.mode`. In a fresh template copy (where `layout:` is opt-in and absent by default), the edit hook SHALL refuse direct writes to `generated/` and allow normal `.py` files without blocking mid-turn.
 
-Source: Brian, 2026-11-07, decision D7 (`lockstep` repository `.aes/plans/PLAN-014-WARN-BY-DEFAULT.yaml:5-7`):
-"Lockstep warns; it blocks only files the plan marks fixed, after two weeks of would-block counts"; Brian,
-2026-11-11, "i approve single tool desing re d4" (`proposals/one-planning-tool/DESIGN.md:30`, step 4: an unplanned
-write "is refused"); Brian, 2026-11-23, "i approve" to the template shipping its planned layout (back-on-design item
-c); Brian, 2026-11-25: "the whole systm should be configurable so you can congfigure what is on or off"
-(docs/planning/next.goal.md, parking item `guard.mode`). Reading the first two as one rule (refuse where marked fixed,
-which the template does for its package), and the order environment, then file, then warn, are inferred by agent.
+Source: Brian, 2026-11-07, decision D7; narrow layout-free template default approved by Brian, 2026-12-02 (`/grill-me` and `/goal`).
 
 #### Scenario: A governed file outside every fixed glob is warned about
 
@@ -122,9 +115,9 @@ which the template does for its package), and the order environment, then file, 
 
 #### Scenario: A fresh template copy refuses an unplanned source file
 
-- **GIVEN** a fresh copy of the template
-- **WHEN** an agent writes an unplanned file in the package folder
-- **THEN** the edit hook refuses it
+- **GIVEN** a fresh copy of the template (no `layout:` section by default)
+- **WHEN** an agent writes `generated/wiki/core.md` and separately writes `src/demo/extra.py`
+- **THEN** the edit hook refuses `generated/wiki/core.md` and allows `src/demo/extra.py` without blocking
 
 #### Scenario: guard.mode block refuses an unplanned governed file
 

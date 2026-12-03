@@ -28,16 +28,14 @@ requirements and decisions.{% if code2_workspace %} Workspace rules: `~/code2/AG
   significant requirement or decision an agent inferred is a working default: apply it and say so in the
   reply, so the owner can undo it. `lockstep check sources` enforces the line.
 {% endif -%}
-- Where `lockstep.yaml` holds `layout:` rows, a plan is the OpenSpec change plus a row for every new or changed file under
-  `src/{{ package_name }}/` (path, purpose, the requirements it implements, its tests, its typed `exports`),
-  committed together, spec first: a row naming an unknown requirement is refused. After the plan commit, run
-  `uv run lockstep layout`: it creates each planned file with its requirement text in the docstring. The edit
-  hook refuses a file with no row; `make check` runs the same whole-tree check. A refusal for a stale plan copy
-  is fixed by `uv run lockstep check project`.
+- Where `lockstep.yaml` opts into `layout:` rows, a plan names each planned file under `src/{{ package_name }}/`
+  and `uv run lockstep layout` creates pointer-only stubs for missing files. By default `layout:` is off, so
+  normal `.py` edits and new files are never blocked mid-turn; direct edits to `generated/` or
+  `<!-- lockstep facts: -->` blocks are refused by `PreToolUse` (`lockstep-hook`), while `PostToolUse`
+  (`lockstep refresh`) keeps `generated/wiki/` and `generated/files.md` current automatically.
 - Write the failing test before the code, marked `@pytest.mark.req("<capability>/<scenario>")`.
-- The module that implements a requirement says `Implements: <capability>/<requirement>` in its
-  docstring; in a planned file the generated plan text between the cog lines carries it from the layout row, and
-  elsewhere continuation lines are indented.
+- Each module or function that implements a requirement states `Implements: <capability>/<requirement>` in its
+  docstring (pointer-only; never paste spec prose into Python files).
 - Change structure in `docs/architecture/model.c4`, then run `uv run lockstep check arch gen`.
   Never edit `.importlinter` by hand.
 - `make fast` runs on commit and push. `ship` runs `make check` before merging.

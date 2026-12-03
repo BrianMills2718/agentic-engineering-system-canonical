@@ -73,8 +73,8 @@ sources:
 # The planning part: ship's two planning gates, each block, warn (print the plan verdict and merge) or off.
 # ship reads them from the default branch, so a branch cannot change its own gate.
 planning:
-  gate: warn             # the Company Planning package (docs/planning/planning-package.json) must pass its validator
-  one_page_plans: warn   # a one-page plan under docs/plans/ must be complete
+  gate: off              # opt-in: Company Planning package (docs/planning/planning-package.json) validator
+  one_page_plans: off    # opt-in: one-page plan check under docs/plans/
   # validator:            # where the validator comes from; unset means your local company-planning checkout
   #   repo: <git address of Company Planning or its mirror>
   #   ref: main

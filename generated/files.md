@@ -91,7 +91,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [docs/index.md](../docs/index.md) | Reading order for AES intent, component contracts, implementation evidence and historical material |
 | [docs/model/ODD.md](../docs/model/ODD.md) | AES canonical's system model in prose -- the plan, target, evidence and reconcile loop -- with its checked trace file |
 | [docs/model/trace.yaml](../docs/model/trace.yaml) | Checked trace for AES canonical's system model (prose: ODD.md beside this file). |
-| [docs/planning/next.goal.md](../docs/planning/next.goal.md) | Next plan for AES canonical -- AES holds all four parts (Lockstep, planning, agent rules, the feedback loop), each configurable per repository in lockstep.ya... |
+| [docs/planning/next.goal.md](../docs/planning/next.goal.md) | Lean AES v2 goal and current-state plan — 1 focused tool (Lockstep + OpenSpec + LikeC4 + ship), reactive PostToolUse sync, narrow PreToolUse guard, and stand... |
 | [docs/planning/open-questions.json](../docs/planning/open-questions.json) | JSON data |
 | [docs/planning/trace-accepted.txt](../docs/planning/trace-accepted.txt) | Text file |
 | [docs/rules/legacy-dispositions.yaml](../docs/rules/legacy-dispositions.yaml) | YAML configuration |
@@ -102,14 +102,12 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [lychee.toml](../lychee.toml) | Wiki citations link to a line on GitHub (`file.md#L9`); offline, lychee reads that as a missing heading. |
 | [meta-process/templates/agents.md.template](../meta-process/templates/agents.md.template) | {title} |
 | [openspec/changes/archive/.gitkeep](../openspec/changes/archive/.gitkeep) | Repository file |
-| [openspec/changes/archive/2026-12-02-inline-prior-art-in-proposal/proposal.md](../openspec/changes/archive/2026-12-02-inline-prior-art-in-proposal/proposal.md) | Inline prior-art check in proposal.md and game-benchmark plugin isolation |
-| [openspec/changes/archive/2026-12-02-inline-prior-art-in-proposal/specs/prior-art-check/spec.md](../openspec/changes/archive/2026-12-02-inline-prior-art-in-proposal/specs/prior-art-check/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-02-inline-prior-art-in-proposal/tasks.md](../openspec/changes/archive/2026-12-02-inline-prior-art-in-proposal/tasks.md) | Tasks |
-| [openspec/changes/archive/2026-12-02-reactive-wiki-refresh-and-narrow-guard/proposal.md](../openspec/changes/archive/2026-12-02-reactive-wiki-refresh-and-narrow-guard/proposal.md) | Reactive wiki/file-index refresh on PostToolUse and narrow layout-free PreToolUse guard |
-| [openspec/changes/archive/2026-12-02-reactive-wiki-refresh-and-narrow-guard/specs/lockstep-doc-facts/spec.md](../openspec/changes/archive/2026-12-02-reactive-wiki-refresh-and-narrow-guard/specs/lockstep-doc-facts/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-02-reactive-wiki-refresh-and-narrow-guard/specs/lockstep-guard/spec.md](../openspec/changes/archive/2026-12-02-reactive-wiki-refresh-and-narrow-guard/specs/lockstep-guard/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-02-reactive-wiki-refresh-and-narrow-guard/specs/lockstep-plan-format/spec.md](../openspec/changes/archive/2026-12-02-reactive-wiki-refresh-and-narrow-guard/specs/lockstep-plan-format/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-02-reactive-wiki-refresh-and-narrow-guard/tasks.md](../openspec/changes/archive/2026-12-02-reactive-wiki-refresh-and-narrow-guard/tasks.md) | Tasks |
+| [openspec/changes/archive/2026-12-02-lean-defaults-and-template/proposal.md](../openspec/changes/archive/2026-12-02-lean-defaults-and-template/proposal.md) | Lean ship planning defaults, layout-free template, and focused 1-tool goal doc |
+| [openspec/changes/archive/2026-12-02-lean-defaults-and-template/specs/lockstep-guard/spec.md](../openspec/changes/archive/2026-12-02-lean-defaults-and-template/specs/lockstep-guard/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-02-lean-defaults-and-template/specs/lockstep-init/spec.md](../openspec/changes/archive/2026-12-02-lean-defaults-and-template/specs/lockstep-init/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-02-lean-defaults-and-template/specs/portable-template/spec.md](../openspec/changes/archive/2026-12-02-lean-defaults-and-template/specs/portable-template/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-02-lean-defaults-and-template/specs/ship/spec.md](../openspec/changes/archive/2026-12-02-lean-defaults-and-template/specs/ship/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-02-lean-defaults-and-template/tasks.md](../openspec/changes/archive/2026-12-02-lean-defaults-and-template/tasks.md) | Tasks |
 | [openspec/config.yaml](../openspec/config.yaml) | YAML configuration |
 | [openspec/specs/.gitkeep](../openspec/specs/.gitkeep) | Repository file |
 | [openspec/specs/client-manifest/spec.md](../openspec/specs/client-manifest/spec.md) | List every Claude Code and Codex client setting on a machine (models, effort, plugins, marketplaces, MCP servers and the rest of `~/.claude/settings.json` an... |

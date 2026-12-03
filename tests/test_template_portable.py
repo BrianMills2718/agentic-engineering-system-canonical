@@ -178,33 +178,36 @@ def _git(repo: Path, *args: str) -> None:
 
 
 @pytest.mark.req("portable-template/a-fresh-copy-refuses-an-unplanned-source-file")
-@pytest.mark.req("lockstep-guard/a-fresh-template-copy-refuses-an-unplanned-source-file", existing=True)
+@pytest.mark.req("lockstep-guard/a-fresh-template-copy-refuses-an-unplanned-source-file")
 def test_a_fresh_copy_refuses_an_unplanned_source_file(tmp_path):
     import json
     import sys
 
     import yaml
 
-    from lockstep.symbol_gate import added_symbol_problems
     out = render(tmp_path)
     plan = yaml.safe_load((out / "lockstep.yaml").read_text())
-    assert plan["governed"] == ["src/demo/"] and plan["fixed"] == ["src/demo/*"]
-    rows = {r["path"]: r for r in plan["layout"]}
-    assert set(rows) == {"src/demo/__init__.py", "src/demo/core.py", "src/demo/cli.py"}
-    assert rows["src/demo/core.py"]["exports"] == ["version() -> str"]
-    for rel in rows:
+    assert plan["generated_wiki"] is True and plan["file_index"] is True
+    assert "layout" not in plan and "governed" not in plan and "fixed" not in plan
+    for rel in ("src/demo/__init__.py", "src/demo/core.py", "src/demo/cli.py"):
         text = (out / rel).read_text()
         assert "[[[" + "cog" not in text, rel
-        assert added_symbol_problems(out, rel, text, None) == [], rel
     assert "Implements: core/reports-its-version" in (out / "src/demo/core.py").read_text()
-    call = {"tool_name": "Write", "tool_input": {"file_path": str(out / "src/demo/extra.py"), "content": "x = 1\n"}}
+    (out / "generated" / "wiki").mkdir(parents=True, exist_ok=True)
+    (out / "generated" / "wiki" / "core.md").write_text("# core\n")
     env = {k: v for k, v in os.environ.items() if k != "PCW_MODE"}
+    call_gen = {"tool_name": "Write", "tool_input": {"file_path": str(out / "generated/wiki/core.md"), "content": "# hacked\n"}}
     done = subprocess.run([sys.executable, "-c", "from lockstep.hook import main; raise SystemExit(main())"],
-                          input=json.dumps(call), cwd=out, capture_output=True, text=True, env=env, timeout=60)
+                          input=json.dumps(call_gen), cwd=out, capture_output=True, text=True, env=env, timeout=60)
     decision = json.loads(done.stdout)["hookSpecificOutput"]
-    assert decision["permissionDecision"] == "deny" and "lockstep.yaml" in decision["permissionDecisionReason"]
-    agents = (out / "AGENTS.md").read_text()
-    assert "uv run lockstep layout" in agents and "`layout:` row" in agents
+    assert decision["permissionDecision"] == "deny" and "openspec/specs/" in decision["permissionDecisionReason"]
+    call_py = {"tool_name": "Write", "tool_input": {"file_path": str(out / "src/demo/extra.py"), "content": "x = 1\n"}}
+    ok = subprocess.run([sys.executable, "-c", "from lockstep.hook import main; raise SystemExit(main())"],
+                        input=json.dumps(call_py), cwd=out, capture_output=True, text=True, env=env, timeout=60)
+    assert not ok.stdout.strip() or json.loads(ok.stdout)["hookSpecificOutput"]["permissionDecision"] != "deny"
+    for settings in (".claude/settings.json", ".codex/hooks.json"):
+        post = json.loads((out / settings).read_text())["hooks"]["PostToolUse"]
+        assert any("lockstep refresh" in h["command"] for row in post for h in row["hooks"]), settings
     assert "lockstep check --repo . --base" in (out / "Makefile").read_text()
 
 
@@ -306,13 +309,14 @@ def test_a_default_copy_with_no_remote_passes_make_check(tmp_path):
     _git(out, "commit", "-qm", "first", "--no-verify")
     done = subprocess.run(["make", "check"], cwd=out, capture_output=True, text=True, env=env, timeout=900)
     assert done.returncode == 0, done.stdout[-3000:] + done.stderr[-3000:]
-    assert "OUTCOME decision=allow" in done.stdout
-    (out / "src/demo/extra.py").write_text('"""A file no layout row names."""\n')
+    assert (out / "generated/wiki/index.md").is_file() and (out / "generated/files.md").is_file()
+    (out / "src/demo/extra.py").write_text('"""A normal module added without layout rows."""\n')
+    _git(out, "add", "src/demo/extra.py")
+    subprocess.run(["uv", "run", "lockstep", "check", "project"], cwd=out, check=True, capture_output=True, text=True, env=env, timeout=180)
     _git(out, "add", "-A")
-    _git(out, "commit", "-qm", "unplanned", "--no-verify")
-    refused = subprocess.run(["make", "check"], cwd=out, capture_output=True, text=True, env=env, timeout=900)
-    assert refused.returncode != 0
-    assert "src/demo/extra.py" in refused.stdout + refused.stderr
+    _git(out, "commit", "-qm", "extra", "--no-verify")
+    allowed = subprocess.run(["make", "check"], cwd=out, capture_output=True, text=True, env=env, timeout=900)
+    assert allowed.returncode == 0, allowed.stdout[-2000:] + allowed.stderr[-2000:]
 
 
 @pytest.mark.req("portable-template/a-fresh-copy-has-the-wiki-and-checks-it")

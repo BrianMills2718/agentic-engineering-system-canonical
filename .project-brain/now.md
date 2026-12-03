@@ -8,7 +8,8 @@
 - Navigational wiki, file-local index, and dead script cleanup (#1140): `generated/wiki/<capability>.md` now renders purely navigational one-line summaries linking to `openspec/specs/<capability>/spec.md` with deduplicated `file:line` implementer links and scenario test coverage (zero verbatim multi-paragraph spec prose); `generated/files.md` is built directly from file-local metadata (`file_index: true`), shrinking `lockstep.yaml` from 3,449 lines (653 rows) to 716 lines (`src/lockstep/` only); deleted 4 verified-uncalled scripts and their tests.
 - Lean canonical repo cleanup (#1141): retired 143 historical clutter files (`evidence/runs/`, `docs/evidence/`, `raw/sources/`, `proposals/`, `docs/retired/`, 37 dead files under `docs/planning/`, and the three `2026-12-02` OpenSpec change archives), ignored `evidence/runs/`, `runs/`, and `snapshots/` in `.gitignore`, and dropped AES below the 100-file Markdown cap (`99/100`, `exception=0`).
 - Inline prior-art check and game-benchmark plugin isolation (#1142): `lockstep check prior-art` now accepts a concise `## Prior art` section directly inside `proposal.md` (killing the mandatory extra `prior-art.json` file while staying backwards-compatible); `scripts/game_benchmark/run_build.sh` disables user-level plugins via `--settings` on both ON and OFF arms so personal plugins (`model-router`, `company-planning`) cannot silently alter builds. Empirical audit of 1,800 `ship` planning-verdict records confirmed `one-page plans` had 906 pass / 0 catches and all 72 `planning gate` warns were identical stale-package noise.
-- Reactive PostToolUse wiki/index sync and narrow layout-free PreToolUse guard (PR 7): decoupled `generated_wiki: true` and `file_index: true` from requiring `layout:`; extended `lockstep refresh` (and wired `PostToolUse` into `template/`) to auto-refresh `generated/wiki/` and `generated/files.md` alongside declared `projections:` on source/test/spec edits; narrowed `PreToolUse` in layout-free `lockstep.yaml` repos to refuse direct edits to `generated/` and `<!-- lockstep facts: -->` while never blocking normal `.py` edits or new files mid-turn.
+- Reactive PostToolUse wiki/index sync and narrow layout-free PreToolUse guard (#1143): decoupled `generated_wiki: true` and `file_index: true` from requiring `layout:`; extended `lockstep refresh` (and wired `PostToolUse` into `template/`) to auto-refresh `generated/wiki/` and `generated/files.md` alongside declared `projections:` on source/test/spec edits; narrowed `PreToolUse` in layout-free `lockstep.yaml` repos to refuse direct edits to `generated/` and `<!-- lockstep facts: -->` while never blocking normal `.py` edits or new files mid-turn.
+- Lean defaults, layout-free template, and focused 1-tool goal (PR 8): defaulted `planning.gate` and `one_page_plans` to `off` in `checks/config.py`, `ship`, and `init_repo.py`; simplified `template/lockstep.yaml.jinja` to ~15 lines without `layout:` rows; updated `docs/planning/next.goal.md` in place to the focused 1-tool boundary (`Lockstep + OpenSpec + LikeC4 + ship`); retired merged `2026-12-02` OpenSpec change archives.
 
 **Merged 2026-11-28 (summarised from the pull requests; each requirement is in `openspec/specs/`):**
 
@@ -25,10 +26,7 @@
 
 **Clean validator install, 2026-11-27:** A fresh Linux home with an independently installed graph schema ran the configured validator on a real planning package. The package passed with its existing freshness warning. An extra field on one graph node caused a rejection. The [setup steps](../wiki/lockstep.md#install-the-planning-validator-on-a-clean-linux-account) apply to the plan command and the merge gate.
 
-**Game benchmark, 2026-11-27:** The [pre-build protocol](../docs/planning/next.goal.md#pre-build-review-2026-11-27)
-was verified before starting the six-build comparison. It pins the AES revision, models, browser and 112 scoring items.
-The run started with AES #1078 as its template revision. AES #1079 merged the harness fixes.
-The comparison still needs completed builds, blind grading and calibration before it can support a conclusion.
+**Game benchmark, 2026-11-27 (held 2026-12-02):** The JS/Phaser `abyssal_chain` pre-build protocol (`docs/planning/next.goal.md` at `1b0943741`) was held on 2026-12-02 because a JS/Phaser game does not exercise Lockstep's Python AST, LikeC4, or pytest trace checks; replaced by the standalone 4-session Python backend benchmark in [next.goal.md](../docs/planning/next.goal.md).
 
 **Template consumer proof, 2026-11-27:** A full Copier run installed a repository named `demo-project` with
 Python package `demo`. Its wheel built, `demo` and `demo.core` imported, and both documentation linters
@@ -55,9 +53,7 @@ and the planning gates' actual warning defaults. See [current plan](../docs/plan
 and planning-plugin setup were exercised together. The local source proof ran the installed
 validator package and loaded Company Planning in a fresh Claude session after explicit marketplace
 registration. The Codex registration and installation commands passed in a fresh client as well.
-The [current plan](../docs/planning/next.goal.md#slice-2-next-outline-only-the-validators-source-is-a-setting)
-records the local Git substitute and proof limits. It merged as AES #1081 (`cea57f309`; 1,644 tests passed,
-28 skipped).
+The historical plan (`docs/planning/next.goal.md` at `1b0943741`) records the local Git substitute and proof limits. It merged as AES #1081 (`cea57f309`; 1,644 tests passed, 28 skipped).
 
 Brian, 2026-11-20: "the whole thing should be configurable and shareable/protable. we shoudl start with the minimal
 core". The first milestone is met: a repository made from the template ran one plan each in Claude and Codex in a
