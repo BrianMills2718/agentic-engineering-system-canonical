@@ -1,4 +1,4 @@
-"""Tests that the template in this repository renders a portable repository (spec portable-template).
+"""Tests that the template in this repository renders a portable repository (spec lockstep-guard).
 
 Moved from code2-template `tests/test_portable.py` on 2026-11-21. Renders with copier and `--skip-tasks`, so no
 network, git or tool installs are needed; the full copy with its tasks is run by hand from the public address.

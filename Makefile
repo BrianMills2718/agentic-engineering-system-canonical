@@ -105,7 +105,7 @@ check-md-cap:  ## The 100-file Markdown cap (Brian, 2026-10-07), its exception i
 	if [ $$ec -ne 0 ] || ! printf '%s\n' "$$out" | grep -q '^md-file-cap: '; then printf '%s\n' "$$out" | tail -n 20; echo "check-md-cap: failed (exit $$ec)"; exit 1; fi; \
 	printf '%s\n' "$$out" | grep '^md-file-cap: '
 
-check-copies:  ## A planned file's plan copy must be current and a fixed: file must have one (spec lockstep-projection); the committed status page and links file keep their own refresh
+check-copies:  ## A planned file's plan copy must be current and a fixed: file must have one (spec lockstep-checks); the committed status page and links file keep their own refresh
 	@out=$$(PYTHONPATH=src $(PYTHON) -c 'import sys; from lockstep.checks.cli import run; sys.exit(run(["project", "--check"]))' 2>&1); \
 	if ! printf '%s\n' "$$out" | grep -q '^RESULT project '; then printf '%s\n' "$$out" | tail -n 20; echo "check-copies: the project check did not run"; exit 1; fi; \
 	bad=$$(printf '%s\n' "$$out" | grep -E '^(stale|no-copy) ' | grep -vE ' docs/(status\.md|links\.json)$$'); \

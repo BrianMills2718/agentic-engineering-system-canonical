@@ -608,7 +608,7 @@ def _gated(run: "Run", repo: Path, gate: str, key: str, answers_key: str, check:
 def accept_refusal(run: "Run", repo: Path, branch: str) -> str | None:
     """Return why the newest hidden-test run recorded for this branch stops the merge, or None.
 
-    Run records are the `summary.json` files `lockstep accept check` writes (spec plan-run) under
+    Run records are the `summary.json` files `lockstep accept check` writes (spec ship) under
     ${XDG_STATE_HOME:-~/.local/state}/lockstep-runs/<main checkout folder name>/<run id>/. A record belongs to this
     branch when its `branch` is this branch's name or its `head` is a commit on this branch (reachable from HEAD,
     not from the default branch). The newest must show the hidden tests ran and passed, nothing uncommitted, and
