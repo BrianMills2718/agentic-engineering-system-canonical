@@ -1,8 +1,10 @@
 # Agentic Engineering System (AES), canonical
 
 AES helps autonomous coding agents deliver software that stays true to its intent.
-It includes Lockstep, the feedback loop and the policy layer. Alignment between
-plans, code and documentation is a means to that goal.
+As of lean AES v2 ([docs/planning/next.goal.md](docs/planning/next.goal.md)), this repository focuses
+on one tool: **Lockstep + OpenSpec + LikeC4 + `ship`**. Machine-wide agent rules live in `code2-workspace`,
+Company Planning gates default to `off` (opt-in), and the legacy feedback loop is separate from the core tool. Alignment
+between specs, code, tests, and generated views is a means to that goal.
 
 Start at the [navigational wiki](wiki/index.md) or the [documentation reading order](docs/index.md).
 
@@ -19,8 +21,7 @@ Start at the [navigational wiki](wiki/index.md) or the [documentation reading or
 
 Lockstep ships from `src/lockstep/` here. The old `aes` command and `.aes/target.yaml`
 retire consumer by consumer; the retirement record (`docs/retired/2026-11-12.md`, git `b9c9c714c`)
-explains this repository's historical governance. This reading-path repair changes
-no product behavior and does not certify every consumer's hooks or generated views.
+explains this repository's historical governance.
 
 ## Install and test
 
@@ -67,7 +68,10 @@ tests, `make check` and a departure report (files changed outside `tasks.md`). `
 passed on that commit, the newest hidden-test run for the branch passed at that commit, and every OpenSpec change
 that adds a requirement carries a decided `## Prior art` section in `proposal.md` or `prior-art.json` (`lockstep check prior-art`). Outside such a repository,
 install `ship` with `uvx --from git+https://github.com/BrianMills2718/agentic-engineering-system-canonical ship`.
-It needs `git`, `uv` and a logged-in [GitHub CLI](https://cli.github.com/). Specs:
+It needs `git`, `uv` and a logged-in [GitHub CLI](https://cli.github.com/). `ship` automatically routes `gh` calls
+by the repository's `origin` owner (`github_accounts:` in `graph-config.yaml` or a matching `gh-<owner>` wrapper on
+`PATH`, unless `GH_CONFIG_DIR` or `SHIP_GH` is explicitly set) and keeps the current lane when invoked from inside it
+unless `--sweep-current` is passed. Specs:
 [plan-run](openspec/specs/plan-run/spec.md), [ship](openspec/specs/ship/spec.md),
 [prior-art-check](openspec/specs/prior-art-check/spec.md).
 
@@ -101,7 +105,7 @@ checks:
 ## Lineage
 
 - This repository replaced `Inside-Success/agentic-engineering-system`, archived on 2026-09-26 ([docs/decisions/0011-inside-success-aes-archived-canonical-is-aes.md:44-47](docs/decisions/0011-inside-success-aes-archived-canonical-is-aes.md#L44-L47)).
-- It adopts project-agnostic architecture from `BrianMills2718/wiki_methodology` at revision `0cddc6b1` ([CLAUDE.md:10](CLAUDE.md#L10)).
+- It adopts project-agnostic architecture from `BrianMills2718/wiki_methodology` at revision `0cddc6b1` ([AGENTS.md:17](AGENTS.md#L17)).
 
 ## Project source-owned facts
 
@@ -168,8 +172,8 @@ in one `.lockstep/projection-YYYY-MM-DD.jsonl` file per day. A concrete edit to
 an applicable source that fails records its error and declared source identities
 when the trace path is contained and writable, without copying raw tool input.
 An edit to
-an unrelated file is a no-op; shell events compare enabled targets conservatively
-because scripts can write paths not evident from command arguments. When neither
+an unrelated file is a no-op; unambiguous read-only `Bash` commands are fast-path skipped, while mutating shell events
+compare enabled targets conservatively because scripts can write paths not evident from command arguments. When neither
 `projections:` nor `generated_wiki`/`file_index` is enabled, refresh does nothing.
 
 This is source-copy freshness, not proof that an authored description is true
