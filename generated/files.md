@@ -456,7 +456,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [tests/test_records_governed_roots.py](../tests/test_records_governed_roots.py) | A governed root written without a trailing slash must not capture sibling paths. |
 | [tests/test_refresh_canonical_checkouts.py](../tests/test_refresh_canonical_checkouts.py) | Tests for the session-start canonical-checkout refresh. |
 | [tests/test_scan_doc_freshness_ecosystem.py](../tests/test_scan_doc_freshness_ecosystem.py) | Root instruction freshness follows the active source during migration. |
-| [tests/test_ship.py](../tests/test_ship.py) | Tests for scripts/ship.py against a throwaway repository, a bare remote and a fake gh. |
+| [tests/test_ship.py](../tests/test_ship.py) | Repository file |
 | [tests/test_sort_legacy.py](../tests/test_sort_legacy.py) | The legacy sort's evidence check rejects answers its quote or the file facts do not support. |
 | [tests/test_template_portable.py](../tests/test_template_portable.py) | Tests that the template in this repository renders a portable repository (spec lockstep-guard). |
 | [tests/test_timers.py](../tests/test_timers.py) | Repository file |

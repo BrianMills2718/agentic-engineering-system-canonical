@@ -1059,7 +1059,7 @@ Implemented by:
 
 - `lockstep.plan_check.validator_command` — [`src/lockstep/plan_check.py:144`](../../src/lockstep/plan_check.py#L144)
 
-- Scenario `both-validator-entry-points-use-the-installed-graph-schema`: tested by `tests/test_ship.py::test_installed_graph_schema_reaches_both_validator_runs` ([`tests/test_ship.py:2103`](../../tests/test_ship.py#L2103))
+- Scenario `both-validator-entry-points-use-the-installed-graph-schema`: tested by `tests/test_ship.py::test_installed_graph_schema_reaches_both_validator_runs` ([`tests/test_ship.py:2119`](../../tests/test_ship.py#L2119))
 
 ## the validator s source is set in lockstep yaml
 

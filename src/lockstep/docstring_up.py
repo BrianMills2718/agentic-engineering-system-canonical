@@ -55,6 +55,8 @@ def _items(lines: list[str], ids: dict[str, str]) -> dict:
     cur: _Key | None = None
     last_sc = None
     for n, line in enumerate(lines, start=1):
+        if not line:
+            continue
         if line.startswith("Part of ") and ": " in line:
             oid, _, text = line[len("Part of "):].partition(": ")
             cur = ("outcomes", oid, "statement")

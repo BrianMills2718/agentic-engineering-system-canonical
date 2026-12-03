@@ -614,3 +614,13 @@ def test_layout_free_guard_regressions(tmp_path, monkeypatch):
                    "tool_input": {"file_path": str(root / "src/app.py"), "old_string": "App.", "new_string": "App2."}}) is None
     assert decide({"cwd": str(root), "tool_name": "Bash",
                    "tool_input": {"command": "cat src/app.py"}}) is None
+
+
+def test_removed_paths_follows_cd_for_change_log_guard(proj):
+    """Issue #1115: `_removed_paths` follows `cd` segments so `cd <dir> && rm <entry>` cannot bypass the guard."""
+    from lockstep.hook import _removed_paths
+
+    assert _removed_paths("cd sub && rm docs/changes/0001.md", proj) == [proj / "sub/docs/changes/0001.md"]
+    assert _removed_paths("cd .aes/plans && git rm PLAN-001.yaml", proj) == [proj / ".aes/plans/PLAN-001.yaml"]
+    out = hook(proj, "Bash", {"command": "cd .aes/plans && rm PLAN-001.yaml"})
+    assert out["permissionDecision"] == "deny"

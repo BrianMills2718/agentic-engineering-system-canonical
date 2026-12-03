@@ -769,26 +769,26 @@ def is_makefile_check(check: str) -> bool:
 
 
 def prepare_environment(run: Run, repo: Path, check: str = DEFAULT_CHECK) -> str | None:
-    """Create a missing .venv or node_modules at the repository top; return why it failed, or None.
-
-    The Python environment is made only for a Makefile check. A failed command removes the folder it just
-    created, which did not exist before the step, so no empty one is left behind.
-    """
+    """Prepare .venv (via `uv sync --all-extras` for a Makefile check) and missing node_modules; return error or None."""
     for markers, made, cmd, makefile_only in ENVIRONMENTS:
-        if any((repo / m).is_file() for m in markers) and not (repo / made).exists():
-            if makefile_only and not is_makefile_check(check):
+        if not any((repo / m).is_file() for m in markers):
+            continue
+        existed = (repo / made).exists()
+        if not makefile_only and existed:
+            continue
+        if makefile_only and not is_makefile_check(check):
+            if not existed:
                 line = f"ship: environment `{' '.join(cmd)}` skipped: the check `{check}` is not a Makefile check"
-                print(line)
-                run.write(line)
-                continue
-            result = run.step(f"environment `{' '.join(cmd)}`", cmd)
-            if result.returncode != 0:
-                print("\n".join((result.stdout + result.stderr).rstrip().splitlines()[-15:]))
-                leftover = repo / made
-                if leftover.is_dir() and not leftover.is_symlink():  # absent before this step, so the step made it
-                    shutil.rmtree(leftover)
-                    run.write(f"ship: removed the {made} that the failed `{' '.join(cmd)}` left behind")
-                return f"`{' '.join(cmd)}` exited {result.returncode}"
+                print(line); run.write(line)
+            continue
+        result = run.step(f"environment `{' '.join(cmd)}`", cmd)
+        if result.returncode != 0:
+            print("\n".join((result.stdout + result.stderr).rstrip().splitlines()[-15:]))
+            leftover = repo / made
+            if not existed and leftover.is_dir() and not leftover.is_symlink():
+                shutil.rmtree(leftover)
+                run.write(f"ship: removed the {made} that the failed `{' '.join(cmd)}` left behind")
+            return f"`{' '.join(cmd)}` exited {result.returncode}"
     return None
 
 

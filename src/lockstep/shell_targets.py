@@ -210,18 +210,31 @@ def _by_segment(command: str) -> list[tuple[str, list[str]]]:
     return out
 
 
+def _step_cd(segment: str, here: Path) -> Path | None:
+    """If `segment` is a `cd`/`pushd` command, return the new working directory resolved against `here`; else None."""
+    cd = _CD.match(segment)
+    if not cd:
+        return None
+    step = Path(os.path.expanduser(cd.group(2)))
+    return step if step.is_absolute() else here / step
+
+
+def _resolve_path(word: str, here: Path) -> Path:
+    """Resolve a shell path word against `here`, expanding `~`."""
+    path = Path(os.path.expanduser(word))
+    return path if path.is_absolute() else here / path
+
+
 def written_paths(command: str, cwd: Path) -> list[Path]:
     """The paths `command` writes, absolute, resolved against `cwd` and following `cd` and `pushd` between commands."""
     here, hits = cwd, []
     for segment, words in _by_segment(command):
-        cd = _CD.match(segment)
-        if cd:
-            step = Path(os.path.expanduser(cd.group(2)))
-            here = step if step.is_absolute() else here / step
+        moved = _step_cd(segment, here)
+        if moved is not None:
+            here = moved
             continue
         for word in words:
-            path = Path(os.path.expanduser(word))
-            path = path if path.is_absolute() else here / path
+            path = _resolve_path(word, here)
             if path not in hits:
                 hits.append(path)
     return hits

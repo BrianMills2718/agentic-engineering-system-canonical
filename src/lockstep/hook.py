@@ -227,10 +227,14 @@ def _log_entry_writes(root: Path, cwd: Path, command: str) -> list[str]:
 
 
 def _removed_paths(command: str, cwd: Path) -> list[Path]:
-    """Paths named by `rm` and `git rm` simple commands, resolved against `cwd`."""
-    from lockstep.shell_targets import segments
-    out: list[Path] = []
+    """Paths named by `rm` and `git rm` simple commands, resolved against `cwd` and following `cd`/`pushd`."""
+    from lockstep.shell_targets import _resolve_path, _step_cd, segments
+    here, out = cwd, []
     for segment in segments(command):
+        moved = _step_cd(segment, here)
+        if moved is not None:
+            here = moved
+            continue
         try:
             words = shlex.split(segment.split("\n", 1)[0])
         except ValueError:
@@ -240,7 +244,7 @@ def _removed_paths(command: str, cwd: Path) -> list[Path]:
         if words[:2] == ["git", "rm"]:
             words = words[1:]
         if words[:1] == ["rm"]:
-            out += [Path(w) if Path(w).is_absolute() else cwd / w for w in words[1:] if not w.startswith("-")]
+            out += [_resolve_path(w, here) for w in words[1:] if not w.startswith("-")]
     return out
 
 

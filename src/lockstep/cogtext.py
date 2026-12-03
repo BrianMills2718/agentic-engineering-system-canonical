@@ -39,7 +39,8 @@ def _layout_render(ctx: dict) -> list[str]:
     if ctx["tests"]:
         lines += ["", f"Tested by: {', '.join(ctx['tests'])}"]
     sig = signature_lines(ctx)
-    return lines + ([""] + sig if sig else [])
+    # Blank line before cog's `[[[end]]]` marker so a signature ending in `]` is not read as a Markdown link (#1134).
+    return lines + ([""] + sig + [""] if sig else [])
 
 
 def render(ctx: dict) -> list[str]:
@@ -55,6 +56,8 @@ def render(ctx: dict) -> list[str]:
     for vs in ctx.get("verification_subjects", []):
         lines.append(f"Proven by: {vs['id']} ({vs['locator']})")
     lines += signature_lines(ctx)  # behavior 3.2: the declared exports, verbatim, last
+    if lines and lines[-1].endswith("]"):
+        lines.append("")
     return lines
 
 
