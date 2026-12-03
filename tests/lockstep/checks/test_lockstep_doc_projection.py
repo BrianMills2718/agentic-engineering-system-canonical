@@ -459,10 +459,26 @@ def test_refresh_updates_generated_wiki_and_file_index_on_source_edit(tmp_path, 
         'cwd': str(root), 'tool_name': 'Edit', 'tool_input': {'file_path': str(toml)}})))
     assert refresh_cli(['--client', 'claude']) == 0
     assert 'pyproject.toml' in (root / 'generated/files.md').read_text()
-    # Read-only Bash commands skip refresh without appending another trace row.
+    # Newly created untracked (non-ignored) file is indexed into generated/files.md before git add.
+    (root / '.gitignore').write_text('ignored.tmp\n')
+    (root / 'ignored.tmp').write_text('skip\n')
+    fresh = root / 'src/pkg/fresh.py'
+    fresh.write_text('"""Fresh untracked module."""\n')
+    monkeypatch.setattr(sys, 'stdin', io.StringIO(json.dumps({
+        'cwd': str(root), 'tool_name': 'Write', 'tool_input': {'file_path': str(fresh)}})))
+    assert refresh_cli(['--client', 'claude']) == 0
+    files_md = (root / 'generated/files.md').read_text()
+    assert 'src/pkg/fresh.py' in files_md and 'Fresh untracked module.' in files_md
+    assert 'ignored.tmp' not in files_md
+    # Read-only Bash commands (including 2>/dev/null, quoted | in grep, and rtk wrapper) skip refresh.
     trace_file = next((root / '.lockstep').glob('projection-*.jsonl'))
     before_lines = len(trace_file.read_text().splitlines())
-    monkeypatch.setattr(sys, 'stdin', io.StringIO(json.dumps({
-        'cwd': str(root), 'tool_name': 'Bash', 'tool_input': {'command': 'git status --short && sed -n 1,5p src/pkg/mod.py'}})))
-    assert refresh_cli(['--client', 'claude']) == 0
+    for ro_cmd in (
+        'git status --short && sed -n 1,5p src/pkg/mod.py',
+        'cat src/pkg/mod.py 2>/dev/null | head -20',
+        'grep -n "Initial\\|Updated" src/pkg/mod.py | head -5; rtk git status --short',
+    ):
+        monkeypatch.setattr(sys, 'stdin', io.StringIO(json.dumps({
+            'cwd': str(root), 'tool_name': 'Bash', 'tool_input': {'command': ro_cmd}})))
+        assert refresh_cli(['--client', 'claude']) == 0
     assert len(trace_file.read_text().splitlines()) == before_lines

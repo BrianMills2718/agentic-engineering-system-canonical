@@ -96,7 +96,7 @@ def where(error) -> str:
 
 
 _PRIOR_ART_HEADING = re.compile(r"^##\s+Prior\s+art\s*$", re.MULTILINE | re.IGNORECASE)
-_DECISION_LINE = re.compile(r"\bdecision\s*:\s*(adopt|combine|fork|modify|build)\b", re.IGNORECASE)
+_DECISION_LINE = re.compile(r"\bdecision[*`]*\s*:[*`\s]*\b(adopt|combine|fork|modify|build)\b", re.IGNORECASE)
 _UNDECIDED = re.compile(r"\b(?:tbd|todo|not yet evaluated|undecided|not decided)\b", re.IGNORECASE)
 
 

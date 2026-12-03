@@ -584,12 +584,18 @@ def test_layout_free_guard_regressions(tmp_path, monkeypatch):
     assert decide({"cwd": str(root), "tool_name": "Bash",
                    "tool_input": {"command": "sed -n 1,5p .venv/pkg/mod.py"}}) is None
 
-    # 3. Misplaced Markdown file outside document_homes triggers a document_home warning/refusal in layout-free repos.
+    # 3. Misplaced Markdown file outside document_homes triggers a document_home warning/refusal on both Write and Bash.
     stray = decide({"cwd": str(root), "tool_name": "Write",
                     "tool_input": {"file_path": str(root / "stray.md"), "content": "# stray\n"}})
     assert stray is not None and "document_homes" in (
         stray["hookSpecificOutput"].get("permissionDecisionReason")
         or stray["hookSpecificOutput"].get("additionalContext") or ""
+    )
+    stray_sh = decide({"cwd": str(root), "tool_name": "Bash",
+                       "tool_input": {"command": "cat > stray.md <<'EOF'\n# stray\nEOF"}})
+    assert stray_sh is not None and "document_homes" in (
+        stray_sh["hookSpecificOutput"].get("permissionDecisionReason")
+        or stray_sh["hookSpecificOutput"].get("additionalContext") or ""
     )
 
     # 4. Passing call in a layout-free repo is logged by _log_pass.
