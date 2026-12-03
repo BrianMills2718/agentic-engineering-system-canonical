@@ -392,14 +392,37 @@ _READONLY_GIT = frozenset({
 })
 
 
-def _is_readonly_segment(segment: str) -> bool:
-    """True when one shell pipeline segment is unambiguously read-only."""
+_STDERR_REDIR = re.compile(r"(?:(?<=\s)|^)(?:2>/dev/null|2>&1|1>&2)(?=\s|[;&|]|$)")
+
+
+def _split_shell_segments(command: str) -> list[list[str]] | None:
+    """Split a shell command on unquoted `;`, `|`, `&&`, `||` into argv lists; return None on parse error."""
     import shlex
+    lex = shlex.shlex(command, posix=True, punctuation_chars=";&|")
+    lex.whitespace_split = True
     try:
-        words = shlex.split(segment)
+        tokens = list(lex)
     except ValueError:
-        return False
-    while words and (words[0] in {"env", "command"} or "=" in words[0]):
+        return None
+    segments: list[list[str]] = []
+    cur: list[str] = []
+    for tok in tokens:
+        if tok in {";", "|", "&&", "||"}:
+            if cur:
+                segments.append(cur)
+                cur = []
+        elif tok in {"&", ";;", ";&", ";;&", "|&"}:
+            return None
+        else:
+            cur.append(tok)
+    if cur:
+        segments.append(cur)
+    return segments
+
+
+def _is_readonly_words(words: list[str]) -> bool:
+    """True when one shell pipeline segment's argv is unambiguously read-only."""
+    while words and (words[0] in {"env", "command", "rtk"} or "=" in words[0]):
         words = words[1:]
     if not words:
         return True
@@ -423,11 +446,12 @@ def _is_readonly_segment(segment: str) -> bool:
 
 
 def _is_readonly_shell(command: str) -> bool:
-    """Conservative fast-path: True only when a Bash command has no redirects/substitutions and every segment is read-only."""
-    if any(tok in command for tok in (">", "<<", "`", "$(", "\n")):
+    """Conservative fast-path: True only when a Bash command has no writes/substitutions and every segment is read-only."""
+    cleaned = _STDERR_REDIR.sub("", command)
+    if any(tok in cleaned for tok in (">", "<<", "`", "$(", "\n")):
         return False
-    parts = re.split(r"&&|\|\||[;|]", command)
-    return bool(parts) and all(_is_readonly_segment(p.strip()) for p in parts if p.strip())
+    segments = _split_shell_segments(cleaned)
+    return bool(segments) and all(_is_readonly_words(seg) for seg in (segments or []))
 
 
 def _client_edited_paths(call: dict) -> tuple[set[Path] | None, bool]:

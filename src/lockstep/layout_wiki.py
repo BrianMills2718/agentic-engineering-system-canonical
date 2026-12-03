@@ -150,10 +150,16 @@ def _file_index_enabled(root: Path) -> bool:
 
 
 def _tracked_files(root: Path) -> list[str]:
-    proc = subprocess.run(["git", "-C", str(root), "ls-files"], capture_output=True, text=True)
-    if proc.returncode == 0:
-        return [p for p in proc.stdout.splitlines() if p and (root / p).is_file()]
     skip = {".git", ".lockstep", ".code2check", ".venv", "__pycache__", ".pytest_cache"}
+    proc = subprocess.run(
+        ["git", "-C", str(root), "ls-files", "--cached", "--others", "--exclude-standard"],
+        capture_output=True, text=True,
+    )
+    if proc.returncode == 0:
+        return sorted({
+            p for p in proc.stdout.splitlines()
+            if p and (root / p).is_file() and not skip.intersection(Path(p).parts)
+        })
     return sorted(p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file() and not skip.intersection(p.parts))
 
 

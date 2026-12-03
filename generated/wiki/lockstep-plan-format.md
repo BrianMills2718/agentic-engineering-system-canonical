@@ -26,7 +26,7 @@ Implemented by:
 
 - `lockstep.checks.project` — [`src/lockstep/checks/project.py:1`](../../src/lockstep/checks/project.py#L1)
 - `lockstep.checks.project._results_page` — [`src/lockstep/checks/project.py:300`](../../src/lockstep/checks/project.py#L300)
-- `lockstep.layout_wiki.results_page` — [`src/lockstep/layout_wiki.py:294`](../../src/lockstep/layout_wiki.py#L294)
+- `lockstep.layout_wiki.results_page` — [`src/lockstep/layout_wiki.py:300`](../../src/lockstep/layout_wiki.py#L300)
 
 - Scenario `results-at-this-commit-show-on-the-page`: tested by `tests/lockstep/test_lockstep_layout_wiki.py::test_results_at_this_commit_show_on_the_page` ([`tests/lockstep/test_lockstep_layout_wiki.py:212`](../../tests/lockstep/test_lockstep_layout_wiki.py#L212))
 - Scenario `results-from-another-commit-are-not-used`: tested by `tests/lockstep/test_lockstep_layout_wiki.py::test_results_from_another_commit_are_not_used` ([`tests/lockstep/test_lockstep_layout_wiki.py:225`](../../tests/lockstep/test_lockstep_layout_wiki.py#L225))

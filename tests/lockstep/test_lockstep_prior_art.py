@@ -75,9 +75,15 @@ def test_complete_record(tmp_path):
 @pytest.mark.req("prior-art-check/complete-record")
 def test_inline_prior_art_in_proposal_passes_and_rejects_placeholder(tmp_path):
     base = make_change(tmp_path, name="inline-ok")
-    (base / "proposal.md").write_text("# Change\n\n## Prior art\n\n- Checked existing tool (decision: modify in place).\n")
-    ok = run(tmp_path)
-    assert ok.returncode == 0, ok.stdout
+    for good_body in (
+        "- Checked existing tool (decision: modify in place).\n",
+        "- **Decision:** build — existing tool lacks layout-free support.\n",
+        "- **Decision**: `adopt` — reuse standard library helper directly.\n",
+        "Decision: **fork** — keep upstream parser and adapt schema.\n",
+    ):
+        (base / "proposal.md").write_text(f"# Change\n\n## Prior art\n\n{good_body}")
+        ok = run(tmp_path)
+        assert ok.returncode == 0, f"{good_body}: {ok.stdout}"
     for bad_body in (
         "- Candidate A: not yet evaluated.\n",
         "TBD\n",

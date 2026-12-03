@@ -460,7 +460,7 @@ and [operator commands](../scripts/learning_loop/systemd/README.md).
 **Slice 1a (2026-11-14):** `scripts/md_file_cap.py` is copied into AES and gives byte-identical output and exit codes to Project Meta's on 13 real repositories (`evidence/runs/md-file-cap-equality-20261114.txt`). Callers are planning `run_checks.sh` files, not commit hooks; 1b pilot done (code2-template #30, claim-extraction #41, topic-video #26); the remaining callers are next. Its default graph is still read from Project Meta until slice 4.\n\n**Slice 1b mostly done (2026-11-15):** planning checks in every repository but the Team-Brains family (generator code in a company repository) now run the AES `md_file_cap.py`; the old file does not yet fail loudly. Decision 14 B (Brian, 2026-11-15): the Team-Brains generators wait until that repository is next worked on. See the plan's slice 1 row.
 
 **Rule for every agent:** read this file first. When your change moves where
-the project stands, update `now.md` (and `state.md` if needed) in the same pull
+the project stands, update `now.md` in the same pull
 request. `python3 scripts/hive/brain_fresh.py .` exits 1 when this brain is
 older than the work since.
 

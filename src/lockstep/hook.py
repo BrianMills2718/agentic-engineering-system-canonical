@@ -390,10 +390,15 @@ def _edit_prechecks(call: dict, root: Path, rel: str, path: Path) -> dict | None
 
 
 def _layout_free_shell(call: dict, cwd: Path, command: str) -> dict | None:
-    """Narrow PreToolUse shell handling when no `.aes/` or `layout:` plan exists: guard derived targets, hand over OpenSpec text."""
+    """Narrow PreToolUse shell handling when no `.aes/` or `layout:` plan exists: guard derived targets and document_homes, hand over OpenSpec text."""
     if (side_root := _side_root(cwd)) is not None and not _guard_is_off(side_root):
-        if denied := _shell_derived_refusal(side_root, _shell_write_targets(side_root, cwd, command), call):
+        targets = _shell_write_targets(side_root, cwd, command)
+        if denied := _shell_derived_refusal(side_root, targets, call):
             return denied
+        from lockstep.layout_plan import misplaced_document
+        for rel in targets:
+            if not _ignored(side_root, rel) and (home := misplaced_document(side_root, rel)):
+                return _refuse_or_warn(side_root, [rel], {"tool": call.get("tool_name"), "files": [rel], "why": "document_home"}, home)
     return _shell_spec_text(call, cwd, command)
 
 
