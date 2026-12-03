@@ -35,7 +35,7 @@ def repo(tmp_path, monkeypatch):
     monkeypatch.setenv("LANE_SWEEP_UNITS_DIR", str(tmp_path / "no-units"))
     # No test reads the person's own settings (gh wrappers, canonical lock).
     monkeypatch.setattr(lane_sweep, "CONFIG", tmp_path / "no-config" / "graph-config.yaml")
-    for name in ("PROJECT_GRAPH_OWNER", "LANE_SWEEP_ARCHIVE_AFTER_HOURS", "LANE_SWEEP_GH"):
+    for name in ("PROJECT_GRAPH_OWNER", "LANE_SWEEP_ARCHIVE_AFTER_HOURS", "LANE_SWEEP_GH", "LANE_SWEEP_REBUILDABLE"):
         monkeypatch.delenv(name, raising=False)
     return work
 
@@ -872,3 +872,39 @@ def test_an_unreadable_ignored_folder_keeps_the_lane(repo, capsys):
         assert f"keep {wt} [unreadable-data]: holds ignored non-cache files: data/" in capsys.readouterr().out
     finally:
         os.chmod(wt / "data" / "pg", 0o755)
+
+
+@pytest.mark.req("lane-sweep/regenerable-caches-do-not-keep-a-lane")
+def test_import_linter_cache_and_configured_rebuildable_do_not_keep_a_lane(repo, tmp_path, monkeypatch):
+    ignore_in(repo, ".import_linter_cache/", "runs/")
+    wt1 = lane(repo, "with-linter-cache")
+    big(wt1 / ".import_linter_cache" / "graph.bin")
+    land_on_main(repo, "with-linter-cache")
+    age(wt1)
+    assert sweep(repo, "--apply") == 0
+    assert not wt1.exists()
+
+    config = tmp_path / "graph-config.yaml"
+    config.write_text("lane_sweep_rebuildable: [runs, scratch]   # ephemeral outputs\n")
+    monkeypatch.setattr(lane_sweep, "CONFIG", config)
+    wt2 = lane(repo, "with-configured-runs", change="c\n")
+    big(wt2 / "runs" / "dump.json")
+    land_on_main(repo, "with-configured-runs")
+    age(wt2)
+    assert sweep(repo, "--apply") == 0
+    assert not wt2.exists()
+
+
+@pytest.mark.req("lane-sweep/the-sweep-counts-kept-lanes-per-repository")
+def test_stale_dirty_and_ignored_kept_lanes_are_surfaced_in_report(repo, tmp_path, capsys):
+    wt = lane(repo, "stale-dirty")
+    land_on_main(repo, "stale-dirty")
+    (wt / "untracked.bin").write_text("leftover\n")
+    age(wt, ARCHIVE_IDLE)
+    assert sweep(repo, "--apply") == 0
+    assert wt.exists()
+    out = capsys.readouterr().out
+    assert f"keep {wt} [stale-dirty]: uncommitted changes (stale: 73h idle)" in out
+    assert "stale kept lanes: 1 (" in out and "stale-dirty (73h idle)" in out
+    assert "stale kept lanes: 1 (" in day_log(tmp_path)
+    assert "stale kept lanes: 1 (" in (tmp_path / "logs" / "last-report.txt").read_text()

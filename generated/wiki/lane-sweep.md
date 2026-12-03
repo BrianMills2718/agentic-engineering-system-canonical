@@ -36,7 +36,7 @@ Implemented by:
 
 - `lockstep.lane_sweep` — [`src/lockstep/lane_sweep.py:1`](../../src/lockstep/lane_sweep.py#L1)
 
-- Scenario `the-sweep-counts-kept-lanes-per-repository`: tested by `tests/test_lane_sweep.py::test_the_sweep_counts_kept_lanes_per_repository` ([`tests/test_lane_sweep.py:769`](../../tests/test_lane_sweep.py#L769))
+- Scenario `the-sweep-counts-kept-lanes-per-repository`: tested by `tests/test_lane_sweep.py::test_the_sweep_counts_kept_lanes_per_repository` ([`tests/test_lane_sweep.py:769`](../../tests/test_lane_sweep.py#L769)), `tests/test_lane_sweep.py::test_stale_dirty_and_ignored_kept_lanes_are_surfaced_in_report` ([`tests/test_lane_sweep.py:898`](../../tests/test_lane_sweep.py#L898))
 
 ## fast forward primary checkouts that are clean and idle
 
@@ -105,7 +105,7 @@ ID: `lane-sweep/remove-finished-lanes-and-report-the-rest` — Status: **impleme
 Implemented by:
 
 - `lockstep.lane_sweep` — [`src/lockstep/lane_sweep.py:1`](../../src/lockstep/lane_sweep.py#L1)
-- `lockstep.lane_sweep.ignored_keep_reason` — [`src/lockstep/lane_sweep.py:617`](../../src/lockstep/lane_sweep.py#L617)
+- `lockstep.lane_sweep.ignored_keep_reason` — [`src/lockstep/lane_sweep.py:607`](../../src/lockstep/lane_sweep.py#L607)
 
 - Scenario `a-clean-lane-whose-commits-are-on-main-is-removed`: tested by `tests/test_lane_sweep.py::test_a_clean_lane_whose_commits_are_on_main_is_removed` ([`tests/test_lane_sweep.py:76`](../../tests/test_lane_sweep.py#L76))
 - Scenario `a-squash-merged-lane-is-removed`: tested by `tests/test_lane_sweep.py::test_a_squash_merged_lane_is_removed` ([`tests/test_lane_sweep.py:88`](../../tests/test_lane_sweep.py#L88))
@@ -127,7 +127,7 @@ Implemented by:
 - Scenario `a-removal-that-times-out-leaves-the-lane-whole`: tested by `tests/test_lane_sweep.py::test_a_removal_that_times_out_leaves_the_lane_whole` ([`tests/test_lane_sweep.py:531`](../../tests/test_lane_sweep.py#L531))
 - Scenario `a-lane-holding-ignored-non-cache-files-is-kept`: tested by `tests/test_lane_sweep.py::test_a_lane_holding_ignored_non_cache_files_is_kept` ([`tests/test_lane_sweep.py:805`](../../tests/test_lane_sweep.py#L805)), `tests/test_lane_sweep.py::test_an_unreadable_ignored_folder_keeps_the_lane` ([`tests/test_lane_sweep.py:860`](../../tests/test_lane_sweep.py#L860))
 - Scenario `ignored-non-cache-files-under-1-mib-do-not-keep-a-lane`: tested by `tests/test_lane_sweep.py::test_ignored_non_cache_files_under_1_mib_do_not_keep_a_lane` ([`tests/test_lane_sweep.py:834`](../../tests/test_lane_sweep.py#L834))
-- Scenario `regenerable-caches-do-not-keep-a-lane`: tested by `tests/test_lane_sweep.py::test_regenerable_caches_do_not_keep_a_lane` ([`tests/test_lane_sweep.py:847`](../../tests/test_lane_sweep.py#L847))
+- Scenario `regenerable-caches-do-not-keep-a-lane`: tested by `tests/test_lane_sweep.py::test_regenerable_caches_do_not_keep_a_lane` ([`tests/test_lane_sweep.py:847`](../../tests/test_lane_sweep.py#L847)), `tests/test_lane_sweep.py::test_import_linter_cache_and_configured_rebuildable_do_not_keep_a_lane` ([`tests/test_lane_sweep.py:877`](../../tests/test_lane_sweep.py#L877))
 
 ## settings come from config
 

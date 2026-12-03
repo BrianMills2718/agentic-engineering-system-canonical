@@ -7,49 +7,7 @@ Implements: lane-sweep/remove-finished-lanes-and-report-the-rest, lane-sweep/kee
 Implements: lane-sweep/settings-come-from-config, lane-sweep/archive-then-remove-idle-unmerged-lanes,
     lane-sweep/count-kept-lanes-per-repository
 
-A lane is removed, with its local branch, only when every check passes:
-- the tree has no uncommitted changes (ignored files do not count);
-- its content is on the remote default branch: the tip is an ancestor of it, or
-  every file the branch changed has the same content there (squash merges), or a merged
-  pull request's head is exactly this tip (GitHub, through the gh wrapper `github_accounts:` in
-  graph-config.yaml names for the repository's owner, else for `owner:`, else plain `gh`);
-- no running process outside this sweep's ancestors and session uses it: its working directory, an
-  argument, an open or mapped file, a code search path in its environment (PYTHONPATH, VIRTUAL_ENV and
-  similar) or a .pth file of the virtual environment it runs from points inside it;
-- no systemd user unit names it: a unit file, or a drop-in, in ~/.config/systemd/user, the transient folder
-  `systemd-run --user --on-calendar` writes to ($XDG_RUNTIME_DIR/systemd/transient) or the other user-unit
-  folders, with its path in WorkingDirectory, ExecStart, Environment or any other line (a pending timer's job
-  is no process until it starts, code2-workspace#76);
-- it has been idle 30 minutes, or 24 hours when the branch has no commits of its own; a lane
-  passed as --merged-lane (ship, right after its pull request merged) skips only this wait;
-- its ignored files that are not regenerable caches (anything under .venv, node_modules, __pycache__, build,
-  dist, .cache and the other REBUILDABLE names) total under 1 MiB; otherwise it is kept with the reason
-  "holds ignored non-cache files: <up to 5 paths>", since `git worktree remove` deletes ignored files.
-A lane whose content is not on the remote default branch, and that passes every other check, is archived and
-its worktree removed once it has been idle 72 hours (`lane_sweep_archive_after_hours:` in graph-config.yaml;
-0 turns this off; the ignored-files check above applies too): unless a remote branch already holds the tip, the local ref refs/archive/<YYYYMMDD>/<lane>
-is created at it, a `git bundle` of that ref (only the commits not on the default branch) is written beside the
-day's log and verified, and the ref is pushed to origin only when origin's owner is the `owner:` setting and
-GitHub reports the repository private. Then only the worktree is removed; the local branch stays. The log names
-branch, tip, bundle and the `git worktree add` command that restores the lane. A failed verify keeps the lane.
-A lane passed as --keep-lane (ship --keep-lane) is always kept. So is a worktree locked with
-`git worktree lock`: that is how a tool marks a worktree that is not a lane, such as a pinned checkout
-another project's environment imports from, which by every check above looks like a finished lane.
-Everything else is kept and listed with its reason. Each removal appends the branch,
-its tip and the restoring `git branch <name> <tip>` command to one log file per day.
-Removal moves the lane aside to `.<name>.lane-sweep-removing` first, so its own path disappears in one
-step, then runs `git worktree remove` without --force. A failure with the tree intact moves it back; a
-failure after deleting files leaves the remains at the hidden path, keeps the branch and logs the command
-that recreates the lane. A git command that times out is a failed step, never a crash.
-Without --apply nothing changes. Worktree records whose folder is gone are pruned.
-
-Then each repository's primary checkout (the main worktree) is fast-forwarded to the remote default
-branch with `git merge --ff-only`, never reset or rebase, when it is on that branch, has no
-uncommitted changes, is strictly behind it, holds no index.lock, and no process outside this sweep works in it (processes
-inside a lane nested in the checkout do not count). Each fast-forward logs the old and new commit;
-a checkout left behind is listed with its reason.
-
-Implements: lane-sweep/fast-forward-primary-checkouts-that-are-clean-and-idle, lane-sweep/keep-lanes-that-a-systemd-user-unit-runs-from, lane-sweep/keep-locked-worktrees, lane-sweep/count-kept-lanes-per-repository
+See openspec/specs/lane-sweep/spec.md for the full contract.
 """
 
 from __future__ import annotations
@@ -70,20 +28,11 @@ from pathlib import Path
 
 IDLE_MINUTES = 30
 IDLE_MINUTES_NO_COMMITS = 24 * 60
-# An unmerged lane idle this long is archived (ref + verified bundle) and its worktree removed, branch kept.
-# 2026-11-19: 136 lanes held about 23 GB under ~/code2, 47 of them unmerged and untouched since one fan-out day
-# on 2026-11-13; the sweep kept every one ("work not on origin/main"), so they were removed by hand.
-ARCHIVE_IDLE_HOURS = 72.0
-# A repository keeping more lanes than this is marked in the per-repository count line.
+ARCHIVE_IDLE_HOURS = 72.0  # unmerged lanes idle this long are archived (ref + verified bundle) and removed
 MANY_LANES = 8
 REMOVE_TIMEOUT = 600
 ASIDE_SUFFIX = ".lane-sweep-removing"
-# A primary checkout that canonical_lock.py made read-only (a lane claim is live) moves only through that
-# tool's --sync, which unlocks, pulls --ff-only and re-locks; a plain merge fails on the read-only folders
-# (2026-11-05: process_tracing, "unable to unlink old 'docs/CONCERNS.md': Permission denied").
-# Its path is the `canonical_lock:` setting (none named: every checkout moves with a plain merge).
-# Settings are read when needed, never at import: ship runs this after every merge, and a machine without
-# the configuration still sweeps.
+# Settings are read when needed, never at import; see openspec/specs/lane-sweep/spec.md.
 CONFIG = Path(os.environ.get("PROJECT_GRAPH") or Path.home() / "code2/aes-config/PROJECT_GRAPH.json").parent / "graph-config.yaml"
 
 
@@ -136,6 +85,43 @@ def archive_idle_hours() -> float:
         return float(named) if named else ARCHIVE_IDLE_HOURS
     except ValueError:
         return ARCHIVE_IDLE_HOURS
+
+
+def _rebuildable_names() -> frozenset[str]:
+    """REBUILDABLE plus any extra folder names from LANE_SWEEP_REBUILDABLE or graph-config lane_sweep_rebuildable."""
+    raw = os.environ.get("LANE_SWEEP_REBUILDABLE")
+    if raw is None:
+        m = re.search(r"^lane_sweep_rebuildable:[ \t]*([^\n#]+)", config_text(), re.M)
+        raw = m.group(1) if m else ""
+    tokens = [t.strip(" \"'[]") for t in re.split(r"[,\s]+", raw) if t.strip(" \"'[]")]
+    return REBUILDABLE | frozenset(tokens)
+
+
+def _stale_suffix(repo: Path, lane: Lane, limits: tuple[float, ...]) -> str:
+    """Return ' (stale: Nh idle)' when a kept lane has sat idle past the archive limit, else ''."""
+    archive_limit = limits[2] if len(limits) > 2 else 0
+    if archive_limit <= 0:
+        return ""
+    idle = idle_minutes(repo, lane)
+    return f" (stale: {idle / 60:.0f}h idle)" if idle >= archive_limit else ""
+
+
+def _with_stale(reason: str | None, repo: Path, lane: Lane, limits: tuple[float, ...]) -> str | None:
+    """Append stale idle hours to a non-None keep reason."""
+    return f"{reason}{_stale_suffix(repo, lane, limits)}" if reason else None
+
+
+def _stale_summary(kept_lines: list[str]) -> str | None:
+    """One summary line naming dirty/ignored kept lanes that have been idle past the archive limit."""
+    items: list[str] = []
+    for line in kept_lines:
+        m = re.search(r"^keep (\S+) \[[^\]]+\]: .*\(stale: (\d+h idle)\)", line)
+        if m:
+            p = Path(m.group(1))
+            items.append(f"{p.parent.name}/{p.name} ({m.group(2)})")
+    if not items:
+        return None
+    return f"stale kept lanes: {len(items)} (" + ", ".join(items[:5]) + (" ..." if len(items) > 5 else "") + ")"
 
 
 def canonical_lock() -> Path | None:
@@ -421,7 +407,7 @@ def judge(repo: Path, lane: Lane, base: str, ignore: set[int], limits: tuple[flo
     if status.returncode != 0:
         return f"git status failed: {status.stderr.strip()[:120]}", False
     if status.stdout.strip():
-        return "uncommitted changes", False
+        return f"uncommitted changes{_stale_suffix(repo, lane, limits)}", False
     if (lane.path / ".gitmodules").is_file():
         return "contains submodules: git moves or removes it only with --force, which the sweep never uses; remove it by hand after checking", False
     if lane.branch and git(repo, "rev-parse", f"refs/heads/{lane.branch}").stdout.strip() != lane.head:
@@ -441,7 +427,7 @@ def judge(repo: Path, lane: Lane, base: str, ignore: set[int], limits: tuple[flo
             return f"work not on {base}; in use by process {pid}", False
         held = ignored_keep_reason(lane)
         if held:
-            return f"work not on {base}; {held}", False
+            return f"work not on {base}; {held}{_stale_suffix(repo, lane, limits)}", False
         return None, True
     pid = busy(lane.path, ignore)
     if pid:
@@ -456,7 +442,7 @@ def judge(repo: Path, lane: Lane, base: str, ignore: set[int], limits: tuple[flo
         if idle < limit:
             return f"recently active ({idle:.0f} min idle, limit {limit:.0f})", False
     # git worktree remove deletes ignored files too, without --force; a merged lane's data is lost the same way.
-    return ignored_keep_reason(lane), False
+    return _with_stale(ignored_keep_reason(lane), repo, lane, limits), False
 
 
 def _unwritable_folder(path: Path) -> Path | None:
@@ -523,8 +509,9 @@ def remove(repo: Path, lane: Lane, log, ignore: set[int] | None = None, keep_bra
 # lane nor is listed in the log. Everything else ignored (.claude/hook_log.jsonl, *.db, *-wal, *-shm, var/,
 # results/, data/, openspec/changes/archive/, site/, all found in real lanes by the 2026-11-19 manual cleanup)
 # is work a removal would destroy.
-REBUILDABLE = {".venv", "venv", "node_modules", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache",
-               ".tox", "dist", "build", ".cache", ".next", "target", ".lockstep", ".code2check", ".work"}
+REBUILDABLE = frozenset({".venv", "venv", "node_modules", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache",
+                         ".import_linter_cache", ".tox", "dist", "build", ".cache", ".next", "target", ".lockstep",
+                         ".code2check", ".work"})
 # A lane whose ignored non-cache files reach this many bytes in total is kept; below it they are logged and removed.
 IGNORED_KEEP_BYTES = 1024 * 1024
 
@@ -559,17 +546,19 @@ def push_archive_ref(repo: Path, ref: str, log) -> None:
     log(f"  pushed {ref} to {slug}" if pushed.returncode == 0 else f"  push of {ref} failed (bundle and local refs keep the tip): {pushed.stderr.strip()[:200]}")
 
 
-def _is_cache(rel: str) -> bool:
+def _is_cache(rel: str, names: frozenset[str] | None = None) -> bool:
     """True when a lane-relative path lies under a regenerable cache folder (any component) or an .egg-info."""
-    return any(part in REBUILDABLE or part.endswith(".egg-info") for part in Path(rel.rstrip("/")).parts)
+    caches = REBUILDABLE if names is None else names
+    return any(part in caches or part.endswith(".egg-info") for part in Path(rel.rstrip("/")).parts)
 
 
-def _non_cache_bytes(path: Path, limit: int) -> int:
+def _non_cache_bytes(path: Path, limit: int, names: frozenset[str] | None = None) -> int:
     """Bytes of the non-cache files at path (a file or folder), stopping once limit is reached.
 
     Cache folders nested inside are skipped; symbolic links are not followed. A file whose size cannot be read
     counts as limit, so an unreadable tree keeps the lane rather than letting it go unmeasured.
     """
+    caches = REBUILDABLE if names is None else names
     try:
         if not path.is_dir() or path.is_symlink():
             return path.lstat().st_size
@@ -580,7 +569,7 @@ def _non_cache_bytes(path: Path, limit: int) -> int:
     for folder, dirs, files in os.walk(path, followlinks=False, onerror=errors.append):
         if errors:
             return limit
-        dirs[:] = [d for d in dirs if d not in REBUILDABLE and not d.endswith(".egg-info")]
+        dirs[:] = [d for d in dirs if d not in caches and not d.endswith(".egg-info")]
         for name in files:
             try:
                 total += os.lstat(os.path.join(folder, name)).st_size
@@ -597,17 +586,18 @@ def ignored_entries(lane: Lane, limit: int = IGNORED_KEEP_BYTES) -> tuple[list[s
     -z keeps paths with spaces or non-ASCII characters unquoted, so each one can be measured. A folder holding
     only caches is not listed. A failed `git status` returns ["(git status --ignored failed)"] at limit bytes.
     """
+    caches = _rebuildable_names()
     out = git(lane.path, "status", "--porcelain", "-z", "--ignored")
     if out.returncode != 0:
         return ["(git status --ignored failed)"], limit
     # git leaves out a folder it cannot open and only warns (exit 0); what it holds cannot be measured, so it counts
     # as reaching the limit (another user's database volume would make the removal stop partway).
-    found = [p for p in re.findall(r"could not open directory '([^']+)'", out.stderr) if not _is_cache(p)]
+    found = [p for p in re.findall(r"could not open directory '([^']+)'", out.stderr) if not _is_cache(p, caches)]
     total = limit if found else 0
     for entry in out.stdout.split("\0"):
-        if not entry.startswith("!! ") or _is_cache(entry[3:]):
+        if not entry.startswith("!! ") or _is_cache(entry[3:], caches):
             continue
-        size = _non_cache_bytes(lane.path / entry[3:], max(limit - total, 1))
+        size = _non_cache_bytes(lane.path / entry[3:], max(limit - total, 1), caches)
         if size or not entry.endswith("/"):
             found.append(entry[3:])
             total = min(total + size, limit)
@@ -849,11 +839,14 @@ def main(argv: list[str] | None = None) -> int:
     per_repo = sorted(((n, k[1]) for k, n in counts.items() if isinstance(k, tuple) and k[0] == "kept_in" and n), key=lambda p: (-p[0], p[1]))
     per_repo_line = "lanes kept per repository: " + (", ".join(
         f"{name} {n}" + (f" (more than {MANY_LANES})" if n > MANY_LANES else "") for n, name in per_repo) or "none")
+    stale_line = _stale_summary(kept_lines)
+    report_tail = [per_repo_line, *([stale_line] if stale_line else [])]
     for line in kept_lines:
         print(line)
-    (args.log_dir / "last-report.txt").write_text("\n".join(kept_lines + [per_repo_line]) + "\n")
+    (args.log_dir / "last-report.txt").write_text("\n".join(kept_lines + report_tail) + "\n")
     code = 1 if failed else 0
-    log(per_repo_line)
+    for line in report_tail:
+        log(line)
     log(f"lane-sweep: repos {len(repos)}, removed {removed}, removable {removable}, archived {archived}, archivable {archivable}, "
         f"kept {kept}, failed {failed}; primary checkouts: {ff}; exit status {code}")
     return code
