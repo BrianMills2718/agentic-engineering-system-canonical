@@ -300,15 +300,17 @@ def _declared_inputs(root: Path) -> list[dict]:
         return []
 
 
-def _is_wiki_source_edit(root: Path, edited: set[Path]) -> bool:
+def _is_wiki_source_edit(root: Path, edited: set[Path], *, file_index: bool = False) -> bool:
     """True when an edited path can affect generated/wiki/ or generated/files.md (and is not itself generated output)."""
     for path in edited:
         try:
             rel = path.relative_to(root).as_posix()
         except ValueError:
             continue
-        if rel.startswith(("generated/", ".lockstep/", ".code2check/")):
+        if rel.startswith(("generated/", ".lockstep/", ".code2check/", ".git/", ".venv/")):
             continue
+        if file_index:
+            return True
         if rel == "lockstep.yaml" or rel.endswith((".py", ".md")) or rel.startswith(("openspec/", "tests/")):
             return True
     return False
@@ -344,12 +346,13 @@ def _refresh_targets(root: Path, rows: list[dict], edited: set[Path] | None) -> 
     """Return (run_facts, run_wiki) for a PostToolUse refresh call."""
     from lockstep.layout_wiki import _file_index_enabled, enabled
 
-    want_wiki = enabled(root) or _file_index_enabled(root)
+    has_wiki, has_index = enabled(root), _file_index_enabled(root)
+    want_wiki = has_wiki or has_index
     if edited is None:
         return bool(rows), want_wiki
     applicable = {(root/row[k]).resolve() for row in rows for k in ('source', 'target')}
     run_facts = bool(rows) and (bool(edited.intersection(applicable)) or (root/'lockstep.yaml').resolve() in edited)
-    run_wiki = want_wiki and _is_wiki_source_edit(root, edited)
+    run_wiki = want_wiki and _is_wiki_source_edit(root, edited, file_index=has_index)
     return run_facts, run_wiki
 
 
@@ -367,7 +370,13 @@ def _run_refresh(root: Path, call: dict, rows: list[dict], run_facts: bool, run_
                    **({'items': row['items']} if 'items' in row else {})} for row in rows]
         outputs = [{'target': row['target'], 'sha256': hashlib.sha256((root/row['target']).read_bytes()).hexdigest()} for row in rows]
     if run_wiki:
-        changed += _refresh_wiki_and_index(root)
+        wiki_changed = _refresh_wiki_and_index(root)
+        changed += wiki_changed
+        seen = {o['target'] for o in outputs}
+        for rel in wiki_changed:
+            if rel not in seen and (root / rel).is_file():
+                outputs.append({'target': rel, 'sha256': hashlib.sha256((root / rel).read_bytes()).hexdigest()})
+                seen.add(rel)
     event = {'tool': call.get('tool_name'), 'inputs': inputs, 'outputs': outputs, 'rewrote': changed, 'exit_status': 0}
     _append_trace(root, event)
     return changed

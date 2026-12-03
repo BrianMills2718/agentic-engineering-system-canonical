@@ -2,9 +2,9 @@
 
 Start with `wiki/index.md`, then `docs/architecture/GOAL.md`. The goal is
 **autonomous, effective coding agents**; code/documentation alignment supports it.
-Lockstep plans behavioral structure, typed interfaces and tests before implementation,
-projects full normative context into code, projects observed status back into the
-documents, and links the sources through a navigational wiki. Read the component
+Lockstep links OpenSpec specifications, code (`Implements:` pointers), tests (`@pytest.mark.req`),
+LikeC4 → `import-linter` layer contracts, navigational `generated/wiki/` + `generated/files.md`
+(`PostToolUse` `lockstep refresh`), and narrow `PreToolUse` derived-target guards. Read the component
 contract `docs/architecture/LOCKSTEP.md` and document roles
 `docs/architecture/DOCUMENTATION.md` before assessing a narrow mechanism.
 These pages reconcile existing intent, not a new runtime policy.
@@ -16,16 +16,17 @@ request; `python3 scripts/hive/brain_fresh.py .` exits 1 when the brain is stale
 
 This repository is a protocol-pilot consumer of the standalone architecture in `BrianMills2718/wiki_methodology` at revision `0cddc6b1d75a9dbc39019cfa2ce6183aac790cbe`.
 
-### Current state (2026-11-13)
+### Current state (2026-12-02)
 
-AES is the name for the whole system: planning supplied by Company Planning,
-Lockstep, the feedback loop and the policy layer (Brian, 2026-11-11: "to me aes is the whole sysem lockstep is one
-part"). Its current state is in `.project-brain/now.md`; the map is code2-workspace
-`docs/architecture/model.c4`; what retires and what stays is code2-workspace
-decision 0009 (Brian, 2026-11-10: feedback loop kept, the `aes` command line and `.aes/target.yaml` retire one repository at a time).
+Lean AES v2 narrows this repository to one focused tool (`Lockstep + OpenSpec + LikeC4 + ship`; Brian, 2026-12-02,
+`docs/planning/next.goal.md`). Machine-wide agent rules live in `code2-workspace` (`agents/core.md`), Company Planning
+gates (`planning.gate`, `one_page_plans`) default to `off` (opt-in), and the feedback loop timers are disabled. Its
+current state is in `.project-brain/now.md`; the map is code2-workspace `docs/architecture/model.c4`; what retires and
+what stays is code2-workspace decision 0009 (the `aes` command line and `.aes/target.yaml` retire one repository at a
+time).
 
-- Lockstep ships from this repository as package `src/lockstep/`: the one planning-and-checking tool, with code2check's commit checks; `lockstep plan check` runs Company Planning's validator, the one plan checker `ship` also runs (design approved by Brian, 2026-11-11, "i approve single tool desing re d4"; built in #831 to #841; `proposals/one-planning-tool/DESIGN.md` (git `b9c9c714c`); status in `wiki/lockstep.md`).
-- The feedback machinery lives in `scripts/learning_loop`. Collection and labeling are scheduled; analysis, fix-owner and effects jobs are disabled as observed 2026-11-13. Scheduling is not evidence of end-to-end improvement; see `docs/architecture/FEEDBACK_AND_POLICY.md`.
+- Lockstep ships from this repository as package `src/lockstep/`: OpenSpec traceability, LikeC4 `arch` contracts, navigational `generated/wiki/` + file-local `generated/files.md`, reactive `PostToolUse` `lockstep refresh`, narrow `PreToolUse` derived-target guard, and `ship` (status in `wiki/lockstep.md` and `docs/planning/next.goal.md`).
+- The feedback machinery lives in `scripts/learning_loop`. All `feedback-*.timer` units are disabled as of 2026-12-02; see `docs/architecture/FEEDBACK_AND_POLICY.md`.
 - The policy layer's rules have one home: code2-workspace `agents/` (core.md, topic files, rule-sources.md). AES keeps only the checker `scripts/learning_loop/policies.py` and the dated legacy record `docs/rules/legacy-dispositions.yaml`; the AES rules register was retired on 2026-11-25 (`docs/retired/2026-11-25.md`). Questions and recommendations belong in `docs/planning/open-questions.json`, navigated by `wiki/open-questions.md`.
 - The `aes` command line (`src/agentic_engineering_system/`) is still used by dodaf, lifelike, lockstep, plan-code-wiki and whygame5, and retires with the last of them.
 - Narrow documentation self-adoption now declares the projection component in `lockstep.yaml`, installs post-edit refresh and runs `make check-doc-facts` from local/pre-commit checks. The retained native proof covers explicitly configured Claude API execution; no Codex-host or default-session-loading proof is claimed.
@@ -47,14 +48,9 @@ make check-full   # check plus the slow end-to-end tests
 - Accepted durable choices live in `docs/decisions/`.
 - Current implementation truth comes from revision-bound characterization/evidence, not timeless status prose.
 - The wiki is derived progressive-disclosure navigation, not a native authority.
-- Every Git-tracked file must be reachable and summarized from `wiki/index.md`,
-  including instructions, source, tests, fixtures, generated files and historical
-  changes. Each file's purpose is its `layout:` row in `lockstep.yaml`, shown as
-  `generated/files.md`; `make check` fails on a tracked file with no row (since
-  2026-11-24, replacing the hand catalog). Role and review disposition as of
-  2026-11-13 stay in `docs/planning/file-inventory.json`. Assess overlap and unique information before consolidating; preserve
-  unresolved material. Source: Brian, 2026-11-13, clarified after the 69-reader-file
-  check omitted the broader repository; AES #849. Reachability alone is not summary
+- Every Git-tracked file is summarized in `generated/files.md` (`file_index: true`)
+  directly from its own docstring, YAML front matter, or first heading (with optional
+  `layout:` rows for `src/lockstep/` in this repo). Reachability alone is not summary
   adequacy, and a dated reviewed inventory is not continuous automatic freshness.
 - Existing systems remain capability authorities until an accepted disposition selects reuse, extend, adapt, supersede, salvage, historical, not-applicable, or unresolved.
 

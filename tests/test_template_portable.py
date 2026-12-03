@@ -351,11 +351,13 @@ def test_both_clients_get_the_index_at_session_start(tmp_path):
 def test_a_fresh_copy_has_its_homes_and_no_misplaced_document(tmp_path):
     import yaml
 
-    from lockstep.layout_plan import layout_problems
+    from lockstep.check import check as whole_tree_check
+    from lockstep.layout_plan import misplaced_documents
 
     out = render(tmp_path)
     homes = yaml.safe_load((out / "lockstep.yaml").read_text(encoding="utf-8"))["document_homes"]
-    assert "research/" in homes and "generated/" in homes
+    assert "research/" in homes and "generated/" in homes and "evidence/" in homes
+    assert ".lockstep/" in (out / ".gitignore").read_text(encoding="utf-8")
     assert (out / "research").is_dir()
     agents = (out / "AGENTS.md").read_text(encoding="utf-8")
     assert "research/" in agents and "generated/" in agents
@@ -365,4 +367,11 @@ def test_a_fresh_copy_has_its_homes_and_no_misplaced_document(tmp_path):
         (out / rel).write_text("# x\n", encoding="utf-8")
     _git(out, "init", "-q", "-b", "main")
     _git(out, "add", "-A")
-    assert [p for p in layout_problems(out) if "outside every document home" in p] == []
+    assert misplaced_documents(out) == []
+    assert whole_tree_check(out)["decision"] == "allow"
+    # Negative check: a Markdown file outside every declared home must be blocked even without layout: rows.
+    (out / "stray_notes.md").write_text("# stray\n", encoding="utf-8")
+    _git(out, "add", "stray_notes.md")
+    assert any("stray_notes.md" in p for p in misplaced_documents(out))
+    blocked = whole_tree_check(out)
+    assert blocked["decision"] == "block" and any("stray_notes.md" in f["reason"] for f in blocked["files"])

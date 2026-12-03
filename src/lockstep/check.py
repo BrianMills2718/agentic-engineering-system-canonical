@@ -55,7 +55,7 @@ import yaml
 from agentic_engineering_system.evidence import ObservationRecord
 from agentic_engineering_system.planning import apply_delta, load_plan
 from agentic_engineering_system.records import load_project, parse_target
-from lockstep.layout_plan import has_layout, layout_problems
+from lockstep.layout_plan import document_homes, has_layout, layout_problems, misplaced_documents
 
 from lockstep.aes_bridge import artifact_for_path, context, find_root, target
 from lockstep.cogtext import END, OPEN, render
@@ -240,13 +240,27 @@ def _added_symbols(root: Path, base: str, rel: str) -> list[str]:
     return added_symbol_problems(root, rel, (root / rel).read_text(encoding="utf-8"), before)
 
 
+def _unadopted_or_document_homes(repo: Path, base: str) -> dict:
+    """Whole-tree document_homes check for a layout-free repo, or the unadopted allow decision."""
+    if not (repo / SIDE_FILE).is_file() or not document_homes(repo):
+        return {"decision": "allow", "adopted": False, "files": [], "ignored": 0,
+                "summary": "Not a Lockstep repository (no .aes/project.yaml at its top); nothing checked."}
+    problems = misplaced_documents(repo)
+    files = [{"path": SIDE_FILE, "kind": "layout", "blocks": True, "reason": p} for p in problems]
+    counts = {k: 0 for k in ("planned", "unplanned", "stale", "symbols", "plan_edit", "plan_accepted",
+                             "reasonless", "deleted", "evidence", "evidence_edit", "side_file")}
+    summary = ("Held: " + " ".join(problems) if problems else
+               "Lockstep: document_homes checked, no misplaced document.")
+    return {"decision": "block" if problems else "allow", "adopted": True, "base": base, "files": files,
+            "ignored": 0, "counts": counts, "summary": summary}
+
+
 def check(repo: Path, base: str = "HEAD") -> dict:
     """The decision for a working tree, with one plain-words reason per checked file."""
     repo = repo.resolve()
     root = find_root(repo)
     if root is None or root.resolve() != repo:
-        return {"decision": "allow", "adopted": False, "files": [], "ignored": 0,
-                "summary": "Not a Lockstep repository (no .aes/project.yaml at its top); nothing checked."}
+        return _unadopted_or_document_homes(repo, base)
     files: list[dict] = []
     ignored = 0
     changes = changed_files(repo, base)

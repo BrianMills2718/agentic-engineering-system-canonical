@@ -35,8 +35,8 @@ A fresh Copier copy (`uvx copier copy --trust gh:BrianMills2718/agentic-engineer
 | --- | --- | --- |
 | PRs #1137–#1142 | Done (2026-12-02) | Operational fixes, pointer-only docstrings (−6,766 lines), navigational wiki + file-local index + shrunk AES `lockstep.yaml` (−3,771 lines), retired 143 clutter files (`md=99/100`, `exception=0`, −23,587 lines), inline `## Prior art` in `proposal.md` |
 | PR #1143 (PR 7) | Done (2026-12-02) | Decoupled `generated_wiki` and `file_index` from `layout:`, extended `PostToolUse` `lockstep refresh` to wiki + file index, narrowed layout-free `PreToolUse` derived-target guard, wired `PostToolUse` into `template/` |
-| PR 8 | Active | Default `planning.gate` and `one_page_plans` to `off`, simplify `template/lockstep.yaml.jinja` to ~15 lines (layout-free), update this goal doc, verify cold Copier end-to-end test on `origin/main` |
-| Slice 9 — Standalone 4-session Python benchmark | Open | Repeatable 4-session evolving Python backend (`domain -> storage -> services -> cli`: v1 build -> requirement change + new module -> cross-cutting refactor + invariant -> edge-case sweep), 1 AES ON vs. 1 AES OFF calibration pair with user plugins disabled, graded by hidden tests + layer/sprawl/cost metrics + full-trace diagnosis |
+| PR #1145 (PR 8) | Done (2026-12-02) | Defaulted `planning.gate` and `one_page_plans` to `off`, simplified `template/lockstep.yaml.jinja` (layout-free), updated this goal doc, verified cold Copier end-to-end test on `origin/main` |
+| Slice 9 — Standalone 4-session Python benchmark | Done (calibration pair 1, 2026-12-02) | Completed 1 ON vs. 1 OFF 4-session `ledgerflow` pair (`13/13` hidden tests and `0` layer violations on both arms; `on-cal1` `make check` exit 0, 78 `PostToolUse` runs / 25 auto-rewrites / 0 errors; surfaced template/hook regressions fixed in audit repair PR) |
 | Human step (non-gating) | Waiting after Slice 9 | Brian reviews the 1-pair calibration trace report and chooses whether to fix surfaced AES gaps, dogfood on one personal Python repo (`dodaf`), or run pairs 2–3 before any team rollout |
 
 ## Boundaries and verification

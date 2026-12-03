@@ -42,10 +42,11 @@ It needs `git`, [uv](https://docs.astral.sh/uv/), [OpenSpec](https://github.com/
 [Node.js](https://nodejs.org/) (`npx`); `ship` and `run-plan` also need a logged-in GitHub CLI and Claude Code or
 Codex. The copy asks for a name and a one-sentence description, and a few questions `--defaults` answers; then it installs
 Lockstep and generates its docs. New copies take this repository's `main` as it stands (there are no version tags).
-A new copy ships `lockstep.yaml` with a `layout:` row for each starter file, so the edit hook and `make check` refuse
-a file under `src/<package>/` that no row names; a plan adds rows with its OpenSpec change, and
-`uv run lockstep layout` creates the planned files with their requirement text. `copier update` of a copy made
-before this adds no `lockstep.yaml` and leaves its starter files under `src/<package>/` unchanged.
+A new copy ships a lean layout-free `lockstep.yaml` (`generated_wiki: true`, `file_index: true`, `document_homes:`,
+with `layout:` and `planning:` gates opt-in/off by default): `PreToolUse` (`lockstep-hook`) refuses direct edits to
+`generated/` and `<!-- lockstep facts: -->` blocks without blocking normal `.py` edits mid-turn, while `PostToolUse`
+(`lockstep refresh`) keeps `generated/wiki/` and `generated/files.md` current automatically. `copier update` of a copy made
+before `lockstep.yaml` existed adds no `lockstep.yaml` and leaves its starter files under `src/<package>/` unchanged.
 The project and Python package names can differ. The copy's `AGENTS.md` explains how to recover
 from the checks its Makefile runs.
 Spec: [portable-template](openspec/specs/portable-template/spec.md); why this layout:
@@ -64,7 +65,7 @@ cd <the worktree it prints> && uv run ship
 `run-plan` has a separate session write hidden acceptance tests from the plan, runs the implementer, then runs those
 tests, `make check` and a departure report (files changed outside `tasks.md`). `ship` merges only when `make check`
 passed on that commit, the newest hidden-test run for the branch passed at that commit, and every OpenSpec change
-that adds a requirement holds a decided `prior-art.json` (`lockstep check prior-art`). Outside such a repository,
+that adds a requirement carries a decided `## Prior art` section in `proposal.md` or `prior-art.json` (`lockstep check prior-art`). Outside such a repository,
 install `ship` with `uvx --from git+https://github.com/BrianMills2718/agentic-engineering-system-canonical ship`.
 It needs `git`, `uv` and a logged-in [GitHub CLI](https://cli.github.com/). Specs:
 [plan-run](openspec/specs/plan-run/spec.md), [ship](openspec/specs/ship/spec.md),
@@ -134,7 +135,7 @@ Put each marker pair in its target, preserving the id from the declaration:
 <!-- /lockstep facts: plan-61 -->
 ```
 
-Run `lockstep refresh` to update declared fact blocks only, or
+Run `lockstep refresh` to update declared fact blocks plus `generated/wiki/` and `generated/files.md` when enabled, or
 `lockstep check project` to update them along with existing requirement/coverage
 projections. `lockstep check project --check` writes nothing and exits 1 for a
 stale copy. Repositories with no OpenSpec requirements do not get an empty coverage page
@@ -167,9 +168,9 @@ in one `.lockstep/projection-YYYY-MM-DD.jsonl` file per day. A concrete edit to
 an applicable source that fails records its error and declared source identities
 when the trace path is contained and writable, without copying raw tool input.
 An edit to
-an unrelated file is a no-op; shell events compare declared facts conservatively
-because scripts can write paths not evident from command arguments. No
-projection declarations means refresh does nothing.
+an unrelated file is a no-op; shell events compare enabled targets conservatively
+because scripts can write paths not evident from command arguments. When neither
+`projections:` nor `generated_wiki`/`file_index` is enabled, refresh does nothing.
 
 This is source-copy freshness, not proof that an authored description is true
 of its implementation. Narrative explanation and behavioral adequacy still need
