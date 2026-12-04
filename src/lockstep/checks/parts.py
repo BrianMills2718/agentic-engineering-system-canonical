@@ -91,8 +91,10 @@ def parts(repo: Path) -> list[Part]:
         if problem:
             raise config.ConfigError(problem)
         rows.append(Part("planning.skills", skills.mode))
-    from lockstep.side_file import guard_mode
+    from lockstep.side_file import guard_mode, guard_modes
     rows.append(Part("guard.mode", guard_mode(data) or "warn (default)"))
+    for key, mode in sorted(guard_modes(data).items()):
+        rows.append(Part(f"guard.{key}", mode))
     rows += [Part(name, "per-repository control unavailable") for name in NOT_BUILT]
     return rows
 

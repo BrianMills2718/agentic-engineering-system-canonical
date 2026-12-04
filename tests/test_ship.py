@@ -1634,6 +1634,41 @@ def test_a_prior_art_check_that_cannot_run_refuses(repo, tmp_path, monkeypatch, 
     assert "exit 2" in out and "not a verdict on the record" in out
 
 
+@pytest.mark.req("ship/ship-skips-prior-art-when-checks-prior-art-is-off-on-the-default-branch")
+def test_ship_skips_prior_art_when_off_on_default_branch(repo, tmp_path, monkeypatch, capsys):
+    work, remote, _ = repo
+    git(work, "checkout", "-q", "main")
+    (work / "lockstep.yaml").write_text("schema: lockstep.side.v1\nchecks:\n  prior-art: off\n")
+    git(work, "add", "lockstep.yaml")
+    git(work, "commit", "-q", "-m", "prior-art off")
+    git(work, "push", "-q", "origin", "main")
+    git(work, "checkout", "-q", "-B", "feature", "main")
+    add_change(work)
+    monkeypatch.setenv("FAKE_PRIOR_ART_EXIT", "1")
+    assert ship.main(["--repo", str(work), "--check", "true"]) == 0
+    assert on_remote(remote, "feature")
+    assert prior_art_calls(tmp_path) == []
+    assert "ship: prior-art: off (lockstep.yaml checks.prior-art: off)" in capsys.readouterr().out
+
+
+@pytest.mark.req("ship/ship-warns-and-merges-when-checks-prior-art-is-warn-and-a-prior-art-record-is-missing")
+def test_ship_warns_and_merges_when_prior_art_is_warn(repo, tmp_path, monkeypatch, capsys):
+    work, remote, _ = repo
+    git(work, "checkout", "-q", "main")
+    (work / "lockstep.yaml").write_text("schema: lockstep.side.v1\nchecks:\n  prior-art: warn\n")
+    git(work, "add", "lockstep.yaml")
+    git(work, "commit", "-q", "-m", "prior-art warn")
+    git(work, "push", "-q", "origin", "main")
+    git(work, "checkout", "-q", "-B", "feature", "main")
+    add_change(work)
+    monkeypatch.setenv("FAKE_PRIOR_ART_EXIT", "1")
+    assert ship.main(["--repo", str(work), "--check", "true"]) == 0
+    assert on_remote(remote, "feature")
+    assert len(prior_art_calls(tmp_path)) == 1
+    out = capsys.readouterr().out
+    assert "ship: warning: prior-art:" in out and "not refused (lockstep.yaml checks.prior-art: warn)" in out
+
+
 # ---- add-on switches from the copier answers, and the hidden acceptance gate (2026-11-20) -------------------------
 
 

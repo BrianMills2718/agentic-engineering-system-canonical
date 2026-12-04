@@ -8,7 +8,7 @@ or stale projected docstrings (`lockstep.stale_edit`; `PCW_BLOCK_STALE=0` disabl
 then `guard.mode` in `lockstep.yaml`, then `warn` (always blocking `fixed:` globs). Appends every decision to
 `hook-<date>.jsonl` outside the checkout (`log_dir()`); `--would-block [--days 14]` summarizes would-block counts.
 
-Implements: lockstep-guard/the-edit-hook-names-the-home-of-a-misplaced-document, lockstep-guard/handing-over-text-never-approves-an-edit, lockstep-guard/the-edit-guard-logs-outside-the-checkout, lockstep-checks/lockstep-installs-from-aes-canonical, lockstep-guard/a-refusal-lists-the-files-the-plan-allows, lockstep-guard/an-unplanned-file-is-refused-where-the-plan-marks-it-fixed-and-warned-about-elsewhere, lockstep-guard/antigravity-cli-hooks-run-lockstep-guard-refresh-and-session-start
+Implements: lockstep-guard/the-edit-hook-names-the-home-of-a-misplaced-document, lockstep-guard/handing-over-text-never-approves-an-edit, lockstep-guard/the-edit-guard-logs-outside-the-checkout, lockstep-checks/lockstep-installs-from-aes-canonical, lockstep-guard/a-refusal-lists-the-files-the-plan-allows, lockstep-guard/an-unplanned-file-is-refused-where-the-plan-marks-it-fixed-and-warned-about-elsewhere, lockstep-guard/antigravity-cli-hooks-run-lockstep-guard-refresh-and-session-start, lockstep-guard/each-edit-guard-feature-is-independently-configurable-as-block-warn-or-off
 """
 
 from __future__ import annotations
@@ -33,7 +33,7 @@ from lockstep.change_list import render as render_changes
 from lockstep.decisions import packet as decision_packet
 from lockstep.openspec_text import find_spec_root, requirement_packet
 from lockstep.shell_targets import shell_write_words, written_paths
-from lockstep.side_file import load_side_file
+from lockstep.side_file import guard_feature_mode, load_side_file
 from lockstep.stale_edit import projection_stale, stale_reason, stops_edits
 from lockstep.unplanned_files import allowed_listing, unplanned_reason
 
@@ -166,27 +166,51 @@ def _guard_is_off(root: Path | None) -> bool:
         side = load_side_file(root)
     except ValueError:
         return False
-    return side is not None and side.guard_mode == "off"
+    if side is None or side.guard_mode != "off":
+        return False
+    return not any(mode != "off" for _, mode in side.guard_features)
 
 
-def blocks(root: Path, rel: str) -> bool:
+def _feature_mode(root: Path | None, feature: str) -> str:
+    env = _guard_override()
+    if root is None:
+        return guard_feature_mode(None, feature, env_override=env)
+    try:
+        side = load_side_file(root)
+    except ValueError:
+        return "block"
+    return guard_feature_mode(side, feature, env_override=env)
+
+
+def _handover_on(root: Path | None) -> bool:
+    return _feature_mode(root, "context_handover") != "off"
+
+
+def _fixed_blocks(side, rel: str, feature: str | None) -> bool:
+    if side is None:
+        return False
+    if feature is not None and feature in dict(side.guard_features):
+        return False
+    return any(fnmatch.fnmatchcase(rel, glob) for glob in side.fixed)
+
+
+def blocks(root: Path, rel: str, *, feature: str | None = None) -> bool:
     """True when the guard refuses an edit to `rel` rather than warning or skipping."""
     env = _guard_override()
     if env not in ("", "block", "warn", "off"):
         print(f"lockstep-hook: invalid PCW_MODE {env!r}; expected block, warn or off; using block", file=sys.stderr)
         return True
-    if env in ("block", "off"):
-        return env == "block"
+    if env == "off":
+        return False
     try:
         side = load_side_file(root)
     except ValueError:
         return True
-    if side is None:
-        return False
-    mode = env or side.guard_mode
-    if mode == "off":
-        return False
-    return mode == "block" or any(fnmatch.fnmatchcase(rel, glob) for glob in side.fixed)
+    if feature is not None:
+        fmode = guard_feature_mode(side, feature, env_override=env)
+        return fmode == "block" if fmode != "warn" else _fixed_blocks(side, rel, feature)
+    mode = env or (side.guard_mode if side is not None else None)
+    return mode == "block" or (mode != "off" and _fixed_blocks(side, rel, None))
 
 
 def _with_allowed(root: Path, rel: str, reason: str) -> str:
@@ -195,10 +219,11 @@ def _with_allowed(root: Path, rel: str, reason: str) -> str:
     return f"{reason}\n\n{listing}" if listing else reason
 
 
-def _refuse_or_warn(root: Path, rel_files: list[str], record: dict, reason: str, extra: str | None = None) -> dict:
+def _refuse_or_warn(root: Path, rel_files: list[str], record: dict, reason: str, extra: str | None = None,
+                    *, feature: str | None = None) -> dict:
     """Deny when any of `rel_files` blocks; otherwise allow, hand the refusal over as a warning, log would_block."""
     reason = f"{reason}\n\n{_LAYOUT_POINTER if has_layout(root) else _WIKI_POINTER}"
-    if any(blocks(root, r) for r in rel_files):
+    if any(blocks(root, r, feature=feature) for r in rel_files):
         log(root, {**record, "decision": "deny"})
         return _out("deny", reason, extra)
     log(root, {**record, "decision": "would_block"})
@@ -286,7 +311,7 @@ def _shell_spec_text(call: dict, cwd: Path, command: str) -> dict | None:
     Implements: lockstep-guard/agents-get-requirement-text-from-the-shell-too
     """
     spec_root = find_spec_root(cwd)
-    if spec_root is None:
+    if spec_root is None or not _handover_on(_side_root(cwd) or spec_root):
         return None
     names = set(_shell_write_targets(spec_root, cwd, command))
     dirs = [cwd] + [cwd / d for d in re.findall(r"\bcd\s+([\w./-]+)", command)]
@@ -371,12 +396,25 @@ def _side_root(start: Path) -> Path | None:
     return None
 
 
+def _derived_outcome(root: Path, reason: str, record: dict) -> dict | None:
+    """Apply `guard.derived_targets` (`block`, `warn`, or `off`) to a derived-target violation."""
+    mode = _feature_mode(root, "derived_targets")
+    if mode == "off":
+        return None
+    if mode == "warn":
+        log(root, {**record, "decision": "would_block"})
+        return _out("allow", None, WARN_PREFIX + reason)
+    log(root, {**record, "decision": "deny"})
+    return _out("deny", reason)
+
+
 def _shell_derived_refusal(root: Path, targets: list[str], call: dict) -> dict | None:
-    """Refuse when a shell write targets a derived file or projected fact block."""
+    """Refuse or warn when a shell write targets a derived file or projected fact block."""
+    if _feature_mode(root, "derived_targets") == "off":
+        return None
     for rel in targets:
         if derived := _derived_target_reason(root, rel, call):
-            log(root, {"tool": call.get("tool_name"), "files": [rel], "decision": "deny", "why": "derived_target"})
-            return _out("deny", derived)
+            return _derived_outcome(root, derived, {"tool": call.get("tool_name"), "files": [rel], "why": "derived_target"})
     return None
 
 
@@ -385,9 +423,8 @@ def _edit_prechecks(call: dict, root: Path, rel: str, path: Path) -> dict | None
     if entry := entry_edit_reason(root, rel):
         log(root, {"file": rel, "decision": "deny", "why": "log_entry"})
         return _out("deny", entry)
-    if derived := _derived_target_reason(root, rel, call, path):
-        log(root, {"file": rel, "decision": "deny", "why": "derived_target"})
-        return _out("deny", derived)
+    if _feature_mode(root, "derived_targets") != "off" and (derived := _derived_target_reason(root, rel, call, path)):
+        return _derived_outcome(root, derived, {"file": rel, "why": "derived_target"})
     if hand := _plan_edit(call, root, rel, path):
         return _refuse_or_warn(root, [rel], {"file": rel, "why": "plan_edit"}, hand)
     return None
@@ -399,24 +436,29 @@ def _layout_free_shell(call: dict, cwd: Path, command: str) -> dict | None:
         targets = _shell_write_targets(side_root, cwd, command)
         if denied := _shell_derived_refusal(side_root, targets, call):
             return denied
-        from lockstep.layout_plan import misplaced_document
-        for rel in targets:
-            if not _ignored(side_root, rel) and (home := misplaced_document(side_root, rel)):
-                return _refuse_or_warn(side_root, [rel], {"tool": call.get("tool_name"), "files": [rel], "why": "document_home"}, home)
+        if _feature_mode(side_root, "document_homes") != "off":
+            from lockstep.layout_plan import misplaced_document
+            for rel in targets:
+                if not _ignored(side_root, rel) and (home := misplaced_document(side_root, rel)):
+                    return _refuse_or_warn(side_root, [rel], {"tool": call.get("tool_name"), "files": [rel], "why": "document_home"},
+                                           home, feature="document_homes")
     return _shell_spec_text(call, cwd, command)
 
 
 def _layout_free_edit(call: dict, start: Path, path: Path, spec_root: Path | None, spec_ids: list[str], spec_text: str) -> tuple[dict | None, str | None]:
     """Narrow PreToolUse edit handling when no `.aes/` or `layout:` plan exists: guard derived targets and document_homes, allow normal edits."""
-    if (side_root := _side_root(start)) is not None and not _guard_is_off(side_root):
+    side_root = _side_root(start)
+    if side_root is not None and not _guard_is_off(side_root):
         if (rel := _rel_in_root(side_root, path)):
-            if derived := _derived_target_reason(side_root, rel, call, path):
-                log(side_root, {"file": rel, "decision": "deny", "why": "derived_target"})
-                return _out("deny", derived), None
-            from lockstep.layout_plan import misplaced_document
-            if not _ignored(side_root, rel) and (home := misplaced_document(side_root, rel)):
-                return _refuse_or_warn(side_root, [rel], {"file": rel, "why": "document_home"}, home, spec_text or None), None
-    if spec_root is None:
+            if _feature_mode(side_root, "derived_targets") != "off" and (derived := _derived_target_reason(side_root, rel, call, path)):
+                return _derived_outcome(side_root, derived, {"file": rel, "why": "derived_target"}), None
+            if _feature_mode(side_root, "document_homes") != "off":
+                from lockstep.layout_plan import misplaced_document
+                if not _ignored(side_root, rel) and (home := misplaced_document(side_root, rel)):
+                    extra = spec_text if _handover_on(side_root) else None
+                    return _refuse_or_warn(side_root, [rel], {"file": rel, "why": "document_home"}, home, extra or None,
+                                           feature="document_homes"), None
+    if spec_root is None or not _handover_on(side_root or spec_root):
         return None, None
     rel = _rel_in_root(spec_root, path)
     if rel is None:
@@ -429,12 +471,24 @@ def _layout_free_edit(call: dict, start: Path, path: Path, spec_root: Path | Non
     return None, "\n\n".join(x for x in (spec_text, governed) if x)
 
 
-def decide_shell(call: dict, command: str) -> dict | None:
-    """A shell command that names a planned file: hand over its plan; refuse writes (they would skip this hook).
+def _shell_planned_outcome(call: dict, root: Path, named: list[tuple[str, str]], targets: list[str]) -> dict | None:
+    written = [r for r, _ in named if r in targets]
+    if written and _feature_mode(root, "unplanned_files") != "off":
+        names = ", ".join(written)
+        return _refuse_or_warn(root, written, {"tool": call.get("tool_name"), "files": [r for r, _ in named], "why": "shell_write"},
+                               f"This command writes {names}, a planned file, from the shell, which skips the plan check. "
+                               "Use the Edit tool for planned files so you are handed their requirement first.",
+                               feature="unplanned_files")
+    if not _handover_on(root):
+        return None
+    texts = [_spec_packet(root, root / rel)[2] or f"Plan for {rel} ({art}), from {plan_name(root)}:\n" + "\n".join(render(context(root, art))[2:])
+             for rel, art in named]
+    log(root, {"tool": call.get("tool_name"), "files": [r for r, _ in named], "decision": "allow", "why": "shell_read"})
+    return _out("allow", None, "\n\n".join(texts))
 
-    A shell write to a file the plan does not declare (a new module from `echo x > ...`) gets the same
-    answer as an edit to it (Q22). A write the plan has no rule for is let through and logged.
-    """
+
+def decide_shell(call: dict, command: str) -> dict | None:
+    """A shell command that names a planned file: hand over its plan; refuse writes (they would skip this hook)."""
     from lockstep.aes_bridge import target
 
     cwd = Path(call.get("cwd") or os.getcwd())
@@ -443,19 +497,18 @@ def decide_shell(call: dict, command: str) -> dict | None:
         return None
     if root is None:
         return _layout_free_shell(call, cwd, command)
-    entries = _log_entry_writes(root, cwd, command)
-    if entries:
+    if entries := _log_entry_writes(root, cwd, command):
         log(root, {"tool": call.get("tool_name"), "files": entries, "decision": "deny", "why": "log_entry"})
         return _out("deny", entry_edit_reason(root, entries[0]))
     targets = _shell_write_targets(root, cwd, command)
     if derived_out := _shell_derived_refusal(root, targets, call):
         return derived_out
-    unplanned = [(rel, why) for rel in targets for why in [unplanned_reason(root, rel)] if why]
-    if unplanned:
-        rels = [rel for rel, _ in unplanned]
-        reason = f"This command writes {', '.join(rels)} from the shell. {unplanned[0][1]}"
-        return _refuse_or_warn(root, rels, {"tool": call.get("tool_name"), "files": rels, "why": "shell_unplanned"},
-                               _with_allowed(root, rels[0], reason))
+    if _feature_mode(root, "unplanned_files") != "off":
+        if unplanned := [(rel, why) for rel in targets for why in [unplanned_reason(root, rel)] if why]:
+            rels = [rel for rel, _ in unplanned]
+            reason = f"This command writes {', '.join(rels)} from the shell. {unplanned[0][1]}"
+            return _refuse_or_warn(root, rels, {"tool": call.get("tool_name"), "files": rels, "why": "shell_unplanned"},
+                                   _with_allowed(root, rels[0], reason), feature="unplanned_files")
     named = [(a["locator"]["exact_path"], a["id"]) for a in target(root).get("planned_artifacts") or []
              if a.get("locator", {}).get("exact_path")
              and (a["locator"]["exact_path"] in command or a["locator"]["exact_path"] in targets)]
@@ -463,18 +516,7 @@ def decide_shell(call: dict, command: str) -> dict | None:
         if targets:
             log(root, {"tool": call.get("tool_name"), "files": targets, "decision": "pass", "why": "shell_write_unruled"})
         return None
-    written = [r for r, _ in named if r in targets]
-    if written:
-        names = ", ".join(written)
-        return _refuse_or_warn(root, written, {"tool": call.get("tool_name"), "files": [r for r, _ in named], "why": "shell_write"},
-                               f"This command writes {names}, a planned file, from the shell, which skips the plan check. "
-                               "Use the Edit tool for planned files so you are handed their requirement first.")
-    texts = []
-    for rel, art in named:
-        _, _, spec_text = _spec_packet(root, root / rel)
-        texts.append(spec_text or f"Plan for {rel} ({art}), from {plan_name(root)}:\n" + "\n".join(render(context(root, art))[2:]))
-    log(root, {"tool": call.get("tool_name"), "files": [r for r, _ in named], "decision": "allow", "why": "shell_read"})
-    return _out("allow", None, "\n\n".join(texts))
+    return _shell_planned_outcome(call, root, named, targets)
 
 
 def _spec_packet(start: Path, path: Path) -> tuple[Path | None, list[str], str]:
@@ -504,9 +546,34 @@ def _enabled_edit_paths(call: dict) -> Iterator[tuple[Path, Path, Path | None]]:
             yield path, start, root
 
 
+def _planned_edit_outcome(call: dict, root: Path, rel: str, path: Path, art: str,
+                          spec_ids: list[str], spec_text: str, governing: list[str], governed: str) -> tuple[dict | None, str | None]:
+    ctx, layout = context(root, art), has_layout(root)
+    after = ("After editing: `uv run lockstep check project` (regenerate docstrings)" if layout else
+             "After editing: `make project` (regenerate docstrings) and "
+             + " ".join(f"`aes evidence record {vs['id']}`" for vs in ctx.get("verification_subjects", [])))
+    packet = "\n".join([spec_text or f"Plan for {rel} ({art}), from {plan_name(root)}:\n" + "\n".join(render(ctx)[2:]),
+                        *(["", governed] if governed else []), "", after])
+    stale = projection_stale(root, rel)
+    if stale and stops_edits():
+        reason = (f"The generated requirement text in {rel} is out of date with the plan ({stale}). Run "
+                  f"`uv run lockstep check project` to regenerate it, then retry.\n\n{packet}" if layout
+                  else stale_reason(rel, stale, packet) + "\n\n" + _changes(root))
+        return _refuse_or_warn(root, [rel], {"file": rel, "artifact": art, "why": "stale_projection"}, reason), None
+    added = _added_symbols(call, root, rel, path) if _feature_mode(root, "symbols") != "off" else []
+    if added:
+        return _refuse_or_warn(root, [rel], {"file": rel, "artifact": art, "why": "symbols"}, " ".join(added),
+                               packet if _handover_on(root) else None, feature="symbols"), None
+    if not _handover_on(root):
+        return None, None
+    log(root, {"file": rel, "artifact": art, "decision": "allow", "stale": bool(stale),
+               "text_from": "openspec" if spec_ids else "aes", **({"requirements": spec_ids} if spec_ids else {}),
+               **({"decisions": governing} if governing else {})})
+    return None, packet
+
+
 def decide(call: dict) -> dict | None:
-    command = shell_command(call)
-    if command is not None:
+    if (command := shell_command(call)) is not None:
         return decide_shell(call, command)
     allowed: list[str] = []  # each allowed path's text; a later path in the same call can still be refused
     for path, start, root in _enabled_edit_paths(call):
@@ -520,52 +587,35 @@ def decide(call: dict) -> dict | None:
             continue
         rel = path.resolve().relative_to(root.resolve()).as_posix()
         governing, governed = decision_packet(spec_root, rel, spec_ids) if spec_root is not None else ([], "")
-        if precheck := _edit_prechecks(call, root, rel, path):
+        if precheck := _edit_prechecks(call, root, rel, path) or _out_of_place(root, rel, spec_text, governed):
             return precheck
-        if answer := _out_of_place(root, rel, spec_text, governed):
-            return answer
-        art = artifact_for_path(root, rel)
-        if art is None:
-            if not spec_ids and not governing:
-                continue
-            log(root, {"file": rel, "decision": "allow", "why": "openspec_text", "requirements": spec_ids,
-                       **({"decisions": governing} if governing else {})})
-            allowed.append("\n\n".join(x for x in (spec_text, governed) if x))
+        if (art := artifact_for_path(root, rel)) is None:
+            if _handover_on(root) and (spec_ids or governing):
+                log(root, {"file": rel, "decision": "allow", "why": "openspec_text", "requirements": spec_ids,
+                           **({"decisions": governing} if governing else {})})
+                allowed.append("\n\n".join(x for x in (spec_text, governed) if x))
             continue
-        ctx = context(root, art)
-        layout = has_layout(root)
-        after = ("After editing: `uv run lockstep check project` (regenerate docstrings)" if layout else
-                 "After editing: `make project` (regenerate docstrings) and "
-                 + " ".join(f"`aes evidence record {vs['id']}`" for vs in ctx.get("verification_subjects", [])))
-        # Behavior 3.7: the requirement text is OpenSpec's when the file implements one, else the plan's.
-        packet = "\n".join([spec_text or f"Plan for {rel} ({art}), from {plan_name(root)}:\n" + "\n".join(render(ctx)[2:]),
-                            *(["", governed] if governed else []), "", after])
-        stale = projection_stale(root, rel)
-        if stale and stops_edits():
-            reason = (f"The generated requirement text in {rel} is out of date with the plan ({stale}). Run "
-                      f"`uv run lockstep check project` to regenerate it, then retry.\n\n{packet}" if layout
-                      else stale_reason(rel, stale, packet) + "\n\n" + _changes(root))
-            return _refuse_or_warn(root, [rel], {"file": rel, "artifact": art, "why": "stale_projection"}, reason)
-        added = _added_symbols(call, root, rel, path)
-        if added:
-            return _refuse_or_warn(root, [rel], {"file": rel, "artifact": art, "why": "symbols"}, " ".join(added), packet)
-        log(root, {"file": rel, "artifact": art, "decision": "allow", "stale": bool(stale),
-                   "text_from": "openspec" if spec_ids else "aes", **({"requirements": spec_ids} if spec_ids else {}),
-                   **({"decisions": governing} if governing else {})})
-        allowed.append(packet)
+        denied, packet = _planned_edit_outcome(call, root, rel, path, art, spec_ids, spec_text, governing, governed)
+        if denied is not None:
+            return denied
+        if packet:
+            allowed.append(packet)
     return _out("allow", None, "\n\n".join(x for x in allowed if x)) if allowed else None
 
 
 def _out_of_place(root: Path, rel: str, spec_text: str, governed: str) -> dict | None:
     """The answer for a file the plan does not declare, or a document outside every home (warn or refuse); else None."""
     from lockstep.layout_plan import misplaced_document
-    if unplanned := unplanned_reason(root, rel):
+    extra_spec = spec_text if _handover_on(root) else None
+    if _feature_mode(root, "unplanned_files") != "off" and (unplanned := unplanned_reason(root, rel)):
         return _refuse_or_warn(root, [rel], {"file": rel, "why": "unplanned"}, _with_allowed(root, rel, unplanned),
-                               spec_text or None)
+                               extra_spec or None, feature="unplanned_files")
+    if _feature_mode(root, "document_homes") == "off":
+        return None
     home = misplaced_document(root, rel) if has_layout(root) and artifact_for_path(root, rel) is None else None
-    text = "\n\n".join(x for x in (spec_text, governed) if x) or None
-    return _refuse_or_warn(root, [rel], {"file": rel, "why": "document_home"}, home, text) if home and not _ignored(
-        root, rel) else None
+    text = ("\n\n".join(x for x in (spec_text, governed) if x) or None) if _handover_on(root) else None
+    return _refuse_or_warn(root, [rel], {"file": rel, "why": "document_home"}, home, text,
+                           feature="document_homes") if home and not _ignored(root, rel) else None
 
 
 def _plan_edit(call: dict, root: Path, rel: str, path: Path) -> str | None:
