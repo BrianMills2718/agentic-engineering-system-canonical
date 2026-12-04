@@ -33,7 +33,8 @@ layout:
   purpose: 'Read the AES plan: compiled context per ID and the path-to-artifact map'
   implements:
   - lockstep-checks/the-plan-is-openspec-plus-layout-rows
-  tests: []
+  tests:
+  - tests/lockstep/test_lockstep_aes_bridge.py
   exports:
   - 'under_governed(relpath: str, entry: str) -> bool'
 - path: src/lockstep/behavior_check.py
