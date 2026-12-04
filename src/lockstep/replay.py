@@ -108,6 +108,7 @@ class _Events:
              "description": str(fields.get("description") or ""), "content": str(fields.get("content") or "")[:CAP],
              "old": str(fields.get("old") or "")[:CAP], "new": str(fields.get("new") or "")[:CAP],
              "result": str(fields.get("result") or "")[:CAP], "think_ms": fields.get("think_ms") or 0,
+             "reads": reads,
              "requirement_read": tool not in _WRITE_TOOLS and any(_is_requirement(p, self.root) for p in [path, *reads] if p)}
         self.out.append(e)
         self.by_call.setdefault(call, e)
