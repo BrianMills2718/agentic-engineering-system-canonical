@@ -23,7 +23,7 @@ from pathlib import Path
 
 from agentic_engineering_system.characterize_python import analyze, parse_export
 
-from lockstep.aes_bridge import find_root, target
+from lockstep.aes_bridge import _cli_root, target
 
 
 def _untyped(entry: str) -> list[str]:
@@ -81,12 +81,8 @@ def symbol_problems(root: Path, plan: dict) -> list[str]:
 
 def main(argv: list[str] | None = None) -> int:
     """`python -m lockstep.unplanned_symbols [--root DIR]`: print each problem; exit 1 if there is any."""
-    ap = argparse.ArgumentParser(prog="lockstep.unplanned_symbols", description=__doc__.splitlines()[0])
-    ap.add_argument("--root", type=Path, default=Path.cwd())
-    args = ap.parse_args(argv)
-    root = find_root(args.root)
+    root = _cli_root("lockstep.unplanned_symbols", __doc__, argv)
     if root is None:
-        print(f"no .aes/project.yaml at or above {args.root}", file=sys.stderr)
         return 2
     plan = target(root)
     problems = symbol_problems(root, plan)

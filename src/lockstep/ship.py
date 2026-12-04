@@ -62,13 +62,21 @@ from collections.abc import Callable
 from lockstep import privacy_gate
 from lockstep.passed_checks import already_passed, record_pass, state_dir
 from lockstep.plan_run import acceptance_record_refusal, latest_acceptance_record, load_acceptance_record
+from lockstep.ship_planning import (
+    DEFAULT_CHECK, ENVIRONMENTS, FENCE, NEW_FROM, NEW_RULE, ORIGIN_NAME, PACKAGE, PLAN_PATHS, PLAN_QUESTION,
+    PLANNING_RULE, PLANS_DIR, RECORD_PATHS, SIZE_RULE, SMALL_PLAN, SMALL_PLAN_LINES, SMALL_PLAN_PARTS,
+    SMALL_PLAN_PASS, SMALL_PLAN_READ, SMALL_PLAN_READ_FORM, _DEPENDENCY_FILES, _LOCK_FILES, _MODEL_ID, _VERSION,
+    _Skipped, _Unavailable, _upkeep_file, committed_plan_pages, first_commit_day, incomplete_pages, is_makefile_check,
+    merge_base, one_page_plan_gaps, one_page_plan_refusal, one_page_plans, outside_fences, passing_read,
+    plan_content_unchanged, plan_list_refusal, plan_only_change, plan_unchanged_since, prepare_environment,
+    upkeep_only_change,
+)
 
 METHODS = {"MERGE": "merge", "REBASE": "rebase", "SQUASH": "squash"}
 # The repository settings that enable each method, and the order tried when the wanted one is not allowed.
 ENABLED_BY = {"merge": "mergeCommitAllowed", "rebase": "rebaseMergeAllowed", "squash": "squashMergeAllowed"}
 FALLBACK_ORDER = ("rebase", "squash", "merge")
 SETTINGS_FIELDS = "defaultBranchRef,viewerDefaultMergeMethod," + ",".join(ENABLED_BY.values())
-PACKAGE = "docs/planning/planning-package.json"
 VALIDATOR = "plugins/company-planning/skills/planning-compliance/scripts/validate_planning_package.py"
 GOAL_PROVENANCE = ("plugins/company-planning/scripts/goal_provenance.py",
                    "plugins/company-planning/scripts/goal_provenance_prompt.yaml")
@@ -79,7 +87,6 @@ VALIDATOR_PYTHONS = (["/usr/bin/python3"],
 VALIDATOR_IMPORTS = "import jsonschema, pydantic"
 IMPORT_ERRORS = ("ModuleNotFoundError:", "ImportError:")   # the exception class that ends a Python traceback
 GOAL_LINE = re.compile(r"^(ok|WAIT|FAIL)\s+goal provenance:.*?\(required from (\d{4}-\d{2}-\d{2})\)", re.M)
-NEW_FROM = "2026-11-05"   # a first commit on or after this date is a new repository (Brian, 2026-11-04)
 
 
 def default_log_dir(name: str) -> Path:
@@ -90,23 +97,9 @@ def default_log_dir(name: str) -> Path:
         return workspace / f".{name}-logs"
     return Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local" / "state") / name / "logs"
 PRIOR_ART_RULE = "prior-art rule (every OpenSpec change that adds a requirement holds an inline `## Prior art` section in proposal.md or a decided prior-art.json)"
-PLANNING_RULE = "planning rule (agents/topics/working-method.md, \"Starting work on a project\")"
-NEW_RULE = "new-repository rule (agents/topics/working-method.md, \"Starting work on a project\")"
-# The one-page plan for small planned work (Brian, 2026-11-15, "6 all": decision record 0010). The marker line, the
-# heading names and the wording of the read line were inferred by agent.
-SIZE_RULE = "plan size rule (agents/topics/working-method.md, \"Plan size\")"
-PLANS_DIR = "docs/plans/"
-SMALL_PLAN = re.compile(r"^Plan size:[ \t]*small[ \t]*$", re.M)
-SMALL_PLAN_PARTS = ("Goal", "How Brian judges it", "Cost and time", "Scoring fixed beforehand", "What already exists")
-SMALL_PLAN_LINES = 150
-SMALL_PLAN_READ = re.compile(r"^Independent read:.*$", re.M)
-SMALL_PLAN_PASS = re.compile(r"Independent read:[ \t]*(\d{4}-\d{2}-\d{2}),[ \t]*pass\b")
-FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
-SMALL_PLAN_READ_FORM = "Independent read: <YYYY-MM-DD>, pass (<who read it, and what was fixed>)"
 CHECK_SLOTS = 3        # checks that may run at once on this machine (Brian, 2026-11-09: "i approve decision 2 and anything else that makes this more efficent")
 SLOT_WAIT = 1800.0     # seconds a run waits for a slot before it stops
 SLOT_POLL = 2.0        # seconds between looks at the slots
-ORIGIN_NAME = re.compile(r"([^/:]+)[/:]([^/:]+?)(?:\.git)?/?$")
 
 
 class Run:
@@ -155,52 +148,6 @@ def git(repo: Path, *args: str) -> str:
     return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, check=True).stdout.strip()
 
 
-def first_commit_day(repo: Path) -> str | None:
-    """Return the date of the repository's earliest first commit as YYYY-MM-DD, or None when it cannot be read."""
-    done = subprocess.run(["git", "-C", str(repo), "log", "--max-parents=0", "--format=%cI"],
-                          capture_output=True, text=True)
-    stamps = done.stdout.split()
-    if done.returncode != 0 or not stamps:
-        return None
-    return min(datetime.datetime.fromisoformat(stamp) for stamp in stamps).date().isoformat()
-
-
-def plan_list_refusal(run: Run, repo: Path) -> str | None:
-    """Return why a new repository's review page would not deploy, or None when it is on the plan list."""
-    from lockstep.checks.project_graph import graph_setting, plan_list_config
-    config, why = plan_list_config(repo, run.write)
-    if config is None:
-        return f"{NEW_RULE}: {why}"
-    checkout, plan_list = (graph_setting("plan_list_checkout", "SHIP_PERSONAL_VPS", config),
-                           graph_setting("plan_list_path", "SHIP_PLAN_LIST", config))
-    if not checkout or not plan_list:
-        return (f"{NEW_RULE}: no plan list is named: set `plan_list_checkout:` and `plan_list_path:` in {config} "
-                "(or SHIP_PERSONAL_VPS and SHIP_PLAN_LIST), so ship cannot tell whether this repository's review page deploys")
-    url = subprocess.run(["git", "-C", str(repo), "remote", "get-url", "origin"], capture_output=True, text=True)
-    match = ORIGIN_NAME.search(url.stdout.strip())
-    if url.returncode != 0 or not match:
-        return f"{NEW_RULE}: could not read this repository's name from its origin ({url.stdout.strip() or 'none'})"
-    owner, name = match.groups()
-    source = Path(checkout).expanduser()
-    # A failed fetch leaves the last fetched list; a line merged on GitHub counts only after a fetch.
-    run.step("fetch the plan-list checkout", ["git", "-C", str(source), "fetch", "-q", "origin"])
-    shown = run.step("read the plan list", ["git", "-C", str(source), "show", f"origin/main:{plan_list}"])
-    if shown.returncode != 0:
-        return (f"{NEW_RULE}: could not read {plan_list} from {source} origin/main (git exit {shown.returncode}: "
-                f"{shown.stderr.strip()}), so ship cannot tell whether this repository's review page deploys")
-    urls = [line.split()[2] for line in shown.stdout.splitlines()
-            if not line.lstrip().startswith("#") and len(line.split()) >= 3]
-    listed = {found.group(2) for found in map(ORIGIN_NAME.search, urls) if found}
-    if name not in listed:
-        return (f"{NEW_RULE}: {name} is not on the plan list, so its review page would not deploy. Add this line to "
-                f"{plan_list} in {source} (a private repository also needs a deploy key on the host that serves the "
-                f"pages, see that repository's README, \"Plan pages\"): {name:<23} private     github-plans-{name}:{owner}/{name}.git")
-    line = f"ship: new repository: {name} is on the plan list"
-    print(line)
-    run.write(line)
-    return None
-
-
 def validator_python(run: Run) -> list[str] | None:
     """Return the command that runs the planning validator, or None when no interpreter has its packages.
 
@@ -234,184 +181,6 @@ def import_failure(result: subprocess.CompletedProcess) -> str | None:
     lines = result.stderr.strip().splitlines()
     last = lines[-1] if lines else ""
     return last if result.returncode != 0 and last.startswith(IMPORT_ERRORS) else None
-
-
-# Asks the validator's own freshness check (validate_planning_package.py, freshness()) whether plan content differs
-# between the merge base and HEAD, so plan content has one definition: the validator's. Prints one JSON line after
-# PLAN_ANSWER; {"entry": false} when the validator has no freshness().
-PLAN_QUESTION = """
-import copy, importlib.util, json, sys
-from pathlib import Path
-validator, repo, package, base = sys.argv[1:5]
-sys.path.insert(0, str(Path(validator).parent))
-spec = importlib.util.spec_from_file_location("ship_plan_validator", validator)
-module = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(module)
-if not callable(getattr(module, "freshness", None)):
-    print("PLAN_ANSWER " + json.dumps({"entry": False}))
-    sys.exit(0)
-manifest = json.loads(Path(package).read_text())
-asked = copy.deepcopy(manifest) if isinstance(manifest, dict) else {}
-asked["subject_revision"] = base
-parts = asked.get("parts") if isinstance(asked.get("parts"), dict) else {}
-if isinstance(parts.get("cold_review"), dict):
-    parts["cold_review"]["reviewed_revision"] = base
-row = module.freshness(Path(repo), Path(package), asked)
-print("PLAN_ANSWER " + json.dumps({"entry": True, "ok": bool(row.get("ok")), "changed": row.get("changed") or [],
-                                    "problems": row.get("problems") or []}))
-"""
-
-
-def plan_unchanged_since(repo: Path, base: str, python: list[str], validator: str, cwd: Path) -> tuple[str | None, str]:
-    """Return (why the validator may be skipped, or None to validate; what was asked and answered).
-
-    Plan content is the validator's own: its freshness() is called with base as the reviewed revision and compares
-    base with HEAD. The planning package itself also counts. Every doubt (no freshness() entry point, an error)
-    answers None, which means validate. Shared with the push hook through scripts/plan_content.py.
-    """
-    manifest = subprocess.run(["git", "-C", str(repo), "diff", "--name-only", base, "HEAD", "--", PACKAGE],
-                              capture_output=True, text=True)
-    if manifest.returncode != 0:
-        return None, f"git diff {base[:12]} failed: {manifest.stderr.strip()}"
-    if manifest.stdout.strip():
-        return None, f"{PACKAGE} itself changed since {base[:12]}"
-    try:
-        asked = subprocess.run([*python, "-c", PLAN_QUESTION, validator, str(repo), str(repo / PACKAGE), base],
-                               cwd=cwd, capture_output=True, text=True, timeout=120)
-    except (OSError, subprocess.TimeoutExpired) as error:
-        return None, f"plan-content question could not run ({error})"
-    answers = [line[len("PLAN_ANSWER "):] for line in asked.stdout.splitlines() if line.startswith("PLAN_ANSWER ")]
-    try:
-        answer = json.loads(answers[-1]) if asked.returncode == 0 and answers else None
-    except ValueError:
-        answer = None
-    detail = (f"plan-content question since {base[:12]}: exit status {asked.returncode}: "
-              f"{answers[-1] if answers else (asked.stdout + asked.stderr).strip()[-500:]}")
-    if not isinstance(answer, dict) or not answer.get("entry") or not answer.get("ok") or answer.get("changed"):
-        return None, detail
-    return (f"no plan content changed since {base[:12]} (the validator's freshness check: plan files, "
-            f"docs/GOAL.md, openspec/specs/; and {PACKAGE} itself)"), detail
-
-
-def plan_content_unchanged(run: Run, repo: Path, python: list[str], validator: str) -> str | None:
-    """Return why the validator may be skipped (the merge changes no plan content), or None to validate.
-
-    Brian, 2026-11-12, "i approve decision 4": a package is rechecked only when the plan's own content changes,
-    never because code was committed. No merge base means validate.
-
-    Implements: ship/validate-the-planning-package-only-when-the-merge-changes-plan-content
-    """
-    base = merge_base(repo)
-    if not base:
-        return None
-    reason, detail = plan_unchanged_since(repo, base, python, validator, run.log.parent)
-    run.write(f"ship: {detail}")
-    return reason.replace("no plan content changed since", "the merge changes no plan content since", 1) if reason else None
-
-
-def outside_fences(text: str) -> str:
-    """Return text without its fenced code blocks: a page that quotes the format in a code block is not using it."""
-    kept, fence = [], ""
-    for line in text.splitlines():
-        mark = FENCE.match(line)
-        if not fence:
-            if mark:
-                fence = mark.group(1)
-            else:
-                kept.append(line)
-        elif mark and mark.group(1).startswith(fence) and not line.strip().strip(fence[0]):
-            fence = ""
-    return "\n".join(kept)
-
-
-def passing_read(text: str) -> bool:
-    """Whether the last `Independent read:` line records a pass on a real date (a later read replaces an earlier one)."""
-    reads = SMALL_PLAN_READ.findall(text)
-    found = SMALL_PLAN_PASS.match(reads[-1]) if reads else None
-    if not found:
-        return False
-    try:
-        datetime.date.fromisoformat(found.group(1))
-    except ValueError:
-        return False
-    return True
-
-
-def one_page_plan_gaps(text: str) -> list[str] | None:
-    """Return what a one-page plan lacks ([] when it is complete), or None when the page does not call itself small.
-
-    The marker line, the headings and the read line count only outside fenced code blocks; the length is the whole file's.
-    """
-    own = outside_fences(text)
-    if not SMALL_PLAN.search(own):
-        return None
-    gaps = [f"the heading `## {part}`" for part in SMALL_PLAN_PARTS
-            if not re.search(rf"^## {re.escape(part)}[ \t]*$", own, re.M)]
-    lines = len(text.splitlines())
-    if lines > SMALL_PLAN_LINES:
-        gaps.append(f"a length of at most {SMALL_PLAN_LINES} lines (it has {lines})")
-    if not passing_read(own):
-        gaps.append(f"the line `{SMALL_PLAN_READ_FORM}` recording an independent read that passed")
-    return gaps
-
-
-def committed_plan_pages(repo: Path) -> list[str]:
-    """Every .md file git tracks under docs/plans/. A page git ignores is not on GitHub for Brian to read, so it does not count."""
-    listed = subprocess.run(["git", "-C", str(repo), "ls-files", "-z", "--", PLANS_DIR], capture_output=True, text=True)
-    return sorted(path for path in listed.stdout.split("\0") if path.endswith(".md")) if listed.returncode == 0 else []
-
-
-def one_page_plans(repo: Path, paths: list[str] | None = None) -> dict[str, list[str]]:
-    """Return {page: what it lacks} for the one-page plans among paths (default: every committed .md under docs/plans/).
-
-    A byte-order mark is dropped and bytes that are not UTF-8 are replaced, so such a page is checked, not skipped.
-    """
-    if paths is None:
-        paths = committed_plan_pages(repo)
-    found = {}
-    for path in paths:
-        try:
-            gaps = one_page_plan_gaps((repo / path).read_text(encoding="utf-8-sig", errors="replace"))
-        except OSError:
-            continue
-        if gaps is not None:
-            found[path] = gaps
-    return found
-
-
-def incomplete_pages(pages: dict[str, list[str]]) -> str:
-    """Name each incomplete one-page plan and what it lacks, for a refusal."""
-    return "; ".join(f"{page} lacks {', '.join(gaps)}" for page, gaps in pages.items() if gaps)
-
-
-def one_page_plan_refusal(run: Run, repo: Path) -> str | None:
-    """Return why a one-page plan this merge adds or changes stops the merge, or None when each one is complete.
-
-    No merge base, or a diff git cannot make, means every committed one-page plan is checked. Names are read
-    NUL-separated, because git puts a name with an accented letter or a quote in quotation marks otherwise.
-
-    Implements: ship/check-every-one-page-plan-a-merge-adds-or-changes
-    """
-    base = merge_base(repo)
-    paths = None
-    if base:
-        changed = subprocess.run(["git", "-C", str(repo), "diff", "-z", "--name-only", "--diff-filter=d", base, "HEAD",
-                                  "--", PLANS_DIR], capture_output=True, text=True)
-        if changed.returncode == 0:
-            paths = [path for path in changed.stdout.split("\0") if path.endswith(".md")]
-    pages = one_page_plans(repo, paths)
-    for page, gaps in pages.items():
-        if not gaps:
-            line = (f"ship: one-page plan {page} is complete (its five parts, at most {SMALL_PLAN_LINES} lines, "
-                    "a recorded independent read)")
-            print(line)
-            run.write(line)
-    if not pages:
-        return _Skipped("no one-page plan added or changed")
-    if any(pages.values()):
-        return (f"{SIZE_RULE}: a one-page plan this merge adds or changes is incomplete: {incomplete_pages(pages)}. "
-                "Complete the page, or remove the line `Plan size: small` when the work needs the full planning package")
-    return None
 
 
 # Lockstep's prior-art check, beside this module (ported from code2-workspace 2026-11-20 so ship needs no private checkout).
@@ -467,12 +236,46 @@ def prior_art_refusal(run: Run, repo: Path) -> str | None:
             f"on the record. Its output:\n{said}")
 
 
-class _Unavailable(str):
-    """A planning-gate refusal that is not a plan verdict (no validator to run); `warn` still refuses it."""
+def _missing_package_refusal(run: Run, repo: Path, first_day: str, new: bool) -> str | None:
+    if new:
+        pages = one_page_plans(repo)
+        complete = [page for page, gaps in pages.items() if not gaps]
+        if complete:
+            run.say(f"ship: new repository (first commit {first_day}) has no planning package; it has a complete "
+                    f"one-page plan ({', '.join(complete)}), which the {SIZE_RULE} accepts for small planned work")
+            return None
+        lacking = f" Its one-page plan is incomplete: {incomplete_pages(pages)}." if pages else ""
+        return (f"{NEW_RULE}: new repository (first commit {first_day}) with no planning package ({PACKAGE}) and no "
+                f"complete one-page plan ({PLANS_DIR}<name>.md; {SIZE_RULE}).{lacking} For small planned work write "
+                "the one-page plan; otherwise build the package with the company-planning:planning-compliance skill")
+    run.say(f"ship: warning: {PLANNING_RULE}: repository (first commit {first_day}) has no planning package "
+            f"({PACKAGE}); not refused. Build it with the company-planning:planning-compliance skill when this "
+            "repository is next planned")
+    return None
 
 
-class _Skipped(str):
-    """A planning gate that did not run because nothing applicable changed; recorded as `skipped`, not `pass`."""
+def _run_planning_validator(run: Run, repo: Path, python: list[str], validator: str) -> str | None:
+    from lockstep.plan_check import validator_command
+    command = validator_command(python, validator, repo)
+    result = run.step("planning package", command)
+    print((result.stdout + result.stderr).rstrip())
+    broken = import_failure(result)
+    if broken:
+        return _Unavailable(f"the planning validator could not run ({broken}). This is not a verdict on the planning "
+                            "package. Set SHIP_VALIDATOR_PYTHON to an interpreter that has the validator's packages")
+    goals = GOAL_LINE.search(result.stdout)
+    if goals:
+        run.say(f"ship: goal provenance: {goals.group(1)} (required from {goals.group(2)})")
+    if result.returncode == 0:
+        return None
+    aged = run.step("planning package without the freshness check", [*command, "--no-freshness"])
+    if aged.returncode == 0:
+        run.say(f"ship: warning: the planning package {PACKAGE} is out of date: its plan content changed "
+                "since its cold review (it passes without that check); not refused. Run the cold review again "
+                "(company-planning:planning-compliance) and record the revision it read")
+        return None
+    return (f"the planning package is not compliant (validator exit {result.returncode}); rebuild it "
+            "with the company-planning:planning-compliance skill, commit, and ship again")
 
 
 def planning_gate(run: Run, repo: Path, *, always_validate: bool = False) -> str | None:
@@ -485,92 +288,25 @@ def planning_gate(run: Run, repo: Path, *, always_validate: bool = False) -> str
         return _Unavailable(f"{NEW_RULE}: could not read this repository's first commit")
     new = first_day >= NEW_FROM
     if not (repo / PACKAGE).is_file():
-        if new:
-            # A complete, committed one-page plan stands in for the package when the work is small planned work
-            # (Brian, 2026-11-15, "6 all"); it is read on GitHub, so the plan list is not consulted.
-            pages = one_page_plans(repo)
-            complete = [page for page, gaps in pages.items() if not gaps]
-            if complete:
-                line = (f"ship: new repository (first commit {first_day}) has no planning package; it has a complete "
-                        f"one-page plan ({', '.join(complete)}), which the {SIZE_RULE} accepts for small planned work")
-                print(line)
-                run.write(line)
-                return None
-            lacking = f" Its one-page plan is incomplete: {incomplete_pages(pages)}." if pages else ""
-            return (f"{NEW_RULE}: new repository (first commit {first_day}) with no planning package ({PACKAGE}) and no "
-                    f"complete one-page plan ({PLANS_DIR}<name>.md; {SIZE_RULE}).{lacking} For small planned work write "
-                    "the one-page plan; otherwise build the package with the company-planning:planning-compliance skill")
-        # An older repository with no package merges with a warning (Brian, 2026-11-10, "i aprpove" to Decision 12, after
-        # a tested wiki-tool fix could not land for lack of a package); a new repository (first commit on or after
-        # NEW_FROM) is still refused above.
-        line = (f"ship: warning: {PLANNING_RULE}: repository (first commit {first_day}) has no planning package "
-                f"({PACKAGE}); not refused. Build it with the company-planning:planning-compliance skill when this "
-                "repository is next planned")
-        print(line)
-        run.write(line)
-        return None
+        return _missing_package_refusal(run, repo, first_day, new)
     if new:
         refused = plan_list_refusal(run, repo)
         if refused:
             return refused
-    from lockstep.plan_check import fetch_planning_validator, validator_command  # here, not at the top: plan_check imports ship
+    from lockstep.plan_check import fetch_planning_validator  # here, not at the top: plan_check imports ship
     validator, refused = fetch_planning_validator(run)
     if validator is None:
         return _Unavailable(refused or "the planning validator could not be fetched")
     python = validator_python(run)
     if python is None:
         return _Unavailable(f"the planning validator could not run: none of {', '.join(' '.join(c) for c in VALIDATOR_PYTHONS)} "
-                f"imports the validator's packages ({VALIDATOR_IMPORTS}). This is not a verdict on the planning "
-                "package. Install them for /usr/bin/python3, or set SHIP_VALIDATOR_PYTHON to an interpreter that has them")
+                            f"imports the validator's packages ({VALIDATOR_IMPORTS}). This is not a verdict on the planning "
+                            "package. Install them for /usr/bin/python3, or set SHIP_VALIDATOR_PYTHON to an interpreter that has them")
     skipped = None if always_validate else plan_content_unchanged(run, repo, python, validator)
     if skipped:
-        line = f"ship: skipped the planning validator: {skipped}"
-        print(line)
-        run.write(line)
+        run.say(f"ship: skipped the planning validator: {skipped}")
         return _Skipped(skipped)
-    command = validator_command(python, validator, repo)
-    result = run.step("planning package", command)
-    print((result.stdout + result.stderr).rstrip())
-    broken = import_failure(result)
-    if broken:
-        return _Unavailable(f"the planning validator could not run ({broken}). This is not a verdict on the planning "
-                           "package. Set SHIP_VALIDATOR_PYTHON to an interpreter that has the validator's packages")
-    goals = GOAL_LINE.search(result.stdout)
-    if goals:
-        line = f"ship: goal provenance: {goals.group(1)} (required from {goals.group(2)})"
-        print(line)
-        run.write(line)
-    if result.returncode != 0:
-        # Decision 6 of the Work flow row (2026-11-07): a package that fails only freshness warns, not refuses. Since
-        # 2026-11-10 (Brian, "i approve decision 1-2") freshness means plan content changed since the cold review.
-        aged = run.step("planning package without the freshness check", [*command, "--no-freshness"])
-        if aged.returncode == 0:
-            line = (f"ship: warning: the planning package {PACKAGE} is out of date: its plan content changed "
-                    "since its cold review (it passes without that check); not refused. Run the cold review again "
-                    "(company-planning:planning-compliance) and record the revision it read")
-            print(line)
-            run.write(line)
-            return None
-        return (f"the planning package is not compliant (validator exit {result.returncode}); rebuild it "
-                "with the company-planning:planning-compliance skill, commit, and ship again")
-    return None
-
-
-PLAN_PATHS = ("docs/", "wiki/", "planning/")   # with any *.md: what a plan repair may change
-# Record-only folders: a run's case folder, result files and captured sources. Adding a result there changes no
-# behavior the planning package describes (Brian, 2026-11-10, "fix it: 1 to 4", recommendation 1, after "ok so it seems like
-# my whole system is messed up and jut causing endless paperowrk": a pre-registration merge was refused for lack of a package).
-RECORD_PATHS = ("cases/", "results/", "raw/")
-
-
-def merge_base(repo: Path) -> str:
-    """The commit where this branch left the default branch, or "" when git cannot say."""
-    def read(*args: str) -> str:
-        """Return git's stripped output, or "" when git fails."""
-        done = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True)
-        return done.stdout.strip() if done.returncode == 0 else ""
-    default = read("symbolic-ref", "-q", "--short", "refs/remotes/origin/HEAD") or "origin/main"
-    return read("merge-base", "HEAD", default)
+    return _run_planning_validator(run, repo, python, validator)
 
 
 ANSWERS = ".copier-answers.yml"
@@ -670,126 +406,6 @@ def base_planning_refusal(run: Run, repo: Path) -> str | None:
     finally:
         subprocess.run(["git", "-C", str(repo), "worktree", "remove", "--force", str(tree)], capture_output=True)
         shutil.rmtree(scratch, ignore_errors=True)
-
-
-def plan_only_change(repo: Path) -> list[str] | None:
-    """The files this branch changes when every one is a planning or documentation file, else None.
-
-    A repository that is not compliant must still be able to become compliant, so the planning gate never
-    refuses a branch that only repairs the plan (Brian, 2026-11-05: "i want to make sure that this block
-    doesnt block updating hte plans themself. like it needs to be able to become complaint if it is not").
-    """
-    def read(*args: str) -> str:
-        """Return git's stripped output, or "" when git fails."""
-        done = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True)
-        return done.stdout.strip() if done.returncode == 0 else ""
-    base = merge_base(repo)
-    if not base:
-        return None
-    changed = [f for f in read("diff", "--name-only", base, "HEAD").splitlines() if f]
-    if not changed or not all(f.startswith(PLAN_PATHS) or f.endswith(".md") for f in changed):
-        return None
-    return changed
-
-
-# Upkeep that changes no required behavior (Brian, 2026-11-06, "i aprpove": model-name, dependency-version and
-# documentation updates do not count as work). The same rule as Company Planning's freshness check
-# (validate_planning_package.py, _is_upkeep); judged from the lines a branch changes, never from its messages.
-_MODEL_ID = re.compile(r"(?:[A-Za-z0-9_.-]+/)*(?:gpt|gemini|claude|o[1-9]|llama|mistral|mixtral|deepseek|qwen|grok|kimi|glm|"
-                       r"command|sonar|phi|gemma|nova)-[A-Za-z0-9_.:-]*[A-Za-z0-9]", re.IGNORECASE)
-_VERSION = re.compile(r"\d+(?:\.\d+)+(?:[a-z]+\d*)?")
-_LOCK_FILES = {"uv.lock", "poetry.lock", "package-lock.json", "pnpm-lock.yaml", "yarn.lock", "Cargo.lock",
-               "Gemfile.lock", "go.sum", "composer.lock", "Pipfile.lock"}
-_DEPENDENCY_FILES = {"pyproject.toml", "package.json", "Cargo.toml", "go.mod", "Gemfile", "Pipfile"}
-
-
-def _upkeep_file(repo: Path, base: str, path: str) -> bool:
-    """True for a lock file, or a file whose changed lines differ from removed lines only in model names
-    (and, in dependency manifests, version numbers)."""
-    name = path.rsplit("/", 1)[-1]
-    if name in _LOCK_FILES:
-        return True
-    shown = subprocess.run(["git", "-C", str(repo), "diff", "--unified=0", "--no-renames", base, "HEAD", "--", path],
-                           capture_output=True, text=True)
-    out = "\n" + shown.stdout
-    if shown.returncode != 0 or "Binary files" in out or "\nnew file mode" in out or "\ndeleted file mode" in out:
-        return False
-    is_dep = name in _DEPENDENCY_FILES or (name.startswith("requirements") and name.endswith(".txt"))
-
-    def norm(line: str) -> str:
-        """Mask model names (and, in dependency manifests, versions) so only other differences remain."""
-        line = _MODEL_ID.sub("<model>", line)
-        return _VERSION.sub("<version>", line) if is_dep else line
-    removed: list[str] = []
-    added: list[str] = []
-    raw: list[str] = []
-    for line in shown.stdout.splitlines():
-        if line.startswith(("---", "+++")) or not line or line[0] not in "-+":
-            continue
-        (removed if line[0] == "-" else added).append(norm(line[1:]))
-        raw.append(line[1:])
-    return bool(raw) and sorted(removed) == sorted(added) and any(norm(r) != r for r in raw)
-
-
-def upkeep_only_change(repo: Path) -> list[str] | None:
-    """The files this branch changes when every one is upkeep (a model-name or dependency-version update, a lock
-    file, a planning or documentation file, or a file in a record-only folder: RECORD_PATHS), else None. Such a branch changes nothing the planning package
-    describes, so the planning gate does not hold it (Brian, 2026-11-06, "i aprpove", Decision 2)."""
-    def read(*args: str) -> str:
-        """Return git's stripped output, or "" when git fails."""
-        done = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True)
-        return done.stdout.strip() if done.returncode == 0 else ""
-    base = merge_base(repo)
-    if not base:
-        return None
-    changed = [f for f in read("diff", "--name-only", base, "HEAD").splitlines() if f]
-    if not changed or not all(f.startswith(PLAN_PATHS + RECORD_PATHS) or f.endswith(".md") or _upkeep_file(repo, base, f)
-                              for f in changed):
-        return None
-    return changed
-
-
-DEFAULT_CHECK = "make check"
-
-ENVIRONMENTS = [  # (files that call for it, what it creates, the command that creates it, only for a Makefile check)
-    (("uv.lock", "pyproject.toml"), ".venv", ["uv", "sync", "--all-extras"], True),
-    (("package-lock.json",), "node_modules", ["npm", "ci"], False),
-]
-
-
-def is_makefile_check(check: str) -> bool:
-    """True when the check is a `make` command, which is the repository's own Makefile check."""
-    try:
-        words = shlex.split(check)
-    except ValueError:
-        return False
-    while words and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*=.*", words[0]):  # leading VAR=value words
-        words = words[1:]
-    return bool(words) and words[0] == "make"
-
-
-def prepare_environment(run: Run, repo: Path, check: str = DEFAULT_CHECK) -> str | None:
-    """Prepare .venv (via `uv sync --all-extras` for a Makefile check) and missing node_modules; return error or None."""
-    for markers, made, cmd, makefile_only in ENVIRONMENTS:
-        if not any((repo / m).is_file() for m in markers):
-            continue
-        existed = (repo / made).exists()
-        if not makefile_only and existed:
-            continue
-        if makefile_only and not is_makefile_check(check):
-            if not existed:
-                line = f"ship: environment `{' '.join(cmd)}` skipped: the check `{check}` is not a Makefile check"
-                print(line); run.write(line)
-            continue
-        result = run.step(f"environment `{' '.join(cmd)}`", cmd)
-        if result.returncode != 0:
-            print("\n".join((result.stdout + result.stderr).rstrip().splitlines()[-15:]))
-            leftover = repo / made
-            if not existed and leftover.is_dir() and not leftover.is_symlink():
-                shutil.rmtree(leftover)
-                run.write(f"ship: removed the {made} that the failed `{' '.join(cmd)}` left behind")
-            return f"`{' '.join(cmd)}` exited {result.returncode}"
-    return None
 
 
 @contextlib.contextmanager
@@ -940,6 +556,26 @@ def regenerate(run: Run, repo: Path, note: Callable[[str], None]) -> str | None:
     return None
 
 
+def _settle_generated_conflicts(run: Run, repo: Path, default: str, rebased: subprocess.CompletedProcess) -> tuple[subprocess.CompletedProcess, bool, list[str]]:
+    """Resolve rebase conflicts confined to GENERATED pages by taking ours and continuing."""
+    settled, conflicts = False, []
+    for _ in range(100):  # one stop per replayed commit at most
+        if rebased.returncode == 0:
+            break
+        conflicts = subprocess.run(["git", "-C", str(repo), "diff", "--name-only", "--diff-filter=U"],
+                                   capture_output=True, text=True).stdout.split()
+        if not conflicts or any(path not in GENERATED for path in conflicts):
+            break
+        took = run.step(f"take {default}'s {', '.join(conflicts)}",
+                        ["git", "-C", str(repo), "checkout", "--ours", "--", *conflicts])
+        if took.returncode != 0 or run.step("stage it", ["git", "-C", str(repo), "add", "--", *conflicts]).returncode != 0:
+            break
+        rebased = run.step("continue the rebase", ["git", "-C", str(repo), "-c", "core.editor=true", "rebase", "--continue"],
+                           env={"GIT_EDITOR": "true", "GIT_SEQUENCE_EDITOR": "true"})
+        settled = True
+    return rebased, settled, conflicts
+
+
 def catch_up(run: Run, repo: Path, branch: str) -> str | None:
     """Rebase an unpushed branch onto the default branch when it is behind; return why it cannot, or None.
 
@@ -947,8 +583,7 @@ def catch_up(run: Run, repo: Path, branch: str) -> str | None:
     file conflict there; a local rebase applies `merge=union` and keeps both (code2-workspace issue 472).
     """
     def note(text: str) -> None:
-        print(f"ship: {text}")
-        run.write(f"ship: {text}")
+        run.say(f"ship: {text}")
     if run.step("fetch origin", ["git", "-C", str(repo), "fetch", "-q", "origin"]).returncode != 0:
         note("not rebased: the fetch failed, so the branch is merged as it is")
         return None
@@ -962,29 +597,13 @@ def catch_up(run: Run, repo: Path, branch: str) -> str | None:
     if behind.returncode != 1:
         note(f"not rebased: git cannot compare the branch with {default}")
         return None
-    pushed = subprocess.run(["git", "-C", str(repo), "ls-remote", "--exit-code", "--heads", "origin", branch],
-                            capture_output=True, text=True)
-    if pushed.returncode == 0:
+    if subprocess.run(["git", "-C", str(repo), "ls-remote", "--exit-code", "--heads", "origin", branch],
+                      capture_output=True, text=True).returncode == 0:
         note(f"not rebased onto {default}: {branch} is already on the remote and rebasing it would need a force-push")
         return None
     before = git(repo, "rev-parse", "HEAD")
     rebased = run.step(f"rebase onto {default}", ["git", "-C", str(repo), "rebase", "-q", default])
-    settled = False
-    conflicts: list[str] = []
-    for _ in range(100):  # one stop per replayed commit at most
-        if rebased.returncode == 0:
-            break
-        conflicts = subprocess.run(["git", "-C", str(repo), "diff", "--name-only", "--diff-filter=U"],
-                                   capture_output=True, text=True).stdout.split()
-        if not conflicts or any(path not in GENERATED for path in conflicts):
-            break
-        # Take the default branch's copy; the page is regenerated once the rebase is done.
-        took = run.step(f"take {default}'s {', '.join(conflicts)}",
-                        ["git", "-C", str(repo), "checkout", "--ours", "--", *conflicts])
-        if took.returncode != 0 or run.step("stage it", ["git", "-C", str(repo), "add", "--", *conflicts]).returncode != 0:
-            break
-        rebased = run.step("continue the rebase", ["git", "-C", str(repo), "-c", "core.editor=true", "rebase", "--continue"], env={"GIT_EDITOR": "true", "GIT_SEQUENCE_EDITOR": "true"})
-        settled = True
+    rebased, settled, conflicts = _settle_generated_conflicts(run, repo, default, rebased)
     if rebased.returncode == 0:
         run.rebased_from = before
         note(f"rebased onto {default} ({git(repo, 'rev-parse', '--short', default)})")
@@ -992,6 +611,69 @@ def catch_up(run: Run, repo: Path, branch: str) -> str | None:
     run.step("abort the rebase", ["git", "-C", str(repo), "rebase", "--abort"])
     return (f"{branch} conflicts with {default} in: {', '.join(conflicts) or 'paths git did not name'}; the branch is unchanged. "
             f"Rebase it onto {default} and resolve these (a log file may take `merge=union` in .gitattributes), then ship again")
+
+
+def _check_planning_gates(run: Run, repo: Path) -> str | None:
+    """Run one-page-plans, prior-art, and planning gates (applying plan-repair and upkeep exemptions)."""
+    from lockstep.checks.config import ConfigError
+    try:
+        incomplete = _gated(run, repo, "one-page plans", "one_page_plans", "ship_one_page_plans", one_page_plan_refusal)
+        if incomplete:
+            return f"{incomplete}; nothing was pushed"
+        no_record = prior_art_refusal(run, repo)
+        if no_record:
+            return f"{no_record}\nnothing was pushed"
+        refused = _gated(run, repo, "planning gate", "gate", "ship_planning_gate", planning_gate)
+    except ConfigError as exc:
+        return f"{exc}; nothing was pushed"
+    if not refused:
+        return None
+    changed = plan_only_change(repo)
+    if changed is not None and base_planning_refusal(run, repo) is None:
+        return (f"{refused}; this branch changes only planning and documentation files, but the merge "
+                "base passes the planning gate, so the branch would make a compliant package fail "
+                "(a plan repair may fix a failing package, never break a passing one); nothing was pushed")
+    if changed is not None:
+        run.say(f"ship: planning gate not met ({refused}), but this branch changes only planning and "
+                f"documentation files ({len(changed)}), so it may merge: a plan must always be able to become "
+                "compliant")
+        return None
+    changed = upkeep_only_change(repo)
+    if changed is None:
+        return f"{refused}; nothing was pushed"
+    run.say(f"ship: planning gate not met ({refused}), but this branch is upkeep only ({len(changed)} files: "
+            "model names, dependency versions, lock files, documentation or record-only folders "
+            f"{', '.join(RECORD_PATHS)}), so it may merge")
+    return None
+
+
+def _run_tree_check(run: Run, repo: Path, head: str, check_cmd: str, recheck: bool) -> str | None:
+    """Run (or reuse cached pass for) `check_cmd` on `head`'s tree; return failure message or None."""
+    tree = git(repo, "rev-parse", "HEAD^{tree}")
+    passed = None if recheck else already_passed(tree, check_cmd)
+    if passed:
+        run.say(f"ship: check skipped: tree {tree[:12]} already passed `{check_cmd}` at {passed.get('time')} "
+                f"(head {str(passed.get('head'))[:8]})")
+    else:
+        with check_slot(run, repo) as slot:
+            if slot is None:
+                return (f"no check slot came free within {os.environ.get('SHIP_SLOT_WAIT', SLOT_WAIT)} s "
+                        f"(SHIP_CHECK_SLOTS={os.environ.get('SHIP_CHECK_SLOTS', CHECK_SLOTS)}); nothing was pushed")
+            failed = prepare_environment(run, repo, check_cmd)
+            if failed:
+                return f"the environment could not be set up: {failed}; nothing was pushed"
+            # pipefail: a check written as `cmd | tail -1` must fail when cmd fails, not report tail's 0.
+            check = run.step(f"check `{check_cmd}` on {head[:8]}", ["bash", "-o", "pipefail", "-c", check_cmd])
+        tail = "\n".join((check.stdout + check.stderr).rstrip().splitlines()[-15:])
+        if tail:
+            print(tail)
+        if check.returncode != 0:
+            return "the check failed; nothing was pushed"
+    if git(repo, "status", "--porcelain") or git(repo, "rev-parse", "HEAD") != head:
+        return "the check changed the tree or HEAD; commit what it wrote and ship again"
+    if not passed:
+        record_pass(repo, tree, check_cmd, head)
+    return None
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -1021,35 +703,9 @@ def main(argv: list[str] | None = None) -> int:
     hidden = accept_refusal(run, repo, branch)
     if hidden:
         return run.fail(f"{hidden}; nothing was pushed")
-    from lockstep.checks.config import ConfigError
-    try:
-        incomplete = _gated(run, repo, "one-page plans", "one_page_plans", "ship_one_page_plans", one_page_plan_refusal)
-        if incomplete:
-            return run.fail(f"{incomplete}; nothing was pushed")
-        no_record = prior_art_refusal(run, repo)
-        if no_record:
-            return run.fail(f"{no_record}\nnothing was pushed")
-        refused = _gated(run, repo, "planning gate", "gate", "ship_planning_gate", planning_gate)
-    except ConfigError as exc:
-        return run.fail(f"{exc}; nothing was pushed")
-    if refused:
-        changed = plan_only_change(repo)
-        if changed is not None and base_planning_refusal(run, repo) is None:
-            return run.fail(f"{refused}; this branch changes only planning and documentation files, but the merge "
-                            "base passes the planning gate, so the branch would make a compliant package fail "
-                            "(a plan repair may fix a failing package, never break a passing one); nothing was pushed")
-        if changed is not None:
-            line = (f"ship: planning gate not met ({refused}), but this branch changes only planning and "
-                    f"documentation files ({len(changed)}), so it may merge: a plan must always be able to become "
-                    "compliant")
-        else:
-            changed = upkeep_only_change(repo)
-            if changed is None:
-                return run.fail(f"{refused}; nothing was pushed")
-            line = (f"ship: planning gate not met ({refused}), but this branch is upkeep only ({len(changed)} files: "
-                    "model names, dependency versions, lock files, documentation or record-only folders "
-                    f"{', '.join(RECORD_PATHS)}), so it may merge")
-        run.say(line)
+    gate_err = _check_planning_gates(run, repo)
+    if gate_err:
+        return run.fail(gate_err)
     gh = _gh_for(run, repo)
     method = choose_method(run, args.method, gh=gh)
     if not method:
@@ -1057,30 +713,9 @@ def main(argv: list[str] | None = None) -> int:
     unread = privacy_gate.refusal(repo, head, args.privacy_override, run.say)
     if unread:
         return run.fail(f"{unread}\nnothing was pushed")
-    tree = git(repo, "rev-parse", "HEAD^{tree}")
-    passed = None if args.recheck else already_passed(tree, args.check)
-    if passed:
-        run.say(f"ship: check skipped: tree {tree[:12]} already passed `{args.check}` at {passed.get('time')} "
-                f"(head {str(passed.get('head'))[:8]})")
-    else:
-        with check_slot(run, repo) as slot:
-            if slot is None:
-                return run.fail(f"no check slot came free within {os.environ.get('SHIP_SLOT_WAIT', SLOT_WAIT)} s "
-                                f"(SHIP_CHECK_SLOTS={os.environ.get('SHIP_CHECK_SLOTS', CHECK_SLOTS)}); nothing was pushed")
-            failed = prepare_environment(run, repo, args.check)
-            if failed:
-                return run.fail(f"the environment could not be set up: {failed}; nothing was pushed")
-            # pipefail: a check written as `cmd | tail -1` must fail when cmd fails, not report tail's 0.
-            check = run.step(f"check `{args.check}` on {head[:8]}", ["bash", "-o", "pipefail", "-c", args.check])
-        tail = "\n".join((check.stdout + check.stderr).rstrip().splitlines()[-15:])
-        if tail:
-            print(tail)
-        if check.returncode != 0:
-            return run.fail("the check failed; nothing was pushed")
-    if git(repo, "status", "--porcelain") or git(repo, "rev-parse", "HEAD") != head:
-        return run.fail("the check changed the tree or HEAD; commit what it wrote and ship again")
-    if not passed:
-        record_pass(repo, tree, args.check, head)
+    check_err = _run_tree_check(run, repo, head, args.check, args.recheck)
+    if check_err:
+        return run.fail(check_err)
     status = _merge(run, branch, head, method, gh=gh)
     if status == 0:
         sweep_lanes(run, repo, keep=args.keep_lane or os.environ.get("SHIP_KEEP_LANE") == "1", sweep_current=args.sweep_current)

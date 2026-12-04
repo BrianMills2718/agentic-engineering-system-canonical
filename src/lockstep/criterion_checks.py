@@ -19,7 +19,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from lockstep.aes_bridge import find_root, target
+from lockstep.aes_bridge import _cli_root, target
 from lockstep.side_file import SIDE_FILE, load_side_file
 
 TEST = {"deterministic_test"}
@@ -50,12 +50,8 @@ def criterion_problems(plan: dict, rubrics: dict[str, str]) -> list[str]:
 
 def main(argv: list[str] | None = None) -> int:
     """`python -m lockstep.criterion_checks [--root DIR]`: print each problem; exit 1 if there is any."""
-    ap = argparse.ArgumentParser(prog="lockstep.criterion_checks", description=__doc__.splitlines()[0])
-    ap.add_argument("--root", type=Path, default=Path.cwd())
-    args = ap.parse_args(argv)
-    root = find_root(args.root)
+    root = _cli_root("lockstep.criterion_checks", __doc__, argv)
     if root is None:
-        print(f"no .aes/project.yaml at or above {args.root}", file=sys.stderr)
         return 2
     plan = target(root)
     try:

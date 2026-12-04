@@ -206,6 +206,83 @@ def _planning_setting_problems(root: Path, data: dict) -> list[str]:
     return problems
 
 
+def _entry_problems(entries: object, section: str, noun: str, unknown_label: str, known: set[str]) -> list[str]:
+    """Validate `documents.declared` or `files` entries (each with path, purpose and refs)."""
+    if entries is None:
+        return []
+    if not isinstance(entries, list):
+        msg = (f"{SIDE_FILE}: files must be a list of entries with path, purpose and refs."
+               if section == "files" else f"{SIDE_FILE}: {section} must be a list.")
+        return [msg]
+    problems: list[str] = []
+    seen: set[str] = set()
+    for i, d in enumerate(entries, 1):
+        where = f"{SIDE_FILE}: {section} entry {i}"
+        if not isinstance(d, dict):
+            problems.append(f"{where} is not a mapping with path, purpose and refs.")
+            continue
+        path = _text(d.get("path"))
+        where = f"{SIDE_FILE}: {noun} {path}" if path else where
+        problems += [f"{where} has an unknown key '{k}'; {unknown_label} holds only path, purpose and refs."
+                     for k in sorted(set(d) - _DOCUMENT, key=str)]
+        if not path:
+            problems.append(f"{where} has no path.")
+        elif path in seen:
+            problems.append(f"{where} is declared twice.")
+        seen.add(path)
+        if not _text(d.get("purpose")):
+            problems.append(f"{where} has no purpose: say why the {noun} exists.")
+        refs = d.get("refs")
+        if not isinstance(refs, list) or not refs:
+            problems.append(f"{where} names no plan item in refs: say which requirement or behavior it serves.")
+        else:
+            missing = [str(r) for r in refs if str(r) not in known]
+            if missing:
+                problems.append(f"{where} refers to {', '.join(missing)}, which .aes/target.yaml does not hold.")
+    return problems
+
+
+def _documents_problems(docs: object, known: set[str]) -> list[str]:
+    """Validate the `documents:` section of `lockstep.yaml`."""
+    if docs is None:
+        return []
+    if not isinstance(docs, dict):
+        return [f"{SIDE_FILE}: documents must be a mapping with include and declared."]
+    problems = [f"{SIDE_FILE}: documents has an unknown key '{k}'; it holds only include and declared."
+                for k in sorted(set(docs) - _DOCUMENTS, key=str)]
+    include = docs.get("include")
+    if docs and (not isinstance(include, list) or not include or not all(_text(g) for g in include)):
+        problems.append(f"{SIDE_FILE}: documents.include must be a non-empty list of glob patterns, such as [\"*.md\"].")
+    problems.extend(_entry_problems(docs.get("declared"), "documents.declared", "document", "a document", known))
+    return problems
+
+
+def _rubric_problems(rubrics: object) -> list[str]:
+    """Validate the `rubrics:` section of `lockstep.yaml`."""
+    if rubrics is None:
+        return []
+    if not isinstance(rubrics, list):
+        return [f"{SIDE_FILE}: rubrics must be a list."]
+    problems: list[str] = []
+    named: set[str] = set()
+    for i, r in enumerate(rubrics, 1):
+        if not isinstance(r, dict):
+            problems.append(f"{SIDE_FILE}: rubrics entry {i} is not a mapping with criterion and rubric.")
+            continue
+        criterion = _text(r.get("criterion"))
+        where = f"{SIDE_FILE}: rubric for {criterion}" if criterion else f"{SIDE_FILE}: rubrics entry {i}"
+        problems += [f"{where} has an unknown key '{k}'; a rubric holds only criterion and rubric."
+                     for k in sorted(set(r) - _RUBRIC, key=str)]
+        if not criterion:
+            problems.append(f"{where} names no criterion.")
+        elif criterion in named:
+            problems.append(f"{where} is declared twice.")
+        named.add(criterion)
+        if not _text(r.get("rubric")):
+            problems.append(f"{where} has no rubric text.")
+    return problems
+
+
 def side_file_problems(root: Path, plan: dict) -> list[str]:
     """Everything wrong with the side file, one plain line each; empty when it is sound or absent.
 
@@ -222,99 +299,11 @@ def side_file_problems(root: Path, plan: dict) -> list[str]:
                 for k in sorted(set(data) - _TOP, key=str)]
     if data.get("schema") != SCHEMA:
         problems.append(f"{SIDE_FILE} must say `schema: {SCHEMA}`; it says {data.get('schema')!r}.")
-
-    docs = data.get("documents")
-    if docs is not None and not isinstance(docs, dict):
-        problems.append(f"{SIDE_FILE}: documents must be a mapping with include and declared.")
-        docs = {}
-    docs = docs or {}
-    problems += [f"{SIDE_FILE}: documents has an unknown key '{k}'; it holds only include and declared."
-                 for k in sorted(set(docs) - _DOCUMENTS, key=str)]
-    include = docs.get("include")
-    if docs and (not isinstance(include, list) or not include or not all(_text(g) for g in include)):
-        problems.append(f"{SIDE_FILE}: documents.include must be a non-empty list of glob patterns, such as [\"*.md\"].")
     known = _plan_ids(plan)
-    seen: set[str] = set()
-    declared = docs.get("declared")
-    if declared is not None and not isinstance(declared, list):
-        problems.append(f"{SIDE_FILE}: documents.declared must be a list.")
-        declared = []
-    for i, d in enumerate(declared or [], 1):
-        where = f"{SIDE_FILE}: documents.declared entry {i}"
-        if not isinstance(d, dict):
-            problems.append(f"{where} is not a mapping with path, purpose and refs.")
-            continue
-        path = _text(d.get("path"))
-        where = f"{SIDE_FILE}: document {path}" if path else where
-        problems += [f"{where} has an unknown key '{k}'; a document holds only path, purpose and refs."
-                     for k in sorted(set(d) - _DOCUMENT, key=str)]
-        if not path:
-            problems.append(f"{where} has no path.")
-        elif path in seen:
-            problems.append(f"{where} is declared twice.")
-        seen.add(path)
-        if not _text(d.get("purpose")):
-            problems.append(f"{where} has no purpose: say why the document exists.")
-        refs = d.get("refs")
-        if not isinstance(refs, list) or not refs:
-            problems.append(f"{where} names no plan item in refs: say which requirement or behavior it serves.")
-        else:
-            missing = [str(r) for r in refs if str(r) not in known]
-            if missing:
-                problems.append(f"{where} refers to {', '.join(missing)}, which .aes/target.yaml does not hold.")
-
-    files = data.get("files")
-    if files is not None and not isinstance(files, list):
-        problems.append(f"{SIDE_FILE}: files must be a list of entries with path, purpose and refs.")
-        files = []
-    seen_files: set[str] = set()
-    for i, d in enumerate(files or [], 1):
-        where = f"{SIDE_FILE}: files entry {i}"
-        if not isinstance(d, dict):
-            problems.append(f"{where} is not a mapping with path, purpose and refs.")
-            continue
-        path = _text(d.get("path"))
-        where = f"{SIDE_FILE}: file {path}" if path else where
-        problems += [f"{where} has an unknown key '{k}'; a file entry holds only path, purpose and refs."
-                     for k in sorted(set(d) - _DOCUMENT, key=str)]
-        if not path:
-            problems.append(f"{where} has no path.")
-        elif path in seen_files:
-            problems.append(f"{where} is declared twice.")
-        seen_files.add(path)
-        if not _text(d.get("purpose")):
-            problems.append(f"{where} has no purpose: say why the file exists.")
-        refs = d.get("refs")
-        if not isinstance(refs, list) or not refs:
-            problems.append(f"{where} names no plan item in refs: say which requirement or behavior it serves.")
-        else:
-            missing = [str(r) for r in refs if str(r) not in known]
-            if missing:
-                problems.append(f"{where} refers to {', '.join(missing)}, which .aes/target.yaml does not hold.")
-
+    problems.extend(_documents_problems(data.get("documents"), known))
+    problems.extend(_entry_problems(data.get("files"), "files", "file", "a file entry", known))
     problems.extend(_guard_setting_problems(data))
-
-    rubrics = data.get("rubrics")
-    if rubrics is not None and not isinstance(rubrics, list):
-        problems.append(f"{SIDE_FILE}: rubrics must be a list.")
-        rubrics = []
-    named: set[str] = set()
-    for i, r in enumerate(rubrics or [], 1):
-        if not isinstance(r, dict):
-            problems.append(f"{SIDE_FILE}: rubrics entry {i} is not a mapping with criterion and rubric.")
-            continue
-        criterion = _text(r.get("criterion"))
-        where = f"{SIDE_FILE}: rubric for {criterion}" if criterion else f"{SIDE_FILE}: rubrics entry {i}"
-        problems += [f"{where} has an unknown key '{k}'; a rubric holds only criterion and rubric."
-                     for k in sorted(set(r) - _RUBRIC, key=str)]
-        if not criterion:
-            problems.append(f"{where} names no criterion.")
-        elif criterion in named:
-            problems.append(f"{where} is declared twice.")
-        named.add(criterion)
-        if not _text(r.get("rubric")):
-            problems.append(f"{where} has no rubric text.")
-
+    problems.extend(_rubric_problems(data.get("rubrics")))
     fixed = data.get("fixed")
     if fixed is not None and (not isinstance(fixed, list) or not all(_text(g) for g in fixed)):
         problems.append(f"{SIDE_FILE}: fixed must be a list of path globs, such as [\"src/core/*\"].")

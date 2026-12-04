@@ -27,14 +27,7 @@ DEFAULT_CHAIN = ("~/code2/AGENTS.md",)
 KINDS = ("payload_over_cap", "root_oversized", "claude_md_content", "duplicated")
 
 
-@dataclass(frozen=True)
-class Finding:
-    """One breach: its kind, the file (relative to the repository), and the reason."""
-
-    kind: str
-    where: str
-    reason: str
-
+from lockstep.checks.docmeta import Finding
 
 @dataclass
 class Result:
