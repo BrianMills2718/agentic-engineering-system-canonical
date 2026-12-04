@@ -85,3 +85,18 @@ def test_code_that_writes_names_only_its_paths_not_its_keywords():
     from lockstep.shell_targets import shell_write_words
     assert shell_write_words("python -c \"import os; open('src/a.py','w').write(os.path.join('a','b'))\"") == ["src/a.py"]
     assert shell_write_words("python -c \"open('new.py','w').write('x')\"") == ["new.py"]
+
+
+def test_quoted_or_commented_heredoc_sed_script_and_shell_vars(tmp_path):
+    """Issue #1121 quick wins: ignore `<<` in quotes/comments, drop inline `sed -i` script, skip `$VAR` paths."""
+    from lockstep.shell_targets import segments, shell_write_words, written_paths
+    assert len(segments('echo "a <<EOF"\necho x > src/new.py')) == 2
+    assert len(segments("echo hi # <<EOF\necho x > src/new.py")) == 2
+    assert written_paths('echo "a <<EOF"\necho x > src/new.py', tmp_path) == [tmp_path / "src/new.py"]
+    assert written_paths("echo hi # <<EOF\necho x > src/new.py", tmp_path) == [tmp_path / "src/new.py"]
+    assert shell_write_words("sed -i 's/a/b/' src/a.py") == ["src/a.py"]
+    assert shell_write_words("sed -ni 's/a/b/' src/a.py") == ["src/a.py"]
+    assert shell_write_words("sed -i -e 's/a/b/' src/a.py") == ["src/a.py"]
+    assert shell_write_words("sed -i --expression 's/a/b/' src/a.py") == ["src/a.py"]
+    assert written_paths('echo x > "$S/note.md"', tmp_path) == []
+    assert written_paths('echo x > $OUT && echo y > src/real.py', tmp_path) == [tmp_path / "src/real.py"]

@@ -49,6 +49,8 @@ def test_changes_deletions_and_what_is_left_out(dirs):
     (watch / "gone.txt").write_text("two")
     (watch / "node_modules").mkdir()
     (watch / "node_modules/dep.js").write_text("x")
+    (watch / ".cache").mkdir()
+    (watch / ".cache/uv.bin").write_text("x")
     outside = watch.parent / "outside.txt"
     outside.write_text("not watched")
     (watch / "link.txt").symlink_to(outside)

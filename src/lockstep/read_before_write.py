@@ -85,7 +85,7 @@ def _segment_reads(segment: str, here: Path) -> list[Path]:
             plain.append(a)
     if name in _PATTERN_FIRST and not any(a in ("-e", "-f") for a in args):
         plain = plain[1:]
-    return [p if p.is_absolute() else here / p for p in (Path(os.path.expanduser(w)) for w in plain)]
+    return [p if p.is_absolute() else here / p for p in (Path(os.path.expanduser(w)) for w in plain if "$" not in w)]
 
 
 def _segment_writes(segment: str, here: Path) -> list[Path]:
@@ -104,7 +104,7 @@ def _segment_writes(segment: str, here: Path) -> list[Path]:
         named = named[-1:]
     hits = []
     for word in _redirect_targets(_head(segment)) + named:
-        if word and not word.startswith("-") and word not in ("/dev/null", "&1", "&2"):
+        if word and not word.startswith("-") and "$" not in word and word not in ("/dev/null", "&1", "&2"):
             path = Path(os.path.expanduser(word))
             hits.append(path if path.is_absolute() else here / path)
     return hits

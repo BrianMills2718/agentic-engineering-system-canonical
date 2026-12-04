@@ -475,3 +475,28 @@ def test_replay_defects_multiedit_add_syntax_error_traversal_cache_and_sri(repo,
     finally:
         server.shutdown()
         server.server_close()
+
+
+def test_replay_comment_defects_reads_layout_dotfiles_and_wiki_matching(repo):
+    """Issue #1123 items 8-13: event reads, sidebar overflow/ellipsis, dot-folder sorting/collapse, and wiki matching."""
+    t = _write(repo / "t.jsonl", _claude(
+        ("Bash", {"command": f"cat {repo}/generated/wiki/greeter.md"}, "# greeter"),
+        ("Bash", {"command": f"git check-ignore -v {repo}/generated/wiki/greeter.md"}, ""),
+        ("Write", {"file_path": str(repo / "generated/wiki/greeter.md"), "content": "# greeter\n"}, "ok")))
+    tools = [e for e in session_events(t, repo) if e["kind"] == "tool"]
+    assert tools[0]["reads"] == ["generated/wiki/greeter.md"] and tools[0]["requirement_read"] is True
+    assert tools[1]["reads"] == [] and tools[1]["requirement_read"] is False
+    assert tools[2]["requirement_read"] is False
+
+    server = _serve(repo)
+    try:
+        page = _get(server.server_address[1], "/")[1].decode()
+        assert "min-width: 0; overflow: hidden;" in page
+        assert "grid-template-columns: 64px minmax(0, 1fr) 58px;" in page
+        assert '".agents", ".cache", "repo/.agents", "repo/.cache"' in page
+        assert '(a.startsWith(".") - b.startsWith("."))' in page
+        assert "(e.reads || []).includes(p)" in page and '(e.command || "").includes(p)' not in page
+        assert "const reqLabel =" in page and "${esc(reqLabel(e))}" in page
+    finally:
+        server.shutdown()
+        server.server_close()

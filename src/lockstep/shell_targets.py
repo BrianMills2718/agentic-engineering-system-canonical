@@ -43,6 +43,32 @@ _WRITE_ALL = {"mv", "touch", "truncate"}
 _COPIES = {"cp", "install", "rsync"}
 
 
+def _unquoted_heredocs(line: str) -> list[str]:
+    """Heredoc delimiters opened outside single/double quotes and `#` comments in one command segment."""
+    found, quote, i, n = [], "", 0, len(line)
+    while i < n:
+        c = line[i]
+        if quote:
+            if c == "\\" and quote == '"' and i + 1 < n:
+                i += 2
+                continue
+            if c == quote:
+                quote = ""
+            i += 1
+        elif c in "'\"":
+            quote, i = c, i + 1
+        elif c == "\\" and i + 1 < n:
+            i += 2
+        elif c == "#" and (i == 0 or line[i - 1].isspace()):
+            break
+        elif c == "<" and (m := _HEREDOC.match(line, i)):
+            found.append(m.group(2))
+            i = m.end()
+        else:
+            i += 1
+    return found
+
+
 def segments(command: str) -> list[str]:
     """Split a shell command into simple commands, each heredoc body joined to the command that opens it.
 
@@ -55,7 +81,7 @@ def segments(command: str) -> list[str]:
 
     def close() -> None:
         nonlocal cur
-        opened.extend((len(out), m.group(2)) for m in _HEREDOC.finditer(cur))
+        opened.extend((len(out), delim) for delim in _unquoted_heredocs(cur))
         out.append(cur)
         cur = ""
 
@@ -121,6 +147,22 @@ def command_writes(head: str) -> list[str]:
     return _named_writes(words)
 
 
+def _sed_writes(args: list[str]) -> list[str]:
+    """File arguments written by `sed -i`, dropping the inline script argument when `-e`/`-f` is not used."""
+    if not any(re.fullmatch(r"-[a-zA-Z]*i.*", a) or a.startswith("--in-place") for a in args):
+        return []
+    files, skip = [], False
+    has_script = any(a in ("-e", "-f", "--expression", "--file") or a.startswith(("-e", "-f", "--expression=", "--file=")) for a in args)
+    for a in args:
+        if skip:
+            skip = False
+        elif a in ("-e", "-f", "--expression", "--file"):
+            skip = True
+        elif not a.startswith("-"):
+            files.append(a)
+    return files if has_script else files[1:]
+
+
 def _named_writes(words: list[str]) -> list[str]:
     """`command_writes` for a simple command already split into words."""
     while words and (re.match(r"[A-Za-z_]\w*=", words[0]) or words[0] in _WRAPPERS or words[0] == "timeout"):
@@ -151,7 +193,7 @@ def _named_writes(words: list[str]) -> list[str]:
     if name == "dd":
         return [a[3:] for a in args if a.startswith("of=")]
     if name == "sed":
-        return paths if any(a.startswith(("-i", "--in-place")) for a in args) else []
+        return _sed_writes(args)
     if name == "perl":
         return paths if any(re.fullmatch(r"-[a-zA-Z]*i\S*", a) for a in args) else []
     if name in _COPIES:
@@ -234,6 +276,8 @@ def written_paths(command: str, cwd: Path) -> list[Path]:
             here = moved
             continue
         for word in words:
+            if "$" in word:
+                continue
             path = _resolve_path(word, here)
             if path not in hits:
                 hits.append(path)

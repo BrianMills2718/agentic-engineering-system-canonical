@@ -359,3 +359,9 @@ def test_a_codex_rollout_write_then_read_keeps_the_order(repo):
 
 def test_a_folder_destination_is_not_a_written_file(repo):
     assert _rows(repo, _claude(("Bash", {"command": f"cd {repo} && cp /tmp/x.py src/"}, ""))) == []
+
+
+def test_unexpanded_shell_variables_are_not_counted_as_literal_paths(repo):
+    """Issue #1123 item 12: `$f` in a shell loop is not reported as a write to literal file `$f`."""
+    assert _rows(repo, _claude(("Bash", {"command": f"cd {repo} && for f in a b; do echo x > $f; done"}, ""))) == []
+    assert shell_reads("cat $f src/greet.py", repo) == [repo / "src/greet.py"]

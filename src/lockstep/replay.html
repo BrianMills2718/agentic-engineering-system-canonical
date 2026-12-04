@@ -25,8 +25,8 @@ select, button { background: var(--panel2); color: var(--text); border: 1px soli
 button:hover { border-color: var(--dim); }
 .pill { padding: 2px 9px; border-radius: 10px; border: 1px solid var(--line); color: var(--dim); }
 .pill.live { color: var(--write); border-color: var(--write); }
-aside { border-right: 1px solid var(--line); display: grid; grid-template-rows: 1fr 1fr; min-height: 0; background: var(--panel); }
-aside section { display: flex; flex-direction: column; min-height: 0; border-bottom: 1px solid var(--line); }
+aside { border-right: 1px solid var(--line); display: grid; grid-template-rows: 1fr 1fr; min-height: 0; min-width: 0; overflow: hidden; background: var(--panel); }
+aside section { display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; border-bottom: 1px solid var(--line); }
 .sechead { padding: 7px 12px; font-weight: 600; color: var(--dim); display: flex; justify-content: space-between; }
 .scroll { overflow: auto; flex: 1; min-height: 0; }
 .tree div { padding: 1px 8px; white-space: nowrap; cursor: pointer; display: flex; align-items: center; gap: 5px; }
@@ -35,7 +35,7 @@ aside section { display: flex; flex-direction: column; min-height: 0; border-bot
 .tree .dir { color: var(--dim); }
 .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; margin-left: auto; flex: none; }
 .dot.r { background: var(--read); } .dot.w { background: var(--write); }
-.ev { padding: 4px 10px; cursor: pointer; display: grid; grid-template-columns: 64px 1fr 58px; gap: 6px;
+.ev { padding: 4px 10px; cursor: pointer; display: grid; grid-template-columns: 64px minmax(0, 1fr) 58px; gap: 6px;
   border-left: 3px solid transparent; }
 .ev:hover { background: var(--panel2); }
 .ev.cur { background: #263049; border-left-color: var(--note); }
@@ -212,7 +212,7 @@ main.sys > .panes, main.sys > .thinking { display: none; }
 <script>
 const $ = id => document.getElementById(id);
 let D = { events: [], changes: [] }, T = 0, t0 = 0, t1 = 1, follow = true, pinned = null, playing = null;
-const blobs = new Map(), open = new Set(), closed = new Set(["vendor", "assets", "repo/vendor", "repo/assets"]);
+const blobs = new Map(), open = new Set(), closed = new Set(["vendor", "assets", "repo/vendor", "repo/assets", ".agents", ".cache", "repo/.agents", "repo/.cache"]);
 const READ_TOOLS = new Set(["Read", "Grep", "Glob", "NotebookRead"]), WRITE_TOOLS = new Set(["Write", "Edit", "MultiEdit", "NotebookEdit"]);
 const RECENT = 300; // seconds: a file read or written this recently gets a dot
 
@@ -426,7 +426,7 @@ async function renderTrack(t) {
 async function renderWikiList(t) {
   loadStatus();
   const pages = await WIKI;
-  const read = new Set(D.events.filter(e => e.t <= t && e.kind === "tool" && !e.refused).flatMap(e => pages.filter(p => e.path === p || (e.command || "").includes(p))));
+  const read = new Set(D.events.filter(e => e.t <= t && e.kind === "tool" && !e.refused && !WRITE_TOOLS.has(e.tool)).flatMap(e => pages.filter(p => e.path === p || (e.reads || []).includes(p))));
   $("svWikiList").innerHTML = pages.length ? pages.map(p => `<div class="wl${read.has(p) ? " wread" : ""}"><span>${esc(p)}</span><span class="dim">${read.has(p) ? "read" : ""}</span></div>`).join("") :
     '<div class="dim">This repository has no generated wiki.</div>';
 }
@@ -495,7 +495,8 @@ async function renderSys(t, token) {
   // wiki pane: every requirement page or spec read so far, the latest first
   const rr = D.events.filter(e => e.t <= t && e.requirement_read);
   $("svWikiBox").classList.toggle("on", !!reqRead || !!hand);
-  $("svWiki").innerHTML = (rr.length ? rr.slice().reverse().map(e => `<div class="wl${e === tool ? " cur" : ""}"><span>${esc(e.path || e.command || "")}</span><span class="dim">${mmss(e.t - t0)}</span></div>`).join("") :
+  const reqLabel = e => e.path || (e.reads || []).filter(p => p.includes("generated/wiki/") || p.includes("openspec/specs/")).join(", ") || (e.command || "").split("\n")[0];
+  $("svWiki").innerHTML = (rr.length ? rr.slice().reverse().map(e => `<div class="wl${e === tool ? " cur" : ""}"><span>${esc(reqLabel(e))}</span><span class="dim">${mmss(e.t - t0)}</span></div>`).join("") :
     '<div class="dim">No requirement page or spec read yet.</div>') +
     (hand ? `<div class="sv-card req"><div class="t">Handed to the agent with this step</div><pre>${esc(hand.text)}</pre></div>` :
      reqRead ? `<div class="sv-card"><div class="t">What it read</div><pre>${esc(stripLineNumbers(tool.result || "").split("\n").slice(0, 30).join("\n"))}</pre></div>` : "");
@@ -525,7 +526,7 @@ async function renderSys(t, token) {
   else if (writing) cap += `The agent ${tool.tool === "Bash" ? "wrote with a shell command to" : "wrote"} ${file}.` + (ms && ms.length ? ` Before it: ${markText(ms)}.` : "") + (warn ? " The hook warned that the plan does not list it, and let it through." : "");
   else if (cur.kind === "handover") cap += `The edit hook handed the agent the requirement text for ${file || "the file"}, before the write.`;
   else if (cur.kind === "hook") cap += warn ? `The hook warned: ${file || "this file"} is not in the plan (warn mode).` : "A hook added context.";
-  else if (reqRead) cap += `The agent read a requirement page or spec: ${tool.path || tool.command}.`;
+  else if (reqRead) cap += `The agent read a requirement page or spec: ${reqLabel(tool)}.`;
   else if (tool && isPlanRead(tool)) cap += `The agent read the plan: ${tool.path}.`;
   else if (cur.kind === "tool") cap += `The agent ${label(cur).toLowerCase()} ${cur.path || cur.description || (cur.command || "").split("\n")[0]}.`;
   else cap += cur.text ? cur.text.split("\n")[0] : label(cur);
@@ -537,7 +538,7 @@ function renderTree(paths, reads, writes, t) {
   for (const p of paths) { let n = root; for (const part of p.split("/")) n = n[part] = n[part] || {}; }
   const rows = [];
   (function walk(node, prefix, depth) {
-    const names = Object.keys(node).sort((a, b) => (Object.keys(node[b]).length > 0) - (Object.keys(node[a]).length > 0) || a.localeCompare(b));
+    const names = Object.keys(node).sort((a, b) => (Object.keys(node[b]).length > 0) - (Object.keys(node[a]).length > 0) || (a.startsWith(".") - b.startsWith(".")) || a.localeCompare(b));
     for (const name of names) {
       const full = prefix ? prefix + "/" + name : name, isDir = Object.keys(node[name]).length > 0 && !paths.includes(full);
       const pad = 8 + depth * 14;

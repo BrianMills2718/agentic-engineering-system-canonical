@@ -18,7 +18,7 @@ import sys
 import time
 from pathlib import Path
 
-SKIP = {".git", "node_modules", ".venv", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache", "site"}
+SKIP = {".git", "node_modules", ".venv", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache", ".cache", "site"}
 MAX_BYTES = 2_000_000
 UNSTORED = b"(file larger than 2 MB, not stored)"
 
