@@ -86,9 +86,6 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [lychee.toml](../lychee.toml) | Wiki citations link to a line on GitHub (`file.md#L9`); offline, lychee reads that as a missing heading. |
 | [meta-process/templates/agents.md.template](../meta-process/templates/agents.md.template) | {title} |
 | [openspec/changes/archive/.gitkeep](../openspec/changes/archive/.gitkeep) | Repository file |
-| [openspec/changes/archive/2026-12-03-ship-venv-resync-spec/proposal.md](../openspec/changes/archive/2026-12-03-ship-venv-resync-spec/proposal.md) | Reconcile ship environment preparation spec with existing-venv resync |
-| [openspec/changes/archive/2026-12-03-ship-venv-resync-spec/specs/ship/spec.md](../openspec/changes/archive/2026-12-03-ship-venv-resync-spec/specs/ship/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-03-ship-venv-resync-spec/tasks.md](../openspec/changes/archive/2026-12-03-ship-venv-resync-spec/tasks.md) | Tasks |
 | [openspec/config.yaml](../openspec/config.yaml) | YAML configuration |
 | [openspec/specs/.gitkeep](../openspec/specs/.gitkeep) | Repository file |
 | [openspec/specs/lane-sweep/spec.md](../openspec/specs/lane-sweep/spec.md) | Finished git worktree and merged-branch cleanup (`lane_sweep.py` and `prune_merged_worktrees.py`). |
