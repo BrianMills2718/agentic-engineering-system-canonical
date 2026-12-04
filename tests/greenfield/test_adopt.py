@@ -24,7 +24,7 @@ from agentic_engineering_system.cli import main
 REPO = Path(__file__).resolve().parents[2]
 SRC = REPO / "src"
 ROOTS = ("src/", "tests/")
-LEGACY_FILE = "tests/test_sort_legacy.py"
+LEGACY_FILE = "tests/test_public_text.py"
 
 
 def _env(tmp: Path) -> dict[str, str]:
@@ -148,7 +148,7 @@ target_delta:
         locator:
           exact_path: {LEGACY_FILE}
         kind: test
-        purpose: sort_legacy tests, now planned
+        purpose: public_text tests, now planned
         semantic_justification_refs:
           - OUT-001
 """, encoding="utf-8")

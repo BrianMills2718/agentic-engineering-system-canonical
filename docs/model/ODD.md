@@ -45,8 +45,8 @@ An agent changes `src/agentic_engineering_system/evidence.py` and commits it.
 ## Gaps in this model
 
 - **G1.** Not modelled: the v0.1 line (Plan 002), the `repository_context` package,
-  `aes adopt` legacy baselines, the Company Planning profile files under
-  `docs/architecture/`, and the vendored `enforced_planning/` package.
+  `aes adopt` legacy baselines, and the Company Planning profile files under
+  `docs/architecture/`.
 - **G2.** Two rules cite no decision record: the trace-review rule comes from
   `TR-REQ-001`, recorded in `.aes/target.yaml` but never as a decision record;
   `RULE-INSUFFICIENT-NOT-GREEN` comes from AES-POL-002 in
