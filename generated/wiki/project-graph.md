@@ -291,7 +291,7 @@ The scan SHALL report each use of another active record's package, folder or com
 
 Implemented by:
 
-- `check_capability_consumption.detect_project_dependency_gaps` — [`scripts/check_capability_consumption.py:518`](../../scripts/check_capability_consumption.py#L518)
+- `check_capability_consumption.detect_project_dependency_gaps` — [`scripts/check_capability_consumption.py:517`](../../scripts/check_capability_consumption.py#L517)
 
 - Scenario `undeclared-use-is-found`: tested by `tests/test_check_capability_consumption.py::test_import_of_another_repos_src_package_is_a_link` ([`tests/test_check_capability_consumption.py:54`](../../tests/test_check_capability_consumption.py#L54))
 

@@ -147,6 +147,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [scripts/notify_operator.py](../scripts/notify_operator.py) | Tell the operator side of the ecosystem about a condition: CLI + shared stamps. |
 | [scripts/operator_notification_record.py](../scripts/operator_notification_record.py) | The durable record every operator notification writes before it is delivered. |
 | [scripts/operator_notify_router.py](../scripts/operator_notify_router.py) | Route one operator notification to whoever can act on it, and prove arrival. |
+| [scripts/operator_notify_transports.py](../scripts/operator_notify_transports.py) | Transport helpers for `operator_notify_router`: Windows toast store check and ntfy push/verification. |
 | [scripts/plan_content.py](../scripts/plan_content.py) | Tell another gate whether a pushed commit changes plan content since a base, with ship's own question. |
 | [scripts/project_graph_refresh.py](../scripts/project_graph_refresh.py) | Keep the project graph and its page current: the daily job behind `project-graph-refresh.timer`. |
 | [scripts/project_graph_sync.py](../scripts/project_graph_sync.py) | Register every GitHub repository that PROJECT_GRAPH.json does not yet account for. |
