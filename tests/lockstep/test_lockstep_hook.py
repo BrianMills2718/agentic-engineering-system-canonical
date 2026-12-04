@@ -624,3 +624,38 @@ def test_removed_paths_follows_cd_for_change_log_guard(proj):
     assert _removed_paths("cd .aes/plans && git rm PLAN-001.yaml", proj) == [proj / ".aes/plans/PLAN-001.yaml"]
     out = hook(proj, "Bash", {"command": "cd .aes/plans && rm PLAN-001.yaml"})
     assert out["permissionDecision"] == "deny"
+
+
+@pytest.mark.req("lockstep-guard/antigravity-pretooluse-logs-and-enforces-derived-targets-and-requirement-handovers")
+def test_antigravity_pretooluse_logs_and_enforces_derived_targets_and_requirement_handovers(tmp_path, monkeypatch, capsys):
+    root = tmp_path / "repo"
+    (root / ".git").mkdir(parents=True)
+    (root / "lockstep.yaml").write_text("schema: lockstep.side.v1\ngenerated_wiki: true\n")
+    (root / "openspec/specs/core").mkdir(parents=True)
+    (root / "openspec/specs/core/spec.md").write_text("### Requirement: Greets user\n\nThe app SHALL greet.\n")
+    (root / "src").mkdir(parents=True)
+    (root / "src/app.py").write_text('"""App.\n\nImplements: core/greets-user\n"""\n')
+    (root / "generated/wiki").mkdir(parents=True)
+    (root / "generated/wiki/core.md").write_text("# core\n")
+    log_folder = tmp_path / "logs"
+    monkeypatch.setenv("LOCKSTEP_LOG_DIR", str(log_folder))
+
+    def call_agy(tool_name: str, args: dict) -> dict:
+        payload = {"cwd": str(root), "hookEventName": "PreToolUse",
+                   "toolCall": {"id": "tc-1", "name": tool_name, "args": args}}
+        monkeypatch.setattr(sys, "argv", ["lockstep-hook", "--client", "antigravity"])
+        monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(payload)))
+        assert main() == 0
+        return json.loads(capsys.readouterr().out)
+
+    denied = call_agy("edit_file", {"Path": str(root / "generated/wiki/core.md")})
+    assert denied["decision"] == "deny" and "openspec/specs/" in denied["reason"]
+
+    allowed = call_agy("edit_file", {"Path": str(root / "src/app.py")})
+    assert allowed["decision"] == "allow" and "The app SHALL greet." in allowed.get("reason", "")
+
+    shell_denied = call_agy("run_command", {"CommandLine": "echo hacked > generated/wiki/core.md"})
+    assert shell_denied["decision"] == "deny"
+
+    logged = [json.loads(line) for p in log_folder.glob("hook-*.jsonl") for line in p.read_text().splitlines()]
+    assert len(logged) == 3 and logged[0]["decision"] == "deny" and logged[1]["decision"] == "allow"

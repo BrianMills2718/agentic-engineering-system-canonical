@@ -8,9 +8,10 @@ Start with the [documentation index](docs/index.md), [generated wiki](generated/
 - Read the docs as a site: `make docs`.
 - See how everything links: `docs/status.md` (each requirement, the code that implements it with file and line,
   and the tests for each scenario) and `docs/links.json` (the same links as data), both rebuilt by `make check`.
-- Agents editing code are handed the requirement it implements: `.claude/settings.json` and `.codex/hooks.json`
-  run `lockstep-hook` on each edit. Codex runs project hooks only with hooks turned on: add `hooks = true` under
-  `[features]` in `~/.codex/config.toml`, then trust the hook when Codex asks.
+- Agents editing code are handed the requirement it implements: `.claude/settings.json`, `.codex/hooks.json`, and
+  `.agents/hooks.json` (Antigravity) run `lockstep-hook` on each edit and `lockstep refresh` after edits. Codex runs
+  project hooks only with hooks turned on: add `hooks = true` under `[features]` in `~/.codex/config.toml`, then trust
+  the hook when Codex asks.
 - The hook also hands over each decision record that governs the file: a `- Governs:` line in
   `docs/decisions/` names paths, folders (ending in `/`) or requirement and capability IDs. A superseded decision is
   flagged. Decisions are in `docs/links.json` too.

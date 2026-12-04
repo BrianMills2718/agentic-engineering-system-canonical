@@ -384,6 +384,7 @@ layout:
   - lockstep-checks/invalid-input-is-not-a-pass
   - lockstep-checks/installed-edit-and-merge-paths-maintain-facts
   - lockstep-checks/declared-record-arrays-project-as-rows
+  - lockstep-guard/antigravity-cli-hooks-run-lockstep-guard-refresh-and-session-start
   tests:
   - tests/lockstep/checks/test_lockstep_doc_projection.py
   - tests/lockstep/test_lockstep_init.py
@@ -405,6 +406,7 @@ layout:
   - lockstep-checks/lockstep-installs-from-aes-canonical
   - lockstep-guard/a-refusal-lists-the-files-the-plan-allows
   - lockstep-guard/an-unplanned-file-is-refused-where-the-plan-marks-it-fixed-and-warned-about-elsewhere
+  - lockstep-guard/antigravity-cli-hooks-run-lockstep-guard-refresh-and-session-start
   tests:
   - tests/lockstep/test_lockstep_openspec_text.py
 - path: src/lockstep/init_repo.py
@@ -413,6 +415,7 @@ layout:
   - lockstep-guard/init-installs-lockstep-in-a-repository-without-overwriting
   - lockstep-guard/installed-files-name-no-machine-and-read-their-settings-from-lockstep-yaml
   - lockstep-guard/init-upgrades-its-own-old-hook-command-only-where-lockstep-yaml-sets-the-guard
+  - lockstep-guard/antigravity-cli-hooks-run-lockstep-guard-refresh-and-session-start
   tests:
   - tests/lockstep/test_lockstep_init.py
   - tests/test_plugin_settings.py

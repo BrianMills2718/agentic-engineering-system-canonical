@@ -482,3 +482,35 @@ def test_refresh_updates_generated_wiki_and_file_index_on_source_edit(tmp_path, 
             'cwd': str(root), 'tool_name': 'Bash', 'tool_input': {'command': ro_cmd}})))
         assert refresh_cli(['--client', 'claude']) == 0
     assert len(trace_file.read_text().splitlines()) == before_lines
+
+
+@pytest.mark.req('lockstep-guard/antigravity-posttooluse-refreshes-generated-wiki-and-prints-valid-json')
+def test_antigravity_posttooluse_refreshes_generated_wiki_and_prints_valid_json(tmp_path, monkeypatch, capsys):
+    import io
+    from lockstep.doc_projection import refresh_cli
+    root = tmp_path / 'agy'
+    (root / 'openspec/specs/core').mkdir(parents=True)
+    (root / 'openspec/specs/core/spec.md').write_text('### Requirement: Do thing\n\nThe tool SHALL do the thing.\n')
+    (root / 'src/pkg').mkdir(parents=True)
+    mod = root / 'src/pkg/mod.py'
+    mod.write_text('"""Initial module."""\n')
+    (root / 'lockstep.yaml').write_text('schema: lockstep.side.v1\ngenerated_wiki: true\nfile_index: true\n')
+
+    # 1. edit_file triggers generated/wiki/ + generated/files.md refresh and prints valid JSON `{}`.
+    payload = {'cwd': str(root), 'hookEventName': 'PostToolUse',
+               'toolCall': {'id': 'tc-1', 'name': 'edit_file', 'args': {'Path': str(mod)}}}
+    monkeypatch.setattr(sys, 'stdin', io.StringIO(json.dumps(payload)))
+    assert refresh_cli(['--client', 'antigravity']) == 0
+    assert json.loads(capsys.readouterr().out) == {}
+    assert (root / 'generated/wiki/index.md').is_file()
+    assert 'Initial module.' in (root / 'generated/files.md').read_text()
+
+    # 2. Read-only run_command skips refresh and still emits valid JSON `{}`.
+    trace_file = next((root / '.lockstep').glob('projection-*.jsonl'))
+    before_lines = len(trace_file.read_text().splitlines())
+    ro_payload = {'cwd': str(root), 'hookEventName': 'PostToolUse',
+                  'toolCall': {'id': 'tc-2', 'name': 'run_command', 'args': {'CommandLine': 'git status --short'}}}
+    monkeypatch.setattr(sys, 'stdin', io.StringIO(json.dumps(ro_payload)))
+    assert refresh_cli(['--client', 'antigravity']) == 0
+    assert json.loads(capsys.readouterr().out) == {}
+    assert len(trace_file.read_text().splitlines()) == before_lines

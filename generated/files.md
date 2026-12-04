@@ -8,6 +8,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | --- | --- |
 | [.agentic/relationships.yaml](../.agentic/relationships.yaml) | YAML configuration |
 | [.agentic/repo.yaml](../.agentic/repo.yaml) | YAML configuration |
+| [.agents/hooks.json](../.agents/hooks.json) | JSON data |
 | [.agents/skills/.openspec-target](../.agents/skills/.openspec-target) | Repository file |
 | [.agents/skills/openspec-apply-change/SKILL.md](../.agents/skills/openspec-apply-change/SKILL.md) | Implement tasks from an OpenSpec change. |
 | [.agents/skills/openspec-archive-change/SKILL.md](../.agents/skills/openspec-archive-change/SKILL.md) | Archive a completed OpenSpec change in the experimental workflow. |
@@ -86,6 +87,9 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [lychee.toml](../lychee.toml) | Wiki citations link to a line on GitHub (`file.md#L9`); offline, lychee reads that as a missing heading. |
 | [meta-process/templates/agents.md.template](../meta-process/templates/agents.md.template) | {title} |
 | [openspec/changes/archive/.gitkeep](../openspec/changes/archive/.gitkeep) | Repository file |
+| [openspec/changes/archive/2026-12-04-antigravity-cli-hooks/proposal.md](../openspec/changes/archive/2026-12-04-antigravity-cli-hooks/proposal.md) | Antigravity CLI hooks for Lockstep guard, refresh, and session start |
+| [openspec/changes/archive/2026-12-04-antigravity-cli-hooks/specs/lockstep-guard/spec.md](../openspec/changes/archive/2026-12-04-antigravity-cli-hooks/specs/lockstep-guard/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-04-antigravity-cli-hooks/tasks.md](../openspec/changes/archive/2026-12-04-antigravity-cli-hooks/tasks.md) | Tasks |
 | [openspec/config.yaml](../openspec/config.yaml) | YAML configuration |
 | [openspec/specs/.gitkeep](../openspec/specs/.gitkeep) | Repository file |
 | [openspec/specs/lane-sweep/spec.md](../openspec/specs/lane-sweep/spec.md) | Finished git worktree and merged-branch cleanup (`lane_sweep.py` and `prune_merged_worktrees.py`). |
@@ -272,6 +276,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [src/lockstep/wiki_reach.py](../src/lockstep/wiki_reach.py) | Check every page of a generated wiki is within two links of its front page, each link with a summary (behavior 6.2). |
 | [src/lockstep/work_units.py](../src/lockstep/work_units.py) | `lockstep plan units [--repo PATH] [--json]`: is the plan's work-unit DAG well formed, and what can start now? |
 | [src/pcw/__init__.py](../src/pcw/__init__.py) | `pcw`: Lockstep's old package name, kept as an alias of `lockstep`. |
+| [template/.agents/hooks.json](../template/.agents/hooks.json) | JSON data |
 | [template/.claude/settings.json](../template/.claude/settings.json) | JSON data |
 | [template/.codex/hooks.json](../template/.codex/hooks.json) | JSON data |
 | [template/.doc-reachability-ignore](../template/.doc-reachability-ignore) | Repository file |
