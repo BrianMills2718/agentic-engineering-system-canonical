@@ -32,7 +32,7 @@ Evidence:
 
 Native edit marker: observed-host-edit
 
-Implements: lockstep-checks/invalid-input-is-not-a-pass, lockstep-checks/installed-edit-and-merge-paths-maintain-facts, lockstep-checks/declared-record-arrays-project-as-rows
+Implements: lockstep-checks/invalid-input-is-not-a-pass, lockstep-checks/installed-edit-and-merge-paths-maintain-facts, lockstep-checks/declared-record-arrays-project-as-rows, lockstep-guard/antigravity-cli-hooks-run-lockstep-guard-refresh-and-session-start
 """
 from __future__ import annotations
 
@@ -465,40 +465,53 @@ def _client_edited_paths(call: dict) -> tuple[set[Path] | None, bool]:
     return None, bool(cmd and _is_readonly_shell(cmd))
 
 
+def _read_client_call(client: str | None) -> dict:
+    """Read and normalize stdin hook JSON for `client`, or return `{}` for direct CLI runs."""
+    if not client:
+        return {}
+    call = json.load(sys.stdin)
+    if not isinstance(call, dict):
+        raise ProjectionError('hook input must be a JSON object')
+    if client == 'antigravity':
+        from lockstep.hook import _normalize_antigravity
+        return _normalize_antigravity(call)
+    return call
+
+
+def _finish_refresh(client: str | None, changed: list[str] | None = None) -> int:
+    """Emit PostToolUse stdout for `client` (JSON `{}` for Antigravity; summary lines otherwise) and return 0."""
+    if client == 'antigravity':
+        print('{}')
+    elif changed is not None:
+        for rel in changed:
+            print(f'rewrote {rel}')
+        print(f'RESULT refresh rewrote={len(changed)} exit=0')
+    return 0
+
+
 def refresh_cli(argv: list[str]) -> int:
     """PostToolUse refresh of declared facts plus generated/wiki/ and generated/files.md; no enabled target is a fast no-op."""
     parser = argparse.ArgumentParser(prog='lockstep refresh')
     parser.add_argument('--repo', type=Path)
-    parser.add_argument('--client', choices=('claude', 'codex'))
+    parser.add_argument('--client', choices=('claude', 'codex', 'antigravity'))
     try:
         args = parser.parse_args(argv)
     except SystemExit as exc:
         return int(exc.code or 0)
-    call = {}
+    call: dict = {}
     root = None
     try:
-        if args.client:
-            call = json.load(sys.stdin)
-            if not isinstance(call, dict):
-                raise ProjectionError('hook input must be a JSON object')
+        call = _read_client_call(args.client)
         root = args.repo or _root(Path(call.get('cwd') or os.getcwd()))
         if root is None:
-            return 0
+            return _finish_refresh(args.client)
         root = root.resolve()
         rows = declarations(root)
-        edited: set[Path] | None = None
-        if args.client:
-            edited, skip = _client_edited_paths(call)
-            if skip:
-                return 0
-        run_facts, run_wiki = _refresh_targets(root, rows, edited)
+        edited, skip = _client_edited_paths(call) if args.client else (None, False)
+        run_facts, run_wiki = (False, False) if skip else _refresh_targets(root, rows, edited)
         if not run_facts and not run_wiki:
-            return 0
-        changed = _run_refresh(root, call, rows, run_facts, run_wiki)
-        for rel in changed:
-            print(f'rewrote {rel}')
-        print(f'RESULT refresh rewrote={len(changed)} exit=0')
-        return 0
+            return _finish_refresh(args.client)
+        return _finish_refresh(args.client, _run_refresh(root, call, rows, run_facts, run_wiki))
     except (OSError, ValueError, TypeError, SyntaxError, yaml.YAMLError) as exc:
         # YAML/SyntaxError formatting can include the source line; keep the actual
         # error message without embedding source or raw tool content in the log.

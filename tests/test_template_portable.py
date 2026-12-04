@@ -420,3 +420,43 @@ def test_template_fetches_remote_hooks_and_links_generated_wiki(tmp_path):
                              "commit", "-m", "bypass-once"], capture_output=True, text=True,
                             env={**env, "ALLOW_MISSING_LEFTHOOK_REMOTES": "1"})
     assert bypass.returncode == 0 and "LOCAL-HOOK-RAN" in (bypass.stdout + bypass.stderr)
+
+
+@pytest.mark.req("lockstep-guard/lockstep-init-and-the-starter-template-install-antigravity-hooks-without-overwriting-others")
+def test_init_and_template_install_antigravity_hooks_without_overwriting_others(tmp_path):
+    import json
+
+    from lockstep.init_repo import init_repo
+
+    # 1. lockstep init merges "lockstep" into .agents/hooks.json while preserving existing named hooks.
+    repo = tmp_path / "init-repo"
+    repo.mkdir()
+    _git(repo, "init", "-q", "-b", "main")
+    (repo / ".agents").mkdir()
+    existing = {"custom-lint": {"PostToolUse": [{"matcher": "run_command", "hooks": [{"type": "command", "command": "echo lint"}]}]}}
+    (repo / ".agents/hooks.json").write_text(json.dumps(existing), encoding="utf-8")
+    assert init_repo(repo, owner="Acme") == 0
+    first_bytes = (repo / ".agents/hooks.json").read_bytes()
+    assert init_repo(repo, owner="Acme") == 0
+    assert (repo / ".agents/hooks.json").read_bytes() == first_bytes
+    merged = json.loads(first_bytes.decode("utf-8"))
+    assert merged["custom-lint"] == existing["custom-lint"]
+    assert "--client antigravity" in merged["lockstep"]["PreToolUse"][0]["hooks"][0]["command"]
+    assert "--client antigravity" in merged["lockstep"]["PostToolUse"][0]["hooks"][0]["command"]
+
+    # 2. Rendered template includes .agents/hooks.json with PreToolUse, PostToolUse, and flat SessionStart.
+    tpl_dir = tmp_path / "tpl"
+    tpl_dir.mkdir()
+    out = render(tpl_dir)
+    cfg = json.loads((out / ".agents/hooks.json").read_text(encoding="utf-8"))["lockstep"]
+    assert "--client antigravity" in cfg["PreToolUse"][0]["hooks"][0]["command"]
+    assert "--client antigravity" in cfg["PostToolUse"][0]["hooks"][0]["command"]
+    wiki = out / "generated/wiki/index.md"
+    wiki.parent.mkdir(parents=True, exist_ok=True)
+    index = "# Wiki\n\n- [core](core.md): core\n"
+    wiki.write_text(index, encoding="utf-8")
+    # Antigravity runs hook commands with CWD = directory containing hooks.json (.agents/).
+    run = subprocess.run(["sh", "-c", cfg["SessionStart"][0]["command"]], cwd=out / ".agents",
+                         capture_output=True, text=True, check=True)
+    got = json.loads(run.stdout)
+    assert index in got["injectSteps"][0]["systemMessage"]["systemMessage"]

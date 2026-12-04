@@ -3,6 +3,7 @@
 Implements: lockstep-guard/init-installs-lockstep-in-a-repository-without-overwriting
 Implements: lockstep-guard/installed-files-name-no-machine-and-read-their-settings-from-lockstep-yaml
 Implements: lockstep-guard/init-upgrades-its-own-old-hook-command-only-where-lockstep-yaml-sets-the-guard
+Implements: lockstep-guard/antigravity-cli-hooks-run-lockstep-guard-refresh-and-session-start
 
 Writes, each only when absent (nothing is overwritten; what was written and what was skipped is printed):
 
@@ -156,6 +157,33 @@ def _refresh_entry(source: str, client: str) -> dict:
     return {"matcher": matcher, "hooks": [{"type": "command", "command": command, "timeout": 30}]}
 
 
+_ANTIGRAVITY_MATCHER = "edit_file|write_file|replace_file_content|multi_replace_file_content|write_to_file|run_command"
+
+
+def _install_antigravity_hooks(path: Path, source: str) -> str:
+    """Install/merge Lockstep PreToolUse and PostToolUse hooks into `.agents/hooks.json` under the `lockstep` key."""
+    data = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+    if not isinstance(data, dict):
+        raise ValueError(f"{path}: expected a JSON object")
+    entry = data.setdefault("lockstep", {})
+    if not isinstance(entry, dict):
+        raise ValueError(f"{path}: expected object under 'lockstep'")
+    changed = False
+    for event, names, cmd in (
+        ("PreToolUse", HOOK_NAMES, f"cd .. && uvx --from {source} lockstep-hook --client antigravity"),
+        ("PostToolUse", ("lockstep refresh",), f"cd .. && uvx --from {source} lockstep refresh --client antigravity"),
+    ):
+        groups = entry.setdefault(event, [])
+        if not any(name in h.get("command", "") for g in groups for h in g.get("hooks", []) for name in names):
+            groups.append({"matcher": _ANTIGRAVITY_MATCHER, "hooks": [{"type": "command", "command": cmd, "timeout": 30}]})
+            changed = True
+    if not changed:
+        return "skipped"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    return "wrote"
+
+
 def _install_hooks(path: Path, source: str, client: str, upgrade: bool = False, notes: list[str] | None = None) -> str:
     """Install the guard and refresh hooks; `upgrade` allows rewriting init's old `PCW_MODE=block` guard command."""
     before = _merge_hooks(path, _hook_entry(source, client), upgrade=(source, client, upgrade))
@@ -237,6 +265,7 @@ def init_repo(root: Path, owner: str | None = None, source: str = SOURCE,
     notes: list[str] = []
     results.append((".claude/settings.json", _install_hooks(root / ".claude/settings.json", source, "claude", upgrade, notes)))
     results.append((".codex/hooks.json", _install_hooks(root / ".codex/hooks.json", source, "codex", upgrade, notes)))
+    results.append((".agents/hooks.json", _install_antigravity_hooks(root / ".agents/hooks.json", source)))
     results.append(("lefthook.yml", _lefthook(root / "lefthook.yml", source)))
     results.append((".gitignore", _gitignore(root / ".gitignore")))
     if skills.mode != "off" and skills.marketplace:

@@ -1,0 +1,35 @@
+{
+  "lockstep": {
+    "PreToolUse": [
+      {
+        "matcher": "edit_file|write_file|replace_file_content|multi_replace_file_content|write_to_file|run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd .. && [ -x .venv/bin/lockstep-hook ] && exec .venv/bin/lockstep-hook --client antigravity; printf '{\"decision\":\"allow\"}\\n'",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "edit_file|write_file|replace_file_content|multi_replace_file_content|write_to_file|run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd .. && [ -x .venv/bin/lockstep ] && exec .venv/bin/lockstep refresh --client antigravity; printf '{}\\n'",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "cd .. && python3 -c \"import json,pathlib; p=pathlib.Path('generated/wiki/index.md'); print(json.dumps({'injectSteps': [{'systemMessage': {'systemMessage': 'The project wiki index (generated/wiki/index.md), handed over at session start:\\n\\n' + p.read_text()}}]}) if p.is_file() else '{}')\"",
+        "timeout": 10
+      }
+    ]
+  }
+}

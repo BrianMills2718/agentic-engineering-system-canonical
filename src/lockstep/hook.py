@@ -8,7 +8,7 @@ or stale projected docstrings (`lockstep.stale_edit`; `PCW_BLOCK_STALE=0` disabl
 then `guard.mode` in `lockstep.yaml`, then `warn` (always blocking `fixed:` globs). Appends every decision to
 `hook-<date>.jsonl` outside the checkout (`log_dir()`); `--would-block [--days 14]` summarizes would-block counts.
 
-Implements: lockstep-guard/the-edit-hook-names-the-home-of-a-misplaced-document, lockstep-guard/handing-over-text-never-approves-an-edit, lockstep-guard/the-edit-guard-logs-outside-the-checkout, lockstep-checks/lockstep-installs-from-aes-canonical, lockstep-guard/a-refusal-lists-the-files-the-plan-allows, lockstep-guard/an-unplanned-file-is-refused-where-the-plan-marks-it-fixed-and-warned-about-elsewhere
+Implements: lockstep-guard/the-edit-hook-names-the-home-of-a-misplaced-document, lockstep-guard/handing-over-text-never-approves-an-edit, lockstep-guard/the-edit-guard-logs-outside-the-checkout, lockstep-checks/lockstep-installs-from-aes-canonical, lockstep-guard/a-refusal-lists-the-files-the-plan-allows, lockstep-guard/an-unplanned-file-is-refused-where-the-plan-marks-it-fixed-and-warned-about-elsewhere, lockstep-guard/antigravity-cli-hooks-run-lockstep-guard-refresh-and-session-start
 """
 
 from __future__ import annotations
@@ -661,14 +661,64 @@ def _log_pass(call: dict) -> None:
     log(root, {"tool": call.get("tool_name"), "files": files, "decision": "pass", "why": "no_rule"})
 
 
+_ANTIGRAVITY_WRITE_TOOLS = {"write_file", "write_to_file"}
+_ANTIGRAVITY_EDIT_TOOLS = {"edit_file", "replace_file_content", "multi_replace_file_content"}
+
+
+def _normalize_antigravity(payload: dict) -> dict:
+    """Translate Antigravity camelCase PreToolUse/PostToolUse payloads into Lockstep's tool_name/tool_input shape."""
+    tool_call = payload.get("toolCall")
+    if not isinstance(tool_call, dict):
+        return payload
+    name = str(tool_call.get("name") or "")
+    args = tool_call.get("args") or {}
+    if not isinstance(args, dict):
+        args = {}
+    base = {"cwd": payload.get("cwd") or os.getcwd(), "tool_use_id": tool_call.get("id") or payload.get("tool_use_id")}
+    if name == "run_command":
+        return {**base, "tool_name": "Bash", "tool_input": {"command": args.get("CommandLine") or args.get("command") or ""}}
+    if name in _ANTIGRAVITY_WRITE_TOOLS or name in _ANTIGRAVITY_EDIT_TOOLS:
+        path = args.get("Path") or args.get("TargetFile") or args.get("file_path") or args.get("path") or ""
+        return {**base, "tool_name": "Write" if name in _ANTIGRAVITY_WRITE_TOOLS else "Edit",
+                "tool_input": {"file_path": path}}
+    return {**base, "tool_name": name, "tool_input": args}
+
+
+def _format_client_result(client: str, result: dict | None) -> dict | None:
+    """Format an internal PreToolUse verdict for `client` (`claude`, `codex`, `openhands`, `antigravity`)."""
+    if result is None:
+        return {"decision": "allow"} if client in ("openhands", "antigravity") else None
+    output = result["hookSpecificOutput"]
+    if client == "antigravity":
+        ans = {"decision": output.get("permissionDecision", "allow")}
+        if msg := output.get("permissionDecisionReason") or output.get("additionalContext"):
+            ans["reason"] = msg
+        return ans
+    if client == "openhands":
+        ans = {"decision": output.get("permissionDecision", "allow")}
+        for src, dst in (("permissionDecisionReason", "reason"), ("additionalContext", "additionalContext")):
+            if output.get(src):
+                ans[dst] = output[src]
+        return ans
+    # Codex rejects permissionDecision:allow without updatedInput and drops its context; Claude Code reads allow as
+    # bypassing the user's permission prompt. Emit context-only on allow while keeping deny/reason intact.
+    trimmed = dict(output)
+    if trimmed.get("permissionDecision") == "allow":
+        trimmed.pop("permissionDecision")
+        trimmed.pop("permissionDecisionReason", None)
+    return {**result, "hookSpecificOutput": trimmed}
+
+
 def main() -> int:
     if "--would-block" in sys.argv[1:]:
         return _print_counts(sys.argv[1:])
     parser = argparse.ArgumentParser(prog="pcw-hook")
-    parser.add_argument("--client", choices=("claude", "codex", "openhands"), default="claude")
+    parser.add_argument("--client", choices=("claude", "codex", "openhands", "antigravity"), default="claude")
     args = parser.parse_args()
     call = json.load(sys.stdin)
-    if args.client == "openhands" and not call.get("cwd"):
+    if args.client == "antigravity":
+        call = _normalize_antigravity(call)
+    elif args.client == "openhands" and not call.get("cwd"):
         call["cwd"] = call.get("working_dir") or os.getcwd()
     global _CALL_ID
     _CALL_ID = call.get("tool_use_id")
@@ -676,8 +726,6 @@ def main() -> int:
     tool_input = call.get("tool_input") or {}
     if (args.client == "openhands" and call.get("tool_name") == FILE_EDITOR
             and tool_input.get("command") == "view" and tool_input.get("path")):
-        # A view is a read: deliver planned context without treating a stale copy
-        # or a fixed file as an edit. The shell classifier executes nothing.
         result = decide_shell(call, "cat -- " + shlex.quote(str(tool_input["path"])))
     else:
         result = decide(call)
@@ -686,32 +734,11 @@ def main() -> int:
     if _PENDING:  # a decision, or a call let through with no rule for it (Q22, Q21: every pass is logged)
         root, record = _PENDING.pop()
         record["message"] = _LAST.get("message")
-        command = shell_command(call)
-        if command is not None:
+        if (command := shell_command(call)) is not None:
             record.setdefault("command", command[:_COMMAND_CHARS])
         _write_log(root, record)
-    if result is not None:
-        if args.client == "openhands":
-            output = result["hookSpecificOutput"]
-            result = {"decision": output.get("permissionDecision", "allow")}
-            if output.get("permissionDecisionReason"):
-                result["reason"] = output["permissionDecisionReason"]
-            if output.get("additionalContext"):
-                result["additionalContext"] = output["additionalContext"]
-        elif args.client in ("codex", "claude"):
-            # Codex rejects permissionDecision:allow without updatedInput and drops
-            # its context. A context-only result passes without approving an edit;
-            # supported deny/reason output remains intact. Claude Code reads an allow
-            # as approving the call past the user's own permission prompt, so it gets
-            # the same context-only answer. Internal verdicts are unchanged.
-            output = dict(result["hookSpecificOutput"])
-            if output.get("permissionDecision") == "allow":
-                output.pop("permissionDecision")
-                output.pop("permissionDecisionReason", None)
-            result = {**result, "hookSpecificOutput": output}
-        print(json.dumps(result))
-    elif args.client == "openhands":
-        print(json.dumps({"decision": "allow"}))
+    if (formatted := _format_client_result(args.client, result)) is not None:
+        print(json.dumps(formatted))
     return 0
 
 
