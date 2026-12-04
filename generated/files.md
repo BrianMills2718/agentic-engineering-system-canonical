@@ -35,7 +35,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [.importlinter](../.importlinter) | Generated from docs/architecture/*.c4 by `lockstep check arch gen`. |
 | [.markdownlint-cli2.yaml](../.markdownlint-cli2.yaml) | Generated pages stay as written; AGENTS.md keeps its existing formatting. |
 | [.md-file-cap.yaml](../.md-file-cap.yaml) | YAML configuration |
-| [.project-brain/now.md](../.project-brain/now.md) | AES simplification in progress; Phase 1 and pointer-only docstrings landed (updated 2026-12-02) |
+| [.project-brain/now.md](../.project-brain/now.md) | Lean AES v2 live; telemetry monitoring active (updated 2026-12-04) |
 | [AGENTS.md](../AGENTS.md) | Agentic Engineering System — Canonical governance |
 | [CLAUDE.md](../CLAUDE.md) | Markdown document |
 | [Makefile](../Makefile) | AES canonical checks. |

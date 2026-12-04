@@ -16,7 +16,7 @@ request; `python3 scripts/hive/brain_fresh.py .` exits 1 when the brain is stale
 
 This repository is a protocol-pilot consumer of the standalone architecture in `BrianMills2718/wiki_methodology` at revision `0cddc6b1d75a9dbc39019cfa2ce6183aac790cbe`.
 
-### Current state (2026-12-02)
+### Current state (2026-12-04)
 
 Lean AES v2 narrows this repository to one focused tool (`Lockstep + OpenSpec + LikeC4 + ship`; Brian, 2026-12-02,
 `docs/planning/next.goal.md`). Machine-wide agent rules live in `code2-workspace` (`agents/core.md`), Company Planning
@@ -27,10 +27,10 @@ time).
 
 - Lockstep ships from this repository as package `src/lockstep/`: OpenSpec traceability, LikeC4 `arch` contracts, navigational `generated/wiki/` + file-local `generated/files.md`, reactive `PostToolUse` `lockstep refresh`, narrow `PreToolUse` derived-target guard, and `ship` (status in `wiki/lockstep.md` and `docs/planning/next.goal.md`).
 - The feedback machinery lives in `scripts/learning_loop`. All `feedback-*.timer` units are disabled as of 2026-12-02; see `docs/architecture/FEEDBACK_AND_POLICY.md`.
-- The policy layer's rules have one home: code2-workspace `agents/` (core.md, topic files, rule-sources.md). AES keeps only the checker `scripts/learning_loop/policies.py` and the dated legacy record `docs/rules/legacy-dispositions.yaml`; the AES rules register was retired on 2026-11-25 (`docs/retired/2026-11-25.md`). Questions and recommendations belong in `docs/planning/open-questions.json`, navigated by `wiki/open-questions.md`.
-- The `aes` command line (`src/agentic_engineering_system/`) is still used by dodaf, lifelike, lockstep, plan-code-wiki and whygame5, and retires with the last of them.
-- Narrow documentation self-adoption now declares the projection component in `lockstep.yaml`, installs post-edit refresh and runs `make check-doc-facts` from local/pre-commit checks. The retained native proof covers explicitly configured Claude API execution; no Codex-host or default-session-loading proof is claimed.
-- The retired universal AES regime stays retired: its pre-commit refusal was removed on 2026-10-14 (#789), and its own `.aes/` target, the claims and worktree machinery, the old plans and 24 old proposals were retired on 2026-11-12 (record, reasons and restore command: `docs/retired/2026-11-12.md`). Merges go through `ship`; work happens in `claude -w` worktrees (`~/code2/AGENTS.md`).
+- The policy layer's rules have one home: code2-workspace `agents/` (core.md, topic files, rule-sources.md). AES keeps only the checker `scripts/learning_loop/policies.py` and the dated legacy record `docs/rules/legacy-dispositions.yaml`; the AES rules register was retired on 2026-11-25 (`docs/retired/2026-11-25.md`, git `b9c9c714c`). Questions and recommendations belong in `docs/planning/open-questions.json`, navigated by `wiki/open-questions.md`.
+- The `aes` command line (`src/agentic_engineering_system/`) is still used by `lifelike` (and historical `lockstep`/`plan-code-wiki`/`whygame5` checkouts), and retires with the last consumer.
+- Self-adoption declares `doc_projection.py` in `lockstep.yaml`, installs `PostToolUse` refresh and `PreToolUse` guards for Claude Code, Codex, and Antigravity CLI (`.agents/hooks.json`, PR `#1168`), and runs `make check-doc-facts` from local/pre-commit checks.
+- The retired universal AES regime stays retired: its pre-commit refusal was removed on 2026-10-14 (#789), and its own `.aes/` target, the claims and worktree machinery, the old plans and 24 old proposals were retired on 2026-11-12 (record, reasons and restore command: `docs/retired/2026-11-12.md`, git `b9c9c714c`). Merges go through `ship`; work happens in git worktrees (`~/code2/AGENTS.md`).
 - On 2026-10-13 Brian moved `~/code2` to off-the-shelf tools (OpenSpec for required behavior, lefthook, GitHub Issues). Behavior changes here go through OpenSpec (`openspec/specs/`).
 
 ## Commands
@@ -61,38 +61,8 @@ make check-full   # check plus the slow end-to-end tests
 - A block must provide a runnable recovery path or an explicit human escalation boundary.
 - Plan completion never closes a gap by itself; fresh observation and re-characterization determine closure.
 - Verification is provider-independent under Decision 0008: local/external execution is first-class, hosted CI is optional infrastructure, and evidence reuse is claim-specific over the transitive executed subject.
-- Select the execution transport before applying its readiness checks. Native Codex/Claude sessions and their subagents use the local filesystem/process tools already exposed under their task permissions; they do not require Remote MCP discovery or a device ping for local work. Work that requires Remote MCP follows the Execution readiness preflight below. Missing Remote MCP tools block that remote route; they do not establish that the machine or WSL is offline or block an authorized native local route.
-- Proposed changes to the adopted methodology go through `proposals/` and then the owning methodology repository; this consumer does not silently redefine the standard.
-
-## Execution readiness preflight
-
-Machine-dependent work must fail fast at the execution boundary instead of discovering tool unavailability after planning or repository changes.
-
-Native local execution: use the current session's exposed filesystem/process tools within repository authority and the task's permissions. This applies to parent sessions and subagents. If the required local tool is absent, report that local capability limitation; do not substitute a Remote MCP prerequisite for it.
-
-Remote MCP execution: before promising or beginning work that requires that transport:
-
-0. Prefer a ChatGPT Work task/session for substantial machine execution when available. This is an operational preference based on observed connector persistence behavior, not an assertion that normal Chat can never execute Remote MCP.
-1. Confirm the Remote MCP toolset itself is exposed in the current conversation. The minimum expected tools are `devices_list`, `devices_ping`, and `process_start`.
-2. If `devices_list` is unavailable as a tool, classify the state as **SESSION_TOOL_NOT_EXPOSED**. Do not diagnose the machine, WSL, or repository; those layers have not been reached. Continue only with work that is genuinely GitHub-only. For required machine work, prefer a fresh Work task/session; if Work is unavailable, use a fresh normal chat as the fallback rather than repeatedly reconnecting an otherwise healthy connector.
-3. If the tool exists, call `devices_list`; confirm the intended device (normally `WINDOWS-STQ88HK`) is present and `execution_ready`.
-4. Call `devices_ping` before any filesystem/process operation through Remote MCP.
-5. Only after the ping succeeds may the agent inspect repository state or launch the guarded WSL path through Remote MCP.
-
-Use this failure taxonomy:
-
-| Observation | Classification | Next action |
-| --- | --- | --- |
-| `devices_list` tool absent | `SESSION_TOOL_NOT_EXPOSED` | new session / connector-surface diagnosis; do not blame device |
-| tool exists, intended device absent | `DEVICE_NOT_REGISTERED` | inspect Remote MCP/device registration |
-| device present but not `execution_ready` | `DEVICE_NOT_READY` | restore machine agent/readiness |
-| `devices_ping` fails | `DEVICE_UNREACHABLE` | inspect machine/network/tunnel |
-| ping succeeds, `process_start` fails | `EXECUTION_RUNTIME_FAILURE` | inspect permissions/process runtime |
-| guarded WSL probe fails | `WSL_UNHEALTHY` | stop WSL fan-out; repair WSL separately |
-
-A session-level missing tool is not evidence that the device is offline. A device-level failure is not evidence that WSL is broken. Preserve these boundaries in handoffs and evidence.
-
-For fresh sessions expected to use Remote MCP, the first remote machine action should be the preflight above before committing to a remote execution plan.
+- Native local sessions (Claude Code, Codex, Antigravity CLI) and their subagents use local filesystem/process tools directly under task permissions; Remote MCP checks apply only to remote ChatGPT sessions.
+- Proposed changes to the adopted methodology go through the owning methodology repository (`wiki_methodology`); this consumer does not silently redefine the standard.
 
 ## Repository shape
 
@@ -101,11 +71,11 @@ The roots declared in `.agentic/repo.yaml` are a pilot contract. If the contract
 ## References
 
 - `wiki/index.md` — progressive-disclosure navigation only; follow links to native authority.
-- `docs/retired/2026-11-12.md` — what was retired, why, and how to restore it.
+- `docs/planning/next.goal.md` — current lean AES v2 boundary and roadmap.
 - `docs/decisions/0010-greenfield-v0.2-accepted.md` — AES v0.2 greenfield MVP accepted as realized (history for this repository, which no longer governs itself with it).
 - `docs/architecture/greenfield-v0.2/` — the v0.2 architecture that the retained `aes` library implements.
 - `.agentic/repo.yaml` — repository protocol and concern roots.
-- `docs/decisions/0009-modular-product-design-without-parallel-aca-platform.md` - AES-local modular-design integration and the stop rule for standalone ACA work.
+- `docs/decisions/0009-modular-product-design-without-parallel-aca-platform.md` — AES-local modular-design integration and the stop rule for standalone ACA work.
 - `docs/architecture/SYSTEM_BOUNDARY.md` — AES-specific normative target.
 - `docs/decisions/0008-provider-independent-verification-with-transitive-subjects.md` — provider-independent verification and transitive executed-subject evidence boundaries.
 - `BrianMills2718/wiki_methodology@0cddc6b1d75a9dbc39019cfa2ce6183aac790cbe` — adopted project-agnostic methodology authority.

@@ -48,11 +48,11 @@ Generated from [docs/planning/open-questions.json](../docs/planning/open-questio
 | Q27 | open | agent | Installation acceptance versus active enforcement |
 | Q28 | resolved | agent | Empty policy discovery must stay unknown |
 | Q29 | open | agent | Collector reliability |
-| Q30 | open | agent | Wiki freshness has a declared scope |
+| Q30 | resolved | agent | Wiki freshness has a declared scope |
 | Q31 | open | agent | OpenSpec upward-edit parity |
 | Q32 | open | agent | Behavioral structure and typing enforcement |
 | Q33 | open | agent | Effect evidence and observation coverage |
-| Q34 | open | agent | Self-adoption and manifest scope |
+| Q34 | resolved | agent | Self-adoption and manifest scope |
 | Q35 | open | agent | Reconcile the original policy inventory |
 | Q36 | open | agent | One capability discovery route |
 | Q37 | open | agent | Qualified capability and schema identities |
@@ -63,7 +63,7 @@ Generated from [docs/planning/open-questions.json](../docs/planning/open-questio
 | Q42 | open | agent | Concern identity and repair closure |
 | Q43 | resolved | agent | Durable-document check findings |
 | Q44 | open | brian | Project Meta retirement |
-| Q45 | open | brian | Workspace into AES |
+| Q45 | resolved | brian | Workspace into AES |
 | Q46 | open | agent | N/A needs a reason |
 | Q47 | open | agent | Build fails on a missed case |
 | Q48 | open | agent | Approved, assumed or open |

@@ -3,36 +3,16 @@
 Implements: lockstep-checks/declared-source-facts-have-one-authority,
     lockstep-checks/invalid-input-is-not-a-pass,
     lockstep-checks/installed-edit-and-merge-paths-maintain-facts,
-    lockstep-checks/declared-record-arrays-project-as-rows
-
+    lockstep-checks/declared-record-arrays-project-as-rows,
+    lockstep-guard/antigravity-cli-hooks-run-lockstep-guard-refresh-and-session-start
 
 Current assessment (agent-authored):
-    Static source extraction, declared target fan-out, refresh traces and read-only
-    comparison are implemented. AES declares this module as the source for its
-    architecture and wiki assessment blocks. This narrative is an assessment,
-    not a substitute for measured test or native-host evidence.
-
-Gap G-NATIVE:
-    Closed for the retained API-authenticated Claude path: one native Edit
-    invoked the installed hook and refreshed both targets. Codex host execution
-    and blanket default-session loading remain unobserved.
-
-Plan P-NATIVE (addresses G-NATIVE):
-    Completed for the retained Claude path: host transcript and trace identify
-    one source Edit and both target writes; bypass refusal and recovery passed.
-
-Gap G-CONCISE:
-    The first adoption projects the full docstring; a compact wiki narrative and
-    typed gap/plan relationship validation remain separate improvements.
-
-Evidence:
-    See evidence/runs/projection-worked-20261113.json for the earlier disposable
-    CLI example. See evidence/runs/projection-self-adoption-20261113.json and
-    evidence/runs/projection-native-20261113.jsonl for the bounded native run.
-
-Native edit marker: observed-host-edit
-
-Implements: lockstep-checks/invalid-input-is-not-a-pass, lockstep-checks/installed-edit-and-merge-paths-maintain-facts, lockstep-checks/declared-record-arrays-project-as-rows, lockstep-guard/antigravity-cli-hooks-run-lockstep-guard-refresh-and-session-start
+    Static source extraction, declared target fan-out, reactive `PostToolUse`
+    refresh (`generated/wiki/`, `generated/files.md`, and declared `projections:`)
+    for Claude Code, Codex, and Antigravity CLI, refresh traces, and read-only
+    staleness comparison are implemented. AES declares this module as the source
+    for its architecture and wiki assessment blocks. This narrative is an
+    assessment, not a substitute for measured test or native-host evidence.
 """
 from __future__ import annotations
 
