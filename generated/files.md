@@ -391,6 +391,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [tests/lockstep/lockstep_support.py](../tests/lockstep/lockstep_support.py) | Shared fixtures: the smallest example (example-simple), adopted, planned and committed. |
 | [tests/lockstep/test_aes_plans_every_file.py](../tests/lockstep/test_aes_plans_every_file.py) | AES's `lockstep.yaml` governs `src/lockstep/` and projects a file-local catalog to `generated/files.md`. |
 | [tests/lockstep/test_lockstep_action_check.py](../tests/lockstep/test_lockstep_action_check.py) | Behavior 5.4: a proposed non-code action is allowed only when it matches the declared action it names. |
+| [tests/lockstep/test_lockstep_aes_bridge.py](../tests/lockstep/test_lockstep_aes_bridge.py) | The legacy-file list is read from `.aes/legacy_baseline.json`, in the tree or as committed at a revision. |
 | [tests/lockstep/test_lockstep_behavior_check.py](../tests/lockstep/test_lockstep_behavior_check.py) | Behavior 7.2: every behavior has exactly one source file of its own and a criterion with a test route. |
 | [tests/lockstep/test_lockstep_change_list.py](../tests/lockstep/test_lockstep_change_list.py) | Behavior 3.5: after a plan change, the agent gets one list of every file and symbol linked to a changed item. |
 | [tests/lockstep/test_lockstep_change_log.py](../tests/lockstep/test_lockstep_change_log.py) | Behavior 4.2: every normative change has one entry in an append-only change log. |
