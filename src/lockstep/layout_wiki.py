@@ -217,15 +217,15 @@ def _other_summary(path: Path, text: str) -> str:
 def _file_summary(root: Path, rel: str, purposes: dict[str, str]) -> str:
     path = root / rel
     try:
-        text = path.read_text(encoding="utf-8", errors="replace")[:65536]
+        raw = path.read_text(encoding="utf-8", errors="replace")
     except OSError:
-        text = ""
+        raw = ""
     if rel.endswith(".py"):
-        summary = _py_summary(text)
+        summary = _py_summary(raw)  # full source: slicing at 65 KB can split Python syntax mid-statement
     elif rel.endswith(".md"):
-        summary = _md_summary(text)
+        summary = _md_summary(raw[:65536])
     else:
-        summary = _other_summary(path, text)
+        summary = _other_summary(path, raw[:65536])
     if not summary:
         summary = _first_sentence(purposes.get(rel, ""), limit=160)
     if not summary:

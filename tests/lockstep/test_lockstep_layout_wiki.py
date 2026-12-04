@@ -262,3 +262,13 @@ def test_wiki_and_file_index_work_without_layout_rows(repo):
     assert "[src/pkg/mod.py](../src/pkg/mod.py)" in files_md
     assert "Core module." in files_md
     assert project(repo, check=True) == []
+
+
+def test_file_index_reads_module_docstring_from_large_python_file(tmp_path):
+    """Files over 65 KB must not be truncated mid-statement before ast.parse extracts the module docstring."""
+    from lockstep.layout_wiki import _file_summary
+
+    big = tmp_path / "big.py"
+    big.write_text('"""Large module docstring survives indexing."""\n' + ("x = 1\n" * 12000), encoding="utf-8")
+    assert big.stat().st_size > 65536
+    assert _file_summary(tmp_path, "big.py", {}) == "Large module docstring survives indexing."

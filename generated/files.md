@@ -86,6 +86,9 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [lychee.toml](../lychee.toml) | Wiki citations link to a line on GitHub (`file.md#L9`); offline, lychee reads that as a missing heading. |
 | [meta-process/templates/agents.md.template](../meta-process/templates/agents.md.template) | {title} |
 | [openspec/changes/archive/.gitkeep](../openspec/changes/archive/.gitkeep) | Repository file |
+| [openspec/changes/archive/2026-12-03-ship-venv-resync-spec/proposal.md](../openspec/changes/archive/2026-12-03-ship-venv-resync-spec/proposal.md) | Reconcile ship environment preparation spec with existing-venv resync |
+| [openspec/changes/archive/2026-12-03-ship-venv-resync-spec/specs/ship/spec.md](../openspec/changes/archive/2026-12-03-ship-venv-resync-spec/specs/ship/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-03-ship-venv-resync-spec/tasks.md](../openspec/changes/archive/2026-12-03-ship-venv-resync-spec/tasks.md) | Tasks |
 | [openspec/config.yaml](../openspec/config.yaml) | YAML configuration |
 | [openspec/specs/.gitkeep](../openspec/specs/.gitkeep) | Repository file |
 | [openspec/specs/lane-sweep/spec.md](../openspec/specs/lane-sweep/spec.md) | Finished git worktree and merged-branch cleanup (`lane_sweep.py` and `prune_merged_worktrees.py`). |
@@ -456,7 +459,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [tests/test_records_governed_roots.py](../tests/test_records_governed_roots.py) | A governed root written without a trailing slash must not capture sibling paths. |
 | [tests/test_refresh_canonical_checkouts.py](../tests/test_refresh_canonical_checkouts.py) | Tests for the session-start canonical-checkout refresh. |
 | [tests/test_scan_doc_freshness_ecosystem.py](../tests/test_scan_doc_freshness_ecosystem.py) | Root instruction freshness follows the active source during migration. |
-| [tests/test_ship.py](../tests/test_ship.py) | Repository file |
+| [tests/test_ship.py](../tests/test_ship.py) | Tests for scripts/ship.py against a throwaway repository, a bare remote and a fake gh. |
 | [tests/test_sort_legacy.py](../tests/test_sort_legacy.py) | The legacy sort's evidence check rejects answers its quote or the file facts do not support. |
 | [tests/test_template_portable.py](../tests/test_template_portable.py) | Tests that the template in this repository renders a portable repository (spec lockstep-guard). |
 | [tests/test_timers.py](../tests/test_timers.py) | Repository file |
