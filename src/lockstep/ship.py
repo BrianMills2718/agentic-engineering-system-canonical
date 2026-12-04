@@ -42,6 +42,7 @@ Implements: ship/settings-come-from-config
 Implements: ship/regenerate-a-status-page-conflict-and-rerun-hidden-tests-after-ship-s-own-rebase
 Implements: ship/route-gh-by-repository-owner
 Implements: ship/do-not-delete-the-caller-s-live-working-directory
+Implements: ship/ship-prior-art-gate-obeys-checks-prior-art-from-the-default-branch
 """
 import argparse
 import contextlib
@@ -216,9 +217,9 @@ def prior_art_refusal(run: Run, repo: Path) -> str | None:
                 return None
     script = PRIOR_ART_CHECK
     if not script.is_file():
-        return (f"{PRIOR_ART_RULE}: the prior-art check {script} is missing, so this merge's OpenSpec changes cannot "
-                "be checked; reinstall ship (uvx --from git+https://github.com/BrianMills2718/agentic-engineering-system-canonical "
-                "ship, or pull the checkout it runs from) and ship again")
+        return _Unavailable(f"{PRIOR_ART_RULE}: the prior-art check {script} is missing, so this merge's OpenSpec changes cannot "
+                            "be checked; reinstall ship (uvx --from git+https://github.com/BrianMills2718/agentic-engineering-system-canonical "
+                            "ship, or pull the checkout it runs from) and ship again")
     python = os.environ.get("SHIP_PRIOR_ART_PYTHON")
     command = [*(python.split() if python else PRIOR_ART_PYTHON), str(script), "--repo", str(repo)]
     if files is not None:
@@ -232,8 +233,8 @@ def prior_art_refusal(run: Run, repo: Path) -> str | None:
         return None
     if result.returncode == 1:
         return f"{PRIOR_ART_RULE}: an OpenSpec change this merge adds or changes has no decided prior-art record:\n{said}"
-    return (f"{PRIOR_ART_RULE}: the prior-art check could not run (exit {result.returncode}); this is not a verdict "
-            f"on the record. Its output:\n{said}")
+    return _Unavailable(f"{PRIOR_ART_RULE}: the prior-art check could not run (exit {result.returncode}); this is not a verdict "
+                        f"on the record. Its output:\n{said}")
 
 
 def _missing_package_refusal(run: Run, repo: Path, first_day: str, new: bool) -> str | None:
@@ -615,14 +616,21 @@ def catch_up(run: Run, repo: Path, branch: str) -> str | None:
 
 def _check_planning_gates(run: Run, repo: Path) -> str | None:
     """Run one-page-plans, prior-art, and planning gates (applying plan-repair and upkeep exemptions)."""
-    from lockstep.checks.config import ConfigError
+    from lockstep.checks.config import ConfigError, check_setting
     try:
         incomplete = _gated(run, repo, "one-page plans", "one_page_plans", "ship_one_page_plans", one_page_plan_refusal)
         if incomplete:
             return f"{incomplete}; nothing was pushed"
-        no_record = prior_art_refusal(run, repo)
-        if no_record:
-            return f"{no_record}\nnothing was pushed"
+        prior_mode = check_setting(repo, "prior-art")
+        if prior_mode == "off":
+            run.say("ship: prior-art: off (lockstep.yaml checks.prior-art: off)")
+        else:
+            no_record = prior_art_refusal(run, repo)
+            if no_record:
+                if prior_mode == "warn" and not isinstance(no_record, _Unavailable):
+                    run.say(f"ship: warning: prior-art: {no_record}; not refused (lockstep.yaml checks.prior-art: warn)")
+                else:
+                    return f"{no_record}\nnothing was pushed"
         refused = _gated(run, repo, "planning gate", "gate", "ship_planning_gate", planning_gate)
     except ConfigError as exc:
         return f"{exc}; nothing was pushed"

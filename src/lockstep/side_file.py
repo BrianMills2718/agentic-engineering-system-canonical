@@ -25,7 +25,10 @@ evidence kind for an AI-graded rubric. Lockstep keeps both in one small file at 
         purpose: post the status line on the tracking issue
         refs: [REQ-5]
     fixed: ["src/core/*"]           # files the edit hook refuses rather than warns about (behavior 5.1)
-    guard: {mode: block}            # optional: block or warn for every governed file; absent means warn
+    guard: {mode: block}            # optional: block, warn, or off (plus per-feature overrides: derived_targets,
+                                    # unplanned_files, document_homes, symbols, context_handover)
+
+Implements: lockstep-guard/each-edit-guard-feature-is-independently-configurable-as-block-warn-or-off
 
 `guard.mode` sets the edit hook's mode for the whole project; a set `PCW_MODE` environment variable wins over it
 (`guard_mode`; a value that is other than block, warn or off reads as block).
@@ -41,6 +44,7 @@ a reference the plan does not hold), and `python -m lockstep.unplanned_files` fa
 
 from __future__ import annotations
 
+from functools import lru_cache
 from pathlib import Path
 from typing import NamedTuple
 
@@ -53,7 +57,7 @@ SCHEMA = "lockstep.side.v1"
 _TOP = {"schema", "documents", "rubrics", "fixed", "files", "actions",  # actions: read by lockstep.action_check (behavior 5.4)
         "checks", "sources", "owner", "likec4", "mutation",  # the commit checks (lockstep.checks)
         "planning", "guard", "rules", "feedback",  # the parts' settings (docs/planning/next.goal.md)
-        "layout", "governed", "projections", "source_base_url",
+        "layout", "governed", "document_homes", "seams", "projections", "source_base_url",
         "generated_wiki", "file_index"}  # generated_wiki / file_index turn on generated/wiki/ and generated/files.md (lockstep.layout_wiki)
 _DOCUMENTS = {"include", "declared"}
 _DOCUMENT = {"path", "purpose", "refs"}
@@ -68,10 +72,16 @@ class SideFile(NamedTuple):
     files: dict[str, dict] = {}  # path or glob -> {"purpose", "refs"}: every other file (Q48)
     whole_repo: bool = False  # True when the side file has a `files` section: every tracked file must be declared
     guard_mode: str | None = None  # `guard.mode`: block, warn, off, or None when absent (behavior 5.1)
+    guard_features: tuple[tuple[str, str], ...] = ()  # explicit per-feature `guard.<feature>` overrides
 
 
 def _text(value: object) -> str:
     return value.strip() if isinstance(value, str) else ""
+
+
+@lru_cache(maxsize=8)
+def _parse_yaml(text: str, loader_fn: object) -> object:
+    return yaml.load(text, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
 
 
 def _read(root: Path, base: str | None = None) -> dict | None:
@@ -85,7 +95,7 @@ def _read(root: Path, base: str | None = None) -> dict | None:
             return None
         text = path.read_text(encoding="utf-8")
     try:
-        data = yaml.load(text, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
+        data = _parse_yaml(text, yaml.load)
     except yaml.YAMLError as exc:
         raise ValueError(f"{SIDE_FILE} is not valid YAML: {exc}") from exc
     if data is None:
@@ -96,6 +106,15 @@ def _read(root: Path, base: str | None = None) -> dict | None:
 
 
 GUARD_MODES = ("block", "warn", "off")
+GUARD_FEATURES = ("derived_targets", "unplanned_files", "document_homes", "symbols", "context_handover")
+GUARD_KEYS = ("mode", *GUARD_FEATURES)
+
+
+def _normalize_guard_mode(mode: object) -> str | None:
+    if mode is None:
+        return None
+    normalized = "block" if mode is True else "off" if mode is False else mode
+    return normalized if isinstance(normalized, str) and normalized in GUARD_MODES else "block"
 
 
 def guard_mode(data: dict) -> str | None:
@@ -108,11 +127,38 @@ def guard_mode(data: dict) -> str | None:
         return None
     if not isinstance(section, dict):
         return "block"
-    mode = section.get("mode")
-    if mode is None:
-        return None
-    mode = "block" if mode is True else "off" if mode is False else mode
-    return mode if mode in GUARD_MODES else "block"
+    return _normalize_guard_mode(section.get("mode"))
+
+
+def guard_modes(data: dict) -> dict[str, str]:
+    """Explicit per-feature `guard.<feature>` modes from a parsed side file (invalid values read as `block`)."""
+    section = data.get("guard")
+    if not isinstance(section, dict):
+        return {}
+    out: dict[str, str] = {}
+    for key in GUARD_FEATURES:
+        if key in section and section[key] is not None:
+            out[key] = _normalize_guard_mode(section[key]) or "block"
+    return out
+
+
+def guard_feature_mode(side: SideFile | None, feature: str, *, env_override: str = "") -> str:
+    """Effective `block`, `warn`, or `off` mode for one edit-guard feature, honoring PCW_MODE and per-feature keys."""
+    if env_override == "off":
+        return "off"
+    if env_override and env_override not in GUARD_MODES:
+        return "block"
+    explicit = dict(side.guard_features).get(feature) if side is not None else None
+    if explicit is not None:
+        return explicit
+    base = env_override or (side.guard_mode if side is not None else None)
+    if base == "off":
+        return "off"
+    if feature == "derived_targets":
+        return "block"
+    if feature == "context_handover":
+        return "warn"
+    return base or "warn"
 
 
 def _entries(data: dict, section: str, key: str) -> list:
@@ -159,7 +205,8 @@ def load_side_file(root: Path, base: str | None = None) -> SideFile | None:
         path, purpose, refs = _text(d.get("path")), _text(d.get("purpose")), d.get("refs")
         if path and purpose and isinstance(refs, list) and refs and path not in files:
             files[path] = {"purpose": purpose, "refs": [str(r) for r in refs]}
-    return SideFile(include, documents, rubrics, fixed, files, "files" in data, guard_mode(data))
+    return SideFile(include, documents, rubrics, fixed, files, "files" in data, guard_mode(data),
+                    tuple(sorted(guard_modes(data).items())))
 
 
 def _plan_ids(plan: dict) -> set[str]:
@@ -182,12 +229,23 @@ def _guard_setting_problems(data: dict) -> list[str]:
     if guard is not None and not isinstance(guard, dict):
         problems.append(f"{SIDE_FILE}: guard must be a mapping such as {{mode: block}}.")
     elif guard:
-        mode = guard.get("mode")
-        if mode is not None and not isinstance(mode, bool) and mode not in GUARD_MODES:
-            problems.append(f"{SIDE_FILE}: guard.mode is {mode!r}; it must be block, warn or off (the edit hook treats it as block).")
-        problems += [f"{SIDE_FILE}: guard has an unknown key '{k}'; it holds only mode."
-                     for k in sorted(set(guard) - {"mode"}, key=str)]
+        for key in GUARD_KEYS:
+            mode = guard.get(key)
+            if mode is not None and not isinstance(mode, bool) and mode not in GUARD_MODES:
+                problems.append(f"{SIDE_FILE}: guard.{key} is {mode!r}; it must be block, warn or off (the edit hook treats it as block).")
+        problems += [f"{SIDE_FILE}: guard has an unknown key '{k}'; it holds only {', '.join(GUARD_KEYS)}."
+                     for k in sorted(set(guard) - set(GUARD_KEYS), key=str)]
     return problems
+
+
+def _seams_problems(data: dict) -> list[str]:
+    """Diagnose an invalid `seams:` declaration in lockstep.yaml."""
+    seams = data.get("seams")
+    if seams is None or seams == "arch":
+        return []
+    if not isinstance(seams, list) or not all(isinstance(s, str) and s.strip() for s in seams):
+        return [f"{SIDE_FILE}: seams must be `arch` or a list of Python module names such as [\"mypkg.billing\"]."]
+    return []
 
 
 def _planning_setting_problems(root: Path, data: dict) -> list[str]:
@@ -303,6 +361,7 @@ def side_file_problems(root: Path, plan: dict) -> list[str]:
     problems.extend(_documents_problems(data.get("documents"), known))
     problems.extend(_entry_problems(data.get("files"), "files", "file", "a file entry", known))
     problems.extend(_guard_setting_problems(data))
+    problems.extend(_seams_problems(data))
     problems.extend(_rubric_problems(data.get("rubrics")))
     fixed = data.get("fixed")
     if fixed is not None and (not isinstance(fixed, list) or not all(_text(g) for g in fixed)):

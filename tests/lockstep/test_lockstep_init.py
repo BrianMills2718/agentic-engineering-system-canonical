@@ -7,7 +7,7 @@ import subprocess
 import pytest
 import yaml
 
-from lockstep.checks.config import CHECK_NAMES, load
+from lockstep.checks.config import CHECK_NAMES, DEFAULT_OFF, load
 from lockstep.init_repo import init_repo, owner_from_origin
 
 FILES = ("lockstep.yaml", ".claude/settings.json", ".codex/hooks.json", "lefthook.yml")
@@ -33,7 +33,7 @@ def test_fresh_repository_gets_all_four(tmp_path, capsys):
         assert (root / rel).is_file(), rel
     cfg = yaml.safe_load((root / "lockstep.yaml").read_text())
     assert set(cfg["checks"]) == set(CHECK_NAMES)
-    assert {n for n, m in cfg["checks"].items() if m is False} == {"maintainability", "helper-reuse", "mutation"}
+    assert {n for n, m in cfg["checks"].items() if m is False} == set(DEFAULT_OFF)
     assert {m for m in cfg["checks"].values() if m is not False} == {"block"}
     assert cfg["layout"] == [] and "human_pattern" in cfg["sources"]
     assert cfg["planning"] == {"gate": False, "one_page_plans": False} or cfg["planning"] == {"gate": "off", "one_page_plans": "off"}

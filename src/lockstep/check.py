@@ -38,7 +38,7 @@ file and a final `OUTCOME` line; `--json` prints the same as one object.
 This is behavior 5.2 (before commit, the whole tree); the unplanned-file rule it applies is
 behavior 1.1 (`lockstep.unplanned_files`).
 
-Implements: lockstep-checks/the-plan-is-openspec-plus-layout-rows, lockstep-checks/a-planned-file-without-a-cog-plan-copy-is-judged-by-its-implements-block, lockstep-checks/every-refusal-in-a-layout-repository-names-a-layout-command, lockstep-checks/lockstep-installs-from-aes-canonical
+Implements: lockstep-checks/the-plan-is-openspec-plus-layout-rows, lockstep-checks/a-planned-file-without-a-cog-plan-copy-is-judged-by-its-implements-block, lockstep-checks/every-refusal-in-a-layout-repository-names-a-layout-command, lockstep-checks/lockstep-installs-from-aes-canonical, lockstep-checks/prior-art-and-layout-checks-obey-lockstep-yaml-modes
 """
 
 from __future__ import annotations
@@ -347,11 +347,28 @@ def check(repo: Path, base: str = "HEAD") -> dict:
 
 
 def main(argv: list[str] | None = None) -> int:
+    from lockstep.checks.config import ConfigError, load
+
     ap = argparse.ArgumentParser(prog="pcw check", description=__doc__.splitlines()[0])
     ap.add_argument("--repo", type=Path, default=Path.cwd())
     ap.add_argument("--base", default="HEAD", help="compare against this git ref (default HEAD)")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
+    try:
+        layout_mode = load(a.repo).explicit_mode("layout")
+    except ConfigError as exc:
+        if a.json:
+            print(json.dumps({"decision": "error", "error": f"ConfigError: {exc}"}))
+        else:
+            print(f"OUTCOME error ConfigError: {exc}")
+        return 2
+    if layout_mode == "off":
+        if a.json:
+            print(json.dumps({"decision": "allow", "skipped": "off", "adopted": True, "base": a.base,
+                              "files": [], "ignored": 0, "counts": {}, "summary": "layout check skipped (checks.layout: off)"}))
+        else:
+            print("OUTCOME decision=allow skipped=off")
+        return 0
     try:
         result = check(a.repo, a.base)
     except Exception as exc:  # the caller must see that no judgment was made
@@ -360,18 +377,22 @@ def main(argv: list[str] | None = None) -> int:
         else:
             print(f"OUTCOME error {type(exc).__name__}: {exc}")
         return 2
+    warn_only = layout_mode == "warn" and result["decision"] == "block"
     if a.json:
-        print(json.dumps(result))
+        print(json.dumps({**result, "decision": "warn"} if warn_only else result))
     else:
         for f in result["files"]:
             print(f"{'BLOCK' if f['blocks'] else 'OK'} {f['path']}: {f['reason']}")
         c = result.get("counts") or {}
-        print(f"OUTCOME decision={result['decision']} files={len(result['files'])} unplanned={c.get('unplanned', 0)} "
+        decision = "warn" if warn_only else result["decision"]
+        print(f"OUTCOME decision={decision} files={len(result['files'])} unplanned={c.get('unplanned', 0)} "
               f"stale={c.get('stale', 0)} symbols={c.get('symbols', 0)} plan_edits={c.get('plan_edit', 0)} plans_accepted={c.get('plan_accepted', 0)} "
               f"reasonless={c.get('reasonless', 0)} deleted={c.get('deleted', 0)} "
               f"evidence={c.get('evidence', 0)} evidence_edits={c.get('evidence_edit', 0)} "
               f"ignored={result['ignored']}")
-    return 1 if result["decision"] == "block" else 0
+        if warn_only:
+            print("warning: layout failed (mode warn in lockstep.yaml); not blocking")
+    return 0 if warn_only else (1 if result["decision"] == "block" else 0)
 
 
 _CLI_USAGE = (
@@ -417,16 +438,13 @@ def cli() -> int:
         return int(getattr(importlib.import_module(module), name)(args[1:]))
     if args and args[0] == "layout":
         from lockstep.scaffold import layout
-        return layout()
+        return layout(args[1:])
     if args and args[0] == "accept" and len(args) > 1 and args[1] in ("write", "check"):
         from lockstep.plan_run import cli as plan_run_cli
         return plan_run_cli(args[1:])
     if args and args[0] == "run-plan":
         from lockstep.plan_run import cli as plan_run_cli
         return plan_run_cli(args)
-    if args[:2] == ["check", "prior-art"]:
-        from lockstep.prior_art import main as prior_art_main
-        return prior_art_main(args[2:])
     if args and args[0] in ("-h", "--help"):
         print(_CLI_USAGE)
         return 0

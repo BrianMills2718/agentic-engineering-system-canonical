@@ -1,7 +1,9 @@
 """`lockstep check <name> [options]`: run one commit check and apply its mode from `lockstep.yaml`.
 
 Implements: lockstep-checks/each-check-can-be-set-to-block-warn-or-off-in-lockstep-yaml,
-    lockstep-checks/changed-count-line-and-exit-status
+    lockstep-checks/changed-count-line-and-exit-status,
+    lockstep-checks/prior-art-and-layout-checks-obey-lockstep-yaml-modes,
+    lockstep-checks/seams-component-public-interfaces-are-declared-in-python-and-enforced-at-check-time
 
 Names: `trace`, `arch [gen|check]`, `test-first [--base REV]`, `sources [--json]`, `docmeta`, `project [--check]`,
 `instructions [--chain FILE]`, `changed [--base REV] [--json]`, `maintainability [--base REV]`,
@@ -21,7 +23,7 @@ import sys
 
 import yaml
 
-from lockstep.checks import (arch, changed, docmeta, helper_reuse, instructions, maintainability, mutation, plugin_settings, project, show,
+from lockstep.checks import (arch, changed, docmeta, helper_reuse, instructions, maintainability, mutation, plugin_settings, project, seams, show,
                              sources, status, suppressions, test_first, trace)
 from lockstep.checks.config import CHECK_NAMES, Config, ConfigError, load
 
@@ -324,6 +326,43 @@ def _mutation(root: Path, args: argparse.Namespace, cfg: Config) -> int:
     return mutation.run(root, args.timeout, args.issue, cfg.mutation_issue_repo, cfg.mutation_name)
 
 
+def _prior_art(root: Path, args: argparse.Namespace, cfg: Config) -> int:
+    """Run the OpenSpec prior-art check under its configured mode."""
+    from lockstep.prior_art import main as prior_art_main
+    argv = ["--repo", str(root), "--since", args.since]
+    if args.files is not None:
+        argv += ["--files", *args.files]
+    return prior_art_main(argv)
+
+
+def _layout(root: Path, args: argparse.Namespace, cfg: Config) -> int:
+    """Run the whole-tree layout/document_homes check under its configured mode."""
+    from lockstep.check import check as whole_tree_check
+    result = whole_tree_check(root, args.base)
+    if args.json:
+        print(json.dumps(result))
+    else:
+        for f in result["files"]:
+            print(f"{'BLOCK' if f['blocks'] else 'OK'} {f['path']}: {f['reason']}")
+        c = result.get("counts") or {}
+        print(f"OUTCOME decision={result['decision']} files={len(result['files'])} unplanned={c.get('unplanned', 0)} "
+              f"stale={c.get('stale', 0)} symbols={c.get('symbols', 0)} ignored={result['ignored']}")
+    failed = int(result["decision"] == "block")
+    if not args.json:
+        print(f"RESULT layout decision={result['decision']} files={len(result['files'])} exit={failed}")
+    return failed
+
+
+def _seams(root: Path, args: argparse.Namespace, cfg: Config) -> int:
+    """Check Python-native component seams (`__all__`, types, and no external internal imports)."""
+    result = seams.check(root)
+    for f in result.findings:
+        print(f"{f.kind:19} {f.target}  ({f.where}: {f.reason})")
+    failed = int(not result.ok)
+    print(f"RESULT seams seams={len(result.seams)} findings={len(result.findings)} exit={failed}")
+    return failed
+
+
 _BASE = (("--base",), {"default": "origin/main"})
 _FOLDERS = (("--folders",), {"default": "src,scripts", "help": "comma-separated folders to read"})
 # check name -> the options it takes beyond `--repo`, as (flags, add_argument keywords)
@@ -336,6 +375,10 @@ _OPTIONS: dict[str, list[tuple[tuple[str, ...], dict]]] = {
                       "`none` for no chain); default: INSTRUCTION_CHAIN, else the workspace core.md and AGENTS.md"})],
     "project": [(("--check",), {"action": "store_true", "help": "fail when a generated block is stale, writing nothing"})],
     "sources": [(("--json",), {"action": "store_true", "help": "print every item with its source"})],
+    "prior-art": [(("--since",), {"default": "2026-11-18", "help": "first creation date that needs a record"}),
+                  (("--files",), {"nargs": "*", "default": None, "help": "check only the changes these paths belong to"})],
+    "layout": [(("--base",), {"default": "HEAD", "help": "compare against this git ref (default HEAD)"}),
+               (("--json",), {"action": "store_true", "help": "print the layout check result as JSON"})],
     "maintainability": [_BASE, _FOLDERS, (("--max-lines",), {"type": int, "default": 800,
                                                              "help": "a file over this that grew is a finding"})],
     "helper-reuse": [_BASE, _FOLDERS, (("--head",), {"default": None,
@@ -377,14 +420,15 @@ def run(argv: list[str]) -> int:
         return 0
     runner = {"trace": _trace, "arch": _arch, "test-first": _test_first, "sources": _sources, "docmeta": _docmeta,
               "instructions": _instructions, "project": _project, "changed": _changed,
-              "suppressions": _suppressions, "maintainability": _maintainability, "helper-reuse": _helper_reuse,
+              "suppressions": _suppressions, "prior-art": _prior_art, "layout": _layout, "seams": _seams,
+              "maintainability": _maintainability, "helper-reuse": _helper_reuse,
               "mutation": _mutation}
     try:
         status = runner[args.name](root, args, cfg)
     except (ValueError, TypeError, OSError, SyntaxError, yaml.YAMLError) as err:
         print(f"error: {err}", file=sys.stderr)
         return 2
-    if status and mode == "warn":
+    if status == 1 and mode == "warn":
         print(f"warning: {args.name} failed (mode warn in lockstep.yaml); not blocking")
         return 0
     return status

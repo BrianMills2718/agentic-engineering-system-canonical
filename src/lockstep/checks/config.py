@@ -1,6 +1,7 @@
 """Read the commit checks' settings from `lockstep.yaml` at the repository root.
 
-Implements: lockstep-checks/each-check-can-be-set-to-block-warn-or-off-in-lockstep-yaml
+Implements: lockstep-checks/each-check-can-be-set-to-block-warn-or-off-in-lockstep-yaml,
+    lockstep-checks/prior-art-and-layout-checks-obey-lockstep-yaml-modes
 
 Keys (all optional; a missing file means every default):
 
@@ -25,9 +26,9 @@ from lockstep.checks.arch import LIKEC4
 from lockstep.checks.sources import DEFAULT_HUMAN_PATTERN
 
 CHECK_NAMES = ("trace", "arch", "test-first", "sources", "docmeta", "project", "instructions", "changed", "suppressions",
-               "maintainability", "helper-reuse", "mutation")
+               "prior-art", "layout", "seams", "maintainability", "helper-reuse", "mutation")
 # Checks a repository switches on itself: absent from `checks:` means off, not block.
-DEFAULT_OFF = ("maintainability", "helper-reuse", "mutation")
+DEFAULT_OFF = ("layout", "seams", "maintainability", "helper-reuse", "mutation")
 MODES = ("block", "warn", "off")
 SIDE_FILE = "lockstep.yaml"
 # ship's two planning gates (lockstep.yaml `planning:`), read by ship from the default branch: docs/planning/next.goal.md.
@@ -55,6 +56,10 @@ class Config:
     def mode(self, name: str) -> str:
         """Return `block`, `warn` or `off` for a check (`off` when not set for a DEFAULT_OFF check, else `block`)."""
         return self.modes.get(name, "off" if name in DEFAULT_OFF else "block")
+
+    def explicit_mode(self, name: str) -> str | None:
+        """Return the mode explicitly set in `checks:` for `name`, or None when omitted."""
+        return self.modes.get(name)
 
 
 def _mutation_settings(data: dict) -> tuple[str | None, object]:
@@ -96,6 +101,37 @@ def planning_modes(data: object) -> dict[str, str]:
     return modes
 
 
+def check_modes(data: object) -> dict[str, str]:
+    """Parsed `checks:` mapping from `lockstep.yaml` (name -> block|warn|off); raises ConfigError when malformed."""
+    if data is None:
+        data = {}
+    if not isinstance(data, dict):
+        raise ConfigError(f"{SIDE_FILE} must hold a mapping")
+    modes = data.get("checks") or {}
+    if not isinstance(modes, dict):
+        raise ConfigError(f"{SIDE_FILE}: checks must map a check name to block, warn or off")
+    # YAML reads a bare `off` as False and a bare `on` as True
+    modes = {name: ("off" if mode is False else "block" if mode is True else mode) for name, mode in modes.items()}
+    for name, mode in modes.items():
+        if name not in CHECK_NAMES:
+            raise ConfigError(f"{SIDE_FILE}: checks names unknown check {name!r}; known: {', '.join(CHECK_NAMES)}")
+        if mode not in MODES:
+            raise ConfigError(f"{SIDE_FILE}: check {name} is {mode!r}; it must be one of {', '.join(MODES)}")
+    return dict(modes)
+
+
+def check_setting(repo: Path, name: str) -> str:
+    """`checks.<name>` from `lockstep.yaml` on the default branch at origin, never the branch being shipped.
+
+    Implements: ship/ship-prior-art-gate-obeys-checks-prior-art-from-the-default-branch
+    """
+    try:
+        data = yaml.safe_load(_on_default_branch(repo, SIDE_FILE))
+    except yaml.YAMLError as exc:
+        raise ConfigError(f"{SIDE_FILE} on the default branch is not YAML ({exc})") from exc
+    return check_modes(data).get(name, "off" if name in DEFAULT_OFF else "block")
+
+
 def load(root: Path) -> Config:
     """Read the commit-check settings from `root/lockstep.yaml`.
 
@@ -112,18 +148,7 @@ def load(root: Path) -> Config:
     if not path.is_file():
         return Config()
     data = yaml.safe_load(path.read_text()) or {}
-    if not isinstance(data, dict):
-        raise ConfigError(f"{SIDE_FILE} must hold a mapping")
-    modes = data.get("checks") or {}
-    if not isinstance(modes, dict):
-        raise ConfigError(f"{SIDE_FILE}: checks must map a check name to block, warn or off")
-    # YAML reads a bare `off` as False and a bare `on` as True
-    modes = {name: ("off" if mode is False else "block" if mode is True else mode) for name, mode in modes.items()}
-    for name, mode in modes.items():
-        if name not in CHECK_NAMES:
-            raise ConfigError(f"{SIDE_FILE}: checks names unknown check {name!r}; known: {', '.join(CHECK_NAMES)}")
-        if mode not in MODES:
-            raise ConfigError(f"{SIDE_FILE}: check {name} is {mode!r}; it must be one of {', '.join(MODES)}")
+    modes = check_modes(data)
     sources = data.get("sources") or {}
     if not isinstance(sources, dict):
         raise ConfigError(f"{SIDE_FILE}: sources must be a mapping")
