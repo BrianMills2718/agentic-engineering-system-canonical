@@ -1,8 +1,8 @@
 schema_version: "0.1-pilot"
 repository:
   id: agentic-engineering-system-canonical
-  protocol_status: pilot
-  purpose: canonical AES convergence and dogfood implementation
+  protocol_status: active
+  purpose: Lean AES v2 canonical tool (Lockstep + OpenSpec + LikeC4 + ship)
 
 adopted_methodology:
   repository: BrianMills2718/wiki_methodology
@@ -17,117 +17,31 @@ authorities:
     - docs/architecture/
   decision_roots:
     - docs/decisions/
-  plan_roots: []  # docs/plans/ was retired on 2026-11-12 (docs/retired/2026-11-12.md)
+  plan_roots: []  # docs/plans/ retired 2026-11-12 (git b9c9c714c)
 
 planning:
-  design_provider: Company Planning
-  execution_governance_provider: Enforced Planning
-  execution_governance_provider_repository: BrianMills2718/enforced-planning
-  execution_governance_provider_revision: 3fd1ff4465ed50613a8b9fcc86d7d0f282322d60
-  execution_governance_install_provenance: evidence/provider-provenance/enforced-planning-install-2026-09-18.json
-  # AES v0.2 is accepted (Decision 0010) and governs src/agentic_engineering_system/
-  # and tests/greenfield/ through .aes/target.yaml; the v0.1 plan keys below are
-  # retained for the v0.1 line (Plan 002), not the v0.2 frontier.
-  active_architecture_line: AES-v0.2
-  active_acceptance_decision: docs/decisions/0010-greenfield-v0.2-accepted.md
-  active_roadmap: https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/37dc876cc3dd7f88ece46873f17a0015228af123/proposals/aes-v0.2-greenfield/25-roadmap-to-mvp-acceptance.md
-  active_target: none  # this repository's .aes/target.yaml was retired on 2026-11-12 (docs/retired/2026-11-12.md)
-  active_frontier: v0.2-accepted/decision-on-scope-after-first-value-measure (Decision 0011 item 5 done 2026-09-26; tally 1 catch, 6 hand checks)
+  active_architecture_line: Lean-AES-v2
+  active_goal: docs/planning/next.goal.md
   lineage_decision: docs/decisions/0011-inside-success-aes-archived-canonical-is-aes.md
   archived_predecessor: Inside-Success/agentic-engineering-system
-  predecessor_harvest: https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/37dc876cc3dd7f88ece46873f17a0015228af123/research/synthesis/2026-09-26-inside-success-aes-harvest.md
-  v0_1_active_plan: docs/plans/002_offline_policy_decision_replay.md
-  v0_1_active_frontier: PLAN-002/P0-provider-access-then-V1-first-offline-replay
-  last_completed_plan: docs/plans/001_repository_context_resolution_vertical.md
-  bootstrap_architecture_revision: 45fa215dd977e2ab44338465d36ac37756f14e53
-  bootstrap_alignment: docs/architecture/normative-component-alignment.bootstrap.yaml
-  architecture_realization_profile: docs/architecture/aes-company-planning-profile.bootstrap.yaml
-  architecture_realization_schema: docs/architecture/schemas/architecture-realization.bootstrap.schema.json
-  d1_status: closed
-  d1_record: https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/37dc876cc3dd7f88ece46873f17a0015228af123/docs/plans/001_D1_contract_surface_topology_freeze.md
-  gap_ledger: docs/architecture/INITIAL_GAP_LEDGER.md
-  delivery_architecture: docs/architecture/HUMAN_OBSERVABLE_DELIVERY.md
-  slice_rule: human_observable_verticals_distinct_from_gaps_and_work_graphs
-  experience_planning: certainty_weighted_backward_from_north_star_when_decision_useful
-  feasibility_rule: non_user_facing_work_requires_demonstrated_blocker_and_return_path
-  attention_checkpoint_rule: observe_when_expected_decision_value_exceeds_next_autonomous_increment
-  work_graph_role: optional_coordination_after_slice_derivation
-
-capability_resolution:
-  provider: Agentic Capability Architecture
-  sourcing_policy: external_first_then_aca_then_internal_donors_then_residual
-  first_required_action: repository.context.resolve
-  first_required_action_status: compose_native_external_substrate_plus_residual_aes_semantics
-  first_provider_landscape: https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/37dc876cc3dd7f88ece46873f17a0015228af123/research/investigations/2026-09-16-repository-context-provider-landscape.md
-  selected_slice1_dependencies:
-    - git-cli-local-checkout
-    - pydantic==2.13.5
-    - pyyaml==6.0.3
-    - python-standard-library
-  explicitly_unselected_slice1_runtime_dependencies:
-    - data-contracts
-    - representation-router
-    - code-map-v4
-
-first_external_consumer:
-  repository: BrianMills2718/data-contracts
-  revision: 90c38998e8141bd07e49a77a49ec417aa29beee0
-  mutation: forbidden
 
 implementation:
   roots:
+    - src/lockstep/
     - src/agentic_engineering_system/
-  state: PARTIAL
-  entrypoint: aes-repo-context
-  surface_renderer: src/agentic_engineering_system/repository_context/render_html.py
-  surface_output: generated/repository-context/<repository-id>/<revision>/index.html
-  note: >-
-    The broader AES implementation remains PARTIAL. Within it, Plan 001 /
-    Repository Context Slice 1 is delivered for its bounded claim. At exact AES
-    revision 96fcf5e89ba98ad9ff278ec536a98c308cda3fe1, a fresh local verification
-    batch executed the repository-context suite against the pinned external
-    consumer and the real CLI: 15 tests passed, CLI resolution was RESOLVED,
-    and the frozen batch remained valid on a clean repository. The corrected
-    surface then received follow-up stakeholder disposition continue.
+  state: ACTIVE
 
 verification:
   roots:
-    - tests/repository_context/
-  state: PARTIAL
+    - tests/lockstep/
+    - tests/
   policy: docs/decisions/0008-provider-independent-verification-with-transitive-subjects.md
-  corrected_prior_evidence: evidence/plan-001/verification-boundary-correction-2026-09-18.json
-  verification_batch_provider: enforced_planning/verification_batch.py
   hosted_ci: optional_manual_unfunded
-  canonical_external_test: tests/repository_context/test_data_contracts_pinned.py
-  planned_evidence_root: evidence/plan-001/
-  note: >-
-    Broader AES verification remains PARTIAL. Plan 001 / Repository Context
-    technical acceptance completed at exact AES revision
-    96fcf5e89ba98ad9ff278ec536a98c308cda3fe1: the full repository-context suite,
-    including the pinned external consumer, reported 15 passed and the real CLI
-    resolved the consumer. Enforced Planning's verification-batch check remained
-    active and valid afterward. Hosted CI is not an acceptance gate.
-
-relationships:
-  source: .agentic/relationships.yaml
-
-events:
-  root: .agentic/events/
-
-concerns:
-  research: {root: research/, status: active}
-  proposals: {root: proposals/, status: active}
-  experiments: {root: experiments/, status: unused}
-  evidence: {root: evidence/, status: active}
-  evals: {root: evals/, status: active}
-  human_facing: {root: human-facing/, status: unused}
-  deployment: {root: deployment/, status: unused}
-  operations: {root: operations/, status: unused}
-  datasets: {root: datasets/, status: unused}
 
 generated:
   roots:
     - generated/
+
 durable_documents:
   schema_version: "0.1"
   goal: docs/architecture/GOAL.md
@@ -135,5 +49,5 @@ durable_documents:
   system_model: {prose: docs/model/ODD.md, trace: docs/model/trace.yaml}
   decisions: docs/decisions/
   plans: docs/planning/
-  glossary: {not_applicable: "terms are defined inline in SYSTEM_BOUNDARY.md and the target; no separate glossary yet"}
-  catalog: {not_applicable: "the docstring wiki and its check were retired on 2026-11-12 (docs/retired/2026-11-12.md); Repo Docs is the code documentation tool"}
+  glossary: {not_applicable: "terms are defined inline in SYSTEM_BOUNDARY.md and code2-workspace agents/topics/glossary.md; no separate glossary file"}
+  catalog: {not_applicable: "generated/files.md is projected directly from file-local metadata (file_index: true); Repo Docs is the code documentation tool"}

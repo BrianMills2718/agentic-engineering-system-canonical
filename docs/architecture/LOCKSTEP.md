@@ -6,11 +6,11 @@ status: current
 # Lockstep: planned behavior at the point of implementation
 
 Status: component architecture and implementation account, checked against source on
-2026-11-13. This document explains the component; it does not certify every consumer
+2026-12-04. This document explains the component; it does not certify every consumer
 or make a new behavior requirement. The normative boundary is
 [SYSTEM_BOUNDARY.md](SYSTEM_BOUNDARY.md), especially AES-SYS-006, AES-CTX-002,
-AES-CTX-004 and AES-POL-002. The accepted consolidation design is
-one planning tool (`proposals/one-planning-tool/DESIGN.md`, git `b9c9c714c`).
+AES-CTX-004 and AES-POL-002. The current lean AES v2 boundary is in
+[next.goal.md](../planning/next.goal.md).
 
 ## Why it exists
 
@@ -107,8 +107,8 @@ turn a gap or an unobserved claim into a pass.
 | Linked behavioral checks | Relate requirements, criteria, symbols and tests | [Trace check](../../src/lockstep/checks/trace.py), [criterion checks](../../src/lockstep/criterion_checks.py), [symbol gate](../../src/lockstep/symbol_gate.py), [checks specification](../../openspec/specs/lockstep-checks/spec.md) | A link establishes traceability, not semantic adequacy. Legacy criteria and modern scenario markers are different representations. |
 | Upward normative edits | Draft an intent change where its implementation is understood, then preserve acceptance history | [Docstring drafts](../../src/lockstep/docstring_up.py), [change-log protection](../../src/lockstep/change_log.py), [whole-tree acceptance check](../../src/lockstep/check.py) | The retained proposal path assumes AES target families and `aes plan accept`; a general OpenSpec/layout round trip is not established. |
 | Status and evidence up | Show current coverage and revision-bound observations | [Requirement status](../../src/lockstep/checks/status.py), [legacy evidence standing](../../src/lockstep/requirement_status.py), [projection specification](../../openspec/specs/lockstep-checks/spec.md) | No proven synchronized evidence/status block in every docstring. Structural coverage and observed behavior must remain distinguishable. |
-| Document upkeep | Declare a fact once beside its source and refresh declared copies | [Fact projector](../../src/lockstep/doc_projection.py), [fact specification](../../openspec/specs/lockstep-checks/spec.md), [hook installer](../../src/lockstep/init_repo.py) | Native PostToolUse runs declared fact refresh. It does not perform every plan projection, accept normative changes, or certify arbitrary prose. |
-| One tool | Offer one planning/checking package and configuration | Consolidation design (`proposals/one-planning-tool/DESIGN.md`, git `b9c9c714c`), [package specification](../../openspec/specs/lockstep-checks/spec.md) | Two projection mechanisms remain: cog plan blocks and the migrated commit-check requirement projector. Retained AES assumptions remain relevant. Company Planning's validator is the one plan checker; `lockstep plan check` and `ship` both run it (2026-11-25). |
+| Document upkeep | Declare a fact once beside its source and refresh derived views automatically | [Fact projector](../../src/lockstep/doc_projection.py), [wiki/file index](../../src/lockstep/layout_wiki.py), [hook installer](../../src/lockstep/init_repo.py) | Native `PostToolUse` runs `lockstep refresh` for Claude Code, Codex, and Antigravity CLI, refreshing declared `projections:`, `generated/wiki/`, and `generated/files.md`. It does not accept normative changes or certify arbitrary prose. |
+| One tool | Offer one planning/checking package and configuration | [Lean AES v2 plan](../planning/next.goal.md), [package specification](../../openspec/specs/lockstep-checks/spec.md) | Layout/wiki/index repos use pointer-only `Implements:` docstrings; legacy cog/`pcw` modules stay only while existing consumers depend on them. Company Planning's validator is optional (`planning.gate: off` by default). |
 
 ## Evidence and change discipline
 
@@ -125,120 +125,26 @@ than being repaired by stronger status prose.
 
 ## Worked assessment: the projection component
 
-This assessment uses `src/lockstep/doc_projection.py` at revision `636dffcd4`.
-It preserves the accepted OpenSpec/layout format and source-local doctrine; it
-proposes no replacement document language. Agent-authored current status is
-separate from measured evidence. A meaningful partial-implementation narrative
-is useful even when no test fully expresses that assessment.
+`src/lockstep/doc_projection.py` extracts declared fields (Markdown front matter,
+JSON/YAML keys, and Python AST `description`/`docstring`/`signature` without
+importing or executing code) into marked `<!-- lockstep facts: <id> -->` blocks,
+and `lockstep refresh` keeps declared projections alongside `generated/wiki/` and
+`generated/files.md` current on `PostToolUse` edits.
 
-### Intended behavior and source ownership
-
-The component's [OpenSpec contract](../../openspec/specs/lockstep-checks/spec.md)
-owns declared-fact projection, invalid-input handling and installed edit/merge
-paths. Its applicable normative text can be projected into implementing
-module docstrings by `lockstep check project`. The agent authors its current
-assessment, remaining gap and related plan alongside that generated paragraph.
-
-For this component, the example authored content is:
-
-```text
-Current assessment (agent-authored):
-  Static fact extraction, two-target projection and read-only stale checking exist.
-  Installed native-host execution of this exact narrative example is not yet observed.
-
-Gap G-NATIVE:
-  The exact authored narrative has not been observed crossing an installed native host.
-
-Plan P-NATIVE (addresses G-NATIVE):
-  Observe one real source edit in the native host and inspect both target copies and trace.
-
-Evidence (separate from this assessment):
-  Focused projection tests and the disposable CLI replay are recorded separately.
-```
-
-This is actual replay input placed in a disposable copy of the real module. It
-is not an assertion that these sections are already installed in the production
-source, nor that the narrative's meaning is mechanically proved.
-
-| Information | Owning source | How the other views receive it |
+| Information | Owning source | How derived views receive it |
 | --- | --- | --- |
-| Required behavior | Existing OpenSpec requirements | The requirement projector copies applicable normative text into source docstrings. |
-| Current assessment | Agent-edited narrative in the implementing docstring | The static fact projector reads `docstring` and writes declared target blocks. |
-| Remaining gap | Agent-authored variance from intended behavior, with a stable identifier | It travels in that same docstring; textual carriage does not validate a gap model. |
-| Plan | Named action explicitly addressing the gap | The narrative links the plan to the gap; an actual plan remains a bounded change record. |
-| Measured evidence | Retained run/test observation | Link it from the assessment; keep observed results distinguishable from the author's interpretation. |
-| Wiki presentation | Derived, source-linked reading view | Fan out directly from the source; a target cannot also be a projection source. |
+| Required behavior | OpenSpec specs (`openspec/specs/`) | Linked by pointer-only `Implements:` docstrings and summarized in `generated/wiki/`. |
+| File catalog | File-local docstrings/headings (or `layout:` rows) | Projected to `generated/files.md` (`file_index: true`). |
+| Declared source facts | Authored front matter, JSON/YAML, or Python docstrings | Extracted statically by `doc_projection.py` into marked `lockstep facts` blocks. |
+| Measured evidence | Test/check runs and traces | Kept separate from agent-authored narrative assessments. |
 
-### Configuration and hook path
-
-The disposable replay used the existing declarations, with both targets reading
-the same source. The targets each contain their matching `lockstep facts` markers.
-
-```yaml
-projections:
-  - id: component-status
-    source: src/lockstep/doc_projection.py
-    target: docs/component.md
-    fields: [docstring]
-  - id: wiki-status
-    source: src/lockstep/doc_projection.py
-    target: wiki/component.md
-    fields: [docstring]
-```
-
-The intended ordinary edit path is: agent edits source narrative → installed
-PostToolUse invokes `lockstep refresh --client codex` or `--client claude` → both
-declared copies update → a pre-commit `lockstep check project --check` catches a
-bypassed refresh. The hook copies authored content; it does not need to invent
-current state or infer the gap. The current installer supplies this hook entry.
-
-### What was exercised
-
-Retained observation and full CLI trace (`evidence/runs/projection-worked-20261113.json`, git `b9c9c714c`)
-records the configuration, authored input, final docstring and target contents,
-all six CLI steps and both daily trace events. Source code was copied from the
-actual component; only its docstring was augmented in the disposable consumer.
-The copy was parsed statically, not imported as the source being projected.
-
-| Step | Observation |
-| --- | --- |
-| Project normative text down and declared facts up | Generated requirement text and authored current/gap/plan sections coexist; both targets receive the complete docstring. |
-| Change only authored narrative; send a Codex-shaped edit event to refresh | Both target copies update. This exercises the event adapter, not a live native host. |
-| Check current copies | Read-only check exits 0. |
-| Edit source while bypassing refresh | Read-only check exits 1; target hashes remain unchanged. |
-| Run explicit refresh | Both stale targets recover. |
-| Check recovered copies | Read-only check exits 0. |
-
-The focused projection test file reported **26 passed**, exit 0. The replay
-matched all six expected exits, updated two targets and retained two refresh
-trace events, exit 0. These observations establish text transport, preservation,
-staleness detection and recovery for the declared path. They do not establish
-semantic truth of a narrative, live host invocation or universal consumer rollout.
-
-### Gaps and a bounded plan
-
-The following table records gaps at the earlier disposable assessment; the
-[current observation](#aes-self-adoption-observation) records what has since closed.
-
-| Gap | Current assessment | Plan addressing it | Closing observation |
-| --- | --- | --- | --- |
-| G-SELF | AES itself has no root `lockstep.yaml` declaring this route. | P-SELF: configure the existing projector for the real component and its owning document/wiki blocks. Preserve current instructions and unrelated content. | An ordinary source edit in this repository updates both intended views. |
-| G-NATIVE | This replay supplied a native-shaped event directly. | P-NATIVE: observe one real installed-client edit and inspect the actual hook event and daily trace. | Source, event, command and both target changes are attributable to that edit. |
-| G-CONCISE | Full-docstring fan-out works, but repeats normative and narrative text in escaped table cells. | P-CONCISE: first decide the useful compact wiki presentation; extend the existing extractor only if its declared fields cannot express it. | A reader reaches the full source while seeing an accurate concise status/gap summary. |
-| G-RELATIONS | The copied gap and plan identifiers are plain authored content. | P-RELATIONS: use existing plan/ledger links first; add reference validation only if a concrete dangling or inconsistent relationship needs a control. | The chosen plan can be followed to its actual gap and the gap to its intended behavior/current assessment. |
-
-Recommendation: reuse this existing mechanism for the first AES self-adoption
-slice. Keep author-written current/gap explanations distinct from evidence;
-retain the existing format and hook path. Do not build a new narrative schema or
-automatic completeness judge merely to transport these sections. Full bidirectional
-normative editing and compact narrative extraction retain their separately
-recorded limitations; this replay does not resolve them by implication.
+The earlier disposable 2026-11-13 walkthrough (`evidence/runs/projection-worked-20261113.json`, git `b9c9c714c`)
+verified extraction, staleness detection, and recovery across 6 CLI steps before self-adoption.
 
 ## Source-owned component assessment
 
 The following block is generated from the implementing module. Edit its authored
-assessment there; measured evidence and the earlier worked replay retain their
-own observation boundaries.
+assessment there; measured evidence retains its own observation boundaries.
 
 <!-- lockstep facts: projection-component-assessment -->
 
@@ -246,26 +152,17 @@ Generated from [src/lockstep/doc_projection.py](../../src/lockstep/doc_projectio
 
 | Field | Value |
 | --- | --- |
-| docstring | Project declared source-local facts into Markdown; never execute source or repository code.<br><br>Implements: lockstep-checks/declared-source-facts-have-one-authority,<br>    lockstep-checks/invalid-input-is-not-a-pass,<br>    lockstep-checks/installed-edit-and-merge-paths-maintain-facts,<br>    lockstep-checks/declared-record-arrays-project-as-rows<br><br><br>Current assessment (agent-authored):<br>    Static source extraction, declared target fan-out, refresh traces and read-only<br>    comparison are implemented. AES declares this module as the source for its<br>    architecture and wiki assessment blocks. This narrative is an assessment,<br>    not a substitute for measured test or native-host evidence.<br><br>Gap G-NATIVE:<br>    Closed for the retained API-authenticated Claude path: one native Edit<br>    invoked the installed hook and refreshed both targets. Codex host execution<br>    and blanket default-session loading remain unobserved.<br><br>Plan P-NATIVE (addresses G-NATIVE):<br>    Completed for the retained Claude path: host transcript and trace identify<br>    one source Edit and both target writes; bypass refusal and recovery passed.<br><br>Gap G-CONCISE:<br>    The first adoption projects the full docstring; a compact wiki narrative and<br>    typed gap/plan relationship validation remain separate improvements.<br><br>Evidence:<br>    See evidence/runs/projection-worked-20261113.json for the earlier disposable<br>    CLI example. See evidence/runs/projection-self-adoption-20261113.json and<br>    evidence/runs/projection-native-20261113.jsonl for the bounded native run.<br><br>Native edit marker: observed-host-edit<br><br>Implements: lockstep-checks/invalid-input-is-not-a-pass, lockstep-checks/installed-edit-and-merge-paths-maintain-facts, lockstep-checks/declared-record-arrays-project-as-rows, lockstep-guard/antigravity-cli-hooks-run-lockstep-guard-refresh-and-session-start |
+| docstring | Project declared source-local facts into Markdown; never execute source or repository code.<br><br>Implements: lockstep-checks/declared-source-facts-have-one-authority,<br>    lockstep-checks/invalid-input-is-not-a-pass,<br>    lockstep-checks/installed-edit-and-merge-paths-maintain-facts,<br>    lockstep-checks/declared-record-arrays-project-as-rows,<br>    lockstep-guard/antigravity-cli-hooks-run-lockstep-guard-refresh-and-session-start<br><br>Current assessment (agent-authored):<br>    Static source extraction, declared target fan-out, reactive `PostToolUse`<br>    refresh (`generated/wiki/`, `generated/files.md`, and declared `projections:`)<br>    for Claude Code, Codex, and Antigravity CLI, refresh traces, and read-only<br>    staleness comparison are implemented. AES declares this module as the source<br>    for its architecture and wiki assessment blocks. This narrative is an<br>    assessment, not a substitute for measured test or native-host evidence. |
 
 <!-- /lockstep facts: projection-component-assessment -->
 
 ## AES self-adoption observation
 
-AES now declares this module as the authored assessment source and registers
-PostToolUse refresh for both client formats. The facts-only gate is
-`make check-doc-facts`, called by `make check` and the added lefthook command.
-It compares declared copies without whole-repository requirement regeneration.
-The shared commit configuration and unrelated enforcement remain intact.
-
-The retained native observation (`evidence/runs/projection-self-adoption-20261113.json`, git `b9c9c714c`)
-and full native transcript (`evidence/runs/projection-native-20261113.jsonl`, git `b9c9c714c`)
-show an API-authenticated Claude invocation explicitly loading the installed
-project settings. Its only tools were Read and Edit; one source-marker Edit
-triggered the hook and refreshed both document targets. An earlier invocation stopped before editing; its private account metadata
-is omitted from the published transcript with an explicit redaction record. The negative gate left targets unchanged, and explicit refresh
-recovered them. No native Codex run or blanket default-session loading is claimed.
-
-This closes G-SELF and the bounded Claude portion of G-NATIVE from the earlier
-worked assessment. Compact wiki presentation, richer relation validation and
-other client execution paths remain separately bounded work.
+AES declares `src/lockstep/doc_projection.py` in `lockstep.yaml`, runs
+`make check-doc-facts` in `make check` and lefthook pre-commit, and installs
+`PreToolUse`/`PostToolUse` hooks for Claude Code (`.claude/settings.json`),
+Codex (`.codex/hooks.json`), and Antigravity CLI (`.agents/hooks.json`).
+Bounded native host observations cover Claude Code (`evidence/runs/projection-self-adoption-20261113.json`,
+git `b9c9c714c`) and headless Antigravity CLI in `osint-workbench` (2026-12-04,
+PR `#1168`/`#16`). Pre-commit and `ship` checks remain mandatory so bypassed or
+unavailable hooks cannot land stale generated copies.

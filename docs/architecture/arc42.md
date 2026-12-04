@@ -31,8 +31,9 @@ Planned structure before code, requirement text carried into the code, and statu
 ## 5. Building block view
 
 Which Lockstep packages may import which: [lockstep.c4](lockstep.c4); `lockstep check arch gen` turns it into
-import contracts in `.importlinter`, and `make check` fails a commit that breaks them. Every file, its purpose and
-the requirements it implements: the `layout:` rows in [`lockstep.yaml`](../../lockstep.yaml).
+import contracts in `.importlinter`, and `make check` fails a commit that breaks them. File summaries across the
+repository are projected to `generated/files.md` (`file_index: true`), while `src/lockstep/` keeps explicit `layout:`
+rows in [`lockstep.yaml`](../../lockstep.yaml).
 
 ## 6. Runtime view
 

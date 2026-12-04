@@ -25,8 +25,6 @@ Run as `lockstep check maintainability [--base REV] [--folders src,scripts] [--m
 
 Implements: lockstep-checks/maintainability-only-findings-the-branch-adds-fail,
     lockstep-checks/maintainability-off-unless-switched-on
-
-Implements: lockstep-checks/maintainability-off-unless-switched-on
 """
 from __future__ import annotations
 

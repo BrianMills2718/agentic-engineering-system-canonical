@@ -1,1162 +1,1165 @@
 {
- "schema_version": "1.0",
- "record_type": "open_questions",
- "questions": [
-  {
-   "id": "Q1",
-   "short": "Resume, hold or retire AES",
-   "question": "AES canonical was on hold from 2026-10-18 after the ~/code2 move to off-the-shelf tools. Should it stay on hold, resume, or be retired?",
-   "blocks": "whether any plan beyond keeping the repository's own checks honest is worth doing here, and whether dodaf and whygame5 should keep calling aes",
-   "resolves_with": "Brian's priority call; no check settles it. The facts that bear on it are recorded: the value tally came back at 1 catch and 6 hand checks (Decision 0011), and 2 of 12 criteria were supported when `make aes` last ran (retired 2026-11-12).",
-   "owner": "brian",
-   "status": "resolved",
-   "sources": [
-    "AGENTS.md:14",
-    ".project-brain/now.md:9",
-    "proposals/one-planning-tool/DESIGN.md:5"
-   ],
-   "touches": [
-    "thesis",
-    "value-tally",
-    "north_star"
-   ],
-   "evidence": "Brian answered on 2026-11-11, in his own words: \"to me aes is the whole sysem lockstep is one part. aes include the whole feedback and policy system\" (CLAUDE.md:14, .project-brain/now.md:9); \"ok i didnt mean to approve abandoingn lockstep. ti is actively being developed.\" (code2-workspace decision 0009 amendment 2); \"i approve single tool desing re d4\" (proposals/one-planning-tool/DESIGN.md:5-11); and \"lets keep workgin on the harness\" (~/.claude/history.jsonl, session 483c48d8, 2026-11-11 22:23 UTC). AES is active as the whole system; its next build is the one planning-and-checking tool (docs/planning/next.goal.md). The `aes` command line and `.aes/target.yaml` still retire one repository at a time (decision 0009 (a))."
-  },
-  {
-   "id": "Q2",
-   "short": "Inside Success rollout",
-   "question": "Decision 0011 paused the Inside Success team rollout until whygame5 produced a result under AES; that condition was met on 2026-09-26 and the call to resume was never made. The one-tool design says any repository, personal or Inside Success, installs Lockstep with one command; slice 6 merged on 2026-11-12 and Team-Brains' Project Brain runner, an Inside Success repository, now vendors Lockstep's wheel (Team-Brains#1183, wiki/lockstep.md:22). Close the old rollout item, or keep it open?",
-   "blocks": "whether decision 0011 item 4 stays open, and whether slice 6 of the one-tool plan includes Inside Success repositories",
-   "resolves_with": "Brian's business call; no check settles it.",
-   "owner": "brian",
-   "status": "open",
-   "recommendation": "Close decision 0011 item 4: the rollout it paused was of the v0.2 `aes` command line, which now retires. Putting Lockstep into Inside Success repositories is slice 6 of the one-tool plan and would come to you then as its own decision.",
-   "default": "The rollout stays paused and decision 0011 item 4 stays as written. Team-Brains' runner already vendors the wheel, so the call to keep that and to close or keep item 4 is now to be made about work that has shipped.",
-   "sources": [
-    "docs/decisions/0011-inside-success-aes-archived-canonical-is-aes.md:59",
-    "docs/decisions/0011-inside-success-aes-archived-canonical-is-aes.md:80",
-    "proposals/one-planning-tool/DESIGN.md:19",
-    "wiki/lockstep.md:22"
-   ],
-   "touches": [
-    "value-tally",
-    "one-tool",
-    "slice"
-   ]
-  },
-  {
-   "id": "Q3",
-   "short": "Durable documents stale",
-   "question": "The durable-documents check finds 4 problems: generated/docstring_wiki.md is behind the code (CATALOG-STALE), and three system-model rules (RULE-DRIFT-DETECTED, RULE-INSUFFICIENT-NOT-GREEN, RULE-DEPENDENCY-CHANGE-STALES) were not re-read after their owner files changed in bb6818a. Regenerate and re-read, or retire the docstring page?",
-   "blocks": "the durable-documents check and the wiki-compliance check's durable column passing",
-   "resolves_with": "Prior art settles the docstring page: code2-workspace docs/capabilities.md lists Repo Docs as the code documentation tool and says AES's docstring page stopped on 2026-10-13, so the page and its `make docstring-wiki-check` are retired, not regenerated. The three rules are re-read against the current code and their reviewed_at set (an argument per rule). Open as a work item only: the answer is known, and a check that still fails must point at an open question.",
-   "owner": "agent",
-   "status": "resolved",
-   "sources": [
-    "docs/model/trace.yaml:6",
-    "docs/planning/checks.txt:6"
-   ],
-   "touches": [],
-   "evidence": "Resolved 2026-11-12: the docstring page and its make target were retired (docs/retired/2026-11-12.md, code2-workspace capabilities row 15); the three rules were re-read after the inert-characterization and required-inputs changes and docs/model/trace.yaml reviewed_at set to 2026-11-12 (70 tests in test_characterize, test_evidence and test_reconcile pass); .agentic/repo.yaml and the decisions' Governs lines no longer cite retired files. durable_docs_check --arc42 now returns findings=0, exit 0 (docs/planning/checks.txt:6-8)."
-  },
-  {
-   "id": "Q4",
-   "short": "23 plans adopted, none continuing",
-   "question": "23 Company Planning adoption receipts (*.receipt.json, adopted under bounded-design revisions 4 to 13; current 20) belong to plans that carry no finished status, and none of that work is being continued. Which plans are finished, which superseded by the 2026-10-13 redirect, and which (if any) still in progress? These are not AES accepted plans (.aes/plans/, 8 of them).",
-   "blocks": "the plan-adoption recheck passing, and which plan this package may treat as current",
-   "resolves_with": "Reading each plan against what merged settles it (an argument per plan, no test): plans about the commit rule are superseded by its removal on 2026-10-14; the rest get done or superseded from their own records. Then set each plan's front-matter status.",
-   "owner": "agent",
-   "status": "resolved",
-   "sources": [
-    "docs/retired/2026-11-12.md:27",
-    ".project-brain/now.md:11"
-   ],
-   "touches": [
-    "commit-rule"
-   ],
-   "evidence": "Resolved by the 2026-11-12 cleanup: docs/plans/ and the 24 old proposal folders that held the 23 adoption receipts were retired, so no *.receipt.json is tracked (git ls-files '*.receipt.json' returns 0) and the plan-adoption recheck was dropped from run_checks.sh. Their last commit is b0d4cbd174e7 (record: docs/retired/2026-11-12.md)."
-  },
-  {
-   "id": "Q5",
-   "short": "Thesis still names the commit rule",
-   "question": "GOAL.md's thesis and disproof still cite the commit rule (\"a commit refused without an adopted plan\"; agents routing around it), which was removed on 2026-10-14. What do the thesis and disproof say without it?",
-   "blocks": "whether the goal document can be used to judge AES at all",
-   "resolves_with": "An argument settles it: the two remaining checked boundaries (fresh revision-bound evidence; truth where it is edited) carry the thesis. The disproof's third clause (agents routing around the commit rule) is dropped, or rewritten against `make aes` topology runs, not the pre-commit orphan hook, which does not run here (Q16). A doc edit, no test. Open as a work item only: the answer is known, and a check that still fails must point at an open question. Settled together with Q6: if this repository's own `.aes/` retires, this question closes with it.",
-   "owner": "agent",
-   "status": "resolved",
-   "sources": [
-    "docs/architecture/GOAL.md:45",
-    "docs/architecture/GOAL.md:56",
-    "docs/model/ODD.md:55"
-   ],
-   "touches": [
-    "thesis",
-    "commit-rule",
-    "pre-commit-hook"
-   ],
-   "evidence": "Resolved 2026-11-12: GOAL.md's thesis no longer names the commit rule and the disproof's third clause (agents routing around it) is dropped, with a note that the rule was removed on 2026-10-14 (docs/architecture/GOAL.md thesis and disproof sections)."
-  },
-  {
-   "id": "Q6",
-   "short": "When AES's own .aes/ retires",
-   "question": "Decision 0010 accepted v0.2 with nine criteria supported; `make aes` now reports 2 of 12 supported and 52 of 55 observations stale. Code2-workspace decision 0009 (a) retires the `aes` command line and `.aes/target.yaml` in each repository when it is next changed, and the one-tool design keeps `.aes/target.yaml` readable only until lifelike and Team-Brains move off it (slice 2, merged in #835 with `.aes/target.yaml` still read, wiki/lockstep.md:30; this repository's `.aes/` folder and `make aes` are still here). Should this repository's own `.aes/` folder and `make aes` target be removed in the one-tool build, and in which slice, rather than re-recording evidence for a retiring engine?",
-   "blocks": "whether `aes status` is quoted anywhere as AES's state, and whether Q5, Q15 and Q16 need edits or close with the folder",
-   "resolves_with": "An argument settles it: decision 0009 (a) says the folder goes when the repository is next changed, and the one-tool build changes it; Lockstep imports this repository's library (src/agentic_engineering_system), not its `.aes/` folder, so the folder and `make aes` can go in the slice that stops reading `.aes/target.yaml` (slice 2) without breaking Lockstep. Re-recording evidence for the retiring engine is not worth doing. The Lockstep session confirms the slice when it plans slice 2.",
-   "owner": "agent",
-   "status": "resolved",
-   "sources": [
-    "docs/retired/2026-11-12.md:17",
-    "docs/decisions/0010-greenfield-v0.2-accepted.md:63",
-    "proposals/one-planning-tool/DESIGN.md:68",
-    "wiki/lockstep.md:30"
-   ],
-   "touches": [
-    "observation",
-    "standing",
-    "target",
-    "slice",
-    "lockstep-today"
-   ],
-   "evidence": "Resolved 2026-11-12: this repository's own .aes/ folder and the `make aes` and `make aes-check` targets were retired (55 observations and 8 accepted plans included); Lockstep imports the library, not the folder (F7), and make check, 672 tests, passes without it. `aes status` no longer describes AES. Other repositories keep their own .aes/ (5 call aes from Makefiles: dodaf, lifelike, lockstep, plan-code-wiki, whygame5)."
-  },
-  {
-   "id": "Q7",
-   "short": "Documents too deep to reach",
-   "question": "The repository held 143 Markdown files against its 140-file exception; after the 2026-11-12 cleanup it holds 116 against a limit lowered to 120, so the cap is met. The wiki-compliance check still fails on 31 documents not linked from wiki/index.md or more than two links deep, all archived OpenSpec changes under openspec/changes/archive/. Link the archived OpenSpec changes, or ignore the archive?",
-   "blocks": "the wiki-compliance check passing (cap met at 116 of 120; 31 unreachable archived OpenSpec changes remain)",
-   "resolves_with": "Prior art settles it: ~/code2/AGENTS.md says to add openspec/changes/* to the reachability ignore list, because archived changes are records, not reader documents; do the same for this check, or link the archive folder from the wiki. Open as a work item only: the answer is known, and a check that still fails must point at an open question.",
-   "owner": "agent",
-   "status": "resolved",
-   "sources": [
-    "/home/brian/code2/AGENTS.md:27",
-    "docs/planning/checks.txt:30"
-   ],
-   "touches": [],
-   "evidence": "The 2026-11-13 repair adds question-based current routes and a source-owned-metadata catalog linked directly from wiki/index.md. The catalog links reader documents in two hops; source-local normative projection remains a separate implementation concern (Q25)."
-  },
-  {
-   "id": "Q8",
-   "short": "No roadmap front door",
-   "question": "The navigation check warns 12 times: 10 links point at CLAUDE.md, .project-brain/now.md and decision 0011 line anchors that GitHub's Markdown check does not treat as sections, and no roadmap front door exists although .agentic/repo.yaml names one. Fix the links and add a front door?",
-   "blocks": "the navigation check's 12 warnings",
-   "resolves_with": "Prior art settles it: the one-tool plan (docs/planning/next.goal.md) is the current roadmap; link it from wiki/index.md under a Roadmap line, and replace the line-anchor links with plain file links. Open as a work item only: the answer is known, and a check that still fails must point at an open question.",
-   "owner": "agent",
-   "status": "resolved",
-   "sources": [
-    ".agentic/repo.yaml:33",
-    "docs/planning/checks.txt:10"
-   ],
-   "touches": [],
-   "evidence": "The 2026-11-13 front page links the current purpose, state and discussion ledger. The six one-tool slices remain historical delivered work, not a newly authorized next build. .project-brain/now.md names discussion after documentation repair as the next step."
-  },
-  {
-   "id": "Q10",
-   "short": "Vendored claims machinery",
-   "question": "enforced_planning/ (44,286 lines of claims, sessions and worktree lanes) and the scripts/meta coordination scripts that import it are still in the repository, but ~/code2 replaced claims with claude -w worktrees. Keep, or retire them?",
-   "blocks": "how much of the repository the system model must describe, and the size of the hygiene plan",
-   "resolves_with": "An argument settles it: the one-tool plan does not touch enforced_planning/ or scripts/meta/, so they stay in place, unmodelled and labelled retired by the ~/code2 redirect, until a plan needs that space; removing 44k lines nobody is working on is not part of this build. Open as a work item only: the answer is known, and a check that still fails must point at an open question.",
-   "owner": "agent",
-   "status": "resolved",
-   "sources": [
-    "/home/brian/code2/AGENTS.md:19",
-    "docs/retired/2026-11-12.md:29"
-   ],
-   "touches": [],
-   "evidence": "Resolved 2026-11-12: enforced_planning/ (44 files, 44,286 lines, all but agents_rendering.py and __init__.py), scripts/meta/ (50 of 52 files) and the 16 claims-era scripts/*.py were retired with git rm. The AGENTS.md generator that make check needs stays (enforced_planning/agents_rendering.py, scripts/meta/check_agents_sync.py, render_agents_md.py). make check passes (672 passed, 19 skipped; mypy clean on 60 files)."
-  },
-  {
-   "id": "Q15",
-   "short": "Target still holds the commit-rule outcome",
-   "question": "OUT-AP-001 says real work in an AES-governed repository lands only under a plan Company Planning adopted. That was the commit rule's outcome, removed on 2026-10-14 at Brian's request, and TR-REQ-001 still serves it. Withdraw the outcome, or say what now enforces it?",
-   "blocks": "whether the target contradicts the repository's own rules while it is still read",
-   "resolves_with": "An argument settles it: Brian asked on 2026-10-13 to turn off this enforcement, and nothing enforces it now, so the outcome is withdrawn through `aes plan prepare` / `validate` / `accept` (TR-REQ-001 re-pointed at OUT-GF-001, because SC-TR-001 and SC-TR-SOURCE-001 depend on it and trace review still serves a new project's evidence), not by hand. Settled together with Q6: if this repository's own `.aes/` retires, this question closes with it.",
-   "owner": "agent",
-   "status": "resolved",
-   "sources": [
-    "docs/architecture/GOAL.md:13",
-    "docs/model/ODD.md:55",
-    "docs/retired/2026-11-12.md:17"
-   ],
-   "touches": [
-    "outcome",
-    "target",
-    "commit-rule"
-   ],
-   "evidence": "Resolved 2026-11-12: the target that held OUT-AP-001 (.aes/target.yaml) was retired with this repository's .aes/; GOAL.md says the outcome was withdrawn with the commit rule on 2026-10-14. Other repositories' targets are their own."
-  },
-  {
-   "id": "Q16",
-   "short": "Orphan hook does not run here",
-   "question": "AGENTS.md says the pre-commit hook written by `aes hooks install` refuses a commit that leaves an unplanned file under a governed root, but this checkout's core.hooksPath runs lefthook with the shared code2-workspace config, which never calls aes, and repository hooks are off machine-wide since 2026-10-13. Reinstate the gate (an aes topology step in lefthook), or say in AGENTS.md that `make aes` is now the only check?",
-   "blocks": "what the rewritten thesis and disproof can rest on (Q5), and whether AGENTS.md lines 38-40 stay true",
-   "resolves_with": "An argument settles it while the `aes` command line retires: every ~/code2 check should finish in seconds and `aes topology check` does, so add it to lefthook's pre-commit as a local step if Q1 resumes AES; while on hold, correct AGENTS.md (through CLAUDE.md, which generates it) to name `make aes` as the check. Settled together with Q6: if this repository's own `.aes/` retires, this question closes with it.",
-   "owner": "agent",
-   "status": "resolved",
-   "sources": [
-    "AGENTS.md:24",
-    "lefthook.yml:1"
-   ],
-   "touches": [
-    "pre-commit-hook",
-    "orphan",
-    "thesis"
-   ],
-   "evidence": "Resolved 2026-11-12: AGENTS.md (generated from CLAUDE.md) no longer says the aes pre-commit hook refuses unplanned files; CLAUDE.md states that AES does not govern itself, and the .githooks/ and hooks/ files were retired."
-  },
-  {
-   "id": "Q17",
-   "short": "Not in the code2 repository format",
-   "question": "~/code2/AGENTS.md brings each repository into the code2 format when it is next changed; scripts/repo_format.py reports this one 0 of 1 compliant (missing docs/index.md, arc42, a .c4 model, a Makefile that mentions code2check). The one-tool build changes this repository, and its slice 6 replaces code2check with lockstep in the code2 template. Adopt the format now, or in slice 6?",
-   "blocks": "the code2 repository format check, and whether this repository's make check runs lockstep check after slice 4",
-   "resolves_with": "An argument settles it: the format's code2check target is the part slice 6 replaces, so adding it now would be redone; add docs/index.md now (pointing at wiki/index.md) and the rest in slice 6, when the template installs lockstep.",
-   "owner": "agent",
-   "status": "resolved",
-   "sources": [
-    "/home/brian/code2/AGENTS.md:49",
-    "proposals/one-planning-tool/DESIGN.md:75",
-    "docs/planning/checks.txt:35"
-   ],
-   "touches": [
-    "slice",
-    "code2check"
-   ],
-   "evidence": "Resolved 2026-11-24 in the format cleanup Brian asked for (\"do the cleanup carefully\"): docs/architecture/arc42.md maps the twelve arc42 sections to their owning documents; docs/architecture/lockstep.c4 maps Lockstep's packages and `lockstep check arch gen` writes .importlinter from it (6 contracts; a probe import from lockstep.checks into agentic_engineering_system gave broken_contracts=1); `make check` runs `make check-format` (arch, sources, docmeta, test-first, changed and the whole-tree check). scripts/repo_format.py reports compliant=1 of=1. code2check is gone, so the slice-6 reason to wait no longer applies."
-  },
-  {
-   "id": "Q9",
-   "short": "Does AES execute typed rules?",
-   "question": "Does AES evaluate typed rules (relations with named roles whose effects run), which would need a type-level metamodel mapped onto the shared kernel?",
-   "blocks": "whether the system model needs a metamodel",
-   "resolves_with": "Reading the code settles it.",
-   "owner": "agent",
-   "status": "resolved",
-   "evidence": "No. Its rules are fixed Python functions over typed records, for example assess (src/agentic_engineering_system/evidence.py:510) and reconcile (reconcile.py:259); no target record defines a rule whose effect AES evaluates.",
-   "sources": [
-    "src/agentic_engineering_system/evidence.py:510",
-    "src/agentic_engineering_system/reconcile.py:259"
-   ],
-   "touches": [
-    "standing",
-    "reconciliation"
-   ]
-  },
-  {
-   "id": "Q11",
-   "short": "AES commit replay check",
-   "question": "Does the `aes commit replay` check apply to this repository?",
-   "blocks": "which checks the package lists",
-   "resolves_with": "Reading the record settles it.",
-   "owner": "agent",
-   "status": "resolved",
-   "evidence": "No. The commit rule and `aes commit` were removed on 2026-10-14 (ODD.md line 55), and the planning-compliance skill retires AES commit rules in ~/code2 from 2026-10-13.",
-   "sources": [
-    "docs/model/ODD.md:55",
-    ".project-brain/now.md:3"
-   ],
-   "touches": [
-    "commit-rule"
-   ]
-  },
-  {
-   "id": "Q12",
-   "short": "Who still depends on aes",
-   "question": "Nine other repositories (plus a dodaf worktree) under ~/code2 carry an .aes/ folder. Which still run the aes CLI, so that a retirement would break them?",
-   "blocks": "the cost side of Q1",
-   "resolves_with": "Searching their Makefiles and hooks settles it.",
-   "owner": "agent",
-   "status": "resolved",
-   "evidence": "Two call aes from make: dodaf (Makefile aes-gate, line 57, installs aes from this repository) and whygame5 (Makefile lines 6-10). observation-to-action-metamodel tracks an aes pre-commit hook (.githooks/pre-commit line 2) that is dormant while repository hooks are off machine-wide (~/.config/git/repo-hooks.off, 2026-10-13). The rest carry .aes/ records only (grep of hooks, lefthook.yml and Makefile, 2026-10-27).",
-   "sources": [
-    "/home/brian/code2/dodaf/Makefile:57",
-    "/home/brian/code2/whygame5/Makefile:9"
-   ],
-   "touches": [
-    "project-record"
-   ]
-  },
-  {
-   "id": "Q13",
-   "short": "Is the aes gate healthy",
-   "question": "Do the repository's own AES gates (target validate, topology check, status) still pass at HEAD?",
-   "blocks": "whether the plan must repair the CLI before anything else",
-   "resolves_with": "Running make aes settles it.",
-   "owner": "agent",
-   "status": "resolved",
-   "evidence": "Yes: make aes exits 0 at 30e9993: target valid (2 outcomes, 12 criteria, 44 planned artifacts, 14 verification subjects), 42 governed files and 0 orphans, 44 artifacts realized and 0 drifted. Its evidence counts are Q6. (Retired 2026-11-12 with the make aes target; the evidence is as of 30e9993.)",
-   "sources": [
-    "docs/retired/2026-11-12.md:17"
-   ],
-   "touches": [
-    "reconciliation",
-    "orphan",
-    "drift"
-   ]
-  },
-  {
-   "id": "Q14",
-   "short": "Leftover commit-rule config",
-   "question": ".aes/commit_rule.yaml still sets the commit rule to observe mode. Does anything read it?",
-   "blocks": "whether the hygiene plan deletes it",
-   "resolves_with": "Searching the code settles it.",
-   "owner": "agent",
-   "status": "resolved",
-   "evidence": "Nothing reads it: a search for commit_rule under src/ and scripts/ finds nothing (topology.py line 18 mentions \"the commit rule's concern\" in prose). The hygiene plan removes the file (it stays in git history). The file went with this repository's .aes/ on 2026-11-12.",
-   "sources": [
-    "docs/retired/2026-11-12.md:17",
-    "src/agentic_engineering_system/topology.py:18"
-   ],
-   "touches": [
-    "commit-rule"
-   ]
-  },
-  {
-   "id": "Q18",
-   "short": "Corrections-first filing and backlog repair recorded",
-   "owner": "agent",
-   "status": "resolved",
-   "question": "Historical failure: the 2026-11-11 run extracted 867 human corrections but deferred all behind 474 subagent-outcome and 426 closeout reports at the 900-report cap. Did filing order starve corrections?",
-   "blocks": "whether acceptance entry A6 (a correction you gave yesterday shows up as a filed report) can pass, and so whether the feedback loop works as Brian means it",
-   "resolves_with": "Resolved by the corrections-first filing repair (#826) and commit ec3022d5a3266e72d2a3f4b2a2436bf7b4fba38b, which records collect_feedback.py --corrections-only --file: 867/867 filed, 0 errors. This package reconciliation reads that retained record; it is not a new collector run or a judgment of today's issue list.",
-   "sources": [
-    "scripts/learning_loop/feedback_log.py:214",
-    "scripts/learning_loop/systemd/README.md:16",
-    "scripts/learning_loop/collect_feedback.py:798",
-    ".project-brain/now.md",
-    "https://github.com/BrianMills2718/agentic-engineering-system-canonical/commit/ec3022d5a3266e72d2a3f4b2a2436bf7b4fba38b"
-   ],
-   "touches": [
-    "feedback-loop",
-    "human-correction",
-    "feedback-report"
-   ],
-   "evidence": "Resolved by the corrections-first filing repair (#826) and commit ec3022d5a3266e72d2a3f4b2a2436bf7b4fba38b, which records collect_feedback.py --corrections-only --file: 867/867 filed, 0 errors. This package reconciliation reads that retained record; it is not a new collector run or a judgment of today's issue list."
-  },
-  {
-   "id": "Q19",
-   "short": "Who runs the plan check",
-   "owner": "agent",
-   "status": "resolved",
-   "question": "Slice 5 merged (#832) and kept both copies of the plan and acceptance checks, with the same checks (wiki/lockstep.md:45): does Company Planning's adoption gate (method_conformance adopt) now call `lockstep plan check`, or keep its own copy for the Inside Success team?",
-   "blocks": "slice 5's done-when line, and whether the plan format is defined in one place",
-   "resolves_with": "An argument settles it: the design's reason for the slice is one definition of the format, which a kept copy defeats; the open fact is whether Inside Success repositories can install lockstep (Q2). Pointing the adoption gate at `lockstep plan check` is a change in the Company Planning plugin, not in this repository.",
-   "sources": [
-    "proposals/one-planning-tool/DESIGN.md:82",
-    "wiki/lockstep.md:45",
-    "src/lockstep/plan_check.py:138"
-   ],
-   "touches": [
-    "plan-check",
-    "acceptance_entry",
-    "one-tool"
-   ],
-   "evidence": "Brian approved one plan checker on 2026-11-25: \"ia prpove yourr ecommednations though\". Company Planning's validator is that checker (inferred by agent: it is the original, it checks the whole package, and Inside Success installs it); Lockstep's copy was removed and `lockstep plan check` now runs the validator the way ship does (src/lockstep/plan_check.py:138, the archived one-plan-checker proposal, restored by docs/retired/2026-11-25.md). Company Planning's adoption gate keeps calling its own validator; nothing there changed."
-  },
-  {
-   "id": "Q20",
-   "short": "Which list is the policy layer",
-   "owner": "agent",
-   "status": "resolved",
-   "question": "The AES rules register (docs/rules/register.yaml, page RULES.md) lists one rule, while Brian's rules for agents live in code2-workspace agents/ (core.md, topic files, rule-sources.md by Policy id). Which one is the policy layer's list of rules, and what happens to the other?",
-   "blocks": "acceptance entry A7 (where Brian sees a rule he set and how it is enforced) and what the policy layer's part of AES contains",
-   "resolves_with": "Prior art settles it: code2-workspace docs/capabilities.md (decision 0004, one capabilities list) names agents/core.md plus topic files as the tool for agent rules, so that is the list; the AES register page should say it covers only rules the feedback loop licensed, or point at agents/. The agent router that an earlier plan modelled as part of the policy layer was retired on 2026-11-12 (no caller, its data folder never existed), so the policy layer is the register plus agents/, with no router.",
-   "sources": [
-    "https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/7832d1c965799c421a4f3343b030fbf6d17fdf23/docs/rules/RULES.md#L7",
-    ".project-brain/now.md:15",
-    "docs/retired/2026-11-25.md"
-   ],
-   "touches": [
-    "policy-layer",
-    "rules-register",
-    "agent-rules"
-   ],
-   "evidence": "Resolved 2026-11-25: Brian approved one rules home (\"ia prpove yourr ecommednations though\"). The AES register and RULES.md were retired; the policy layer's list of rules is code2-workspace agents/ (docs/retired/2026-11-25.md)."
-  },
-  {
-   "id": "Q21",
-   "short": "Three feedback jobs switched off",
-   "owner": "brian",
-   "status": "resolved",
-   "question": "Should the three stopped repair jobs (weekly analysis, effect counter, fix owner) be enabled now?",
-   "blocks": "No current enable-or-off decision remains; collector reliability (Q29) and a verified correction-to-repair path (Q42) remain open.",
-   "resolves_with": "Resolved by the adopted November 25 feedback plan and its completed dry run; reopen only after the plan's explicit restart conditions are met.",
-   "recommendation": "Keep the repair jobs off. Correct duplicate or unrelated proposals and unwanted direct notices, then pass the bounded replay in next.goal.md before enabling them.",
-   "default": "The three repair jobs stay off under the November 25 stop rules. Enabled collector/labels schedules do not establish successful runs.",
-   "evidence": "Reconciled 2026-11-26: docs/planning/next.goal.md, Feedback loop (Decision b), records the November 25 dry run and stop reasons. This settles the enable-or-off question, not the effectiveness of the complete learning loop. Read-only November 26 service inspection confirmed the three timers disabled/inactive.",
-   "sources": [
-    "docs/planning/next.goal.md",
-    "scripts/learning_loop/systemd/README.md:3"
-   ],
-   "touches": [
-    "feedback-loop",
-    "feedback-report"
-   ]
-  },
-  {
-   "id": "Q22",
-   "short": "Where Brian watches the one tool work",
-   "owner": "agent",
-   "status": "resolved",
-   "question": "Acceptance entries A1 to A5 need a page Brian opens to see Lockstep install, refuse a write and refuse a commit. Slices 1 to 6 are merged and no walkthrough page moved here with the code (the recorder `tests/lockstep/e2e/run.py` did; no served page exists, and A1 to A5 still read `planned`). Where is the page built, and when?",
-   "blocks": "the entrypoint of acceptance entries A1 to A5, and whether any of them can be judged",
-   "resolves_with": "An argument settles it: the package and its recorder are here (`tests/lockstep/e2e/run.py`), so the page is built from a recorded run in this repository with the shared review-page builder; no test is needed to decide where it lives.",
-   "sources": [
-    "proposals/one-planning-tool/DESIGN.md:66",
-    "tests/lockstep/e2e/run.py:1"
-   ],
-   "touches": [
-    "one-tool",
-    "acceptance_entry",
-    "slice"
-   ],
-   "evidence": "The page is built from recorded runs in this repository: scripts/acceptance/a1.py to a5.py write docs/planning/runs/lockstep-acceptance/a1.json to a5.json (each run's own comparison says PASS on 2026-11-12) and proposals/planning-package/review-page/lockstep-acceptance.html shows them; acceptance-criteria.json A1 to A5 are `built` with that page as entrypoint (commit 27d961ad5). Brian has not judged them."
-  },
-  {
-   "id": "Q23",
-   "short": "Where the built tool still differs from the design",
-   "owner": "agent",
-   "status": "resolved",
-   "question": "The built package differed from proposals/one-planning-tool/DESIGN.md in its edit hook's log folder: it wrote `.pcw/hook-<date>.jsonl` where the design says `.lockstep/` (DESIGN.md:48). (The second difference, two projectors, is now Q24.)",
-   "blocks": "whether the design's `.lockstep/` log row is true",
-   "resolves_with": "Reading the code settles it.",
-   "sources": [
-    "proposals/one-planning-tool/DESIGN.md:48",
-    "src/lockstep/hook.py:172",
-    "e662882db (commit)"
-   ],
-   "touches": [
-    "one-tool",
-    "edit-guard"
-   ],
-   "evidence": "Yes, fixed: the edit guard now writes `.lockstep/hook-<date>.jsonl` (src/lockstep/hook.py:172, LOG_DIR) and `--would-block` still counts the old `.pcw/` logs; commit e662882db."
-  },
-  {
-   "id": "Q24",
-   "short": "Two projectors remain where the design says one",
-   "owner": "agent",
-   "status": "open",
-   "question": "Two projectors remain inside the Lockstep package: the cog one for layout and AES-plan files and code2check's `Implements:` one (wiki/lockstep.md:35), where the design says one (DESIGN.md:43). Is a merge a seventh slice, or is the design amended?",
-   "blocks": "whether the design's one-projector row is true, and whether `wiki/lockstep.md` can say the design is fully built",
-   "resolves_with": "An argument settles it: the design table (DESIGN.md:43) lists one projector; the code has two; the Lockstep session says whether it plans a seventh slice or amends the design (wiki/lockstep.md:35: merging them is not yet planned).",
-   "sources": [
-    "proposals/one-planning-tool/DESIGN.md:43",
-    "wiki/lockstep.md:35"
-   ],
-   "touches": [
-    "one-tool",
-    "first-docstring",
-    "slice"
-   ]
-  },
-  {
-   "id": "Q25",
-   "short": "Prove the complete synchronization loop",
-   "question": "Which current consumer demonstrates requirements into docstrings, implementation status back into normative documents, and fresh wiki navigation after an edit?",
-   "owner": "agent",
-   "status": "open",
-   "blocks": "A broader claim about automatic, effective AES operation; not the documentation-only repair.",
-   "resolves_with": "Direct source inspection or the bounded execution named in the recommendation; discussion follows documentation repair.",
-   "recommendation": "The narrow AES self-adoption is now observed for explicitly configured Claude API execution. Keep broader client/default-loading and OpenSpec upward-edit parity separately open; improve compact wiki presentation using the existing extractor where sufficient.",
-   "evidence": "The earlier CLI replay preserved normative-down text and transported authored current/gap/plan sections. The retained AES self-adoption run then observed one real Claude Edit invoking the installed post-edit hook and rewriting both architecture and wiki blocks. A bypass probe failed read-only and explicit refresh recovered. This closes G-SELF and the bounded Claude part of G-NATIVE, without establishing default-session loading, native Codex execution or general OpenSpec normative-edit acceptance. Receipts: evidence/runs/projection-worked-20261113.json and evidence/runs/projection-self-adoption-20261113.json.",
-   "sources": [
-    "docs/architecture/LOCKSTEP.md",
-    "src/lockstep/checks/project.py",
-    "src/lockstep/doc_projection.py",
-    "evidence/runs/projection-worked-20261113.json",
-    "evidence/runs/projection-self-adoption-20261113.json",
-    "evidence/runs/projection-native-20261113.jsonl"
-   ],
-   "touches": []
-  },
-  {
-   "id": "Q26",
-   "short": "Guard checked against a real Codex patch event",
-   "question": "The edit guard now judges every file and every rename destination in a patch before allowing it (tests in tests/lockstep/test_lockstep_layout_plan.py). Does a real Codex apply_patch event reach the hook in the shape those tests use?",
-   "owner": "agent",
-   "status": "open",
-   "blocks": "A broader claim about automatic, effective AES operation; not the documentation-only repair.",
-   "resolves_with": "One captured Codex payload replayed through lockstep-hook.",
-   "recommendation": "Capture one real Codex apply_patch PreToolUse payload from the hook log and add it as a test fixture.",
-   "evidence": "Fixed 2026-11-24: decide() returned allow for the first path that passed, so a patch touching a file that implements a requirement and adding an unplanned file was allowed; and PATCH_PATH did not read `*** Move to:`. Both now refuse (test_a_patch_is_refused_when_any_file_in_it_is_unplanned, test_a_rename_to_an_unplanned_name_is_refused; each failed on the old code). The tests feed lockstep-hook's main() the tool_input keys the hook reads; no live Codex event was captured.",
-   "sources": [
-    "src/lockstep/hook.py",
-    "tests/lockstep/test_lockstep_hook.py"
-   ],
-   "touches": []
-  },
-  {
-   "id": "Q27",
-   "short": "Installation acceptance versus active enforcement",
-   "question": "Does the public README installation produce an active commit hook, rather than just written configuration?",
-   "owner": "agent",
-   "status": "open",
-   "blocks": "A broader claim about automatic, effective AES operation; not the documentation-only repair.",
-   "resolves_with": "Direct source inspection or the bounded execution named in the recommendation; discussion follows documentation repair.",
-   "recommendation": "Make installation evidence distinguish configured from active and attempt a deliberately invalid commit through the installed hook. Preserve the existing global hook setup.",
-   "evidence": "The retained A5 row passes while its full agent trace reports lefthook install stopped because core.hooksPath was already set.",
-   "sources": [
-    "scripts/acceptance/a5.py",
-    "docs/planning/runs/lockstep-acceptance/a5.json",
-    "docs/planning/runs/lockstep-acceptance/a5-readme-agent.jsonl"
-   ],
-   "touches": []
-  },
-  {
-   "id": "Q28",
-   "short": "Empty policy discovery must stay unknown",
-   "question": "Does the policy checker discover the current policy population and report missing coverage honestly?",
-   "owner": "agent",
-   "status": "resolved",
-   "blocks": "A broader claim about automatic, effective AES operation; not the documentation-only repair.",
-   "resolves_with": "Direct source inspection or the bounded execution named in the recommendation; discussion follows documentation repair.",
-   "recommendation": "Use the current owning instruction/source records and expose discovery completeness before trusting a zero-gap result.",
-   "evidence": "Resolved 2026-11-25: policies.py now reads Policy ids from code2-workspace agents/core.md and topics/*.md and checks each against agents/rule-sources.md; a real run found 26 ids and 3 with no source entry, so discovery is no longer empty. It still does not show enforcement. Earlier: policies.check(30) on 2026-11-13 returned policies=0.",
-   "sources": [
-    "scripts/learning_loop/policies.py",
-    "https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/7832d1c965799c421a4f3343b030fbf6d17fdf23/docs/rules/register.yaml",
-    "docs/architecture/FEEDBACK_AND_POLICY.md",
-    "tests/learning/test_policies.py"
-   ],
-   "touches": []
-  },
-  {
-   "id": "Q29",
-   "short": "Collector reliability",
-   "question": "Why did the latest collector service time out, and which inputs and filing steps completed?",
-   "owner": "agent",
-   "status": "open",
-   "blocks": "A broader claim about automatic, effective AES operation; not the documentation-only repair.",
-   "resolves_with": "Direct source inspection or the bounded execution named in the recommendation; discussion follows documentation repair.",
-   "recommendation": "Inspect the retained collector trace and step boundaries before increasing intake or enabling further stages; scheduling state alone is not completion evidence.",
-   "evidence": "Retained systemd state on 2026-11-13: collector Result=timeout, ExecMainStatus=143, exit 06:09:03 America/New_York; labels success at 06:15:35. A bounded journal query returned no entries. The latest completed collector receipt was November 12.",
-   "sources": [
-    "scripts/learning_loop/collect_feedback.py",
-    "scripts/learning_loop/systemd/feedback-collector.service",
-    "docs/architecture/FEEDBACK_AND_POLICY.md"
-   ],
-   "touches": []
-  },
-  {
-   "id": "Q30",
-   "short": "Wiki freshness has a declared scope",
-   "question": "How are every-file summaries and navigation refreshed without silent exclusions, missing summaries or stale compiled views?",
-   "owner": "agent",
-   "status": "open",
-   "blocks": "A broader claim about automatic, effective AES operation; not the documentation-only repair.",
-   "resolves_with": "Reconcile each mismatched input hash against the correct reviewed source revision, refresh only after checking its source identity and summary, then rerun the whole-inventory audit and confirm the projection/catalog freshness claims match the measured result.",
-   "recommendation": "Keep coverage, summary adequacy and freshness separate. On 2026-11-14 all 27 hash mismatches were reconciled against main c16eb68 (23 were docstring projections, a Governs line or regenerated evidence; four summaries reworded for the array-fact feature) and the audit now reports 0 mismatches. Five newer tracked files are catalogued in wiki/documents.md but are not inventory entries, and any later edit to an inventory file makes its hash stale again, so rerun the audit before using the inventory as a freshness index.",
-   "evidence": "The earlier check covered 69 reader Markdown files from a repository with 407 tracked files. The complete-file review replaced that subset catalog and bound content-derived summaries to inputs. A full hash audit at AES 8b34db885386543e260a7d3164ede04400305e85 found 27 mismatches among 417 hashed entries, with two self-output hashes intentionally omitted. The 2026-11-14 ecosystem continuation refreshed four reviewed source-entry hashes only; it did not reconcile the other mismatches. Native declared-fact refresh still does not maintain every compiled description. 2026-11-14 reconciliation: recorded hashes matched to their introducing commits (git log per path), later commits read, hashes refreshed, re-audit 0 mismatches of 417 hashed entries; semantic re-review was limited to diff reading. On 2026-11-24 the hand catalog wiki/documents.md was replaced: every tracked file has a lockstep.yaml layout row with a purpose, make check fails on a tracked file without one, and generated/files.md is projected from the rows (docs/retired/2026-11-24.md). Coverage is now checked on every merge; summary adequacy is not.",
-   "sources": [
-    "docs/architecture/DOCUMENTATION.md",
-    "docs/planning/file-inventory.json",
-    "lockstep.yaml",
-    "generated/files.md",
-    "src/lockstep/doc_projection.py"
-   ],
-   "touches": []
-  },
-  {
-   "id": "Q31",
-   "short": "OpenSpec upward-edit parity",
-   "question": "Can an edit to normative text in a current OpenSpec/layout docstring draft, accept and record the corresponding requirement change?",
-   "owner": "agent",
-   "status": "open",
-   "blocks": "A broader claim about automatic, effective AES operation; not the documentation-only repair.",
-   "resolves_with": "Direct source inspection or the bounded execution named in the recommendation; discussion follows documentation repair.",
-   "recommendation": "Trace one supported change through draft, review/acceptance, history and regenerated copies; preserve an explicit draft boundary rather than silently changing accepted intent.",
-   "evidence": "The retained docstring_up implementation uses AES target families and aes plan accept; general OpenSpec/layout round-trip parity was not established by source inspection.",
-   "sources": [
-    "src/lockstep/docstring_up.py",
-    "src/lockstep/change_log.py",
-    "docs/architecture/LOCKSTEP.md"
-   ],
-   "touches": []
-  },
-  {
-   "id": "Q32",
-   "short": "Behavioral structure and typing enforcement",
-   "question": "How does current planning enforce the intended behavioral units and typed interfaces without inventing one-file-per-behavior rules?",
-   "owner": "agent",
-   "status": "open",
-   "blocks": "A broader claim about automatic, effective AES operation; not the documentation-only repair.",
-   "resolves_with": "Direct source inspection or the bounded execution named in the recommendation; discussion follows documentation repair.",
-   "recommendation": "Assess representative planned units against their behavioral contracts and proving tests; record which existing guarantees are checked and which depend on planning judgment before proposing stronger requirements.",
-   "evidence": "The approved plan format names file purpose, requirement links, tests and optional typed exports. It permits multiple requirements in one file and leaves decomposition to the planner.",
-   "sources": [
-    "openspec/specs/lockstep-checks/spec.md",
-    "src/lockstep/layout_plan.py",
-    "src/lockstep/scaffold.py",
-    "docs/architecture/LOCKSTEP.md"
-   ],
-   "touches": []
-  },
-  {
-   "id": "Q33",
-   "short": "Effect evidence and observation coverage",
-   "question": "What does an effects report establish when it counts sightings without comparable opportunities or observation completeness?",
-   "owner": "agent",
-   "status": "open",
-   "blocks": "A broader claim about automatic, effective AES operation; not the documentation-only repair.",
-   "resolves_with": "Direct source inspection or the bounded execution named in the recommendation; discussion follows documentation repair.",
-   "recommendation": "For the first restored feedback path, distinguish verified disposition and later recurrence from a claim of improved failure rate; name relevant opportunities and missing observation.",
-   "evidence": "The retained effects mechanism requires enforcement receipts, but before/after sightings alone do not establish lower failure probability.",
-   "sources": [
-    "scripts/learning_loop/effects.py",
-    "scripts/learning_loop/problems.py",
-    "docs/architecture/FEEDBACK_AND_POLICY.md"
-   ],
-   "touches": []
-  },
-  {
-   "id": "Q34",
-   "short": "Self-adoption and manifest scope",
-   "question": "Which current AES mechanisms are exercised on this repository, and which declarations still describe retired machinery?",
-   "owner": "agent",
-   "status": "open",
-   "blocks": "A broader claim about automatic, effective AES operation; not the documentation-only repair.",
-   "resolves_with": "Direct source inspection or the bounded execution named in the recommendation; discussion follows documentation repair.",
-   "recommendation": "Keep the current reading path honest and evaluate self-adoption separately. Reconcile remaining manifest provider fields against actual callers before changing runtime configuration.",
-   "evidence": "At inspection revision 05ee80c1a there was no root lockstep.yaml; make check runs instruction sync, pytest and mypy. The repository manifest and historical brain pages retained older governance claims. Complete-file review also found stale .agentic provider/path edges and dated generated planning pages. Per-file update findings and consolidation candidates are retained in docs/planning/file-inventory.json.",
-   "sources": [
-    "Makefile",
-    ".agentic/repo.yaml",
-    "docs/retired/2026-11-12.md"
-   ],
-   "touches": []
-  },
-  {
-   "id": "Q35",
-   "short": "Reconcile the original policy inventory",
-   "question": "For each of the 263 Project Meta policies, where is its current authoritative statement, disposition, delivery path and observed enforcement?",
-   "owner": "agent",
-   "status": "open",
-   "blocks": "A claim that the current policy layer preserves and delivers the original inventory.",
-   "resolves_with": "A source-by-source mapping of original policies to current instructions, implementation and observed evidence; escalate only genuinely conflicting product choices.",
-   "recommendation": "Preserve the original registry and the provisional migration manifest. Map actual sources and effects before accepting keep/covered/retire labels as execution history.",
-   "evidence": "Read-only inspection found 263 original policy IDs and the same 263 IDs in the AES disposition manifest. All manifest rows have activation:none. The separate AES register shrank 33→12→1 in November; those commits did not remove the Project Meta registry.",
-   "sources": [
-    "docs/rules/legacy-dispositions.yaml",
-    "https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/7832d1c965799c421a4f3343b030fbf6d17fdf23/docs/rules/register.yaml",
-    "wiki/policy-and-rules.md"
-   ],
-   "touches": []
-  },
-  {
-   "id": "Q36",
-   "short": "One capability discovery route",
-   "question": "Which existing catalogue/export/view should implement the adopted AES discovery route, and how will ACA Decision 0012, workspace Decision 0004 and Project Meta be explicitly reconciled?",
-   "blocks": "catalogue implementation and upstream instruction changes",
-   "resolves_with": "Compare unique entries, readers/writers, stable aliases and sufficient existing catalogue products; demonstrate one route before changing old instructions.",
-   "owner": "agent",
-   "status": "open",
-   "recommendation": "Workspace jobs list as the one human entry with stable IDs and source links; a generated machine view adapted from the ecosystem-ops merged view (fixing error-as-empty, omitted catalogue-only entries and bare-name joins); one alias table authored in AES. Not yet demonstrated end to end.",
-   "sources": [
-    "docs/decisions/0014-ecosystem-consolidation-and-legacy-review.md",
-    "docs/architecture/ECOSYSTEM.md"
-   ],
-   "touches": [
-    "ecosystem-consolidation",
-    "legacy-review"
-   ],
-   "evidence": "Third reading (ECOSYSTEM.md): Project Meta catalogue 60 entries/76 bindings, ownership 24 (10 join the catalogue's families, 14 ownership-only), ACA 4 packages/15 identifiers with 0 shared IDs, workspace list about 70 rows naming none of the 60 IDs. Merged view run: 55 rows, 33 of 60 catalogue IDs present, 27 absent; absent or invalid catalogue input exits 0 with every row 'uncatalogued'. 2026-11-14: alias table authored (16 rows; checker exit 0); merged view fixed upstream (ecosystem-ops PRs 201, 202): 82 rows, all 60 catalogue IDs present; journey receipt for llm_structured and web_search."
-  },
-  {
-   "id": "Q37",
-   "short": "Qualified capability and schema identities",
-   "question": "How are legacy capability/family IDs, provider-qualified action names, versions and input/output schema references preserved without ambiguous joins?",
-   "blocks": "safe record migration and cross-project compatibility claims",
-   "resolves_with": "Produce alias mappings and show distinct same-named tools cannot overwrite each other; retain explicit schema compatibility/adaptation evidence.",
-   "owner": "agent",
-   "status": "open",
-   "recommendation": "Preserve IDs/aliases and exact references; never infer substitutability from similar names.",
-   "sources": [
-    "docs/decisions/0014-ecosystem-consolidation-and-legacy-review.md",
-    "docs/architecture/ECOSYSTEM.md"
-   ],
-   "touches": [
-    "ecosystem-consolidation",
-    "legacy-review"
-   ],
-   "evidence": "2026-11-14: docs/decisions/0014-capability-aliases.yaml preserves legacy IDs and ties records only by a shared named provider; tool joins are now project-qualified (unit test: same tool name from two providers is not joined; no existing join was lost on the real registry, 20 of 20)."
-  },
-  {
-   "id": "Q38",
-   "short": "Discovery evidence and freshness",
-   "question": "How does discovery distinguish documented, candidate, source-resolved, available, consumer-adopted and fit-for-this-requirement states, including incomplete or broken inputs?",
-   "blocks": "honest discovery results and automatic refresh claims",
-   "resolves_with": "Exercise missing source, invalid input, stale revision and catalog-only capability; inspect a real consumer receipt separately from a dependency declaration.",
-   "owner": "agent",
-   "status": "open",
-   "recommendation": "Expose source-level unknown/error/stale and keep declared versus observed consumer edges separate.",
-   "sources": [
-    "docs/decisions/0014-ecosystem-consolidation-and-legacy-review.md",
-    "docs/architecture/ECOSYSTEM.md"
-   ],
-   "touches": [
-    "ecosystem-consolidation",
-    "legacy-review"
-   ],
-   "evidence": "Observed 2026-11-14: the merged view reports an absent or invalid catalogue source as all rows 'uncatalogued' with exit 0 and no source error; 27 of 60 catalogue IDs are missing from its output. 2026-11-14 exercised: missing/invalid catalogue and invalid contract registry are named source states (CLI exit 3); catalogue-only entries listed; declared versus observed consumers disagree for both journeys (llm_structured: 1 of 4 declared observed, 90 undeclared callers). Still open: fit-for-requirement state and compatibility. Stale revision exercised 2026-11-14: the receipt records a digest per source and scripts/discovery_journey.py --check-receipt reports fresh, stale, missing or unrecorded (copy exercise: all four states; real receipt fresh against real sources when written; database compared by size and mtime)."
-  },
-  {
-   "id": "Q39",
-   "short": "Legacy review coverage",
-   "question": "Which older source sections have actually been read, what unique ideas remain, and what is the next bounded reading tranche?",
-   "blocks": "claims that predecessor knowledge has been preserved",
-   "resolves_with": "Continue the source/revision/disposition table in ECOSYSTEM.md; name each reviewed section and revision, preserve useful ideas and counterevidence, and keep unreviewed policy families and instruction delivery explicit.",
-   "owner": "agent",
-   "status": "open",
-   "recommendation": "Treat each review as bounded; preserve useful requirements and counterevidence, and keep unreviewed source families explicit.",
-   "sources": [
-    "docs/decisions/0014-ecosystem-consolidation-and-legacy-review.md",
-    "docs/architecture/ECOSYSTEM.md"
-   ],
-   "touches": [
-    "ecosystem-consolidation",
-    "legacy-review"
-   ],
-   "evidence": "Reviewed so far: first reading (catalogue, contracts, datasets, policy registry, planning, harvest), concern decision and code, third reading (catalogue records/readers), fourth (concern keys, landed repair), fifth (instruction-surface-sync and instruction-payload-size rows). Unreviewed: other policy families, agent-skills sync, earlier AES designs. Seventh to ninth readings (2026-11-14): retirement record and the 2026-09-26 harvest at 37dc876cc3 read, 25 ideas and 13 stall lessons; five still bind current work; nothing reinstated. Code and traces behind harvested items not read."
-  },
-  {
-   "id": "Q40",
-   "short": "Retired entrypoint and consumer reconciliation",
-   "question": "Which Project Meta and Enforced Planning entrypoints still route agents into old claims/mailbox authority, and which surviving consumers need their implementation?",
-   "blocks": "safe donor-document routing and eventual retirement",
-   "resolves_with": "Inventory exact readers and installed routes; change upstream pointers through their owning repositories after preserving live contract consumers.",
-   "owner": "agent",
-   "status": "open",
-   "recommendation": "Keep useful design rationale and current consumers; route old global instructions to the current AES/workspace owners instead of reviving retired regimes.",
-   "sources": [
-    "docs/decisions/0014-ecosystem-consolidation-and-legacy-review.md",
-    "docs/architecture/ECOSYSTEM.md"
-   ],
-   "touches": [
-    "ecosystem-consolidation",
-    "legacy-review"
-   ],
-   "evidence": "AES AGENTS.md is still generated from CLAUDE.md by scripts/meta/render_agents_md.py and relationships.yaml (sync check exit 0); Project Meta's subtree checker errors on a missing enforced-planning registry path for AES. Eighth reading: Codex first observed loading the generated AES AGENTS.md, not CLAUDE.md. Generator retired for AES on 2026-11-14 after one Claude Code run (heading loaded from AGENTS.md via the @AGENTS.md import) and one Codex run (AGENTS.md loaded, no GENERATED FILE text); each is a model's account of its own context. Not checked: other repositories reading scripts/relationships.yaml or meta-process/ (left in place), agent-skills sync."
-  },
-  {
-   "id": "Q41",
-   "short": "Minimum composition model",
-   "question": "Does ordinary ecosystem discovery require the rich data-contracts action/compiler vocabulary, or are typed provider references and the minimal requirement/output graph sufficient?",
-   "blocks": "publication burden and speculative platform growth",
-   "resolves_with": "Compare actual ordinary plans and consumer guarantees; adopt richer effects/resources/transition semantics only for an explicit unsatisfied requirement.",
-   "owner": "agent",
-   "status": "open",
-   "recommendation": "Keep contracts at their native owner and make richer composition optional until justified.",
-   "sources": [
-    "docs/decisions/0014-ecosystem-consolidation-and-legacy-review.md",
-    "docs/architecture/ECOSYSTEM.md"
-   ],
-   "touches": [
-    "ecosystem-consolidation",
-    "legacy-review"
-   ]
-  },
-  {
-   "id": "Q42",
-   "short": "Concern identity and repair closure",
-   "question": "Which existing system owns durable concern identity, verifier-owned closure and recurrence reopening across native feedback evidence and GitHub issues?",
-   "blocks": "integrated correction-to-verified-repair behavior",
-   "owner": "agent",
-   "status": "open",
-   "resolves_with": "Map the current concern-key namespace, register owner, native evidence links and closure authority across producers/readers; then inspect a current successful landed repair and recurrence path, including its negative control, alongside Q21, Q29 and Q31.",
-   "recommendation": "Adapt stable concern identity, native evidence ownership, explicit disposition, verifier-owned closure on the landed revision and recurrence reopening. Do not create another register. AES receipt validation currently checks marker structure and issue state, not the referenced verification itself; require a negative control that fails on the known-broken revision. Integration and live operation remain unproven. Decision 4 (Brian, 2026-11-16, \"i approve\"): AES owns concern closure; slice 2 of the Project Meta retirement plan moved the loop's concern filing and phone push into this repository (scripts/concern_issue.py, scripts/learning_loop/notify.py). The adapter is a copy of code2-workspace's; a live open, close, reopen, close on one throwaway concern passed (evidence/runs/slice2-live-20261116.json), but the loop scripts have not run end to end and the verifier-owned closure is still unproven.",
-   "evidence": "Read Project Meta's accepted 2026-09-14 concern-lifecycle decision, feedback/concern-repair.yaml and scripts/concern_repair_feedback.py at f1e27c906f6c78a6d544bf62a878367640f7d186. The decision records a live attempted repair rejected because its recurrence proof passed on the broken revision; at that decision date, a fully passing landed repair was not yet observed. Compared AES scripts/learning_loop/fix_owner.py, effects.py and problems.py at 268d58e6c1a6e8ecf697396752635ee7d5b1c639: AES validates receipt timestamp/revision/verification fields and issue disposition/state, then counts later reports and can reopen in file mode, but does not itself execute the receipt's referenced verification. Current AES project state records fix-owner and effects jobs disabled. This is source inspection, not a current live run. 2026-11-14 follow-up: key writers mapped across five code paths (no shared key format; registers per repository; closure authority differs by writer). AES concern 783 (key headless-lane-no-tracker-unclosable) verified: receipt revision add1dd5 is the merge of Project Meta PR 2563; its regression test passes there (exit 0), fails on the pre-fix parent 1708b51 (exit 1) and passes at f1e27c9. Limits: one test run by this review, not by a verifier job; the Project Meta five-gate verifier has not been seen to pass live; effects and fix-owner timers are disabled, so recurrence reopening was not exercised. Seventh reading: recommended register is the keyed GitHub issue via workspace concern_issue.py, closure owner the Project Meta verifier (limits: source_signal_green supports only the policy-friction-cluster: prefix; the reviewer sees at most 60,000 characters of diff). verify_repair observed end to end with all five gates passing on the landed code change of PR 2563 (observed 1708b51), in a scratch clone with a synthetic cluster and a session-written report; the same run on the whole PR diff failed at the review gate. Real GitHub reopen observed on a throwaway issue. Not observed: a repair written by the executor, AES effects.py reopen. Timers still disabled (Brian's call). Executor-written repair (2026-11-14): five executor runs on real concern #1883 were refused by the review gate (patch_only); after Project Meta PRs 2797 (retired-claims custody, Codex reviewer crash) and 2798 (earlier refusals' reasons given to the next attempt) the sixth run passed all five gates and landed as PR 2799 (7ec507f); verify_canonical passes on the landed tree and fails on the pre-fix tree. Limits: scratch state root written by this session, focused tests only, issue closure at the next daily audit not observed, one concern and one reviewer model.",
-   "sources": [
-    "docs/decisions/0014-ecosystem-consolidation-and-legacy-review.md",
-    "docs/architecture/ECOSYSTEM.md"
-   ],
-   "touches": [
-    "ecosystem-consolidation",
-    "legacy-review"
-   ]
-  },
-  {
-   "id": "Q43",
-   "short": "Durable-document check findings",
-   "question": "How should the ten current durable-document findings be reconciled with the actual goal and plan sources?",
-   "blocks": "A passing current durable-document check.",
-   "resolves_with": "Inspect the ten durable-document findings against their owning sources and correct the records or check, then retain the new check result.",
-   "owner": "agent",
-   "status": "resolved",
-   "evidence": "At 796ecf93b the check reported 129 Markdown files against a 126-file cap, three unreachable archived change files and ten durable-document findings. At e2ba1aa the retained archive files are linked and the explicit cap is 129: the same check reports 129/129, zero unreachable files and ten durable-document findings, exit 1. The earlier Q7 remains the resolved historical repair. The updated main repaired the durable-document issues; merged candidate e5379b1 reports 133/133, zero unreachable, zero layout and zero durable findings, exit 0. Earlier failures remain in checks.txt. After generating and linking the requirement-coverage page, revision 8928154 reports 134/134, zero unreachable, zero layout and zero durable findings, exit 0. After merging ecosystem work and identifying Decision 0014’s governed source, feaf51f reports 136/136, zero unreachable, zero layout and zero durable findings, exit 0.",
-   "sources": [
-    "docs/planning/checks.txt",
-    "docs/architecture/GOAL.md",
-    ".md-file-cap.yaml",
-    "docs/retired/2026-11-24.md"
-   ],
-   "touches": []
-  },
-  {
-   "id": "Q44",
-   "short": "Project Meta retirement",
-   "question": "In what order is what is valuable in Project Meta ported into AES, and the rest switched off and archived, without breaking the repositories and scheduled jobs that still call it?",
-   "blocks": "claims that Project Meta is retired or that AES stands alone; removal of any Project Meta file",
-   "resolves_with": "Brian approves the slice order in docs/planning/project-meta-retirement-plan.md and the owner of the project graph; each slice then ships with a side-by-side comparison, an ablation run and an archive log.",
-   "owner": "brian",
-   "status": "open",
-   "recommendation": "Start with slice 0 (a kept-current ledger of callers and enabled timers, no change to Project Meta), then slices 1, 2 and 4 in parallel; port by copying, compare outputs on real inputs, switch callers, make the old file fail loudly for one cycle, then archive. Nothing is deleted.",
-   "default": "Until Brian approves a slice, nothing in Project Meta is changed, switched off, moved or archived.",
-   "evidence": "Measured 2026-11-14 on Project Meta f1e27c906: 695 scripts, 2,758 docs files, 2,728 learnings, 161 policy files, 109 enforced_planning files; 30 systemd units mention it and 9 of their timers are enabled; 13 of 177 ~/.local/bin commands mention it. Most-called files: md_file_cap.py (7 repositories by the first count; 43 distinct repositories by the slice 0 ledger), operator_notify_router.py, concern_issue.py, the project graph. AES's own feedback loop calls two Project Meta scripts. Slice 0b (docs triage table, https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/2b2c089f002f2eb165bdc2b55ac69adcdbc2da24/docs/planning/project-meta-docs-triage.md) proposes per folder what to read, archive or regenerate among 2,734 docs files. Source: Brian, 2026-11-14. Nothing has been ported, switched off or archived.",
-   "sources": [
-    "docs/planning/project-meta-retirement-plan.md",
-    "https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/2b2c089f002f2eb165bdc2b55ac69adcdbc2da24/docs/planning/project-meta-docs-triage.md",
-    "docs/architecture/ECOSYSTEM.md"
-   ],
-   "touches": [
-    "ecosystem-consolidation",
-    "legacy-review"
-   ]
-  },
-  {
-   "id": "Q45",
-   "short": "Workspace into AES",
-   "question": "How is code2-workspace split so the portable rules, checks and setup live in AES, personal rules and identity live in a private profile repository, and a new machine is built from the two?",
-   "blocks": "moving any workspace file; claiming AES holds the user's rules",
-   "resolves_with": "Brian approves the folder table in docs/architecture/ECOSYSTEM.md#workspace-into-aes-split (full historical proposal at git e7eb4acd5:docs/planning/workspace-into-aes-split.md) and the name of the private profile repository; each step then ships with a before and after of what a session loads.",
-   "owner": "brian",
-   "status": "open",
-   "recommendation": "Start with the identity file and loader proven on one rule file in Claude and Codex, then move rule files one at a time; the machine layer is proven on a clean second environment.",
-   "default": "Until Brian approves, nothing in code2-workspace is moved or changed.",
-   "evidence": "Brian approved Option A (core in AES, profile in a private repository, identity as configuration) on 2026-11-14. code2-workspace has 1,055 tracked files; AES is public and the workspace is private. Nothing moved.",
-   "sources": [
-    "docs/architecture/ECOSYSTEM.md"
-   ],
-   "touches": [
-    "ecosystem-consolidation"
-   ]
-  },
-  {
-   "id": "Q46",
-   "short": "N/A needs a reason",
-   "question": "Should a Lockstep coverage table allow a cell to be marked not-applicable only with a written reason, so nothing is skipped silently?",
-   "blocks": "adding any coverage table to a Lockstep plan",
-   "resolves_with": "A named AES coverage table (for example, requirement by test kind) is picked and a small trial shows the rule catching a silent skip.",
-   "recommendation": "Trial it on one existing table before any wider rule.",
-   "default": "No change; tables keep their current form.",
-   "evidence": "Bansat's UI-state matrix has 17 columns per screen and allows N/A only with a reason (r/claudeskills 1xo5oc0, 2026-11-14). Not run against AES; the Bansat repository was not opened. Read at the repository on 2026-11-16: the rule is written in framework/13-launch-gate.md:4 and framework/10-experience.md:199,221 (commit acbde2f).",
-   "owner": "agent",
-   "status": "open",
-   "touches": [
-    "lockstep-today"
-   ],
-   "sources": [
-    "wiki/external-ideas.md",
-    "raw/sources/2026-11-14-reddit-1xo5oc0-bansat-blueprint-skill/source.json",
-    "raw/sources/2026-11-16-repo-bansat/source.json"
-   ]
-  },
-  {
-   "id": "Q47",
-   "short": "Build fails on a missed case",
-   "question": "Should AES prefer typed unions with an exhaustive check, so the build fails when a planned case is not handled?",
-   "blocks": "claiming typed interfaces catch missing cases",
-   "resolves_with": "One Lockstep typed interface with an enumerated set of cases is shown failing the build when a case is removed.",
-   "recommendation": "Check whether Lockstep's typed-interface check already does this before adding anything.",
-   "default": "No change.",
-   "evidence": "Bansat's reference code uses a typed union with an exhaustive switch (same post, author's comment). Unverified; AES coverage of this was not checked. Read at the repository on 2026-11-16: examples/lib/ui/view-state.tsx defines assertNever and examples/tests/types/exhaustive-states.ts uses @ts-expect-error to prove a missing case fails the build; neither was run (commit acbde2f).",
-   "owner": "agent",
-   "status": "open",
-   "touches": [
-    "lockstep-today"
-   ],
-   "sources": [
-    "wiki/external-ideas.md",
-    "raw/sources/2026-11-14-reddit-1xo5oc0-bansat-blueprint-skill/source.json",
-    "raw/sources/2026-11-16-repo-bansat/source.json"
-   ]
-  },
-  {
-   "id": "Q48",
-   "short": "Approved, assumed or open",
-   "question": "Should each requirement carry a status of approved, assumed or open so an agent's guess cannot read as an approved requirement?",
-   "blocks": "treating agent-inferred requirements as settled",
-   "resolves_with": "Compare with the existing `Source:` line rule (Brian's words, or inferred by agent) and decide whether a status field adds anything it does not already show.",
-   "recommendation": "Probably already covered by `Source:` lines; confirm on a sample of requirements before adding a field.",
-   "default": "No change; the `Source:` line rule stands.",
-   "evidence": "A commenter asked for this on Bansat and the author agreed to add it (same post, 2026-11-14). AES's `lockstep check sources` already checks `Source:` lines (AGENTS.md). Read at the repository on 2026-11-16: Bansat has a status per document only (framework/cover.md:24), not per requirement, so it does not yet implement this.",
-   "owner": "agent",
-   "status": "open",
-   "touches": [
-    "lockstep-today"
-   ],
-   "sources": [
-    "wiki/external-ideas.md",
-    "raw/sources/2026-11-14-reddit-1xo5oc0-bansat-blueprint-skill/source.json",
-    "raw/sources/2026-11-16-repo-bansat/source.json"
-   ]
-  },
-  {
-   "id": "Q49",
-   "short": "One order for statement and Source",
-   "question": "Should every requirement put its statement first and its `Source:` line after it, checked by `lockstep check`?",
-   "blocks": "reliable requirement text for the trace check and the edit hook",
-   "resolves_with": "Count requirements in each order and run the spec reader test on both.",
-   "recommendation": "Yes: one order, checked; the reader accepts both today only as a repair.",
-   "default": "The reader keeps accepting both orders.",
-   "evidence": "12 requirements put `Source:` first and read as empty (#1019); one had no blank line between them (external-idea-intake). Resolved 2026-11-23 by the recommendation (Brian: \"i approve\"): lockstep check sources fails on a requirement whose Source: line comes before its statement (source-first); the 11 such requirements were reordered; AES make check runs make check-source-order (OpenSpec change 2026-11-23-statement-before-source, archived).",
-   "owner": "agent",
-   "status": "resolved",
-   "touches": [
-    "lockstep-today"
-   ],
-   "sources": [
-    "https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/2b2c089f002f2eb165bdc2b55ac69adcdbc2da24/docs/planning/alignment-cleanup-2026-11-23.md (To discuss item 3)"
-   ]
-  },
-  {
-   "id": "Q50",
-   "short": "Trace check reads template files",
-   "question": "Should the trace check read `Implements:` comment lines in configured non-Python files such as `copier.yml` and `template/`?",
-   "blocks": "6 portable-template requirements show as unimplemented while built",
-   "resolves_with": "Try a `[tool.lockstep] comment_sources` setting on this repository and see whether the 6 findings clear.",
-   "recommendation": "Yes, for configured paths only; the tests already exist (`tests/test_template_portable.py`).",
-   "default": "The 6 stay on `docs/planning/trace-accepted.txt`.",
-   "evidence": "`lockstep check trace` lists lockstep-guard/* as unimplemented; the code is in `copier.yml` and `template/`. Resolved 2026-11-23 by the recommendation: `[tool.lockstep] comment_sources` (OpenSpec change 2026-11-23-trace-reads-comment-sources, archived); the 6 findings left trace-accepted.txt.",
-   "owner": "agent",
-   "status": "resolved",
-   "touches": [
-    "lockstep-today"
-   ],
-   "sources": [
-    "https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/2b2c089f002f2eb165bdc2b55ac69adcdbc2da24/docs/planning/alignment-cleanup-2026-11-23.md (To discuss item 5)"
-   ]
-  },
-  {
-   "id": "Q51",
-   "short": "Drop the AES copy of doc facts",
-   "question": "Should `aes-documentation-projection` be removed in favor of the general `lockstep-doc-facts` capability?",
-   "blocks": "5 trace findings and a duplicate spec",
-   "resolves_with": "Compare the two specs scenario by scenario; move anything unique into lockstep-doc-facts.",
-   "recommendation": "Keep only the general spec and state in AES config that AES uses it.",
-   "default": "The 5 stay on the accepted list.",
-   "evidence": "Its 3 scenarios have no tests and its 2 requirements repeat lockstep-doc-facts. Resolved 2026-11-23 by the recommendation (Brian: \"i approve\"): compared scenario by scenario, nothing unique; aes-documentation-projection retired (OpenSpec change 2026-11-23-drop-aes-doc-projection-copy, archived), lockstep.yaml notes that its projections follow lockstep-doc-facts, and the 5 findings left trace-accepted.txt.",
-   "owner": "agent",
-   "status": "resolved",
-   "touches": [
-    "lockstep-today"
-   ],
-   "sources": [
-    "https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/2b2c089f002f2eb165bdc2b55ac69adcdbc2da24/docs/planning/alignment-cleanup-2026-11-23.md (To discuss item 6)"
-   ]
-  },
-  {
-   "id": "Q52",
-   "short": "Concern-title requirement lives in another repo",
-   "question": "Should the requirement 'An open concern's title follows the repository's current status' move from code2-workspace's compliance-list spec into an AES spec, since the script that does it is in AES?",
-   "blocks": "6 unknown findings",
-   "resolves_with": "One change across both repositories that moves the requirement and renames the IDs.",
-   "recommendation": "Move it; leave the list-making requirements in code2-workspace.",
-   "default": "The 6 stay on the accepted list.",
-   "evidence": "`scripts/concern_issue.py:8` and `tests/test_concern_issue.py:112-158` name compliance-list IDs; the spec is only in ~/code2/workspace/openspec/specs/compliance-list/. Resolved 2026-11-23 (Brian: \"i approve\"): AES capability concern-issue now holds the requirement for AES's copy of scripts/concern_issue.py and its tests name concern-issue IDs; the 5 findings left trace-accepted.txt (OpenSpec change 2026-11-23-concern-issue-spec). Not a move: code2-workspace keeps its own copy of the script, tested against its compliance-list spec, so the requirement stays there for that copy.",
-   "owner": "agent",
-   "status": "resolved",
-   "touches": [
-    "ecosystem-consolidation"
-   ],
-   "sources": [
-    "https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/2b2c089f002f2eb165bdc2b55ac69adcdbc2da24/docs/planning/alignment-cleanup-2026-11-23.md (To discuss item 13)"
-   ]
-  },
-  {
-   "id": "Q53",
-   "short": "Stale plan copies fail make check",
-   "question": "Should `make check` fail when a docstring's plan copy is stale or a `fixed:` file has no copy block?",
-   "blocks": "agents being handed old requirement text",
-   "resolves_with": "Add `cog --check` over `fixed:` files to make check and time it.",
-   "recommendation": "Yes; cog's own check does the first part in seconds.",
-   "default": "Copies are refreshed only when someone runs `lockstep check project`.",
-   "evidence": "`lockstep check project` rewrote 49 files on 2026-11-23 and the trace findings fell from 55 to 23; plan_check.py had no block at all. Resolved 2026-11-23 by the recommendation (Brian: \"i approve\"): `lockstep check project` reports a fixed planned file with no plan copy (`no-copy`), the 28 such files in src/lockstep/ got copies, and `make check-copies` (in `make check`) fails on a stale or missing copy (OpenSpec change 2026-11-23-fixed-file-needs-plan-copy, archived).",
-   "owner": "agent",
-   "status": "resolved",
-   "touches": [
-    "edit-guard"
-   ],
-   "sources": [
-    "https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/2b2c089f002f2eb165bdc2b55ac69adcdbc2da24/docs/planning/alignment-cleanup-2026-11-23.md (To discuss item 14)"
-   ]
-  },
-  {
-   "id": "Q54",
-   "short": "14 Lockstep files with no requirement",
-   "question": "For the 14 Lockstep files that carry behavior from the retired .aes/target.yaml route, which serve the minimal core (write a requirement) and which retire?",
-   "blocks": "a complete layout where every file names its requirement",
-   "resolves_with": "List which of the 14 the five core checks import or call; propose a requirement for those and a retirement record for the rest.",
-   "recommendation": "Write one requirement for the ones the core calls; retire the rest through docs/retired/ (a deletion, so Brian's yes).",
-   "default": "They stay planned with no requirement.",
-   "evidence": "action_check, behavior_check, change_list, change_log, criterion_checks, declared_reason, docstring_up, linked_tests, plan_edit, plan_to_code, requirement_status, unplanned_symbols, wiki, wiki_reach; their layout rows in lockstep.yaml have `implements: []`. Resolved 2026-11-23 (Brian: \"i approve\"): a search of every repository in ~/code2 found all 14 still run from this repository's code (lifelike, pinned to it, runs 11 from its Makefile plus pcw-hook; digimon and Digimon_for_KG_application run its lockstep-hook on an AES plan; Team-Brains calls action_check), so none retired. One requirement, lockstep-checks/old-route-checks-stay-while-a-repository-runs-them, covers them and says each retires through docs/retired/ once nothing runs it; their layout rows and one test each name it (OpenSpec change 2026-11-23-old-route-checks-stay). Also found: every hook refusal in a layout repository pointed to python -m lockstep.wiki, which crashes there; it now points to lockstep show (change 2026-11-23-refusal-points-to-show).",
-   "owner": "brian",
-   "status": "resolved",
-   "touches": [
-    "legacy-review"
-   ],
-   "sources": [
-    "https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/2b2c089f002f2eb165bdc2b55ac69adcdbc2da24/docs/planning/alignment-cleanup-2026-11-23.md (To discuss item 15)"
-   ]
-  },
-  {
-   "id": "Q55",
-   "short": "Design review lists departures",
-   "question": "Should the 'one independent read' for a plan list every departure from the project's settled design documents, with file and line?",
-   "blocks": "plans drifting from the settled design unnoticed",
-   "resolves_with": "Add one sentence to code2-workspace agents/topics/working-method.md 'plan size'.",
-   "recommendation": "Yes; that is where the minimal-core plan dropped the file layout without anyone checking.",
-   "default": "The review stays written only in back-on-design item 5.",
-   "evidence": "https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/ddf7c9e96d4392b021756f16f4fb5c4e5919be86/docs/planning/back-on-design-2026-11-23.md item 5; minimal-core-2026-11-20.md:103 folded the file list as an agent inference. Resolved 2026-11-23 by the recommendation (Brian: \"i approve\"): code2-workspace agents/topics/working-method.md, \"Plan size\", now asks the independent read (or cold review) to list every departure from the settled design documents with file and line (code2-workspace #930; Policy plan-review-lists-departures).",
-   "owner": "agent",
-   "status": "resolved",
-   "touches": [
-    "agent-rules"
-   ],
-   "sources": [
-    "https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/2b2c089f002f2eb165bdc2b55ac69adcdbc2da24/docs/planning/alignment-cleanup-2026-11-23.md (To discuss item 17)"
-   ]
-  },
-  {
-   "id": "Q56",
-   "short": "Project Meta docs dispositions",
-   "question": "The Project Meta docs triage proposed a disposition per docs folder (keep, archive, read) as a table for Brian; nothing was moved, and the 'read' folders were never read. Does any Project Meta docs folder still need the reading pass, or does the GitHub archive (Project Meta is archived, isArchived true) settle them all?",
-   "blocks": "Q44 slice order for the Project Meta retirement plan, docs part",
-   "resolves_with": "Brian's call on the folder table (pinned page, 'Limits' and the table); or close as settled by the archive.",
-   "recommendation": "Close as settled by the archive: the repository stays readable on GitHub, and no live AES document names a Project Meta docs folder.",
-   "default": "The folders stay as they are in the archived repository; nothing is read.",
-   "evidence": "https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/2b2c089f002f2eb165bdc2b55ac69adcdbc2da24/docs/planning/project-meta-docs-triage.md lines 8 and 36-39; raw output evidence/runs/project-meta-docs-triage-20261114.json. Moved 2026-11-24 from the retired page (Brian: \"cut whatever get us to optimal and safe then we can discuss\").",
-   "owner": "brian",
-   "status": "open",
-   "touches": [
-    "ecosystem-consolidation"
-   ],
-   "sources": [
-    "docs/planning/project-meta-docs-triage.md (retired 2026-11-24)"
-   ]
-  },
-  {
-   "id": "Q57",
-   "short": "Project Meta local-only data",
-   "question": "Three pieces of Project Meta data are on this laptop only: (1) everything under ~/archive/project-meta-local-20261117/ except the stashes (the settings file holds secrets and stays off GitHub); (2) the ignored environment file in wiki/local_mediawiki/, never copied because Safety Net blocks naming it (one manual copy, command on the private page); (3) the project-meta-policy-runtime clone's 6 stashes and 5 modified files, including friction_clusters.yaml blob 963b804, in no remote commit, with a copy in ~/archive/policy-runtime-20261117/. Is a second copy needed, and is (3) settled by that archive copy?",
-   "blocks": "losing Project Meta data with the laptop's disk",
-   "resolves_with": "An agent compares the policy-runtime clone with ~/archive/policy-runtime-20261117/ by blob id; Brian says whether laptop-only is acceptable for (1) and (2).",
-   "recommendation": "Laptop-only is acceptable for generated reports and secrets; an agent checks (3) by blob id and records the result here.",
-   "default": "All three stay laptop-only.",
-   "evidence": "https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/2b2c089f002f2eb165bdc2b55ac69adcdbc2da24/docs/planning/project-meta-local-data-20261117.md lines 12-21 and 130-148. The 42 stashes are safe on the remote as refs/archive/stash-20261117-00 to -41; restore one with `git fetch origin refs/archive/stash-20261117-05 && git stash apply FETCH_HEAD` in a Project Meta checkout. The consolidation plan (https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/01ac0f51b6bc2081e06875ea23dc04845e58291f/docs/planning/aes-consolidation-plan.md, row 11) says the policy-runtime unique files were copied and nothing discarded; the local-data page says none was compared. Moved 2026-11-24 from the retired page (Brian: \"cut whatever get us to optimal and safe then we can discuss\").",
-   "owner": "agent",
-   "status": "open",
-   "touches": [
-    "ecosystem-consolidation"
-   ],
-   "sources": [
-    "docs/planning/project-meta-local-data-20261117.md (retired 2026-11-24)"
-   ]
-  },
-  {
-   "id": "Q58",
-   "short": "code2-template and its six copies",
-   "question": "code2-template is replaced by this repository's template. Archive code2-template, and should the six repositories made from it move to this template?",
-   "blocks": "two templates for new repositories",
-   "resolves_with": "Brian's call; then `copier` migration per repository when it is next worked on.",
-   "recommendation": "Archive code2-template; move each of the six when it is next changed (the adopt-when-changed pace of code2-workspace decision 0002).",
-   "default": "Both templates stay; the six copies keep code2-template.",
-   "evidence": "https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/2b2c089f002f2eb165bdc2b55ac69adcdbc2da24/docs/planning/second-user.goal.md line 83 ('Non-gating next actions'). Moved 2026-11-24 from the retired page (Brian: \"cut whatever get us to optimal and safe then we can discuss\").",
-   "owner": "brian",
-   "status": "open",
-   "touches": [
-    "one-tool"
-   ],
-   "sources": [
-    "docs/planning/second-user.goal.md (retired 2026-11-24)"
-   ]
-  },
-  {
-   "id": "Q59",
-   "short": "Second-user roadmap: add-ons and Codex",
-   "question": "The second-user goal's roadmap row 3 is open: add-ons, each only after a logged failure justifies it (rule in docs/planning/minimal-core-2026-11-20.md section 8, 'Rule for add-ons'). Row 2 is done for Claude but not shown for Codex (no API quota). Which add-on is next, and is the Codex run still wanted?",
-   "blocks": "the second-user goal's last row; Claude and Codex parity of the linked chain",
-   "resolves_with": "A logged failure that names an add-on; a Codex run of the second-user check when quota allows.",
-   "recommendation": "Keep open; the first add-on (docs/links.json, 2026-11-23) is done; run Codex when quota exists.",
-   "default": "No further add-on; Codex unproven.",
-   "evidence": "https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/2b2c089f002f2eb165bdc2b55ac69adcdbc2da24/docs/planning/second-user.goal.md lines 87-91; .project-brain/now.md ('Codex not shown'). Moved 2026-11-24 from the retired page (Brian: \"cut whatever get us to optimal and safe then we can discuss\").",
-   "owner": "agent",
-   "status": "open",
-   "touches": [
-    "lockstep-today"
-   ],
-   "sources": [
-    "docs/planning/second-user.goal.md (retired 2026-11-24)"
-   ]
-  },
-  {
-   "id": "Q60",
-   "short": "inert-characterization test is thin",
-   "question": "The inert-characterization test checks less than its scenarios promise: dirty state and exact checkout identity are not asserted. Add the assertions?",
-   "blocks": "a spec scenario passing without its promise tested",
-   "resolves_with": "Add the two assertions to the test; it must fail on code that ignores dirty state.",
-   "recommendation": "Yes, a small test change.",
-   "default": "The test stays thin.",
-   "evidence": "https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/2b2c089f002f2eb165bdc2b55ac69adcdbc2da24/docs/planning/alignment-cleanup-2026-11-23.md item 8. Moved 2026-11-24 from the retired page (Brian: \"cut whatever get us to optimal and safe then we can discuss\").",
-   "owner": "agent",
-   "status": "open",
-   "touches": [
-    "lockstep-today"
-   ],
-   "sources": [
-    "docs/planning/alignment-cleanup-2026-11-23.md (retired 2026-11-24)"
-   ]
-  },
-  {
-   "id": "Q61",
-   "short": "pytest.param markers unseen",
-   "question": "Requirement markers passed through pytest.param(marks=...) are not read by the trace check; the two found were turned into decorators. Should the check read that form, or should lockstep check refuse it?",
-   "blocks": "a test silently missing from the trace",
-   "resolves_with": "A Lockstep change: read pytest.param marks, or report them as an unread form.",
-   "recommendation": "Refuse the form with a clear message; reading it is more code for a rare case.",
-   "default": "The next one is silently missed.",
-   "evidence": "https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/2b2c089f002f2eb165bdc2b55ac69adcdbc2da24/docs/planning/alignment-cleanup-2026-11-23.md item 9 (tests/greenfield/test_characterize.py). Moved 2026-11-24 from the retired page (Brian: \"cut whatever get us to optimal and safe then we can discuss\").",
-   "owner": "agent",
-   "status": "open",
-   "touches": [
-    "lockstep-today"
-   ],
-   "sources": [
-    "docs/planning/alignment-cleanup-2026-11-23.md (retired 2026-11-24)"
-   ]
-  },
-  {
-   "id": "Q62",
-   "short": "Same session resumed twice",
-   "question": "A session resumed in two terminals ran twice in one worktree and both copies applied the same edits. Should resuming a session that is already running be refused or warned about?",
-   "blocks": "duplicate writers that worktrees cannot separate",
-   "resolves_with": "A start hook that checks for a live process with the same session id.",
-   "recommendation": "Warn at start; refusing could block a real recovery.",
-   "default": "Nothing detects it.",
-   "evidence": "https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/2b2c089f002f2eb165bdc2b55ac69adcdbc2da24/docs/planning/alignment-cleanup-2026-11-23.md item 12. Moved 2026-11-24 from the retired page (Brian: \"cut whatever get us to optimal and safe then we can discuss\").",
-   "owner": "agent",
-   "status": "open",
-   "touches": [
-    "agent-rules"
-   ],
-   "sources": [
-    "docs/planning/alignment-cleanup-2026-11-23.md (retired 2026-11-24)"
-   ]
-  },
-  {
-   "id": "Q63",
-   "short": "Acceptance lines read against the diff",
-   "question": "An acceptance line ('shown by a test') merged without the test; it was fixed after the merge. Should a closing checklist read each acceptance line against the diff before merging?",
-   "blocks": "acceptance claims merged without their evidence",
-   "resolves_with": "One line in the closeout or plan rule, or a check in ship that each 'shown by' names a changed test.",
-   "recommendation": "One sentence in code2-workspace working-method 'Plan size'; no new check.",
-   "default": "Caught only by luck.",
-   "evidence": "https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/2b2c089f002f2eb165bdc2b55ac69adcdbc2da24/docs/planning/alignment-cleanup-2026-11-23.md item 18; tests/test_check_trace_gate.py. Moved 2026-11-24 from the retired page (Brian: \"cut whatever get us to optimal and safe then we can discuss\").",
-   "owner": "agent",
-   "status": "open",
-   "touches": [
-    "agent-rules"
-   ],
-   "sources": [
-    "docs/planning/alignment-cleanup-2026-11-23.md (retired 2026-11-24)"
-   ]
-  }
- ]
+  "schema_version": "1.0",
+  "record_type": "open_questions",
+  "questions": [
+    {
+      "id": "Q1",
+      "short": "Resume, hold or retire AES",
+      "question": "AES canonical was on hold from 2026-10-18 after the ~/code2 move to off-the-shelf tools. Should it stay on hold, resume, or be retired?",
+      "blocks": "whether any plan beyond keeping the repository's own checks honest is worth doing here, and whether dodaf and whygame5 should keep calling aes",
+      "resolves_with": "Brian's priority call; no check settles it. The facts that bear on it are recorded: the value tally came back at 1 catch and 6 hand checks (Decision 0011), and 2 of 12 criteria were supported when `make aes` last ran (retired 2026-11-12).",
+      "owner": "brian",
+      "status": "resolved",
+      "sources": [
+        "AGENTS.md:14",
+        ".project-brain/now.md:9",
+        "proposals/one-planning-tool/DESIGN.md:5"
+      ],
+      "touches": [
+        "thesis",
+        "value-tally",
+        "north_star"
+      ],
+      "evidence": "Brian answered on 2026-11-11, in his own words: \"to me aes is the whole sysem lockstep is one part. aes include the whole feedback and policy system\" (CLAUDE.md:14, .project-brain/now.md:9); \"ok i didnt mean to approve abandoingn lockstep. ti is actively being developed.\" (code2-workspace decision 0009 amendment 2); \"i approve single tool desing re d4\" (proposals/one-planning-tool/DESIGN.md:5-11); and \"lets keep workgin on the harness\" (~/.claude/history.jsonl, session 483c48d8, 2026-11-11 22:23 UTC). AES is active as the whole system; its next build is the one planning-and-checking tool (docs/planning/next.goal.md). The `aes` command line and `.aes/target.yaml` still retire one repository at a time (decision 0009 (a))."
+    },
+    {
+      "id": "Q2",
+      "short": "Inside Success rollout",
+      "question": "Decision 0011 paused the Inside Success team rollout until whygame5 produced a result under AES; that condition was met on 2026-09-26 and the call to resume was never made. The one-tool design says any repository, personal or Inside Success, installs Lockstep with one command; slice 6 merged on 2026-11-12 and Team-Brains' Project Brain runner, an Inside Success repository, now vendors Lockstep's wheel (Team-Brains#1183, wiki/lockstep.md:22). Close the old rollout item, or keep it open?",
+      "blocks": "whether decision 0011 item 4 stays open, and whether slice 6 of the one-tool plan includes Inside Success repositories",
+      "resolves_with": "Brian's business call; no check settles it.",
+      "owner": "brian",
+      "status": "open",
+      "recommendation": "Close decision 0011 item 4: the rollout it paused was of the v0.2 `aes` command line, which now retires. Putting Lockstep into Inside Success repositories is slice 6 of the one-tool plan and would come to you then as its own decision.",
+      "default": "The rollout stays paused and decision 0011 item 4 stays as written. Team-Brains' runner already vendors the wheel, so the call to keep that and to close or keep item 4 is now to be made about work that has shipped.",
+      "sources": [
+        "docs/decisions/0011-inside-success-aes-archived-canonical-is-aes.md:59",
+        "docs/decisions/0011-inside-success-aes-archived-canonical-is-aes.md:80",
+        "proposals/one-planning-tool/DESIGN.md:19",
+        "wiki/lockstep.md:22"
+      ],
+      "touches": [
+        "value-tally",
+        "one-tool",
+        "slice"
+      ]
+    },
+    {
+      "id": "Q3",
+      "short": "Durable documents stale",
+      "question": "The durable-documents check finds 4 problems: generated/docstring_wiki.md is behind the code (CATALOG-STALE), and three system-model rules (RULE-DRIFT-DETECTED, RULE-INSUFFICIENT-NOT-GREEN, RULE-DEPENDENCY-CHANGE-STALES) were not re-read after their owner files changed in bb6818a. Regenerate and re-read, or retire the docstring page?",
+      "blocks": "the durable-documents check and the wiki-compliance check's durable column passing",
+      "resolves_with": "Prior art settles the docstring page: code2-workspace docs/capabilities.md lists Repo Docs as the code documentation tool and says AES's docstring page stopped on 2026-10-13, so the page and its `make docstring-wiki-check` are retired, not regenerated. The three rules are re-read against the current code and their reviewed_at set (an argument per rule). Open as a work item only: the answer is known, and a check that still fails must point at an open question.",
+      "owner": "agent",
+      "status": "resolved",
+      "sources": [
+        "docs/model/trace.yaml:6",
+        "docs/planning/checks.txt:6"
+      ],
+      "touches": [],
+      "evidence": "Resolved 2026-11-12: the docstring page and its make target were retired (docs/retired/2026-11-12.md, code2-workspace capabilities row 15); the three rules were re-read after the inert-characterization and required-inputs changes and docs/model/trace.yaml reviewed_at set to 2026-11-12 (70 tests in test_characterize, test_evidence and test_reconcile pass); .agentic/repo.yaml and the decisions' Governs lines no longer cite retired files. durable_docs_check --arc42 now returns findings=0, exit 0 (docs/planning/checks.txt:6-8)."
+    },
+    {
+      "id": "Q4",
+      "short": "23 plans adopted, none continuing",
+      "question": "23 Company Planning adoption receipts (*.receipt.json, adopted under bounded-design revisions 4 to 13; current 20) belong to plans that carry no finished status, and none of that work is being continued. Which plans are finished, which superseded by the 2026-10-13 redirect, and which (if any) still in progress? These are not AES accepted plans (.aes/plans/, 8 of them).",
+      "blocks": "the plan-adoption recheck passing, and which plan this package may treat as current",
+      "resolves_with": "Reading each plan against what merged settles it (an argument per plan, no test): plans about the commit rule are superseded by its removal on 2026-10-14; the rest get done or superseded from their own records. Then set each plan's front-matter status.",
+      "owner": "agent",
+      "status": "resolved",
+      "sources": [
+        "docs/retired/2026-11-12.md:27",
+        ".project-brain/now.md:11"
+      ],
+      "touches": [
+        "commit-rule"
+      ],
+      "evidence": "Resolved by the 2026-11-12 cleanup: docs/plans/ and the 24 old proposal folders that held the 23 adoption receipts were retired, so no *.receipt.json is tracked (git ls-files '*.receipt.json' returns 0) and the plan-adoption recheck was dropped from run_checks.sh. Their last commit is b0d4cbd174e7 (record: docs/retired/2026-11-12.md)."
+    },
+    {
+      "id": "Q5",
+      "short": "Thesis still names the commit rule",
+      "question": "GOAL.md's thesis and disproof still cite the commit rule (\"a commit refused without an adopted plan\"; agents routing around it), which was removed on 2026-10-14. What do the thesis and disproof say without it?",
+      "blocks": "whether the goal document can be used to judge AES at all",
+      "resolves_with": "An argument settles it: the two remaining checked boundaries (fresh revision-bound evidence; truth where it is edited) carry the thesis. The disproof's third clause (agents routing around the commit rule) is dropped, or rewritten against `make aes` topology runs, not the pre-commit orphan hook, which does not run here (Q16). A doc edit, no test. Open as a work item only: the answer is known, and a check that still fails must point at an open question. Settled together with Q6: if this repository's own `.aes/` retires, this question closes with it.",
+      "owner": "agent",
+      "status": "resolved",
+      "sources": [
+        "docs/architecture/GOAL.md:45",
+        "docs/architecture/GOAL.md:56",
+        "docs/model/ODD.md:55"
+      ],
+      "touches": [
+        "thesis",
+        "commit-rule",
+        "pre-commit-hook"
+      ],
+      "evidence": "Resolved 2026-11-12: GOAL.md's thesis no longer names the commit rule and the disproof's third clause (agents routing around it) is dropped, with a note that the rule was removed on 2026-10-14 (docs/architecture/GOAL.md thesis and disproof sections)."
+    },
+    {
+      "id": "Q6",
+      "short": "When AES's own .aes/ retires",
+      "question": "Decision 0010 accepted v0.2 with nine criteria supported; `make aes` now reports 2 of 12 supported and 52 of 55 observations stale. Code2-workspace decision 0009 (a) retires the `aes` command line and `.aes/target.yaml` in each repository when it is next changed, and the one-tool design keeps `.aes/target.yaml` readable only until lifelike and Team-Brains move off it (slice 2, merged in #835 with `.aes/target.yaml` still read, wiki/lockstep.md:30; this repository's `.aes/` folder and `make aes` are still here). Should this repository's own `.aes/` folder and `make aes` target be removed in the one-tool build, and in which slice, rather than re-recording evidence for a retiring engine?",
+      "blocks": "whether `aes status` is quoted anywhere as AES's state, and whether Q5, Q15 and Q16 need edits or close with the folder",
+      "resolves_with": "An argument settles it: decision 0009 (a) says the folder goes when the repository is next changed, and the one-tool build changes it; Lockstep imports this repository's library (src/agentic_engineering_system), not its `.aes/` folder, so the folder and `make aes` can go in the slice that stops reading `.aes/target.yaml` (slice 2) without breaking Lockstep. Re-recording evidence for the retiring engine is not worth doing. The Lockstep session confirms the slice when it plans slice 2.",
+      "owner": "agent",
+      "status": "resolved",
+      "sources": [
+        "docs/retired/2026-11-12.md:17",
+        "docs/decisions/0010-greenfield-v0.2-accepted.md:63",
+        "proposals/one-planning-tool/DESIGN.md:68",
+        "wiki/lockstep.md:30"
+      ],
+      "touches": [
+        "observation",
+        "standing",
+        "target",
+        "slice",
+        "lockstep-today"
+      ],
+      "evidence": "Resolved 2026-11-12: this repository's own .aes/ folder and the `make aes` and `make aes-check` targets were retired (55 observations and 8 accepted plans included); Lockstep imports the library, not the folder (F7), and make check, 672 tests, passes without it. `aes status` no longer describes AES. Other repositories keep their own .aes/ (5 call aes from Makefiles: dodaf, lifelike, lockstep, plan-code-wiki, whygame5)."
+    },
+    {
+      "id": "Q7",
+      "short": "Documents too deep to reach",
+      "question": "The repository held 143 Markdown files against its 140-file exception; after the 2026-11-12 cleanup it holds 116 against a limit lowered to 120, so the cap is met. The wiki-compliance check still fails on 31 documents not linked from wiki/index.md or more than two links deep, all archived OpenSpec changes under openspec/changes/archive/. Link the archived OpenSpec changes, or ignore the archive?",
+      "blocks": "the wiki-compliance check passing (cap met at 116 of 120; 31 unreachable archived OpenSpec changes remain)",
+      "resolves_with": "Prior art settles it: ~/code2/AGENTS.md says to add openspec/changes/* to the reachability ignore list, because archived changes are records, not reader documents; do the same for this check, or link the archive folder from the wiki. Open as a work item only: the answer is known, and a check that still fails must point at an open question.",
+      "owner": "agent",
+      "status": "resolved",
+      "sources": [
+        "/home/brian/code2/AGENTS.md:27",
+        "docs/planning/checks.txt:30"
+      ],
+      "touches": [],
+      "evidence": "The 2026-11-13 repair adds question-based current routes and a source-owned-metadata catalog linked directly from wiki/index.md. The catalog links reader documents in two hops; source-local normative projection remains a separate implementation concern (Q25)."
+    },
+    {
+      "id": "Q8",
+      "short": "No roadmap front door",
+      "question": "The navigation check warns 12 times: 10 links point at CLAUDE.md, .project-brain/now.md and decision 0011 line anchors that GitHub's Markdown check does not treat as sections, and no roadmap front door exists although .agentic/repo.yaml names one. Fix the links and add a front door?",
+      "blocks": "the navigation check's 12 warnings",
+      "resolves_with": "Prior art settles it: the one-tool plan (docs/planning/next.goal.md) is the current roadmap; link it from wiki/index.md under a Roadmap line, and replace the line-anchor links with plain file links. Open as a work item only: the answer is known, and a check that still fails must point at an open question.",
+      "owner": "agent",
+      "status": "resolved",
+      "sources": [
+        ".agentic/repo.yaml:33",
+        "docs/planning/checks.txt:10"
+      ],
+      "touches": [],
+      "evidence": "The 2026-11-13 front page links the current purpose, state and discussion ledger. The six one-tool slices remain historical delivered work, not a newly authorized next build. .project-brain/now.md names discussion after documentation repair as the next step."
+    },
+    {
+      "id": "Q10",
+      "short": "Vendored claims machinery",
+      "question": "enforced_planning/ (44,286 lines of claims, sessions and worktree lanes) and the scripts/meta coordination scripts that import it are still in the repository, but ~/code2 replaced claims with claude -w worktrees. Keep, or retire them?",
+      "blocks": "how much of the repository the system model must describe, and the size of the hygiene plan",
+      "resolves_with": "An argument settles it: the one-tool plan does not touch enforced_planning/ or scripts/meta/, so they stay in place, unmodelled and labelled retired by the ~/code2 redirect, until a plan needs that space; removing 44k lines nobody is working on is not part of this build. Open as a work item only: the answer is known, and a check that still fails must point at an open question.",
+      "owner": "agent",
+      "status": "resolved",
+      "sources": [
+        "/home/brian/code2/AGENTS.md:19",
+        "docs/retired/2026-11-12.md:29"
+      ],
+      "touches": [],
+      "evidence": "Resolved 2026-11-12: enforced_planning/ (44 files, 44,286 lines, all but agents_rendering.py and __init__.py), scripts/meta/ (50 of 52 files) and the 16 claims-era scripts/*.py were retired with git rm. The AGENTS.md generator that make check needs stays (enforced_planning/agents_rendering.py, scripts/meta/check_agents_sync.py, render_agents_md.py). make check passes (672 passed, 19 skipped; mypy clean on 60 files)."
+    },
+    {
+      "id": "Q15",
+      "short": "Target still holds the commit-rule outcome",
+      "question": "OUT-AP-001 says real work in an AES-governed repository lands only under a plan Company Planning adopted. That was the commit rule's outcome, removed on 2026-10-14 at Brian's request, and TR-REQ-001 still serves it. Withdraw the outcome, or say what now enforces it?",
+      "blocks": "whether the target contradicts the repository's own rules while it is still read",
+      "resolves_with": "An argument settles it: Brian asked on 2026-10-13 to turn off this enforcement, and nothing enforces it now, so the outcome is withdrawn through `aes plan prepare` / `validate` / `accept` (TR-REQ-001 re-pointed at OUT-GF-001, because SC-TR-001 and SC-TR-SOURCE-001 depend on it and trace review still serves a new project's evidence), not by hand. Settled together with Q6: if this repository's own `.aes/` retires, this question closes with it.",
+      "owner": "agent",
+      "status": "resolved",
+      "sources": [
+        "docs/architecture/GOAL.md:13",
+        "docs/model/ODD.md:55",
+        "docs/retired/2026-11-12.md:17"
+      ],
+      "touches": [
+        "outcome",
+        "target",
+        "commit-rule"
+      ],
+      "evidence": "Resolved 2026-11-12: the target that held OUT-AP-001 (.aes/target.yaml) was retired with this repository's .aes/; GOAL.md says the outcome was withdrawn with the commit rule on 2026-10-14. Other repositories' targets are their own."
+    },
+    {
+      "id": "Q16",
+      "short": "Orphan hook does not run here",
+      "question": "AGENTS.md says the pre-commit hook written by `aes hooks install` refuses a commit that leaves an unplanned file under a governed root, but this checkout's core.hooksPath runs lefthook with the shared code2-workspace config, which never calls aes, and repository hooks are off machine-wide since 2026-10-13. Reinstate the gate (an aes topology step in lefthook), or say in AGENTS.md that `make aes` is now the only check?",
+      "blocks": "what the rewritten thesis and disproof can rest on (Q5), and whether AGENTS.md lines 38-40 stay true",
+      "resolves_with": "An argument settles it while the `aes` command line retires: every ~/code2 check should finish in seconds and `aes topology check` does, so add it to lefthook's pre-commit as a local step if Q1 resumes AES; while on hold, correct AGENTS.md (through CLAUDE.md, which generates it) to name `make aes` as the check. Settled together with Q6: if this repository's own `.aes/` retires, this question closes with it.",
+      "owner": "agent",
+      "status": "resolved",
+      "sources": [
+        "AGENTS.md:24",
+        "lefthook.yml:1"
+      ],
+      "touches": [
+        "pre-commit-hook",
+        "orphan",
+        "thesis"
+      ],
+      "evidence": "Resolved 2026-11-12: AGENTS.md (generated from CLAUDE.md) no longer says the aes pre-commit hook refuses unplanned files; CLAUDE.md states that AES does not govern itself, and the .githooks/ and hooks/ files were retired."
+    },
+    {
+      "id": "Q17",
+      "short": "Not in the code2 repository format",
+      "question": "~/code2/AGENTS.md brings each repository into the code2 format when it is next changed; scripts/repo_format.py reports this one 0 of 1 compliant (missing docs/index.md, arc42, a .c4 model, a Makefile that mentions code2check). The one-tool build changes this repository, and its slice 6 replaces code2check with lockstep in the code2 template. Adopt the format now, or in slice 6?",
+      "blocks": "the code2 repository format check, and whether this repository's make check runs lockstep check after slice 4",
+      "resolves_with": "An argument settles it: the format's code2check target is the part slice 6 replaces, so adding it now would be redone; add docs/index.md now (pointing at wiki/index.md) and the rest in slice 6, when the template installs lockstep.",
+      "owner": "agent",
+      "status": "resolved",
+      "sources": [
+        "/home/brian/code2/AGENTS.md:49",
+        "proposals/one-planning-tool/DESIGN.md:75",
+        "docs/planning/checks.txt:35"
+      ],
+      "touches": [
+        "slice",
+        "code2check"
+      ],
+      "evidence": "Resolved 2026-11-24 in the format cleanup Brian asked for (\"do the cleanup carefully\"): docs/architecture/arc42.md maps the twelve arc42 sections to their owning documents; docs/architecture/lockstep.c4 maps Lockstep's packages and `lockstep check arch gen` writes .importlinter from it (6 contracts; a probe import from lockstep.checks into agentic_engineering_system gave broken_contracts=1); `make check` runs `make check-format` (arch, sources, docmeta, test-first, changed and the whole-tree check). scripts/repo_format.py reports compliant=1 of=1. code2check is gone, so the slice-6 reason to wait no longer applies."
+    },
+    {
+      "id": "Q9",
+      "short": "Does AES execute typed rules?",
+      "question": "Does AES evaluate typed rules (relations with named roles whose effects run), which would need a type-level metamodel mapped onto the shared kernel?",
+      "blocks": "whether the system model needs a metamodel",
+      "resolves_with": "Reading the code settles it.",
+      "owner": "agent",
+      "status": "resolved",
+      "evidence": "No. Its rules are fixed Python functions over typed records, for example assess (src/agentic_engineering_system/evidence.py:510) and reconcile (reconcile.py:259); no target record defines a rule whose effect AES evaluates.",
+      "sources": [
+        "src/agentic_engineering_system/evidence.py:510",
+        "src/agentic_engineering_system/reconcile.py:259"
+      ],
+      "touches": [
+        "standing",
+        "reconciliation"
+      ]
+    },
+    {
+      "id": "Q11",
+      "short": "AES commit replay check",
+      "question": "Does the `aes commit replay` check apply to this repository?",
+      "blocks": "which checks the package lists",
+      "resolves_with": "Reading the record settles it.",
+      "owner": "agent",
+      "status": "resolved",
+      "evidence": "No. The commit rule and `aes commit` were removed on 2026-10-14 (ODD.md line 55), and the planning-compliance skill retires AES commit rules in ~/code2 from 2026-10-13.",
+      "sources": [
+        "docs/model/ODD.md:55",
+        ".project-brain/now.md:3"
+      ],
+      "touches": [
+        "commit-rule"
+      ]
+    },
+    {
+      "id": "Q12",
+      "short": "Who still depends on aes",
+      "question": "Nine other repositories (plus a dodaf worktree) under ~/code2 carry an .aes/ folder. Which still run the aes CLI, so that a retirement would break them?",
+      "blocks": "the cost side of Q1",
+      "resolves_with": "Searching their Makefiles and hooks settles it.",
+      "owner": "agent",
+      "status": "resolved",
+      "evidence": "Two call aes from make: dodaf (Makefile aes-gate, line 57, installs aes from this repository) and whygame5 (Makefile lines 6-10). observation-to-action-metamodel tracks an aes pre-commit hook (.githooks/pre-commit line 2) that is dormant while repository hooks are off machine-wide (~/.config/git/repo-hooks.off, 2026-10-13). The rest carry .aes/ records only (grep of hooks, lefthook.yml and Makefile, 2026-10-27).",
+      "sources": [
+        "/home/brian/code2/dodaf/Makefile:57",
+        "/home/brian/code2/whygame5/Makefile:9"
+      ],
+      "touches": [
+        "project-record"
+      ]
+    },
+    {
+      "id": "Q13",
+      "short": "Is the aes gate healthy",
+      "question": "Do the repository's own AES gates (target validate, topology check, status) still pass at HEAD?",
+      "blocks": "whether the plan must repair the CLI before anything else",
+      "resolves_with": "Running make aes settles it.",
+      "owner": "agent",
+      "status": "resolved",
+      "evidence": "Yes: make aes exits 0 at 30e9993: target valid (2 outcomes, 12 criteria, 44 planned artifacts, 14 verification subjects), 42 governed files and 0 orphans, 44 artifacts realized and 0 drifted. Its evidence counts are Q6. (Retired 2026-11-12 with the make aes target; the evidence is as of 30e9993.)",
+      "sources": [
+        "docs/retired/2026-11-12.md:17"
+      ],
+      "touches": [
+        "reconciliation",
+        "orphan",
+        "drift"
+      ]
+    },
+    {
+      "id": "Q14",
+      "short": "Leftover commit-rule config",
+      "question": ".aes/commit_rule.yaml still sets the commit rule to observe mode. Does anything read it?",
+      "blocks": "whether the hygiene plan deletes it",
+      "resolves_with": "Searching the code settles it.",
+      "owner": "agent",
+      "status": "resolved",
+      "evidence": "Nothing reads it: a search for commit_rule under src/ and scripts/ finds nothing (topology.py line 18 mentions \"the commit rule's concern\" in prose). The hygiene plan removes the file (it stays in git history). The file went with this repository's .aes/ on 2026-11-12.",
+      "sources": [
+        "docs/retired/2026-11-12.md:17",
+        "src/agentic_engineering_system/topology.py:18"
+      ],
+      "touches": [
+        "commit-rule"
+      ]
+    },
+    {
+      "id": "Q18",
+      "short": "Corrections-first filing and backlog repair recorded",
+      "owner": "agent",
+      "status": "resolved",
+      "question": "Historical failure: the 2026-11-11 run extracted 867 human corrections but deferred all behind 474 subagent-outcome and 426 closeout reports at the 900-report cap. Did filing order starve corrections?",
+      "blocks": "whether acceptance entry A6 (a correction you gave yesterday shows up as a filed report) can pass, and so whether the feedback loop works as Brian means it",
+      "resolves_with": "Resolved by the corrections-first filing repair (#826) and commit ec3022d5a3266e72d2a3f4b2a2436bf7b4fba38b, which records collect_feedback.py --corrections-only --file: 867/867 filed, 0 errors. This package reconciliation reads that retained record; it is not a new collector run or a judgment of today's issue list.",
+      "sources": [
+        "scripts/learning_loop/feedback_log.py:214",
+        "scripts/learning_loop/systemd/README.md:16",
+        "scripts/learning_loop/collect_feedback.py:798",
+        ".project-brain/now.md",
+        "https://github.com/BrianMills2718/agentic-engineering-system-canonical/commit/ec3022d5a3266e72d2a3f4b2a2436bf7b4fba38b"
+      ],
+      "touches": [
+        "feedback-loop",
+        "human-correction",
+        "feedback-report"
+      ],
+      "evidence": "Resolved by the corrections-first filing repair (#826) and commit ec3022d5a3266e72d2a3f4b2a2436bf7b4fba38b, which records collect_feedback.py --corrections-only --file: 867/867 filed, 0 errors. This package reconciliation reads that retained record; it is not a new collector run or a judgment of today's issue list."
+    },
+    {
+      "id": "Q19",
+      "short": "Who runs the plan check",
+      "owner": "agent",
+      "status": "resolved",
+      "question": "Slice 5 merged (#832) and kept both copies of the plan and acceptance checks, with the same checks (wiki/lockstep.md:45): does Company Planning's adoption gate (method_conformance adopt) now call `lockstep plan check`, or keep its own copy for the Inside Success team?",
+      "blocks": "slice 5's done-when line, and whether the plan format is defined in one place",
+      "resolves_with": "An argument settles it: the design's reason for the slice is one definition of the format, which a kept copy defeats; the open fact is whether Inside Success repositories can install lockstep (Q2). Pointing the adoption gate at `lockstep plan check` is a change in the Company Planning plugin, not in this repository.",
+      "sources": [
+        "proposals/one-planning-tool/DESIGN.md:82",
+        "wiki/lockstep.md:45",
+        "src/lockstep/plan_check.py:138"
+      ],
+      "touches": [
+        "plan-check",
+        "acceptance_entry",
+        "one-tool"
+      ],
+      "evidence": "Brian approved one plan checker on 2026-11-25: \"ia prpove yourr ecommednations though\". Company Planning's validator is that checker (inferred by agent: it is the original, it checks the whole package, and Inside Success installs it); Lockstep's copy was removed and `lockstep plan check` now runs the validator the way ship does (src/lockstep/plan_check.py:138, the archived one-plan-checker proposal, restored by docs/retired/2026-11-25.md). Company Planning's adoption gate keeps calling its own validator; nothing there changed."
+    },
+    {
+      "id": "Q20",
+      "short": "Which list is the policy layer",
+      "owner": "agent",
+      "status": "resolved",
+      "question": "The AES rules register (docs/rules/register.yaml, page RULES.md) lists one rule, while Brian's rules for agents live in code2-workspace agents/ (core.md, topic files, rule-sources.md by Policy id). Which one is the policy layer's list of rules, and what happens to the other?",
+      "blocks": "acceptance entry A7 (where Brian sees a rule he set and how it is enforced) and what the policy layer's part of AES contains",
+      "resolves_with": "Prior art settles it: code2-workspace docs/capabilities.md (decision 0004, one capabilities list) names agents/core.md plus topic files as the tool for agent rules, so that is the list; the AES register page should say it covers only rules the feedback loop licensed, or point at agents/. The agent router that an earlier plan modelled as part of the policy layer was retired on 2026-11-12 (no caller, its data folder never existed), so the policy layer is the register plus agents/, with no router.",
+      "sources": [
+        "https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/7832d1c965799c421a4f3343b030fbf6d17fdf23/docs/rules/RULES.md#L7",
+        ".project-brain/now.md:15",
+        "docs/retired/2026-11-25.md"
+      ],
+      "touches": [
+        "policy-layer",
+        "rules-register",
+        "agent-rules"
+      ],
+      "evidence": "Resolved 2026-11-25: Brian approved one rules home (\"ia prpove yourr ecommednations though\"). The AES register and RULES.md were retired; the policy layer's list of rules is code2-workspace agents/ (docs/retired/2026-11-25.md)."
+    },
+    {
+      "id": "Q21",
+      "short": "Three feedback jobs switched off",
+      "owner": "brian",
+      "status": "resolved",
+      "question": "Should the three stopped repair jobs (weekly analysis, effect counter, fix owner) be enabled now?",
+      "blocks": "No current enable-or-off decision remains; collector reliability (Q29) and a verified correction-to-repair path (Q42) remain open.",
+      "resolves_with": "Resolved by the adopted November 25 feedback plan and its completed dry run; reopen only after the plan's explicit restart conditions are met.",
+      "recommendation": "Keep the repair jobs off. Correct duplicate or unrelated proposals and unwanted direct notices, then pass the bounded replay in next.goal.md before enabling them.",
+      "default": "The three repair jobs stay off under the November 25 stop rules. Enabled collector/labels schedules do not establish successful runs.",
+      "evidence": "Reconciled 2026-11-26: docs/planning/next.goal.md, Feedback loop (Decision b), records the November 25 dry run and stop reasons. This settles the enable-or-off question, not the effectiveness of the complete learning loop. Read-only November 26 service inspection confirmed the three timers disabled/inactive.",
+      "sources": [
+        "docs/planning/next.goal.md",
+        "scripts/learning_loop/systemd/README.md:3"
+      ],
+      "touches": [
+        "feedback-loop",
+        "feedback-report"
+      ]
+    },
+    {
+      "id": "Q22",
+      "short": "Where Brian watches the one tool work",
+      "owner": "agent",
+      "status": "resolved",
+      "question": "Acceptance entries A1 to A5 need a page Brian opens to see Lockstep install, refuse a write and refuse a commit. Slices 1 to 6 are merged and no walkthrough page moved here with the code (the recorder `tests/lockstep/e2e/run.py` did; no served page exists, and A1 to A5 still read `planned`). Where is the page built, and when?",
+      "blocks": "the entrypoint of acceptance entries A1 to A5, and whether any of them can be judged",
+      "resolves_with": "An argument settles it: the package and its recorder are here (`tests/lockstep/e2e/run.py`), so the page is built from a recorded run in this repository with the shared review-page builder; no test is needed to decide where it lives.",
+      "sources": [
+        "proposals/one-planning-tool/DESIGN.md:66",
+        "tests/lockstep/e2e/run.py:1"
+      ],
+      "touches": [
+        "one-tool",
+        "acceptance_entry",
+        "slice"
+      ],
+      "evidence": "The page is built from recorded runs in this repository: scripts/acceptance/a1.py to a5.py write docs/planning/runs/lockstep-acceptance/a1.json to a5.json (each run's own comparison says PASS on 2026-11-12) and proposals/planning-package/review-page/lockstep-acceptance.html shows them; acceptance-criteria.json A1 to A5 are `built` with that page as entrypoint (commit 27d961ad5). Brian has not judged them."
+    },
+    {
+      "id": "Q23",
+      "short": "Where the built tool still differs from the design",
+      "owner": "agent",
+      "status": "resolved",
+      "question": "The built package differed from proposals/one-planning-tool/DESIGN.md in its edit hook's log folder: it wrote `.pcw/hook-<date>.jsonl` where the design says `.lockstep/` (DESIGN.md:48). (The second difference, two projectors, is now Q24.)",
+      "blocks": "whether the design's `.lockstep/` log row is true",
+      "resolves_with": "Reading the code settles it.",
+      "sources": [
+        "proposals/one-planning-tool/DESIGN.md:48",
+        "src/lockstep/hook.py:172",
+        "e662882db (commit)"
+      ],
+      "touches": [
+        "one-tool",
+        "edit-guard"
+      ],
+      "evidence": "Yes, fixed: the edit guard now writes `.lockstep/hook-<date>.jsonl` (src/lockstep/hook.py:172, LOG_DIR) and `--would-block` still counts the old `.pcw/` logs; commit e662882db."
+    },
+    {
+      "id": "Q24",
+      "short": "Two projectors remain where the design says one",
+      "owner": "agent",
+      "status": "open",
+      "question": "Two projectors remain inside the Lockstep package: the cog one for layout and AES-plan files and code2check's `Implements:` one (wiki/lockstep.md:35), where the design says one (DESIGN.md:43). Is a merge a seventh slice, or is the design amended?",
+      "blocks": "whether the design's one-projector row is true, and whether `wiki/lockstep.md` can say the design is fully built",
+      "resolves_with": "An argument settles it: the design table (DESIGN.md:43) lists one projector; the code has two; the Lockstep session says whether it plans a seventh slice or amends the design (wiki/lockstep.md:35: merging them is not yet planned).",
+      "sources": [
+        "proposals/one-planning-tool/DESIGN.md:43",
+        "wiki/lockstep.md:35"
+      ],
+      "touches": [
+        "one-tool",
+        "first-docstring",
+        "slice"
+      ]
+    },
+    {
+      "id": "Q25",
+      "short": "Prove the complete synchronization loop",
+      "question": "Which current consumer demonstrates requirements into docstrings, implementation status back into normative documents, and fresh wiki navigation after an edit?",
+      "owner": "agent",
+      "status": "open",
+      "blocks": "A broader claim about automatic, effective AES operation; not the documentation-only repair.",
+      "resolves_with": "Direct source inspection or the bounded execution named in the recommendation; discussion follows documentation repair.",
+      "recommendation": "The narrow AES self-adoption is now observed for explicitly configured Claude API execution. Keep broader client/default-loading and OpenSpec upward-edit parity separately open; improve compact wiki presentation using the existing extractor where sufficient.",
+      "evidence": "The earlier CLI replay preserved normative-down text and transported authored current/gap/plan sections. The retained AES self-adoption run then observed one real Claude Edit invoking the installed post-edit hook and rewriting both architecture and wiki blocks. A bypass probe failed read-only and explicit refresh recovered. This closes G-SELF and the bounded Claude part of G-NATIVE, without establishing default-session loading, native Codex execution or general OpenSpec normative-edit acceptance. Receipts: evidence/runs/projection-worked-20261113.json and evidence/runs/projection-self-adoption-20261113.json.",
+      "sources": [
+        "docs/architecture/LOCKSTEP.md",
+        "src/lockstep/checks/project.py",
+        "src/lockstep/doc_projection.py",
+        "evidence/runs/projection-worked-20261113.json",
+        "evidence/runs/projection-self-adoption-20261113.json",
+        "evidence/runs/projection-native-20261113.jsonl"
+      ],
+      "touches": []
+    },
+    {
+      "id": "Q26",
+      "short": "Guard checked against a real Codex patch event",
+      "question": "The edit guard now judges every file and every rename destination in a patch before allowing it (tests in tests/lockstep/test_lockstep_layout_plan.py). Does a real Codex apply_patch event reach the hook in the shape those tests use?",
+      "owner": "agent",
+      "status": "open",
+      "blocks": "A broader claim about automatic, effective AES operation; not the documentation-only repair.",
+      "resolves_with": "One captured Codex payload replayed through lockstep-hook.",
+      "recommendation": "Capture one real Codex apply_patch PreToolUse payload from the hook log and add it as a test fixture.",
+      "evidence": "Fixed 2026-11-24: decide() returned allow for the first path that passed, so a patch touching a file that implements a requirement and adding an unplanned file was allowed; and PATCH_PATH did not read `*** Move to:`. Both now refuse (test_a_patch_is_refused_when_any_file_in_it_is_unplanned, test_a_rename_to_an_unplanned_name_is_refused; each failed on the old code). The tests feed lockstep-hook's main() the tool_input keys the hook reads; no live Codex event was captured.",
+      "sources": [
+        "src/lockstep/hook.py",
+        "tests/lockstep/test_lockstep_hook.py"
+      ],
+      "touches": []
+    },
+    {
+      "id": "Q27",
+      "short": "Installation acceptance versus active enforcement",
+      "question": "Does the public README installation produce an active commit hook, rather than just written configuration?",
+      "owner": "agent",
+      "status": "open",
+      "blocks": "A broader claim about automatic, effective AES operation; not the documentation-only repair.",
+      "resolves_with": "Direct source inspection or the bounded execution named in the recommendation; discussion follows documentation repair.",
+      "recommendation": "Make installation evidence distinguish configured from active and attempt a deliberately invalid commit through the installed hook. Preserve the existing global hook setup.",
+      "evidence": "The retained A5 row passes while its full agent trace reports lefthook install stopped because core.hooksPath was already set.",
+      "sources": [
+        "scripts/acceptance/a5.py",
+        "docs/planning/runs/lockstep-acceptance/a5.json",
+        "docs/planning/runs/lockstep-acceptance/a5-readme-agent.jsonl"
+      ],
+      "touches": []
+    },
+    {
+      "id": "Q28",
+      "short": "Empty policy discovery must stay unknown",
+      "question": "Does the policy checker discover the current policy population and report missing coverage honestly?",
+      "owner": "agent",
+      "status": "resolved",
+      "blocks": "A broader claim about automatic, effective AES operation; not the documentation-only repair.",
+      "resolves_with": "Direct source inspection or the bounded execution named in the recommendation; discussion follows documentation repair.",
+      "recommendation": "Use the current owning instruction/source records and expose discovery completeness before trusting a zero-gap result.",
+      "evidence": "Resolved 2026-11-25: policies.py now reads Policy ids from code2-workspace agents/core.md and topics/*.md and checks each against agents/rule-sources.md; a real run found 26 ids and 3 with no source entry, so discovery is no longer empty. It still does not show enforcement. Earlier: policies.check(30) on 2026-11-13 returned policies=0.",
+      "sources": [
+        "scripts/learning_loop/policies.py",
+        "https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/7832d1c965799c421a4f3343b030fbf6d17fdf23/docs/rules/register.yaml",
+        "docs/architecture/FEEDBACK_AND_POLICY.md",
+        "tests/learning/test_policies.py"
+      ],
+      "touches": []
+    },
+    {
+      "id": "Q29",
+      "short": "Collector reliability",
+      "question": "Why did the latest collector service time out, and which inputs and filing steps completed?",
+      "owner": "agent",
+      "status": "open",
+      "blocks": "A broader claim about automatic, effective AES operation; not the documentation-only repair.",
+      "resolves_with": "Direct source inspection or the bounded execution named in the recommendation; discussion follows documentation repair.",
+      "recommendation": "Inspect the retained collector trace and step boundaries before increasing intake or enabling further stages; scheduling state alone is not completion evidence.",
+      "evidence": "Retained systemd state on 2026-11-13: collector Result=timeout, ExecMainStatus=143, exit 06:09:03 America/New_York; labels success at 06:15:35. A bounded journal query returned no entries. The latest completed collector receipt was November 12.",
+      "sources": [
+        "scripts/learning_loop/collect_feedback.py",
+        "scripts/learning_loop/systemd/feedback-collector.service",
+        "docs/architecture/FEEDBACK_AND_POLICY.md"
+      ],
+      "touches": []
+    },
+    {
+      "id": "Q30",
+      "short": "Wiki freshness has a declared scope",
+      "question": "How are every-file summaries and navigation refreshed without silent exclusions, missing summaries or stale compiled views?",
+      "owner": "agent",
+      "status": "resolved",
+      "blocks": "A broader claim about automatic, effective AES operation; not the documentation-only repair.",
+      "resolves_with": "Reconcile each mismatched input hash against the correct reviewed source revision, refresh only after checking its source identity and summary, then rerun the whole-inventory audit and confirm the projection/catalog freshness claims match the measured result.",
+      "recommendation": "Keep coverage, summary adequacy and freshness separate. On 2026-11-14 all 27 hash mismatches were reconciled against main c16eb68 (23 were docstring projections, a Governs line or regenerated evidence; four summaries reworded for the array-fact feature) and the audit now reports 0 mismatches. Five newer tracked files are catalogued in wiki/documents.md but are not inventory entries, and any later edit to an inventory file makes its hash stale again, so rerun the audit before using the inventory as a freshness index.",
+      "evidence": "The earlier check covered 69 reader Markdown files from a repository with 407 tracked files. The complete-file review replaced that subset catalog and bound content-derived summaries to inputs. A full hash audit at AES 8b34db885386543e260a7d3164ede04400305e85 found 27 mismatches among 417 hashed entries, with two self-output hashes intentionally omitted. The 2026-11-14 ecosystem continuation refreshed four reviewed source-entry hashes only; it did not reconcile the other mismatches. Native declared-fact refresh still does not maintain every compiled description. 2026-11-14 reconciliation: recorded hashes matched to their introducing commits (git log per path), later commits read, hashes refreshed, re-audit 0 mismatches of 417 hashed entries; semantic re-review was limited to diff reading. On 2026-11-24 the hand catalog wiki/documents.md was replaced: every tracked file has a lockstep.yaml layout row with a purpose, make check fails on a tracked file without one, and generated/files.md is projected from the rows (docs/retired/2026-11-24.md). Coverage is now checked on every merge; summary adequacy is not.",
+      "sources": [
+        "docs/architecture/DOCUMENTATION.md",
+        "docs/planning/file-inventory.json",
+        "lockstep.yaml",
+        "generated/files.md",
+        "src/lockstep/doc_projection.py"
+      ],
+      "touches": [],
+      "resolution": "Resolved 2026-12-02 (PRs #1140, #1143): file_index: true projects generated/files.md from file-local metadata, generated_wiki: true projects generated/wiki/, PostToolUse lockstep refresh updates both automatically, and make check fails on stale projections."
+    },
+    {
+      "id": "Q31",
+      "short": "OpenSpec upward-edit parity",
+      "question": "Can an edit to normative text in a current OpenSpec/layout docstring draft, accept and record the corresponding requirement change?",
+      "owner": "agent",
+      "status": "open",
+      "blocks": "A broader claim about automatic, effective AES operation; not the documentation-only repair.",
+      "resolves_with": "Direct source inspection or the bounded execution named in the recommendation; discussion follows documentation repair.",
+      "recommendation": "Trace one supported change through draft, review/acceptance, history and regenerated copies; preserve an explicit draft boundary rather than silently changing accepted intent.",
+      "evidence": "The retained docstring_up implementation uses AES target families and aes plan accept; general OpenSpec/layout round-trip parity was not established by source inspection.",
+      "sources": [
+        "src/lockstep/docstring_up.py",
+        "src/lockstep/change_log.py",
+        "docs/architecture/LOCKSTEP.md"
+      ],
+      "touches": []
+    },
+    {
+      "id": "Q32",
+      "short": "Behavioral structure and typing enforcement",
+      "question": "How does current planning enforce the intended behavioral units and typed interfaces without inventing one-file-per-behavior rules?",
+      "owner": "agent",
+      "status": "open",
+      "blocks": "A broader claim about automatic, effective AES operation; not the documentation-only repair.",
+      "resolves_with": "Direct source inspection or the bounded execution named in the recommendation; discussion follows documentation repair.",
+      "recommendation": "Assess representative planned units against their behavioral contracts and proving tests; record which existing guarantees are checked and which depend on planning judgment before proposing stronger requirements.",
+      "evidence": "The approved plan format names file purpose, requirement links, tests and optional typed exports. It permits multiple requirements in one file and leaves decomposition to the planner.",
+      "sources": [
+        "openspec/specs/lockstep-checks/spec.md",
+        "src/lockstep/layout_plan.py",
+        "src/lockstep/scaffold.py",
+        "docs/architecture/LOCKSTEP.md"
+      ],
+      "touches": []
+    },
+    {
+      "id": "Q33",
+      "short": "Effect evidence and observation coverage",
+      "question": "What does an effects report establish when it counts sightings without comparable opportunities or observation completeness?",
+      "owner": "agent",
+      "status": "open",
+      "blocks": "A broader claim about automatic, effective AES operation; not the documentation-only repair.",
+      "resolves_with": "Direct source inspection or the bounded execution named in the recommendation; discussion follows documentation repair.",
+      "recommendation": "For the first restored feedback path, distinguish verified disposition and later recurrence from a claim of improved failure rate; name relevant opportunities and missing observation.",
+      "evidence": "The retained effects mechanism requires enforcement receipts, but before/after sightings alone do not establish lower failure probability.",
+      "sources": [
+        "scripts/learning_loop/effects.py",
+        "scripts/learning_loop/problems.py",
+        "docs/architecture/FEEDBACK_AND_POLICY.md"
+      ],
+      "touches": []
+    },
+    {
+      "id": "Q34",
+      "short": "Self-adoption and manifest scope",
+      "question": "Which current AES mechanisms are exercised on this repository, and which declarations still describe retired machinery?",
+      "owner": "agent",
+      "status": "resolved",
+      "blocks": "A broader claim about automatic, effective AES operation; not the documentation-only repair.",
+      "resolves_with": "Direct source inspection or the bounded execution named in the recommendation; discussion follows documentation repair.",
+      "recommendation": "Keep the current reading path honest and evaluate self-adoption separately. Reconcile remaining manifest provider fields against actual callers before changing runtime configuration.",
+      "evidence": "At inspection revision 05ee80c1a there was no root lockstep.yaml; make check runs instruction sync, pytest and mypy. The repository manifest and historical brain pages retained older governance claims. Complete-file review also found stale .agentic provider/path edges and dated generated planning pages. Per-file update findings and consolidation candidates are retained in docs/planning/file-inventory.json.",
+      "sources": [
+        "Makefile",
+        ".agentic/repo.yaml",
+        "docs/retired/2026-11-12.md"
+      ],
+      "touches": [],
+      "resolution": "Resolved 2026-12-04: AES self-adopts lockstep.yaml (src/lockstep/ layout, doc_projection.py facts, Claude/Codex/Antigravity hooks) and .agentic/repo.yaml was reconciled to remove retired Sept 2026 Plan 001/002 paths."
+    },
+    {
+      "id": "Q35",
+      "short": "Reconcile the original policy inventory",
+      "question": "For each of the 263 Project Meta policies, where is its current authoritative statement, disposition, delivery path and observed enforcement?",
+      "owner": "agent",
+      "status": "open",
+      "blocks": "A claim that the current policy layer preserves and delivers the original inventory.",
+      "resolves_with": "A source-by-source mapping of original policies to current instructions, implementation and observed evidence; escalate only genuinely conflicting product choices.",
+      "recommendation": "Preserve the original registry and the provisional migration manifest. Map actual sources and effects before accepting keep/covered/retire labels as execution history.",
+      "evidence": "Read-only inspection found 263 original policy IDs and the same 263 IDs in the AES disposition manifest. All manifest rows have activation:none. The separate AES register shrank 33→12→1 in November; those commits did not remove the Project Meta registry.",
+      "sources": [
+        "docs/rules/legacy-dispositions.yaml",
+        "https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/7832d1c965799c421a4f3343b030fbf6d17fdf23/docs/rules/register.yaml",
+        "wiki/policy-and-rules.md"
+      ],
+      "touches": []
+    },
+    {
+      "id": "Q36",
+      "short": "One capability discovery route",
+      "question": "Which existing catalogue/export/view should implement the adopted AES discovery route, and how will ACA Decision 0012, workspace Decision 0004 and Project Meta be explicitly reconciled?",
+      "blocks": "catalogue implementation and upstream instruction changes",
+      "resolves_with": "Compare unique entries, readers/writers, stable aliases and sufficient existing catalogue products; demonstrate one route before changing old instructions.",
+      "owner": "agent",
+      "status": "open",
+      "recommendation": "Workspace jobs list as the one human entry with stable IDs and source links; a generated machine view adapted from the ecosystem-ops merged view (fixing error-as-empty, omitted catalogue-only entries and bare-name joins); one alias table authored in AES. Not yet demonstrated end to end.",
+      "sources": [
+        "docs/decisions/0014-ecosystem-consolidation-and-legacy-review.md",
+        "docs/architecture/ECOSYSTEM.md"
+      ],
+      "touches": [
+        "ecosystem-consolidation",
+        "legacy-review"
+      ],
+      "evidence": "Third reading (ECOSYSTEM.md): Project Meta catalogue 60 entries/76 bindings, ownership 24 (10 join the catalogue's families, 14 ownership-only), ACA 4 packages/15 identifiers with 0 shared IDs, workspace list about 70 rows naming none of the 60 IDs. Merged view run: 55 rows, 33 of 60 catalogue IDs present, 27 absent; absent or invalid catalogue input exits 0 with every row 'uncatalogued'. 2026-11-14: alias table authored (16 rows; checker exit 0); merged view fixed upstream (ecosystem-ops PRs 201, 202): 82 rows, all 60 catalogue IDs present; journey receipt for llm_structured and web_search."
+    },
+    {
+      "id": "Q37",
+      "short": "Qualified capability and schema identities",
+      "question": "How are legacy capability/family IDs, provider-qualified action names, versions and input/output schema references preserved without ambiguous joins?",
+      "blocks": "safe record migration and cross-project compatibility claims",
+      "resolves_with": "Produce alias mappings and show distinct same-named tools cannot overwrite each other; retain explicit schema compatibility/adaptation evidence.",
+      "owner": "agent",
+      "status": "open",
+      "recommendation": "Preserve IDs/aliases and exact references; never infer substitutability from similar names.",
+      "sources": [
+        "docs/decisions/0014-ecosystem-consolidation-and-legacy-review.md",
+        "docs/architecture/ECOSYSTEM.md"
+      ],
+      "touches": [
+        "ecosystem-consolidation",
+        "legacy-review"
+      ],
+      "evidence": "2026-11-14: docs/decisions/0014-capability-aliases.yaml preserves legacy IDs and ties records only by a shared named provider; tool joins are now project-qualified (unit test: same tool name from two providers is not joined; no existing join was lost on the real registry, 20 of 20)."
+    },
+    {
+      "id": "Q38",
+      "short": "Discovery evidence and freshness",
+      "question": "How does discovery distinguish documented, candidate, source-resolved, available, consumer-adopted and fit-for-this-requirement states, including incomplete or broken inputs?",
+      "blocks": "honest discovery results and automatic refresh claims",
+      "resolves_with": "Exercise missing source, invalid input, stale revision and catalog-only capability; inspect a real consumer receipt separately from a dependency declaration.",
+      "owner": "agent",
+      "status": "open",
+      "recommendation": "Expose source-level unknown/error/stale and keep declared versus observed consumer edges separate.",
+      "sources": [
+        "docs/decisions/0014-ecosystem-consolidation-and-legacy-review.md",
+        "docs/architecture/ECOSYSTEM.md"
+      ],
+      "touches": [
+        "ecosystem-consolidation",
+        "legacy-review"
+      ],
+      "evidence": "Observed 2026-11-14: the merged view reports an absent or invalid catalogue source as all rows 'uncatalogued' with exit 0 and no source error; 27 of 60 catalogue IDs are missing from its output. 2026-11-14 exercised: missing/invalid catalogue and invalid contract registry are named source states (CLI exit 3); catalogue-only entries listed; declared versus observed consumers disagree for both journeys (llm_structured: 1 of 4 declared observed, 90 undeclared callers). Still open: fit-for-requirement state and compatibility. Stale revision exercised 2026-11-14: the receipt records a digest per source and scripts/discovery_journey.py --check-receipt reports fresh, stale, missing or unrecorded (copy exercise: all four states; real receipt fresh against real sources when written; database compared by size and mtime)."
+    },
+    {
+      "id": "Q39",
+      "short": "Legacy review coverage",
+      "question": "Which older source sections have actually been read, what unique ideas remain, and what is the next bounded reading tranche?",
+      "blocks": "claims that predecessor knowledge has been preserved",
+      "resolves_with": "Continue the source/revision/disposition table in ECOSYSTEM.md; name each reviewed section and revision, preserve useful ideas and counterevidence, and keep unreviewed policy families and instruction delivery explicit.",
+      "owner": "agent",
+      "status": "open",
+      "recommendation": "Treat each review as bounded; preserve useful requirements and counterevidence, and keep unreviewed source families explicit.",
+      "sources": [
+        "docs/decisions/0014-ecosystem-consolidation-and-legacy-review.md",
+        "docs/architecture/ECOSYSTEM.md"
+      ],
+      "touches": [
+        "ecosystem-consolidation",
+        "legacy-review"
+      ],
+      "evidence": "Reviewed so far: first reading (catalogue, contracts, datasets, policy registry, planning, harvest), concern decision and code, third reading (catalogue records/readers), fourth (concern keys, landed repair), fifth (instruction-surface-sync and instruction-payload-size rows). Unreviewed: other policy families, agent-skills sync, earlier AES designs. Seventh to ninth readings (2026-11-14): retirement record and the 2026-09-26 harvest at 37dc876cc3 read, 25 ideas and 13 stall lessons; five still bind current work; nothing reinstated. Code and traces behind harvested items not read."
+    },
+    {
+      "id": "Q40",
+      "short": "Retired entrypoint and consumer reconciliation",
+      "question": "Which Project Meta and Enforced Planning entrypoints still route agents into old claims/mailbox authority, and which surviving consumers need their implementation?",
+      "blocks": "safe donor-document routing and eventual retirement",
+      "resolves_with": "Inventory exact readers and installed routes; change upstream pointers through their owning repositories after preserving live contract consumers.",
+      "owner": "agent",
+      "status": "open",
+      "recommendation": "Keep useful design rationale and current consumers; route old global instructions to the current AES/workspace owners instead of reviving retired regimes.",
+      "sources": [
+        "docs/decisions/0014-ecosystem-consolidation-and-legacy-review.md",
+        "docs/architecture/ECOSYSTEM.md"
+      ],
+      "touches": [
+        "ecosystem-consolidation",
+        "legacy-review"
+      ],
+      "evidence": "AES AGENTS.md is still generated from CLAUDE.md by scripts/meta/render_agents_md.py and relationships.yaml (sync check exit 0); Project Meta's subtree checker errors on a missing enforced-planning registry path for AES. Eighth reading: Codex first observed loading the generated AES AGENTS.md, not CLAUDE.md. Generator retired for AES on 2026-11-14 after one Claude Code run (heading loaded from AGENTS.md via the @AGENTS.md import) and one Codex run (AGENTS.md loaded, no GENERATED FILE text); each is a model's account of its own context. Not checked: other repositories reading scripts/relationships.yaml or meta-process/ (left in place), agent-skills sync."
+    },
+    {
+      "id": "Q41",
+      "short": "Minimum composition model",
+      "question": "Does ordinary ecosystem discovery require the rich data-contracts action/compiler vocabulary, or are typed provider references and the minimal requirement/output graph sufficient?",
+      "blocks": "publication burden and speculative platform growth",
+      "resolves_with": "Compare actual ordinary plans and consumer guarantees; adopt richer effects/resources/transition semantics only for an explicit unsatisfied requirement.",
+      "owner": "agent",
+      "status": "open",
+      "recommendation": "Keep contracts at their native owner and make richer composition optional until justified.",
+      "sources": [
+        "docs/decisions/0014-ecosystem-consolidation-and-legacy-review.md",
+        "docs/architecture/ECOSYSTEM.md"
+      ],
+      "touches": [
+        "ecosystem-consolidation",
+        "legacy-review"
+      ]
+    },
+    {
+      "id": "Q42",
+      "short": "Concern identity and repair closure",
+      "question": "Which existing system owns durable concern identity, verifier-owned closure and recurrence reopening across native feedback evidence and GitHub issues?",
+      "blocks": "integrated correction-to-verified-repair behavior",
+      "owner": "agent",
+      "status": "open",
+      "resolves_with": "Map the current concern-key namespace, register owner, native evidence links and closure authority across producers/readers; then inspect a current successful landed repair and recurrence path, including its negative control, alongside Q21, Q29 and Q31.",
+      "recommendation": "Adapt stable concern identity, native evidence ownership, explicit disposition, verifier-owned closure on the landed revision and recurrence reopening. Do not create another register. AES receipt validation currently checks marker structure and issue state, not the referenced verification itself; require a negative control that fails on the known-broken revision. Integration and live operation remain unproven. Decision 4 (Brian, 2026-11-16, \"i approve\"): AES owns concern closure; slice 2 of the Project Meta retirement plan moved the loop's concern filing and phone push into this repository (scripts/concern_issue.py, scripts/learning_loop/notify.py). The adapter is a copy of code2-workspace's; a live open, close, reopen, close on one throwaway concern passed (evidence/runs/slice2-live-20261116.json), but the loop scripts have not run end to end and the verifier-owned closure is still unproven.",
+      "evidence": "Read Project Meta's accepted 2026-09-14 concern-lifecycle decision, feedback/concern-repair.yaml and scripts/concern_repair_feedback.py at f1e27c906f6c78a6d544bf62a878367640f7d186. The decision records a live attempted repair rejected because its recurrence proof passed on the broken revision; at that decision date, a fully passing landed repair was not yet observed. Compared AES scripts/learning_loop/fix_owner.py, effects.py and problems.py at 268d58e6c1a6e8ecf697396752635ee7d5b1c639: AES validates receipt timestamp/revision/verification fields and issue disposition/state, then counts later reports and can reopen in file mode, but does not itself execute the receipt's referenced verification. Current AES project state records fix-owner and effects jobs disabled. This is source inspection, not a current live run. 2026-11-14 follow-up: key writers mapped across five code paths (no shared key format; registers per repository; closure authority differs by writer). AES concern 783 (key headless-lane-no-tracker-unclosable) verified: receipt revision add1dd5 is the merge of Project Meta PR 2563; its regression test passes there (exit 0), fails on the pre-fix parent 1708b51 (exit 1) and passes at f1e27c9. Limits: one test run by this review, not by a verifier job; the Project Meta five-gate verifier has not been seen to pass live; effects and fix-owner timers are disabled, so recurrence reopening was not exercised. Seventh reading: recommended register is the keyed GitHub issue via workspace concern_issue.py, closure owner the Project Meta verifier (limits: source_signal_green supports only the policy-friction-cluster: prefix; the reviewer sees at most 60,000 characters of diff). verify_repair observed end to end with all five gates passing on the landed code change of PR 2563 (observed 1708b51), in a scratch clone with a synthetic cluster and a session-written report; the same run on the whole PR diff failed at the review gate. Real GitHub reopen observed on a throwaway issue. Not observed: a repair written by the executor, AES effects.py reopen. Timers still disabled (Brian's call). Executor-written repair (2026-11-14): five executor runs on real concern #1883 were refused by the review gate (patch_only); after Project Meta PRs 2797 (retired-claims custody, Codex reviewer crash) and 2798 (earlier refusals' reasons given to the next attempt) the sixth run passed all five gates and landed as PR 2799 (7ec507f); verify_canonical passes on the landed tree and fails on the pre-fix tree. Limits: scratch state root written by this session, focused tests only, issue closure at the next daily audit not observed, one concern and one reviewer model.",
+      "sources": [
+        "docs/decisions/0014-ecosystem-consolidation-and-legacy-review.md",
+        "docs/architecture/ECOSYSTEM.md"
+      ],
+      "touches": [
+        "ecosystem-consolidation",
+        "legacy-review"
+      ]
+    },
+    {
+      "id": "Q43",
+      "short": "Durable-document check findings",
+      "question": "How should the ten current durable-document findings be reconciled with the actual goal and plan sources?",
+      "blocks": "A passing current durable-document check.",
+      "resolves_with": "Inspect the ten durable-document findings against their owning sources and correct the records or check, then retain the new check result.",
+      "owner": "agent",
+      "status": "resolved",
+      "evidence": "At 796ecf93b the check reported 129 Markdown files against a 126-file cap, three unreachable archived change files and ten durable-document findings. At e2ba1aa the retained archive files are linked and the explicit cap is 129: the same check reports 129/129, zero unreachable files and ten durable-document findings, exit 1. The earlier Q7 remains the resolved historical repair. The updated main repaired the durable-document issues; merged candidate e5379b1 reports 133/133, zero unreachable, zero layout and zero durable findings, exit 0. Earlier failures remain in checks.txt. After generating and linking the requirement-coverage page, revision 8928154 reports 134/134, zero unreachable, zero layout and zero durable findings, exit 0. After merging ecosystem work and identifying Decision 0014’s governed source, feaf51f reports 136/136, zero unreachable, zero layout and zero durable findings, exit 0.",
+      "sources": [
+        "docs/planning/checks.txt",
+        "docs/architecture/GOAL.md",
+        ".md-file-cap.yaml",
+        "docs/retired/2026-11-24.md"
+      ],
+      "touches": []
+    },
+    {
+      "id": "Q44",
+      "short": "Project Meta retirement",
+      "question": "In what order is what is valuable in Project Meta ported into AES, and the rest switched off and archived, without breaking the repositories and scheduled jobs that still call it?",
+      "blocks": "claims that Project Meta is retired or that AES stands alone; removal of any Project Meta file",
+      "resolves_with": "Brian approves the slice order in docs/planning/project-meta-retirement-plan.md and the owner of the project graph; each slice then ships with a side-by-side comparison, an ablation run and an archive log.",
+      "owner": "brian",
+      "status": "open",
+      "recommendation": "Start with slice 0 (a kept-current ledger of callers and enabled timers, no change to Project Meta), then slices 1, 2 and 4 in parallel; port by copying, compare outputs on real inputs, switch callers, make the old file fail loudly for one cycle, then archive. Nothing is deleted.",
+      "default": "Until Brian approves a slice, nothing in Project Meta is changed, switched off, moved or archived.",
+      "evidence": "Measured 2026-11-14 on Project Meta f1e27c906: 695 scripts, 2,758 docs files, 2,728 learnings, 161 policy files, 109 enforced_planning files; 30 systemd units mention it and 9 of their timers are enabled; 13 of 177 ~/.local/bin commands mention it. Most-called files: md_file_cap.py (7 repositories by the first count; 43 distinct repositories by the slice 0 ledger), operator_notify_router.py, concern_issue.py, the project graph. AES's own feedback loop calls two Project Meta scripts. Slice 0b (docs triage table, https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/2b2c089f002f2eb165bdc2b55ac69adcdbc2da24/docs/planning/project-meta-docs-triage.md) proposes per folder what to read, archive or regenerate among 2,734 docs files. Source: Brian, 2026-11-14. Nothing has been ported, switched off or archived.",
+      "sources": [
+        "docs/planning/project-meta-retirement-plan.md",
+        "https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/2b2c089f002f2eb165bdc2b55ac69adcdbc2da24/docs/planning/project-meta-docs-triage.md",
+        "docs/architecture/ECOSYSTEM.md"
+      ],
+      "touches": [
+        "ecosystem-consolidation",
+        "legacy-review"
+      ]
+    },
+    {
+      "id": "Q45",
+      "short": "Workspace into AES",
+      "question": "How is code2-workspace split so the portable rules, checks and setup live in AES, personal rules and identity live in a private profile repository, and a new machine is built from the two?",
+      "blocks": "moving any workspace file; claiming AES holds the user's rules",
+      "resolves_with": "Brian approves the folder table in docs/architecture/ECOSYSTEM.md#workspace-into-aes-split (full historical proposal at git e7eb4acd5:docs/planning/workspace-into-aes-split.md) and the name of the private profile repository; each step then ships with a before and after of what a session loads.",
+      "owner": "brian",
+      "status": "resolved",
+      "recommendation": "Start with the identity file and loader proven on one rule file in Claude and Codex, then move rule files one at a time; the machine layer is proven on a clean second environment.",
+      "default": "Until Brian approves, nothing in code2-workspace is moved or changed.",
+      "evidence": "Brian approved Option A (core in AES, profile in a private repository, identity as configuration) on 2026-11-14. code2-workspace has 1,055 tracked files; AES is public and the workspace is private. Nothing moved.",
+      "sources": [
+        "docs/architecture/ECOSYSTEM.md"
+      ],
+      "touches": [
+        "ecosystem-consolidation"
+      ],
+      "resolution": "Resolved 2026-12-02/03 (PR #1164, brian-profile PRs #10-#11): machine-wide agent rules stay in code2-workspace/agents/core.md and brian-profile Step 2 is parked; AES stays narrowed to Lockstep + OpenSpec + LikeC4 + ship."
+    },
+    {
+      "id": "Q46",
+      "short": "N/A needs a reason",
+      "question": "Should a Lockstep coverage table allow a cell to be marked not-applicable only with a written reason, so nothing is skipped silently?",
+      "blocks": "adding any coverage table to a Lockstep plan",
+      "resolves_with": "A named AES coverage table (for example, requirement by test kind) is picked and a small trial shows the rule catching a silent skip.",
+      "recommendation": "Trial it on one existing table before any wider rule.",
+      "default": "No change; tables keep their current form.",
+      "evidence": "Bansat's UI-state matrix has 17 columns per screen and allows N/A only with a reason (r/claudeskills 1xo5oc0, 2026-11-14). Not run against AES; the Bansat repository was not opened. Read at the repository on 2026-11-16: the rule is written in framework/13-launch-gate.md:4 and framework/10-experience.md:199,221 (commit acbde2f).",
+      "owner": "agent",
+      "status": "open",
+      "touches": [
+        "lockstep-today"
+      ],
+      "sources": [
+        "wiki/external-ideas.md",
+        "raw/sources/2026-11-14-reddit-1xo5oc0-bansat-blueprint-skill/source.json",
+        "raw/sources/2026-11-16-repo-bansat/source.json"
+      ]
+    },
+    {
+      "id": "Q47",
+      "short": "Build fails on a missed case",
+      "question": "Should AES prefer typed unions with an exhaustive check, so the build fails when a planned case is not handled?",
+      "blocks": "claiming typed interfaces catch missing cases",
+      "resolves_with": "One Lockstep typed interface with an enumerated set of cases is shown failing the build when a case is removed.",
+      "recommendation": "Check whether Lockstep's typed-interface check already does this before adding anything.",
+      "default": "No change.",
+      "evidence": "Bansat's reference code uses a typed union with an exhaustive switch (same post, author's comment). Unverified; AES coverage of this was not checked. Read at the repository on 2026-11-16: examples/lib/ui/view-state.tsx defines assertNever and examples/tests/types/exhaustive-states.ts uses @ts-expect-error to prove a missing case fails the build; neither was run (commit acbde2f).",
+      "owner": "agent",
+      "status": "open",
+      "touches": [
+        "lockstep-today"
+      ],
+      "sources": [
+        "wiki/external-ideas.md",
+        "raw/sources/2026-11-14-reddit-1xo5oc0-bansat-blueprint-skill/source.json",
+        "raw/sources/2026-11-16-repo-bansat/source.json"
+      ]
+    },
+    {
+      "id": "Q48",
+      "short": "Approved, assumed or open",
+      "question": "Should each requirement carry a status of approved, assumed or open so an agent's guess cannot read as an approved requirement?",
+      "blocks": "treating agent-inferred requirements as settled",
+      "resolves_with": "Compare with the existing `Source:` line rule (Brian's words, or inferred by agent) and decide whether a status field adds anything it does not already show.",
+      "recommendation": "Probably already covered by `Source:` lines; confirm on a sample of requirements before adding a field.",
+      "default": "No change; the `Source:` line rule stands.",
+      "evidence": "A commenter asked for this on Bansat and the author agreed to add it (same post, 2026-11-14). AES's `lockstep check sources` already checks `Source:` lines (AGENTS.md). Read at the repository on 2026-11-16: Bansat has a status per document only (framework/cover.md:24), not per requirement, so it does not yet implement this.",
+      "owner": "agent",
+      "status": "open",
+      "touches": [
+        "lockstep-today"
+      ],
+      "sources": [
+        "wiki/external-ideas.md",
+        "raw/sources/2026-11-14-reddit-1xo5oc0-bansat-blueprint-skill/source.json",
+        "raw/sources/2026-11-16-repo-bansat/source.json"
+      ]
+    },
+    {
+      "id": "Q49",
+      "short": "One order for statement and Source",
+      "question": "Should every requirement put its statement first and its `Source:` line after it, checked by `lockstep check`?",
+      "blocks": "reliable requirement text for the trace check and the edit hook",
+      "resolves_with": "Count requirements in each order and run the spec reader test on both.",
+      "recommendation": "Yes: one order, checked; the reader accepts both today only as a repair.",
+      "default": "The reader keeps accepting both orders.",
+      "evidence": "12 requirements put `Source:` first and read as empty (#1019); one had no blank line between them (external-idea-intake). Resolved 2026-11-23 by the recommendation (Brian: \"i approve\"): lockstep check sources fails on a requirement whose Source: line comes before its statement (source-first); the 11 such requirements were reordered; AES make check runs make check-source-order (OpenSpec change 2026-11-23-statement-before-source, archived).",
+      "owner": "agent",
+      "status": "resolved",
+      "touches": [
+        "lockstep-today"
+      ],
+      "sources": [
+        "https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/2b2c089f002f2eb165bdc2b55ac69adcdbc2da24/docs/planning/alignment-cleanup-2026-11-23.md (To discuss item 3)"
+      ]
+    },
+    {
+      "id": "Q50",
+      "short": "Trace check reads template files",
+      "question": "Should the trace check read `Implements:` comment lines in configured non-Python files such as `copier.yml` and `template/`?",
+      "blocks": "6 portable-template requirements show as unimplemented while built",
+      "resolves_with": "Try a `[tool.lockstep] comment_sources` setting on this repository and see whether the 6 findings clear.",
+      "recommendation": "Yes, for configured paths only; the tests already exist (`tests/test_template_portable.py`).",
+      "default": "The 6 stay on `docs/planning/trace-accepted.txt`.",
+      "evidence": "`lockstep check trace` lists lockstep-guard/* as unimplemented; the code is in `copier.yml` and `template/`. Resolved 2026-11-23 by the recommendation: `[tool.lockstep] comment_sources` (OpenSpec change 2026-11-23-trace-reads-comment-sources, archived); the 6 findings left trace-accepted.txt.",
+      "owner": "agent",
+      "status": "resolved",
+      "touches": [
+        "lockstep-today"
+      ],
+      "sources": [
+        "https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/2b2c089f002f2eb165bdc2b55ac69adcdbc2da24/docs/planning/alignment-cleanup-2026-11-23.md (To discuss item 5)"
+      ]
+    },
+    {
+      "id": "Q51",
+      "short": "Drop the AES copy of doc facts",
+      "question": "Should `aes-documentation-projection` be removed in favor of the general `lockstep-doc-facts` capability?",
+      "blocks": "5 trace findings and a duplicate spec",
+      "resolves_with": "Compare the two specs scenario by scenario; move anything unique into lockstep-doc-facts.",
+      "recommendation": "Keep only the general spec and state in AES config that AES uses it.",
+      "default": "The 5 stay on the accepted list.",
+      "evidence": "Its 3 scenarios have no tests and its 2 requirements repeat lockstep-doc-facts. Resolved 2026-11-23 by the recommendation (Brian: \"i approve\"): compared scenario by scenario, nothing unique; aes-documentation-projection retired (OpenSpec change 2026-11-23-drop-aes-doc-projection-copy, archived), lockstep.yaml notes that its projections follow lockstep-doc-facts, and the 5 findings left trace-accepted.txt.",
+      "owner": "agent",
+      "status": "resolved",
+      "touches": [
+        "lockstep-today"
+      ],
+      "sources": [
+        "https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/2b2c089f002f2eb165bdc2b55ac69adcdbc2da24/docs/planning/alignment-cleanup-2026-11-23.md (To discuss item 6)"
+      ]
+    },
+    {
+      "id": "Q52",
+      "short": "Concern-title requirement lives in another repo",
+      "question": "Should the requirement 'An open concern's title follows the repository's current status' move from code2-workspace's compliance-list spec into an AES spec, since the script that does it is in AES?",
+      "blocks": "6 unknown findings",
+      "resolves_with": "One change across both repositories that moves the requirement and renames the IDs.",
+      "recommendation": "Move it; leave the list-making requirements in code2-workspace.",
+      "default": "The 6 stay on the accepted list.",
+      "evidence": "`scripts/concern_issue.py:8` and `tests/test_concern_issue.py:112-158` name compliance-list IDs; the spec is only in ~/code2/workspace/openspec/specs/compliance-list/. Resolved 2026-11-23 (Brian: \"i approve\"): AES capability concern-issue now holds the requirement for AES's copy of scripts/concern_issue.py and its tests name concern-issue IDs; the 5 findings left trace-accepted.txt (OpenSpec change 2026-11-23-concern-issue-spec). Not a move: code2-workspace keeps its own copy of the script, tested against its compliance-list spec, so the requirement stays there for that copy.",
+      "owner": "agent",
+      "status": "resolved",
+      "touches": [
+        "ecosystem-consolidation"
+      ],
+      "sources": [
+        "https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/2b2c089f002f2eb165bdc2b55ac69adcdbc2da24/docs/planning/alignment-cleanup-2026-11-23.md (To discuss item 13)"
+      ]
+    },
+    {
+      "id": "Q53",
+      "short": "Stale plan copies fail make check",
+      "question": "Should `make check` fail when a docstring's plan copy is stale or a `fixed:` file has no copy block?",
+      "blocks": "agents being handed old requirement text",
+      "resolves_with": "Add `cog --check` over `fixed:` files to make check and time it.",
+      "recommendation": "Yes; cog's own check does the first part in seconds.",
+      "default": "Copies are refreshed only when someone runs `lockstep check project`.",
+      "evidence": "`lockstep check project` rewrote 49 files on 2026-11-23 and the trace findings fell from 55 to 23; plan_check.py had no block at all. Resolved 2026-11-23 by the recommendation (Brian: \"i approve\"): `lockstep check project` reports a fixed planned file with no plan copy (`no-copy`), the 28 such files in src/lockstep/ got copies, and `make check-copies` (in `make check`) fails on a stale or missing copy (OpenSpec change 2026-11-23-fixed-file-needs-plan-copy, archived).",
+      "owner": "agent",
+      "status": "resolved",
+      "touches": [
+        "edit-guard"
+      ],
+      "sources": [
+        "https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/2b2c089f002f2eb165bdc2b55ac69adcdbc2da24/docs/planning/alignment-cleanup-2026-11-23.md (To discuss item 14)"
+      ]
+    },
+    {
+      "id": "Q54",
+      "short": "14 Lockstep files with no requirement",
+      "question": "For the 14 Lockstep files that carry behavior from the retired .aes/target.yaml route, which serve the minimal core (write a requirement) and which retire?",
+      "blocks": "a complete layout where every file names its requirement",
+      "resolves_with": "List which of the 14 the five core checks import or call; propose a requirement for those and a retirement record for the rest.",
+      "recommendation": "Write one requirement for the ones the core calls; retire the rest through docs/retired/ (a deletion, so Brian's yes).",
+      "default": "They stay planned with no requirement.",
+      "evidence": "action_check, behavior_check, change_list, change_log, criterion_checks, declared_reason, docstring_up, linked_tests, plan_edit, plan_to_code, requirement_status, unplanned_symbols, wiki, wiki_reach; their layout rows in lockstep.yaml have `implements: []`. Resolved 2026-11-23 (Brian: \"i approve\"): a search of every repository in ~/code2 found all 14 still run from this repository's code (lifelike, pinned to it, runs 11 from its Makefile plus pcw-hook; digimon and Digimon_for_KG_application run its lockstep-hook on an AES plan; Team-Brains calls action_check), so none retired. One requirement, lockstep-checks/old-route-checks-stay-while-a-repository-runs-them, covers them and says each retires through docs/retired/ once nothing runs it; their layout rows and one test each name it (OpenSpec change 2026-11-23-old-route-checks-stay). Also found: every hook refusal in a layout repository pointed to python -m lockstep.wiki, which crashes there; it now points to lockstep show (change 2026-11-23-refusal-points-to-show).",
+      "owner": "brian",
+      "status": "resolved",
+      "touches": [
+        "legacy-review"
+      ],
+      "sources": [
+        "https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/2b2c089f002f2eb165bdc2b55ac69adcdbc2da24/docs/planning/alignment-cleanup-2026-11-23.md (To discuss item 15)"
+      ]
+    },
+    {
+      "id": "Q55",
+      "short": "Design review lists departures",
+      "question": "Should the 'one independent read' for a plan list every departure from the project's settled design documents, with file and line?",
+      "blocks": "plans drifting from the settled design unnoticed",
+      "resolves_with": "Add one sentence to code2-workspace agents/topics/working-method.md 'plan size'.",
+      "recommendation": "Yes; that is where the minimal-core plan dropped the file layout without anyone checking.",
+      "default": "The review stays written only in back-on-design item 5.",
+      "evidence": "https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/ddf7c9e96d4392b021756f16f4fb5c4e5919be86/docs/planning/back-on-design-2026-11-23.md item 5; minimal-core-2026-11-20.md:103 folded the file list as an agent inference. Resolved 2026-11-23 by the recommendation (Brian: \"i approve\"): code2-workspace agents/topics/working-method.md, \"Plan size\", now asks the independent read (or cold review) to list every departure from the settled design documents with file and line (code2-workspace #930; Policy plan-review-lists-departures).",
+      "owner": "agent",
+      "status": "resolved",
+      "touches": [
+        "agent-rules"
+      ],
+      "sources": [
+        "https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/2b2c089f002f2eb165bdc2b55ac69adcdbc2da24/docs/planning/alignment-cleanup-2026-11-23.md (To discuss item 17)"
+      ]
+    },
+    {
+      "id": "Q56",
+      "short": "Project Meta docs dispositions",
+      "question": "The Project Meta docs triage proposed a disposition per docs folder (keep, archive, read) as a table for Brian; nothing was moved, and the 'read' folders were never read. Does any Project Meta docs folder still need the reading pass, or does the GitHub archive (Project Meta is archived, isArchived true) settle them all?",
+      "blocks": "Q44 slice order for the Project Meta retirement plan, docs part",
+      "resolves_with": "Brian's call on the folder table (pinned page, 'Limits' and the table); or close as settled by the archive.",
+      "recommendation": "Close as settled by the archive: the repository stays readable on GitHub, and no live AES document names a Project Meta docs folder.",
+      "default": "The folders stay as they are in the archived repository; nothing is read.",
+      "evidence": "https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/2b2c089f002f2eb165bdc2b55ac69adcdbc2da24/docs/planning/project-meta-docs-triage.md lines 8 and 36-39; raw output evidence/runs/project-meta-docs-triage-20261114.json. Moved 2026-11-24 from the retired page (Brian: \"cut whatever get us to optimal and safe then we can discuss\").",
+      "owner": "brian",
+      "status": "open",
+      "touches": [
+        "ecosystem-consolidation"
+      ],
+      "sources": [
+        "docs/planning/project-meta-docs-triage.md (retired 2026-11-24)"
+      ]
+    },
+    {
+      "id": "Q57",
+      "short": "Project Meta local-only data",
+      "question": "Three pieces of Project Meta data are on this laptop only: (1) everything under ~/archive/project-meta-local-20261117/ except the stashes (the settings file holds secrets and stays off GitHub); (2) the ignored environment file in wiki/local_mediawiki/, never copied because Safety Net blocks naming it (one manual copy, command on the private page); (3) the project-meta-policy-runtime clone's 6 stashes and 5 modified files, including friction_clusters.yaml blob 963b804, in no remote commit, with a copy in ~/archive/policy-runtime-20261117/. Is a second copy needed, and is (3) settled by that archive copy?",
+      "blocks": "losing Project Meta data with the laptop's disk",
+      "resolves_with": "An agent compares the policy-runtime clone with ~/archive/policy-runtime-20261117/ by blob id; Brian says whether laptop-only is acceptable for (1) and (2).",
+      "recommendation": "Laptop-only is acceptable for generated reports and secrets; an agent checks (3) by blob id and records the result here.",
+      "default": "All three stay laptop-only.",
+      "evidence": "https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/2b2c089f002f2eb165bdc2b55ac69adcdbc2da24/docs/planning/project-meta-local-data-20261117.md lines 12-21 and 130-148. The 42 stashes are safe on the remote as refs/archive/stash-20261117-00 to -41; restore one with `git fetch origin refs/archive/stash-20261117-05 && git stash apply FETCH_HEAD` in a Project Meta checkout. The consolidation plan (https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/01ac0f51b6bc2081e06875ea23dc04845e58291f/docs/planning/aes-consolidation-plan.md, row 11) says the policy-runtime unique files were copied and nothing discarded; the local-data page says none was compared. Moved 2026-11-24 from the retired page (Brian: \"cut whatever get us to optimal and safe then we can discuss\").",
+      "owner": "agent",
+      "status": "open",
+      "touches": [
+        "ecosystem-consolidation"
+      ],
+      "sources": [
+        "docs/planning/project-meta-local-data-20261117.md (retired 2026-11-24)"
+      ]
+    },
+    {
+      "id": "Q58",
+      "short": "code2-template and its six copies",
+      "question": "code2-template is replaced by this repository's template. Archive code2-template, and should the six repositories made from it move to this template?",
+      "blocks": "two templates for new repositories",
+      "resolves_with": "Brian's call; then `copier` migration per repository when it is next worked on.",
+      "recommendation": "Archive code2-template; move each of the six when it is next changed (the adopt-when-changed pace of code2-workspace decision 0002).",
+      "default": "Both templates stay; the six copies keep code2-template.",
+      "evidence": "https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/2b2c089f002f2eb165bdc2b55ac69adcdbc2da24/docs/planning/second-user.goal.md line 83 ('Non-gating next actions'). Moved 2026-11-24 from the retired page (Brian: \"cut whatever get us to optimal and safe then we can discuss\").",
+      "owner": "brian",
+      "status": "open",
+      "touches": [
+        "one-tool"
+      ],
+      "sources": [
+        "docs/planning/second-user.goal.md (retired 2026-11-24)"
+      ]
+    },
+    {
+      "id": "Q59",
+      "short": "Second-user roadmap: add-ons and Codex",
+      "question": "The second-user goal's roadmap row 3 is open: add-ons, each only after a logged failure justifies it (rule in docs/planning/minimal-core-2026-11-20.md section 8, 'Rule for add-ons'). Row 2 is done for Claude but not shown for Codex (no API quota). Which add-on is next, and is the Codex run still wanted?",
+      "blocks": "the second-user goal's last row; Claude and Codex parity of the linked chain",
+      "resolves_with": "A logged failure that names an add-on; a Codex run of the second-user check when quota allows.",
+      "recommendation": "Keep open; the first add-on (docs/links.json, 2026-11-23) is done; run Codex when quota exists.",
+      "default": "No further add-on; Codex unproven.",
+      "evidence": "https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/2b2c089f002f2eb165bdc2b55ac69adcdbc2da24/docs/planning/second-user.goal.md lines 87-91; .project-brain/now.md ('Codex not shown'). Moved 2026-11-24 from the retired page (Brian: \"cut whatever get us to optimal and safe then we can discuss\").",
+      "owner": "agent",
+      "status": "open",
+      "touches": [
+        "lockstep-today"
+      ],
+      "sources": [
+        "docs/planning/second-user.goal.md (retired 2026-11-24)"
+      ]
+    },
+    {
+      "id": "Q60",
+      "short": "inert-characterization test is thin",
+      "question": "The inert-characterization test checks less than its scenarios promise: dirty state and exact checkout identity are not asserted. Add the assertions?",
+      "blocks": "a spec scenario passing without its promise tested",
+      "resolves_with": "Add the two assertions to the test; it must fail on code that ignores dirty state.",
+      "recommendation": "Yes, a small test change.",
+      "default": "The test stays thin.",
+      "evidence": "https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/2b2c089f002f2eb165bdc2b55ac69adcdbc2da24/docs/planning/alignment-cleanup-2026-11-23.md item 8. Moved 2026-11-24 from the retired page (Brian: \"cut whatever get us to optimal and safe then we can discuss\").",
+      "owner": "agent",
+      "status": "open",
+      "touches": [
+        "lockstep-today"
+      ],
+      "sources": [
+        "docs/planning/alignment-cleanup-2026-11-23.md (retired 2026-11-24)"
+      ]
+    },
+    {
+      "id": "Q61",
+      "short": "pytest.param markers unseen",
+      "question": "Requirement markers passed through pytest.param(marks=...) are not read by the trace check; the two found were turned into decorators. Should the check read that form, or should lockstep check refuse it?",
+      "blocks": "a test silently missing from the trace",
+      "resolves_with": "A Lockstep change: read pytest.param marks, or report them as an unread form.",
+      "recommendation": "Refuse the form with a clear message; reading it is more code for a rare case.",
+      "default": "The next one is silently missed.",
+      "evidence": "https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/2b2c089f002f2eb165bdc2b55ac69adcdbc2da24/docs/planning/alignment-cleanup-2026-11-23.md item 9 (tests/greenfield/test_characterize.py). Moved 2026-11-24 from the retired page (Brian: \"cut whatever get us to optimal and safe then we can discuss\").",
+      "owner": "agent",
+      "status": "open",
+      "touches": [
+        "lockstep-today"
+      ],
+      "sources": [
+        "docs/planning/alignment-cleanup-2026-11-23.md (retired 2026-11-24)"
+      ]
+    },
+    {
+      "id": "Q62",
+      "short": "Same session resumed twice",
+      "question": "A session resumed in two terminals ran twice in one worktree and both copies applied the same edits. Should resuming a session that is already running be refused or warned about?",
+      "blocks": "duplicate writers that worktrees cannot separate",
+      "resolves_with": "A start hook that checks for a live process with the same session id.",
+      "recommendation": "Warn at start; refusing could block a real recovery.",
+      "default": "Nothing detects it.",
+      "evidence": "https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/2b2c089f002f2eb165bdc2b55ac69adcdbc2da24/docs/planning/alignment-cleanup-2026-11-23.md item 12. Moved 2026-11-24 from the retired page (Brian: \"cut whatever get us to optimal and safe then we can discuss\").",
+      "owner": "agent",
+      "status": "open",
+      "touches": [
+        "agent-rules"
+      ],
+      "sources": [
+        "docs/planning/alignment-cleanup-2026-11-23.md (retired 2026-11-24)"
+      ]
+    },
+    {
+      "id": "Q63",
+      "short": "Acceptance lines read against the diff",
+      "question": "An acceptance line ('shown by a test') merged without the test; it was fixed after the merge. Should a closing checklist read each acceptance line against the diff before merging?",
+      "blocks": "acceptance claims merged without their evidence",
+      "resolves_with": "One line in the closeout or plan rule, or a check in ship that each 'shown by' names a changed test.",
+      "recommendation": "One sentence in code2-workspace working-method 'Plan size'; no new check.",
+      "default": "Caught only by luck.",
+      "evidence": "https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/2b2c089f002f2eb165bdc2b55ac69adcdbc2da24/docs/planning/alignment-cleanup-2026-11-23.md item 18; tests/test_check_trace_gate.py. Moved 2026-11-24 from the retired page (Brian: \"cut whatever get us to optimal and safe then we can discuss\").",
+      "owner": "agent",
+      "status": "open",
+      "touches": [
+        "agent-rules"
+      ],
+      "sources": [
+        "docs/planning/alignment-cleanup-2026-11-23.md (retired 2026-11-24)"
+      ]
+    }
+  ]
 }

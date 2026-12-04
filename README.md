@@ -84,7 +84,7 @@ uvx --from git+https://github.com/BrianMills2718/agentic-engineering-system-cano
 It writes only what is missing, never overwrites, and prints one line per file (`wrote` or `skipped`):
 
 - `lockstep.yaml`: the one settings file. `checks:` sets each commit check to `block`, `warn` or `off`; `owner:` is `--owner NAME`, else the owner of the git `origin`, else a placeholder to edit; `sources.human_pattern` is the text a `Source:` line starts with to count as a person's word (default `brian`, the same default the checks use; `--human-pattern REGEX` sets another); `governed:` and `layout:` start empty and hold the plan.
-- `.claude/settings.json` and `.codex/hooks.json`: a PreToolUse hook that runs the edit guard (`lockstep-hook`) before each edit or shell command. An existing file keeps its other settings.
+- `.claude/settings.json`, `.codex/hooks.json`, and `.agents/hooks.json`: PreToolUse (`lockstep-hook`) and PostToolUse (`lockstep refresh`) hooks for Claude Code, Codex, and Antigravity CLI. Existing files keep their other settings.
 - `lefthook.yml`: a `lockstep` pre-commit command. Run `lefthook install` once (see [lefthook](https://lefthook.dev/)) so git calls it.
 - `.gitignore`: a `.lockstep/` line, for older logs. The guard logs each decision outside the checkout, to `${XDG_STATE_HOME:-~/.local/state}/lockstep/<repository>/hook-<date>.jsonl`, or to `$LOCKSTEP_LOG_DIR` when set.
 
@@ -98,7 +98,7 @@ checks:
   docmeta: off    # skipped
 ```
 
-`lockstep check <name>` runs one check (`trace`, `arch`, `test-first`, `sources`, `docmeta`, `project`); `lockstep check` with no name judges the whole tree against the plan; `lockstep layout` creates the planned files. The edit guard refuses edits to files outside the plan under `governed:` folders; while `governed:` is empty it refuses nothing. A planned file that existed before its `layout:` row keeps the `Implements:` block `lockstep check project` writes, and the guard and `lockstep check` treat it as current while that command would leave it unchanged (#977, #979). Copy a `lockstep.yaml` into another repository and change `owner:` and it works there. Design: `proposals/one-planning-tool/DESIGN.md` (git `b9c9c714c`).
+`lockstep check <name>` runs one check (`trace`, `arch`, `test-first`, `sources`, `docmeta`, `project`); `lockstep check` with no name judges the whole tree against the plan; `lockstep layout` creates planned pointer-only stubs. In layout-free repositories, the edit guard refuses direct edits to `generated/` and `<!-- lockstep facts: -->` blocks without blocking normal `.py` edits; where `layout:` and `governed:` are configured, it also guards unplanned files under `governed:` folders and treats pointer-only `Implements:` docstrings as current (#977, #979, #1139). Copy a `lockstep.yaml` into another repository and change `owner:` and it works there. Design: `proposals/one-planning-tool/DESIGN.md` (git `b9c9c714c`).
 
 ## Lineage
 
@@ -155,7 +155,7 @@ optional HTTP(S) `source_base_url` makes links portable on a docs site. Unknown
 fields, missing sources, escaping paths or malformed markers fail with exit 2
 before projection writes.
 
-`lockstep init` adds post-edit refresh hooks for Claude Code and Codex and a
+`lockstep init` adds post-edit refresh hooks for Claude Code, Codex, and Antigravity CLI and a
 read-only projection check to its lefthook pre-commit command. It preserves
 existing hooks and can add this post-edit entry to an older installation.
 An exact previous generated pre-commit command is upgraded in place; a custom

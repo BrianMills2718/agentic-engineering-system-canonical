@@ -32,7 +32,8 @@ requirements and decisions.{% if code2_workspace %} Workspace rules: `~/code2/AG
   and `uv run lockstep layout` creates pointer-only stubs for missing files. By default `layout:` is off, so
   normal `.py` edits and new files are never blocked mid-turn; direct edits to `generated/` or
   `<!-- lockstep facts: -->` blocks are refused by `PreToolUse` (`lockstep-hook`), while `PostToolUse`
-  (`lockstep refresh`) keeps `generated/wiki/` and `generated/files.md` current automatically.
+  (`lockstep refresh`) keeps `generated/wiki/` and `generated/files.md` current automatically across Claude Code
+  (`.claude/settings.json`), Codex (`.codex/hooks.json`), and Antigravity CLI (`.agents/hooks.json`).
 - Write the failing test before the code, marked `@pytest.mark.req("<capability>/<scenario>")`.
 - Each module or function that implements a requirement states `Implements: <capability>/<requirement>` in its
   docstring (pointer-only; never paste spec prose into Python files).
