@@ -247,6 +247,20 @@ def _changed_in_delta(plan: Plan, pending: Plan) -> set[str]:
     return found
 
 
+def _populate_states(requirements: dict[str, Row], scenarios: dict[str, Row], outcomes: dict | None) -> None:
+    """Assign each scenario and requirement its computed state from links and test outcomes."""
+    for row in scenarios.values():
+        if not row.links:
+            row.state = "untested"
+        elif outcomes is None:
+            row.state = NOT_RUN
+        else:
+            row.state = min((_test_state(n, outcomes) for n in row.links), key=_ORDER.index)
+    for ident, row in requirements.items():
+        states = [s.state for s in scenarios.values() if s.requirement == ident]
+        row.state = "unimplemented" if not row.links else (min(states, key=_ORDER.index) if states else "passing")
+
+
 def report(root: Path, use_results: bool = True) -> Report:
     """Compute the status of every requirement, scenario and plan from the repository as it is now.
 
@@ -271,26 +285,12 @@ def report(root: Path, use_results: bool = True) -> Report:
         if ident in scenarios:
             scenarios[ident].links.append(node)
             scenarios[ident].files.append(where)
-    for row in scenarios.values():
-        if not row.links:
-            row.state = "untested"
-        elif outcomes is None:
-            row.state = NOT_RUN
-        else:
-            row.state = min((_test_state(n, outcomes) for n in row.links), key=_ORDER.index)
-    for ident, row in requirements.items():
-        states = [s.state for s in scenarios.values() if s.requirement == ident]
-        if not row.links:
-            row.state = "unimplemented"
-        else:
-            row.state = min(states, key=_ORDER.index) if states else "passing"
+    _populate_states(requirements, scenarios, outcomes)
     for ident in _changed_in_delta(plan, pending):  # overrides the state from links and tests
         (requirements.get(ident) or scenarios[ident]).state = CHANGED
-    plans = []
-    for path, ids in plan_files(root):
-        rows = {**requirements, **scenarios}
-        found = {i: rows[i].state if i in rows else "unknown" for i in ids}
-        plans.append(PlanStatus(path, ids, {i: s for i, s in found.items() if s != "passing"}))
+    rows = {**requirements, **scenarios}
+    plans = [PlanStatus(path, ids, {i: s for i, s in ((i, rows[i].state if i in rows else "unknown") for i in ids) if s != "passing"})
+             for path, ids in plan_files(root)]
     return Report(requirements, scenarios, plans, outcomes is not None, note)
 
 
@@ -333,6 +333,27 @@ def markdown(result: Report) -> str:
     return "\n".join(lines) + "\n"
 
 
+def _place(where: str) -> tuple[str, int | None]:
+    path, _, number = where.rpartition(":")
+    return (path, int(number)) if number.isdigit() else (where, None)
+
+
+def _add_requirement_links(result: Report, node: Callable[..., dict], link: Callable[[dict, str], None]) -> None:
+    for ident, row in result.requirements.items():
+        capability = ident.split("/", 1)[0]
+        link(node(capability, "capability", row.where), ident)
+        requirement = node(ident, "requirement", row.where)
+        for symbol, where in zip(row.links, row.files):
+            path, line = _place(where)
+            if symbol == path:  # a comment-line implementer has no Python symbol: link the file itself
+                link(requirement, path)
+                node(path, "file", path)
+                continue
+            link(requirement, symbol)
+            link(node(symbol, "symbol", path, line), path)
+            node(path, "file", path)
+
+
 def links(result: Report, root: Path | None = None) -> dict:
     """Return the link file: every capability, requirement, scenario, test, symbol and file, and what each points to.
 
@@ -360,29 +381,13 @@ def links(result: Report, root: Path | None = None) -> dict:
         if target not in source["links"]:
             source["links"].append(target)
 
-    def place(where: str) -> tuple[str, int | None]:
-        path, _, number = where.rpartition(":")
-        return (path, int(number)) if number.isdigit() else (where, None)
-
-    for ident, row in result.requirements.items():
-        capability = ident.split("/", 1)[0]
-        link(node(capability, "capability", row.where), ident)
-        requirement = node(ident, "requirement", row.where)
-        for symbol, where in zip(row.links, row.files):
-            path, line = place(where)
-            if symbol == path:  # a comment-line implementer has no Python symbol: link the file itself
-                link(requirement, path)
-                node(path, "file", path)
-                continue
-            link(requirement, symbol)
-            link(node(symbol, "symbol", path, line), path)
-            node(path, "file", path)
+    _add_requirement_links(result, node, link)
     for ident, row in result.scenarios.items():
         scenario = node(ident, "scenario", row.where)
         if row.requirement:
             link(node(row.requirement, "requirement", row.where), ident)
         for test, where in zip(row.links, row.files):
-            path, line = place(where)
+            path, line = _place(where)
             link(scenario, test)
             link(node(test, "test", path, line), path)
             node(path, "file", path)
@@ -427,8 +432,19 @@ def _layout_nodes(root: Path, node: Callable[..., dict], link: Callable[[dict, s
             link(symbol, path)
 
 
+def _archived_plan_closes(root: Path) -> list[tuple[str, list[str], str]]:
+    found: list[tuple[str, list[str], str]] = []
+    for path in sorted((root / "openspec" / "changes" / "archive").glob("*/proposal.md")):
+        m = CLOSES.search(path.read_text())
+        if m:
+            ids = [i.strip() for i in m.group(1).replace("\n", " ").split(",") if i.strip()]
+            found.append((str(path.relative_to(root)), ids, "archived"))
+    return found
+
+
 def _existing_lines(root: Path, nodes: dict[str, dict], node) -> None:
     """Add plan and quote nodes and requirement sources from the lines the repository already writes."""
+    from lockstep import decisions
     from lockstep.checks import config, quotes, sources
 
     def point(source: dict, ids: list[str]) -> None:
@@ -437,13 +453,7 @@ def _existing_lines(root: Path, nodes: dict[str, dict], node) -> None:
             if ident not in target:
                 target.append(ident)
 
-    archived = sorted((root / "openspec" / "changes" / "archive").glob("*/proposal.md"))
-    found = [(rel, ids, "active") for rel, ids in plan_files(root)]
-    for path in archived:
-        m = CLOSES.search(path.read_text())
-        if m:
-            ids = [i.strip() for i in m.group(1).replace("\n", " ").split(",") if i.strip()]
-            found.append((str(path.relative_to(root)), ids, "archived"))
+    found = [(rel, ids, "active") for rel, ids in plan_files(root)] + _archived_plan_closes(root)
     for rel, ids, state in found:
         plan = node(rel, "plan", rel)
         plan.update(type="plan", state=state, unknown=[])
@@ -454,13 +464,12 @@ def _existing_lines(root: Path, nodes: dict[str, dict], node) -> None:
         point(quote, [q.id])
     try:
         pattern = config.load(root).human_pattern
-    except Exception:  # a broken lockstep.yaml is the config check's finding, not the link file's
+    except (OSError, ValueError, KeyError, TypeError, config.ConfigError):
+        # A broken lockstep.yaml is the config check's finding, not the link file's.
         pattern = sources.DEFAULT_HUMAN_PATTERN
     for item in sources.check(root, pattern):
         if item.id in nodes and nodes[item.id]["type"] == "requirement":
             nodes[item.id].update(source=item.text, source_kind=item.source)
-    from lockstep import decisions
-
     known = {i for i, n in nodes.items() if n["type"] in ("requirement", "capability")}
     for d in decisions.read(root, known, pattern):
         decision = node(d.id, "decision", d.file)

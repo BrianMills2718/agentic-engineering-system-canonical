@@ -100,3 +100,13 @@ def test_quoted_or_commented_heredoc_sed_script_and_shell_vars(tmp_path):
     assert shell_write_words("sed -i --expression 's/a/b/' src/a.py") == ["src/a.py"]
     assert written_paths('echo x > "$S/note.md"', tmp_path) == []
     assert written_paths('echo x > $OUT && echo y > src/real.py', tmp_path) == [tmp_path / "src/real.py"]
+
+
+def test_data_sink_heredoc_body_does_not_flag_mentioned_paths(tmp_path):
+    """Issue #986 safe subset: `cat > script.py <<EOF` writing code text does not treat body paths as write targets."""
+    from lockstep.shell_targets import written_paths
+    cmd = "cat > scripts/gen.py <<'EOF'\n# See src/core/model.py\nPath('out.txt').write_text('hi')\nEOF"
+    assert written_paths(cmd, tmp_path) == [tmp_path / "scripts/gen.py"]
+    # Python heredoc still conservatively scans body (per #1120 fail-closed rule).
+    py_cmd = "python3 - <<'EOF'\nopen('src/core/model.py', 'w').write('x')\nEOF"
+    assert tmp_path / "src/core/model.py" in written_paths(py_cmd, tmp_path)

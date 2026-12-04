@@ -48,6 +48,36 @@ def _path(root: Path, value: object) -> Path:
     return path
 
 
+def _validate_declaration(root: Path, row: object, seen: set[str]) -> None:
+    if not isinstance(row, dict) or set(row) - {'id', 'source', 'target', 'fields', 'symbol', 'items', 'key', 'link'}:
+        raise ProjectionError('each projection holds only id, source, target, fields and optional symbol, items, key or link')
+    ident = row.get('id')
+    if not isinstance(ident, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*', ident) or ident in seen:
+        raise ProjectionError(f'projection id is invalid or repeated: {ident!r}')
+    seen.add(ident)
+    _path(root, row.get('source'))
+    _path(root, row.get('target'))
+    if row['source'] == row['target']:
+        raise ProjectionError(f'projection {ident}: source and target must differ')
+    fields = row.get('fields')
+    if not isinstance(fields, list) or not fields or any(not isinstance(f, str) or not f for f in fields) or len(set(fields)) != len(fields):
+        raise ProjectionError(f'projection {ident}: fields must be distinct nonempty names')
+    _validate_declaration_options(ident, row, fields)
+
+
+def _validate_declaration_options(ident: str, row: dict, fields: list[str]) -> None:
+    items, key = row.get('items'), row.get('key', 'id')
+    if 'key' in row and (not isinstance(key, str) or not key or 'items' not in row):
+        raise ProjectionError(f'projection {ident}: key must be a nonempty field name and needs items')
+    if 'items' in row and (not isinstance(items, str) or not items or key not in fields or row.get('symbol') is not None or Path(row['source']).suffix.lower() not in ('.json', '.yaml', '.yml')):
+        raise ProjectionError(f'projection {ident}: items needs a JSON/YAML array field, its key among fields, and no symbol')
+    if 'link' in row and ('items' not in row or row['link'] not in fields):
+        raise ProjectionError(f'projection {ident}: link must name one of its fields and needs items')
+    symbol = row.get('symbol')
+    if symbol is not None and (not isinstance(symbol, str) or not symbol):
+        raise ProjectionError(f'projection {ident}: symbol must be a nonempty name')
+
+
 def declarations(root: Path) -> list[dict]:
     """Read the optional projections list from the existing Lockstep configuration."""
     config = root/'lockstep.yaml'
@@ -59,31 +89,9 @@ def declarations(root: Path) -> list[dict]:
     rows = data.get('projections', [])
     if not isinstance(rows, list):
         raise ProjectionError('projections must be a list')
-    seen = set()
+    seen: set[str] = set()
     for row in rows:
-        if not isinstance(row, dict) or set(row)-{'id', 'source', 'target', 'fields', 'symbol', 'items', 'key', 'link'}:
-            raise ProjectionError('each projection holds only id, source, target, fields and optional symbol, items, key or link')
-        ident = row.get('id')
-        if not isinstance(ident, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*', ident) or ident in seen:
-            raise ProjectionError(f'projection id is invalid or repeated: {ident!r}')
-        seen.add(ident)
-        _path(root, row.get('source'))
-        _path(root, row.get('target'))
-        if row['source'] == row['target']:
-            raise ProjectionError(f'projection {ident}: source and target must differ')
-        fields = row.get('fields')
-        if not isinstance(fields, list) or not fields or any(not isinstance(f, str) or not f for f in fields) or len(set(fields)) != len(fields):
-            raise ProjectionError(f'projection {ident}: fields must be distinct nonempty names')
-        items, key = row.get('items'), row.get('key', 'id')
-        if 'key' in row and (not isinstance(key, str) or not key or 'items' not in row):
-            raise ProjectionError(f'projection {ident}: key must be a nonempty field name and needs items')
-        if 'items' in row and (not isinstance(items, str) or not items or key not in fields or row.get('symbol') is not None or Path(row['source']).suffix.lower() not in ('.json', '.yaml', '.yml')):
-            raise ProjectionError(f'projection {ident}: items needs a JSON/YAML array field, its key among fields, and no symbol')
-        if 'link' in row and ('items' not in row or row['link'] not in fields):
-            raise ProjectionError(f'projection {ident}: link must name one of its fields and needs items')
-        symbol = row.get('symbol')
-        if symbol is not None and (not isinstance(symbol, str) or not symbol):
-            raise ProjectionError(f'projection {ident}: symbol must be a nonempty name')
+        _validate_declaration(root, row, seen)
     return rows
 
 
@@ -108,57 +116,68 @@ def _without_cog_markers(text: str) -> str:
                      if not (line.strip().startswith(_COG_MARKERS) or line.strip() == ']]' + ']'))
 
 
+def _python_facts(path: Path, text: str, symbol: str | None) -> dict:
+    node = _symbol(ast.parse(text, filename=str(path)), symbol)
+    raw_doc = ast.get_docstring(node) if isinstance(node, (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) else None
+    description = _without_cog_markers(raw_doc or '')
+    data: dict = {'description': description.split('\n\n', 1)[0], 'docstring': description} if description else {}
+    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+        prefix = 'async ' if isinstance(node, ast.AsyncFunctionDef) else ''
+        returns = f' -> {ast.unparse(node.returns)}' if node.returns else ''
+        data['signature'] = f'{prefix}{node.name}({ast.unparse(node.args)}){returns}'
+    elif isinstance(node, ast.ClassDef):
+        data['signature'] = f'class {node.name}(' + ', '.join(ast.unparse(b) for b in [*node.bases, *node.keywords]) + ')'
+    return data
+
+
+def _structured_facts(path: Path, text: str, symbol: str | None) -> dict:
+    if symbol is not None:
+        raise ProjectionError(f'symbol applies only to Python: {path.name}')
+    suffix = path.suffix.lower()
+    if suffix == '.md':
+        lines = text.splitlines()
+        if not lines or lines[0] != '---':
+            raise ProjectionError(f'Markdown source needs YAML front matter: {path.name}')
+        try:
+            end = lines.index('---', 1)
+        except ValueError as exc:
+            raise ProjectionError(f'unclosed YAML front matter: {path.name}') from exc
+        data = yaml.safe_load('\n'.join(lines[1:end])) or {}
+    elif suffix == '.json':
+        data = json.loads(text)
+    elif suffix in ('.yaml', '.yml'):
+        data = yaml.safe_load(text) or {}
+    else:
+        raise ProjectionError(f'unsupported projection source: {path.name}')
+    if not isinstance(data, dict):
+        raise ProjectionError(f'projection source must hold a mapping: {path.name}')
+    return data
+
+
+def _select_items(path: Path, data: dict, items: str, fields: list[str], key: str) -> list[dict]:
+    records = data.get(items)
+    if not isinstance(records, list):
+        raise ProjectionError(f'{path.name}: {items} must be an array')
+    selected, ids = [], set()
+    for record in records:
+        if not isinstance(record, dict):
+            raise ProjectionError(f'{path.name}: {items} records must be mappings')
+        ident = record.get(key)
+        if not isinstance(ident, str) or not ident.strip() or ident in ids:
+            raise ProjectionError(f'{path.name}: {items} has invalid or duplicate {key}')
+        ids.add(ident)
+        if any(f not in record or record[f] is None or not isinstance(record[f], (str, int, float, bool, date)) for f in fields):
+            raise ProjectionError(f'{path.name}: {items} records need non-null scalar selected fields')
+        selected.append({f: record[f] for f in fields})
+    return selected
+
+
 def _facts(path: Path, fields: list[str], symbol: str | None, text: str | None = None, items: str | None = None,
            key: str = 'id') -> dict | list[dict]:
     text = path.read_text() if text is None else text
-    if path.suffix == '.py':
-        node = _symbol(ast.parse(text, filename=str(path)), symbol)
-        description = ast.get_docstring(node) or ''  # type: ignore[arg-type]
-        description = _without_cog_markers(description)
-        data: dict = {'description': description.split('\n\n', 1)[0], 'docstring': description} if description else {}
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            prefix = 'async ' if isinstance(node, ast.AsyncFunctionDef) else ''
-            returns = f' -> {ast.unparse(node.returns)}' if node.returns else ''
-            data['signature'] = f'{prefix}{node.name}({ast.unparse(node.args)}){returns}'
-        elif isinstance(node, ast.ClassDef):
-            data['signature'] = f'class {node.name}(' + ', '.join(ast.unparse(b) for b in [*node.bases, *node.keywords]) + ')'
-    else:
-        if symbol is not None:
-            raise ProjectionError(f'symbol applies only to Python: {path.name}')
-        if path.suffix.lower() == '.md':
-            lines = text.splitlines()
-            if not lines or lines[0] != '---':
-                raise ProjectionError(f'Markdown source needs YAML front matter: {path.name}')
-            try:
-                end = lines.index('---', 1)
-            except ValueError as exc:
-                raise ProjectionError(f'unclosed YAML front matter: {path.name}') from exc
-            data = yaml.safe_load('\n'.join(lines[1:end])) or {}
-        elif path.suffix.lower() == '.json':
-            data = json.loads(text)
-        elif path.suffix.lower() in ('.yaml', '.yml'):
-            data = yaml.safe_load(text) or {}
-        else:
-            raise ProjectionError(f'unsupported projection source: {path.name}')
-        if not isinstance(data, dict):
-            raise ProjectionError(f'projection source must hold a mapping: {path.name}')
+    data = _python_facts(path, text, symbol) if path.suffix == '.py' else _structured_facts(path, text, symbol)
     if items is not None:
-        records = data.get(items)
-        if not isinstance(records, list):
-            raise ProjectionError(f'{path.name}: {items} must be an array')
-        selected = []
-        ids = set()
-        for record in records:
-            if not isinstance(record, dict):
-                raise ProjectionError(f'{path.name}: {items} records must be mappings')
-            ident = record.get(key)
-            if not isinstance(ident, str) or not ident.strip() or ident in ids:
-                raise ProjectionError(f'{path.name}: {items} has invalid or duplicate {key}')
-            ids.add(ident)
-            if any(f not in record or record[f] is None or not isinstance(record[f], (str, int, float, bool, date)) for f in fields):
-                raise ProjectionError(f'{path.name}: {items} records need non-null scalar selected fields')
-            selected.append({f: record[f] for f in fields})
-        return selected
+        return _select_items(path, data, items, fields, key)
     missing = [f for f in fields if f not in data or data[f] is None]
     if missing:
         raise ProjectionError(f'{path.name}: missing source field(s): {", ".join(missing)}')

@@ -91,6 +91,7 @@ ID: `lane-sweep/keep-lanes-that-a-systemd-user-unit-runs-from` — Status: **imp
 Implemented by:
 
 - `lockstep.lane_sweep` — [`src/lockstep/lane_sweep.py:1`](../../src/lockstep/lane_sweep.py#L1)
+- `lockstep.lane_usage` — [`src/lockstep/lane_usage.py:1`](../../src/lockstep/lane_usage.py#L1)
 
 - Scenario `a-lane-a-pending-transient-timer-runs-from-is-kept`: tested by `tests/test_lane_sweep.py::test_a_lane_a_pending_transient_timer_runs_from_is_kept` ([`tests/test_lane_sweep.py:188`](../../tests/test_lane_sweep.py#L188))
 - Scenario `a-lane-named-only-in-a-unit-s-drop-in-is-kept`: tested by `tests/test_lane_sweep.py::test_a_lane_named_only_in_a_unit_drop_in_is_kept` ([`tests/test_lane_sweep.py:214`](../../tests/test_lane_sweep.py#L214))
@@ -117,7 +118,8 @@ ID: `lane-sweep/remove-finished-lanes-and-report-the-rest` — Status: **impleme
 Implemented by:
 
 - `lockstep.lane_sweep` — [`src/lockstep/lane_sweep.py:1`](../../src/lockstep/lane_sweep.py#L1)
-- `lockstep.lane_sweep.ignored_keep_reason` — [`src/lockstep/lane_sweep.py:607`](../../src/lockstep/lane_sweep.py#L607)
+- `lockstep.lane_sweep.ignored_keep_reason` — [`src/lockstep/lane_sweep.py:461`](../../src/lockstep/lane_sweep.py#L461)
+- `lockstep.lane_usage` — [`src/lockstep/lane_usage.py:1`](../../src/lockstep/lane_usage.py#L1)
 
 - Scenario `a-clean-lane-whose-commits-are-on-main-is-removed`: tested by `tests/test_lane_sweep.py::test_a_clean_lane_whose_commits_are_on_main_is_removed` ([`tests/test_lane_sweep.py:76`](../../tests/test_lane_sweep.py#L76))
 - Scenario `a-squash-merged-lane-is-removed`: tested by `tests/test_lane_sweep.py::test_a_squash_merged_lane_is_removed` ([`tests/test_lane_sweep.py:88`](../../tests/test_lane_sweep.py#L88))

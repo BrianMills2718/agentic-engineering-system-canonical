@@ -432,6 +432,18 @@ layout:
   - lane-sweep/count-kept-lanes-per-repository
   tests:
   - tests/test_lane_sweep.py
+- path: src/lockstep/lane_usage.py
+  purpose: Detect live processes and systemd user units referencing a git worktree (lane)
+  implements:
+  - lane-sweep/keep-lanes-that-a-systemd-user-unit-runs-from
+  - lane-sweep/remove-finished-lanes-and-report-the-rest
+  exports:
+  - "own_ancestors() -> set[int]"
+  - "busy(path: Path, ignore: set[int], exclude: tuple[Path, ...] = ()) -> int | None"
+  - "unit_dirs() -> list[Path]"
+  - "unit_uses(path: Path) -> str | None"
+  tests:
+  - tests/test_lane_sweep.py
   - tests/test_ship.py
 - path: src/lockstep/layout_plan.py
   purpose: 'The layout plan: OpenSpec says what the code must do, `layout:` rows in lockstep.yaml say which files exist and
@@ -534,6 +546,35 @@ layout:
   - lockstep-guard/shell-commands-are-judged-by-the-paths-they-write
   tests:
   - tests/lockstep/test_lockstep_shell_targets.py
+- path: src/lockstep/ship_planning.py
+  purpose: Planning-package, one-page-plan, plan-repair, and upkeep-only gate helpers for ship
+  implements:
+  - ship/refuse-a-new-repository-with-no-planning-package
+  - ship/check-every-one-page-plan-a-merge-adds-or-changes
+  - ship/a-plan-repair-is-never-refused
+  - ship/an-upkeep-only-change-is-never-refused
+  - ship/a-record-only-change-is-never-refused
+  - ship/hold-a-new-repository-to-a-deployed-plan
+  - ship/validate-the-planning-package-only-when-the-merge-changes-plan-content
+  exports:
+  - "merge_base(repo: Path) -> str"
+  - "first_commit_day(repo: Path) -> str | None"
+  - "plan_list_refusal(run, repo: Path) -> str | None"
+  - "plan_unchanged_since(repo: Path, base: str, python: list[str], validator: str, cwd: Path) -> tuple[str | None, str]"
+  - "plan_content_unchanged(run, repo: Path, python: list[str], validator: str) -> str | None"
+  - "outside_fences(text: str) -> str"
+  - "passing_read(text: str) -> bool"
+  - "one_page_plan_gaps(text: str) -> list[str] | None"
+  - "committed_plan_pages(repo: Path) -> list[str]"
+  - "one_page_plans(repo: Path, paths: list[str] | None = None) -> dict[str, list[str]]"
+  - "incomplete_pages(pages: dict[str, list[str]]) -> str"
+  - "one_page_plan_refusal(run, repo: Path) -> str | None"
+  - "plan_only_change(repo: Path) -> list[str] | None"
+  - "upkeep_only_change(repo: Path) -> list[str] | None"
+  - "is_makefile_check(check: str) -> bool"
+  - "prepare_environment(run, repo: Path, check: str = DEFAULT_CHECK) -> str | None"
+  tests:
+  - tests/test_ship.py
 - path: src/lockstep/ship.py
   purpose: Run a repository's check and merge its pull request only if the check passed
   implements:

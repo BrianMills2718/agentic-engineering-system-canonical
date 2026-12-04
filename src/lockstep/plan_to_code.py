@@ -19,7 +19,7 @@ from typing import NamedTuple
 
 from agentic_engineering_system.characterize import check as characterize_check
 
-from lockstep.aes_bridge import find_root
+from lockstep.aes_bridge import _cli_root
 
 
 class PlanDrift(NamedTuple):
@@ -42,12 +42,8 @@ def plan_drift(root: Path) -> PlanDrift:
 
 def main(argv: list[str] | None = None) -> int:
     """`python -m lockstep.plan_to_code [--root DIR]`: print the drift; exit 1 if any of it fails."""
-    ap = argparse.ArgumentParser(prog="lockstep.plan_to_code", description=__doc__.splitlines()[0])
-    ap.add_argument("--root", type=Path, default=Path.cwd())
-    args = ap.parse_args(argv)
-    root = find_root(args.root)
+    root = _cli_root("lockstep.plan_to_code", __doc__, argv)
     if root is None:
-        print(f"no .aes/project.yaml at or above {args.root}", file=sys.stderr)
         return 2
     drift = plan_drift(root)
     for line in drift.failing:

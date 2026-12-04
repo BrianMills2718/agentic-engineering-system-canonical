@@ -5,6 +5,7 @@ Implements: lockstep-checks/the-plan-is-openspec-plus-layout-rows
 
 from __future__ import annotations
 
+import argparse
 import json
 import shutil
 import subprocess
@@ -113,6 +114,17 @@ def legacy_files(root: Path, base: str | None = None) -> set[str]:
         path = root / rel
         text = path.read_text(encoding="utf-8") if path.is_file() else None
     return set(json.loads(text).get("files") or []) if text else set()
+
+
+def _cli_root(prog: str, doc: str | None, argv: list[str] | None = None) -> Path | None:
+    """Parse `--root DIR` for an old-route CLI and return its project root, printing to stderr if missing."""
+    ap = argparse.ArgumentParser(prog=prog, description=(doc or "").splitlines()[0] if doc else "")
+    ap.add_argument("--root", type=Path, default=Path.cwd())
+    args = ap.parse_args(argv)
+    root = find_root(args.root)
+    if root is None:
+        print(f"no .aes/project.yaml at or above {args.root}", file=sys.stderr)
+    return root
 
 
 def is_governed(root: Path, relpath: str, base: str | None = None) -> bool:

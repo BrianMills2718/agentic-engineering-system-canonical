@@ -69,6 +69,23 @@ def _unquoted_heredocs(line: str) -> list[str]:
     return found
 
 
+def _consume_heredoc_bodies(command: str, i: int, out: list[str], opened: list[tuple[int, str]]) -> int:
+    """Attach each pending heredoc body starting at `i` to its opening segment and return the next cursor."""
+    n = len(command)
+    for index, delimiter in opened:
+        body = []
+        while i < n:
+            end = command.find("\n", i)
+            end = n if end < 0 else end
+            line, i = command[i:end], end + 1
+            if line.strip() == delimiter:
+                break
+            body.append(line)
+        out[index] += "\n" + "\n".join(body)
+    opened.clear()
+    return i
+
+
 def segments(command: str) -> list[str]:
     """Split a shell command into simple commands, each heredoc body joined to the command that opens it.
 
@@ -107,18 +124,7 @@ def segments(command: str) -> list[str]:
             i += 1
         elif c == "\n":
             close()
-            i += 1
-            for index, delimiter in opened:
-                body = []
-                while i < n:
-                    end = command.find("\n", i)
-                    end = n if end < 0 else end
-                    line, i = command[i:end], end + 1
-                    if line.strip() == delimiter:
-                        break
-                    body.append(line)
-                out[index] += "\n" + "\n".join(body)
-            opened.clear()
+            i = _consume_heredoc_bodies(command, i + 1, out, opened)
         else:
             cur, i = cur + c, i + 1
     close()
@@ -163,12 +169,38 @@ def _sed_writes(args: list[str]) -> list[str]:
     return files if has_script else files[1:]
 
 
-def _named_writes(words: list[str]) -> list[str]:
-    """`command_writes` for a simple command already split into words."""
+def _unwrap_words(words: list[str]) -> list[str]:
+    """Strip leading env assignments and wrapper prefixes (`sudo`, `env`, `timeout`, etc.)."""
     while words and (re.match(r"[A-Za-z_]\w*=", words[0]) or words[0] in _WRAPPERS or words[0] == "timeout"):
         words = words[2:] if words[0] == "timeout" and len(words) > 1 and not words[1].startswith("-") else words[1:]
     if len(words) > 1 and words[0] == "git" and words[1] == "mv":
         words = words[1:]
+    return words
+
+
+def _find_writes(args: list[str]) -> list[str]:
+    hits: list[str] = []
+    for k, a in enumerate(args):
+        if a in ("-exec", "-execdir", "-ok", "-okdir"):
+            end = next((j for j in range(k + 1, len(args)) if args[j] in (";", "+")), len(args))
+            hits += _named_writes(args[k + 1:end])
+    return hits
+
+
+def _copy_writes(name: str, args: list[str], paths: list[str]) -> list[str]:
+    if name == "install" and "-d" in args:
+        return paths
+    for k, a in enumerate(args):
+        if a in ("-t", "--target-directory") and k + 1 < len(args):
+            return [args[k + 1]]
+        if a.startswith("--target-directory="):
+            return [a.split("=", 1)[1]]
+    return paths[-1:]
+
+
+def _named_writes(words: list[str]) -> list[str]:
+    """`command_writes` for a simple command already split into words."""
+    words = _unwrap_words(words)
     if not words:
         return []
     name, args = Path(words[0]).name, words[1:]
@@ -181,12 +213,7 @@ def _named_writes(words: list[str]) -> list[str]:
             args = args[2:] if args[0] in ("-I", "-n", "-P", "-L", "-d", "-E", "-s", "-a") else args[1:]
         return _named_writes(args)
     if name == "find":
-        hits = []
-        for k, a in enumerate(args):
-            if a in ("-exec", "-execdir", "-ok", "-okdir"):
-                end = next((j for j in range(k + 1, len(args)) if args[j] in (";", "+")), len(args))
-                hits += _named_writes(args[k + 1:end])
-        return hits
+        return _find_writes(args)
     paths = [a for a in args if not a.startswith("-")]
     if name in _WRITE_ALL:
         return paths
@@ -197,14 +224,7 @@ def _named_writes(words: list[str]) -> list[str]:
     if name == "perl":
         return paths if any(re.fullmatch(r"-[a-zA-Z]*i\S*", a) for a in args) else []
     if name in _COPIES:
-        if name == "install" and "-d" in args:
-            return paths
-        for k, a in enumerate(args):
-            if a in ("-t", "--target-directory") and k + 1 < len(args):
-                return [args[k + 1]]
-            if a.startswith("--target-directory="):
-                return [a.split("=", 1)[1]]
-        return paths[-1:]
+        return _copy_writes(name, args, paths)
     return []
 
 
@@ -241,13 +261,29 @@ def shell_write_words(command: str) -> list[str]:
     return [w for _, words in _by_segment(command) for w in words]
 
 
+_DATA_HEREDOC_SINKS = frozenset({"cat", "tee", "gh", "git", "echo", "printf"})
+
+
+def _scans_heredoc_code(head: str, segment: str) -> bool:
+    """Whether a segment's heredoc body can execute code (false for pure data sinks like `cat > f <<EOF`)."""
+    if head == segment or not _unquoted_heredocs(head):
+        return True
+    cleaned = _REDIRECTION.sub(" ", head).rstrip().rstrip("\\")
+    try:
+        words = _unwrap_words(shlex.split(cleaned))
+    except ValueError:
+        return True
+    return not words or Path(words[0]).name not in _DATA_HEREDOC_SINKS
+
+
 def _by_segment(command: str) -> list[tuple[str, list[str]]]:
     out = []
     for segment in segments(command):
         head = _head(segment)
         targets = _redirect_targets(head) + command_writes(segment.split("\n", 1)[0])
-        if _CODE_WRITES.search(segment):
-            targets += _code_paths(segment)
+        code_text = segment if _scans_heredoc_code(head, segment) else head
+        if _CODE_WRITES.search(code_text):
+            targets += _code_paths(code_text)
         out.append((segment, [w for w in dict.fromkeys(targets) if w and not w.startswith("-")]))
     return out
 

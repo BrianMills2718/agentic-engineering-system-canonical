@@ -18,7 +18,7 @@ import fnmatch
 import sys
 from pathlib import Path, PurePosixPath
 
-from lockstep.aes_bridge import artifact_for_path, find_root, governed_roots, is_governed, legacy_files, target, under_governed
+from lockstep.aes_bridge import _cli_root, artifact_for_path, governed_roots, is_governed, legacy_files, target, under_governed
 from lockstep.layout_plan import has_layout
 from lockstep.side_file import SIDE_FILE, SideFile, load_side_file, side_file_problems
 
@@ -138,12 +138,8 @@ def document_report(root: Path) -> dict:
 
 def main(argv: list[str] | None = None) -> int:
     """`python -m lockstep.unplanned_files [--root DIR]`: print each problem; exit 1 if any fails."""
-    ap = argparse.ArgumentParser(prog="lockstep.unplanned_files", description=__doc__.splitlines()[0])
-    ap.add_argument("--root", type=Path, default=Path.cwd())
-    args = ap.parse_args(argv)
-    root = find_root(args.root)
+    root = _cli_root("lockstep.unplanned_files", __doc__, argv)
     if root is None:
-        print(f"no .aes/project.yaml at or above {args.root}", file=sys.stderr)
         return 2
     try:
         r = document_report(root)

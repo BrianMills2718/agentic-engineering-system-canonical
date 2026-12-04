@@ -216,6 +216,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [src/lockstep/hook.py](../src/lockstep/hook.py) | Agent edit hook (Claude Code and Codex PreToolUse): warn about, or refuse, edits outside the plan (behavior 5.1). |
 | [src/lockstep/init_repo.py](../src/lockstep/init_repo.py) | `lockstep init [--repo PATH] [--owner NAME] [--source URL]`: install Lockstep in a repository. |
 | [src/lockstep/lane_sweep.py](../src/lockstep/lane_sweep.py) | Remove finished git worktrees (lanes) and report the rest. |
+| [src/lockstep/lane_usage.py](../src/lockstep/lane_usage.py) | Detect live processes and systemd user units referencing a git worktree (lane). |
 | [src/lockstep/layout_plan.py](../src/lockstep/layout_plan.py) | The layout plan: OpenSpec says what the code must do, `layout:` rows in lockstep.yaml say which files exist and why. |
 | [src/lockstep/layout_wiki.py](../src/lockstep/layout_wiki.py) | Render the generated wiki of a layout repository (generated/wiki/index.md and one page per capability) from the requirements, implements blocks, test tags an... |
 | [src/lockstep/linked_tests.py](../src/lockstep/linked_tests.py) | Check tests and criteria link both ways: every named test file exists, every test file is named. |
@@ -237,6 +238,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [src/lockstep/scaffold.py](../src/lockstep/scaffold.py) | `python -m lockstep.scaffold`: create every file the plan declares that does not exist yet. |
 | [src/lockstep/shell_targets.py](../src/lockstep/shell_targets.py) | Which paths a shell command writes: the parser the edit hook judges shell commands by (behavior 5.1). |
 | [src/lockstep/ship.py](../src/lockstep/ship.py) | Run a repository's check and merge its pull request only if the check passed. |
+| [src/lockstep/ship_planning.py](../src/lockstep/ship_planning.py) | Planning-package, one-page-plan, plan-repair, and upkeep-only gate helpers for `ship`. |
 | [src/lockstep/side_file.py](../src/lockstep/side_file.py) | Read and check Lockstep's side file, `lockstep.yaml` beside the plan (behaviors 1.1, 2.1 and 5.1). |
 | [src/lockstep/signature_text.py](../src/lockstep/signature_text.py) | Copy the typed signatures the plan declares for a file into its docstring (behavior 3.2). |
 | [src/lockstep/stale_edit.py](../src/lockstep/stale_edit.py) | Stop an edit to a planned file while its docstring copy of the plan is stale (behavior 3.4). |

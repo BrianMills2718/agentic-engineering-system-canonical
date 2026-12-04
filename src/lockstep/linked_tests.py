@@ -16,7 +16,7 @@ import sys
 from pathlib import Path, PurePosixPath
 from typing import NamedTuple
 
-from lockstep.aes_bridge import find_root, governed_roots, legacy_files, target
+from lockstep.aes_bridge import _cli_root, governed_roots, legacy_files, target
 
 
 class LinkReport(NamedTuple):
@@ -62,12 +62,8 @@ def link_report(root: Path) -> LinkReport:
 
 def main(argv: list[str] | None = None) -> int:
     """`python -m lockstep.linked_tests [--root DIR]`: print what does not link; exit 1 if anything fails."""
-    ap = argparse.ArgumentParser(prog="lockstep.linked_tests", description=__doc__.splitlines()[0])
-    ap.add_argument("--root", type=Path, default=Path.cwd())
-    args = ap.parse_args(argv)
-    root = find_root(args.root)
+    root = _cli_root("lockstep.linked_tests", __doc__, argv)
     if root is None:
-        print(f"no .aes/project.yaml at or above {args.root}", file=sys.stderr)
         return 2
     r = link_report(root)
     for line in [*r.dangling, *r.unnamed]:

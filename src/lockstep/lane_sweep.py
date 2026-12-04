@@ -26,6 +26,8 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 
+from lockstep.lane_usage import CODE_PATH_VARS, _pth_paths, _uses, busy, own_ancestors, unit_dirs, unit_uses
+
 IDLE_MINUTES = 30
 IDLE_MINUTES_NO_COMMITS = 24 * 60
 ARCHIVE_IDLE_HOURS = 72.0  # unmerged lanes idle this long are archived (ref + verified bundle) and removed
@@ -130,12 +132,6 @@ def canonical_lock() -> Path | None:
     return Path(named).expanduser() if named else None
 
 
-# Environment variables whose folders a process loads code from; a lane named in one is in use even when
-# the process holds none of its files open (Python reads a .py file and closes it).
-CODE_PATH_VARS = ("PYTHONPATH", "VIRTUAL_ENV", "PYTHONHOME", "PYTHONSTARTUP", "PYTHONUSERBASE", "UV_PROJECT",
-                  "UV_PROJECT_ENVIRONMENT", "NODE_PATH", "PERL5LIB", "RUBYLIB", "CLASSPATH", "LD_LIBRARY_PATH")
-
-
 @dataclass
 class Lane:
     """One linked worktree as `git worktree list --porcelain` reports it."""
@@ -223,167 +219,53 @@ def merged_pr_at(repo: Path, branch: str | None, tip: str) -> int | None:
     return next((p["number"] for p in prs if p.get("headRefOid") == tip), None)
 
 
-def own_ancestors() -> set[int]:
-    """Process ids of this process and every parent up to init."""
-    pids, pid = set(), os.getpid()
-    while pid > 1 and pid not in pids:
-        pids.add(pid)
-        try:
-            stat = Path(f"/proc/{pid}/stat").read_text()
-            pid = int(stat.rsplit(")", 1)[1].split()[1])
-        except (OSError, ValueError, IndexError):
-            break
-    return pids
-
-
-def _pth_paths(venv: Path, cache: dict[Path, list[str]]) -> list[str]:
-    """Absolute paths named in the .pth files of a virtual environment (editable installs), cached per sweep step."""
-    if venv not in cache:
-        found: list[str] = []
-        for pth in venv.glob("lib/python*/site-packages/*.pth"):
-            try:
-                found += [line.strip() for line in pth.read_text(errors="replace").splitlines() if line.startswith("/")]
-            except OSError:
-                continue
-        cache[venv] = found
-    return cache[venv]
-
-
-def _uses(entry: Path, pth_cache: dict[Path, list[str]] | None = None) -> list[str]:
-    """Paths a process uses: working directory, arguments, open and mapped files, code search paths.
-
-    The working directory alone misses a run started elsewhere that executes code from the lane, such as
-    `<lane>/.venv/bin/python <lane>/script.py` (code2-workspace#65). Open and mapped files miss Python
-    imports, which read a file and close it: the 2026-10-27 greer runs reached their lanes only through
-    PYTHONPATH, or an editable install's .pth file, so those count too.
-    """
-    pth_cache = {} if pth_cache is None else pth_cache
-    paths = [os.readlink(entry / "cwd")]
-    args: list[str] = []
-    try:
-        args = (entry / "cmdline").read_bytes().decode(errors="replace").split("\0")
-    except OSError:
-        pass
-    for a in args:
-        if a.startswith("/"):
-            paths.append(a)
-        elif a.startswith("-") and "=/" in a:  # --project=/path
-            paths.append(a.split("=", 1)[1])
-    try:
-        for item in (entry / "environ").read_bytes().split(b"\0"):
-            name, _, value = item.decode(errors="replace").partition("=")
-            if name in CODE_PATH_VARS:
-                paths += [v for v in value.split(os.pathsep) if v.startswith("/")]
-    except OSError:
-        pass
-    try:
-        for fd in (entry / "fd").iterdir():
-            try:
-                paths.append(os.readlink(fd))
-            except OSError:
-                continue
-    except OSError:
-        pass
-    try:
-        paths += [line.split(None, 5)[5] for line in (entry / "maps").read_text(errors="replace").splitlines() if len(line.split(None, 5)) == 6]
-    except OSError:
-        pass
-    # The virtual environments the process runs from: its interpreter's folder, VIRTUAL_ENV, or the prefix
-    # of a site-packages file it mapped. Their .pth files name the source folders of editable installs.
-    venvs: set[Path] = set()
-    if args and args[0].startswith("/"):
-        venvs.add(Path(args[0]).parent.parent)
-    for p in paths:
-        if "/lib/python" in p:
-            venvs.add(Path(p.split("/lib/python", 1)[0]))
-        elif (Path(p) / "pyvenv.cfg").is_file():
-            venvs.add(Path(p))
-    for venv in venvs:
-        if (venv / "pyvenv.cfg").is_file():
-            paths += _pth_paths(venv, pth_cache)
-    return paths
-
-
-def busy(path: Path, ignore: set[int], exclude: tuple[Path, ...] = ()) -> int | None:
-    """Return the id of a process using a path inside path: working directory, argument, open or mapped file.
-
-    Skips this sweep's ancestors and its own session: the command that launched the sweep, such as
-    the other end of `ship | tail`. Another agent or terminal is another session and still counts.
-    Paths inside one of the exclude folders (lanes nested in path) do not count.
-    """
-    root = str(path.resolve())
-    skip = [str(e.resolve()) for e in exclude]
-    own_session = os.getsid(0)
-    pth_cache: dict[Path, list[str]] = {}
-    for entry in Path("/proc").iterdir():
-        if not entry.name.isdigit() or int(entry.name) in ignore:
-            continue
-        try:
-            if os.getsid(int(entry.name)) == own_session:
-                continue
-            used = _uses(entry, pth_cache)
-        except OSError:
-            continue
-        for used_path in used:
-            if any(used_path == e or used_path.startswith(e + os.sep) for e in skip):
-                continue
-            if used_path == root or used_path.startswith(root + os.sep):
-                return int(entry.name)
-    return None
-
-
-def unit_dirs() -> list[Path]:
-    """Folders systemd reads user units from, the transient ones included.
-
-    `systemd-run --user --on-calendar ... --working-directory=<lane>` writes its timer and service to
-    $XDG_RUNTIME_DIR/systemd/transient, not to ~/.config/systemd/user, so a scan of the second folder alone
-    removed the lanes of the 2026-10-28 personal-wiki second-pass runs before their 22:00 start (#76).
-    LANE_SWEEP_UNITS_DIR (folders separated like PATH) replaces the list, for tests.
-    """
-    override = os.environ.get("LANE_SWEEP_UNITS_DIR")
-    if override:
-        return [Path(d) for d in override.split(os.pathsep) if d]
-    home = Path.home()
-    runtime = Path(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}")
-    return [home / ".config" / "systemd" / "user", runtime / "systemd" / "transient", runtime / "systemd" / "user",
-            home / ".local" / "share" / "systemd" / "user", Path("/etc/systemd/user")]
-
-
-def unit_uses(path: Path) -> str | None:
-    """Return the systemd user unit whose file names a path inside path, or None.
-
-    A timer's job is not a running process between runs, so `busy` cannot see it. Removing its folder
-    breaks the job at its next start (2026-10-25: label-speakers failed from then on). The unit's file and
-    its drop-ins (`<unit>.service.d/*.conf`) count, in every folder in `unit_dirs`.
-    """
-    root = path.resolve()
-    home = str(Path.home())
-    for folder in unit_dirs():
-        try:
-            names = sorted({p.name for p in folder.glob("*.service")} | {p.name[: -len(".d")] for p in folder.glob("*.service.d")})
-        except OSError:
-            continue
-        for name in names:
-            for unit in [folder / name, *sorted((folder / f"{name}.d").glob("*.conf"))]:
-                try:
-                    text = unit.read_text(encoding="utf-8").replace("%h", home)
-                except OSError:
-                    continue
-                for token in re.findall(r"/[^\s\"'=:;]+", text):
-                    try:
-                        target = Path(token).resolve()
-                    except (OSError, RuntimeError):
-                        continue
-                    if target == root or root in target.parents:
-                        return name
-    return None
-
-
 def idle_minutes(repo: Path, lane: Lane) -> float:
     """Minutes since the lane's HEAD, index or reflog last changed."""
     gitdir = Path(git(lane.path, "rev-parse", "--absolute-git-dir").stdout.strip())
     times = [p.stat().st_mtime for p in (gitdir / "HEAD", gitdir / "index", gitdir / "logs" / "HEAD") if p.exists()]
     return (time.time() - max(times)) / 60 if times else float("inf")
+
+
+def _judge_prechecks(repo: Path, lane: Lane, limits: tuple[float, ...], keep: frozenset[Path]) -> str | None:
+    if lane.path.resolve() in keep:
+        return "kept by --keep-lane"
+    if lane.locked:
+        # Not a lane: a tool locked it so that nothing removes it (2026-11-13: process_tracing's pinned
+        # llm_client checkout was removed while unlocked, and its tests could not import for three days).
+        return f"locked: {lane.lock_reason}" if lane.lock_reason else "locked"
+    unit = unit_uses(lane.path)
+    if unit:
+        return f"the systemd unit {unit} runs from it"
+    if lane.path.name.endswith(ASIDE_SUFFIX):
+        return "left by a lane-sweep removal that stopped partway; restore with the command in the day's log"
+    status = git(lane.path, "status", "--porcelain", "--untracked-files=all")
+    if status.returncode != 0:
+        return f"git status failed: {status.stderr.strip()[:120]}"
+    if status.stdout.strip():
+        return f"uncommitted changes{_stale_suffix(repo, lane, limits)}"
+    if (lane.path / ".gitmodules").is_file():
+        return "contains submodules: git moves or removes it only with --force, which the sweep never uses; remove it by hand after checking"
+    if lane.branch and git(repo, "rev-parse", f"refs/heads/{lane.branch}").stdout.strip() != lane.head:
+        return "branch moved during the sweep"
+    return None
+
+
+def _judge_unmerged(repo: Path, lane: Lane, base: str, ignore: set[int], limits: tuple[float, ...]) -> tuple[str | None, bool]:
+    archive_limit = limits[2] if len(limits) > 2 else 0
+    if archive_limit <= 0:
+        return f"work not on {base}", False
+    # The idle wait comes first here (it is cheap and keeps most unmerged lanes); --merged-lane never
+    # shortens it, since nothing was merged.
+    idle = idle_minutes(repo, lane)
+    if idle < archive_limit:
+        return f"work not on {base}; archived and removed after {archive_limit / 60:.0f} h idle ({idle / 60:.1f} h so far)", False
+    pid = busy(lane.path, ignore)
+    if pid:
+        return f"work not on {base}; in use by process {pid}", False
+    held = ignored_keep_reason(lane)
+    if held:
+        return f"work not on {base}; {held}{_stale_suffix(repo, lane, limits)}", False
+    return None, True
 
 
 def judge(repo: Path, lane: Lane, base: str, ignore: set[int], limits: tuple[float, ...], merged: set[Path], keep: frozenset[Path] = frozenset()) -> tuple[str | None, bool]:
@@ -392,43 +274,11 @@ def judge(repo: Path, lane: Lane, base: str, ignore: set[int], limits: tuple[flo
     limits are (idle minutes, idle minutes with no commits, idle minutes before an unmerged lane is archived;
     0 or less never archives).
     """
-    if lane.path.resolve() in keep:
-        return "kept by --keep-lane", False
-    if lane.locked:
-        # Not a lane: a tool locked it so that nothing removes it (2026-11-13: process_tracing's pinned
-        # llm_client checkout was removed while unlocked, and its tests could not import for three days).
-        return (f"locked: {lane.lock_reason}" if lane.lock_reason else "locked"), False
-    unit = unit_uses(lane.path)
-    if unit:
-        return f"the systemd unit {unit} runs from it", False
-    if lane.path.name.endswith(ASIDE_SUFFIX):
-        return "left by a lane-sweep removal that stopped partway; restore with the command in the day's log", False
-    status = git(lane.path, "status", "--porcelain", "--untracked-files=all")
-    if status.returncode != 0:
-        return f"git status failed: {status.stderr.strip()[:120]}", False
-    if status.stdout.strip():
-        return f"uncommitted changes{_stale_suffix(repo, lane, limits)}", False
-    if (lane.path / ".gitmodules").is_file():
-        return "contains submodules: git moves or removes it only with --force, which the sweep never uses; remove it by hand after checking", False
-    if lane.branch and git(repo, "rev-parse", f"refs/heads/{lane.branch}").stdout.strip() != lane.head:
-        return "branch moved during the sweep", False
-    unmerged = not content_on(repo, lane.head, base) and not merged_pr_at(repo, lane.branch, lane.head)
-    archive_limit = limits[2] if len(limits) > 2 else 0
-    if unmerged:
-        if archive_limit <= 0:
-            return f"work not on {base}", False
-        # The idle wait comes first here (it is cheap and keeps most unmerged lanes); --merged-lane never
-        # shortens it, since nothing was merged.
-        idle = idle_minutes(repo, lane)
-        if idle < archive_limit:
-            return f"work not on {base}; archived and removed after {archive_limit / 60:.0f} h idle ({idle / 60:.1f} h so far)", False
-        pid = busy(lane.path, ignore)
-        if pid:
-            return f"work not on {base}; in use by process {pid}", False
-        held = ignored_keep_reason(lane)
-        if held:
-            return f"work not on {base}; {held}{_stale_suffix(repo, lane, limits)}", False
-        return None, True
+    blocked = _judge_prechecks(repo, lane, limits, keep)
+    if blocked:
+        return blocked, False
+    if not content_on(repo, lane.head, base) and not merged_pr_at(repo, lane.branch, lane.head):
+        return _judge_unmerged(repo, lane, base, ignore, limits)
     pid = busy(lane.path, ignore)
     if pid:
         return f"in use by process {pid}", False
@@ -453,6 +303,15 @@ def _unwritable_folder(path: Path) -> Path | None:
     return None
 
 
+def _log_remove_start(repo: Path, lane: Lane, log) -> None:
+    restore = f"git -C {repo} branch {lane.branch} {lane.head}" if lane.branch else f"git -C {repo} worktree add {lane.path} {lane.head}"
+    log(f"remove {lane.path} branch={lane.branch} tip={lane.head} restore: {restore}")
+    extra, _size = ignored_entries(lane)
+    if extra:
+        log(f"  ignored files the removal deletes (not in git, not rebuildable caches, under 1 MiB): {', '.join(extra[:20])}"
+            + (" ..." if len(extra) > 20 else ""))
+
+
 def remove(repo: Path, lane: Lane, log, ignore: set[int] | None = None, keep_branch: bool = False) -> bool:
     """Remove the lane's worktree and branch, never leaving a half-deleted tree at the lane's path.
 
@@ -463,12 +322,7 @@ def remove(repo: Path, lane: Lane, log, ignore: set[int] | None = None, keep_bra
     archived unmerged lane) only the worktree goes; the caller has logged its restore command.
     """
     if not keep_branch:
-        restore = f"git -C {repo} branch {lane.branch} {lane.head}" if lane.branch else f"git -C {repo} worktree add {lane.path} {lane.head}"
-        log(f"remove {lane.path} branch={lane.branch} tip={lane.head} restore: {restore}")
-        extra, _size = ignored_entries(lane)
-        if extra:
-            log(f"  ignored files the removal deletes (not in git, not rebuildable caches, under 1 MiB): {', '.join(extra[:20])}"
-                + (" ..." if len(extra) > 20 else ""))
+        _log_remove_start(repo, lane, log)
     aside = lane.path.with_name(f".{lane.path.name}{ASIDE_SUFFIX}")
     moved = git(repo, "worktree", "move", str(lane.path), str(aside))
     if moved.returncode != 0:
@@ -615,6 +469,39 @@ def ignored_keep_reason(lane: Lane) -> str | None:
     return "holds ignored non-cache files: " + ", ".join(found[:5]) + (" ..." if len(found) > 5 else "")
 
 
+def _ensure_archive_ref(repo: Path, lane: Lane, ref: str, log) -> str | None:
+    """Create a local archive ref pointing at `lane.head` if needed; return ref name or None on failure."""
+    have = git(repo, "rev-parse", "-q", "--verify", ref).stdout.strip()
+    if have and have != lane.head:  # two lanes with one folder name on one day
+        ref = f"{ref}-{lane.head[:12]}"
+        have = git(repo, "rev-parse", "-q", "--verify", ref).stdout.strip()
+    if have != lane.head:
+        # The zero old value makes update-ref refuse to overwrite a ref that appeared meanwhile.
+        made = git(repo, "update-ref", ref, lane.head, "0" * 40)
+        if made.returncode != 0:
+            log(f"archive {lane.path}: could not create {ref}, lane kept: {made.stderr.strip()[:200]}")
+            return None
+    return ref
+
+
+def _write_archive_bundle(repo: Path, lane: Lane, base: str, ref: str, day: str, log_dir: Path, log) -> Path | None:
+    """Create and verify an offline git bundle for an unpushed archive ref, and push when allowed."""
+    refs = [ref] + ([f"refs/heads/{lane.branch}"] if lane.branch else [])
+    bundle = log_dir / f"{repo.name}--{lane.path.name}--{day}-{lane.head[:12]}.bundle"
+    made = git(repo, "bundle", "create", "-q", str(bundle), *refs, f"^{base}", timeout=REMOVE_TIMEOUT)
+    if made.returncode != 0:
+        log(f"archive {lane.path}: bundle create failed, lane kept (ref {ref} stays): {made.stderr.strip()[:200]}")
+        return None
+    checked = git(repo, "bundle", "verify", "-q", str(bundle), timeout=REMOVE_TIMEOUT)
+    if checked.returncode != 0:
+        log(f"archive {lane.path}: bundle verify failed, lane kept (ref {ref} and {bundle} stay): {checked.stderr.strip()[:200]}")
+        return None
+    log(f"archive {lane.path}: created {ref} at {lane.head}, bundle {bundle} verified; offline restore: "
+        f"git -C {repo} fetch {bundle} {ref}:{ref}")
+    push_archive_ref(repo, ref, log)
+    return bundle
+
+
 def archive_and_remove(repo: Path, lane: Lane, base: str, log, log_dir: Path, ignore: set[int] | None = None) -> bool:
     """Preserve an idle unmerged lane's tip, then remove only its worktree; the local branch stays.
 
@@ -623,45 +510,28 @@ def archive_and_remove(repo: Path, lane: Lane, base: str, log, log_dir: Path, ig
     Any failure before the removal leaves the lane as it was and reports failure.
     """
     day = dt.date.today().strftime("%Y%m%d")
-    name = lane.path.name
     held = [r for r in git(repo, "for-each-ref", "--contains", lane.head, "--format=%(refname)", "refs/remotes/").stdout.split()
             if not r.endswith("/HEAD")]
     target = lane.branch or lane.head
     bundle: Path | None = None
-    ref = f"refs/archive/{day}/{name}"
+    ref = f"refs/archive/{day}/{lane.path.name}"
     if held and lane.branch:
         log(f"archive {lane.path}: tip {lane.head} is already on {held[0].removeprefix('refs/remotes/')}; no archive ref needed")
-    if not held or not lane.branch:
+    else:
         # A detached lane always gets the local ref: a remote-tracking ref can be stale (the sweep fetches
         # without --prune), and without a ref the tip would be reachable only from the reflog.
-        have = git(repo, "rev-parse", "-q", "--verify", ref).stdout.strip()
-        if have and have != lane.head:  # two lanes with one folder name on one day
-            ref = f"{ref}-{lane.head[:12]}"
-            have = git(repo, "rev-parse", "-q", "--verify", ref).stdout.strip()
-        if have != lane.head:
-            # The zero old value makes update-ref refuse to overwrite a ref that appeared meanwhile.
-            made = git(repo, "update-ref", ref, lane.head, "0" * 40)
-            if made.returncode != 0:
-                log(f"archive {lane.path}: could not create {ref}, lane kept: {made.stderr.strip()[:200]}")
-                return False
+        created = _ensure_archive_ref(repo, lane, ref, log)
+        if created is None:
+            return False
+        ref = created
         target = lane.branch or ref
     if held:
         if not lane.branch:
             log(f"archive {lane.path}: tip {lane.head} is already on {held[0].removeprefix('refs/remotes/')}; local ref {ref} created")
     else:
-        refs = [ref] + ([f"refs/heads/{lane.branch}"] if lane.branch else [])
-        bundle = log_dir / f"{repo.name}--{name}--{day}-{lane.head[:12]}.bundle"
-        made = git(repo, "bundle", "create", "-q", str(bundle), *refs, f"^{base}", timeout=REMOVE_TIMEOUT)
-        if made.returncode != 0:
-            log(f"archive {lane.path}: bundle create failed, lane kept (ref {ref} stays): {made.stderr.strip()[:200]}")
+        bundle = _write_archive_bundle(repo, lane, base, ref, day, log_dir, log)
+        if bundle is None:
             return False
-        checked = git(repo, "bundle", "verify", "-q", str(bundle), timeout=REMOVE_TIMEOUT)
-        if checked.returncode != 0:
-            log(f"archive {lane.path}: bundle verify failed, lane kept (ref {ref} and {bundle} stay): {checked.stderr.strip()[:200]}")
-            return False
-        log(f"archive {lane.path}: created {ref} at {lane.head}, bundle {bundle} verified; offline restore: "
-            f"git -C {repo} fetch {bundle} {ref}:{ref}")
-        push_archive_ref(repo, ref, log)
     extra, _size = ignored_entries(lane)
     if extra:
         log(f"  ignored files the removal deletes (not in git, not rebuildable caches): {', '.join(extra[:20])}" + (" ..." if len(extra) > 20 else ""))
@@ -745,6 +615,29 @@ def repos_under(root: Path) -> list[Path]:
     return sorted(p for p in root.iterdir() if (p / ".git").is_dir())
 
 
+def _process_lane(repo: Path, lane: Lane, base: str | None, apply: bool, ignore: set[int], limits: tuple[float, ...],
+                  merged: set[Path], log, keep: frozenset[Path], log_dir: Path, lines: list[str], tally: Counter) -> None:
+    reason, archive = ("no remote default branch", False) if base is None else judge(repo, lane, base, ignore, limits, merged, keep)
+    label = f"{lane.path} [{lane.branch or 'detached'}]"
+    if reason:
+        tally["kept"] += 1
+        tally[("kept_in", repo.name)] += 1
+        lines.append(f"keep {label}: {reason}")
+    elif not apply:
+        tally["archivable" if archive else "removable"] += 1
+        lines.append(f"archivable {label}: work not on {base}, idle past the limit" if archive else f"removable {label}")
+    elif archive and base is not None:
+        if archive_and_remove(repo, lane, base, log, log_dir, ignore):
+            tally["archived"] += 1
+        else:
+            tally["failed"] += 1
+            tally[("kept_in", repo.name)] += 1
+    elif remove(repo, lane, log, ignore):
+        tally["removed"] += 1
+    else:
+        tally["failed"] += 1
+
+
 def sweep_repo(repo: Path, apply: bool, fetch: bool, ignore: set[int], limits: tuple[float, ...], merged: set[Path], log,
                keep: frozenset[Path] = frozenset(), log_dir: Path | None = None) -> tuple[list[str], Counter]:
     """Judge every lane of one repository, removing finished ones and archiving idle unmerged ones when apply is set.
@@ -764,27 +657,8 @@ def sweep_repo(repo: Path, apply: bool, fetch: bool, ignore: set[int], limits: t
             pass
     base = default_branch(repo)
     for lane in found:
-        if lane.prunable:
-            continue
-        reason, archive = ("no remote default branch", False) if base is None else judge(repo, lane, base, ignore, limits, merged, keep)
-        label = f"{lane.path} [{lane.branch or 'detached'}]"
-        if reason:
-            tally["kept"] += 1
-            tally[("kept_in", repo.name)] += 1
-            lines.append(f"keep {label}: {reason}")
-        elif not apply:
-            tally["archivable" if archive else "removable"] += 1
-            lines.append(f"archivable {label}: work not on {base}, idle past the limit" if archive else f"removable {label}")
-        elif archive and base is not None:
-            if archive_and_remove(repo, lane, base, log, log_dir, ignore):
-                tally["archived"] += 1
-            else:
-                tally["failed"] += 1
-                tally[("kept_in", repo.name)] += 1
-        elif remove(repo, lane, log, ignore):
-            tally["removed"] += 1
-        else:
-            tally["failed"] += 1
+        if not lane.prunable:
+            _process_lane(repo, lane, base, apply, ignore, limits, merged, log, keep, log_dir, lines, tally)
     ff_lines, ff_tally = fast_forward_primary(repo, base, found, apply, ignore, log)
     return lines + ff_lines, tally + ff_tally
 

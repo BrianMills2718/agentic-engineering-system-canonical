@@ -15,7 +15,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from lockstep.aes_bridge import find_root, target
+from lockstep.aes_bridge import _cli_root, target
 
 
 def reasonless_artifacts(plan: dict) -> list[str]:
@@ -33,12 +33,8 @@ def reasonless_artifacts(plan: dict) -> list[str]:
 
 def main(argv: list[str] | None = None) -> int:
     """`python -m lockstep.declared_reason [--root DIR]`: print each problem; exit 1 if there is any."""
-    ap = argparse.ArgumentParser(prog="lockstep.declared_reason", description=__doc__.splitlines()[0])
-    ap.add_argument("--root", type=Path, default=Path.cwd())
-    args = ap.parse_args(argv)
-    root = find_root(args.root)
+    root = _cli_root("lockstep.declared_reason", __doc__, argv)
     if root is None:
-        print(f"no .aes/project.yaml at or above {args.root}", file=sys.stderr)
         return 2
     plan = target(root)
     problems = reasonless_artifacts(plan)

@@ -13,17 +13,11 @@ import argparse
 import sys
 from pathlib import Path
 
-from lockstep.aes_bridge import find_root, target
+from lockstep.aes_bridge import _cli_root, target
 
 
-def behavior_problems(plan: dict) -> list[str]:
-    """Each place the plan breaks "one behavior, one source file, one routed criterion", in plain words.
-
-    A behavior's files are the source artifacts listed by the components that target it, so a
-    shared helper in a component that targets only requirements (CMP-SHARED) holds no behavior.
-    A criterion is routed when a verification subject names it and gives a locator.
-    """
-    behaviors = [n["id"] for n in plan.get("normative_items") or [] if n.get("kind") == "behavior"]
+def _behavior_file_maps(plan: dict, behaviors: list[str]) -> tuple[dict[str, set[str]], dict[str, set[str]]]:
+    """Return ({behavior: source paths}, {source path: behaviors}) from components and planned artifacts."""
     sources = {a["id"]: a["locator"]["exact_path"] for a in plan.get("planned_artifacts") or []
                if a.get("kind") == "source"}
     files_of: dict[str, set[str]] = {b: set() for b in behaviors}
@@ -35,6 +29,18 @@ def behavior_problems(plan: dict) -> list[str]:
                 for b in targets:
                     files_of[b].add(sources[aid])
                     held_by.setdefault(sources[aid], set()).add(b)
+    return files_of, held_by
+
+
+def behavior_problems(plan: dict) -> list[str]:
+    """Each place the plan breaks "one behavior, one source file, one routed criterion", in plain words.
+
+    A behavior's files are the source artifacts listed by the components that target it, so a
+    shared helper in a component that targets only requirements (CMP-SHARED) holds no behavior.
+    A criterion is routed when a verification subject names it and gives a locator.
+    """
+    behaviors = [n["id"] for n in plan.get("normative_items") or [] if n.get("kind") == "behavior"]
+    files_of, held_by = _behavior_file_maps(plan, behaviors)
     routed = {sc for vs in plan.get("verification_subjects") or [] if vs.get("locator")
               for sc in vs.get("criterion_refs") or []}
 
@@ -61,12 +67,8 @@ def behavior_problems(plan: dict) -> list[str]:
 
 def main(argv: list[str] | None = None) -> int:
     """`python -m lockstep.behavior_check [--root DIR]`: print each problem; exit 1 if there is any."""
-    ap = argparse.ArgumentParser(prog="lockstep.behavior_check", description=__doc__.splitlines()[0])
-    ap.add_argument("--root", type=Path, default=Path.cwd())
-    args = ap.parse_args(argv)
-    root = find_root(args.root)
+    root = _cli_root("lockstep.behavior_check", __doc__, argv)
     if root is None:
-        print(f"no .aes/project.yaml at or above {args.root}", file=sys.stderr)
         return 2
     plan = target(root)
     problems = behavior_problems(plan)
