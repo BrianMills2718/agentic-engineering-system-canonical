@@ -168,7 +168,7 @@ def read_exception(top, ref="HEAD"):
     try:
         import yaml
         data = yaml.safe_load(text) or {}
-    except Exception as e:  # unreadable exception file is itself a finding
+    except (ImportError, yaml.YAMLError, AttributeError, TypeError) as e:  # unreadable exception file is itself a finding
         return None, None, f"{EXCEPTION_FILE} unreadable: {e}"
     limit, reason = data.get("limit"), str(data.get("reason") or "").strip()
     if limit is None and not reason:  # a file that only lists unlinked_ok or layout_ok raises no limit
@@ -194,7 +194,7 @@ def read_unlinked_ok(top, ref="HEAD"):
     try:
         import yaml
         entries = (yaml.safe_load(text) or {}).get("unlinked_ok") or []
-    except Exception as e:
+    except (ImportError, yaml.YAMLError, AttributeError, TypeError) as e:
         return [], f"{EXCEPTION_FILE} unreadable: {e}"
     out = []
     for e in entries:
@@ -234,17 +234,7 @@ def under(path, prefix):
     return path == prefix or path.startswith(prefix.rstrip("/") + "/")
 
 
-def reachability(top, ref="HEAD"):
-    """Return {status, reachable, orphans: [paths], beyond: [paths], detail} for the wiki rule."""
-    tracked = (git(top, "ls-tree", "-r", "-z", "--name-only", ref) or "").split("\0")
-    md = {p for p in tracked if p.lower().endswith(".md")}
-    allowed, problem = read_unlinked_ok(top, ref)
-    if problem:
-        return {"status": "orphans", "reachable": 0, "orphans": [], "beyond": [], "detail": problem}
-    if WIKI_ENTRY not in md:
-        return {"status": "no-wiki", "reachable": 0, "orphans": sorted(md), "beyond": [],
-                "detail": f"no {WIKI_ENTRY}; add one that routes to the repo's reader documents"}
-    blobs = BlobReader(top, ref)
+def _bfs_wiki_links(blobs, md):
     dist, queue = {WIKI_ENTRY: 0}, [WIKI_ENTRY]
     while queue:
         cur = queue.pop(0)
@@ -261,9 +251,22 @@ def reachability(top, ref="HEAD"):
             if path in md and path not in dist:
                 dist[path] = dist[cur] + 1
                 queue.append(path)
-    generated = set()
-    for py in (p for p in tracked if p.endswith(".py")):
-        generated.update(OUTPUT_ASSIGN.findall(blobs.read(py)))
+    return dist
+
+
+def reachability(top, ref="HEAD"):
+    """Return {status, reachable, orphans: [paths], beyond: [paths], detail} for the wiki rule."""
+    tracked = (git(top, "ls-tree", "-r", "-z", "--name-only", ref) or "").split("\0")
+    md = {p for p in tracked if p.lower().endswith(".md")}
+    allowed, problem = read_unlinked_ok(top, ref)
+    if problem:
+        return {"status": "orphans", "reachable": 0, "orphans": [], "beyond": [], "detail": problem}
+    if WIKI_ENTRY not in md:
+        return {"status": "no-wiki", "reachable": 0, "orphans": sorted(md), "beyond": [],
+                "detail": f"no {WIKI_ENTRY}; add one that routes to the repo's reader documents"}
+    blobs = BlobReader(top, ref)
+    dist = _bfs_wiki_links(blobs, md)
+    generated = {out for py in tracked if py.endswith(".py") for out in OUTPUT_ASSIGN.findall(blobs.read(py))}
     blobs.close()
 
     def exempt(p):
@@ -287,6 +290,24 @@ PY_OUTPUT = re.compile(r"^\s*\w*OUTPUT\w*\s*=\s*Path\(\s*[\"']([^\"']+)[\"']", r
 MAKE_OUTPUT = re.compile(r"--output(?:-root)?[ =]+([\w./-]+)")
 
 
+def _layout_doc_findings(tracked, norm, dec, plans, gen_roots, kept):
+    inside = lambda p, rs: any(p.startswith(r) for r in rs)
+    findings = []
+    for p in tracked:
+        if not p.lower().endswith(".md") or kept(p) or os.path.basename(p) in ("CLAUDE.md", "AGENTS.md", "README.md", "INDEX.md"):
+            continue
+        parts = p.split("/")
+        if p.startswith("generated/") or any(p == g.rstrip("/") or p.startswith(g) for g in gen_roots) or "okf" in parts[:-1]:
+            continue  # generator output is judged below; OKF bundles hold typed concepts, not the repo's own records
+        if (re.match(r"ADR[-_]", os.path.basename(p)) or "decisions" in parts[:-1]) and not inside(p, dec):
+            findings.append(("decision-outside", p))
+        elif "architecture" in parts[:-1] and not inside(p, norm):
+            findings.append(("design-outside", p))
+        elif PLAN_FILE.match(os.path.basename(p)) and not inside(p, plans):
+            findings.append(("plan-outside", p))
+    return findings
+
+
 def layout(top, ref="HEAD"):
     """Return {status: ok|findings|undeclared, findings: [(kind, path)], detail} for the AES layout rule."""
     try:
@@ -304,28 +325,14 @@ def layout(top, ref="HEAD"):
     cap = yaml.safe_load(git(top, "show", f"{ref}:{EXCEPTION_FILE}") or "{}") or {}
     keep = [(str((e or {}).get("path") or "").rstrip("/"), str((e or {}).get("reason") or "").strip()) for e in cap.get("layout_ok") or []]
     tracked = (git(top, "ls-tree", "-r", "-z", "--name-only", ref) or "").split("\0")
-    inside = lambda p, rs: any(p.startswith(r) for r in rs)
     kept = lambda p: any(k and under(p, k) for k, _ in keep)
     blobs = BlobReader(top, ref)
-    outputs = set()
-    for py in (p for p in tracked if p.endswith(".py")):
-        outputs.update(PY_OUTPUT.findall(blobs.read(py)))
+    outputs = {o for py in tracked if py.endswith(".py") for o in PY_OUTPUT.findall(blobs.read(py))}
     outputs.update(MAKE_OUTPUT.findall(blobs.read("Makefile")))
     blobs.close()
     gen_roots = [o.lstrip("./").rstrip("/") + "/" for o in outputs]
     findings = [("root-missing", r) for r in norm + dec + plans if not any(p.startswith(r) for p in tracked)]
-    for p in tracked:
-        if not p.lower().endswith(".md") or kept(p) or os.path.basename(p) in ("CLAUDE.md", "AGENTS.md", "README.md", "INDEX.md"):
-            continue
-        parts = p.split("/")
-        if p.startswith("generated/") or any(p == g.rstrip("/") or p.startswith(g) for g in gen_roots) or "okf" in parts[:-1]:
-            continue  # generator output is judged below; OKF bundles hold typed concepts, not the repo's own records
-        if (re.match(r"ADR[-_]", os.path.basename(p)) or "decisions" in parts[:-1]) and not inside(p, dec):
-            findings.append(("decision-outside", p))
-        elif "architecture" in parts[:-1] and not inside(p, norm):
-            findings.append(("design-outside", p))
-        elif PLAN_FILE.match(os.path.basename(p)) and not inside(p, plans):
-            findings.append(("plan-outside", p))
+    findings += _layout_doc_findings(tracked, norm, dec, plans, gen_roots, kept)
     for o in sorted(outputs):
         o = o.lstrip("./").rstrip("/")
         committed = any(p == o or p.startswith(o + "/") for p in tracked)  # runtime outputs never committed are not documentation
@@ -504,6 +511,29 @@ def evaluate(checkouts, cap, ref_override=None):
     return rows
 
 
+def _print_rows(rows):
+    sections = [
+        (sorted(rows, key=lambda r: -(r["md"] or 0)), lambda r: r["status"] in ("over", "not-checked"),
+         lambda r: f"OVER  {r['md'] if r['md'] is not None else '?':>5}  {r['repo']}  -- {r['detail']}"),
+        (rows, lambda r: r["status"] == "exception",
+         lambda r: f"EXCEPTION  {r['md']:>5}/{r['limit']}  {r['repo']}  -- {r['detail']}"),
+        (sorted(rows, key=lambda r: -r.get("orphans", 0)), lambda r: r.get("reach") in ("orphans", "no-wiki"),
+         lambda r: f"UNREACHABLE {r['orphans']:>5}  {r['repo']}  -- {r['reach_detail']}"),
+        (sorted(rows, key=lambda r: -len(r.get("layout_findings") or [])), lambda r: r.get("layout") == "findings",
+         lambda r: f"LAYOUT {len(r['layout_findings']):>5}  {r['repo']}  -- {r['layout_detail']}"),
+        (rows, lambda r: r.get("durable") == "findings",
+         lambda r: f"DURABLE {len(r['durable_findings']):>5}  {r['repo']}  -- {r['durable_detail']}"),
+    ]
+    for ordered, pred, fmt in sections:
+        for r in ordered:
+            if pred(r):
+                print(fmt(r))
+    for r in rows:
+        print(f"REPO  {r['repo']}  md={r['md'] if r['md'] is not None else '?'}  cap={r['status']}  reach={r.get('reach')}"
+              f"({r.get('orphans', 0)})  layout={r.get('layout')}({len(r.get('layout_findings') or [])})"
+              f"  durable={r.get('durable')}({len(r.get('durable_findings') or [])})")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--cap", type=int, default=DEFAULT_CAP)
@@ -531,25 +561,7 @@ def main(argv=None):
         print(json.dumps({"cap": a.cap, "counts": counts, "reach_counts": reach_counts, "layout_counts": layout_counts,
                           "durable_counts": durable_counts, "rows": rows}, indent=2))
     else:
-        for r in sorted(rows, key=lambda r: -(r["md"] or 0)):
-            if r["status"] in ("over", "not-checked"):
-                print(f"OVER  {r['md'] if r['md'] is not None else '?':>5}  {r['repo']}  -- {r['detail']}")
-        for r in rows:
-            if r["status"] == "exception":
-                print(f"EXCEPTION  {r['md']:>5}/{r['limit']}  {r['repo']}  -- {r['detail']}")
-        for r in sorted(rows, key=lambda r: -r.get("orphans", 0)):
-            if r.get("reach") in ("orphans", "no-wiki"):
-                print(f"UNREACHABLE {r['orphans']:>5}  {r['repo']}  -- {r['reach_detail']}")
-        for r in sorted(rows, key=lambda r: -len(r.get("layout_findings") or [])):
-            if r.get("layout") == "findings":
-                print(f"LAYOUT {len(r['layout_findings']):>5}  {r['repo']}  -- {r['layout_detail']}")
-        for r in rows:
-            if r.get("durable") == "findings":
-                print(f"DURABLE {len(r['durable_findings']):>5}  {r['repo']}  -- {r['durable_detail']}")
-        for r in rows:
-            print(f"REPO  {r['repo']}  md={r['md'] if r['md'] is not None else '?'}  cap={r['status']}  reach={r.get('reach')}"
-                  f"({r.get('orphans', 0)})  layout={r.get('layout')}({len(r.get('layout_findings') or [])})"
-                  f"  durable={r.get('durable')}({len(r.get('durable_findings') or [])})")
+        _print_rows(rows)
     rc = 1 if counts["over"] or counts["not-checked"] or reach_counts["orphans"] or reach_counts["no-wiki"] or layout_counts["findings"] or durable_counts["findings"] else 0
     print(f"md-file-cap: {len(rows)} {'given' if a.repo else 'Brian-owned'} repos checked, cap {a.cap}: "
           f"ok={counts['ok']} exception={counts['exception']} over={counts['over']} "

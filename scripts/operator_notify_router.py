@@ -75,9 +75,22 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import operator_notification_record as notification_record
-
-WINDOWS_NOTIFICATION_DB = (
-    "AppData/Local/Microsoft/Windows/Notifications/wpndatabase.db"
+from operator_notify_transports import (
+    MIN_NTFY_WINDOW_SECONDS,
+    NTFY_HOST,
+    NTFY_SETTLE_ATTEMPTS,
+    NTFY_SETTLE_SECONDS,
+    NTFY_TOPIC_ENV,
+    SECRETS_FILE_ENV,
+    WINDOWS_NOTIFICATION_DB,
+    DeliveryResult,
+    _secret_from_file,
+    _topic_from_secrets_file,
+    deliver_ntfy,
+    ntfy_topic,
+    verify_ntfy_arrival,
+    verify_toast_arrival,
+    windows_notification_db,
 )
 
 # Severity -> the routes attempted, in order. See the module docstring for who
@@ -164,289 +177,8 @@ def repo_holding_open_concern(ci, repo: str, key: str, run) -> str:
             return str(legacy)
     return repo
 
-NTFY_HOST = "https://ntfy.sh"
-# The topic is a shared secret: ntfy.sh topics are public to anyone who knows
-# the name, so knowing it means being able to read and publish to Brian's
-# phone. It is read from the environment and never logged, printed, or written
-# into the notification record.
-NTFY_TOPIC_ENV = "OPERATOR_NTFY_TOPIC"
-# A published message is not queryable the instant the POST returns 200.
-# Measured 2026-09-09: an end-to-end send reported observed_absence against a
-# message that a manual poll found moments later. Checking once, immediately,
-# turns that race into a false "never arrived" -- the opposite of this module's
-# error and just as misleading.
-NTFY_SETTLE_ATTEMPTS = 4
-NTFY_SETTLE_SECONDS = 1.5
-MIN_NTFY_WINDOW_SECONDS = 60
-
-
 class RouterError(RuntimeError):
     """Raised when the router cannot function. Never swallowed."""
-
-
-@dataclass(frozen=True)
-class DeliveryResult:
-    """What one route did, and how strongly that is known."""
-
-    route: str
-    delivered: bool
-    evidence: str
-    detail: str | None = None
-
-
-def windows_notification_db(user: str | None = None) -> Path | None:
-    """Return the Windows notification store, or None when not reachable."""
-    if user is None:
-        user = os.environ.get("WINDOWS_USER", "")
-    if not user:
-        return None
-    path = Path("/mnt/c/Users") / user / WINDOWS_NOTIFICATION_DB
-    return path if path.exists() else None
-
-
-def verify_toast_arrival(
-    needle: str,
-    *,
-    since: datetime,
-    db_path: Path | None = None,
-) -> DeliveryResult:
-    """Ask Windows whether a toast actually arrived, rather than asking the sender.
-
-    Copies the store before reading it: it is live, in WAL mode, and held open
-    by Windows. Reading it in place risks a partial view, and this check exists
-    precisely because a partial view is what produced the wrong answer before.
-    """
-    db = db_path or windows_notification_db()
-    if db is None:
-        return DeliveryResult(
-            route="toast",
-            delivered=False,
-            evidence="unverifiable",
-            detail="Windows notification store not reachable from here",
-        )
-    with tempfile.TemporaryDirectory() as tmp:
-        local = Path(tmp) / "wpndatabase.db"
-        try:
-            local.write_bytes(db.read_bytes())
-            for suffix in ("-wal", "-shm"):
-                sidecar = db.with_name(db.name + suffix)
-                if sidecar.exists():
-                    local.with_name(local.name + suffix).write_bytes(sidecar.read_bytes())
-            conn = sqlite3.connect(local)
-            cutoff = int((since - datetime(1601, 1, 1, tzinfo=timezone.utc)).total_seconds() * 10_000_000)
-            rows = conn.execute(
-                "SELECT Payload FROM Notification WHERE ArrivalTime >= ?", (cutoff,)
-            ).fetchall()
-        except (OSError, sqlite3.Error) as exc:
-            return DeliveryResult(
-                route="toast",
-                delivered=False,
-                evidence="unverifiable",
-                detail=f"could not read the notification store: {exc}",
-            )
-    target = needle.encode("utf-8", "ignore")
-    for (payload,) in rows:
-        blob = payload if isinstance(payload, bytes) else str(payload).encode("utf-8", "ignore")
-        if target in blob:
-            return DeliveryResult(route="toast", delivered=True, evidence="observed_arrival")
-    return DeliveryResult(
-        route="toast",
-        delivered=False,
-        evidence="observed_absence",
-        detail=f"not present among {len(rows)} notification(s) since {since.isoformat()}",
-    )
-
-
-SECRETS_FILE_ENV = "OPERATOR_SECRETS_FILE"
-
-
-def _secret_from_file(name: str) -> str:
-    """Read only one named line from the workspace secrets file.
-
-    The scheduled units (daily audit, feedback watchdog, google access) do not
-    load ``~/.secrets/api_keys.env``, so they logged ``ntfy (not_configured)``
-    while the topic existed there (measured 2026-09-14). Loading the whole file
-    into those units would also import an unrelated ``GITHUB_TOKEN`` that
-    breaks ``gh``; reading the one key keeps that out. The value is never
-    printed.
-    """
-    path = Path(os.environ.get(SECRETS_FILE_ENV, str(Path.home() / ".secrets" / "api_keys.env")))
-    try:
-        lines = path.read_text(encoding="utf-8").splitlines()
-    except OSError:
-        return ""
-    for line in lines:
-        key, sep, value = line.strip().removeprefix("export ").partition("=")
-        if sep and key.strip() == name:
-            return value.strip().strip("'\"")
-    return ""
-
-
-def _topic_from_secrets_file() -> str:
-    return _secret_from_file(NTFY_TOPIC_ENV)
-
-
-def ntfy_topic(topic: str | None = None) -> str | None:
-    """Return the configured ntfy topic, or None when the route is not set up."""
-    if topic is not None:
-        resolved = topic
-    else:
-        resolved = os.environ.get(NTFY_TOPIC_ENV, "") or _topic_from_secrets_file()
-    return resolved.strip() or None
-
-
-def verify_ntfy_arrival(
-    needle: str,
-    *,
-    since: datetime,
-    topic: str | None = None,
-    host: str = NTFY_HOST,
-    timeout: float = 15.0,
-) -> DeliveryResult:
-    """Ask ntfy's server what it is holding, rather than trusting the POST's 200.
-
-    ``since`` IS LOAD-BEARING, and omitting it is the trap. ntfy's subscription
-    endpoint defaults to ``since=none`` -- it streams what arrives next, not
-    what it already has -- so ``?poll=1`` on its own returns an empty list for a
-    topic that certainly holds messages. Measured 2026-09-09: the first check
-    written here reported zero for a message that was there, and a check that
-    can only come back empty is the same defect as a check that can only come
-    back green, which is why this module exists.
-
-    What this establishes and what it does not: a hit means the message left
-    this machine and is in ntfy.sh's store, which is a strictly stronger claim
-    than a 200 from our own POST. It is NOT proof that the phone displayed it --
-    that depends on the app being installed, subscribed, and permitted to alert.
-    So the evidence is named ``observed_at_broker``, not ``observed_arrival``.
-    Overstating it here would repeat the mistake the toast route made.
-    """
-    resolved = ntfy_topic(topic)
-    if resolved is None:
-        return DeliveryResult(
-            route="ntfy",
-            delivered=False,
-            evidence="unverifiable",
-            detail=f"no ntfy topic configured; set {NTFY_TOPIC_ENV}",
-        )
-    # Floor the window at a minute. It is evaluated against ntfy's clock, not
-    # ours, so a window of a few seconds is at the mercy of clock skew between
-    # this machine and the server -- and the match is on message text anyway,
-    # so a wider window costs nothing and removes a way for a real delivery to
-    # read as absent.
-    window = max(int((datetime.now(timezone.utc) - since).total_seconds()), MIN_NTFY_WINDOW_SECONDS)
-    url = f"{host}/{resolved}/json?poll=1&since={window}s"
-    try:
-        with urllib.request.urlopen(url, timeout=timeout) as response:
-            payload = response.read().decode("utf-8", "replace")
-    except (urllib.error.URLError, OSError, TimeoutError) as exc:
-        return DeliveryResult(
-            route="ntfy",
-            delivered=False,
-            evidence="unverifiable",
-            detail=f"could not read the ntfy topic: {exc}",
-        )
-    messages = []
-    for line in payload.splitlines():
-        if not line.strip():
-            continue
-        try:
-            event = json.loads(line)
-        except json.JSONDecodeError:
-            continue
-        if event.get("event") == "message":
-            messages.append(event)
-    for message in messages:
-        haystack = f"{message.get('title', '')}\n{message.get('message', '')}"
-        if needle in haystack:
-            return DeliveryResult(route="ntfy", delivered=True, evidence="observed_at_broker")
-    return DeliveryResult(
-        route="ntfy",
-        delivered=False,
-        evidence="observed_absence",
-        detail=f"not present among {len(messages)} message(s) in the last {window}s",
-    )
-
-
-def deliver_ntfy(
-    title: str,
-    body: str,
-    *,
-    topic: str | None = None,
-    host: str = NTFY_HOST,
-    timeout: float = 15.0,
-    priority: str | None = None,
-    tags: str | None = None,
-    markdown: bool = True,
-) -> DeliveryResult:
-    """Publish to ntfy, then check the broker rather than trusting the POST.
-
-    Message bodies transit a third-party server on a topic anyone who learns
-    the name can read, so callers keep them terse and non-sensitive. This is
-    the away-from-desk route; it is the only one that works when the operator
-    is not at this machine.
-
-    ``priority``, ``tags`` and ``markdown`` exist so that a caller migrating
-    onto the router loses nothing it already had. The three scheduled
-    notifiers in ecosystem-ops each set some of them -- a stale scout run is
-    not the same urgency as a dead one, and ``Markdown: no`` is what keeps a
-    multi-line body readable on the phone. Dropping them silently in the name
-    of consolidation would make the router a downgrade for its first real
-    consumers, which is how consolidations get reverted.
-    """
-    resolved = ntfy_topic(topic)
-    if resolved is None:
-        return DeliveryResult(
-            route="ntfy",
-            delivered=False,
-            evidence="not_configured",
-            detail=f"no ntfy topic configured; set {NTFY_TOPIC_ENV}",
-        )
-    sent_at = datetime.now(timezone.utc)
-    # http.client sends header values as Latin-1, so a title with "…" or any
-    # non-Latin-1 character raised UnicodeEncodeError before the POST and the
-    # push never left (attention-page.service, every run with a truncated
-    # title, 2026-09-18 to 2026-09-27). ntfy decodes RFC 2047 encoded words.
-    title_header = title if title.isascii() else Header(title, "utf-8").encode()
-    headers = {"Title": title_header, "Priority": priority or "default"}
-    if tags:
-        headers["Tags"] = tags
-    if not markdown:
-        headers["Markdown"] = "no"
-    request = urllib.request.Request(
-        f"{host}/{resolved}",
-        data=body.encode("utf-8"),
-        headers=headers,
-        method="POST",
-    )
-    try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
-            status = response.status
-    except (urllib.error.URLError, OSError, TimeoutError) as exc:
-        return DeliveryResult(
-            route="ntfy", delivered=False, evidence="send_failed", detail=str(exc)
-        )
-    if status != 200:
-        return DeliveryResult(
-            route="ntfy",
-            delivered=False,
-            evidence="send_failed",
-            detail=f"ntfy returned HTTP {status}",
-        )
-    # The 200 above is this machine talking about itself. Ask the broker --
-    # more than once, because the message takes a moment to become queryable.
-    result = DeliveryResult(
-        route="ntfy", delivered=False, evidence="unverifiable",
-        detail="arrival check did not run",
-    )
-    for attempt in range(NTFY_SETTLE_ATTEMPTS):
-        if attempt:
-            time.sleep(NTFY_SETTLE_SECONDS)
-        result = verify_ntfy_arrival(
-            body[:64], since=sent_at, topic=resolved, host=host, timeout=timeout,
-        )
-        if result.delivered:
-            return result
-    return result
 
 
 # ---------------------------------------------------------------------------
@@ -750,6 +482,48 @@ def state_fingerprint(title: str, body: str, state: str | None) -> str:
     return hashlib.sha256(f"{title}\n{body}".encode("utf-8")).hexdigest()[:16]
 
 
+def _deliver_route(
+    route: str, *, key: str, title: str, body: str, severity: str, source: str,
+    action: str | None, fingerprint: str, priority: str | None, tags: str | None,
+    markdown: bool, prior_results: list[DeliveryResult],
+) -> DeliveryResult:
+    if route == "toast":
+        return deliver_toast(title, action or "", body, key=key)
+    if route == "telegram":
+        return deliver_telegram(title, body, action=action)
+    if route == "concern":
+        told = [r for r in prior_results if r.route == "telegram"]
+        concern_body = body
+        if severity == "needs-human":
+            status = (
+                f"sent ({told[0].detail})" if told and told[0].delivered
+                else f"FAILED: {told[0].detail or told[0].evidence}" if told else "not attempted"
+            )
+            concern_body = (
+                f"{action}\n\n{body}\n\n---\nOnly Brian can act on this (needs-human). "
+                f"Telegram to Brian: {status}. Agents: do not redo his step; "
+                "close this concern with evidence once the condition is verified fixed."
+            )
+        return deliver_concern(
+            key=key, title=title, body=concern_body, source=source,
+            occurrence=f"{key}:{fingerprint}",
+            waiting_on_brian=severity == "needs-human",
+        )
+    if route == "ntfy":
+        return deliver_ntfy(title, body, priority=priority, tags=tags, markdown=markdown)
+    raise RouterError(f"no enabled transport for route {route!r}")
+
+
+def _suppressed_reason(stamps, resolved_stamp_dir: Path, key: str, severity: str, fingerprint: str, min_interval_hours: float, now: datetime) -> str | None:
+    if severity in STATEFUL_SEVERITIES and stamps.last_state(resolved_stamp_dir, key) == fingerprint:
+        return f"suppressed: this state ({fingerprint}) was already sent; resolve the key to reset"
+    if min_interval_hours > 0:
+        allowed, reason = stamps.due(resolved_stamp_dir, key, min_interval_hours, now)
+        if not allowed:
+            return reason
+    return None
+
+
 def notify(
     *,
     key: str,
@@ -769,115 +543,51 @@ def notify(
 ) -> tuple[notification_record.NotificationEntry, list[DeliveryResult]]:
     """Record the notification, then attempt its routes in order.
 
-    Suppression never touches the record: every occurrence is written to the
-    log; what is suppressed is the repeat delivery. Two kinds:
-
-    - ``min_interval_hours`` (any severity): not again within that window.
-    - state (``needs-human``): not again while the key's condition is the same
-      one already sent. A different ``state`` (or, without one, different
-      text) is a new condition and is sent. ``resolve`` clears it.
-
-    A suppressed notice is recorded as delivered with the suppression named in
-    its route: the person or agent was already told about this key.
-
     Implements: learning-loop/notices-route-by-who-must-act
     """
     if severity not in ROUTES_BY_SEVERITY:
-        raise RouterError(
-            f"unsupported severity {severity!r}; expected one of "
-            f"{', '.join(ROUTES_BY_SEVERITY)}"
-        )
+        raise RouterError(f"unsupported severity {severity!r}; expected one of {', '.join(ROUTES_BY_SEVERITY)}")
     if severity == "needs-human":
         problems = check_human_wording(title, action)
         if problems:
             raise RouterError("needs-human wording: " + "; ".join(problems))
     record_body = f"{action}\n\n{body}" if action else body
     entry = notification_record.append(
-        key=key, title=title, body=record_body, severity=severity, source=source,
-        record_dir=record_dir,
+        key=key, title=title, body=record_body, severity=severity, source=source, record_dir=record_dir,
     )
     stamps = _notify_operator_module()
     resolved_stamp_dir = stamp_dir or stamps.DEFAULT_STAMP_DIR
     now = datetime.now(timezone.utc)
     fingerprint = state_fingerprint(title, body, state)
-
     attempted = routes if routes is not None else ROUTES_BY_SEVERITY[severity]
-    if attempted and severity in STATEFUL_SEVERITIES:
-        if stamps.last_state(resolved_stamp_dir, key) == fingerprint:
-            notification_record.mark_outcome(
-                entry, delivered=True,
-                route=f"suppressed: this state ({fingerprint}) was already sent; resolve the key to reset",
-                record_dir=record_dir,
-            )
-            return entry, []
-    if attempted and min_interval_hours > 0:
-        allowed, reason = stamps.due(resolved_stamp_dir, key, min_interval_hours, now)
-        if not allowed:
-            notification_record.mark_outcome(
-                entry, delivered=True, route=reason, record_dir=record_dir,
-            )
-            return entry, []
+    suppressed = _suppressed_reason(stamps, resolved_stamp_dir, key, severity, fingerprint, min_interval_hours, now) if attempted else None
+    if suppressed is not None:
+        notification_record.mark_outcome(entry, delivered=True, route=suppressed, record_dir=record_dir)
+        return entry, []
 
     results: list[DeliveryResult] = []
     every_route = severity in DELIVER_TO_EVERY_ROUTE
     for route in attempted:
-        if route == "toast":
-            result = deliver_toast(title, action or "", body, key=key)
-        elif route == "telegram":
-            result = deliver_telegram(title, body, action=action)
-        elif route == "concern":
-            told = [r for r in results if r.route == "telegram"]
-            concern_body = body
-            if severity == "needs-human":
-                status = (
-                    f"sent ({told[0].detail})" if told and told[0].delivered
-                    else f"FAILED: {told[0].detail or told[0].evidence}" if told else "not attempted"
-                )
-                concern_body = (
-                    f"{action}\n\n{body}\n\n---\nOnly Brian can act on this (needs-human). "
-                    f"Telegram to Brian: {status}. Agents: do not redo his step; "
-                    "close this concern with evidence once the condition is verified fixed."
-                )
-            result = deliver_concern(
-                key=key, title=title, body=concern_body, source=source,
-                occurrence=f"{key}:{fingerprint}",
-                waiting_on_brian=severity == "needs-human",
-            )
-        elif route == "ntfy":
-            result = deliver_ntfy(
-                title, body, priority=priority, tags=tags, markdown=markdown
-            )
-        else:
-            raise RouterError(f"no enabled transport for route {route!r}")
+        result = _deliver_route(
+            route, key=key, title=title, body=body, severity=severity, source=source,
+            action=action, fingerprint=fingerprint, priority=priority, tags=tags,
+            markdown=markdown, prior_results=results,
+        )
         results.append(result)
         if result.delivered and not every_route:
             break
 
     required = REQUIRED_ROUTE.get(severity)
-    if required and required in attempted:
-        landed = any(r.delivered for r in results if r.route == required)
-    else:
-        landed = any(r.delivered for r in results)
-    summary = ", ".join(
-        f"{r.route} ({r.evidence}{': ' + r.detail if r.detail else ''})" for r in results
-    )
+    landed = any(r.delivered for r in results if r.route == required) if (required and required in attempted) else any(r.delivered for r in results)
+    summary = ", ".join(f"{r.route} ({r.evidence}{': ' + r.detail if r.detail else ''})" for r in results)
     if landed:
-        stamps.record_sent(
-            resolved_stamp_dir, key, now,
-            state=fingerprint if severity in STATEFUL_SEVERITIES else None,
-        )
-        notification_record.mark_outcome(
-            entry, delivered=True, route=summary, record_dir=record_dir,
-        )
+        stamps.record_sent(resolved_stamp_dir, key, now, state=fingerprint if severity in STATEFUL_SEVERITIES else None)
+        notification_record.mark_outcome(entry, delivered=True, route=summary, record_dir=record_dir)
         return entry, results
 
-    reason = (
-        "; ".join(f"{r.route}: {r.detail or r.evidence}" for r in results)
-        or "no route is attempted at this severity"
-    )
+    reason = "; ".join(f"{r.route}: {r.detail or r.evidence}" for r in results) or "no route is attempted at this severity"
     notification_record.mark_outcome(
-        entry, delivered=False, route=",".join(attempted) or "none",
-        failure_reason=reason, record_dir=record_dir,
+        entry, delivered=False, route=",".join(attempted) or "none", failure_reason=reason, record_dir=record_dir,
     )
     return entry, results
 
@@ -904,8 +614,7 @@ def resolve(
     return "stamp cleared; " + ci.close_concern(repo, key, evidence, run)
 
 
-def main(argv: list[str] | None = None) -> int:
-    """Send one notification through the ranked routes."""
+def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Route one operator notification.")
     parser.add_argument("--title")
     parser.add_argument("--body")
@@ -918,79 +627,47 @@ def main(argv: list[str] | None = None) -> int:
             "attention/urgent (ntfy phone push), info (record only)"
         ),
     )
-    parser.add_argument(
-        "--state",
-        help="name of the current condition; needs-human sends once per distinct state",
-    )
-    parser.add_argument(
-        "--action",
-        help="needs-human: one short plain line of what Brian should do (shown first)",
-    )
-    parser.add_argument(
-        "--resolve", action="store_true",
-        help="the condition behind --key is fixed: clear its stamp and close its concern",
-    )
+    parser.add_argument("--state", help="name of the current condition; needs-human sends once per distinct state")
+    parser.add_argument("--action", help="needs-human: one short plain line of what Brian should do (shown first)")
+    parser.add_argument("--resolve", action="store_true", help="the condition behind --key is fixed: clear its stamp and close its concern")
     parser.add_argument("--evidence", help="with --resolve: how the fix was verified")
     parser.add_argument("--source", default="router")
     parser.add_argument("--record-dir", type=Path, default=None)
     parser.add_argument("--stamp-dir", type=Path, default=None)
-    parser.add_argument(
-        "--priority",
-        help="ntfy priority (min|low|default|high|urgent); ignored by other routes",
-    )
+    parser.add_argument("--priority", help="ntfy priority (min|low|default|high|urgent); ignored by other routes")
     parser.add_argument("--tags", help="comma-separated ntfy tags; ignored by other routes")
-    parser.add_argument(
-        "--no-markdown",
-        action="store_true",
-        help="send ntfy 'Markdown: no', which keeps a multi-line body readable",
-    )
-    parser.add_argument(
-        "--min-interval-hours",
-        type=float,
-        default=0.0,
-        help="suppress the delivery (never the record) if this key notified more recently",
-    )
-    parser.add_argument(
-        "--verify-toast",
-        metavar="TEXT",
-        help="read Windows' notification store and report whether TEXT arrived in the last hour",
-    )
-    parser.add_argument(
-        "--verify-ntfy",
-        metavar="TEXT",
-        help="read ntfy's store and report whether TEXT is held for the phone (last hour)",
-    )
+    parser.add_argument("--no-markdown", action="store_true", help="send ntfy 'Markdown: no', which keeps a multi-line body readable")
+    parser.add_argument("--min-interval-hours", type=float, default=0.0, help="suppress the delivery (never the record) if this key notified more recently")
+    parser.add_argument("--verify-toast", metavar="TEXT", help="read Windows' notification store and report whether TEXT arrived in the last hour")
+    parser.add_argument("--verify-ntfy", metavar="TEXT", help="read ntfy's store and report whether TEXT is held for the phone (last hour)")
+    return parser
+
+
+def _print_verify(label: str, result: DeliveryResult) -> int:
+    print(f"{label}: delivered={result.delivered} evidence={result.evidence}")
+    if result.detail:
+        print(f"  {result.detail}")
+    return 0 if result.delivered else 1
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Send one notification through the ranked routes."""
+    parser = _build_parser()
     args = parser.parse_args(argv)
-
     if args.verify_ntfy:
-        result = verify_ntfy_arrival(
-            args.verify_ntfy, since=datetime.now(timezone.utc) - timedelta(hours=1)
-        )
-        print(f"ntfy: delivered={result.delivered} evidence={result.evidence}")
-        if result.detail:
-            print(f"  {result.detail}")
-        return 0 if result.delivered else 1
-
+        return _print_verify("ntfy", verify_ntfy_arrival(args.verify_ntfy, since=datetime.now(timezone.utc) - timedelta(hours=1)))
     if args.verify_toast:
-        result = verify_toast_arrival(
-            args.verify_toast, since=datetime.now(timezone.utc) - timedelta(hours=1)
-        )
-        print(f"toast arrival: delivered={result.delivered} evidence={result.evidence}")
-        if result.detail:
-            print(f"  {result.detail}")
-        return 0 if result.delivered else 1
-
+        return _print_verify("toast arrival", verify_toast_arrival(args.verify_toast, since=datetime.now(timezone.utc) - timedelta(hours=1)))
     if args.resolve:
         if not args.key or not args.evidence:
             parser.error("--resolve needs --key and --evidence")
         print(f"resolved [{args.key}]: {resolve(key=args.key, evidence=args.evidence, stamp_dir=args.stamp_dir)}")
         return 0
-
     missing = [flag for flag, value in (("--title", args.title), ("--body", args.body), ("--key", args.key)) if not value]
     if missing:
         parser.error(f"missing {', '.join(missing)}")
     try:
-        entry, results = notify(
+        _entry, results = notify(
             key=args.key, title=args.title, body=args.body,
             severity=args.severity, source=args.source, record_dir=args.record_dir,
             min_interval_hours=args.min_interval_hours, stamp_dir=args.stamp_dir,
@@ -1005,10 +682,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{result.route}: delivered={result.delivered} evidence={result.evidence}{detail}")
     if not results:
         final = notification_record.read_all(args.record_dir)[-1]
-        if (final.route or "").startswith("suppressed"):
-            print(f"recorded only; {final.route}")
-        else:
-            print(f"recorded only; severity {args.severity!r} attempts no route")
+        msg = final.route if (final.route or "").startswith("suppressed") else f"severity {args.severity!r} attempts no route"
+        print(f"recorded only; {msg}")
     print(f"record: {notification_record.latest_path(args.record_dir)}")
     return 0 if delivery_landed(args.severity, results) else 1
 

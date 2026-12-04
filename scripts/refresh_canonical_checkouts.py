@@ -81,16 +81,11 @@ TARGETS: dict[str, str] = {}
 
 def setting(key: str, env: str) -> str:
     """One value from the environment, else `key:` in graph-config.yaml beside the project graph. No value is a loud stop."""
-    named = os.environ.get(env)
-    if named:
-        return named
-    try:
-        found = re.search(rf"^{key}:\s*(\S+)", CONFIG.read_text(), re.M)
-    except OSError:
-        found = None
-    if not found:
+    from lockstep.checks.project_graph import graph_setting
+    value = graph_setting(key, env, CONFIG)
+    if not value:
         raise SystemExit(f"refresh_canonical_checkouts: no {key} named: set {env} or put `{key}:` in {CONFIG}")
-    return found.group(1)
+    return value
 
 
 STAMP = Path.home() / ".claude" / "state" / "canonical_checkout_refresh.json"

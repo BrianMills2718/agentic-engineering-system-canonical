@@ -143,12 +143,8 @@ def _resolve_path(raw: str | None) -> Path | None:
     return candidate if candidate.is_dir() else None
 
 
-def _iter_py_files(repo_root: Path):
-    """Yield repo_root's .py files, pruning SKIP_DIRS, dot-dirs and nested git repos.
-
-    Pruning happens before descent, so a ``.venv`` or ``node_modules`` costs
-    nothing; a nested repository is its own record and is scanned on its own.
-    """
+def _walk_repo(repo_root: Path):
+    """Yield `(dirpath, dirnames, filenames)` under `repo_root`, pruning SKIP_DIRS, dot-dirs and nested git repos."""
     for dirpath, dirnames, filenames in os.walk(repo_root):
         dirnames[:] = [
             d
@@ -157,6 +153,16 @@ def _iter_py_files(repo_root: Path):
             and not d.startswith(".")
             and not (Path(dirpath, d, ".git").exists())
         ]
+        yield dirpath, dirnames, filenames
+
+
+def _iter_py_files(repo_root: Path):
+    """Yield repo_root's .py files, pruning SKIP_DIRS, dot-dirs and nested git repos.
+
+    Pruning happens before descent, so a ``.venv`` or ``node_modules`` costs
+    nothing; a nested repository is its own record and is scanned on its own.
+    """
+    for dirpath, _dirnames, filenames in _walk_repo(repo_root):
         for name in filenames:
             if name.endswith(".py"):
                 yield Path(dirpath, name)
@@ -173,15 +179,15 @@ def _package_names_for_repo(repo_root: Path) -> set[str]:
     names: set[str] = set()
     pyproject = repo_root / "pyproject.toml"
     if pyproject.exists():
-        try:
-            import tomllib
+        import tomllib
 
+        try:
             data = tomllib.loads(pyproject.read_text(encoding="utf-8"))
-            name = data.get("project", {}).get("name")
-            if isinstance(name, str) and name:
-                names.add(_normalize(name))
-        except Exception:
-            pass
+        except (OSError, tomllib.TOMLDecodeError, ValueError):
+            data = {}
+        name = data.get("project", {}).get("name") if isinstance(data, dict) else None
+        if isinstance(name, str) and name:
+            names.add(_normalize(name))
     for base in (repo_root, repo_root / "src"):
         try:
             children = list(base.iterdir())
@@ -213,14 +219,7 @@ def _local_module_names(repo_root: Path) -> set[str]:
     if repo_root in _LOCAL_NAMES_CACHE:
         return _LOCAL_NAMES_CACHE[repo_root]
     names: set[str] = set()
-    for dirpath, dirnames, filenames in os.walk(repo_root):
-        dirnames[:] = [
-            d
-            for d in dirnames
-            if d not in SKIP_DIRS
-            and not d.startswith(".")
-            and not (Path(dirpath, d, ".git").exists())
-        ]
+    for _dirpath, dirnames, filenames in _walk_repo(repo_root):
         names.update(dirnames)
         names.update(name[:-3] for name in filenames if name.endswith(".py"))
     _LOCAL_NAMES_CACHE[repo_root] = names
@@ -561,6 +560,51 @@ def detect_project_dependency_gaps(
     return findings
 
 
+def _consumer_gaps_for_entry(
+    entry: dict[str, Any],
+    normalized_to_id: dict[str, str],
+    unambiguous_owner: dict[str, str],
+    roots: dict[str, Path],
+    imports_of,
+) -> list[dict[str, Any]]:
+    capability_id = entry.get("capability_id")
+    source_project = entry.get("source_project")
+    if not isinstance(capability_id, str) or not isinstance(source_project, str):
+        return []
+    provider_id = normalized_to_id.get(_normalize(source_project))
+    if provider_id is None:
+        return [{
+            "kind": "capability_source_unresolvable",
+            "capability_id": capability_id,
+            "source_project": source_project,
+            "detail": (
+                f"source_project {source_project!r} for capability "
+                f"{capability_id!r} does not resolve to any active repo "
+                "with a local path on this machine -- cannot verify consumption"
+            ),
+        }]
+    provider_packages = {name for name, owner in unambiguous_owner.items() if owner == provider_id}
+    if not provider_packages:
+        return []
+    known_consumers = {_normalize(c) for c in (entry.get("known_consumers") or []) if isinstance(c, str)}
+    return [
+        {
+            "kind": "unregistered_capability_consumer",
+            "capability_id": capability_id,
+            "provider": provider_id,
+            "consumer": consumer_id,
+            "detail": (
+                f"{consumer_id} imports {provider_id}'s package but is not "
+                f"listed in known_consumers for capability {capability_id!r}"
+            ),
+        }
+        for consumer_id in roots
+        if consumer_id != provider_id
+        and _normalize(consumer_id) not in known_consumers
+        and (provider_packages & imports_of(consumer_id))
+    ]
+
+
 def detect_capability_consumer_gaps(
     registry_entries: list[dict[str, Any]],
     roots: dict[str, Path],
@@ -578,51 +622,7 @@ def detect_capability_consumer_gaps(
 
     findings: list[dict[str, Any]] = []
     for entry in registry_entries:
-        capability_id = entry.get("capability_id")
-        source_project = entry.get("source_project")
-        if not isinstance(capability_id, str) or not isinstance(source_project, str):
-            continue
-        provider_id = normalized_to_id.get(_normalize(source_project))
-        if provider_id is None:
-            findings.append(
-                {
-                    "kind": "capability_source_unresolvable",
-                    "capability_id": capability_id,
-                    "source_project": source_project,
-                    "detail": (
-                        f"source_project {source_project!r} for capability "
-                        f"{capability_id!r} does not resolve to any active repo "
-                        "with a local path on this machine -- cannot verify consumption"
-                    ),
-                }
-            )
-            continue
-        provider_packages = {
-            name for name, owner in unambiguous_owner.items() if owner == provider_id
-        }
-        if not provider_packages:
-            continue
-        known_consumers = {
-            _normalize(c) for c in (entry.get("known_consumers") or []) if isinstance(c, str)
-        }
-        for consumer_id in roots:
-            if consumer_id == provider_id:
-                continue
-            if _normalize(consumer_id) in known_consumers:
-                continue
-            if provider_packages & imports_of(consumer_id):
-                findings.append(
-                    {
-                        "kind": "unregistered_capability_consumer",
-                        "capability_id": capability_id,
-                        "provider": provider_id,
-                        "consumer": consumer_id,
-                        "detail": (
-                            f"{consumer_id} imports {provider_id}'s package but is not "
-                            f"listed in known_consumers for capability {capability_id!r}"
-                        ),
-                    }
-                )
+        findings.extend(_consumer_gaps_for_entry(entry, normalized_to_id, unambiguous_owner, roots, imports_of))
     return findings
 
 

@@ -212,24 +212,35 @@ def dependency_findings(scan=None):
     return {DEPENDENCY_TITLE: links} if links else {}
 
 
-def check(rows, ex, dependency_scan=None):
-    f = collections.defaultdict(list)
-    now = time.time()
+def _running_cwds():
+    procs = set()
+    for pid in os.listdir("/proc"):
+        if pid.isdigit():
+            try:
+                procs.add(os.readlink(f"/proc/{pid}/cwd"))
+            except OSError:
+                pass
+    return procs
+
+
+def _check_one_entry(r, accepted, today, f):
+    if r["src"] == "UNKNOWN":
+        f["UNKNOWN top-level entry (add to PROJECT_GRAPH.json or workspace_map_extras.yaml, or move it)"].append(r["name"])
+    n = r["name"]
+    if n in accepted and str(accepted[n].get("until", "")) < today:
+        f["accepted-clutter exception EXPIRED (re-decide: resolve it or renew with a new reason)"].append(f"{n}: {accepted[n].get('reason')} (expired {accepted[n].get('until')})")
+    elif n in accepted:
+        return
+    if (CLUTTER_WORDS.search(n) or RANDOM_SUFFIX.search(n)) and r["src"] != "graph" and r["kind"] not in ("scratch", "archive", "shim", "alias", "tool-state") and not n.endswith("-mega"):
+        f["WARN clutter-looking name (backup/scratch/restore/random suffix): resolve or rename"].append(n)
+    if os.path.islink(r["path"]) and not os.path.exists(r["path"]):
+        f["dangling symlink"].append(n)
+
+
+def _check_entries(rows, ex, today, f):
     accepted = ex.get("accepted_clutter_names") or {}
-    today = time.strftime("%Y-%m-%d")
     for r in rows:
-        if r["src"] == "UNKNOWN":
-            f["UNKNOWN top-level entry (add to PROJECT_GRAPH.json or workspace_map_extras.yaml, or move it)"].append(r["name"])
-        n = r["name"]
-        # graph-registered repos are deliberate by definition; the name check is for entries nobody registered as a repo
-        if n in accepted and str(accepted[n].get("until", "")) < today:
-            f["accepted-clutter exception EXPIRED (re-decide: resolve it or renew with a new reason)"].append(f"{n}: {accepted[n].get('reason')} (expired {accepted[n].get('until')})")
-        elif n in accepted:
-            continue  # deliberate, reviewed, and not yet due
-        if (CLUTTER_WORDS.search(n) or RANDOM_SUFFIX.search(n)) and r["src"] != "graph" and r["kind"] not in ("scratch", "archive", "shim", "alias", "tool-state") and not n.endswith("-mega"):
-            f["WARN clutter-looking name (backup/scratch/restore/random suffix): resolve or rename"].append(n)
-        if os.path.islink(r["path"]) and not os.path.exists(r["path"]):
-            f["dangling symlink"].append(n)
+        _check_one_entry(r, accepted, today, f)
     for r in classify_projects(ex):
         if r["src"] == "UNKNOWN":
             f["UNKNOWN ~/projects entry (add to extras.projects_entries or move it)"].append(r["name"])
@@ -237,30 +248,12 @@ def check(rows, ex, dependency_scan=None):
             f["dangling symlink in ~/projects"].append(f"{r['name']} -> {r['purpose']}")
     for name in unregistered_code2_repos(rows, ex):
         f["~/code2 repo with no PROJECT_GRAPH.json record (add one, or an extras entry)"].append(name)
-    for k, v in dependency_findings(dependency_scan).items():
-        f[k] += v
-    repos =[r for r in rows if os.path.isdir(os.path.join(r["path"], ".git")) and not os.path.islink(r["path"])]
-    procs = set()  # cwd of every running process: a repo with one inside it is in use (measured from here, never from inside a target)
-    for pid in os.listdir("/proc"):
-        if pid.isdigit():
-            try:
-                procs.add(os.readlink(f"/proc/{pid}/cwd"))
-            except OSError:
-                pass
-    # duplicate clones
-    by_remote = collections.defaultdict(list)
-    for r in repos:
-        u = sh("git", "-C", r["path"], "remote", "get-url", "origin").strip()
-        if u:
-            by_remote[norm_remote(u)].append(r["name"])
-    ok_pairs = [set(p) for p in ex.get("intentional_same_remote", [])]
-    for u, names in by_remote.items():
-        if len(names) > 1 and not any(set(names) <= p for p in ok_pairs):
-            f["duplicate clones of one remote (confirm intent in extras.intentional_same_remote or retire one)"].append(f"{', '.join(names)}  ({u})")
-    # dirty repos and stale worktrees
+
+
+def _check_dirty_and_worktrees(repos, procs, now, f):
     for r in repos:
         if r["name"].endswith("-mega"):
-            continue  # sync automation owns the finders
+            continue
         st = sh("git", "-C", r["path"], "status", "--porcelain").splitlines()
         if st:
             newest = 0
@@ -273,61 +266,49 @@ def check(rows, ex, dependency_scan=None):
             in_use = any(c == r["path"] or c.startswith(r["path"] + "/") for c in procs)
             if age_h >= LIVE_HOURS and not in_use:
                 f[f"dirty repo with no recent writer (>{LIVE_HOURS:g}h): commit, stash to a worktree, or reset"].append(f"{r['name']} ({len(st)} files, newest change {age_h:.0f}h ago)")
-        wt = sh("git", "-C", r["path"], "worktree", "list", "--porcelain").split("\n\n")[1:]
-        for blk in wt:
-            m = re.search(r"^worktree (.+)$", blk, re.M)
-            if not m:
-                continue
-            p = m.group(1)
-            if not os.path.isdir(p):
-                f["stale worktree: directory missing (git worktree prune)"].append(f"{r['name']}: {p}")
-                continue
-            if "locked" in blk:
-                continue  # an agent session holds it
-            if sh("git", "-C", p, "status", "--porcelain").strip():
-                continue
-            gd = sh("git", "-C", p, "rev-parse", "--absolute-git-dir").strip()
-            try:
-                idle_d = (now - max(os.stat(os.path.join(gd, "index")).st_mtime, float(sh("git", "-C", p, "log", "-1", "--format=%ct").strip() or 0))) / 86400
-            except OSError:
-                idle_d = 9999
-            if idle_d >= STALE_WT_DAYS:
-                f[f"stale worktree: clean and idle >= {STALE_WT_DAYS:g} days (remove via session-close)"].append(f"{r['name']}: {p} ({idle_d:.0f}d)")
-    # ~/archive must be fully explained too (archive_map.py owns the registry and the only-copy computation)
-    try:
-        if HERE not in sys.path:
-            sys.path.insert(0, HERE)
-        import archive_map
-        for k, v in archive_map.check().items():
-            f[k] += v
-    except Exception as e:  # fail loudly: an archive check that cannot run must not look like a clean one
-        f["archive check could not run"].append(f"{type(e).__name__}: {e}")
-    # commits that exist only on this machine (a lost disk loses them). Verified against the REAL remote with ls-remote, because a repo
-    # with a single-branch fetch refspec never learns about a branch it just pushed. Skipped: repos a live agent owns (a process
-    # in the folder, or a commit/change within LIVE_HOURS) and third-party clones (graph source=external-reference).
+        _check_repo_worktrees(r, now, f)
+
+
+def _check_repo_worktrees(r, now, f):
+    for blk in sh("git", "-C", r["path"], "worktree", "list", "--porcelain").split("\n\n")[1:]:
+        m = re.search(r"^worktree (.+)$", blk, re.M)
+        if not m:
+            continue
+        p = m.group(1)
+        if not os.path.isdir(p):
+            f["stale worktree: directory missing (git worktree prune)"].append(f"{r['name']}: {p}")
+            continue
+        if "locked" in blk or sh("git", "-C", p, "status", "--porcelain").strip():
+            continue
+        gd = sh("git", "-C", p, "rev-parse", "--absolute-git-dir").strip()
+        try:
+            idle_d = (now - max(os.stat(os.path.join(gd, "index")).st_mtime, float(sh("git", "-C", p, "log", "-1", "--format=%ct").strip() or 0))) / 86400
+        except OSError:
+            idle_d = 9999
+        if idle_d >= STALE_WT_DAYS:
+            f[f"stale worktree: clean and idle >= {STALE_WT_DAYS:g} days (remove via session-close)"].append(f"{r['name']}: {p} ({idle_d:.0f}d)")
+
+
+def _check_unpushed(rows, repos, procs, now, f):
     ext = {r["name"] for r in rows if r["src"] == "graph" and (load_graph().get(r["name"]) or {}).get("source") == "external-reference"}
     for r in repos:
         n = r["name"]
         if n.endswith("-mega") or n in ext:
             continue
-        has_remote = bool(sh("git", "-C", r["path"], "remote", "get-url", "origin").strip())
+        url = sh("git", "-C", r["path"], "remote", "get-url", "origin").strip()
         lc = sh("git", "-C", r["path"], "log", "-1", "--format=%ct").strip()
-        recent = lc and (now - int(lc)) / 3600 < LIVE_HOURS
-        live = recent or any(c == r["path"] or c.startswith(r["path"] + "/") for c in procs)
-        if not has_remote:
+        live = (bool(lc) and (now - int(lc)) / 3600 < LIVE_HOURS) or any(c == r["path"] or c.startswith(r["path"] + "/") for c in procs)
+        if not url:
             if sh("git", "-C", r["path"], "rev-parse", "--verify", "-q", "HEAD").strip():
                 f["repo has commits but NO remote (create one, or archive it): the history exists only on this disk"].append(n)
             continue
-        local_only = []
-        for br in sh("git", "-C", r["path"], "for-each-ref", "--format=%(refname:short)", "refs/heads").split():
-            if sh("git", "-C", r["path"], "rev-list", "--count", br, "--not", "--remotes").strip() not in ("", "0"):
-                local_only.append(br)
+        local_only = [
+            br for br in sh("git", "-C", r["path"], "for-each-ref", "--format=%(refname:short)", "refs/heads").split()
+            if sh("git", "-C", r["path"], "rev-list", "--count", br, "--not", "--remotes").strip() not in ("", "0")
+        ]
         if not local_only or live:
             continue
-        url = sh("git", "-C", r["path"], "remote", "get-url", "origin").strip()
-        cmd = ["git", "-C", r["path"]]
-        cmd += credential_override(url)
-        rr = subprocess.run(cmd + ["ls-remote", "--heads", "origin"], capture_output=True, text=True)
+        rr = subprocess.run(["git", "-C", r["path"], *credential_override(url), "ls-remote", "--heads", "origin"], capture_output=True, text=True)
         if rr.returncode != 0:
             f["could not verify pushes against the remote (ls-remote failed)"].append(f"{n}: {rr.stderr.strip()[:80]}")
             continue
@@ -335,55 +316,56 @@ def check(rows, ex, dependency_scan=None):
         unp = [b for b in local_only if sh("git", "-C", r["path"], "rev-parse", b).strip() not in remote_shas]
         if unp:
             f["repo has local-only commits with no live owner (push a wip branch: git push origin <sha>:refs/heads/wip/<branch>)"].append(f"{n}: {', '.join(unp[:4])}{' ...' if len(unp) > 4 else ''}")
-    # a systemd user unit whose WorkingDirectory, program, or any path in its command ARGUMENTS no longer exists cannot start: it fails
-    # (status 200 CHDIR / 203 EXEC / argparse "directory is unavailable") until someone notices. Deleting a "stray" worktree, clone or virtualenv
-    # that a unit runs from is exactly how this happens, so test every absolute path on the command lines directly. Environment/PATH lists and
-    # log redirects are skipped (colon lists and files created at runtime are not dependencies).
+
+
+def _check_unit_paths(uf, body, home, f):
+    seen = set()
+    for line in body.splitlines():
+        m = re.match(r"\s*(WorkingDirectory|ExecStart|ExecStartPre|ExecStartPost|ExecStop)\s*=\s*(.*)", line)
+        if not m:
+            continue
+        for tok in m.group(2).split():
+            tok = tok.lstrip("-@+!").split("=", 1)[-1] if tok.startswith("--") else tok.lstrip("-@+!")
+            tok = tok.replace("%h", home).replace("$HOME", home)
+            tok = home + tok[1:] if tok.startswith("~") else tok
+            if tok.startswith(home + "/") and not any(c in tok for c in "*%{}$:;") and not os.path.exists(tok) and tok not in seen:
+                seen.add(tok)
+                f["systemd user unit depends on a path that does not exist (restore it, or fix the unit)"].append(f"{os.path.basename(uf)}: {m.group(1)} -> {tok}")
+
+
+def _check_systemd_units(f):
     unit_dir = os.path.expanduser("~/.config/systemd/user")
-    if os.path.isdir(unit_dir):
-        home = os.path.expanduser("~")
-        for uf in sorted(glob.glob(os.path.join(unit_dir, "*.service"))):
-            # a deliberately disabled unit is not a failure waiting to happen (enabled/static/linked/... all still run or can be triggered)
-            st = subprocess.run(["systemctl", "--user", "is-enabled", os.path.basename(uf)], capture_output=True, text=True).stdout.strip()
-            if st in ("disabled", "masked"):
-                continue
-            try:
-                body = open(uf).read()
-            except OSError:
-                continue
-            seen = set()
-            for line in body.splitlines():
-                m = re.match(r"\s*(WorkingDirectory|ExecStart|ExecStartPre|ExecStartPost|ExecStop)\s*=\s*(.*)", line)
-                if not m:
-                    continue
-                for tok in m.group(2).split():
-                    tok = tok.lstrip("-@+!").split("=", 1)[-1] if tok.startswith("--") else tok.lstrip("-@+!")
-                    tok = tok.replace("%h", home).replace("$HOME", home)
-                    if tok.startswith("~"):
-                        tok = home + tok[1:]
-                    if not tok.startswith(home + "/") or any(c in tok for c in "*%{}$:;"):
-                        continue
-                    if not os.path.exists(tok) and tok not in seen:
-                        seen.add(tok)
-                        f["systemd user unit depends on a path that does not exist (restore it, or fix the unit)"].append(f"{os.path.basename(uf)}: {m.group(1)} -> {tok}")
-    # secret-looking files must not live under ~/code (they belong in ~/.secrets)
+    if not os.path.isdir(unit_dir):
+        return
+    home = os.path.expanduser("~")
+    for uf in sorted(glob.glob(os.path.join(unit_dir, "*.service"))):
+        st = subprocess.run(["systemctl", "--user", "is-enabled", os.path.basename(uf)], capture_output=True, text=True).stdout.strip()
+        if st in ("disabled", "masked"):
+            continue
+        try:
+            body = open(uf).read()
+        except OSError:
+            continue
+        _check_unit_paths(uf, body, home, f)
+
+
+def _check_secrets_and_data_dirs(repos, f):
     secret_names = ["credentials.json", "token.json", "msal_token_cache.json", "*_token_cache.json", "id_rsa", "id_ed25519", "*.pem"]
-    name_expr = []
-    for n in secret_names:
-        name_expr += ["-name", n, "-o"]
+    name_expr = [x for n in secret_names for x in ("-name", n, "-o")][:-1]
     found = sh("find", ROOT, "-maxdepth", "6", "(", "-name", ".git", "-o", "-name", "node_modules", "-o", "-name", ".venv", "-o", "-name", "*-mega", "-o", "-name", "worktrees", ")", "-prune",
-               "-o", "(", *name_expr[:-1], ")", "-type", "f", "-print").splitlines()
+               "-o", "(", *name_expr, ")", "-type", "f", "-print").splitlines()
+
     def _is_secret(path):
         if not path.endswith(".pem"):
-            return True  # credential-named files are flagged by name
-        try:  # a .pem is only a secret if it carries a PRIVATE KEY header (public keys are fine); never print the bytes
+            return True
+        try:
             return b"PRIVATE KEY" in open(path, "rb").read(400)
         except OSError:
             return False
+
     found = [x for x in found if _is_secret(x)]
     if found:
         f["secret-looking file under ~/code (move to ~/.secrets; never print or commit it)"] += [os.path.relpath(x, ROOT) for x in found]
-    # big data dirs inside repos (info)
     for r in repos:
         for c in os.listdir(r["path"]):
             cp = os.path.join(r["path"], c)
@@ -395,6 +377,37 @@ def check(rows, ex, dependency_scan=None):
                     tracked = sh("git", "-C", r["path"], "ls-files", c).count("\n")
                     state = "gitignored" if ign else (f"{tracked} tracked files" if tracked else "untracked and NOT ignored")
                     f["INFO large data dir inside a repo (fine if gitignored; move to ~/archive if idle 30+ days)"].append(f"{r['name']}/{c} {size[0]} MB ({state})")
+
+
+def check(rows, ex, dependency_scan=None):
+    f = collections.defaultdict(list)
+    now = time.time()
+    _check_entries(rows, ex, time.strftime("%Y-%m-%d"), f)
+    for k, v in dependency_findings(dependency_scan).items():
+        f[k] += v
+    repos = [r for r in rows if os.path.isdir(os.path.join(r["path"], ".git")) and not os.path.islink(r["path"])]
+    procs = _running_cwds()
+    by_remote = collections.defaultdict(list)
+    for r in repos:
+        u = sh("git", "-C", r["path"], "remote", "get-url", "origin").strip()
+        if u:
+            by_remote[norm_remote(u)].append(r["name"])
+    ok_pairs = [set(p) for p in ex.get("intentional_same_remote", [])]
+    for u, names in by_remote.items():
+        if len(names) > 1 and not any(set(names) <= p for p in ok_pairs):
+            f["duplicate clones of one remote (confirm intent in extras.intentional_same_remote or retire one)"].append(f"{', '.join(names)}  ({u})")
+    _check_dirty_and_worktrees(repos, procs, now, f)
+    try:
+        if HERE not in sys.path:
+            sys.path.insert(0, HERE)
+        import archive_map
+        for k, v in archive_map.check().items():
+            f[k] += v
+    except (ImportError, OSError, ValueError, RuntimeError, KeyError, TypeError) as e:
+        f["archive check could not run"].append(f"{type(e).__name__}: {e}")
+    _check_unpushed(rows, repos, procs, now, f)
+    _check_systemd_units(f)
+    _check_secrets_and_data_dirs(repos, f)
     if os.environ.get("WORKSPACE_MAP_SKIP_GITHUB") != "1":
         for title, items in github_coverage(ex):
             f[title].extend(items)
@@ -422,17 +435,10 @@ REPO_FIELDS = "name,nameWithOwner,description,isArchived,isFork,isPrivate,pushed
 def list_repo_details():
     """Every repository of every account in github_accounts(), with its GitHub metadata. Raises RuntimeError when
     any account cannot answer: a partial list would make missing repositories look covered."""
-    repos = []
-    for owner, wrapper in github_accounts().items():
-        try:
-            out = subprocess.run([wrapper, "repo", "list", owner, "--limit", "2000", "--json", REPO_FIELDS],
-                                 capture_output=True, text=True, timeout=120)
-        except (OSError, subprocess.TimeoutExpired) as exc:
-            raise RuntimeError(f"{wrapper} repo list {owner} failed: {exc}") from None
-        if out.returncode != 0:
-            raise RuntimeError(f"{wrapper} repo list {owner} exit {out.returncode}: {out.stderr.strip()[:200]}")
-        repos += json.loads(out.stdout)
-    return repos
+    if HERE not in sys.path:
+        sys.path.insert(0, HERE)
+    import build_project_activity
+    return build_project_activity.list_repo_details(github_accounts())
 
 
 def list_github_repos():
