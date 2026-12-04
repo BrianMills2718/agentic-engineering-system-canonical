@@ -54,8 +54,8 @@ def test_changes_deletions_and_what_is_left_out(dirs):
     outside = watch.parent / "outside.txt"
     outside.write_text("not watched")
     (watch / "link.txt").symlink_to(outside)
-    script = ("from pathlib import Path; Path('kept.txt').write_text('changed'); Path('gone.txt').unlink(); "
-              "Path('big.bin').write_bytes(b'x' * 2_000_001)")
+    script = (f"import os; from pathlib import Path; Path('kept.txt').write_text('changed'); Path('gone.txt').unlink(); "
+              f"tmp = Path({str(watch.parent / 'big.tmp')!r}); tmp.write_bytes(b'x' * 2_000_001); os.replace(tmp, 'big.bin')")
     assert record(watch, store, *py(script)) == 0
     changes = _changes(store)
     ops: dict[str, list[str]] = {}

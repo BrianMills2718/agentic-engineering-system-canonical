@@ -72,8 +72,6 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [docs/decisions/0015-off-the-shelf-documentation-stack.md](../docs/decisions/0015-off-the-shelf-documentation-stack.md) | Decision (moved from code2-template decision 0001) to use off-the-shelf tools (OpenSpec, LikeC4, Zensical, import-linter) for documentation and planning. |
 | [docs/failure-modes.md](../docs/failure-modes.md) | AES feedback-label taxonomy, its detecting questions, derivation limits and maintenance contract |
 | [docs/greenfield/GETTING_STARTED.md](../docs/greenfield/GETTING_STARTED.md) | Getting started with AES in a new project |
-| [docs/history/consolidation-2026-11-11/fold-report.json](../docs/history/consolidation-2026-11-11/fold-report.json) | JSON data |
-| [docs/history/consolidation-2026-11-11/ledger.jsonl](../docs/history/consolidation-2026-11-11/ledger.jsonl) | JSONL data |
 | [docs/index.md](../docs/index.md) | Reading order for AES intent, component contracts, implementation evidence and historical material |
 | [docs/model/ODD.md](../docs/model/ODD.md) | AES canonical's system model in prose -- the plan, target, evidence and reconcile loop -- with its checked trace file |
 | [docs/model/trace.yaml](../docs/model/trace.yaml) | Checked trace for AES canonical's system model (prose: ODD.md beside this file). |
@@ -81,11 +79,9 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [docs/planning/open-questions.json](../docs/planning/open-questions.json) | JSON data |
 | [docs/planning/trace-accepted.txt](../docs/planning/trace-accepted.txt) | Text file |
 | [docs/rules/legacy-dispositions.yaml](../docs/rules/legacy-dispositions.yaml) | YAML configuration |
-| [enforced_planning/__init__.py](../enforced_planning/__init__.py) | Importable package surfaces for enforced-planning. |
 | [lefthook.yml](../lefthook.yml) | YAML configuration |
 | [lockstep.yaml](../lockstep.yaml) | Lockstep governs its own package: every file under src/lockstep/ is a layout row, and the edit hook refuses an unplanned one (openspec lockstep-checks/lockst... |
 | [lychee.toml](../lychee.toml) | Wiki citations link to a line on GitHub (`file.md#L9`); offline, lychee reads that as a missing heading. |
-| [meta-process/templates/agents.md.template](../meta-process/templates/agents.md.template) | {title} |
 | [openspec/changes/archive/.gitkeep](../openspec/changes/archive/.gitkeep) | Repository file |
 | [openspec/config.yaml](../openspec/config.yaml) | YAML configuration |
 | [openspec/specs/.gitkeep](../openspec/specs/.gitkeep) | Repository file |
@@ -99,14 +95,6 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [prompts/concern_repair/repair.yaml](../prompts/concern_repair/repair.yaml) | YAML configuration |
 | [prompts/concern_repair/review.yaml](../prompts/concern_repair/review.yaml) | YAML configuration |
 | [pyproject.toml](../pyproject.toml) | TOML configuration |
-| [scripts/acceptance/_common.py](../scripts/acceptance/_common.py) | Shared helpers for the Lockstep acceptance run scripts (A1 to A5). |
-| [scripts/acceptance/_install.py](../scripts/acceptance/_install.py) | Shared pieces of the A1 and A5 runs: take the install command from the README text, install into fresh repos. |
-| [scripts/acceptance/a1.py](../scripts/acceptance/a1.py) | A1 run: the README's one command in a fresh repository. |
-| [scripts/acceptance/a2.py](../scripts/acceptance/a2.py) | A2 run: the edit guard on lifelike's plan. |
-| [scripts/acceptance/a3.py](../scripts/acceptance/a3.py) | A3 run: the commit checks, on four real commits in a throwaway git repository. |
-| [scripts/acceptance/a4.py](../scripts/acceptance/a4.py) | A4 run: `lockstep layout` on an approved plan, then each planned file's first docstring against the plan. |
-| [scripts/acceptance/a5.py](../scripts/acceptance/a5.py) | A5 run: portability. |
-| [scripts/acceptance/build_page.py](../scripts/acceptance/build_page.py) | Build proposals/planning-package/review-page/lockstep-acceptance.html from the A1-A5 run records. |
 | [scripts/archive_map.py](../scripts/archive_map.py) | archive_map: the check that keeps ~/archive explained. |
 | [scripts/audit_instruction_quality.py](../scripts/audit_instruction_quality.py) | Audit the quality of active project instruction surfaces. |
 | [scripts/branch_policy.py](../scripts/branch_policy.py) | Helpers for explicit PROJECT_GRAPH branch-policy exceptions. |
@@ -119,17 +107,6 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [scripts/concern_repair_contract.py](../scripts/concern_repair_contract.py) | Typed contracts for root-cause concern repair (ADR-2026-09-14 slice 3). |
 | [scripts/concern_repair_feedback.py](../scripts/concern_repair_feedback.py) | Observer and verifier for root-cause concern repair (ADR-2026-09-14 slice 3). |
 | [scripts/failed_unit_watch.py](../scripts/failed_unit_watch.py) | Turn every failed systemd --user unit into one keyed concern issue. |
-| [scripts/game_benchmark/blind_copy.sh](../scripts/game_benchmark/blind_copy.sh) | Shell script |
-| [scripts/game_benchmark/builder-prompt.txt](../scripts/game_benchmark/builder-prompt.txt) | Text file |
-| [scripts/game_benchmark/fetch_game.py](../scripts/game_benchmark/fetch_game.py) | Download one A2Z GameSpec-Bench game (design document, contract, sprite library) and check each file's sha256. |
-| [scripts/game_benchmark/grade.sh](../scripts/game_benchmark/grade.sh) | Shell script |
-| [scripts/game_benchmark/grader-prompt.txt](../scripts/game_benchmark/grader-prompt.txt) | Text file |
-| [scripts/game_benchmark/items.py](../scripts/game_benchmark/items.py) | Build the list of contract items the grader scores: every requirement, rule, invariant and scenario of one game, minus the items the decidability pilot dropp... |
-| [scripts/game_benchmark/run_all.sh](../scripts/game_benchmark/run_all.sh) | Shell script |
-| [scripts/game_benchmark/run_build.sh](../scripts/game_benchmark/run_build.sh) | Shell script |
-| [scripts/game_benchmark/score.py](../scripts/game_benchmark/score.py) | Score one graded build: fidelity = mean over contract items, pass 1, partial 0.5, fail 0). |
-| [scripts/game_benchmark/setup_arm.sh](../scripts/game_benchmark/setup_arm.sh) | Shell script |
-| [scripts/game_benchmark/verdict-schema.json](../scripts/game_benchmark/verdict-schema.json) | JSON data |
 | [scripts/hive/brain_fresh.py](../scripts/hive/brain_fresh.py) | Is a project's brain older than the work done since? |
 | [scripts/hub_page.py](../scripts/hub_page.py) | The AES hub page: one page whose top section, "Needs you", lists only what the owner must decide or do, then broken services grouped by cause, then records u... |
 | [scripts/lane_sweep.py](../scripts/lane_sweep.py) | Moved to src/lockstep/lane_sweep.py (2026-11-20, so `uvx` can install `ship` from the public repository). |
@@ -173,12 +150,9 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [scripts/plan_content.py](../scripts/plan_content.py) | Tell another gate whether a pushed commit changes plan content since a base, with ship's own question. |
 | [scripts/project_graph_refresh.py](../scripts/project_graph_refresh.py) | Keep the project graph and its page current: the daily job behind `project-graph-refresh.timer`. |
 | [scripts/project_graph_sync.py](../scripts/project_graph_sync.py) | Register every GitHub repository that PROJECT_GRAPH.json does not yet account for. |
-| [scripts/project_meta_docs_triage.py](../scripts/project_meta_docs_triage.py) | Read-only triage of a repository's docs folders (Project Meta retirement plan, slice 0b). |
 | [scripts/prune_merged_worktrees.py](../scripts/prune_merged_worktrees.py) | Remove git worktrees whose branch has actually landed on the default branch. |
 | [scripts/public_text.py](../scripts/public_text.py) | Make text safe for a GitHub issue anyone may read: home paths, Windows user names, email and IP addresses removed. |
 | [scripts/refresh_canonical_checkouts.py](../scripts/refresh_canonical_checkouts.py) | Keep canonical checkouts exact, clean, and on the advertised default branch. |
-| [scripts/relationships.yaml](../scripts/relationships.yaml) | Minimal governed-repo relationships graph scaffold. |
-| [scripts/rules/sort_legacy.py](../scripts/rules/sort_legacy.py) | Sort project-meta's legacy rules into covered / keep / retire, with checked quotes (agent-router slice 1). |
 | [scripts/scan_doc_freshness_ecosystem.py](../scripts/scan_doc_freshness_ecosystem.py) | Ecosystem-wide documentation freshness scan. |
 | [scripts/ship.py](../scripts/ship.py) | Moved to src/lockstep/ship.py (2026-11-20, so `uvx` can install `ship` from the public repository). |
 | [scripts/timers.py](../scripts/timers.py) | Render, check or install systemd user timers from one list of jobs (retirement plan step 6, Decision 21). |
@@ -453,14 +427,12 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [tests/test_plugin_settings.py](../tests/test_plugin_settings.py) | `planning.skills`: lockstep init writes the Company Planning plugin keys, `lockstep check project` reports drift. |
 | [tests/test_project_graph_refresh.py](../tests/test_project_graph_refresh.py) | project_graph_refresh: step order, the step log, landing in the settings repository, the data branch, the concern. |
 | [tests/test_project_graph_sync.py](../tests/test_project_graph_sync.py) | project_graph_sync: what counts as missing, and what a new record says. |
-| [tests/test_project_meta_docs_triage.py](../tests/test_project_meta_docs_triage.py) | Docs triage proposes dispositions by fixed rules and changes nothing (retirement plan, slice 0b). |
 | [tests/test_prune_merged_worktrees.py](../tests/test_prune_merged_worktrees.py) | Tests for prune_merged_worktrees.py's `--exclude` veto. |
 | [tests/test_public_text.py](../tests/test_public_text.py) | Tests for scripts/public_text.py: text bound for an issue anyone may read. |
 | [tests/test_records_governed_roots.py](../tests/test_records_governed_roots.py) | A governed root written without a trailing slash must not capture sibling paths. |
 | [tests/test_refresh_canonical_checkouts.py](../tests/test_refresh_canonical_checkouts.py) | Tests for the session-start canonical-checkout refresh. |
 | [tests/test_scan_doc_freshness_ecosystem.py](../tests/test_scan_doc_freshness_ecosystem.py) | Root instruction freshness follows the active source during migration. |
 | [tests/test_ship.py](../tests/test_ship.py) | Tests for scripts/ship.py against a throwaway repository, a bare remote and a fake gh. |
-| [tests/test_sort_legacy.py](../tests/test_sort_legacy.py) | The legacy sort's evidence check rejects answers its quote or the file facts do not support. |
 | [tests/test_template_portable.py](../tests/test_template_portable.py) | Tests that the template in this repository renders a portable repository (spec lockstep-guard). |
 | [tests/test_timers.py](../tests/test_timers.py) | Repository file |
 | [tests/test_workspace_map.py](../tests/test_workspace_map.py) | Tests for scripts/workspace_map.py, scripts/archive_map.py and scripts/workspace_map_alert.py. |
