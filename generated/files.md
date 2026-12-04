@@ -87,9 +87,6 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [lychee.toml](../lychee.toml) | Wiki citations link to a line on GitHub (`file.md#L9`); offline, lychee reads that as a missing heading. |
 | [meta-process/templates/agents.md.template](../meta-process/templates/agents.md.template) | {title} |
 | [openspec/changes/archive/.gitkeep](../openspec/changes/archive/.gitkeep) | Repository file |
-| [openspec/changes/archive/2026-12-04-antigravity-cli-hooks/proposal.md](../openspec/changes/archive/2026-12-04-antigravity-cli-hooks/proposal.md) | Antigravity CLI hooks for Lockstep guard, refresh, and session start |
-| [openspec/changes/archive/2026-12-04-antigravity-cli-hooks/specs/lockstep-guard/spec.md](../openspec/changes/archive/2026-12-04-antigravity-cli-hooks/specs/lockstep-guard/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-04-antigravity-cli-hooks/tasks.md](../openspec/changes/archive/2026-12-04-antigravity-cli-hooks/tasks.md) | Tasks |
 | [openspec/config.yaml](../openspec/config.yaml) | YAML configuration |
 | [openspec/specs/.gitkeep](../openspec/specs/.gitkeep) | Repository file |
 | [openspec/specs/lane-sweep/spec.md](../openspec/specs/lane-sweep/spec.md) | Finished git worktree and merged-branch cleanup (`lane_sweep.py` and `prune_merged_worktrees.py`). |
