@@ -27,7 +27,7 @@
     "SessionStart": [
       {
         "type": "command",
-        "command": "cd .. && python3 -c \"import json,pathlib; p=pathlib.Path('generated/wiki/index.md'); print(json.dumps({'injectSteps': [{'systemMessage': {'systemMessage': 'The project wiki index (generated/wiki/index.md), handed over at session start:\\n\\n' + p.read_text()}}]}) if p.is_file() else '{}')\"",
+        "command": "cd .. && if [ -x .venv/bin/lockstep ]; then .venv/bin/lockstep session-start --client antigravity; elif command -v lockstep >/dev/null 2>&1; then lockstep session-start --client antigravity; else python3 -c \"import json,pathlib; p=pathlib.Path('generated/wiki/index.md'); print(json.dumps({'injectSteps': [{'systemMessage': {'systemMessage': 'The project wiki index (generated/wiki/index.md), handed over at session start:\\n\\n' + p.read_text()}}]}) if p.is_file() else '{}')\"; fi",
         "timeout": 10
       }
     ]

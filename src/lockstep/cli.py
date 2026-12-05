@@ -22,6 +22,7 @@ _CLI_USAGE = (
     "  status        show requirement coverage, test results, or `--parts`\n"
     "  show FILE     print the requirements and plan context for one file\n"
     "  refresh       refresh declared source-owned fact projections\n"
+    "  session-start emit deterministic SessionStart orientation and stale-checkout warning\n"
     "  reads         list session writes with what was read beforehand\n"
     "  record        run a command and record file versions for replay\n"
     "  record-tree   record the tested git tree for `lockstep status`\n"
@@ -30,6 +31,7 @@ _CLI_USAGE = (
 
 _SUBCOMMANDS = {
     "refresh": ("lockstep.doc_projection", "refresh_cli"),
+    "session-start": ("lockstep.session_start", "session_start_cli"),
     "init": ("lockstep.init_repo", "init_cli"),
     "plan": ("lockstep.plan_check", "plan_cli"),
     "reads": ("lockstep.read_before_write", "main"),

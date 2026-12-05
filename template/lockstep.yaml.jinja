@@ -13,6 +13,16 @@ checks:
 #   layout: off
 # maintainability:
 #   max_prod_lines: 3000
+# docmeta:
+#   folders: [wiki, docs]
+#   exclude: [docs/decisions, docs/retired, docs/specs]
+# trace:
+#   untraced_modules: warn   # off (default) | warn | block
+#   exclude_modules: []
+# session_start:
+#   mode: on                 # on (default) | off
+#   baseline_docs: [docs/index.md]
+# projections:               # optional read-only fact projections (add `repo: <slug>` for sibling repos)
 # seams: arch   # or list component modules: [{{ package_name }}.core]
 # guard:
 #   mode: warn

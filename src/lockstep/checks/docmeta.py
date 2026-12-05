@@ -10,7 +10,8 @@ field rules. Federation homes (plan D10's second half) are not checked here.
 Implements: lockstep-checks/docmeta-every-wiki-page-declares-its-type, lockstep-checks/docmeta-current-pages-are-checked-within-60-days,
     lockstep-checks/docmeta-superseded-pages-name-a-successor, lockstep-checks/docmeta-one-page-owns-each-topic,
     lockstep-checks/docmeta-every-current-page-is-within-two-links-of-the-index,
-    lockstep-checks/docmeta-field-values-have-their-allowed-form, lockstep-checks/docmeta-count-line-and-exit-status
+    lockstep-checks/docmeta-field-values-have-their-allowed-form, lockstep-checks/docmeta-count-line-and-exit-status,
+    lockstep-checks/docmeta-folders-and-exclusions-are-configurable
 
 Implements: lockstep-checks/docmeta-superseded-pages-name-a-successor, lockstep-checks/docmeta-one-page-owns-each-topic, lockstep-checks/docmeta-every-current-page-is-within-two-links-of-the-index, lockstep-checks/docmeta-field-values-have-their-allowed-form, lockstep-checks/docmeta-count-line-and-exit-status
 """
@@ -160,27 +161,27 @@ def _page_findings(rel: str, meta: dict | None, today: date) -> tuple[list[Findi
     return out, status
 
 
-def check(root: Path, today: date | None = None) -> Result:
-    """Check every Markdown page under `root/wiki/`.
+def _excluded(rel: str, prefixes: tuple[str, ...]) -> bool:
+    """True when `rel` equals or sits inside any repo-relative prefix in `prefixes`."""
+    return any(rel == pref or rel.startswith(pref + "/") for pref in prefixes)
 
-    Args:
-        root: Repository (or any folder) holding `wiki/`.
-        today: The date staleness is measured from; defaults to today.
 
-    Returns:
-        The page count (exempt index and log excluded) and every finding.
-    """
-    today = today or date.today()
-    wiki = (root / "wiki").resolve()
-    if not wiki.is_dir():
-        return Result(0, [])
-    all_md = {p.resolve() for p in wiki.rglob("*.md") if p.is_file()}
-    exempt = {(wiki / n).resolve() for n in EXEMPT}
+def _check_folder(root_res: Path, folder_name: str, prefixes: tuple[str, ...], today: date,
+                  owners: dict[str, list[str]]) -> tuple[int, list[Finding]]:
+    """Check one configured docmeta folder; return `(page_count, findings)` and update `owners`."""
+    folder = (root_res / folder_name).resolve()
+    if not folder.is_dir():
+        return 0, []
+    all_md = {
+        p.resolve() for p in folder.rglob("*.md") if p.is_file()
+        and not _excluded(p.resolve().relative_to(root_res).as_posix(), prefixes)
+    }
+    exempt_names = EXEMPT if folder_name == "wiki" else (*EXEMPT, "README.md")
+    checked = sorted(all_md - {(folder / n).resolve() for n in exempt_names})
     findings: list[Finding] = []
-    owners: dict[str, list[str]] = defaultdict(list)
     current: list[Path] = []
-    for path in sorted(all_md - exempt):
-        rel = str(path.relative_to(root.resolve())) if path.is_relative_to(root.resolve()) else str(path)
+    for path in checked:
+        rel = path.relative_to(root_res).as_posix() if path.is_relative_to(root_res) else str(path)
         meta = front_matter(path.read_text(encoding="utf-8", errors="replace"))
         found, status = _page_findings(rel, meta, today)
         findings.extend(found)
@@ -190,15 +191,32 @@ def check(root: Path, today: date | None = None) -> Result:
         if isinstance(topics, list):
             for topic in dict.fromkeys(str(t) for t in topics):
                 owners[topic].append(rel)
+    index = (folder / "index.md").resolve()
+    if index in all_md or folder_name == "wiki":
+        depth = _depths(index, all_md, folder) if index in all_md else {}
+        for path in current:
+            if path not in depth:
+                rel = path.relative_to(root_res).as_posix()
+                why = f"{folder_name}/index.md is missing" if index not in all_md else f"more than {MAX_LINKS} links from {folder_name}/index.md"
+                findings.append(Finding("beyond_two_links", rel, why))
+    return len(checked), findings
+
+
+def check(root: Path, today: date | None = None, *, folders: tuple[str, ...] = ("wiki",),
+          exclude: tuple[str, ...] = ()) -> Result:
+    """Check Markdown pages under each configured folder (default `wiki/`), skipping `exclude` prefixes."""
+    today = today or date.today()
+    root_res = root.resolve()
+    prefixes = tuple(p.strip("/") for p in exclude if p.strip("/"))
+    findings: list[Finding] = []
+    owners: dict[str, list[str]] = defaultdict(list)
+    total_pages = 0
+    for folder_name in dict.fromkeys(f.strip("/") for f in folders if f.strip("/")):
+        count, found = _check_folder(root_res, folder_name, prefixes, today, owners)
+        total_pages += count
+        findings.extend(found)
     for topic, pages in sorted(owners.items()):
         if len(pages) > 1:
             findings.append(Finding("topics_with_two_owners", ", ".join(pages),
                                     f"topic {topic!r} is claimed by {len(pages)} pages"))
-    index = (wiki / "index.md").resolve()
-    depth = _depths(index, all_md, wiki) if index in all_md else {}
-    for path in current:
-        if path not in depth:
-            rel = str(path.relative_to(root.resolve()))
-            why = "wiki/index.md is missing" if index not in all_md else f"more than {MAX_LINKS} links from wiki/index.md"
-            findings.append(Finding("beyond_two_links", rel, why))
-    return Result(len(all_md - exempt), findings)
+    return Result(total_pages, findings)

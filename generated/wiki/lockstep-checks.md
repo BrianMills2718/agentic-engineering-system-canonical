@@ -388,6 +388,19 @@ Implemented by:
 
 - Scenario `docmeta-unknown-status-fails`: tested by `tests/lockstep/checks/test_lockstep_check_docmeta.py::test_unknown_status_fails` ([`tests/lockstep/checks/test_lockstep_check_docmeta.py:94`](../../tests/lockstep/checks/test_lockstep_check_docmeta.py#L94))
 
+## docmeta folders and exclusions are configurable
+
+ID: `lockstep-checks/docmeta-folders-and-exclusions-are-configurable` — Status: **implemented and tested**
+
+`lockstep.yaml` MAY declare `docmeta.folders` (a non-empty list of repository-relative folder paths, defaulting to `["wiki"]`) and `docmeta.exclude` (an optional list of repository-relative folder... ([spec](../../openspec/specs/lockstep-checks/spec.md))
+
+Implemented by:
+
+- `lockstep.checks.config` — [`src/lockstep/checks/config.py:1`](../../src/lockstep/checks/config.py#L1)
+- `lockstep.checks.docmeta` — [`src/lockstep/checks/docmeta.py:1`](../../src/lockstep/checks/docmeta.py#L1)
+
+- Scenario `configured-docmeta-folders-check-docs-front-matter-while-skipping-excluded-prefixes`: tested by `tests/lockstep/test_polyrepo_docmeta_session_start.py::test_configured_docmeta_folders_check_docs_front_matter_while_skipping_excluded_prefixes` ([`tests/lockstep/test_polyrepo_docmeta_session_start.py:116`](../../tests/lockstep/test_polyrepo_docmeta_session_start.py#L116))
+
 ## docmeta one page owns each topic
 
 ID: `lockstep-checks/docmeta-one-page-owns-each-topic` — Status: **implemented and tested**
@@ -786,11 +799,25 @@ ID: `lockstep-checks/project-status-and-show-are-lockstep-commands` — Status: 
 
 Implemented by:
 
-- `lockstep.checks.cli._project` — [`src/lockstep/checks/cli.py:200`](../../src/lockstep/checks/cli.py#L200)
-- `lockstep.checks.cli.run_status` — [`src/lockstep/checks/cli.py:231`](../../src/lockstep/checks/cli.py#L231)
-- `lockstep.checks.cli.run_show` — [`src/lockstep/checks/cli.py:291`](../../src/lockstep/checks/cli.py#L291)
+- `lockstep.checks.cli._project` — [`src/lockstep/checks/cli.py:207`](../../src/lockstep/checks/cli.py#L207)
+- `lockstep.checks.cli.run_status` — [`src/lockstep/checks/cli.py:242`](../../src/lockstep/checks/cli.py#L242)
+- `lockstep.checks.cli.run_show` — [`src/lockstep/checks/cli.py:302`](../../src/lockstep/checks/cli.py#L302)
 
 - Scenario `the-commands-are-top-level-and-check-modes-apply`: tested by `tests/lockstep/checks/test_lockstep_check_plugin.py::test_top_level_status_and_show_and_check_project` ([`tests/lockstep/checks/test_lockstep_check_plugin.py:58`](../../tests/lockstep/checks/test_lockstep_check_plugin.py#L58)), `tests/lockstep/checks/test_lockstep_check_plugin.py::test_project_mode_from_lockstep_yaml` ([`tests/lockstep/checks/test_lockstep_check_plugin.py:74`](../../tests/lockstep/checks/test_lockstep_check_plugin.py#L74)), `tests/lockstep/checks/test_lockstep_check_plugin.py::test_source_folders_come_from_either_pyproject_table` ([`tests/lockstep/checks/test_lockstep_check_plugin.py:87`](../../tests/lockstep/checks/test_lockstep_check_plugin.py#L87))
+
+## projections can read committed facts from sibling repositories
+
+ID: `lockstep-checks/projections-can-read-committed-facts-from-sibling-repositories` — Status: **implemented and tested**
+
+A `projections:` entry in `lockstep.yaml` MAY declare an optional `repo` slug (matching `^[A-Za-z0-9][A-Za-z0-9._-]*$`, never `..` or path separators) and an optional `ref` (defaulting to the sibli... ([spec](../../openspec/specs/lockstep-checks/spec.md))
+
+Implemented by:
+
+- `lockstep.doc_projection` — [`src/lockstep/doc_projection.py:1`](../../src/lockstep/doc_projection.py#L1)
+- `lockstep.external_repo` — [`src/lockstep/external_repo.py:1`](../../src/lockstep/external_repo.py#L1)
+
+- Scenario `cross-repo-projection-reads-committed-ref-and-rejects-invalid-slugs`: tested by `tests/lockstep/test_polyrepo_docmeta_session_start.py::test_cross_repo_projection_reads_committed_ref_and_rejects_invalid_slugs` ([`tests/lockstep/test_polyrepo_docmeta_session_start.py:32`](../../tests/lockstep/test_polyrepo_docmeta_session_start.py#L32))
+- Scenario `missing-sibling-repo-skips-with-an-explicit-warning`: tested by `tests/lockstep/test_polyrepo_docmeta_session_start.py::test_missing_sibling_repo_skips_with_an_explicit_warning` ([`tests/lockstep/test_polyrepo_docmeta_session_start.py:94`](../../tests/lockstep/test_polyrepo_docmeta_session_start.py#L94))
 
 ## python m lockstep wiki prints the layout wiki
 
@@ -912,7 +939,7 @@ ID: `lockstep-checks/status-lists-each-part-with-its-mode-and-last-gate-result` 
 
 Implemented by:
 
-- `lockstep.checks.cli._run_parts` — [`src/lockstep/checks/cli.py:273`](../../src/lockstep/checks/cli.py#L273)
+- `lockstep.checks.cli._run_parts` — [`src/lockstep/checks/cli.py:284`](../../src/lockstep/checks/cli.py#L284)
 - `lockstep.checks.parts.parts` — [`src/lockstep/checks/parts.py:65`](../../src/lockstep/checks/parts.py#L65)
 
 - Scenario `each-part-s-mode-comes-from-the-working-tree-s-settings`: tested by `tests/lockstep/checks/test_lockstep_check_parts.py::test_each_part_mode_comes_from_the_working_tree_settings` ([`tests/lockstep/checks/test_lockstep_check_parts.py:35`](../../tests/lockstep/checks/test_lockstep_check_parts.py#L35)), `tests/lockstep/checks/test_lockstep_check_parts.py::test_set_validator_skills_and_guard_are_listed` ([`tests/lockstep/checks/test_lockstep_check_parts.py:53`](../../tests/lockstep/checks/test_lockstep_check_parts.py#L53))
@@ -1181,6 +1208,19 @@ Implemented by:
 - Scenario `trace-a-start-marker-with-no-end-marker-fails`: tested by `tests/lockstep/checks/test_lockstep_check_quotes.py::test_a_start_marker_with_no_end_marker_fails` ([`tests/lockstep/checks/test_lockstep_check_quotes.py:113`](../../tests/lockstep/checks/test_lockstep_check_quotes.py#L113))
 - Scenario `trace-a-marker-written-as-code-is-not-a-quote`: tested by `tests/lockstep/checks/test_lockstep_check_quotes.py::test_a_marker_written_as_code_is_not_a_quote` ([`tests/lockstep/checks/test_lockstep_check_quotes.py:126`](../../tests/lockstep/checks/test_lockstep_check_quotes.py#L126))
 - Scenario `trace-a-quoted-passage-keeps-its-code-words`: tested by `tests/lockstep/checks/test_lockstep_check_quotes.py::test_a_quoted_passage_keeps_its_code_words` ([`tests/lockstep/checks/test_lockstep_check_quotes.py:141`](../../tests/lockstep/checks/test_lockstep_check_quotes.py#L141))
+
+## trace can flag untraced public source modules
+
+ID: `lockstep-checks/trace-can-flag-untraced-public-source-modules` — Status: **implemented and tested**
+
+`lockstep.yaml` MAY declare `trace.untraced_modules` set to `off` (default), `warn`, or `block`, and optional `trace.exclude_modules` glob patterns. ([spec](../../openspec/specs/lockstep-checks/spec.md))
+
+Implemented by:
+
+- `lockstep.checks.config` — [`src/lockstep/checks/config.py:1`](../../src/lockstep/checks/config.py#L1)
+- `lockstep.checks.trace` — [`src/lockstep/checks/trace.py:1`](../../src/lockstep/checks/trace.py#L1)
+
+- Scenario `untraced-public-modules-obey-off-warn-and-block-modes`: tested by `tests/lockstep/test_polyrepo_docmeta_session_start.py::test_untraced_public_modules_obey_off_warn_and_block_modes` ([`tests/lockstep/test_polyrepo_docmeta_session_start.py:133`](../../tests/lockstep/test_polyrepo_docmeta_session_start.py#L133))
 
 ## trace comment lines in configured files implement requirements
 

@@ -208,7 +208,7 @@ def missing_copies(root: Path) -> list[str]:
     return []
 
 
-def project(root: Path, check: bool = False) -> list[str]:
+def project(root: Path, check: bool = False, *, skipped_external: list[str] | None = None) -> list[str]:
     """Bring every generated block up to date, or with check, only list the files that are stale.
 
     A rewritten docstring moves the lines below it, so when a source file was rewritten the status page and the
@@ -221,13 +221,13 @@ def project(root: Path, check: bool = False) -> list[str]:
     Returns:
         Paths relative to root of the files rewritten (or stale), source files first, then plans, then `docs/status.md` and `docs/links.json`.
     """
-    changed = _project_once(root, check)
+    changed = _project_once(root, check, skipped_external=skipped_external)
     if not check and any(p.endswith(".py") for p in changed):
         changed += [p for p in _project_once(root, check) if p not in changed]
     return changed
 
 
-def _project_once(root: Path, check: bool = False) -> list[str]:
+def _project_once(root: Path, check: bool = False, *, skipped_external: list[str] | None = None) -> list[str]:
     """Bring every generated block up to date, or with check, only list the files that are stale.
 
     Args:
@@ -242,7 +242,7 @@ def _project_once(root: Path, check: bool = False) -> list[str]:
 
     text = {**read_plan(root).text, **read_plan(root, changes=True).text}
     if not text and not has_layout(root) and not wiki_enabled(root) and not _file_index_enabled(root):
-        return project_facts(root, check=check)
+        return project_facts(root, check=check, skipped_external=skipped_external)
     page = root / STATUS_PAGE
     if any((root / row['target']).resolve() == page.resolve() for row in declarations(root)):
         raise ProjectionError(f'{STATUS_PAGE} is a full-file coverage projection; choose another fact target')
@@ -262,7 +262,7 @@ def _project_once(root: Path, check: bool = False) -> list[str]:
         contents[root / LINKS_FILE] = json.dumps(links(coverage, root), indent=1) + "\n"
     gone = _wiki(root, coverage, contents, check)
     _results_page(root, status, contents, check)
-    facts = project_facts(root, check=check, rendered=render(root, contents))
+    facts = project_facts(root, check=check, rendered=render(root, contents, skipped_external=skipped_external))
     if not check:  # remove old pages only once every output rendered and was written
         for rel in gone:
             (root / rel).unlink()

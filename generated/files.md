@@ -83,6 +83,11 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [lockstep.yaml](../lockstep.yaml) | Lockstep governs its own package: every file under src/lockstep/ is a layout row, and the edit hook refuses an unplanned one (openspec lockstep-checks/lockst... |
 | [lychee.toml](../lychee.toml) | Wiki citations link to a line on GitHub (`file.md#L9`); offline, lychee reads that as a missing heading. |
 | [openspec/changes/archive/.gitkeep](../openspec/changes/archive/.gitkeep) | Repository file |
+| [openspec/changes/archive/2026-12-05-polyrepo-docmeta-session-start/.openspec.yaml](../openspec/changes/archive/2026-12-05-polyrepo-docmeta-session-start/.openspec.yaml) | YAML configuration |
+| [openspec/changes/archive/2026-12-05-polyrepo-docmeta-session-start/proposal.md](../openspec/changes/archive/2026-12-05-polyrepo-docmeta-session-start/proposal.md) | Configurable Cross-Repo Projections, Docmeta Folders, Untraced Modules, and SessionStart Orientation |
+| [openspec/changes/archive/2026-12-05-polyrepo-docmeta-session-start/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-05-polyrepo-docmeta-session-start/specs/lockstep-checks/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-05-polyrepo-docmeta-session-start/specs/lockstep-guard/spec.md](../openspec/changes/archive/2026-12-05-polyrepo-docmeta-session-start/specs/lockstep-guard/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-05-polyrepo-docmeta-session-start/tasks.md](../openspec/changes/archive/2026-12-05-polyrepo-docmeta-session-start/tasks.md) | Tasks |
 | [openspec/changes/archive/2026-12-05-ship-sprawl-budget-gate/proposal.md](../openspec/changes/archive/2026-12-05-ship-sprawl-budget-gate/proposal.md) | Proposal: Enforce max_prod_lines and no-eval-in-src gates in ship |
 | [openspec/changes/archive/2026-12-05-ship-sprawl-budget-gate/specs/ship/spec.md](../openspec/changes/archive/2026-12-05-ship-sprawl-budget-gate/specs/ship/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-05-ship-sprawl-budget-gate/tasks.md](../openspec/changes/archive/2026-12-05-ship-sprawl-budget-gate/tasks.md) | Tasks: ship-sprawl-budget-gate |
@@ -194,6 +199,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [src/lockstep/declared_reason.py](../src/lockstep/declared_reason.py) | Refuse a planned file whose declaration gives no reason (behavior 1.3). |
 | [src/lockstep/doc_projection.py](../src/lockstep/doc_projection.py) | Project declared source-local facts into Markdown; never execute source or repository code. |
 | [src/lockstep/docstring_up.py](../src/lockstep/docstring_up.py) | Turn an edit to a docstring's plan text into a draft plan change, which the coding agent accepts. |
+| [src/lockstep/external_repo.py](../src/lockstep/external_repo.py) | Generic, shareable sibling-repository resolution and read-only committed-ref reading for projections. |
 | [src/lockstep/hook.py](../src/lockstep/hook.py) | Agent edit hook (Claude Code and Codex PreToolUse): warn about, or refuse, edits outside the plan (behavior 5.1). |
 | [src/lockstep/hook_clients.py](../src/lockstep/hook_clients.py) | Client-specific PreToolUse payload normalization and verdict formatting (Claude, Codex, OpenHands, Antigravity). |
 | [src/lockstep/init_repo.py](../src/lockstep/init_repo.py) | `lockstep init [--repo PATH] [--owner NAME] [--source URL]`: install Lockstep in a repository. |
@@ -218,6 +224,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [src/lockstep/replay.py](../src/lockstep/replay.py) | `lockstep replay TRANSCRIPT`: one session stepped through in order, with hand-overs and read marks. |
 | [src/lockstep/requirement_status.py](../src/lockstep/requirement_status.py) | Status that comes up from the code, and one page per requirement: its text, its status and its change log. |
 | [src/lockstep/scaffold.py](../src/lockstep/scaffold.py) | `python -m lockstep.scaffold`: create every file the plan declares that does not exist yet. |
+| [src/lockstep/session_start.py](../src/lockstep/session_start.py) | Configurable, shareable SessionStart orientation hook for Claude Code, Codex, and Antigravity CLI. |
 | [src/lockstep/shell_targets.py](../src/lockstep/shell_targets.py) | Which paths a shell command writes: the parser the edit hook judges shell commands by (behavior 5.1). |
 | [src/lockstep/ship.py](../src/lockstep/ship.py) | Run a repository's check and merge its pull request only if the check passed. |
 | [src/lockstep/ship_planning.py](../src/lockstep/ship_planning.py) | Planning-package, one-page-plan, plan-repair, and upkeep-only gate helpers for `ship`. |
@@ -380,6 +387,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [tests/lockstep/test_lockstep_unplanned_symbols.py](../tests/lockstep/test_lockstep_unplanned_symbols.py) | Behavior 1.2: a top-level function or class the plan does not declare with its types is reported. |
 | [tests/lockstep/test_lockstep_wiki_reach.py](../tests/lockstep/test_lockstep_wiki_reach.py) | Behavior 6.2: every page of a generated wiki is within two links of its front page, each link with a summary. |
 | [tests/lockstep/test_lockstep_work_units.py](../tests/lockstep/test_lockstep_work_units.py) | `lockstep plan units`: the work-unit DAG (spec lockstep-checks/work-units-form-a-checked-dag). |
+| [tests/lockstep/test_polyrepo_docmeta_session_start.py](../tests/lockstep/test_polyrepo_docmeta_session_start.py) | Tests for configurable cross-repo projections, docmeta folders, untraced modules, and SessionStart. |
 | [tests/lockstep/test_read_before_write.py](../tests/lockstep/test_read_before_write.py) | `lockstep reads`: each write in a session, with what was read before it (Milestone 1 step 4). |
 | [tests/lockstep/test_record.py](../tests/lockstep/test_record.py) | `lockstep record`: each file version a command's run saves, in the store `lockstep replay` reads. |
 | [tests/lockstep/test_replay.py](../tests/lockstep/test_replay.py) | `lockstep replay`: one session stepped through in order, with hand-overs and read marks (Milestone 1 step 9). |

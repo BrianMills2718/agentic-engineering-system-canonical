@@ -1,0 +1,170 @@
+"""Configurable, shareable SessionStart orientation hook for Claude Code, Codex, and Antigravity CLI.
+
+Implements: lockstep-guard/sessionstart-hook-provides-configurable-orientation-and-stale-checkout-warning
+"""
+from __future__ import annotations
+
+import argparse
+from dataclasses import dataclass
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+import yaml
+
+
+@dataclass(frozen=True)
+class SessionStartConfig:
+    """Optional `session_start:` settings parsed from `lockstep.yaml`."""
+
+    enabled: bool = True
+    specs: bool = True
+    wiki_index: bool = True
+    stale_checkout: bool = True
+    baseline_docs: tuple[str, ...] = ()
+
+
+def load_config(root: Path) -> SessionStartConfig:
+    """Read optional `session_start:` settings from `root/lockstep.yaml`; defaults keep orientation enabled."""
+    path = root / "lockstep.yaml"
+    if not path.is_file():
+        return SessionStartConfig()
+    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    if not isinstance(data, dict):
+        return SessionStartConfig()
+    section = data.get("session_start")
+    if section is None:
+        return SessionStartConfig()
+    if not isinstance(section, dict):
+        raise ValueError("lockstep.yaml: session_start must be a mapping")
+    raw_mode = section.get("mode", "on")
+    mode = "off" if raw_mode is False else "on" if raw_mode is True else str(raw_mode)
+    if mode not in ("on", "off"):
+        raise ValueError(f"lockstep.yaml: session_start.mode must be 'on' or 'off', got {raw_mode!r}")
+    docs_raw = section.get("baseline_docs") or []
+    if not isinstance(docs_raw, list) or any(
+        not isinstance(d, str) or not d.strip() or Path(d).is_absolute() or ".." in Path(d).parts
+        for d in docs_raw
+    ):
+        raise ValueError("lockstep.yaml: session_start.baseline_docs must be a list of repository-relative paths")
+    return SessionStartConfig(
+        enabled=(mode == "on"),
+        specs=bool(section.get("specs", True)),
+        wiki_index=bool(section.get("wiki_index", True)),
+        stale_checkout=bool(section.get("stale_checkout", True)),
+        baseline_docs=tuple(d.strip() for d in docs_raw),
+    )
+
+
+def _spec_summary(spec_path: Path) -> str:
+    """Extract a one-line summary from `## Purpose` or the first requirement heading of an OpenSpec file."""
+    lines = spec_path.read_text(encoding="utf-8", errors="replace").splitlines()
+    in_purpose = False
+    first_req = ""
+    for line in lines:
+        stripped = line.strip()
+        if stripped.startswith("## "):
+            in_purpose = stripped.lower() == "## purpose"
+            continue
+        if in_purpose and stripped and not stripped.startswith("#"):
+            return stripped[:140]
+        if not first_req and stripped.startswith("### Requirement:"):
+            first_req = stripped.removeprefix("### Requirement:").strip()[:140]
+    return first_req or "active specification"
+
+
+def _active_specs(root: Path) -> list[tuple[str, str]]:
+    """Return sorted `(capability_name, one_line_summary)` pairs from `openspec/specs/*/spec.md`."""
+    specs_dir = root / "openspec" / "specs"
+    if not specs_dir.is_dir():
+        return []
+    out: list[tuple[str, str]] = []
+    for spec in sorted(specs_dir.glob("*/spec.md")):
+        out.append((spec.parent.name, _spec_summary(spec)))
+    return out
+
+
+def stale_checkout_warning(root: Path) -> str | None:
+    """Local-only check (`git rev-list --count HEAD..<upstream>`, zero network); return warning if behind."""
+    if not (root / ".git").exists():
+        return None
+    sym = subprocess.run(
+        ["git", "-C", str(root), "symbolic-ref", "-q", "--short", "refs/remotes/origin/HEAD"],
+        capture_output=True, text=True,
+    )
+    candidates: list[str] = []
+    if sym.returncode == 0 and sym.stdout.strip():
+        candidates.append(sym.stdout.strip())
+    candidates.extend(["origin/main", "origin/master"])
+    for ref in dict.fromkeys(candidates):
+        rev = subprocess.run(
+            ["git", "-C", str(root), "rev-list", "--count", f"HEAD..{ref}"],
+            capture_output=True, text=True,
+        )
+        if rev.returncode == 0 and rev.stdout.strip().isdigit():
+            behind = int(rev.stdout.strip())
+            if behind > 0:
+                return f"WARNING: Local checkout is {behind} commit(s) behind {ref}. Run `git pull` before designing or editing."
+            return None
+    return None
+
+
+def build_context(root: Path) -> str:
+    """Build the short deterministic SessionStart orientation text for `root`, or `''` if disabled/empty."""
+    cfg = load_config(root)
+    if not cfg.enabled:
+        return ""
+    blocks: list[str] = []
+    if cfg.stale_checkout:
+        warn = stale_checkout_warning(root)
+        if warn:
+            blocks.append(warn)
+    specs = _active_specs(root) if cfg.specs else []
+    if specs or cfg.baseline_docs:
+        lines = ["Current working baseline (start from these specs/docs; challenge only by naming the baseline and concrete reason):"]
+        for name, summary in specs:
+            lines.append(f"- spec `{name}`: {summary}")
+        for rel in cfg.baseline_docs:
+            lines.append(f"- baseline doc: `{rel}`")
+        blocks.append("\n".join(lines))
+    if cfg.wiki_index:
+        wiki_index = root / "generated" / "wiki" / "index.md"
+        if wiki_index.is_file():
+            blocks.append("The project wiki index (generated/wiki/index.md), handed over at session start:\n\n"
+                          + wiki_index.read_text(encoding="utf-8"))
+    return "\n\n".join(blocks)
+
+
+def format_output(client: str, context: str) -> str:
+    """Format SessionStart output JSON for `claude`, `codex`, or `antigravity`."""
+    if client == "antigravity":
+        if not context:
+            return "{}"
+        return json.dumps({"injectSteps": [{"systemMessage": {"systemMessage": context}}]})
+    if not context:
+        return ""
+    return json.dumps({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": context}})
+
+
+def session_start_cli(argv: list[str]) -> int:
+    """`lockstep session-start --client claude|codex|antigravity [--repo PATH]`: emit SessionStart context."""
+    ap = argparse.ArgumentParser(prog="lockstep session-start", description="emit deterministic SessionStart orientation")
+    ap.add_argument("--client", choices=("claude", "codex", "antigravity"), default="claude")
+    ap.add_argument("--repo", type=Path, default=None)
+    try:
+        args = ap.parse_args(argv)
+    except SystemExit as exc:
+        return int(exc.code or 0) if isinstance(exc.code, int) else 2
+    default_dir = os.environ.get("CLAUDE_PROJECT_DIR") if args.client == "claude" else None
+    root = (args.repo or Path(default_dir or os.getcwd())).resolve()
+    try:
+        text = build_context(root)
+    except (ValueError, OSError, yaml.YAMLError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 2
+    out = format_output(args.client, text)
+    if out:
+        print(out)
+    return 0
