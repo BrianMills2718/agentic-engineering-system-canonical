@@ -596,7 +596,7 @@ Implemented by:
 
 - `lockstep.cli` — [`src/lockstep/cli.py:1`](../../src/lockstep/cli.py#L1)
 
-- Scenario `importing-lockstep-cli-loads-no-legacy-agentic-engineering-system-module`: tested by `tests/lockstep/checks/test_lockstep_check_maintainability.py::test_importing_lockstep_cli_loads_no_legacy_agentic_engineering_system_module` ([`tests/lockstep/checks/test_lockstep_check_maintainability.py:273`](../../tests/lockstep/checks/test_lockstep_check_maintainability.py#L273))
+- Scenario `importing-lockstep-cli-loads-no-legacy-agentic-engineering-system-module`: tested by `tests/lockstep/checks/test_lockstep_check_maintainability.py::test_importing_lockstep_cli_loads_no_legacy_agentic_engineering_system_module` ([`tests/lockstep/checks/test_lockstep_check_maintainability.py:276`](../../tests/lockstep/checks/test_lockstep_check_maintainability.py#L276))
 
 ## lockstep governs its own package
 
@@ -639,6 +639,18 @@ Implemented by:
 - Scenario `a-repository-with-no-planning-package-cannot-be-checked`: tested by `tests/lockstep/test_lockstep_plan_check.py::test_a_repository_with_no_planning_package_cannot_be_checked` ([`tests/lockstep/test_lockstep_plan_check.py:73`](../../tests/lockstep/test_lockstep_plan_check.py#L73))
 - Scenario `work-unit-problems-are-added`: tested by `tests/lockstep/test_lockstep_plan_check.py::test_work_unit_problems_are_added` ([`tests/lockstep/test_lockstep_plan_check.py:81`](../../tests/lockstep/test_lockstep_plan_check.py#L81))
 
+## maintainability defaults to block with 500 line file cap and honors warn or off
+
+ID: `lockstep-checks/maintainability-defaults-to-block-with-500-line-file-cap-and-honors-warn-or-off` — Status: **implemented and tested**
+
+`maintainability` SHALL default to `block` when absent from `checks:` in `lockstep.yaml` (using a `500`-line default file-growth cap), and SHALL honor `warn` (warning with exit 0) and `off` (`maint... ([spec](../../openspec/specs/lockstep-checks/spec.md))
+
+Implemented by:
+
+- `lockstep.checks.maintainability` — [`src/lockstep/checks/maintainability.py:1`](../../src/lockstep/checks/maintainability.py#L1)
+
+- Scenario `maintainability-blocks-by-default-and-skips-when-set-to-off`: tested by `tests/lockstep/checks/test_lockstep_check_maintainability.py::test_blocks_by_default_with_500_line_cap_and_skips_when_off` ([`tests/lockstep/checks/test_lockstep_check_maintainability.py:241`](../../tests/lockstep/checks/test_lockstep_check_maintainability.py#L241))
+
 ## maintainability enforces an opt in max prod lines repository budget
 
 ID: `lockstep-checks/maintainability-enforces-an-opt-in-max-prod-lines-repository-budget` — Status: **implemented and tested**
@@ -649,19 +661,7 @@ Implemented by:
 
 - `lockstep.checks.maintainability` — [`src/lockstep/checks/maintainability.py:1`](../../src/lockstep/checks/maintainability.py#L1)
 
-- Scenario `max-prod-lines-blocks-growth-over-budget-and-allows-trimming`: tested by `tests/lockstep/checks/test_lockstep_check_maintainability.py::test_max_prod_lines_blocks_growth_over_budget_and_allows_trimming` ([`tests/lockstep/checks/test_lockstep_check_maintainability.py:252`](../../tests/lockstep/checks/test_lockstep_check_maintainability.py#L252))
-
-## maintainability off unless switched on
-
-ID: `lockstep-checks/maintainability-off-unless-switched-on` — Status: **implemented and tested**
-
-`maintainability` SHALL be a check name in `lockstep.yaml`, `off` when absent, so a repository runs it only after setting it to `block` or `warn`; the template's `make check` SHALL call it, printin... ([spec](../../openspec/specs/lockstep-checks/spec.md))
-
-Implemented by:
-
-- `lockstep.checks.maintainability` — [`src/lockstep/checks/maintainability.py:1`](../../src/lockstep/checks/maintainability.py#L1)
-
-- Scenario `maintainability-off-unless-switched-on`: tested by `tests/lockstep/checks/test_lockstep_check_maintainability.py::test_off_unless_switched_on` ([`tests/lockstep/checks/test_lockstep_check_maintainability.py:241`](../../tests/lockstep/checks/test_lockstep_check_maintainability.py#L241))
+- Scenario `max-prod-lines-blocks-growth-over-budget-and-allows-trimming`: tested by `tests/lockstep/checks/test_lockstep_check_maintainability.py::test_max_prod_lines_blocks_growth_over_budget_and_allows_trimming` ([`tests/lockstep/checks/test_lockstep_check_maintainability.py:255`](../../tests/lockstep/checks/test_lockstep_check_maintainability.py#L255))
 
 ## maintainability only findings the branch adds fail
 

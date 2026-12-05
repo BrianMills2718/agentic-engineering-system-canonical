@@ -380,7 +380,7 @@ _OPTIONS: dict[str, list[tuple[tuple[str, ...], dict]]] = {
                   (("--files",), {"nargs": "*", "default": None, "help": "check only the changes these paths belong to"})],
     "layout": [(("--base",), {"default": "HEAD", "help": "compare against this git ref (default HEAD)"}),
                (("--json",), {"action": "store_true", "help": "print the layout check result as JSON"})],
-    "maintainability": [_BASE, _FOLDERS, (("--max-lines",), {"type": int, "default": 800,
+    "maintainability": [_BASE, _FOLDERS, (("--max-lines",), {"type": int, "default": 500,
                                                              "help": "a file over this that grew is a finding"})],
     "helper-reuse": [_BASE, _FOLDERS, (("--head",), {"default": None,
                                                      "help": "read the branch at this revision, not the working tree"})],

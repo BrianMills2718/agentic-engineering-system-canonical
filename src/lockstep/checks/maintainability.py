@@ -20,11 +20,11 @@ under the git folder by base commit and a hash of this module. Pilot for AES (Br
 of the Reddit-ideas plan: "i will trust your jdugement on the impelemtnation prirotiy"); a Lockstep check
 each repository switches on in its `lockstep.yaml` since Brian, 2026-11-25 ("ia prpove yourr ecommednations").
 
-Run as `lockstep check maintainability [--base REV] [--folders src,scripts] [--max-lines 800]`; off unless
-`checks: {maintainability: block}` (or warn) is set.
+Run as `lockstep check maintainability [--base REV] [--folders src,scripts] [--max-lines 500]`; defaults to
+`block` when absent from `checks:` in `lockstep.yaml` (configurable `block`, `warn`, or `off`).
 
 Implements: lockstep-checks/maintainability-only-findings-the-branch-adds-fail,
-    lockstep-checks/maintainability-off-unless-switched-on,
+    lockstep-checks/maintainability-defaults-to-block-with-500-line-file-cap-and-honors-warn-or-off,
     lockstep-checks/maintainability-enforces-an-opt-in-max-prod-lines-repository-budget
 """
 from __future__ import annotations
@@ -242,7 +242,7 @@ def _total(found: dict) -> int:
 
 
 def run(root: Path, base_rev: str = "origin/main", folders: tuple[str, ...] = ("src", "scripts"),
-        max_lines: int = 800, max_prod_lines: int | None = None) -> int:
+        max_lines: int = 500, max_prod_lines: int | None = None) -> int:
     """Print the new findings and the RESULT line; return 0 (nothing new or no base), 1 (new) or 2 (a tool failed)."""
     root = root.resolve()
     kept = [f for f in folders if f]
@@ -274,7 +274,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--repo", default=".")
     parser.add_argument("--base", default="origin/main")
     parser.add_argument("--folders", default="src,scripts", help="comma-separated folders to read")
-    parser.add_argument("--max-lines", type=int, default=800)
+    parser.add_argument("--max-lines", type=int, default=500)
     args = parser.parse_args(argv)
     return run(Path(args.repo), args.base, tuple(args.folders.split(",")), args.max_lines)
 

@@ -6,11 +6,13 @@
 schema: lockstep.side.v1
 generated_wiki: true
 file_index: true
-# Uncomment to tune any check (`block` | `warn` | `off`) or opt into Python-native component seams:
-# checks:
+# `maintainability` defaults to `block` (diff ratchet, 500-line file-growth cap). Tune any check (`block` | `warn` | `off`):
+checks:
+  maintainability: block
 #   seams: block
 #   layout: off
-#   maintainability: block
+# maintainability:
+#   max_prod_lines: 3000
 # seams: arch   # or list component modules: [{{ package_name }}.core]
 # guard:
 #   mode: warn

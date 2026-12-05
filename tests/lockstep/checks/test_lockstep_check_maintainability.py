@@ -238,15 +238,18 @@ def test_shared_multi_line_import_is_not_duplicate_code(tmp_path, capsys):
     assert code == 0, out
 
 
-@pytest.mark.req("lockstep-checks/maintainability-off-unless-switched-on")
-def test_off_unless_switched_on(tmp_path, capsys):
-    root = repo(tmp_path, {"src/a.py": "def ok():\n    return 1\n"})
+@pytest.mark.req("lockstep-checks/maintainability-blocks-by-default-and-skips-when-set-to-off")
+def test_blocks_by_default_with_500_line_cap_and_skips_when_off(tmp_path, capsys):
+    base_big = "".join(f"x_{i} = {i}\n" for i in range(501))
+    root = repo(tmp_path, {"src/a.py": "def ok():\n    return 1\n", "src/big.py": base_big})
     (root / "src/a.py").write_text("def ok():\n    try:\n        return 1\n    except Exception:\n        pass\n")
-    assert run_check(["maintainability", "--repo", str(root), "--base", "main"]) == 0
-    assert "maintainability: skipped (off)" in capsys.readouterr().out
-    (root / "lockstep.yaml").write_text("checks:\n  maintainability: block\n")
+    (root / "src/big.py").write_text(base_big + "x_501 = 501\n")
     assert run_check(["maintainability", "--repo", str(root), "--base", "main", "--folders", "src"]) == 1
-    assert "RESULT maintainability new=" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "file-growth src/big.py: 502 lines, over 500" in out and "RESULT maintainability new=" in out
+    (root / "lockstep.yaml").write_text("checks:\n  maintainability: off\n")
+    assert run_check(["maintainability", "--repo", str(root), "--base", "main", "--folders", "src"]) == 0
+    assert "maintainability: skipped (off)" in capsys.readouterr().out
 
 
 @pytest.mark.req("lockstep-checks/max-prod-lines-blocks-growth-over-budget-and-allows-trimming")

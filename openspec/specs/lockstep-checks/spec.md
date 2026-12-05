@@ -342,7 +342,7 @@ Source: Brian, 2026-11-05: "ok i approve all this" (doc-consolidation plan D9: r
 
 `lockstep check <name>` (`trace`, `arch`, `test-first`, `sources`, `docmeta` and the others) SHALL read `checks:` in
 `lockstep.yaml` at the repository root, where each check is `block` (the default when absent or when there
-is no file), `warn` or `off`; `seams`, `maintainability`, `helper-reuse` and `mutation` SHALL instead be `off` when absent (`layout` is `block` when a layout/`document_homes:` plan exists and `off` otherwise),
+is no file), `warn` or `off`; `seams`, `helper-reuse` and `mutation` SHALL instead be `off` when absent (`layout` is `block` when a layout/`document_homes:` plan exists and `off` otherwise),
 and a bare YAML `on` SHALL mean `block`. A failing `block` check SHALL exit 1; a failing `warn` check SHALL print a
 `warning:` line and exit 0; an `off` check SHALL not run, SHALL print `skipped (off)` and exit 0. A value
 other than those three, or an unknown check name, SHALL exit 2 naming it. The file's `sources.human_pattern`
@@ -350,7 +350,7 @@ other than those three, or an unknown check name, SHALL exit 2 naming it. The fi
 same file. `lockstep check` with no name, or only `--repo`, `--base` and `--json`, SHALL keep running the
 whole-tree plan check.
 
-Source: Brian, 2026-11-25: "ia prpove yourr ecommednations" (the three checks become Lockstep checks each repository switches on itself, off by default); earlier Brian, 2026-11-11, approving the one-tool design ("i approve single tool desing re d4"; `proposals/one-planning-tool/DESIGN.md`, slice 4: the checks are Lockstep's, each switchable so another repository can adopt them one at a time).
+Source: Brian, 2026-12-05: "i approve" (Policy `anti-sprawl-repo-budgets`: `maintainability` defaults to `block` across repositories; `seams`, `helper-reuse`, and `mutation` stay `off` by default); earlier Brian, 2026-11-25 and 2026-11-11.
 
 #### Scenario: A missing lockstep.yaml means every check blocks
 
@@ -408,9 +408,9 @@ Source: Brian, 2026-11-25: "ia prpove yourr ecommednations" (the three checks be
 
 #### Scenario: The three switched-on checks are off when absent
 
-- **GIVEN** a `lockstep.yaml` that does not name `maintainability`, `helper-reuse` or `mutation`
+- **GIVEN** a `lockstep.yaml` that does not name `seams`, `helper-reuse` or `mutation`
 - **WHEN** the settings are read
-- **THEN** those three are `off` and `trace` is `block`; `mutation: on` reads as `block`, and `mutation.issue_repo` and
+- **THEN** those three are `off` and `trace` and `maintainability` are `block`; `mutation: on` reads as `block`, and `mutation.issue_repo` and
   `mutation.name` are read (an `issue_repo` that is not `OWNER/NAME` is an error)
 
 ### Requirement: Arch: Code imports match the diagram
@@ -927,11 +927,11 @@ Source: as the requirements above (Brian, 2026-11-24); the line shape follows th
 `lockstep check maintainability --base <rev>` SHALL compare the merge base with the working tree over the Python
 files under `--folders` (default `src,scripts`) and exit 1 only on a finding the branch adds: a blind `except` or
 `try/except/pass` (ruff BLE, S110, S112), a function over the complexity limit more complex than on the base (C901),
-more repeated 6-line windows of code, or a file over `--max-lines` (default 800) that grew. It SHALL end with
+more repeated 6-line windows of code, or a file over `--max-lines` (default 500) that grew. It SHALL end with
 `RESULT maintainability new=<n> base_findings=<n> head_findings=<n> exit=<0|1>`, SHALL exit 0 with a `skipped=` line
 when the base is missing or no Python file changed, and SHALL exit 2 when a tool fails.
 
-Source: Brian, 2026-11-24 (Reddit-ideas plan, slice 3: "i will trust your jdugement on the impelemtnation prirotiy"; an AES script until now) and Brian, 2026-11-25: "ia prpove yourr ecommednations" (moved into Lockstep)
+Source: Brian, 2026-11-24 (Reddit-ideas plan, slice 3), Brian, 2026-11-25 (moved into Lockstep), and Brian, 2026-12-05: "i approve" (Policy `anti-sprawl-repo-budgets`: lowered default `--max-lines` file-growth cap from 800 to 500).
 
 #### Scenario: Maintainability: Only findings the branch adds fail
 
@@ -939,20 +939,6 @@ Source: Brian, 2026-11-24 (Reddit-ideas plan, slice 3: "i will trust your jdugem
   grows a large file
 - **WHEN** `lockstep check maintainability --base main` runs
 - **THEN** it exits 1 naming the finding; a finding already on the base, moved or renamed, passes
-
-### Requirement: Maintainability: Off unless switched on
-
-`maintainability` SHALL be a check name in `lockstep.yaml`, `off` when absent, so a repository runs it only after
-setting it to `block` or `warn`; the template's `make check` SHALL call it, printing `maintainability: skipped (off)`
-until then.
-
-Source: Brian, 2026-11-25: "ia prpove yourr ecommednations"
-
-#### Scenario: Maintainability: Off unless switched on
-
-- **GIVEN** a branch adding a blind `except` and no `maintainability` in `lockstep.yaml`
-- **WHEN** `lockstep check maintainability` runs, then runs again after `checks: {maintainability: block}`
-- **THEN** the first prints `maintainability: skipped (off)` and exits 0; the second exits 1 with its RESULT line
 
 ### Requirement: Helper reuse: Flags a rewrite of an existing function
 
@@ -2000,3 +1986,15 @@ Source: Brian, 2026-12-05: "ui approve rpoceed" (Policy `anti-sprawl-repo-budget
 
 - **WHEN** a fresh Python process imports `lockstep.cli`
 - **THEN** `agentic_engineering_system` is not present in `sys.modules`
+
+### Requirement: Maintainability: Defaults to block with 500-line file cap and honors warn or off
+
+`maintainability` SHALL default to `block` when absent from `checks:` in `lockstep.yaml` (using a `500`-line default file-growth cap), and SHALL honor `warn` (warning with exit 0) and `off` (`maintainability: skipped (off)` with exit 0).
+
+Source: Brian, 2026-12-05: "i approve" (Policy `anti-sprawl-repo-budgets`: make diff-ratchet maintainability check default-on across repositories).
+
+#### Scenario: Maintainability blocks by default and skips when set to off
+
+- **GIVEN** a branch adding a blind `except` or growing a file past 500 lines with no `maintainability` setting in `lockstep.yaml`
+- **WHEN** `lockstep check maintainability` runs, then runs again after `checks: {maintainability: off}`
+- **THEN** the first exits 1 with its RESULT line; the second prints `maintainability: skipped (off)` and exits 0

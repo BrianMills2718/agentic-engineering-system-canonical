@@ -101,8 +101,8 @@ def test_the_lockstep_command_runs_a_named_check(repo):
 @pytest.mark.req("lockstep-checks/the-three-switched-on-checks-are-off-when-absent")
 def test_the_three_switched_on_checks_are_off_when_absent(repo, capsys):
     cfg = load(repo)
-    assert [cfg.mode(n) for n in ("maintainability", "helper-reuse", "mutation")] == ["off", "off", "off"]
-    assert cfg.mode("trace") == "block"
+    assert [cfg.mode(n) for n in ("seams", "helper-reuse", "mutation")] == ["off", "off", "off"]
+    assert cfg.mode("trace") == "block" and cfg.mode("maintainability") == "block"
     _set(repo, "checks:\n  mutation: on\n  maintainability: warn\nmutation:\n  issue_repo: Acme/tracker\n  name: Widget\n")
     cfg = load(repo)
     assert (cfg.mode("mutation"), cfg.mode("maintainability"), cfg.mode("helper-reuse")) == ("block", "warn", "off")
