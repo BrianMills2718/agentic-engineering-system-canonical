@@ -15,7 +15,7 @@ from lockstep.checks.gate_records import ORIGIN_NAME
 # Record `gate` names as ship writes them (ship.py, record_gate_verdict callers) -> the lockstep.yaml key.
 GATES = {"planning gate": "planning.gate", "one-page plans": "planning.one_page_plans", "prior-art": "prior-art"}
 NOT_BUILT = ("rules", "feedback")
-NOTE = "planning.* modes are this working tree's; ship reads them from the default branch at origin."
+NOTE = "planning.* and prior-art modes are this working tree's; ship reads them from the default branch at origin."
 
 
 @dataclass(frozen=True)

@@ -700,52 +700,8 @@ def _log_pass(call: dict) -> None:
     log(root, {"tool": call.get("tool_name"), "files": files, "decision": "pass", "why": "no_rule"})
 
 
-_ANTIGRAVITY_WRITE_TOOLS = {"write_file", "write_to_file"}
-_ANTIGRAVITY_EDIT_TOOLS = {"edit_file", "replace_file_content", "multi_replace_file_content"}
-
-
-def _normalize_antigravity(payload: dict) -> dict:
-    """Translate Antigravity camelCase PreToolUse/PostToolUse payloads into Lockstep's tool_name/tool_input shape."""
-    tool_call = payload.get("toolCall")
-    if not isinstance(tool_call, dict):
-        return payload
-    name = str(tool_call.get("name") or "")
-    args = tool_call.get("args") or {}
-    if not isinstance(args, dict):
-        args = {}
-    base = {"cwd": payload.get("cwd") or os.getcwd(), "tool_use_id": tool_call.get("id") or payload.get("tool_use_id")}
-    if name == "run_command":
-        return {**base, "tool_name": "Bash", "tool_input": {"command": args.get("CommandLine") or args.get("command") or ""}}
-    if name in _ANTIGRAVITY_WRITE_TOOLS or name in _ANTIGRAVITY_EDIT_TOOLS:
-        path = args.get("Path") or args.get("TargetFile") or args.get("file_path") or args.get("path") or ""
-        return {**base, "tool_name": "Write" if name in _ANTIGRAVITY_WRITE_TOOLS else "Edit",
-                "tool_input": {"file_path": path}}
-    return {**base, "tool_name": name, "tool_input": args}
-
-
-def _format_client_result(client: str, result: dict | None) -> dict | None:
-    """Format an internal PreToolUse verdict for `client` (`claude`, `codex`, `openhands`, `antigravity`)."""
-    if result is None:
-        return {"decision": "allow"} if client in ("openhands", "antigravity") else None
-    output = result["hookSpecificOutput"]
-    if client == "antigravity":
-        ans = {"decision": output.get("permissionDecision", "allow")}
-        if msg := output.get("permissionDecisionReason") or output.get("additionalContext"):
-            ans["reason"] = msg
-        return ans
-    if client == "openhands":
-        ans = {"decision": output.get("permissionDecision", "allow")}
-        for src, dst in (("permissionDecisionReason", "reason"), ("additionalContext", "additionalContext")):
-            if output.get(src):
-                ans[dst] = output[src]
-        return ans
-    # Codex rejects permissionDecision:allow without updatedInput and drops its context; Claude Code reads allow as
-    # bypassing the user's permission prompt. Emit context-only on allow while keeping deny/reason intact.
-    trimmed = dict(output)
-    if trimmed.get("permissionDecision") == "allow":
-        trimmed.pop("permissionDecision")
-        trimmed.pop("permissionDecisionReason", None)
-    return {**result, "hookSpecificOutput": trimmed}
+from lockstep.hook_clients import format_client_result as _format_client_result
+from lockstep.hook_clients import normalize_antigravity as _normalize_antigravity
 
 
 def main() -> int:

@@ -150,13 +150,7 @@ def guard_modes(data: dict) -> dict[str, str]:
 def guard_feature_mode(side: SideFile | None, feature: str, *, env_override: str = "") -> str:
     """Effective `block`, `warn`, or `off` mode for one edit-guard feature; `PCW_MODE` wins over `lockstep.yaml`."""
     if env_override:
-        if env_override not in GUARD_MODES:
-            return "block"
-        if env_override in ("block", "off"):
-            return env_override
-        if feature == "derived_targets":
-            return "block"
-        return "warn"
+        return env_override if env_override in GUARD_MODES else "block"
     explicit = dict(side.guard_features).get(feature) if side is not None else None
     if explicit is not None:
         return explicit

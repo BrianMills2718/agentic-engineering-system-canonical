@@ -22,6 +22,7 @@ import sys
 import threading
 import time
 from collections import Counter
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
@@ -245,7 +246,7 @@ def _orphan_branches(repo: Path, base: str, found: list[Lane]) -> list[tuple[str
     return [(b, tip) for b, tip in pairs if b not in in_use and not b.startswith("keep/")]
 
 
-def sweep_merged_branches(repo: Path, base: str | None, found: list[Lane], apply: bool, log) -> tuple[list[str], Counter]:
+def sweep_merged_branches(repo: Path, base: str | None, found: list[Lane], apply: bool, log: Callable[[str], None]) -> tuple[list[str], Counter]:
     """Delete (or report) local branches not checked out in any worktree whose work is already merged."""
     lines: list[str] = []
     tally: Counter = Counter()
@@ -364,7 +365,7 @@ def _log_remove_start(repo: Path, lane: Lane, log) -> None:
             + (" ..." if len(extra) > 20 else ""))
 
 
-def remove(repo: Path, lane: Lane, log, ignore: set[int] | None = None, keep_branch: bool = False) -> bool:
+def remove(repo: Path, lane: Lane, log: Callable[[str], None], ignore: set[int] | None = None, keep_branch: bool = False) -> bool:
     """Remove the lane's worktree and branch, never leaving a half-deleted tree at the lane's path.
 
     Logs the restore command first, moves the lane aside with `git worktree move` (one rename), checks
@@ -432,7 +433,7 @@ def repo_is_private(repo: Path, slug: str) -> bool:
         return False
 
 
-def push_archive_ref(repo: Path, ref: str, log) -> None:
+def push_archive_ref(repo: Path, ref: str, log: Callable[[str], None]) -> None:
     """Push ref to origin when origin's owner is the `owner:` setting and the repository is private.
 
     The tip was never pushed (no remote branch holds it), so pushing it to a public repository would publish
@@ -554,7 +555,7 @@ def _write_archive_bundle(repo: Path, lane: Lane, base: str, ref: str, day: str,
     return bundle
 
 
-def archive_and_remove(repo: Path, lane: Lane, base: str, log, log_dir: Path, ignore: set[int] | None = None) -> bool:
+def archive_and_remove(repo: Path, lane: Lane, base: str, log: Callable[[str], None], log_dir: Path, ignore: set[int] | None = None) -> bool:
     """Preserve an idle unmerged lane's tip, then remove only its worktree; the local branch stays.
 
     Unless a remote branch already holds the tip: create refs/archive/<YYYYMMDD>/<lane> at it, write a bundle of
@@ -629,7 +630,7 @@ def judge_primary(primary: Path, base: str, ignore: set[int], nested: tuple[Path
     return None, label, old, new
 
 
-def fast_forward_primary(repo: Path, base: str | None, found: list[Lane], apply: bool, ignore: set[int], log) -> tuple[list[str], Counter]:
+def fast_forward_primary(repo: Path, base: str | None, found: list[Lane], apply: bool, ignore: set[int], log: Callable[[str], None]) -> tuple[list[str], Counter]:
     """Fast-forward the primary checkout of repo to base when judge_primary allows it."""
     tally: Counter = Counter()
     primary = primary_checkout(repo).resolve()
@@ -690,7 +691,7 @@ def _process_lane(repo: Path, lane: Lane, base: str | None, apply: bool, ignore:
         tally["failed"] += 1
 
 
-def sweep_repo(repo: Path, apply: bool, fetch: bool, ignore: set[int], limits: tuple[float, ...], merged: set[Path], log,
+def sweep_repo(repo: Path, apply: bool, fetch: bool, ignore: set[int], limits: tuple[float, ...], merged: set[Path], log: Callable[[str], None],
                keep: frozenset[Path] = frozenset(), log_dir: Path | None = None) -> tuple[list[str], Counter]:
     """Judge every lane of one repository, removing finished ones and archiving idle unmerged ones when apply is set.
 
