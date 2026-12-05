@@ -5,7 +5,7 @@ Implements: lane-sweep/remove-finished-lanes-and-report-the-rest, lane-sweep/kee
     lane-sweep/fast-forward-primary-checkouts-that-are-clean-and-idle,
     lane-sweep/keep-lanes-that-a-systemd-user-unit-runs-from, lane-sweep/keep-locked-worktrees
 Implements: lane-sweep/settings-come-from-config, lane-sweep/archive-then-remove-idle-unmerged-lanes,
-    lane-sweep/count-kept-lanes-per-repository
+    lane-sweep/count-kept-lanes-per-repository, lane-sweep/prune-merged-orphan-local-branches
 
 See openspec/specs/lane-sweep/spec.md for the full contract.
 """
@@ -217,6 +217,58 @@ def merged_pr_at(repo: Path, branch: str | None, tip: str) -> int | None:
     except (OSError, subprocess.TimeoutExpired, ValueError):
         return None
     return next((p["number"] for p in prs if p.get("headRefOid") == tip), None)
+
+
+def merged_pr_heads(repo: Path) -> set[tuple[str, str]]:
+    """All (headRefName, headRefOid) pairs for recent merged pull requests on GitHub, in one call."""
+    slug = github_slug(repo)
+    if not slug:
+        return set()
+    try:
+        out = subprocess.run([gh_for(slug), "pr", "list", "-R", slug, "--state", "merged", "--limit", "500",
+                              "--json", "headRefName,headRefOid"], capture_output=True, text=True, timeout=30)
+        prs = json.loads(out.stdout or "[]") if out.returncode == 0 else []
+    except (OSError, subprocess.TimeoutExpired, ValueError):
+        return set()
+    return {(p["headRefName"], p["headRefOid"]) for p in prs if p.get("headRefName") and p.get("headRefOid")}
+
+
+def _orphan_branches(repo: Path, base: str, found: list[Lane]) -> list[tuple[str, str]]:
+    in_use = {l.branch for l in found if l.branch} | {base.split("/", 1)[1]}
+    primary_branch = git(primary_checkout(repo), "symbolic-ref", "-q", "--short", "HEAD").stdout.strip()
+    if primary_branch:
+        in_use.add(primary_branch)
+    refs = git(repo, "for-each-ref", "--format=%(refname:short) %(objectname)", "refs/heads/")
+    if refs.returncode != 0:
+        return []
+    pairs = [row.split() for row in refs.stdout.splitlines() if len(row.split()) == 2]
+    return [(b, tip) for b, tip in pairs if b not in in_use and not b.startswith("keep/")]
+
+
+def sweep_merged_branches(repo: Path, base: str | None, found: list[Lane], apply: bool, log) -> tuple[list[str], Counter]:
+    """Delete (or report) local branches not checked out in any worktree whose work is already merged."""
+    lines: list[str] = []
+    tally: Counter = Counter()
+    if base is None:
+        return lines, tally
+    pr_heads: set[tuple[str, str]] | None = None
+    for branch, tip in _orphan_branches(repo, base, found):
+        if not content_on(repo, tip, base):
+            pr_heads = merged_pr_heads(repo) if pr_heads is None else pr_heads
+            if (branch, tip) not in pr_heads:
+                continue
+        if not apply:
+            tally["branches_removable"] += 1
+            lines.append(f"removable-branch {repo} [{branch}] tip={tip[:12]}")
+            continue
+        log(f"remove-branch {repo} branch={branch} tip={tip} restore: git -C {repo} branch {branch} {tip}")
+        deleted = git(repo, "update-ref", "-d", f"refs/heads/{branch}", tip)
+        if deleted.returncode == 0:
+            tally["branches_removed"] += 1
+        else:
+            log(f"  branch delete failed ({branch}): {deleted.stderr.strip()[:200]}")
+            tally["failed"] += 1
+    return lines, tally
 
 
 def idle_minutes(repo: Path, lane: Lane) -> float:
@@ -660,7 +712,8 @@ def sweep_repo(repo: Path, apply: bool, fetch: bool, ignore: set[int], limits: t
         if not lane.prunable:
             _process_lane(repo, lane, base, apply, ignore, limits, merged, log, keep, log_dir, lines, tally)
     ff_lines, ff_tally = fast_forward_primary(repo, base, found, apply, ignore, log)
-    return lines + ff_lines, tally + ff_tally
+    br_lines, br_tally = sweep_merged_branches(repo, base, found, apply, log)
+    return lines + ff_lines + br_lines, tally + ff_tally + br_tally
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -722,7 +775,8 @@ def main(argv: list[str] | None = None) -> int:
     for line in report_tail:
         log(line)
     log(f"lane-sweep: repos {len(repos)}, removed {removed}, removable {removable}, archived {archived}, archivable {archivable}, "
-        f"kept {kept}, failed {failed}; primary checkouts: {ff}; exit status {code}")
+        f"kept {kept}, failed {failed}; primary checkouts: {ff}; "
+        f"branches: removed {counts['branches_removed']}, removable {counts['branches_removable']}; exit status {code}")
     return code
 
 
