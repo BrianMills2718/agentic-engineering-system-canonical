@@ -586,6 +586,18 @@ Implemented by:
 - Scenario `a-planned-file-that-does-not-exist-yet-is-shown-as-planned`: tested by `tests/lockstep/checks/test_lockstep_check_links.py::test_a_planned_file_that_does_not_exist_yet_is_shown_as_planned` ([`tests/lockstep/checks/test_lockstep_check_links.py:124`](../../tests/lockstep/checks/test_lockstep_check_links.py#L124))
 - Scenario `a-laid-out-file-with-its-export-is-shown-as-existing`: tested by `tests/lockstep/checks/test_lockstep_check_links.py::test_a_laid_out_file_with_its_export_is_shown_as_existing` ([`tests/lockstep/checks/test_lockstep_check_links.py:133`](../../tests/lockstep/checks/test_lockstep_check_links.py#L133))
 
+## lockstep cli entrypoint does not import legacy agentic engineering system
+
+ID: `lockstep-checks/lockstep-cli-entrypoint-does-not-import-legacy-agentic-engineering-system` — Status: **implemented and tested**
+
+The `lockstep` console entrypoint (`lockstep.cli:cli`) SHALL dispatch `check`, `refresh`, `init`, `layout`, `seams`, `status`, `show`, `plan`, `accept`, `run-plan`, `reads`, `record`, `record-tree`... ([spec](../../openspec/specs/lockstep-checks/spec.md))
+
+Implemented by:
+
+- `lockstep.cli` — [`src/lockstep/cli.py:1`](../../src/lockstep/cli.py#L1)
+
+- Scenario `importing-lockstep-cli-loads-no-legacy-agentic-engineering-system-module`: tested by `tests/lockstep/checks/test_lockstep_check_maintainability.py::test_importing_lockstep_cli_loads_no_legacy_agentic_engineering_system_module` ([`tests/lockstep/checks/test_lockstep_check_maintainability.py:273`](../../tests/lockstep/checks/test_lockstep_check_maintainability.py#L273))
+
 ## lockstep governs its own package
 
 ID: `lockstep-checks/lockstep-governs-its-own-package` — Status: **implemented and tested**
@@ -626,6 +638,18 @@ Implemented by:
 - Scenario `a-package-out-of-date-only-by-freshness-passes-with-a-warning`: tested by `tests/lockstep/test_lockstep_plan_check.py::test_a_package_out_of_date_only_by_freshness_passes_with_a_warning` ([`tests/lockstep/test_lockstep_plan_check.py:40`](../../tests/lockstep/test_lockstep_plan_check.py#L40))
 - Scenario `a-repository-with-no-planning-package-cannot-be-checked`: tested by `tests/lockstep/test_lockstep_plan_check.py::test_a_repository_with_no_planning_package_cannot_be_checked` ([`tests/lockstep/test_lockstep_plan_check.py:73`](../../tests/lockstep/test_lockstep_plan_check.py#L73))
 - Scenario `work-unit-problems-are-added`: tested by `tests/lockstep/test_lockstep_plan_check.py::test_work_unit_problems_are_added` ([`tests/lockstep/test_lockstep_plan_check.py:81`](../../tests/lockstep/test_lockstep_plan_check.py#L81))
+
+## maintainability enforces an opt in max prod lines repository budget
+
+ID: `lockstep-checks/maintainability-enforces-an-opt-in-max-prod-lines-repository-budget` — Status: **implemented and tested**
+
+When `lockstep.yaml` sets `maintainability: {max_prod_lines: <positive int>}` and `checks.maintainability` is enabled (`block` or `warn`), `lockstep check maintainability` SHALL sum the line counts... ([spec](../../openspec/specs/lockstep-checks/spec.md))
+
+Implemented by:
+
+- `lockstep.checks.maintainability` — [`src/lockstep/checks/maintainability.py:1`](../../src/lockstep/checks/maintainability.py#L1)
+
+- Scenario `max-prod-lines-blocks-growth-over-budget-and-allows-trimming`: tested by `tests/lockstep/checks/test_lockstep_check_maintainability.py::test_max_prod_lines_blocks_growth_over_budget_and_allows_trimming` ([`tests/lockstep/checks/test_lockstep_check_maintainability.py:252`](../../tests/lockstep/checks/test_lockstep_check_maintainability.py#L252))
 
 ## maintainability off unless switched on
 

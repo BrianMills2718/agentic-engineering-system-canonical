@@ -12,7 +12,7 @@ ID: `learning-loop/a-caller-can-turn-off-the-link-preview` — Status: **impleme
 
 Implemented by:
 
-- `learning_loop.notify.push` — [`scripts/learning_loop/notify.py:49`](../../scripts/learning_loop/notify.py#L49)
+- `learning_loop.notify.push` — [`scripts/learning_loop/notify.py:50`](../../scripts/learning_loop/notify.py#L50)
 
 - Scenario `link-preview-off-on-request`: tested by `tests/test_feedback_loop_notices.py::test_no_preview_sets_the_flag_and_message_id_is_returned` ([`tests/test_feedback_loop_notices.py:70`](../../tests/test_feedback_loop_notices.py#L70))
 
@@ -54,18 +54,6 @@ Implemented by:
 - Scenario `useful-digest-groups-by-project`: tested by `tests/learning/test_external_ideas.py::test_useful_digest_groups_and_ignores_unknown_id` ([`tests/learning/test_external_ideas.py:141`](../../tests/learning/test_external_ideas.py#L141)), `tests/learning/test_external_ideas.py::test_unknown_project_names_dropped_and_judged_posts_marked_seen` ([`tests/learning/test_external_ideas.py:184`](../../tests/learning/test_external_ideas.py#L184))
 - Scenario `judge-failure-keeps-posts-unseen`: tested by `tests/learning/test_external_ideas.py::test_judge_failure_keeps_posts_unseen` ([`tests/learning/test_external_ideas.py:153`](../../tests/learning/test_external_ideas.py#L153)), `tests/learning/test_external_ideas.py::test_failed_subreddit_is_named_in_digest_and_others_continue` ([`tests/learning/test_external_ideas.py:171`](../../tests/learning/test_external_ideas.py#L171)), `tests/learning/test_external_ideas.py::test_unjudged_posts_stay_unseen_and_are_offered_again` ([`tests/learning/test_external_ideas.py:206`](../../tests/learning/test_external_ideas.py#L206))
 
-## a recurrence proof that cannot fail does not count
-
-ID: `learning-loop/a-recurrence-proof-that-cannot-fail-does-not-count` — Status: **implemented and tested**
-
-The recurrence proof SHALL fail closed: when its harness files are missing, when the control is the fix itself, or when it cannot be executed, the gate fails. ([spec](../../openspec/specs/learning-loop/spec.md))
-
-Implemented by:
-
-- `concern_repair_feedback.recurrence_proof` — [`scripts/concern_repair_feedback.py:279`](../../scripts/concern_repair_feedback.py#L279)
-
-- Scenario `proof-fails-closed`: tested by `tests/test_concern_repair.py::test_recurrence_proof_can_fail_when_the_control_is_the_fix_itself` ([`tests/test_concern_repair.py:377`](../../tests/test_concern_repair.py#L377)), `tests/test_concern_repair.py::test_recurrence_proof_rejects_harness_that_copies_the_fix_onto_observed` ([`tests/test_concern_repair.py:393`](../../tests/test_concern_repair.py#L393))
-
 ## an open concern s title follows the repository s current status
 
 ID: `learning-loop/an-open-concern-s-title-follows-the-repository-s-current-status` — Status: **implemented and tested**
@@ -93,19 +81,6 @@ Implemented by:
 - `operator_notify_router.repo_holding_open_concern` — [`scripts/operator_notify_router.py:164`](../../scripts/operator_notify_router.py#L164)
 
 - Scenario `an-open-legacy-concern-is-not-duplicated`: tested by `tests/test_operator_notify_router.py::test_an_open_concern_in_the_old_repository_is_updated_there_not_duplicated` ([`tests/test_operator_notify_router.py:830`](../../tests/test_operator_notify_router.py#L830)), `tests/test_operator_notify_router.py::test_a_closed_or_missing_legacy_concern_files_in_the_new_repository` ([`tests/test_operator_notify_router.py:844`](../../tests/test_operator_notify_router.py#L844)), `tests/test_operator_notify_router.py::test_resolve_closes_the_open_legacy_concern` ([`tests/test_operator_notify_router.py:856`](../../tests/test_operator_notify_router.py#L856))
-
-## closure needs all five gates judged by the verifier
-
-ID: `learning-loop/closure-needs-all-five-gates-judged-by-the-verifier` — Status: **implemented and tested**
-
-The verifier SHALL pass a repair only when all five gates pass: the committed report validates and matches the executor binding; every declared prevention path changed in the diff; the recurrence p... ([spec](../../openspec/specs/learning-loop/spec.md))
-
-Implemented by:
-
-- `concern_repair_feedback` — [`scripts/concern_repair_feedback.py:1`](../../scripts/concern_repair_feedback.py#L1)
-
-- Scenario `five-gates-pass-root-cause-fix`: tested by `tests/test_concern_repair.py::test_verifier_passes_a_root_cause_fix_and_uses_the_other_client_as_reviewer` ([`tests/test_concern_repair.py:333`](../../tests/test_concern_repair.py#L333))
-- Scenario `patch-is-rejected`: tested by `tests/test_concern_repair.py::test_verifier_rejects_patch_whose_control_does_not_fail_on_observed_revision` ([`tests/test_concern_repair.py:347`](../../tests/test_concern_repair.py#L347)), `tests/test_concern_repair.py::test_verifier_rejects_fix_that_does_not_pass_its_own_control` ([`tests/test_concern_repair.py:361`](../../tests/test_concern_repair.py#L361)), `tests/test_concern_repair.py::test_verifier_rejects_when_reviewer_judges_patch_only` ([`tests/test_concern_repair.py:406`](../../tests/test_concern_repair.py#L406)), `tests/test_concern_repair.py::test_verifier_rejects_unresolved_source_signal` ([`tests/test_concern_repair.py:417`](../../tests/test_concern_repair.py#L417)), `tests/test_concern_repair.py::test_verifier_rejects_prevention_path_not_in_diff` ([`tests/test_concern_repair.py:424`](../../tests/test_concern_repair.py#L424))
 
 ## every run is traced and a repeated failure is reported as down
 
@@ -178,7 +153,7 @@ Implemented by:
 
 - `learning_loop.alert` — [`scripts/learning_loop/alert.py:1`](../../scripts/learning_loop/alert.py#L1)
 
-- Scenario `loop-failures-are-concerns`: tested by `tests/test_feedback_loop_notices.py::test_file_alert_runs_the_aes_concern_adapter` ([`tests/test_feedback_loop_notices.py:99`](../../tests/test_feedback_loop_notices.py#L99))
+- Scenario `loop-failures-are-concerns`: tested by `tests/test_feedback_loop_notices.py::test_file_alert_runs_the_aes_concern_adapter` ([`tests/test_feedback_loop_notices.py:96`](../../tests/test_feedback_loop_notices.py#L96))
 
 ## notices route by who must act
 
@@ -231,18 +206,6 @@ Implemented by:
 - Scenario `refutation-is-retained`: tested by `tests/greenfield/test_evidence.py::test_required_inputs_keep_qualified_refutation` ([`tests/greenfield/test_evidence.py:437`](../../tests/greenfield/test_evidence.py#L437))
 - Scenario `legacy-route-inference`: tested by `tests/greenfield/test_evidence.py::test_required_inputs_infer_legacy_route_and_preserve_dependency_fallback` ([`tests/greenfield/test_evidence.py:468`](../../tests/greenfield/test_evidence.py#L468))
 
-## the collector reads the frozen copy and never writes to a register
-
-ID: `learning-loop/the-collector-reads-the-frozen-copy-and-never-writes-to-a-register` — Status: **implemented and tested**
-
-The feedback collector SHALL read existing learnings only from the folder named by `LEARNINGS_REGISTER` (default `~/code2/learnings-archive/entries`). ([spec](../../openspec/specs/learning-loop/spec.md))
-
-Implemented by:
-
-- `learning_loop.collect_feedback.file_item` — [`scripts/learning_loop/collect_feedback.py:405`](../../scripts/learning_loop/collect_feedback.py#L405)
-
-- Scenario `register-read-only`: tested by `tests/test_feedback_loop_notices.py::test_collector_reads_frozen_copy_and_refuses_writes` ([`tests/test_feedback_loop_notices.py:111`](../../tests/test_feedback_loop_notices.py#L111))
-
 ## the concern repository comes from the settings
 
 ID: `learning-loop/the-concern-repository-comes-from-the-settings` — Status: **implemented and tested**
@@ -271,11 +234,11 @@ Implemented by:
 
 ID: `learning-loop/the-loop-runs-without-project-meta` — Status: **implemented and tested**
 
-The feedback loop scripts that file concerns or send notices (`problems.py`, `label_items.py`, `fix_owner.py`, `policies.py`, `alert.py`, `notify.py`; `collect_feedback.py` for notices only) SHALL... ([spec](../../openspec/specs/learning-loop/spec.md))
+The retained feedback loop scripts that file concerns or send notices (`label_items.py`, `alert.py`, `notify.py`) SHALL call only the concern adapter `scripts/concern_issue.py` and the push sender... ([spec](../../openspec/specs/learning-loop/spec.md))
 
 Implemented by:
 
-- `learning_loop.problems` — [`scripts/learning_loop/problems.py:1`](../../scripts/learning_loop/problems.py#L1)
+- `learning_loop.notify` — [`scripts/learning_loop/notify.py:1`](../../scripts/learning_loop/notify.py#L1)
 
 - Scenario `no-project-meta-path`: tested by `tests/test_feedback_loop_notices.py::test_loop_scripts_call_no_project_meta_script` ([`tests/test_feedback_loop_notices.py:88`](../../tests/test_feedback_loop_notices.py#L88))
 

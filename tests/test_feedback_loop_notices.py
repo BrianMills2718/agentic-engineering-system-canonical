@@ -87,13 +87,10 @@ def test_no_preview_sets_the_flag_and_message_id_is_returned(monkeypatch):
 
 @pytest.mark.req("learning-loop/no-project-meta-path", existing=True)
 def test_loop_scripts_call_no_project_meta_script():
-    for name in ("problems.py", "label_items.py", "fix_owner.py", "policies.py", "alert.py", "notify.py"):
+    for name in ("label_items.py", "alert.py", "notify.py"):
         text = (ROOT / "scripts" / "learning_loop" / name).read_text()
         for banned in ("PROJECT_META", "project-meta/scripts", "notify_operator", "operator_notify_router"):
             assert banned not in text, (name, banned)
-    # collect_feedback.py still reads and writes the legacy learnings register (a later slice), but sends no notice through it.
-    text = (ROOT / "scripts" / "learning_loop" / "collect_feedback.py").read_text()
-    assert "notify_operator" not in text and "operator_notify_router" not in text
 
 
 @pytest.mark.req("learning-loop/loop-failures-are-concerns", existing=True)
@@ -106,20 +103,3 @@ def test_file_alert_runs_the_aes_concern_adapter():
     assert out == 3 and cmd[1].endswith("scripts/concern_issue.py") and cmd[2] == "open"
     assert cmd[cmd.index("--key") + 1] == "k-1" and cmd[cmd.index("--source") + 1] == "feedback-loop"
     assert "--repo" in cmd and kw["timeout"] == 120
-
-
-@pytest.mark.req("learning-loop/register-read-only", existing=True)
-def test_collector_reads_frozen_copy_and_refuses_writes(monkeypatch, tmp_path, capsys):
-    import collect_feedback as C
-    (tmp_path / "e1.json").write_text(json.dumps({"entry_id": "lrn-1", "lesson": "widgets break when frobbed twice"}))
-    (tmp_path / "bad.json").write_text("not json")
-    monkeypatch.setattr(C, "LEARNINGS_REGISTER", tmp_path)
-    reg = C.Register()
-    assert reg.ids == ["lrn-1"]
-    with pytest.raises(RuntimeError, match="frozen"):
-        C.file_item({"triage": {"kind": "x"}})
-    monkeypatch.setattr(sys, "argv", ["collect_feedback.py", "--file", "--legacy-register"])
-    with pytest.raises(SystemExit) as e:
-        C.main()
-    assert "frozen" in str(e.value)
-    assert not hasattr(C, "PROJECT_META")
