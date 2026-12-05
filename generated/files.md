@@ -83,12 +83,6 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [lockstep.yaml](../lockstep.yaml) | Lockstep governs its own package: every file under src/lockstep/ is a layout row, and the edit hook refuses an unplanned one (openspec lockstep-checks/lockst... |
 | [lychee.toml](../lychee.toml) | Wiki citations link to a line on GitHub (`file.md#L9`); offline, lychee reads that as a missing heading. |
 | [openspec/changes/archive/.gitkeep](../openspec/changes/archive/.gitkeep) | Repository file |
-| [openspec/changes/archive/2026-12-04-opus-review-fixes-and-seams-v2/.openspec.yaml](../openspec/changes/archive/2026-12-04-opus-review-fixes-and-seams-v2/.openspec.yaml) | YAML configuration |
-| [openspec/changes/archive/2026-12-04-opus-review-fixes-and-seams-v2/proposal.md](../openspec/changes/archive/2026-12-04-opus-review-fixes-and-seams-v2/proposal.md) | Proposal: Fix Opus review defects and consolidate upfront seam planning |
-| [openspec/changes/archive/2026-12-04-opus-review-fixes-and-seams-v2/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-04-opus-review-fixes-and-seams-v2/specs/lockstep-checks/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-04-opus-review-fixes-and-seams-v2/specs/lockstep-guard/spec.md](../openspec/changes/archive/2026-12-04-opus-review-fixes-and-seams-v2/specs/lockstep-guard/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-04-opus-review-fixes-and-seams-v2/specs/ship/spec.md](../openspec/changes/archive/2026-12-04-opus-review-fixes-and-seams-v2/specs/ship/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-04-opus-review-fixes-and-seams-v2/tasks.md](../openspec/changes/archive/2026-12-04-opus-review-fixes-and-seams-v2/tasks.md) | Tasks: Opus review fixes and seams v2 |
 | [openspec/config.yaml](../openspec/config.yaml) | YAML configuration |
 | [openspec/specs/.gitkeep](../openspec/specs/.gitkeep) | Repository file |
 | [openspec/specs/lane-sweep/spec.md](../openspec/specs/lane-sweep/spec.md) | Finished git worktree and merged-branch cleanup (`lane_sweep.py` and `prune_merged_worktrees.py`). |
