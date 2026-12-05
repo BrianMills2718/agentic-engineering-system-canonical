@@ -83,9 +83,6 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [lockstep.yaml](../lockstep.yaml) | Lockstep governs its own package: every file under src/lockstep/ is a layout row, and the edit hook refuses an unplanned one (openspec lockstep-checks/lockst... |
 | [lychee.toml](../lychee.toml) | Wiki citations link to a line on GitHub (`file.md#L9`); offline, lychee reads that as a missing heading. |
 | [openspec/changes/archive/.gitkeep](../openspec/changes/archive/.gitkeep) | Repository file |
-| [openspec/changes/archive/2026-12-04-prune-merged-orphan-branches/proposal.md](../openspec/changes/archive/2026-12-04-prune-merged-orphan-branches/proposal.md) | Proposal: Prune merged orphan local branches in lane-sweep |
-| [openspec/changes/archive/2026-12-04-prune-merged-orphan-branches/specs/lane-sweep/spec.md](../openspec/changes/archive/2026-12-04-prune-merged-orphan-branches/specs/lane-sweep/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-04-prune-merged-orphan-branches/tasks.md](../openspec/changes/archive/2026-12-04-prune-merged-orphan-branches/tasks.md) | Tasks |
 | [openspec/config.yaml](../openspec/config.yaml) | YAML configuration |
 | [openspec/specs/.gitkeep](../openspec/specs/.gitkeep) | Repository file |
 | [openspec/specs/lane-sweep/spec.md](../openspec/specs/lane-sweep/spec.md) | Finished git worktree and merged-branch cleanup (`lane_sweep.py` and `prune_merged_worktrees.py`). |
