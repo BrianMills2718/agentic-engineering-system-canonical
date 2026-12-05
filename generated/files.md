@@ -83,11 +83,6 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [lockstep.yaml](../lockstep.yaml) | Lockstep governs its own package: every file under src/lockstep/ is a layout row, and the edit hook refuses an unplanned one (openspec lockstep-checks/lockst... |
 | [lychee.toml](../lychee.toml) | Wiki citations link to a line on GitHub (`file.md#L9`); offline, lychee reads that as a missing heading. |
 | [openspec/changes/archive/.gitkeep](../openspec/changes/archive/.gitkeep) | Repository file |
-| [openspec/changes/archive/2026-12-05-polyrepo-docmeta-session-start/.openspec.yaml](../openspec/changes/archive/2026-12-05-polyrepo-docmeta-session-start/.openspec.yaml) | YAML configuration |
-| [openspec/changes/archive/2026-12-05-polyrepo-docmeta-session-start/proposal.md](../openspec/changes/archive/2026-12-05-polyrepo-docmeta-session-start/proposal.md) | Configurable Cross-Repo Projections, Docmeta Folders, Untraced Modules, and SessionStart Orientation |
-| [openspec/changes/archive/2026-12-05-polyrepo-docmeta-session-start/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-05-polyrepo-docmeta-session-start/specs/lockstep-checks/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-05-polyrepo-docmeta-session-start/specs/lockstep-guard/spec.md](../openspec/changes/archive/2026-12-05-polyrepo-docmeta-session-start/specs/lockstep-guard/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-05-polyrepo-docmeta-session-start/tasks.md](../openspec/changes/archive/2026-12-05-polyrepo-docmeta-session-start/tasks.md) | Tasks |
 | [openspec/changes/archive/2026-12-05-ship-sprawl-budget-gate/proposal.md](../openspec/changes/archive/2026-12-05-ship-sprawl-budget-gate/proposal.md) | Proposal: Enforce max_prod_lines and no-eval-in-src gates in ship |
 | [openspec/changes/archive/2026-12-05-ship-sprawl-budget-gate/specs/ship/spec.md](../openspec/changes/archive/2026-12-05-ship-sprawl-budget-gate/specs/ship/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-05-ship-sprawl-budget-gate/tasks.md](../openspec/changes/archive/2026-12-05-ship-sprawl-budget-gate/tasks.md) | Tasks: ship-sprawl-budget-gate |
