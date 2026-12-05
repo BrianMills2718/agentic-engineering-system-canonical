@@ -247,3 +247,36 @@ def test_off_unless_switched_on(tmp_path, capsys):
     (root / "lockstep.yaml").write_text("checks:\n  maintainability: block\n")
     assert run_check(["maintainability", "--repo", str(root), "--base", "main", "--folders", "src"]) == 1
     assert "RESULT maintainability new=" in capsys.readouterr().out
+
+
+@pytest.mark.req("lockstep-checks/max-prod-lines-blocks-growth-over-budget-and-allows-trimming")
+def test_max_prod_lines_blocks_growth_over_budget_and_allows_trimming(tmp_path, capsys):
+    base_src = "a = 1\nb = 2\nc = 3\nd = 4\ne = 5\nf = 6\n"
+    root = repo(tmp_path, {
+        "src/a.py": base_src,
+        "lockstep.yaml": "checks:\n  maintainability: block\nmaintainability:\n  max_prod_lines: 4\n",
+    })
+    (root / "src/a.py").write_text(base_src + "g = 7\n")
+    assert run_check(["maintainability", "--repo", str(root), "--base", "main", "--folders", "src"]) == 1
+    out = capsys.readouterr().out
+    assert "budget-exceeded prod-lines: 7 lines, over max_prod_lines 4 (base 6)" in out
+    # Trimming lines toward the budget is allowed even while still above max_prod_lines.
+    (root / "src/a.py").write_text("a = 1\nb = 2\nc = 3\nd = 4\ne = 5\n")
+    assert run_check(["maintainability", "--repo", str(root), "--base", "main", "--folders", "src"]) == 0
+    assert "RESULT maintainability new=0" in capsys.readouterr().out
+    # Invalid max_prod_lines exits 2 as a configuration error.
+    (root / "lockstep.yaml").write_text("checks:\n  maintainability: block\nmaintainability:\n  max_prod_lines: 0\n")
+    assert run_check(["maintainability", "--repo", str(root), "--base", "main", "--folders", "src"]) == 2
+    capsys.readouterr()
+
+
+@pytest.mark.req("lockstep-checks/importing-lockstep-cli-loads-no-legacy-agentic-engineering-system-module")
+def test_importing_lockstep_cli_loads_no_legacy_agentic_engineering_system_module():
+    import subprocess
+    import sys
+    proc = subprocess.run(
+        [sys.executable, "-c", "import lockstep.cli, sys; assert 'agentic_engineering_system' not in sys.modules"],
+        capture_output=True,
+        text=True,
+    )
+    assert proc.returncode == 0, proc.stderr

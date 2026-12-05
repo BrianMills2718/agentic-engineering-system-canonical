@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Phone notice for the feedback loop: one Telegram message, the only notice the loop sends.
 
-Implements: learning-loop/a-message-counts-as-sent-only-on-telegram-acceptance
+Implements: learning-loop/a-message-counts-as-sent-only-on-telegram-acceptance,
+    learning-loop/the-loop-runs-without-project-meta
 
 Replaces the loop's attention pushes that went through the old Project Meta router (retirement plan, slice 2).
 Agent-fixable alerts are concerns (``scripts/learning_loop/alert.py``), not messages.

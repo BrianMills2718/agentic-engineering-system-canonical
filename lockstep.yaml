@@ -74,6 +74,14 @@ layout:
   - lockstep-checks/lockstep-installs-from-aes-canonical
   - lockstep-checks/prior-art-and-layout-checks-obey-lockstep-yaml-modes
   tests: []
+- path: src/lockstep/cli.py
+  purpose: 'Thin `lockstep` CLI dispatcher without top-level imports of legacy `agentic_engineering_system`'
+  implements:
+  - lockstep-checks/lockstep-cli-entrypoint-does-not-import-legacy-agentic-engineering-system
+  tests:
+  - tests/lockstep/checks/test_lockstep_check_maintainability.py
+  exports:
+  - 'cli() -> int'
 - path: src/lockstep/checks/__init__.py
   purpose: 'Lockstep''s commit checks, ported from code2check at code2-template 6ce00a9: `lockstep check <name>`'
   implements: []
@@ -290,8 +298,9 @@ layout:
   implements:
   - lockstep-checks/maintainability-only-findings-the-branch-adds-fail
   - lockstep-checks/maintainability-off-unless-switched-on
+  - lockstep-checks/maintainability-enforces-an-opt-in-max-prod-lines-repository-budget
   exports:
-  - 'run(root: Path, base_rev: str=''origin/main'', folders: tuple[str, ...]=(''src'', ''scripts''), max_lines: int=800) -> int'
+  - 'run(root: Path, base_rev: str=''origin/main'', folders: tuple[str, ...]=(''src'', ''scripts''), max_lines: int=800, max_prod_lines: int | None=None) -> int'
   - 'main(argv: list[str] | None=None) -> int'
   tests:
   - tests/lockstep/checks/test_lockstep_check_maintainability.py

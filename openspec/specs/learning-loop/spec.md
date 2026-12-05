@@ -50,33 +50,6 @@ agent's. Copied from code2-workspace `openspec/specs/compliance-list/spec.md` fo
 - **WHEN** the concern is opened with a new title
 - **THEN** the call raises
 
-### Requirement: Closure needs all five gates, judged by the verifier
-
-The verifier SHALL pass a repair only when all five gates pass: the committed report validates and matches the executor binding; every declared prevention path changed in the diff; the recurrence proof fails on the observed revision (with only its declared harness files copied in) and passes on the fix; the concern's own source signal is green; and an independent reviewer judges the diff a root-cause fix. It SHALL NOT run the reviewer when a mechanical gate failed.
-
-Source: inferred by agent (copied unchanged from Project Meta's concern repair verifier in commit 73c0f43a2, 2026-11-16, retirement plan slice 3; spec Purpose)
-
-#### Scenario: five-gates-pass-root-cause-fix
-
-- **WHEN** a repair has a valid report, changed prevention paths, a proof that fails before and passes after, a green source signal and a reviewer verdict of root cause fixed
-- **THEN** the verification record passes and names the other client as reviewer
-
-#### Scenario: patch-is-rejected
-
-- **WHEN** the proof passes on the observed revision, fails on the fix, the prevention path is unchanged, the source signal is unresolved, or the reviewer judges a patch only
-- **THEN** the verification record fails, naming the failed gate
-
-### Requirement: A recurrence proof that cannot fail does not count
-
-The recurrence proof SHALL fail closed: when its harness files are missing, when the control is the fix itself, or when it cannot be executed, the gate fails.
-
-Source: inferred by agent (copied unchanged from Project Meta's concern repair verifier in commit 73c0f43a2, 2026-11-16, retirement plan slice 3; spec Purpose)
-
-#### Scenario: proof-fails-closed
-
-- **WHEN** the declared harness path does not exist in the fix revision, or the proof also passes on the observed revision
-- **THEN** the recurrence gate fails with the reason in its detail
-
 ### Requirement: The watch list is configuration and an invalid one is refused
 
 The command SHALL read the subreddits to watch from `scripts/learning_loop/external_sources.yaml`. Each entry SHALL have a unique name, a non-empty reason, a listing (`top` or `new`), a window (`day`, `week`, `month` or `year`), a post limit from 1 to 100 and a minimum score of 0 or more. An invalid file SHALL make the command exit non-zero before any fetch.
@@ -190,13 +163,13 @@ Source: Brian, 2026-11-17: "i approve both recs" (build the interests side of th
 
 ### Requirement: The loop runs without Project Meta
 
-The feedback loop scripts that file concerns or send notices (`problems.py`, `label_items.py`, `fix_owner.py`, `policies.py`, `alert.py`, `notify.py`; `collect_feedback.py` for notices only) SHALL call only the concern adapter `scripts/concern_issue.py` and the push sender `scripts/learning_loop/notify.py` from this repository. They SHALL NOT call any script under a Project Meta checkout.
+The retained feedback loop scripts that file concerns or send notices (`label_items.py`, `alert.py`, `notify.py`) SHALL call only the concern adapter `scripts/concern_issue.py` and the push sender `scripts/learning_loop/notify.py` from this repository. They SHALL NOT call any script under a Project Meta checkout.
 
-Source: inferred by agent (retirement plan slice 2, docs/planning/project-meta-retirement-plan.md; commit 0fb6cfe12, 2026-11-16; spec Purpose)
+Source: inferred by agent (retirement plan slice 2, docs/planning/project-meta-retirement-plan.md; commit 0fb6cfe12, 2026-11-16; updated 2026-12-05 after removing retired timer scripts under Policy `anti-sprawl-repo-budgets`).
 
 #### Scenario: no-project-meta-path
 
-- **WHEN** the loop scripts are read
+- **WHEN** the retained loop scripts are read
 - **THEN** none of them builds a path to `project-meta/scripts`
 
 ### Requirement: A message counts as sent only on Telegram acceptance
@@ -299,17 +272,6 @@ public, his records are private).
 
 - **WHEN** `PROJECT_GRAPH` is not set
 - **THEN** the default graph is `~/code2/aes-config/PROJECT_GRAPH.json`, and when it is set, the named file
-
-### Requirement: The collector reads the frozen copy and never writes to a register
-
-The feedback collector SHALL read existing learnings only from the folder named by `LEARNINGS_REGISTER` (default `~/code2/learnings-archive/entries`). It SHALL NOT write to any learnings register: `file_item` SHALL fail, and `--legacy-register` SHALL be refused with a non-zero exit.
-
-Source: Brian, 2026-11-16: "i approve A" (Decision 18: freeze the register; docs/planning/project-meta-retirement-plan.md row 2 and this spec's Purpose; commit 4e785b286)
-
-#### Scenario: register-read-only
-
-- **WHEN** the collector builds its repeat index and a caller tries `file_item` or `--legacy-register`
-- **THEN** the index is built from the `LEARNINGS_REGISTER` folder, `file_item` raises, and `--legacy-register` exits non-zero before any work
 
 ### Requirement: Notices route by who must act
 

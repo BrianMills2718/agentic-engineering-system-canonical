@@ -53,6 +53,7 @@ class Config:
     mutation_name: str | None = None
     planning: dict[str, str] = field(default_factory=lambda: dict.fromkeys(PLANNING_KEYS, PLANNING_DEFAULT))
     has_layout_plan: bool = False
+    max_prod_lines: int | None = None
 
     def mode(self, name: str) -> str:
         """Return `block`, `warn` or `off` for a check (`layout` defaults to `block` when a layout/AES plan exists, else `off`)."""
@@ -157,6 +158,21 @@ def _has_layout_plan(root: Path, data: dict) -> bool:
     return bool(data.get("layout")) or bool(data.get("governed")) or bool(data.get("document_homes"))
 
 
+def _max_prod_lines(data: dict) -> int | None:
+    """Optional positive integer `maintainability.max_prod_lines` from lockstep.yaml; raises ConfigError if invalid."""
+    section = data.get("maintainability")
+    if section is None:
+        return None
+    if not isinstance(section, dict):
+        raise ConfigError(f"{SIDE_FILE}: maintainability must be a mapping")
+    val = section.get("max_prod_lines")
+    if val is None:
+        return None
+    if isinstance(val, bool) or not isinstance(val, int) or val <= 0:
+        raise ConfigError(f"{SIDE_FILE}: maintainability.max_prod_lines must be a positive integer")
+    return val
+
+
 def load(root: Path) -> Config:
     """Read the commit-check settings from `root/lockstep.yaml`.
 
@@ -187,6 +203,7 @@ def load(root: Path) -> Config:
     owner = data.get("owner")
     likec4 = data.get("likec4")
     issue_repo, mutation_name = _mutation_settings(data)
+    max_prod_lines = _max_prod_lines(data)
     return Config(
         modes=dict(modes),
         human_pattern=pattern,
@@ -196,6 +213,7 @@ def load(root: Path) -> Config:
         mutation_name=str(mutation_name) if mutation_name is not None else None,
         planning=planning,
         has_layout_plan=_has_layout_plan(root, data),
+        max_prod_lines=max_prod_lines,
     )
 
 

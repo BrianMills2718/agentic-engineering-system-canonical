@@ -45,9 +45,9 @@ mutation = ["mutmut==3.8.1"]
 aes = "agentic_engineering_system.cli:main"
 # Lockstep, the planning-and-checking tool (proposals/one-planning-tool/DESIGN.md).
 # pcw and pcw-hook are its old names, kept so lifelike and Team-Brains' runner keep working.
-lockstep = "lockstep.check:cli"
+lockstep = "lockstep.cli:cli"
 lockstep-hook = "lockstep.hook:main"
-pcw = "lockstep.check:cli"
+pcw = "lockstep.cli:cli"
 pcw-hook = "lockstep.hook:main"
 # The merge command (moved from scripts/ship.py on 2026-11-20 so uvx installs it from the public repository).
 ship = "lockstep.ship:main"

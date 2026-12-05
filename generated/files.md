@@ -83,6 +83,11 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [lockstep.yaml](../lockstep.yaml) | Lockstep governs its own package: every file under src/lockstep/ is a layout row, and the edit hook refuses an unplanned one (openspec lockstep-checks/lockst... |
 | [lychee.toml](../lychee.toml) | Wiki citations link to a line on GitHub (`file.md#L9`); offline, lychee reads that as a missing heading. |
 | [openspec/changes/archive/.gitkeep](../openspec/changes/archive/.gitkeep) | Repository file |
+| [openspec/changes/archive/2026-12-05-trim-slice1-dead-code-cli-budget/.openspec.yaml](../openspec/changes/archive/2026-12-05-trim-slice1-dead-code-cli-budget/.openspec.yaml) | YAML configuration |
+| [openspec/changes/archive/2026-12-05-trim-slice1-dead-code-cli-budget/proposal.md](../openspec/changes/archive/2026-12-05-trim-slice1-dead-code-cli-budget/proposal.md) | Trim Slice 1: Remove Retired Learning-Loop/Concern-Repair Code, Decouple CLI, Add max_prod_lines Budget |
+| [openspec/changes/archive/2026-12-05-trim-slice1-dead-code-cli-budget/specs/learning-loop/spec.md](../openspec/changes/archive/2026-12-05-trim-slice1-dead-code-cli-budget/specs/learning-loop/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-05-trim-slice1-dead-code-cli-budget/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-05-trim-slice1-dead-code-cli-budget/specs/lockstep-checks/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-05-trim-slice1-dead-code-cli-budget/tasks.md](../openspec/changes/archive/2026-12-05-trim-slice1-dead-code-cli-budget/tasks.md) | Tasks |
 | [openspec/config.yaml](../openspec/config.yaml) | YAML configuration |
 | [openspec/specs/.gitkeep](../openspec/specs/.gitkeep) | Repository file |
 | [openspec/specs/lane-sweep/spec.md](../openspec/specs/lane-sweep/spec.md) | Finished git worktree and merged-branch cleanup (`lane_sweep.py` and `prune_merged_worktrees.py`). |
@@ -92,8 +97,6 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [openspec/specs/machine-ops/spec.md](../openspec/specs/machine-ops/spec.md) | Workstation client/machine manifests, systemd timer generation, failed-unit watch, and hub page. |
 | [openspec/specs/project-graph/spec.md](../openspec/specs/project-graph/spec.md) | Workspace project-graph configuration, dependency scanning, refresh, sync, taxonomy, activity snapshots, and map checks. |
 | [openspec/specs/ship/spec.md](../openspec/specs/ship/spec.md) | Local-check merge gate (`ship`), plan-run orchestration, and prior-art check. |
-| [prompts/concern_repair/repair.yaml](../prompts/concern_repair/repair.yaml) | YAML configuration |
-| [prompts/concern_repair/review.yaml](../prompts/concern_repair/review.yaml) | YAML configuration |
 | [pyproject.toml](../pyproject.toml) | TOML configuration |
 | [scripts/archive_map.py](../scripts/archive_map.py) | archive_map: the check that keeps ~/archive explained. |
 | [scripts/audit_instruction_quality.py](../scripts/audit_instruction_quality.py) | Audit the quality of active project instruction surfaces. |
@@ -103,44 +106,21 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [scripts/check_project_graph_taxonomy.py](../scripts/check_project_graph_taxonomy.py) | Validate PROJECT_GRAPH.json metadata for browsing and agent routing. |
 | [scripts/client_manifest.py](../scripts/client_manifest.py) | Write and check a manifest of the Claude Code and Codex client settings on this machine (AES consolidation plan, item 9). |
 | [scripts/concern_issue.py](../scripts/concern_issue.py) | Open, update, or close one keyed feedback concern in GitHub Issues. |
-| [scripts/concern_repair_agents.py](../scripts/concern_repair_agents.py) | Launch full-harness Claude Code / Codex agents for concern repair via llm_client. |
-| [scripts/concern_repair_contract.py](../scripts/concern_repair_contract.py) | Typed contracts for root-cause concern repair (ADR-2026-09-14 slice 3). |
-| [scripts/concern_repair_feedback.py](../scripts/concern_repair_feedback.py) | Observer and verifier for root-cause concern repair (ADR-2026-09-14 slice 3). |
 | [scripts/failed_unit_watch.py](../scripts/failed_unit_watch.py) | Turn every failed systemd --user unit into one keyed concern issue. |
 | [scripts/hive/brain_fresh.py](../scripts/hive/brain_fresh.py) | Is a project's brain older than the work done since? |
 | [scripts/hub_page.py](../scripts/hub_page.py) | The AES hub page: one page whose top section, "Needs you", lists only what the owner must decide or do, then broken services grouped by cause, then records u... |
 | [scripts/lane_sweep.py](../scripts/lane_sweep.py) | Moved to src/lockstep/lane_sweep.py (2026-11-20, so `uvx` can install `ship` from the public repository). |
 | [scripts/learning_loop/alert.py](../scripts/learning_loop/alert.py) | File one agent-fixable failure of the loop itself as a keyed concern (no push). |
-| [scripts/learning_loop/collect_feedback.py](../scripts/learning_loop/collect_feedback.py) | Nightly feedback collector: transcripts -> one daily feedback log -> the learnings register. |
-| [scripts/learning_loop/effects.py](../scripts/learning_loop/effects.py) | Effect boundaries are explicit enforcement receipts, never issue-close dates. |
-| [scripts/learning_loop/evidence.py](../scripts/learning_loop/evidence.py) | Resolve feedback references and count independent, verified observations. |
 | [scripts/learning_loop/external_ideas.py](../scripts/learning_loop/external_ideas.py) | External idea intake: watch the subreddits named in external_sources.yaml, write a ranked digest. |
 | [scripts/learning_loop/external_judge.py](../scripts/learning_loop/external_judge.py) | Depth-aware usefulness judge for external ideas. |
 | [scripts/learning_loop/external_sources.yaml](../scripts/learning_loop/external_sources.yaml) | Subreddits the feedback loop watches for outside ideas (archived notes: wiki/external-sources-watch.md, git 225c56f82). |
 | [scripts/learning_loop/feedback_log.py](../scripts/learning_loop/feedback_log.py) | Closeout Feedback fields -> feedback-report.v1 records -> the private feedback log. |
-| [scripts/learning_loop/fix_owner.py](../scripts/learning_loop/fix_owner.py) | Weekly owner for the fixes the feedback loop licenses (plan aes-learning-loop, S6). |
 | [scripts/learning_loop/label_items.py](../scripts/learning_loop/label_items.py) | Label lessons with Jev into failure-mode families (AES learning loop, slices 1-2). |
-| [scripts/learning_loop/licences.py](../scripts/learning_loop/licences.py) | S4: licences for proposed fixes, derived by the Observation-to-Action evaluator (PLAN.md, slice S4). |
 | [scripts/learning_loop/notify.py](../scripts/learning_loop/notify.py) | Phone notice for the feedback loop: one Telegram message, the only notice the loop sends. |
-| [scripts/learning_loop/policies.py](../scripts/learning_loop/policies.py) | Is each workspace rule documented and observed? |
-| [scripts/learning_loop/problems.py](../scripts/learning_loop/problems.py) | S3: group related feedback records into problems and analyse the recurring ones (PLAN.md, slice S3). |
-| [scripts/learning_loop/question_set_v2.json](../scripts/learning_loop/question_set_v2.json) | JSON data |
 | [scripts/learning_loop/records.py](../scripts/learning_loop/records.py) | Feedback records (contract feedback-report.v1): observations, claims and actions with links. |
-| [scripts/learning_loop/relation_check.py](../scripts/learning_loop/relation_check.py) | S2 measurement: does Jev judge how two feedback records relate well enough? |
-| [scripts/learning_loop/subagents.py](../scripts/learning_loop/subagents.py) | Native child lifecycle -> existing feedback reports; parent checks bind exact results. |
 | [scripts/learning_loop/systemd/README.md](../scripts/learning_loop/systemd/README.md) | Feedback loop jobs on Brian's PC (systemd user units) |
 | [scripts/learning_loop/systemd/external-ideas.service](../scripts/learning_loop/systemd/external-ideas.service) | Repository file |
 | [scripts/learning_loop/systemd/external-ideas.timer](../scripts/learning_loop/systemd/external-ideas.timer) | Repository file |
-| [scripts/learning_loop/systemd/feedback-collector.service](../scripts/learning_loop/systemd/feedback-collector.service) | Repository file |
-| [scripts/learning_loop/systemd/feedback-collector.timer](../scripts/learning_loop/systemd/feedback-collector.timer) | Repository file |
-| [scripts/learning_loop/systemd/feedback-effects.service](../scripts/learning_loop/systemd/feedback-effects.service) | Repository file |
-| [scripts/learning_loop/systemd/feedback-effects.timer](../scripts/learning_loop/systemd/feedback-effects.timer) | Repository file |
-| [scripts/learning_loop/systemd/feedback-fix-owner.service](../scripts/learning_loop/systemd/feedback-fix-owner.service) | Repository file |
-| [scripts/learning_loop/systemd/feedback-fix-owner.timer](../scripts/learning_loop/systemd/feedback-fix-owner.timer) | Repository file |
-| [scripts/learning_loop/systemd/feedback-labels.service](../scripts/learning_loop/systemd/feedback-labels.service) | Repository file |
-| [scripts/learning_loop/systemd/feedback-labels.timer](../scripts/learning_loop/systemd/feedback-labels.timer) | Repository file |
-| [scripts/learning_loop/systemd/feedback-problems.service](../scripts/learning_loop/systemd/feedback-problems.service) | Repository file |
-| [scripts/learning_loop/systemd/feedback-problems.timer](../scripts/learning_loop/systemd/feedback-problems.timer) | Repository file |
 | [scripts/learning_loop/transcripts.py](../scripts/learning_loop/transcripts.py) | Read Claude Code and Codex transcripts as plain turns, and split closeout fields. |
 | [scripts/machine_manifest.py](../scripts/machine_manifest.py) | Write and check a manifest of the systemd user units on this machine (AES consolidation plan, item 6). |
 | [scripts/md_file_cap.py](../scripts/md_file_cap.py) | Flat cap on Markdown files in Brian-owned repositories, with written exceptions. |
@@ -209,6 +189,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [src/lockstep/checks/suppressions.py](../src/lockstep/checks/suppressions.py) | Suppressions check: an added `# noqa`, `# type: ignore` or import-linter ignore names its reason. |
 | [src/lockstep/checks/test_first.py](../src/lockstep/checks/test_first.py) | Test-first check: a test for a scenario new since the base revision must fail on the base source, and a scenario whose text changed needs at least one test t... |
 | [src/lockstep/checks/trace.py](../src/lockstep/checks/trace.py) | Trace check: every requirement has an implementer, every scenario a test, and no ID is unknown. |
+| [src/lockstep/cli.py](../src/lockstep/cli.py) | Thin `lockstep` CLI dispatcher without top-level imports of legacy `agentic_engineering_system`. |
 | [src/lockstep/cogtext.py](../src/lockstep/cogtext.py) | Render plan text for a docstring. |
 | [src/lockstep/criterion_checks.py](../src/lockstep/criterion_checks.py) | Check every success criterion names how it is checked: a test, a sign-off or an AI rubric (behavior 2.1). |
 | [src/lockstep/decisions.py](../src/lockstep/decisions.py) | Read decision records and what each one governs, from the lines they already carry. |
@@ -305,19 +286,9 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [tests/learning/test_external_ideas_timer.py](../tests/learning/test_external_ideas_timer.py) | The daily timer runs the intake command with the project profile (reads the unit files; starts nothing). |
 | [tests/learning/test_external_interests.py](../tests/learning/test_external_interests.py) | Interests in the private profile: loaded, shown to the judge, named in the digest (fake model, no network). |
 | [tests/learning/test_external_judge.py](../tests/learning/test_external_judge.py) | Depth-aware judge: the model asks for more, code reads exactly that, final verdicts (fake model, no network). |
-| [tests/learning/test_feedback_collector_reuse.py](../tests/learning/test_feedback_collector_reuse.py) | Repository file |
-| [tests/learning/test_feedback_evidence_effects.py](../tests/learning/test_feedback_evidence_effects.py) | Repository file |
-| [tests/learning/test_feedback_filing_gate.py](../tests/learning/test_feedback_filing_gate.py) | Filing gate of the feedback collector: only closeout Learnings lines file, and a line already filed is not filed again (2026-10-07 spot check: 2 of 10 filed... |
 | [tests/learning/test_feedback_records.py](../tests/learning/test_feedback_records.py) | feedback-report.v1 parsing: the plan's canonical example and its negative controls (https://github.com/BrianMills2718/agentic-engineering-system-canonical/bl... |
-| [tests/learning/test_feedback_report_cap.py](../tests/learning/test_feedback_report_cap.py) | Repository file |
 | [tests/learning/test_feedback_transcripts.py](../tests/learning/test_feedback_transcripts.py) | Synthetic-transcript tests for scripts/learning_loop/transcripts.py (no real transcript text here). |
-| [tests/learning/test_fix_owner.py](../tests/learning/test_fix_owner.py) | S6 weekly fix owner: an item counts as handled only from what GitHub shows, never the agent's summary. |
 | [tests/learning/test_label_items.py](../tests/learning/test_label_items.py) | Feedback labels: every page of the feedback log is read, and unmatched failures reach an agent. |
-| [tests/learning/test_licences.py](../tests/learning/test_licences.py) | S4: licence status comes from the Observation-to-Action evaluator (R-401), on the plan's fixtures. |
-| [tests/learning/test_policies.py](../tests/learning/test_policies.py) | Repository file |
-| [tests/learning/test_problems.py](../tests/learning/test_problems.py) | S3 recurrence rule: independent observations with links; echoes of the same evidence count once. |
-| [tests/learning/test_relation_check.py](../tests/learning/test_relation_check.py) | S2 scoring rules: acceptable answers fixed with the labels, and the parity rule. |
-| [tests/learning/test_subagents.py](../tests/learning/test_subagents.py) | Native lifecycle capture and counterexamples to child self-rating as evidence. |
 | [tests/lockstep/checks/lockstep_checks_support.py](../tests/lockstep/checks/lockstep_checks_support.py) | Helpers that build small throwaway repositories for the commit checks to run on (from code2check's conftest). |
 | [tests/lockstep/checks/test_lockstep_check_arch.py](../tests/lockstep/checks/test_lockstep_check_arch.py) | Tests for turning the LikeC4 diagram into import-linter contracts. |
 | [tests/lockstep/checks/test_lockstep_check_changed.py](../tests/lockstep/checks/test_lockstep_check_changed.py) | Tests for the changed check: requirements whose text differs from a base revision, run on throwaway git repositories. |
@@ -420,7 +391,6 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [tests/test_check_trace_gate.py](../tests/test_check_trace_gate.py) | `make check-trace` fails when the trace findings and the accepted list differ in either direction. |
 | [tests/test_client_manifest.py](../tests/test_client_manifest.py) | Repository file |
 | [tests/test_concern_issue.py](../tests/test_concern_issue.py) | Tests for scripts/concern_issue.py (ADR-2026-09-14 concern register adapter); moved with it from project-meta on 2026-11-07. |
-| [tests/test_concern_repair.py](../tests/test_concern_repair.py) | Focused tests for root-cause concern repair (ADR-2026-09-14 slice 3). |
 | [tests/test_failed_unit_watch.py](../tests/test_failed_unit_watch.py) | Tests for scripts/failed_unit_watch.py (pure parsing and planning; no systemd or gh). |
 | [tests/test_feedback_loop_notices.py](../tests/test_feedback_loop_notices.py) | Repository file |
 | [tests/test_hub_page.py](../tests/test_hub_page.py) | Repository file |
