@@ -285,3 +285,21 @@ def test_a_custom_hook_command_is_left_alone(tmp_path, capsys):
     from lockstep.init_repo import SOURCE
     assert custom.format(s=SOURCE) in _guard_commands(root)
     assert "guard: {mode: block}" not in capsys.readouterr().out
+
+
+@pytest.mark.req("lockstep-guard/lockstep-init-writes-a-default-max-prod-lines-budget")
+def test_lockstep_init_writes_default_max_prod_lines_budget(tmp_path, capsys):
+    from lockstep.side_file import side_file_problems
+    empty_repo = _git_repo(tmp_path / "empty")
+    init_repo(empty_repo, owner="Acme")
+    data = yaml.safe_load((empty_repo / "lockstep.yaml").read_text())
+    assert data["maintainability"]["max_prod_lines"] == 3000
+    assert not [p for p in side_file_problems(empty_repo, {"outcomes": []}) if "unknown key" in p]
+
+    large_repo = _git_repo(tmp_path / "large")
+    (large_repo / "pkg").mkdir()
+    (large_repo / "pkg" / "__init__.py").write_text("X = 1\n")
+    (large_repo / "pkg" / "big.py").write_text("\n".join(f"v{i} = {i}" for i in range(4000)) + "\n")
+    init_repo(large_repo, owner="Acme")
+    large_data = yaml.safe_load((large_repo / "lockstep.yaml").read_text())
+    assert large_data["maintainability"]["max_prod_lines"] == 4500

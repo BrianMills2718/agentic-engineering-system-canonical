@@ -439,6 +439,7 @@ layout:
   - lockstep-checks/declared-record-arrays-project-as-rows
   - lockstep-checks/projections-can-read-committed-facts-from-sibling-repositories
   - lockstep-guard/antigravity-cli-hooks-run-lockstep-guard-refresh-and-session-start
+  - lockstep-guard/fresh-and-initialized-repositories-start-with-a-default-max-prod-lines-budget
   tests:
   - tests/lockstep/checks/test_lockstep_doc_projection.py
   - tests/lockstep/test_lockstep_init.py
@@ -495,6 +496,7 @@ layout:
   - lockstep-guard/init-upgrades-its-own-old-hook-command-only-where-lockstep-yaml-sets-the-guard
   - lockstep-guard/antigravity-cli-hooks-run-lockstep-guard-refresh-and-session-start
   - lockstep-guard/sessionstart-hook-provides-configurable-orientation-and-stale-checkout-warning
+  - lockstep-guard/fresh-and-initialized-repositories-start-with-a-default-max-prod-lines-budget
   tests:
   - tests/lockstep/test_lockstep_init.py
   - tests/test_plugin_settings.py
@@ -740,6 +742,7 @@ layout:
   tests:
   - tests/test_ship_sprawl.py
   exports:
+  - 'default_max_prod_lines(repo: Path) -> int'
   - 'sprawl_refusal(run: Any, repo: Path) -> str | None'
 - path: src/lockstep/ship.py
   purpose: Run a repository's check and merge its pull request only if the check passed

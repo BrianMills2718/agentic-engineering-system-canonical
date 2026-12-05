@@ -14,8 +14,15 @@ from lockstep.checks.changed import compare_with
 from lockstep.checks.config import ConfigError
 
 _BANNED_SRC_STEM = re.compile(r"(_evaluation|_benchmark|_experiment)(_|$)")
-_PROD_FOLDERS = ("src", "scripts")
 _VALID_MODES = ("block", "warn", "off")
+_DEFAULT_MAX_PROD_LINES = 3000
+_NON_PROD_DIRS = frozenset({
+    "tests", "test", "docs", "doc", "examples", "example", "benchmarks", "benchmark",
+    "experiments", "experiment", "evals", "eval", "scratch", "runs", "proposals",
+    "openspec", "template", "worktrees", "build", "dist", "site", "node_modules",
+    "frontend", "data", "fixtures", "generated", "research", "evidence",
+})
+_SKIP_WALK_PARTS = frozenset({".git", ".venv", "__pycache__", "node_modules", "worktrees"})
 
 
 def _git(repo: Path, *args: str) -> str:
@@ -79,12 +86,38 @@ def _sprawl_settings(repo: Path) -> tuple[str, int | None]:
     return mode, budget
 
 
+def _is_flat_package_dir(name: str) -> bool:
+    return bool(name) and not name.startswith(".") and name not in _NON_PROD_DIRS and name not in ("src", "scripts")
+
+
+def _discover_git_roots(repo: Path, rev: str) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """Return `(prod_roots, code_roots)` at `rev`: `src/` + flat Python packages (+ `scripts/` for prod_roots)."""
+    listed = _git(repo, "ls-tree", "-r", "--name-only", "-z", rev).split("\0")
+    has_src = False
+    has_scripts = False
+    flat_pkgs: set[str] = set()
+    for path in listed:
+        if not path or "/" not in path:
+            continue
+        top, rest = path.split("/", 1)
+        if top == "src":
+            has_src = True
+        elif top == "scripts":
+            has_scripts = True
+        elif rest == "__init__.py" and _is_flat_package_dir(top):
+            flat_pkgs.add(top)
+    code_roots = tuple((["src"] if has_src else []) + sorted(flat_pkgs))
+    prod_roots = code_roots + (("scripts",) if has_scripts else ())
+    return prod_roots, code_roots
+
+
 def _count_tree_prod_lines(repo: Path, rev: str) -> int:
-    """Count total lines of tracked `.py` files under `src/` and `scripts/` at `rev`."""
-    listed = _git(repo, "ls-tree", "-r", "--name-only", "-z", rev, "--", *_PROD_FOLDERS).split("\0")
-    py_paths = [p for p in listed if p.endswith(".py")]
-    if not py_paths:
+    """Count total lines of tracked `.py` files under `src/`, flat packages, and `scripts/` at `rev`."""
+    prod_roots, _ = _discover_git_roots(repo, rev)
+    if not prod_roots:
         return 0
+    listed = _git(repo, "ls-tree", "-r", "--name-only", "-z", rev, "--", *prod_roots).split("\0")
+    py_paths = [p for p in listed if p.endswith(".py")]
     total = 0
     for path in py_paths:
         blob = subprocess.run(
@@ -96,9 +129,42 @@ def _count_tree_prod_lines(repo: Path, rev: str) -> int:
     return total
 
 
+def _count_working_prod_lines(repo: Path) -> int:
+    """Count lines of working-tree `.py` files under `src/`, flat packages, and `scripts/`."""
+    roots: list[Path] = []
+    for name in ("src", "scripts"):
+        cand = repo / name
+        if cand.is_dir():
+            roots.append(cand)
+    for child in sorted(repo.iterdir()):
+        if child.is_dir() and _is_flat_package_dir(child.name) and (child / "__init__.py").is_file():
+            roots.append(child)
+    total = 0
+    for root in roots:
+        for py in root.rglob("*.py"):
+            if any(part in _SKIP_WALK_PARTS for part in py.parts):
+                continue
+            blob = py.read_bytes()
+            if blob:
+                total += blob.count(b"\n") + (0 if blob.endswith(b"\n") else 1)
+    return total
+
+
+def default_max_prod_lines(repo: Path) -> int:
+    """Compute the default `maintainability.max_prod_lines` budget for a fresh `lockstep.yaml`."""
+    lines = _count_working_prod_lines(repo)
+    if lines == 0:
+        return _DEFAULT_MAX_PROD_LINES
+    buffered = ((int(lines * 1.05) + 499) // 500) * 500
+    return max(_DEFAULT_MAX_PROD_LINES, buffered)
+
+
 def _added_banned_src_files(repo: Path, base: str) -> list[str]:
-    """Return newly added `.py` paths under `src/` whose stem names an eval/benchmark/experiment."""
-    added = _git(repo, "diff", "--diff-filter=A", "--name-only", "-z", base, "HEAD", "--", "src").split("\0")
+    """Return newly added `.py` paths under `src/` or flat packages whose stem names an eval/benchmark/experiment."""
+    _, code_roots = _discover_git_roots(repo, "HEAD")
+    if not code_roots:
+        return []
+    added = _git(repo, "diff", "--diff-filter=A", "--name-only", "-z", base, "HEAD", "--", *code_roots).split("\0")
     return sorted(
         path for path in added
         if path.endswith(".py") and _BANNED_SRC_STEM.search(Path(path).stem)
@@ -106,7 +172,7 @@ def _added_banned_src_files(repo: Path, base: str) -> list[str]:
 
 
 def sprawl_refusal(run: Any, repo: Path) -> str | None:
-    """Run ship's anti-sprawl gates (max_prod_lines budget + no new eval/benchmark files under src/)."""
+    """Run ship's anti-sprawl gates (max_prod_lines budget + no new eval/benchmark files in production code)."""
     try:
         mode, max_prod_lines = _sprawl_settings(repo)
     except ConfigError as exc:
@@ -122,7 +188,7 @@ def sprawl_refusal(run: Any, repo: Path) -> str | None:
     banned = _added_banned_src_files(repo, base)
     if banned:
         problems.append(
-            "new evaluation/benchmark/experiment module(s) added under src/: "
+            "new evaluation/benchmark/experiment module(s) added in production code: "
             + ", ".join(banned)
             + " (keep experiments in gitignored scratch/ or a throwaway branch)"
         )
@@ -131,7 +197,7 @@ def sprawl_refusal(run: Any, repo: Path) -> str | None:
         head_lines = _count_tree_prod_lines(repo, "HEAD")
         if head_lines > max_prod_lines and head_lines >= base_lines:
             problems.append(
-                f"budget-exceeded prod-lines: {head_lines} lines under src/+scripts/, "
+                f"budget-exceeded prod-lines: {head_lines} lines under production code/scripts, "
                 f"over maintainability.max_prod_lines {max_prod_lines} (base {base_lines}); "
                 "delete superseded code in the same PR or raise max_prod_lines deliberately"
             )

@@ -113,3 +113,41 @@ def test_pre_existing_evaluation_module_under_src_passes(tmp_path: Path) -> None
     _git(repo, "commit", "-m", "edit normal file")
 
     assert sprawl_refusal(_FakeRun(), repo) is None
+
+
+@pytest.mark.req("ship/a-flat-layout-package-exceeding-max-prod-lines-is-refused")
+def test_flat_layout_package_exceeding_max_prod_lines_is_refused(tmp_path: Path) -> None:
+    repo = _init_repo(
+        tmp_path,
+        {
+            "lockstep.yaml": "schema: lockstep.side.v1\nmaintainability:\n  max_prod_lines: 4\n",
+            "llm_client/__init__.py": "VERSION = '1'\n",
+            "llm_client/core.py": "a = 1\n",
+        },
+    )
+    (repo / "llm_client/core.py").write_text("a = 1\nb = 2\nc = 3\nd = 4\n", encoding="utf-8")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-m", "grow flat package over budget")
+
+    refused = sprawl_refusal(_FakeRun(), repo)
+    assert refused is not None
+    assert "budget-exceeded prod-lines: 5" in refused
+    assert "max_prod_lines 4" in refused
+
+
+@pytest.mark.req("ship/a-newly-added-evaluation-module-under-a-flat-layout-package-is-refused")
+def test_newly_added_evaluation_module_under_flat_package_is_refused(tmp_path: Path) -> None:
+    repo = _init_repo(
+        tmp_path,
+        {
+            "llm_client/__init__.py": "VERSION = '1'\n",
+            "llm_client/core.py": "a = 1\n",
+        },
+    )
+    (repo / "llm_client/foo_benchmark_runner.py").write_text("def run():\n    return 1\n", encoding="utf-8")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-m", "add benchmark runner in flat package")
+
+    refused = sprawl_refusal(_FakeRun(), repo)
+    assert refused is not None
+    assert "llm_client/foo_benchmark_runner.py" in refused
