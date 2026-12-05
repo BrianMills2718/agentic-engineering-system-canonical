@@ -83,9 +83,10 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [lockstep.yaml](../lockstep.yaml) | Lockstep governs its own package: every file under src/lockstep/ is a layout row, and the edit hook refuses an unplanned one (openspec lockstep-checks/lockst... |
 | [lychee.toml](../lychee.toml) | Wiki citations link to a line on GitHub (`file.md#L9`); offline, lychee reads that as a missing heading. |
 | [openspec/changes/archive/.gitkeep](../openspec/changes/archive/.gitkeep) | Repository file |
-| [openspec/changes/archive/2026-12-05-ship-sprawl-budget-gate/proposal.md](../openspec/changes/archive/2026-12-05-ship-sprawl-budget-gate/proposal.md) | Proposal: Enforce max_prod_lines and no-eval-in-src gates in ship |
-| [openspec/changes/archive/2026-12-05-ship-sprawl-budget-gate/specs/ship/spec.md](../openspec/changes/archive/2026-12-05-ship-sprawl-budget-gate/specs/ship/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-05-ship-sprawl-budget-gate/tasks.md](../openspec/changes/archive/2026-12-05-ship-sprawl-budget-gate/tasks.md) | Tasks: ship-sprawl-budget-gate |
+| [openspec/changes/archive/2026-12-05-ship-sprawl-flat-layout-and-init-defaults/proposal.md](../openspec/changes/archive/2026-12-05-ship-sprawl-flat-layout-and-init-defaults/proposal.md) | Change: Extend ship sprawl gate to flat-layout packages and default max_prod_lines in template and init |
+| [openspec/changes/archive/2026-12-05-ship-sprawl-flat-layout-and-init-defaults/specs/lockstep-guard/spec.md](../openspec/changes/archive/2026-12-05-ship-sprawl-flat-layout-and-init-defaults/specs/lockstep-guard/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-05-ship-sprawl-flat-layout-and-init-defaults/specs/ship/spec.md](../openspec/changes/archive/2026-12-05-ship-sprawl-flat-layout-and-init-defaults/specs/ship/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-05-ship-sprawl-flat-layout-and-init-defaults/tasks.md](../openspec/changes/archive/2026-12-05-ship-sprawl-flat-layout-and-init-defaults/tasks.md) | Markdown document |
 | [openspec/config.yaml](../openspec/config.yaml) | YAML configuration |
 | [openspec/specs/.gitkeep](../openspec/specs/.gitkeep) | Repository file |
 | [openspec/specs/lane-sweep/spec.md](../openspec/specs/lane-sweep/spec.md) | Finished git worktree and merged-branch cleanup (`lane_sweep.py` and `prune_merged_worktrees.py`). |

@@ -5,6 +5,7 @@ Implements: lockstep-guard/installed-files-name-no-machine-and-read-their-settin
 Implements: lockstep-guard/init-upgrades-its-own-old-hook-command-only-where-lockstep-yaml-sets-the-guard
 Implements: lockstep-guard/antigravity-cli-hooks-run-lockstep-guard-refresh-and-session-start
 Implements: lockstep-guard/sessionstart-hook-provides-configurable-orientation-and-stale-checkout-warning
+Implements: lockstep-guard/fresh-and-initialized-repositories-start-with-a-default-max-prod-lines-budget
 
 Writes, each only when absent (nothing is overwritten; what was written and what was skipped is printed):
 
@@ -33,6 +34,7 @@ from ruamel.yaml.error import YAMLError
 from lockstep.checks import plugin_settings
 from lockstep.checks.config import CHECK_NAMES, DEFAULT_OFF
 from lockstep.checks.sources import DEFAULT_HUMAN_PATTERN
+from lockstep.ship_sprawl import default_max_prod_lines
 from lockstep.side_file import guard_mode
 
 SOURCE = "git+https://github.com/BrianMills2718/agentic-engineering-system-canonical"
@@ -51,8 +53,8 @@ def _origin_owner(root: Path) -> str | None:
     return owner_from_origin(done.stdout) if done.returncode == 0 else None
 
 
-def lockstep_yaml(owner: str, human_pattern: str = DEFAULT_HUMAN_PATTERN) -> str:
-    """The text of a fresh `lockstep.yaml`: every check on block except the DEFAULT_OFF checks (off), the owner, the human-source pattern, an empty plan."""
+def lockstep_yaml(owner: str, human_pattern: str = DEFAULT_HUMAN_PATTERN, max_prod_lines: int = 3000) -> str:
+    """The text of a fresh `lockstep.yaml`: every check on block except the DEFAULT_OFF checks (off), the owner, the human-source pattern, a default prod-line budget, and an empty plan."""
     notes = {"layout": "opt-in: planned files, governed folders, exports, and document_homes",
              "seams": "opt-in: component __all__ typed seams and no external imports of package internals",
              "maintainability": "new broad excepts, bare except-pass, complexity, duplicate blocks, file growth",
@@ -66,6 +68,10 @@ schema: lockstep.side.v1
 # Each commit check (`lockstep check <name>`) is block (fail the commit), warn (print and pass) or off (skip).
 checks:
 {checks}
+
+# Hard ceiling on tracked production Python lines enforced by `ship` (lower it when dead code is retired).
+maintainability:
+  max_prod_lines: {max_prod_lines}
 
 # The GitHub owner of this repository's organization or account.
 owner: {owner}
@@ -276,7 +282,7 @@ def init_repo(root: Path, owner: str | None = None, source: str = SOURCE,
     if config.exists():
         results.append(("lockstep.yaml", "skipped"))
     else:
-        config.write_text(lockstep_yaml(owner, human_pattern), encoding="utf-8")
+        config.write_text(lockstep_yaml(owner, human_pattern, max_prod_lines=default_max_prod_lines(root)), encoding="utf-8")
         results.append(("lockstep.yaml", "wrote"))
     upgrade = _has_guard(config)
     notes: list[str] = []

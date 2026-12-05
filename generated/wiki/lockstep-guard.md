@@ -268,6 +268,18 @@ Implemented by:
 - Scenario `unplanned-files-and-symbols-can-be-switched-off-mid-turn-independently-of-layout`: tested by `tests/lockstep/test_lockstep_hook.py::test_unplanned_files_and_symbols_off_mid_turn_under_fixed` ([`tests/lockstep/test_lockstep_hook.py:713`](../../tests/lockstep/test_lockstep_hook.py#L713))
 - Scenario `unknown-guard-sub-key-or-mode-fails-closed-and-is-reported`: tested by `tests/lockstep/test_lockstep_hook.py::test_unknown_guard_sub_key_or_mode_fails_closed_and_reported` ([`tests/lockstep/test_lockstep_hook.py:773`](../../tests/lockstep/test_lockstep_hook.py#L773))
 
+## fresh and initialized repositories start with a default max prod lines budget
+
+ID: `lockstep-guard/fresh-and-initialized-repositories-start-with-a-default-max-prod-lines-budget` — Status: **implemented and tested**
+
+`template/lockstep.yaml.jinja` and `lockstep init` (`src/lockstep/init_repo.py`) SHALL write an active `maintainability.max_prod_lines` setting into a newly created `lockstep.yaml` (defaulting to `... ([spec](../../openspec/specs/lockstep-guard/spec.md))
+
+Implemented by:
+
+- `lockstep.init_repo` — [`src/lockstep/init_repo.py:1`](../../src/lockstep/init_repo.py#L1)
+
+- Scenario `lockstep-init-writes-a-default-max-prod-lines-budget`: tested by `tests/lockstep/test_lockstep_init.py::test_lockstep_init_writes_default_max_prod_lines_budget` ([`tests/lockstep/test_lockstep_init.py:290`](../../tests/lockstep/test_lockstep_init.py#L290))
+
 ## handing over text never approves an edit
 
 ID: `lockstep-guard/handing-over-text-never-approves-an-edit` — Status: **implemented and tested**
