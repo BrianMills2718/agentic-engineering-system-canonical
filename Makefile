@@ -15,16 +15,35 @@ test:  ## Run pytest
 test-quick:  ## Run pytest (no traceback)
 	$(PYTHON) -m pytest tests/ -q --tb=no
 
-check: check-doc-facts  ## Run all checks (test, mypy, lint)
-	@echo "Running tests..."
-	@mkdir -p .code2check && rm -f .code2check/junit.xml
-	@printf '{"commit": "%s", "clean": %s}\n' "$$(git rev-parse HEAD)" "$$(test -z "$$(git status --porcelain)" && echo true || echo false)" > .code2check/run.json
-	@# The results page (pass or fail per requirement at this checkout, ignored by git) and the tested tree (so the
-	@# results count for a commit of exactly these files) are written even when a test fails.
-	@$(PYTHON) -m pytest tests/ -q --tb=short -n auto -m "not slow" --junitxml=.code2check/junit.xml; status=$$?; \
-	PYTHONPATH=src $(PYTHON) -c 'from pathlib import Path; from lockstep.checks.status import report; from lockstep.layout_wiki import RESULTS_PAGE, results_page; r = Path.cwd(); (r / RESULTS_PAGE).write_text(results_page(report(r)))' || exit 1; \
-	PYTHONPATH=src $(PYTHON) -c 'import sys; from lockstep.checks.status import record_tree_cli; sys.exit(record_tree_cli([]))' || exit 1; \
-	exit $$status
+# Strict allowlist of non-code doc/archive paths that cannot affect Python behavior or mypy results.
+# Any diff touching anything outside this allowlist (or empty diff, no merge base, or FORCE_FULL_CHECK=1) runs the full suite.
+DOCS_ONLY_REGEX := ^(openspec/changes/archive/|generated/|wiki/|docs/retired/|docs/architecture/|\.project-brain/|AGENTS\.md$$|CLAUDE\.md$$)
+
+define check_docs_only
+	docs_only=0; \
+	if [ -z "$${FORCE_FULL_CHECK:-}" ]; then \
+	  base=$$(git merge-base HEAD $(FORMAT_BASE) 2>/dev/null || true); \
+	  if [ -n "$$base" ]; then \
+	    changed=$$({ git diff --name-only "$$base"; git ls-files --others --exclude-standard; } | sort -u); \
+	    if [ -n "$$changed" ] && ! printf '%s\n' "$$changed" | grep -vqE '$(DOCS_ONLY_REGEX)'; then docs_only=1; fi; \
+	  fi; \
+	fi
+endef
+
+check: check-doc-facts  ## Run all checks (test, mypy, lint; fast doc-invariant tests on docs/archive-only diffs)
+	@$(check_docs_only); \
+	if [ "$$docs_only" = "1" ]; then \
+	  echo "Running fast doc-invariant tests (docs/archive-only diff since $(FORMAT_BASE); set FORCE_FULL_CHECK=1 for full suite)..."; \
+	  $(PYTHON) -m pytest tests/lockstep/test_aes_plans_every_file.py tests/test_check_trace_gate.py -q --tb=short || exit 1; \
+	else \
+	  echo "Running tests..."; \
+	  mkdir -p .code2check && rm -f .code2check/junit.xml; \
+	  printf '{"commit": "%s", "clean": %s}\n' "$$(git rev-parse HEAD)" "$$(test -z "$$(git status --porcelain)" && echo true || echo false)" > .code2check/run.json; \
+	  $(PYTHON) -m pytest tests/ -q --tb=short -n auto -m "not slow" --junitxml=.code2check/junit.xml; status=$$?; \
+	  PYTHONPATH=src $(PYTHON) -c 'from pathlib import Path; from lockstep.checks.status import report; from lockstep.layout_wiki import RESULTS_PAGE, results_page; r = Path.cwd(); (r / RESULTS_PAGE).write_text(results_page(report(r)))' || exit 1; \
+	  PYTHONPATH=src $(PYTHON) -c 'import sys; from lockstep.checks.status import record_tree_cli; sys.exit(record_tree_cli([]))' || exit 1; \
+	  [ $$status -eq 0 ] || exit $$status; \
+	fi
 	@echo ""
 	@echo "Running the instruction-file check..."
 	@PYTHONPATH=src $(PYTHON) -c 'import sys; from lockstep.checks.cli import run; sys.exit(run(["instructions"]))'
@@ -41,8 +60,13 @@ check: check-doc-facts  ## Run all checks (test, mypy, lint)
 	@echo "Running the code2 format checks..."
 	@$(MAKE) --no-print-directory check-format
 	@echo ""
-	@echo "Running mypy..."
-	@$(PYTHON) -m mypy src/ --ignore-missing-imports
+	@$(check_docs_only); \
+	if [ "$$docs_only" = "1" ]; then \
+	  echo "Skipping mypy (docs/archive-only diff)."; \
+	else \
+	  echo "Running mypy..."; \
+	  $(PYTHON) -m mypy src/ --ignore-missing-imports || exit 1; \
+	fi
 	@echo ""
 	@echo "All checks passed!"
 
