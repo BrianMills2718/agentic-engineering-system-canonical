@@ -22,7 +22,7 @@ import records as R
 import transcripts as T
 
 LOG_REPO = os.environ.get("FEEDBACK_LOG_REPO", "BrianMills2718/agent-feedback-log")
-SPLIT_MODEL = "openrouter/deepseek/deepseek-v4-flash"
+SPLIT_MODEL = "openrouter/anthropic/claude-haiku-5.5"
 REPORT_FIELDS = ("Feedback", "Learnings")
 
 

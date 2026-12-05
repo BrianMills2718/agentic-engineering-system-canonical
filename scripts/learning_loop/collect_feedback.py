@@ -69,7 +69,7 @@ HOME = Path.home()
 OUT = Path(os.environ.get("FEEDBACK_OUT", HOME / "projects/data/feedback-collector"))
 # Frozen, read-only copy of Project Meta's learnings register (private repository learnings-archive), read to spot repeats.
 LEARNINGS_REGISTER = Path(os.environ.get("LEARNINGS_REGISTER", HOME / "code2/learnings-archive/entries"))
-EXTRACT_MODEL = "openrouter/deepseek/deepseek-v4-flash"
+EXTRACT_MODEL = "openrouter/anthropic/claude-haiku-5.5"
 JEV = "openrouter/typesafe/jev-1.13"
 KINDS = {
     "learning": "A reusable fact or practice about tools, code, data, process or the environment that would help a future agent.",
