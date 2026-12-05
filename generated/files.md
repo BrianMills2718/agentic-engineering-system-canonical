@@ -83,6 +83,12 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [lockstep.yaml](../lockstep.yaml) | Lockstep governs its own package: every file under src/lockstep/ is a layout row, and the edit hook refuses an unplanned one (openspec lockstep-checks/lockst... |
 | [lychee.toml](../lychee.toml) | Wiki citations link to a line on GitHub (`file.md#L9`); offline, lychee reads that as a missing heading. |
 | [openspec/changes/archive/.gitkeep](../openspec/changes/archive/.gitkeep) | Repository file |
+| [openspec/changes/archive/2026-12-04-opus-review-fixes-and-seams-v2/.openspec.yaml](../openspec/changes/archive/2026-12-04-opus-review-fixes-and-seams-v2/.openspec.yaml) | YAML configuration |
+| [openspec/changes/archive/2026-12-04-opus-review-fixes-and-seams-v2/proposal.md](../openspec/changes/archive/2026-12-04-opus-review-fixes-and-seams-v2/proposal.md) | Proposal: Fix Opus review defects and consolidate upfront seam planning |
+| [openspec/changes/archive/2026-12-04-opus-review-fixes-and-seams-v2/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-04-opus-review-fixes-and-seams-v2/specs/lockstep-checks/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-04-opus-review-fixes-and-seams-v2/specs/lockstep-guard/spec.md](../openspec/changes/archive/2026-12-04-opus-review-fixes-and-seams-v2/specs/lockstep-guard/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-04-opus-review-fixes-and-seams-v2/specs/ship/spec.md](../openspec/changes/archive/2026-12-04-opus-review-fixes-and-seams-v2/specs/ship/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-04-opus-review-fixes-and-seams-v2/tasks.md](../openspec/changes/archive/2026-12-04-opus-review-fixes-and-seams-v2/tasks.md) | Tasks: Opus review fixes and seams v2 |
 | [openspec/config.yaml](../openspec/config.yaml) | YAML configuration |
 | [openspec/specs/.gitkeep](../openspec/specs/.gitkeep) | Repository file |
 | [openspec/specs/lane-sweep/spec.md](../openspec/specs/lane-sweep/spec.md) | Finished git worktree and merged-branch cleanup (`lane_sweep.py` and `prune_merged_worktrees.py`). |
@@ -201,7 +207,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [src/lockstep/checks/prompts/helper_reuse/candidates.yaml](../src/lockstep/checks/prompts/helper_reuse/candidates.yaml) | Prompt template for the helper-reuse check's first call, which names existing functions each new function may duplicate. |
 | [src/lockstep/checks/prompts/helper_reuse/judge.yaml](../src/lockstep/checks/prompts/helper_reuse/judge.yaml) | Prompt template for the helper-reuse check's second call, which judges each new function against its candidates. |
 | [src/lockstep/checks/quotes.py](../src/lockstep/checks/quotes.py) | Marked quotes: passages of requirement text copied into Markdown documents, compared with the specs. |
-| [src/lockstep/checks/seams.py](../src/lockstep/checks/seams.py) | Static AST check for Python-native component seams (`lockstep check seams`). |
+| [src/lockstep/checks/seams.py](../src/lockstep/checks/seams.py) | Static AST check and stub scaffolder for Python-native component seams (`lockstep check seams`). |
 | [src/lockstep/checks/show.py](../src/lockstep/checks/show.py) | Show what one source file must keep true: the requirements its docstrings implement, with their text and scenarios. |
 | [src/lockstep/checks/sources.py](../src/lockstep/checks/sources.py) | Sources check: every requirement and decision record says where it came from. |
 | [src/lockstep/checks/spec.py](../src/lockstep/checks/spec.py) | Read OpenSpec spec files into requirement and scenario IDs. |
@@ -331,7 +337,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [tests/lockstep/checks/test_lockstep_check_project.py](../tests/lockstep/checks/test_lockstep_check_project.py) | Tests for the projection of requirement text into docstrings and status into plans. |
 | [tests/lockstep/checks/test_lockstep_check_project_graph.py](../tests/lockstep/checks/test_lockstep_check_project_graph.py) | Where ship finds the project graph: `$PROJECT_GRAPH`, else `planning.project_graph` on the default branch, else the old default (src/lockstep/checks/project_... |
 | [tests/lockstep/checks/test_lockstep_check_quotes.py](../tests/lockstep/checks/test_lockstep_check_quotes.py) | Tests for marked quotes of requirement text in Markdown documents, read by the trace check. |
-| [tests/lockstep/checks/test_lockstep_check_seams.py](../tests/lockstep/checks/test_lockstep_check_seams.py) | Tests for uniform check modes (`prior-art`, `layout`, `seams`), Python-native seams, and `lockstep layout sync`. |
+| [tests/lockstep/checks/test_lockstep_check_seams.py](../tests/lockstep/checks/test_lockstep_check_seams.py) | Tests for uniform check modes (`prior-art`, `layout`, `seams`), Python-native seams, `__all__` symbol gate, and `lockstep layout sync`. |
 | [tests/lockstep/checks/test_lockstep_check_show.py](../tests/lockstep/checks/test_lockstep_check_show.py) | Tests for `lockstep show`. |
 | [tests/lockstep/checks/test_lockstep_check_sources.py](../tests/lockstep/checks/test_lockstep_check_sources.py) | Tests for the sources check. |
 | [tests/lockstep/checks/test_lockstep_check_status.py](../tests/lockstep/checks/test_lockstep_check_status.py) | Tests for the status report. |

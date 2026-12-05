@@ -40,7 +40,8 @@ def _hook(call: dict, monkeypatch, capsys) -> dict:
     monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(call)))
     monkeypatch.setattr(sys, "argv", ["lockstep-hook"])
     assert hook.main() == 0
-    return json.loads(capsys.readouterr().out)["hookSpecificOutput"]
+    raw = capsys.readouterr().out
+    return json.loads(raw)["hookSpecificOutput"] if raw.strip() else {}
 
 
 def test_the_layout_rows_are_the_planned_files(lay):
@@ -84,7 +85,8 @@ def test_the_shell_guard_reads_the_layout_too(lay, monkeypatch, capsys):
     assert out["permissionDecision"] == "deny" and "no `layout:` row in lockstep.yaml" in out["permissionDecisionReason"]
     read = {"hook_event_name": "PreToolUse", "cwd": str(lay), "tool_name": "Bash",
             "tool_input": {"command": "cp src/greeter/__init__.py /tmp/x"}}
-    assert "permissionDecision" not in _hook(read, monkeypatch, capsys)
+    read_out = _hook(read, monkeypatch, capsys)
+    assert "permissionDecision" not in read_out and "additionalContext" not in read_out
 
 
 @pytest.mark.req("lockstep-checks/a-planned-file-s-edit-hands-over-its-requirement", existing=True)

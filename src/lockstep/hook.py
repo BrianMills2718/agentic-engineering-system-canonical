@@ -186,12 +186,8 @@ def _handover_on(root: Path | None) -> bool:
     return _feature_mode(root, "context_handover") != "off"
 
 
-def _fixed_blocks(side, rel: str, feature: str | None) -> bool:
-    if side is None:
-        return False
-    if feature is not None and feature in dict(side.guard_features):
-        return False
-    return any(fnmatch.fnmatchcase(rel, glob) for glob in side.fixed)
+def _fixed_blocks(side, rel: str) -> bool:
+    return side is not None and any(fnmatch.fnmatchcase(rel, glob) for glob in side.fixed)
 
 
 def blocks(root: Path, rel: str, *, feature: str | None = None) -> bool:
@@ -208,9 +204,9 @@ def blocks(root: Path, rel: str, *, feature: str | None = None) -> bool:
         return True
     if feature is not None:
         fmode = guard_feature_mode(side, feature, env_override=env)
-        return fmode == "block" if fmode != "warn" else _fixed_blocks(side, rel, feature)
+        return fmode == "block" if fmode != "warn" else _fixed_blocks(side, rel)
     mode = env or (side.guard_mode if side is not None else None)
-    return mode == "block" or (mode != "off" and _fixed_blocks(side, rel, None))
+    return mode == "block" or (mode != "off" and _fixed_blocks(side, rel))
 
 
 def _with_allowed(root: Path, rel: str, reason: str) -> str:
@@ -302,11 +298,10 @@ _PY_PATH = re.compile(r"[\w./-]+\.py\b")
 
 
 def _shell_spec_text(call: dict, cwd: Path, command: str) -> dict | None:
-    """With OpenSpec specs and no plan: hand over the requirement text of each implementing file the command names.
+    """With OpenSpec specs and no plan: hand over the requirement text of each implementing file the command writes.
 
-    Agents read and rewrite files from the shell (`cat`, `cat > f <<EOF`, `sed -i`) as often as with the edit tool,
-    so the text must reach them on both routes. The named files are the shell parser's write targets plus each
-    `.py` path in the command, resolved after its `cd`s; nothing is refused.
+    Read-only shell commands (`cat`, `sed -n`, `grep`) receive no requirement text so read-heavy sessions do not
+    inflate context; shell write commands (`cat >`, `sed -i`, redirects) still receive the requirements they touch.
 
     Implements: lockstep-guard/agents-get-requirement-text-from-the-shell-too
     """
@@ -314,14 +309,8 @@ def _shell_spec_text(call: dict, cwd: Path, command: str) -> dict | None:
     if spec_root is None or not _handover_on(_side_root(cwd) or spec_root):
         return None
     names = set(_shell_write_targets(spec_root, cwd, command))
-    dirs = [cwd] + [cwd / d for d in re.findall(r"\bcd\s+([\w./-]+)", command)]
-    for token in _PY_PATH.findall(command):
-        for base in dirs:
-            path = (base / token).resolve()
-            if path.is_file() and path.is_relative_to(spec_root.resolve()):
-                rel = path.relative_to(spec_root.resolve()).as_posix()
-                if not _ignored(spec_root, rel):
-                    names.add(rel)
+    if not names:
+        return None
     ids: list[str] = []
     decisions: list[str] = []
     texts: list[str] = []
@@ -479,7 +468,7 @@ def _shell_planned_outcome(call: dict, root: Path, named: list[tuple[str, str]],
                                f"This command writes {names}, a planned file, from the shell, which skips the plan check. "
                                "Use the Edit tool for planned files so you are handed their requirement first.",
                                feature="unplanned_files")
-    if not _handover_on(root):
+    if not _handover_on(root) or (not written and has_layout(root)):
         return None
     texts = [_spec_packet(root, root / rel)[2] or f"Plan for {rel} ({art}), from {plan_name(root)}:\n" + "\n".join(render(context(root, art))[2:])
              for rel, art in named]

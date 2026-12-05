@@ -52,10 +52,15 @@ class Config:
     mutation_issue_repo: str | None = None
     mutation_name: str | None = None
     planning: dict[str, str] = field(default_factory=lambda: dict.fromkeys(PLANNING_KEYS, PLANNING_DEFAULT))
+    has_layout_plan: bool = False
 
     def mode(self, name: str) -> str:
-        """Return `block`, `warn` or `off` for a check (`off` when not set for a DEFAULT_OFF check, else `block`)."""
-        return self.modes.get(name, "off" if name in DEFAULT_OFF else "block")
+        """Return `block`, `warn` or `off` for a check (`layout` defaults to `block` when a layout/AES plan exists, else `off`)."""
+        if name in self.modes:
+            return self.modes[name]
+        if name == "layout":
+            return "block" if self.has_layout_plan else "off"
+        return "off" if name in DEFAULT_OFF else "block"
 
     def explicit_mode(self, name: str) -> str | None:
         """Return the mode explicitly set in `checks:` for `name`, or None when omitted."""
@@ -121,7 +126,7 @@ def check_modes(data: object) -> dict[str, str]:
 
 
 def check_setting(repo: Path, name: str) -> str:
-    """`checks.<name>` from `lockstep.yaml` on the default branch at origin, never the branch being shipped.
+    """`checks.<name>` from `lockstep.yaml` on the default branch at origin, ignoring unknown sibling check names.
 
     Implements: ship/ship-prior-art-gate-obeys-checks-prior-art-from-the-default-branch
     """
@@ -129,7 +134,27 @@ def check_setting(repo: Path, name: str) -> str:
         data = yaml.safe_load(_on_default_branch(repo, SIDE_FILE))
     except yaml.YAMLError as exc:
         raise ConfigError(f"{SIDE_FILE} on the default branch is not YAML ({exc})") from exc
-    return check_modes(data).get(name, "off" if name in DEFAULT_OFF else "block")
+    if data is None:
+        return "off" if name in DEFAULT_OFF else "block"
+    if not isinstance(data, dict):
+        raise ConfigError(f"{SIDE_FILE} on the default branch must hold a mapping")
+    checks = data.get("checks") or {}
+    if not isinstance(checks, dict):
+        raise ConfigError(f"{SIDE_FILE}: checks must map a check name to block, warn or off")
+    if name not in checks:
+        return "off" if name in DEFAULT_OFF else "block"
+    raw = checks[name]
+    mode = "off" if raw is False else "block" if raw is True else raw
+    if mode not in MODES:
+        raise ConfigError(f"{SIDE_FILE}: check {name} is {mode!r}; it must be one of {', '.join(MODES)}")
+    return str(mode)
+
+
+def _has_layout_plan(root: Path, data: dict) -> bool:
+    """True when `root` has `.aes/target.yaml`, a non-empty `layout:` list, `governed:` folders, or `document_homes:`."""
+    if (root / ".aes" / "target.yaml").is_file():
+        return True
+    return bool(data.get("layout")) or bool(data.get("governed")) or bool(data.get("document_homes"))
 
 
 def load(root: Path) -> Config:
@@ -146,8 +171,11 @@ def load(root: Path) -> Config:
     """
     path = root / SIDE_FILE
     if not path.is_file():
-        return Config()
-    data = yaml.safe_load(path.read_text()) or {}
+        return Config(has_layout_plan=(root / ".aes" / "target.yaml").is_file())
+    try:
+        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    except yaml.YAMLError as exc:
+        raise ConfigError(f"{SIDE_FILE} is not valid YAML ({exc})") from exc
     modes = check_modes(data)
     sources = data.get("sources") or {}
     if not isinstance(sources, dict):
@@ -167,6 +195,7 @@ def load(root: Path) -> Config:
         mutation_issue_repo=issue_repo,
         mutation_name=str(mutation_name) if mutation_name is not None else None,
         planning=planning,
+        has_layout_plan=_has_layout_plan(root, data),
     )
 
 

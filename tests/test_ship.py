@@ -1638,7 +1638,7 @@ def test_a_prior_art_check_that_cannot_run_refuses(repo, tmp_path, monkeypatch, 
 def test_ship_skips_prior_art_when_off_on_default_branch(repo, tmp_path, monkeypatch, capsys):
     work, remote, _ = repo
     git(work, "checkout", "-q", "main")
-    (work / "lockstep.yaml").write_text("schema: lockstep.side.v1\nchecks:\n  prior-art: off\n")
+    (work / "lockstep.yaml").write_text("schema: lockstep.side.v1\nchecks:\n  prior-art: off\n  future-check: block\n")
     git(work, "add", "lockstep.yaml")
     git(work, "commit", "-q", "-m", "prior-art off")
     git(work, "push", "-q", "origin", "main")
@@ -1649,6 +1649,9 @@ def test_ship_skips_prior_art_when_off_on_default_branch(repo, tmp_path, monkeyp
     assert on_remote(remote, "feature")
     assert prior_art_calls(tmp_path) == []
     assert "ship: prior-art: off (lockstep.yaml checks.prior-art: off)" in capsys.readouterr().out
+    verdicts = list((Path(os.environ["SHIP_LOG_DIR"]) / "planning-verdicts").glob("*.jsonl"))
+    records = [json.loads(line) for p in verdicts for line in p.read_text().splitlines()]
+    assert any(r.get("gate") == "prior-art" and r.get("outcome") == "off" for r in records)
 
 
 @pytest.mark.req("ship/ship-warns-and-merges-when-checks-prior-art-is-warn-and-a-prior-art-record-is-missing")
@@ -1667,6 +1670,9 @@ def test_ship_warns_and_merges_when_prior_art_is_warn(repo, tmp_path, monkeypatc
     assert len(prior_art_calls(tmp_path)) == 1
     out = capsys.readouterr().out
     assert "ship: warning: prior-art:" in out and "not refused (lockstep.yaml checks.prior-art: warn)" in out
+    from lockstep.checks.parts import parts as report_parts
+    by_name = {p.part: p for p in report_parts(work)}
+    assert by_name["prior-art"].last.startswith("warn ")
 
 
 # ---- add-on switches from the copier answers, and the hidden acceptance gate (2026-11-20) -------------------------

@@ -734,6 +734,41 @@ def test_unplanned_files_and_symbols_off_mid_turn_under_fixed(tmp_path, monkeypa
                                   "old_string": "return 1\n",
                                   "new_string": "return 1\n\ndef extra() -> int:\n    return 2\n"}}) is None
 
+    # PCW_MODE=block overrides committed guard.symbols: off and guard.unplanned_files: off.
+    monkeypatch.setenv("PCW_MODE", "block")
+    blocked_unplanned = decide({"cwd": str(root), "tool_name": "Write",
+                                "tool_input": {"file_path": str(root / "src/extra.py"), "content": "x = 1\n"}})
+    assert blocked_unplanned is not None and blocked_unplanned["hookSpecificOutput"]["permissionDecision"] == "deny"
+    blocked_sym = decide({"cwd": str(root), "tool_name": "Edit",
+                          "tool_input": {"file_path": str(root / "src/mod.py"),
+                                         "old_string": "return 1\n",
+                                         "new_string": "return 1\n\ndef extra() -> int:\n    return 2\n"}})
+    assert blocked_sym is not None and blocked_sym["hookSpecificOutput"]["permissionDecision"] == "deny"
+    monkeypatch.delenv("PCW_MODE", raising=False)
+
+    # Explicit guard.unplanned_files: warn still blocks fixed: globs; read-only shell commands inject nothing in layout repos.
+    (root / "lockstep.yaml").write_text(
+        "schema: lockstep.side.v1\n"
+        "governed: [src/]\n"
+        "fixed: ['src/*']\n"
+        "guard:\n  unplanned_files: warn\n"
+        "layout:\n"
+        "  - path: src/mod.py\n    purpose: planned\n    implements: []\n    exports: ['kept() -> int']\n"
+    )
+    fixed_denied = decide({"cwd": str(root), "tool_name": "Write",
+                           "tool_input": {"file_path": str(root / "src/extra.py"), "content": "x = 1\n"}})
+    assert fixed_denied is not None and fixed_denied["hookSpecificOutput"]["permissionDecision"] == "deny"
+    assert decide({"cwd": str(root), "tool_name": "Bash",
+                   "tool_input": {"command": "sed -n '1,5p' src/mod.py"}}) is None
+
+    # side_file._read returns a deep copy so mutating it cannot corrupt subsequent reads.
+    from lockstep.side_file import _read
+    first = _read(root)
+    assert first is not None
+    first["guard"]["unplanned_files"] = "off"
+    second = _read(root)
+    assert second is not None and second["guard"]["unplanned_files"] == "warn"
+
 
 @pytest.mark.req("lockstep-guard/unknown-guard-sub-key-or-mode-fails-closed-and-is-reported")
 def test_unknown_guard_sub_key_or_mode_fails_closed_and_reported(proj, monkeypatch):

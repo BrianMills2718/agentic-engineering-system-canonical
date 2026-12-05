@@ -81,6 +81,7 @@ check-format:  ## The code2 format checks the template's make check runs: import
 	@$(MAKE) --no-print-directory check-prior-art
 	@$(MAKE) --no-print-directory check-md-cap
 	@$(MAKE) --no-print-directory check-maintainability
+	@$(MAKE) --no-print-directory check-seams
 	@echo "RESULT check-format exit=0"
 
 check-prior-art:  ## The prior-art record check ship runs, on the OpenSpec changes this branch adds or changes since $(FORMAT_BASE), so a bad record fails here and not first at merge (src/lockstep/prior_art.py)
@@ -94,6 +95,11 @@ check-maintainability:  ## Fail on a blind except, a more complex function, more
 	@out=$$($(LOCKSTEP) check maintainability --repo . --base $(FORMAT_BASE) 2>&1); ec=$$?; \
 	if [ $$ec -ne 0 ] || ! printf '%s\n' "$$out" | grep -Eq '^RESULT maintainability |^maintainability: skipped \(off\)'; then printf '%s\n' "$$out" | tail -n 30; echo "check-maintainability: failed (exit $$ec)"; exit 1; fi; \
 	printf '%s\n' "$$out" | grep -E '^RESULT maintainability |^maintainability: skipped \(off\)'
+
+check-seams:  ## Check declared Python-native component seams when checks.seams is enabled in lockstep.yaml
+	@out=$$($(LOCKSTEP) check seams --repo . 2>&1); ec=$$?; \
+	if [ $$ec -ne 0 ] || ! printf '%s\n' "$$out" | grep -Eq '^RESULT seams |^seams: skipped \(off\)'; then printf '%s\n' "$$out" | tail -n 30; echo "check-seams: failed (exit $$ec)"; exit 1; fi; \
+	printf '%s\n' "$$out" | grep -E '^RESULT seams |^seams: skipped \(off\)'
 
 LLM_PYTHON ?= $(HOME)/code2/llm_client/.venv/bin/python
 

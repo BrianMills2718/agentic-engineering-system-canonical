@@ -13,7 +13,7 @@ from lockstep.checks import config
 from lockstep.checks.gate_records import ORIGIN_NAME
 
 # Record `gate` names as ship writes them (ship.py, record_gate_verdict callers) -> the lockstep.yaml key.
-GATES = {"planning gate": "planning.gate", "one-page plans": "planning.one_page_plans"}
+GATES = {"planning gate": "planning.gate", "one-page plans": "planning.one_page_plans", "prior-art": "prior-art"}
 NOT_BUILT = ("rules", "feedback")
 NOTE = "planning.* modes are this working tree's; ship reads them from the default branch at origin."
 
@@ -80,7 +80,7 @@ def parts(repo: Path) -> list[Part]:
         raise config.ConfigError(f"{config.SIDE_FILE} cannot be read ({exc})") from exc
     planning = data.get("planning") or {}
     last = last_results(_repo_name(repo), verdicts_dir())
-    rows = [Part(name, cfg.mode(name)) for name in config.CHECK_NAMES]
+    rows = [Part(name, cfg.mode(name), last.get(name, "no record")) for name in config.CHECK_NAMES]
     rows += [Part(f"planning.{key}", cfg.planning[key], last.get(f"planning.{key}", "no record"))
              for key in config.PLANNING_KEYS]
     if "validator" in planning:

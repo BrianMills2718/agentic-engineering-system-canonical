@@ -10,17 +10,47 @@ signature in the code differs from the declared one. The text is parsed the way 
 Only added problems count: one already in the text before the change is behavior 1.2's and 5.3's
 report (`make check`), so an agent is never refused for drift it did not cause.
 
-Implements: lockstep-checks/every-refusal-in-a-layout-repository-names-a-layout-command
+Implements: lockstep-checks/every-refusal-in-a-layout-repository-names-a-layout-command,
+    lockstep-checks/symbol-gate-honors-all-when-present
 """
 
 from __future__ import annotations
 
+import ast
 from pathlib import Path
 
 from agentic_engineering_system.characterize_python import analyze, parse_export
 
 from lockstep.aes_bridge import target
 from lockstep.layout_plan import has_layout
+
+
+def declared_all(text: str) -> set[str] | None:
+    """Return names listed in a top-level static `__all__` (`=` or `+=`), or None when absent/non-static."""
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:
+        return None
+    found: list[str] | None = None
+    for node in tree.body:
+        val = None
+        if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "__all__" for t in node.targets):
+            val, mode = node.value, "set"
+        elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) and node.target.id == "__all__":
+            val, mode = node.value, "set"
+        elif isinstance(node, ast.AugAssign) and isinstance(node.target, ast.Name) and node.target.id == "__all__" and isinstance(node.op, ast.Add):
+            val, mode = node.value, "add"
+        else:
+            continue
+        if not isinstance(val, (ast.List, ast.Tuple)) or not all(isinstance(e, ast.Constant) and isinstance(e.value, str) for e in val.elts):
+            return None
+        items = [e.value for e in val.elts if isinstance(e, ast.Constant) and isinstance(e.value, str)]
+        found = items if mode == "set" else [*(found or []), *items]
+    return set(found) if found is not None else None
+
+
+def _is_public_symbol(sym, public_all: set[str] | None) -> bool:
+    return sym.kind in ("function", "class") and (public_all is None or sym.name in public_all)
 
 
 def _problems(path: str, art: str, exports: list[str], text: str,
@@ -37,6 +67,7 @@ def _problems(path: str, art: str, exports: list[str], text: str,
         symbols = analyze(path, text, {}).symbols
     except SyntaxError:
         return {}  # a file that does not parse is not judged here
+    public_all = declared_all(text)
     out: dict[str, str] = {}
     present = {sym.name for sym in symbols}
     for name in declared:
@@ -46,7 +77,7 @@ def _problems(path: str, art: str, exports: list[str], text: str,
                 f"{path} would no longer define {name}, which the plan declares in {art}'s exports. "
                 f"Keep it, or remove it from the plan through {route} first.")
     for sym in symbols:
-        if sym.kind not in ("function", "class"):
+        if not _is_public_symbol(sym, public_all):
             continue
         shown = f"{sym.name}{sym.signature}" if sym.signature else sym.name
         if sym.name not in declared:

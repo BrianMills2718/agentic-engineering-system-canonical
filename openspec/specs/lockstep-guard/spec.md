@@ -67,15 +67,15 @@ Source: inferred by agent: Claude Code treats a PreToolUse `allow` as approving 
 
 ### Requirement: Agents get requirement text from the shell too
 
-In a repository with OpenSpec specs and no layout plan, the edit hook SHALL answer a shell command that names or writes a file whose docstrings carry `Implements:` lines with those requirements' text, without a `permissionDecision`, and SHALL log the call as `openspec_text` with the requirement IDs; a command naming no such file and no file a decision governs SHALL get no answer.
+In a repository with OpenSpec specs, the edit hook SHALL answer a shell command that writes a file whose docstrings carry `Implements:` lines with those requirements' text, without a `permissionDecision`, and SHALL log the call as `openspec_text` with the requirement IDs; read-only shell commands (`cat`, `sed -n`, `grep`) and commands writing no implementing or decision-governed file SHALL get no requirement-text handover so read-only sessions do not bloat context.
 
-Source: inferred by agent from the 2026-11-23 linked-chain acceptance run (Claude edited only through Bash, so the text never arrived); plan https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/ddf7c9e96d4392b021756f16f4fb5c4e5919be86/docs/planning/linked-chain-core-2026-11-23.md
+Source: Brian, 2026-12-04: "i approve all of these" (stopping read-only shell commands from inflating agent context from 154k to 513k tokens).
 
 #### Scenario: A shell command on an implementing file gets its requirement text
 
 - **GIVEN** a file whose docstring says `Implements: ship/<requirement>`
-- **WHEN** the agent runs `cat` on it, writes it with a heredoc, or edits it with `sed -i`
-- **THEN** the hook's answer holds that requirement's text and no decision
+- **WHEN** the agent writes it with a heredoc (`cat >`), edits it with `sed -i`, or redirects output into it, versus reading it with `cat`, `sed -n`, or `grep`
+- **THEN** the write commands receive that requirement's text and no decision, while the read-only commands receive no requirement text
 
 ### Requirement: Agents get the decisions that govern a file
 
@@ -850,9 +850,9 @@ Source: Brian, 2026-12-04: "lets do 1 and investigate 2" (item 1: "Investigate a
 
 ### Requirement: Each edit-guard feature is independently configurable as block, warn, or off
 
-`guard:` in `lockstep.yaml` MUST support independent `block`, `warn`, or `off` settings for `derived_targets`, `unplanned_files`, `document_homes`, `symbols`, and `context_handover`, falling back to `guard.mode` (with `derived_targets` defaulting to `block` unless `guard.mode: off`, `context_handover` defaulting to `warn` unless `guard.mode: off`, and invalid values failing closed as `block` and reported by `side_file_problems`). `lockstep status --parts` MUST show configured `guard.*` settings.
+`guard:` in `lockstep.yaml` MUST support independent `block`, `warn`, or `off` settings for `derived_targets`, `unplanned_files`, `document_homes`, `symbols`, and `context_handover`, falling back to `guard.mode` (with `derived_targets` defaulting to `block` unless `guard.mode: off`, `context_handover` defaulting to `warn` unless `guard.mode: off`, and invalid values failing closed as `block` and reported by `side_file_problems`). A set `PCW_MODE` environment variable (`block`, `warn`, or `off`) MUST override `lockstep.yaml` `guard:` settings, and `fixed:` globs MUST remain blocking under an explicit `guard.<feature>: warn` (only `off` skips `fixed:`). `lockstep status --parts` MUST show configured `guard.*` settings.
 
-Source: Brian, 2026-12-04: "all of the aes fucntionality should be configurable with at least on-block, on-warn, and off options."
+Source: Brian, 2026-12-04: "i approve all of these" (fixing `PCW_MODE` precedence and `fixed:` consistency under explicit `warn`).
 
 #### Scenario: Context handover can be switched off while derived target protection blocks
 
@@ -867,7 +867,7 @@ Source: Brian, 2026-12-04: "all of the aes fucntionality should be configurable 
 #### Scenario: Unplanned files and symbols can be switched off mid-turn independently of layout
 
 - **WHEN** a repository has `layout:` and `fixed:` configured and sets `guard.unplanned_files: off` and `guard.symbols: off`
-- **THEN** creating an unplanned governed file or adding a public function mid-turn is allowed by the edit hook
+- **THEN** creating an unplanned governed file or adding a public function mid-turn is allowed by the edit hook, while explicit `guard.unplanned_files: warn` still refuses `fixed:` globs and `PCW_MODE=block` overrides a committed `guard.symbols: off`
 
 #### Scenario: Unknown guard sub-key or mode fails closed and is reported
 

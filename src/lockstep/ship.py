@@ -614,23 +614,35 @@ def catch_up(run: Run, repo: Path, branch: str) -> str | None:
             f"Rebase it onto {default} and resolve these (a log file may take `merge=union` in .gitattributes), then ship again")
 
 
+def _check_prior_art_gate(run: Run, repo: Path) -> str | None:
+    """Run and record the ship `prior-art` gate under `checks.prior-art` from the default branch."""
+    from lockstep.checks.config import check_setting
+    from lockstep.checks.gate_records import record_gate_verdict
+
+    prior_mode = check_setting(repo, "prior-art")
+    no_record: str | None = None
+    if prior_mode == "off":
+        run.say("ship: prior-art: off (lockstep.yaml checks.prior-art: off)")
+        record_gate_verdict(run.log, repo, "prior-art", prior_mode, "off", None, on_error=run.write)
+        return None
+    no_record = prior_art_refusal(run, repo)
+    outcome = ("pass" if not no_record else "unavailable" if isinstance(no_record, _Unavailable)
+               else "warn" if prior_mode == "warn" else "refuse")
+    if outcome == "warn":
+        run.say(f"ship: warning: prior-art: {no_record}; not refused (lockstep.yaml checks.prior-art: warn)")
+    record_gate_verdict(run.log, repo, "prior-art", prior_mode, outcome, no_record, on_error=run.write)
+    return f"{no_record}\nnothing was pushed" if outcome in ("refuse", "unavailable") else None
+
+
 def _check_planning_gates(run: Run, repo: Path) -> str | None:
     """Run one-page-plans, prior-art, and planning gates (applying plan-repair and upkeep exemptions)."""
-    from lockstep.checks.config import ConfigError, check_setting
+    from lockstep.checks.config import ConfigError
     try:
         incomplete = _gated(run, repo, "one-page plans", "one_page_plans", "ship_one_page_plans", one_page_plan_refusal)
         if incomplete:
             return f"{incomplete}; nothing was pushed"
-        prior_mode = check_setting(repo, "prior-art")
-        if prior_mode == "off":
-            run.say("ship: prior-art: off (lockstep.yaml checks.prior-art: off)")
-        else:
-            no_record = prior_art_refusal(run, repo)
-            if no_record:
-                if prior_mode == "warn" and not isinstance(no_record, _Unavailable):
-                    run.say(f"ship: warning: prior-art: {no_record}; not refused (lockstep.yaml checks.prior-art: warn)")
-                else:
-                    return f"{no_record}\nnothing was pushed"
+        if prior_err := _check_prior_art_gate(run, repo):
+            return prior_err
         refused = _gated(run, repo, "planning gate", "gate", "ship_planning_gate", planning_gate)
     except ConfigError as exc:
         return f"{exc}; nothing was pushed"
