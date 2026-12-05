@@ -28,7 +28,7 @@ from lockstep.checks.sources import DEFAULT_HUMAN_PATTERN
 CHECK_NAMES = ("trace", "arch", "test-first", "sources", "docmeta", "project", "instructions", "changed", "suppressions",
                "prior-art", "layout", "seams", "maintainability", "helper-reuse", "mutation")
 # Checks a repository switches on itself: absent from `checks:` means off, not block.
-DEFAULT_OFF = ("layout", "seams", "maintainability", "helper-reuse", "mutation")
+DEFAULT_OFF = ("layout", "seams", "helper-reuse", "mutation")
 MODES = ("block", "warn", "off")
 SIDE_FILE = "lockstep.yaml"
 # ship's two planning gates (lockstep.yaml `planning:`), read by ship from the default branch: docs/planning/next.goal.md.

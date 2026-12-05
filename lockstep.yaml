@@ -297,10 +297,10 @@ layout:
   purpose: 'Maintainability check (off unless switched on): fail on findings a branch adds (blind except, more complex function, more duplicate code, large file that grew), comparing with the merge base; old findings never block'
   implements:
   - lockstep-checks/maintainability-only-findings-the-branch-adds-fail
-  - lockstep-checks/maintainability-off-unless-switched-on
+  - lockstep-checks/maintainability-defaults-to-block-with-500-line-file-cap-and-honors-warn-or-off
   - lockstep-checks/maintainability-enforces-an-opt-in-max-prod-lines-repository-budget
   exports:
-  - 'run(root: Path, base_rev: str=''origin/main'', folders: tuple[str, ...]=(''src'', ''scripts''), max_lines: int=800, max_prod_lines: int | None=None) -> int'
+  - 'run(root: Path, base_rev: str=''origin/main'', folders: tuple[str, ...]=(''src'', ''scripts''), max_lines: int=500, max_prod_lines: int | None=None) -> int'
   - 'main(argv: list[str] | None=None) -> int'
   tests:
   - tests/lockstep/checks/test_lockstep_check_maintainability.py
