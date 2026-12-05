@@ -12,11 +12,14 @@ from __future__ import annotations
 
 import argparse
 import ast
+import os
 import sys
+import tempfile
 from pathlib import Path
 
 from lockstep.aes_bridge import find_root, target
 from lockstep.cogtext import CLOSE, END, OPEN
+from lockstep.symbol_gate import declared_all
 
 STUB = '''"""{purpose}
 
@@ -71,26 +74,58 @@ def main() -> int:
     return 0
 
 
-def _python_exports(path: Path) -> list[str]:
-    """Read top-level public functions (with AST signatures) and classes from `path`, never executing it."""
-    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
-    found: dict[str, str] = {}
-    for node in tree.body:
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and not node.name.startswith("_"):
-            sig = f"({ast.unparse(node.args)})"
-            if node.returns is not None:
-                sig = f"{sig} -> {ast.unparse(node.returns)}"
-            found[node.name] = f"{node.name}{sig}"
-        elif isinstance(node, ast.ClassDef) and not node.name.startswith("_"):
-            found[node.name] = node.name
-    return list(found.values())
+def _untyped_export(entry: str) -> list[str]:
+    """Parameter names (and 'return') lacking type annotations on a function export string."""
+    if "(" not in entry:
+        return []
+    fn = ast.parse(f"def {entry}:\n    pass\n").body[0]
+    if not isinstance(fn, ast.FunctionDef):
+        return []
+    a = fn.args
+    params = [*a.posonlyargs, *a.args, *a.kwonlyargs]
+    if a.vararg:
+        params.append(a.vararg)
+    if a.kwarg:
+        params.append(a.kwarg)
+    missing = [p.arg for p in params if p.annotation is None]
+    return [*missing, *(["return"] if fn.returns is None else [])]
 
 
-def _sync_rows(root: Path, rows: list, requested: set[str], check_only: bool) -> list[str]:
-    """Compare or update `exports:` for each selected Python layout row; return drifted paths."""
+def _python_exports(path: Path, rel: str) -> tuple[list[str], list[str]]:
+    """Return (public export strings matching characterize_python, untyped descriptions); raises SyntaxError."""
+    from agentic_engineering_system.characterize_python import analyze
+
+    text = path.read_text(encoding="utf-8")
+    ast.parse(text, filename=str(path))  # fail explicitly on SyntaxError
+    public_all = declared_all(text)
+    exports: list[str] = []
+    untyped: list[str] = []
+    for sym in analyze(rel, text, {}).symbols:
+        if sym.kind not in ("function", "class"):
+            continue
+        if public_all is not None and sym.name not in public_all:
+            continue
+        entry = f"{sym.name}{sym.signature}" if (sym.kind == "function" and sym.signature) else sym.name
+        if sym.kind == "function" and (missing := _untyped_export(entry)):
+            untyped.append(f"{rel}: {sym.name} missing types for {', '.join(missing)}")
+        exports.append(entry)
+    return exports, untyped
+
+
+def _normalized_exports(entries: list[str]) -> list[tuple[str, str | None]] | None:
+    from agentic_engineering_system.characterize_python import parse_export
+    try:
+        return [parse_export(e) for e in entries]
+    except ValueError:
+        return None
+
+
+def _sync_rows(root: Path, rows: list, requested: set[str], write_changes: bool) -> tuple[list[str], list[str]]:
+    """Compare or update `exports:` for selected Python layout rows; return (drifted paths, untyped errors)."""
     from ruamel.yaml.scalarstring import SingleQuotedScalarString
 
     drifted: list[str] = []
+    untyped: list[str] = []
     for row in rows:
         rel = str(row.get("path") or "").strip() if isinstance(row, dict) else ""
         if not rel.endswith(".py"):
@@ -100,24 +135,64 @@ def _sync_rows(root: Path, rows: list, requested: set[str], check_only: bool) ->
         src = root / rel
         if not src.is_file():
             continue
-        wanted = _python_exports(src)
-        if [str(e) for e in (row.get("exports") or [])] == wanted:
+        wanted, bad = _python_exports(src, rel)
+        untyped.extend(bad)
+        current = [str(e) for e in (row.get("exports") or [])]
+        if _normalized_exports(current) == _normalized_exports(wanted):
             continue
         drifted.append(rel)
-        if not check_only:
+        if write_changes and not bad:
             row["exports"] = [SingleQuotedScalarString(e) if (":" in e or "(" in e) else e for e in wanted]
-    return drifted
+    return drifted, untyped
+
+
+def _atomic_dump(yml, data: object, path: Path) -> None:
+    """Write YAML to a sibling temporary file and atomically replace `path`."""
+    fd, tmp_name = tempfile.mkstemp(prefix=".lockstep-sync-", suffix=".yaml", dir=str(path.parent))
+    tmp = Path(tmp_name)
+    replaced = False
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            yml.dump(data, fh)
+        os.replace(tmp, path)
+        replaced = True
+    finally:
+        if not replaced:
+            tmp.unlink(missing_ok=True)
+
+
+def _finish_sync(yml, data: object, side_path: Path, drifted: list[str], untyped: list[str], write_changes: bool) -> int:
+    if untyped:
+        for line in untyped:
+            print(f"untyped-export {line}")
+        print(f"RESULT layout-sync untyped={len(untyped)} exit=1")
+        return 1
+    if not drifted:
+        print("RESULT layout-sync changed=0 exit=0")
+        return 0
+    if not write_changes:
+        for rel in drifted:
+            print(f"stale-exports {rel}")
+        print(f"RESULT layout-sync stale={len(drifted)} exit=1")
+        return 1
+    _atomic_dump(yml, data, side_path)
+    for rel in drifted:
+        print(f"synced        {rel}")
+    print(f"RESULT layout-sync changed={len(drifted)} exit=0")
+    return 0
 
 
 def sync_exports(argv: list[str] | None = None) -> int:
-    """`lockstep layout sync [--repo PATH] [--file PATH ...] [--check]`: sync `exports:` in lockstep.yaml from Python AST."""
+    """`lockstep layout sync [--repo PATH] [--file PATH ...] [--write|--check]`: propose or write `exports:` from AST."""
     from ruamel.yaml import YAML
 
-    ap = argparse.ArgumentParser(prog="lockstep layout sync", description="sync layout exports from Python AST signatures")
+    ap = argparse.ArgumentParser(prog="lockstep layout sync", description="propose or write layout exports from Python AST")
     ap.add_argument("--repo", type=Path, default=Path.cwd())
     ap.add_argument("--file", dest="files", action="append", default=[], help="sync these planned .py paths (repeatable)")
-    ap.add_argument("--check", action="store_true", help="report drift and exit 1 without editing lockstep.yaml")
+    ap.add_argument("--write", action="store_true", help="atomically write synced exports into lockstep.yaml")
+    ap.add_argument("--check", action="store_true", help="report drift and exit 1 without editing lockstep.yaml (default)")
     args = ap.parse_args(argv or [])
+    write_changes = bool(args.write and not args.check)
     root = args.repo.resolve()
     side_path = root / "lockstep.yaml"
     if not side_path.is_file():
@@ -125,26 +200,18 @@ def sync_exports(argv: list[str] | None = None) -> int:
         return 2
     yml = YAML()
     yml.preserve_quotes = True
+    yml.width = 4096
     data = yml.load(side_path.read_text(encoding="utf-8"))
     if not isinstance(data, dict) or not isinstance(data.get("layout"), list):
         print("layout sync: lockstep.yaml has no `layout:` list", file=sys.stderr)
         return 2
-    requested = {f.strip().lstrip("./") for f in args.files if f.strip()}
-    drifted = _sync_rows(root, data["layout"], requested, args.check)
-    if not drifted:
-        print("RESULT layout-sync changed=0 exit=0")
-        return 0
-    if args.check:
-        for rel in drifted:
-            print(f"stale-exports {rel}")
-        print(f"RESULT layout-sync stale={len(drifted)} exit=1")
-        return 1
-    with side_path.open("w", encoding="utf-8") as fh:
-        yml.dump(data, fh)
-    for rel in drifted:
-        print(f"synced        {rel}")
-    print(f"RESULT layout-sync changed={len(drifted)} exit=0")
-    return 0
+    requested = {f.strip().removeprefix("./") for f in args.files if f.strip()}
+    try:
+        drifted, untyped = _sync_rows(root, data["layout"], requested, write_changes)
+    except SyntaxError as exc:
+        print(f"layout sync: syntax error in {exc.filename}: line {exc.lineno}: {exc.msg}", file=sys.stderr)
+        return 2
+    return _finish_sync(yml, data, side_path, drifted, untyped, write_changes)
 
 
 def layout(argv: list[str] | None = None) -> int:

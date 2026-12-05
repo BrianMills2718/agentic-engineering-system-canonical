@@ -10,7 +10,8 @@ working tree, never imported or run). A declared export the code lacks, or whose
 is behavior 5.3's report (`lockstep.plan_to_code`), not this one. `python -m lockstep.unplanned_symbols` is
 part of `make check`.
 
-Implements: lockstep-checks/old-route-checks-stay-while-a-repository-runs-them
+Implements: lockstep-checks/old-route-checks-stay-while-a-repository-runs-them,
+    lockstep-checks/symbol-gate-honors-all-when-present
 """
 
 from __future__ import annotations
@@ -24,6 +25,7 @@ from pathlib import Path
 from agentic_engineering_system.characterize_python import analyze, parse_export
 
 from lockstep.aes_bridge import _cli_root, target
+from lockstep.symbol_gate import _is_public_symbol, declared_all
 
 
 def _untyped(entry: str) -> list[str]:
@@ -65,8 +67,10 @@ def symbol_problems(root: Path, plan: dict) -> list[str]:
         file = root / path
         if not file.is_file():
             continue
-        for sym in analyze(path, file.read_text(encoding="utf-8"), {}).symbols:
-            if sym.kind not in ("function", "class"):
+        source = file.read_text(encoding="utf-8")
+        public_all = declared_all(source)
+        for sym in analyze(path, source, {}).symbols:
+            if not _is_public_symbol(sym, public_all):
                 continue
             if sym.name not in declared:
                 shown = f"{sym.name}{sym.signature}" if sym.signature else sym.name

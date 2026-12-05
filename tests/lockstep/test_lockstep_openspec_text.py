@@ -163,13 +163,15 @@ def shell(root: Path, command: str) -> dict | None:
 
 @pytest.mark.req("lockstep-guard/a-shell-command-on-an-implementing-file-gets-its-requirement-text")
 def test_a_shell_command_on_an_implementing_file_gets_its_requirement_text(repo):
-    """Agents often read and rewrite files from the shell; the text must reach them that way too."""
-    for command in ("cat scripts/ship.py", "cat > scripts/ship.py <<'EOF'\nx = 1\nEOF",
+    """Shell writes get requirement text; read-only shell commands (`cat`, `sed -n`, `grep`) get none."""
+    for command in ("cat > scripts/ship.py <<'EOF'\nx = 1\nEOF",
                     "sed -i 's/a/b/' scripts/ship.py", "cd scripts && python3 -c 'print(1)' > ship.py"):
         out = shell(repo, command)
         assert out is not None, command
         context = out["hookSpecificOutput"]["additionalContext"]
         assert "SHALL run the repository's check and merge only when it exits 0." in context, command
+    for readonly in ("cat scripts/ship.py", "sed -n '1,10p' scripts/ship.py", "grep -n ship scripts/ship.py"):
+        assert shell(repo, readonly) is None, readonly
     write(repo / "plain.py", '"""Nothing implemented."""\n')
     assert shell(repo, "cat plain.py") is None
     assert shell(repo, "ls -la") is None

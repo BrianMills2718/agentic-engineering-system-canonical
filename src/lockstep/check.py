@@ -355,7 +355,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
     try:
-        layout_mode = load(a.repo).explicit_mode("layout")
+        layout_mode = load(a.repo).mode("layout")
     except ConfigError as exc:
         if a.json:
             print(json.dumps({"decision": "error", "error": f"ConfigError: {exc}"}))
@@ -439,6 +439,9 @@ def cli() -> int:
     if args and args[0] == "layout":
         from lockstep.scaffold import layout
         return layout(args[1:])
+    if args[:2] == ["seams", "scaffold"]:
+        from lockstep.checks.seams import scaffold_cli
+        return scaffold_cli(args[2:])
     if args and args[0] == "accept" and len(args) > 1 and args[1] in ("write", "check"):
         from lockstep.plan_run import cli as plan_run_cli
         return plan_run_cli(args[1:])

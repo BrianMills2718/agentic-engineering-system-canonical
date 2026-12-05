@@ -44,6 +44,7 @@ a reference the plan does not hold), and `python -m lockstep.unplanned_files` fa
 
 from __future__ import annotations
 
+import copy
 from functools import lru_cache
 from pathlib import Path
 from typing import NamedTuple
@@ -80,8 +81,12 @@ def _text(value: object) -> str:
 
 
 @lru_cache(maxsize=8)
-def _parse_yaml(text: str, loader_fn: object) -> object:
+def _parse_yaml_cached(text: str, loader_fn: object) -> object:
     return yaml.load(text, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
+
+
+def _parse_yaml(text: str, loader_fn: object) -> object:
+    return copy.deepcopy(_parse_yaml_cached(text, loader_fn))
 
 
 def _read(root: Path, base: str | None = None) -> dict | None:
@@ -143,15 +148,19 @@ def guard_modes(data: dict) -> dict[str, str]:
 
 
 def guard_feature_mode(side: SideFile | None, feature: str, *, env_override: str = "") -> str:
-    """Effective `block`, `warn`, or `off` mode for one edit-guard feature, honoring PCW_MODE and per-feature keys."""
-    if env_override == "off":
-        return "off"
-    if env_override and env_override not in GUARD_MODES:
-        return "block"
+    """Effective `block`, `warn`, or `off` mode for one edit-guard feature; `PCW_MODE` wins over `lockstep.yaml`."""
+    if env_override:
+        if env_override not in GUARD_MODES:
+            return "block"
+        if env_override in ("block", "off"):
+            return env_override
+        if feature == "derived_targets":
+            return "block"
+        return "warn"
     explicit = dict(side.guard_features).get(feature) if side is not None else None
     if explicit is not None:
         return explicit
-    base = env_override or (side.guard_mode if side is not None else None)
+    base = side.guard_mode if side is not None else None
     if base == "off":
         return "off"
     if feature == "derived_targets":

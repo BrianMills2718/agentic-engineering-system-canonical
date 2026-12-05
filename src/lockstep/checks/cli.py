@@ -26,6 +26,7 @@ import yaml
 from lockstep.checks import (arch, changed, docmeta, helper_reuse, instructions, maintainability, mutation, plugin_settings, project, seams, show,
                              sources, status, suppressions, test_first, trace)
 from lockstep.checks.config import CHECK_NAMES, Config, ConfigError, load
+from lockstep.prior_art import ENFORCED_FROM
 
 
 def _trace(root: Path, args: argparse.Namespace, cfg: Config) -> int:
@@ -375,7 +376,7 @@ _OPTIONS: dict[str, list[tuple[tuple[str, ...], dict]]] = {
                       "`none` for no chain); default: INSTRUCTION_CHAIN, else the workspace core.md and AGENTS.md"})],
     "project": [(("--check",), {"action": "store_true", "help": "fail when a generated block is stale, writing nothing"})],
     "sources": [(("--json",), {"action": "store_true", "help": "print every item with its source"})],
-    "prior-art": [(("--since",), {"default": "2026-11-18", "help": "first creation date that needs a record"}),
+    "prior-art": [(("--since",), {"default": ENFORCED_FROM, "help": "first creation date that needs a record"}),
                   (("--files",), {"nargs": "*", "default": None, "help": "check only the changes these paths belong to"})],
     "layout": [(("--base",), {"default": "HEAD", "help": "compare against this git ref (default HEAD)"}),
                (("--json",), {"action": "store_true", "help": "print the layout check result as JSON"})],

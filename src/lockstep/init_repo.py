@@ -51,7 +51,7 @@ def _origin_owner(root: Path) -> str | None:
 
 
 def lockstep_yaml(owner: str, human_pattern: str = DEFAULT_HUMAN_PATTERN) -> str:
-    """The text of a fresh `lockstep.yaml`: every check on block except the DEFAULT_OFF three (off), the owner, the human-source pattern, an empty plan."""
+    """The text of a fresh `lockstep.yaml`: every check on block except the DEFAULT_OFF checks (off), the owner, the human-source pattern, an empty plan."""
     notes = {"layout": "opt-in: planned files, governed folders, exports, and document_homes",
              "seams": "opt-in: component __all__ typed seams and no external imports of package internals",
              "maintainability": "new broad excepts, bare except-pass, complexity, duplicate blocks, file growth",
@@ -207,7 +207,7 @@ def _has_guard(config: Path) -> bool:
 
 def _lefthook(path: Path, source: str) -> str:
     """Add a `lockstep` pre-commit command to lefthook.yml (created if absent). Returns `wrote` or `skipped`."""
-    names = " ".join(name for name in CHECK_NAMES if name not in ("arch", "test-first", "project", "prior-art", *DEFAULT_OFF))
+    names = " ".join(name for name in CHECK_NAMES if name not in ("arch", "test-first", "project", "helper-reuse", "mutation"))
     # `lockstep check` with no name diffs against HEAD, which a repository's first commit does not have yet.
     skip_first = '[ -z "$c" ] && ! git rev-parse -q --verify HEAD >/dev/null && continue'
     old_run = f'for c in "" {names}; do {skip_first}; uvx --from {source} lockstep check $c || exit 1; done'
