@@ -4,6 +4,7 @@ Implements: lockstep-guard/init-installs-lockstep-in-a-repository-without-overwr
 Implements: lockstep-guard/installed-files-name-no-machine-and-read-their-settings-from-lockstep-yaml
 Implements: lockstep-guard/init-upgrades-its-own-old-hook-command-only-where-lockstep-yaml-sets-the-guard
 Implements: lockstep-guard/antigravity-cli-hooks-run-lockstep-guard-refresh-and-session-start
+Implements: lockstep-guard/sessionstart-hook-provides-configurable-orientation-and-stale-checkout-warning
 
 Writes, each only when absent (nothing is overwritten; what was written and what was skipped is printed):
 
@@ -138,7 +139,7 @@ def _merge_hooks(path: Path, entry: dict, event: str = "PreToolUse",
     """
     data = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
     pre = data.setdefault("hooks", {}).setdefault(event, [])
-    names = ("lockstep refresh",) if event == "PostToolUse" else HOOK_NAMES
+    names = ("lockstep refresh",) if event == "PostToolUse" else ("lockstep session-start",) if event == "SessionStart" else HOOK_NAMES
     if any(name in h.get("command", "") for e in pre for h in e.get("hooks", []) for name in names):
         status = _upgrade_old_guard(pre, *upgrade) if upgrade else None
         if status != "wrote":
@@ -159,11 +160,19 @@ def _refresh_entry(source: str, client: str) -> dict:
     return {"matcher": matcher, "hooks": [{"type": "command", "command": command, "timeout": 30}]}
 
 
+def _session_start_entry(source: str, client: str) -> dict:
+    """Native SessionStart hook: emit configurable orientation and local stale-checkout warning."""
+    command = f"uvx --from {source} lockstep session-start --client {client}"
+    if client == "claude":
+        command = f'cd "$CLAUDE_PROJECT_DIR" && {command}'
+    return {"hooks": [{"type": "command", "command": command, "timeout": 10}]}
+
+
 _ANTIGRAVITY_MATCHER = "edit_file|write_file|replace_file_content|multi_replace_file_content|write_to_file|run_command"
 
 
 def _install_antigravity_hooks(path: Path, source: str) -> str:
-    """Install/merge Lockstep PreToolUse and PostToolUse hooks into `.agents/hooks.json` under the `lockstep` key."""
+    """Install/merge Lockstep PreToolUse, PostToolUse, and SessionStart hooks into `.agents/hooks.json` under `lockstep`."""
     data = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
     if not isinstance(data, dict):
         raise ValueError(f"{path}: expected a JSON object")
@@ -179,6 +188,11 @@ def _install_antigravity_hooks(path: Path, source: str) -> str:
         if not any(name in h.get("command", "") for g in groups for h in g.get("hooks", []) for name in names):
             groups.append({"matcher": _ANTIGRAVITY_MATCHER, "hooks": [{"type": "command", "command": cmd, "timeout": 30}]})
             changed = True
+    ss_groups = entry.setdefault("SessionStart", [])
+    ss_cmd = f"cd .. && uvx --from {source} lockstep session-start --client antigravity"
+    if not any("lockstep session-start" in h.get("command", "") for h in ss_groups if isinstance(h, dict)):
+        ss_groups.append({"type": "command", "command": ss_cmd, "timeout": 10})
+        changed = True
     if not changed:
         return "skipped"
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -187,13 +201,14 @@ def _install_antigravity_hooks(path: Path, source: str) -> str:
 
 
 def _install_hooks(path: Path, source: str, client: str, upgrade: bool = False, notes: list[str] | None = None) -> str:
-    """Install the guard and refresh hooks; `upgrade` allows rewriting init's old `PCW_MODE=block` guard command."""
+    """Install guard, refresh, and SessionStart hooks; `upgrade` allows rewriting init's old `PCW_MODE=block` guard command."""
     before = _merge_hooks(path, _hook_entry(source, client), upgrade=(source, client, upgrade))
     after = _merge_hooks(path, _refresh_entry(source, client), "PostToolUse")
+    start = _merge_hooks(path, _session_start_entry(source, client), "SessionStart")
     if before == "old" and notes is not None:
         notes.append(f"{path.parent.name}/{path.name} keeps PCW_MODE=block in its hook command; add `guard: {{mode: block}}` "
                      "to lockstep.yaml and run `lockstep init` again to move the setting there")
-    return "wrote" if "wrote" in (before, after) else "skipped"
+    return "wrote" if "wrote" in (before, after, start) else "skipped"
 
 
 def _has_guard(config: Path) -> bool:

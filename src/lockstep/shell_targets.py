@@ -318,3 +318,63 @@ def written_paths(command: str, cwd: Path) -> list[Path]:
             if path not in hits:
                 hits.append(path)
     return hits
+
+
+_READONLY_CMDS = frozenset({"cat", "ls", "head", "tail", "grep", "rg", "wc", "pwd", "which", "stat", "file",
+                            "tree", "echo", "printf", "true", "false", "cut", "sort", "uniq", "tr", "awk"})
+_READONLY_GIT = frozenset({"status", "log", "diff", "show", "rev-parse", "branch", "ls-files", "grep",
+                           "describe", "remote", "tag", "blame", "check-ignore"})
+_STDERR_REDIR = re.compile(r"(?:(?<=\s)|^)(?:2>/dev/null|2>&1|1>&2)(?=\s|[;&|]|$)")
+
+
+def _split_shell_segments(command: str) -> list[list[str]] | None:
+    """Split a shell command on unquoted `;`, `|`, `&&`, `||` into argv lists; return None on parse error."""
+    lex = shlex.shlex(command, posix=True, punctuation_chars=";&|")
+    lex.whitespace_split = True
+    try:
+        tokens = list(lex)
+    except ValueError:
+        return None
+    segs: list[list[str]] = []
+    cur: list[str] = []
+    for tok in tokens:
+        if tok in {";", "|", "&&", "||"}:
+            if cur:
+                segs.append(cur)
+                cur = []
+        elif tok in {"&", ";;", ";&", ";;&", "|&"}:
+            return None
+        else:
+            cur.append(tok)
+    if cur:
+        segs.append(cur)
+    return segs
+
+
+def _is_readonly_words(words: list[str]) -> bool:
+    """True when one shell pipeline segment's argv is unambiguously read-only."""
+    while words and (words[0] in {"env", "command", "rtk"} or "=" in words[0]):
+        words = words[1:]
+    if not words or words[0] == "cd" or words[0] in _READONLY_CMDS:
+        return True
+    cmd, rest = words[0], words[1:]
+    if cmd == "sed":
+        return not any(w == "-i" or w.startswith("-i") or w == "--in-place" for w in rest)
+    if cmd == "find":
+        return not any(w in {"-delete", "-exec", "-execdir", "-ok", "-okdir"} for w in rest)
+    if cmd == "git":
+        if "-C" in rest:
+            idx = rest.index("-C")
+            rest = rest[idx + 2:] if idx + 2 <= len(rest) else []
+        sub = next((w for w in rest if not w.startswith("-")), "")
+        return sub in _READONLY_GIT
+    return False
+
+
+def is_readonly_shell(command: str) -> bool:
+    """Conservative fast-path: True only when a Bash command has no writes/substitutions and every segment is read-only."""
+    cleaned = _STDERR_REDIR.sub("", command)
+    if any(tok in cleaned for tok in (">", "<<", "`", "$(", "\n")):
+        return False
+    segs = _split_shell_segments(cleaned)
+    return bool(segs) and all(_is_readonly_words(seg) for seg in (segs or []))

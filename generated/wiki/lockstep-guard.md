@@ -355,6 +355,20 @@ Implemented by:
 
 - Scenario `the-template-is-served-from-here`: tested by `tests/test_template_portable.py::test_the_template_is_served_from_here` ([`tests/test_template_portable.py:72`](../../tests/test_template_portable.py#L72))
 
+## sessionstart hook provides configurable orientation and stale checkout warning
+
+ID: `lockstep-guard/sessionstart-hook-provides-configurable-orientation-and-stale-checkout-warning` — Status: **implemented and tested**
+
+`lockstep session-start --client claude|codex|antigravity [--repo PATH]` SHALL emit a short, deterministic orientation block formatted for the chosen client (`hookSpecificOutput.additionalContext`... ([spec](../../openspec/specs/lockstep-guard/spec.md))
+
+Implemented by:
+
+- `lockstep.init_repo` — [`src/lockstep/init_repo.py:1`](../../src/lockstep/init_repo.py#L1)
+- `lockstep.session_start` — [`src/lockstep/session_start.py:1`](../../src/lockstep/session_start.py#L1)
+
+- Scenario `sessionstart-emits-active-specs-baseline-docs-wiki-index-and-stale-checkout-warning-per-client`: tested by `tests/lockstep/test_polyrepo_docmeta_session_start.py::test_sessionstart_emits_orientation_and_stale_checkout_warning_per_client` ([`tests/lockstep/test_polyrepo_docmeta_session_start.py:167`](../../tests/lockstep/test_polyrepo_docmeta_session_start.py#L167))
+- Scenario `lockstep-init-installs-sessionstart-hooks-across-claude-codex-and-antigravity`: tested by `tests/lockstep/test_polyrepo_docmeta_session_start.py::test_lockstep_init_installs_sessionstart_hooks_across_clients` ([`tests/lockstep/test_polyrepo_docmeta_session_start.py:220`](../../tests/lockstep/test_polyrepo_docmeta_session_start.py#L220))
+
 ## shell commands are judged by the paths they write
 
 ID: `lockstep-guard/shell-commands-are-judged-by-the-paths-they-write` — Status: **implemented and tested**

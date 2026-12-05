@@ -1,7 +1,9 @@
 """Read the commit checks' settings from `lockstep.yaml` at the repository root.
 
 Implements: lockstep-checks/each-check-can-be-set-to-block-warn-or-off-in-lockstep-yaml,
-    lockstep-checks/prior-art-and-layout-checks-obey-lockstep-yaml-modes
+    lockstep-checks/prior-art-and-layout-checks-obey-lockstep-yaml-modes,
+    lockstep-checks/docmeta-folders-and-exclusions-are-configurable,
+    lockstep-checks/trace-can-flag-untraced-public-source-modules
 
 Keys (all optional; a missing file means every default):
 
@@ -54,6 +56,10 @@ class Config:
     planning: dict[str, str] = field(default_factory=lambda: dict.fromkeys(PLANNING_KEYS, PLANNING_DEFAULT))
     has_layout_plan: bool = False
     max_prod_lines: int | None = None
+    docmeta_folders: tuple[str, ...] = ("wiki",)
+    docmeta_exclude: tuple[str, ...] = ()
+    trace_untraced_modules: str = "off"
+    trace_exclude_modules: tuple[str, ...] = ()
 
     def mode(self, name: str) -> str:
         """Return `block`, `warn` or `off` for a check (`layout` defaults to `block` when a layout/AES plan exists, else `off`)."""
@@ -173,6 +179,51 @@ def _max_prod_lines(data: dict) -> int | None:
     return val
 
 
+def _rel_str_list(value: object, label: str, *, allow_empty: bool = False) -> tuple[str, ...]:
+    """Validate a list of repo-relative path/glob strings without `..` or absolute paths."""
+    if not isinstance(value, list) or (not allow_empty and not value):
+        raise ConfigError(f"{SIDE_FILE}: {label} must be a {'list' if allow_empty else 'non-empty list'} of strings")
+    out: list[str] = []
+    for item in value:
+        if not isinstance(item, str) or not item.strip() or Path(item).is_absolute() or ".." in Path(item).parts:
+            raise ConfigError(f"{SIDE_FILE}: {label} entry {item!r} must be a repository-relative path")
+        out.append(item.strip().rstrip("/"))
+    return tuple(out)
+
+
+def _docmeta_settings(data: dict) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """Return `(docmeta.folders, docmeta.exclude)` from lockstep.yaml; defaults to `(('wiki',), ())`."""
+    section = data.get("docmeta")
+    if section is None:
+        return ("wiki",), ()
+    if not isinstance(section, dict):
+        raise ConfigError(f"{SIDE_FILE}: docmeta must be a mapping")
+    unknown = sorted(str(k) for k in set(section) - {"folders", "exclude"})
+    if unknown:
+        raise ConfigError(f"{SIDE_FILE}: docmeta has unknown key {unknown[0]!r}; known: folders, exclude")
+    folders = _rel_str_list(section["folders"], "docmeta.folders") if "folders" in section else ("wiki",)
+    exclude = _rel_str_list(section["exclude"], "docmeta.exclude", allow_empty=True) if "exclude" in section else ()
+    return folders, exclude
+
+
+def _trace_settings(data: dict) -> tuple[str, tuple[str, ...]]:
+    """Return `(trace.untraced_modules, trace.exclude_modules)` from lockstep.yaml; defaults to `('off', ())`."""
+    section = data.get("trace")
+    if section is None:
+        return "off", ()
+    if not isinstance(section, dict):
+        raise ConfigError(f"{SIDE_FILE}: trace must be a mapping")
+    unknown = sorted(str(k) for k in set(section) - {"untraced_modules", "exclude_modules"})
+    if unknown:
+        raise ConfigError(f"{SIDE_FILE}: trace has unknown key {unknown[0]!r}; known: untraced_modules, exclude_modules")
+    raw = section.get("untraced_modules", "off")
+    mode = "off" if raw is False else "block" if raw is True else raw
+    if mode not in MODES:
+        raise ConfigError(f"{SIDE_FILE}: trace.untraced_modules is {mode!r}; it must be one of {', '.join(MODES)}")
+    exclude = _rel_str_list(section["exclude_modules"], "trace.exclude_modules", allow_empty=True) if "exclude_modules" in section else ()
+    return str(mode), exclude
+
+
 def load(root: Path) -> Config:
     """Read the commit-check settings from `root/lockstep.yaml`.
 
@@ -204,6 +255,8 @@ def load(root: Path) -> Config:
     likec4 = data.get("likec4")
     issue_repo, mutation_name = _mutation_settings(data)
     max_prod_lines = _max_prod_lines(data)
+    docmeta_folders, docmeta_exclude = _docmeta_settings(data)
+    trace_untraced, trace_exclude = _trace_settings(data)
     return Config(
         modes=dict(modes),
         human_pattern=pattern,
@@ -214,6 +267,10 @@ def load(root: Path) -> Config:
         planning=planning,
         has_layout_plan=_has_layout_plan(root, data),
         max_prod_lines=max_prod_lines,
+        docmeta_folders=docmeta_folders,
+        docmeta_exclude=docmeta_exclude,
+        trace_untraced_modules=trace_untraced,
+        trace_exclude_modules=trace_exclude,
     )
 
 

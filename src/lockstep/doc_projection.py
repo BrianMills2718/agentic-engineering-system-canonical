@@ -4,6 +4,7 @@ Implements: lockstep-checks/declared-source-facts-have-one-authority,
     lockstep-checks/invalid-input-is-not-a-pass,
     lockstep-checks/installed-edit-and-merge-paths-maintain-facts,
     lockstep-checks/declared-record-arrays-project-as-rows,
+    lockstep-checks/projections-can-read-committed-facts-from-sibling-repositories,
     lockstep-guard/antigravity-cli-hooks-run-lockstep-guard-refresh-and-session-start
 
 Current assessment (agent-authored):
@@ -31,6 +32,7 @@ import tempfile
 from urllib.parse import quote, urlsplit
 
 import yaml
+from lockstep.external_repo import read_external_source, resolve_repo, validate_ref, validate_rel_source, validate_repo_slug
 
 
 class ProjectionError(ValueError):
@@ -49,16 +51,27 @@ def _path(root: Path, value: object) -> Path:
 
 
 def _validate_declaration(root: Path, row: object, seen: set[str]) -> None:
-    if not isinstance(row, dict) or set(row) - {'id', 'source', 'target', 'fields', 'symbol', 'items', 'key', 'link'}:
-        raise ProjectionError('each projection holds only id, source, target, fields and optional symbol, items, key or link')
+    allowed = {'id', 'source', 'target', 'fields', 'symbol', 'items', 'key', 'link', 'repo', 'ref'}
+    if not isinstance(row, dict) or set(row) - allowed:
+        raise ProjectionError('each projection holds only id, source, target, fields and optional symbol, items, key, link, repo or ref')
     ident = row.get('id')
     if not isinstance(ident, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*', ident) or ident in seen:
         raise ProjectionError(f'projection id is invalid or repeated: {ident!r}')
     seen.add(ident)
-    _path(root, row.get('source'))
     _path(root, row.get('target'))
-    if row['source'] == row['target']:
-        raise ProjectionError(f'projection {ident}: source and target must differ')
+    if 'repo' in row:
+        try:
+            validate_repo_slug(row['repo'])
+            validate_rel_source(row.get('source'))
+            validate_ref(row.get('ref'))
+        except ValueError as exc:
+            raise ProjectionError(str(exc)) from exc
+    else:
+        if 'ref' in row:
+            raise ProjectionError(f'projection {ident}: ref requires repo')
+        _path(root, row.get('source'))
+        if row['source'] == row['target']:
+            raise ProjectionError(f'projection {ident}: source and target must differ')
     fields = row.get('fields')
     if not isinstance(fields, list) or not fields or any(not isinstance(f, str) or not f for f in fields) or len(set(fields)) != len(fields):
         raise ProjectionError(f'projection {ident}: fields must be distinct nonempty names')
@@ -206,7 +219,28 @@ def _link_cell(root: Path, target: Path, value: object) -> str:
     return f'[{_cell(value).replace("[", "&#91;").replace("]", "&#93;")}]({rel})'
 
 
-def render(root: Path, contents: dict[Path, str] | None = None) -> dict[Path, str]:
+def _row_facts_and_header(root: Path, row: dict, target: Path, rendered: dict[Path, str], base: str | None,
+                          skipped_external: list[str] | None) -> tuple[dict | list[dict], str] | None:
+    """Resolve one projection row's facts and attribution header; return None if an external repo is absent."""
+    if 'repo' in row:
+        ext_root = resolve_repo(root, row['repo'])
+        if ext_root is None:
+            if skipped_external is not None:
+                skipped_external.append(f"{row['id']} ({row['repo']}:{row['source']})")
+            return None
+        try:
+            ext_text, used_ref = read_external_source(ext_root, row['source'], row.get('ref'))
+        except ValueError as exc:
+            raise ProjectionError(str(exc)) from exc
+        facts = _facts(Path(row['source']), row['fields'], row.get('symbol'), ext_text, row.get('items'), row.get('key', 'id'))
+        return facts, f'Generated from `{row["repo"]}:{row["source"]}` ({used_ref}); edit the source, not this block.'
+    source = _path(root, row['source'])
+    facts = _facts(source, row['fields'], row.get('symbol'), rendered.get(source), row.get('items'), row.get('key', 'id'))
+    link = base.rstrip('/') + '/' + quote(row['source'], safe='/') if base else quote(os.path.relpath(source, target.parent).replace(os.sep, '/'), safe='/.')
+    return facts, f'Generated from [{row["source"]}]({link}); edit the source, not this block.'
+
+
+def render(root: Path, contents: dict[Path, str] | None = None, *, skipped_external: list[str] | None = None) -> dict[Path, str]:
     """Compose facts with already rendered contents, validating all inputs before writes."""
     rows = declarations(root)
     config = root/'lockstep.yaml'
@@ -218,25 +252,25 @@ def render(root: Path, contents: dict[Path, str] | None = None) -> dict[Path, st
         parsed = urlsplit(base)
         if parsed.scheme not in ('http', 'https') or not parsed.netloc or parsed.username or parsed.password or parsed.query or parsed.fragment:
             raise ProjectionError('source_base_url must be an HTTP(S) base URL without credentials, query or fragment')
-    sources = {_path(root, row['source']).resolve() for row in rows}
+    sources = {_path(root, row['source']).resolve() for row in rows if 'repo' not in row}
     if any(_path(root, row['target']).resolve() in sources for row in rows):
         raise ProjectionError('a projection target cannot also be a projection source')
     rendered: dict[Path, str] = dict(contents or {})
     for row in rows:
-        source, target = _path(root, row['source']), _path(root, row['target'])
+        target = _path(root, row['target'])
         ident = row['id']
         start, end = f'<!-- lockstep facts: {ident} -->', f'<!-- /lockstep facts: {ident} -->'
         text = rendered.get(target, target.read_text())
         if text.count(start) != 1 or text.count(end) != 1 or text.index(start) >= text.index(end):
             raise ProjectionError(f'{row["target"]}: projection {ident} needs exactly one ordered marker pair')
-        # Markers are syntax, not prose interpretation. Nested generated blocks are invalid.
         middle = text[text.index(start)+len(start):text.index(end)]
         if '<!-- lockstep facts:' in middle or '<!-- /lockstep facts:' in middle:
             raise ProjectionError(f'{row["target"]}: nested projection markers')
-        facts = _facts(source, row['fields'], row.get('symbol'), rendered.get(source), row.get('items'), row.get('key', 'id'))
-        link = base.rstrip('/') + '/' + quote(row['source'], safe='/') if base else quote(os.path.relpath(source, target.parent).replace(os.sep, '/'), safe='/.')
-        block = [start, '', f'Generated from [{row["source"]}]({link}); edit the source, not this block.', '',
-                 '| Field | Value |', '| --- | --- |']
+        resolved = _row_facts_and_header(root, row, target, rendered, base, skipped_external)
+        if resolved is None:
+            continue
+        facts, header = resolved
+        block = [start, '', header, '', '| Field | Value |', '| --- | --- |']
         if isinstance(facts, list):
             block[-2:] = ['| ' + ' | '.join(_cell(f) for f in row['fields']) + ' |',
                           '| ' + ' | '.join('---' for _ in row['fields']) + ' |']
@@ -249,9 +283,10 @@ def render(root: Path, contents: dict[Path, str] | None = None) -> dict[Path, st
     return rendered
 
 
-def project_facts(root: Path, check: bool = False, rendered: dict[Path, str] | None = None) -> list[str]:
+def project_facts(root: Path, check: bool = False, rendered: dict[Path, str] | None = None, *,
+                  skipped_external: list[str] | None = None) -> list[str]:
     """Bring declared fact blocks up to date or return stale paths without writing."""
-    contents = render(root) if rendered is None else rendered
+    contents = render(root, skipped_external=skipped_external) if rendered is None else rendered
     changed = []
     for path, text in contents.items():
         if not path.exists() or path.read_text() != text:
@@ -349,7 +384,7 @@ def _refresh_targets(root: Path, rows: list[dict], edited: set[Path] | None) -> 
     want_wiki = has_wiki or has_index
     if edited is None:
         return bool(rows), want_wiki
-    applicable = {(root/row[k]).resolve() for row in rows for k in ('source', 'target')}
+    applicable = {(root/row[k]).resolve() for row in rows for k in ('source', 'target') if not (k == 'source' and 'repo' in row)}
     run_facts = bool(rows) and (bool(edited.intersection(applicable)) or (root/'lockstep.yaml').resolve() in edited)
     run_wiki = want_wiki and _is_wiki_source_edit(root, edited, file_index=has_index)
     return run_facts, run_wiki
@@ -361,12 +396,15 @@ def _run_refresh(root: Path, call: dict, rows: list[dict], run_facts: bool, run_
     changed: list[str] = []
     inputs: list[dict] = []
     outputs: list[dict] = []
+    skipped_ext: list[str] = []
     if run_facts:
-        changed += project_facts(root)
-        inputs = [{'source': row['source'], 'fields': row['fields'],
-                   'sha256': hashlib.sha256((root/row['source']).read_bytes()).hexdigest(),
-                   'facts': _facts(root/row['source'], row['fields'], row.get('symbol'), items=row.get('items'), key=row.get('key', 'id')),
-                   **({'items': row['items']} if 'items' in row else {})} for row in rows]
+        changed += project_facts(root, skipped_external=skipped_ext)
+        for row in rows:
+            if 'repo' not in row:
+                inputs.append({'source': row['source'], 'fields': row['fields'],
+                               'sha256': hashlib.sha256((root/row['source']).read_bytes()).hexdigest(),
+                               'facts': _facts(root/row['source'], row['fields'], row.get('symbol'), items=row.get('items'), key=row.get('key', 'id')),
+                               **({'items': row['items']} if 'items' in row else {})})
         outputs = [{'target': row['target'], 'sha256': hashlib.sha256((root/row['target']).read_bytes()).hexdigest()} for row in rows]
     if run_wiki:
         wiki_changed = _refresh_wiki_and_index(root)
@@ -377,91 +415,22 @@ def _run_refresh(root: Path, call: dict, rows: list[dict], run_facts: bool, run_
                 outputs.append({'target': rel, 'sha256': hashlib.sha256((root / rel).read_bytes()).hexdigest()})
                 seen.add(rel)
     event = {'tool': call.get('tool_name'), 'inputs': inputs, 'outputs': outputs, 'rewrote': changed, 'exit_status': 0}
+    if skipped_ext:
+        event['skipped_external'] = skipped_ext
     _append_trace(root, event)
     return changed
-
-
-_READONLY_CMDS = frozenset({
-    "cat", "ls", "head", "tail", "grep", "rg", "wc", "pwd", "which", "stat", "file",
-    "tree", "echo", "printf", "true", "false", "cut", "sort", "uniq", "tr", "awk",
-})
-_READONLY_GIT = frozenset({
-    "status", "log", "diff", "show", "rev-parse", "branch", "ls-files", "grep",
-    "describe", "remote", "tag", "blame", "check-ignore",
-})
-
-
-_STDERR_REDIR = re.compile(r"(?:(?<=\s)|^)(?:2>/dev/null|2>&1|1>&2)(?=\s|[;&|]|$)")
-
-
-def _split_shell_segments(command: str) -> list[list[str]] | None:
-    """Split a shell command on unquoted `;`, `|`, `&&`, `||` into argv lists; return None on parse error."""
-    import shlex
-    lex = shlex.shlex(command, posix=True, punctuation_chars=";&|")
-    lex.whitespace_split = True
-    try:
-        tokens = list(lex)
-    except ValueError:
-        return None
-    segments: list[list[str]] = []
-    cur: list[str] = []
-    for tok in tokens:
-        if tok in {";", "|", "&&", "||"}:
-            if cur:
-                segments.append(cur)
-                cur = []
-        elif tok in {"&", ";;", ";&", ";;&", "|&"}:
-            return None
-        else:
-            cur.append(tok)
-    if cur:
-        segments.append(cur)
-    return segments
-
-
-def _is_readonly_words(words: list[str]) -> bool:
-    """True when one shell pipeline segment's argv is unambiguously read-only."""
-    while words and (words[0] in {"env", "command", "rtk"} or "=" in words[0]):
-        words = words[1:]
-    if not words:
-        return True
-    cmd, rest = words[0], words[1:]
-    if cmd == "cd":
-        return True
-    if cmd in _READONLY_CMDS:
-        return True
-    if cmd == "sed":
-        return not any(w == "-i" or w.startswith("-i") or w == "--in-place" for w in rest)
-    if cmd == "find":
-        return not any(w in {"-delete", "-exec", "-execdir", "-ok", "-okdir"} for w in rest)
-    if cmd == "git":
-        sub = next((w for w in rest if not w.startswith("-") and w not in {"-C"}), "")
-        if "-C" in rest:
-            idx = rest.index("-C")
-            after = rest[idx + 2:] if idx + 2 <= len(rest) else []
-            sub = next((w for w in after if not w.startswith("-")), "")
-        return sub in _READONLY_GIT
-    return False
-
-
-def _is_readonly_shell(command: str) -> bool:
-    """Conservative fast-path: True only when a Bash command has no writes/substitutions and every segment is read-only."""
-    cleaned = _STDERR_REDIR.sub("", command)
-    if any(tok in cleaned for tok in (">", "<<", "`", "$(", "\n")):
-        return False
-    segments = _split_shell_segments(cleaned)
-    return bool(segments) and all(_is_readonly_words(seg) for seg in (segments or []))
 
 
 def _client_edited_paths(call: dict) -> tuple[set[Path] | None, bool]:
     """Return `(edited_paths, skip)` for a client PostToolUse payload; read-only Bash calls set `skip=True`."""
     from lockstep.hook import paths_from_call, shell_command
+    from lockstep.shell_targets import is_readonly_shell
     paths = paths_from_call(call)
     if paths:
         cwd = Path(call.get('cwd') or os.getcwd())
         return {(Path(p) if Path(p).is_absolute() else cwd/p).resolve() for p in paths}, False
     cmd = shell_command(call)
-    return None, bool(cmd and _is_readonly_shell(cmd))
+    return None, bool(cmd and is_readonly_shell(cmd))
 
 
 def _read_client_call(client: str | None) -> dict:

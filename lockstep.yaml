@@ -129,6 +129,8 @@ layout:
   implements:
   - lockstep-checks/each-check-can-be-set-to-block-warn-or-off-in-lockstep-yaml
   - lockstep-checks/prior-art-and-layout-checks-obey-lockstep-yaml-modes
+  - lockstep-checks/docmeta-folders-and-exclusions-are-configurable
+  - lockstep-checks/trace-can-flag-untraced-public-source-modules
   - ship/planning-gates-are-set-in-lockstep-yaml
   - ship/add-on-gates-switch-off-from-the-copier-answers
   - ship/ship-prior-art-gate-obeys-checks-prior-art-from-the-default-branch
@@ -163,6 +165,7 @@ layout:
   - lockstep-checks/docmeta-every-current-page-is-within-two-links-of-the-index
   - lockstep-checks/docmeta-field-values-have-their-allowed-form
   - lockstep-checks/docmeta-count-line-and-exit-status
+  - lockstep-checks/docmeta-folders-and-exclusions-are-configurable
   tests:
   - tests/lockstep/checks/test_lockstep_check_docmeta.py
   - tests/lockstep/checks/test_lockstep_checks_config.py
@@ -247,7 +250,7 @@ layout:
   exports:
   - 'stale_copy(root: Path, path: Path) -> bool'
   - 'missing_copies(root: Path) -> list[str]'
-  - 'project(root: Path, check: bool=False) -> list[str]'
+  - 'project(root: Path, check: bool=False, *, skipped_external: list[str] | None=None) -> list[str]'
   - 'wiki_problems(root: Path) -> list[str]'
 - path: src/lockstep/checks/quotes.py
   purpose: 'Marked quotes: passages of requirement text copied into Markdown documents, compared with the specs'
@@ -395,9 +398,15 @@ layout:
   - lockstep-checks/trace-unknown-ids-fail
   - lockstep-checks/trace-ids-from-changes-in-progress-are-known
   - lockstep-checks/trace-a-marked-quote-matches-its-requirement
+  - lockstep-checks/trace-can-flag-untraced-public-source-modules
   tests:
   - tests/lockstep/checks/test_lockstep_check_quotes.py
   - tests/lockstep/checks/test_lockstep_check_trace.py
+  - tests/lockstep/test_polyrepo_docmeta_session_start.py
+  exports:
+  - Finding
+  - 'check(root: Path) -> list[Finding]'
+  - 'untraced_modules(root: Path, exclude: tuple[str, ...]=()) -> list[Finding]'
 - path: src/lockstep/cogtext.py
   purpose: Render plan text for a docstring. Called from cog blocks
   implements:
@@ -428,10 +437,25 @@ layout:
   - lockstep-checks/invalid-input-is-not-a-pass
   - lockstep-checks/installed-edit-and-merge-paths-maintain-facts
   - lockstep-checks/declared-record-arrays-project-as-rows
+  - lockstep-checks/projections-can-read-committed-facts-from-sibling-repositories
   - lockstep-guard/antigravity-cli-hooks-run-lockstep-guard-refresh-and-session-start
   tests:
   - tests/lockstep/checks/test_lockstep_doc_projection.py
   - tests/lockstep/test_lockstep_init.py
+  - tests/lockstep/test_polyrepo_docmeta_session_start.py
+- path: src/lockstep/external_repo.py
+  purpose: Generic, shareable sibling-repository resolution and read-only committed-ref reading for projections
+  implements:
+  - lockstep-checks/projections-can-read-committed-facts-from-sibling-repositories
+  tests:
+  - tests/lockstep/test_polyrepo_docmeta_session_start.py
+  exports:
+  - 'validate_repo_slug(slug: object) -> str'
+  - 'validate_rel_source(value: object) -> str'
+  - 'validate_ref(ref: object) -> str | None'
+  - 'resolve_repo(root: Path, slug: str) -> Path | None'
+  - 'default_ref(repo: Path) -> str'
+  - 'read_external_source(repo: Path, rel_source: str, ref: str | None=None) -> tuple[str, str]'
 - path: src/lockstep/docstring_up.py
   purpose: Turn an edit to a docstring's plan text into a draft plan change, which the coding agent accepts
   implements:
@@ -470,9 +494,11 @@ layout:
   - lockstep-guard/installed-files-name-no-machine-and-read-their-settings-from-lockstep-yaml
   - lockstep-guard/init-upgrades-its-own-old-hook-command-only-where-lockstep-yaml-sets-the-guard
   - lockstep-guard/antigravity-cli-hooks-run-lockstep-guard-refresh-and-session-start
+  - lockstep-guard/sessionstart-hook-provides-configurable-orientation-and-stale-checkout-warning
   tests:
   - tests/lockstep/test_lockstep_init.py
   - tests/test_plugin_settings.py
+  - tests/lockstep/test_polyrepo_docmeta_session_start.py
 - path: src/lockstep/lane_sweep.py
   purpose: Remove finished git worktrees (lanes) and report the rest
   implements:
@@ -652,12 +678,31 @@ layout:
   - 'main() -> int'
   - 'sync_exports(argv: list[str] | None=None) -> int'
   - 'layout(argv: list[str] | None=None) -> int'
+- path: src/lockstep/session_start.py
+  purpose: Configurable, shareable SessionStart orientation hook for Claude Code, Codex, and Antigravity CLI
+  implements:
+  - lockstep-guard/sessionstart-hook-provides-configurable-orientation-and-stale-checkout-warning
+  tests:
+  - tests/lockstep/test_polyrepo_docmeta_session_start.py
+  exports:
+  - SessionStartConfig
+  - 'load_config(root: Path) -> SessionStartConfig'
+  - 'stale_checkout_warning(root: Path) -> str | None'
+  - 'build_context(root: Path) -> str'
+  - 'format_output(client: str, context: str) -> str'
+  - 'session_start_cli(argv: list[str]) -> int'
 - path: src/lockstep/shell_targets.py
   purpose: 'Which paths a shell command writes: the parser the edit hook judges shell commands by (behavior 5.1)'
   implements:
   - lockstep-guard/shell-commands-are-judged-by-the-paths-they-write
   tests:
   - tests/lockstep/test_lockstep_shell_targets.py
+  exports:
+  - 'segments(command: str) -> list[str]'
+  - 'command_writes(head: str) -> list[str]'
+  - 'shell_write_words(command: str) -> list[str]'
+  - 'written_paths(command: str, cwd: Path) -> list[Path]'
+  - 'is_readonly_shell(command: str) -> bool'
 - path: src/lockstep/ship_planning.py
   purpose: Planning-package, one-page-plan, plan-repair, and upkeep-only gate helpers for ship
   implements:
@@ -674,15 +719,6 @@ layout:
   - 'plan_list_refusal(run: Any, repo: Path) -> str | None'
   - 'plan_unchanged_since(repo: Path, base: str, python: list[str], validator: str, cwd: Path) -> tuple[str | None, str]'
   - 'plan_content_unchanged(run: Any, repo: Path, python: list[str], validator: str) -> str | None'
-- path: src/lockstep/ship_sprawl.py
-  purpose: Stdlib-only anti-sprawl merge gates for ship (max_prod_lines budget and no-eval-in-src)
-  implements:
-  - ship/enforce-max-prod-lines-repository-budget-before-running-the-check
-  - ship/refuse-newly-added-evaluation-or-benchmark-harnesses-under-src
-  tests:
-  - tests/test_ship_sprawl.py
-  exports:
-  - 'sprawl_refusal(run: Any, repo: Path) -> str | None'
   - 'outside_fences(text: str) -> str'
   - 'passing_read(text: str) -> bool'
   - 'one_page_plan_gaps(text: str) -> list[str] | None'
@@ -696,6 +732,15 @@ layout:
   - 'prepare_environment(run: Any, repo: Path, check: str=DEFAULT_CHECK) -> str | None'
   tests:
   - tests/test_ship.py
+- path: src/lockstep/ship_sprawl.py
+  purpose: Stdlib-only anti-sprawl merge gates for ship (max_prod_lines budget and no-eval-in-src)
+  implements:
+  - ship/enforce-max-prod-lines-repository-budget-before-running-the-check
+  - ship/refuse-newly-added-evaluation-or-benchmark-harnesses-under-src
+  tests:
+  - tests/test_ship_sprawl.py
+  exports:
+  - 'sprawl_refusal(run: Any, repo: Path) -> str | None'
 - path: src/lockstep/ship.py
   purpose: Run a repository's check and merge its pull request only if the check passed
   implements:

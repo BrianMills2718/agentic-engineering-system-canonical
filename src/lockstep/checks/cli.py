@@ -30,11 +30,18 @@ from lockstep.prior_art import ENFORCED_FROM
 
 
 def _trace(root: Path, args: argparse.Namespace, cfg: Config) -> int:
-    """Print trace findings and return the exit status."""
+    """Print trace findings (plus opt-in untraced public modules) and return the exit status."""
     findings = trace.check(root)
+    untraced = trace.untraced_modules(root, cfg.trace_exclude_modules) if cfg.trace_untraced_modules != "off" else []
+    if cfg.trace_untraced_modules == "block":
+        findings += untraced
     for f in findings:
-        print(f"{f.kind:13} {f.id}  ({f.where})")
-    print(f"RESULT trace findings={len(findings)} exit={int(bool(findings))}")
+        print(f"{f.kind:15} {f.id}  ({f.where})")
+    if cfg.trace_untraced_modules == "warn":
+        for f in untraced:
+            print(f"{f.kind:15} {f.id}  ({f.where})  (warning; trace.untraced_modules: warn)")
+    extra = f" untraced_warnings={len(untraced)}" if cfg.trace_untraced_modules == "warn" and untraced else ""
+    print(f"RESULT trace findings={len(findings)}{extra} exit={int(bool(findings))}")
     return int(bool(findings))
 
 
@@ -180,7 +187,7 @@ def _sources(root: Path, args: argparse.Namespace, cfg: Config) -> int:
 
 def _docmeta(root: Path, args: argparse.Namespace, cfg: Config) -> int:
     """Print the docmeta count line and one line per finding; return 1 on any finding."""
-    result = docmeta.check(root)
+    result = docmeta.check(root, folders=cfg.docmeta_folders, exclude=cfg.docmeta_exclude)
     print(result.count_line())
     for f in result.findings:
         print(f"{f.kind:28} {f.where}  ({f.reason})")
@@ -202,9 +209,12 @@ def _project(root: Path, args: argparse.Namespace, cfg: Config) -> int:
 
     Implements: lockstep-checks/project-status-and-show-are-lockstep-commands
     """
-    changed = project.project(root, check=args.check)
+    skipped_ext: list[str] = []
+    changed = project.project(root, check=args.check, skipped_external=skipped_ext)
     for path in changed:
         print(f"stale         {path}" if args.check else f"rewrote {path}")
+    for note in skipped_ext:
+        print(f"warning: external projection skipped (repo not present locally): {note}")
     missing = project.missing_copies(root)
     for path in missing:
         print(f"no-copy       {path}")
@@ -217,14 +227,15 @@ def _project(root: Path, args: argparse.Namespace, cfg: Config) -> int:
         print(f"warning: {line}")
     for line in refusals:
         print(f"refused: {line}")
+    ext_tag = f" skipped_external={len(skipped_ext)}" if skipped_ext else ""
     if args.check:
         if changed:
             print("generated blocks are out of date; run: lockstep check project")
         failed = bool(changed or missing or refusals)
-        print(f"RESULT project stale={len(changed)} no_copy={len(missing)} exit={int(failed)}")
+        print(f"RESULT project stale={len(changed)} no_copy={len(missing)}{ext_tag} exit={int(failed)}")
         return int(failed)
     failed = bool(missing or refusals)
-    print(f"RESULT project rewrote={len(changed)} no_copy={len(missing)} exit={int(failed)}")
+    print(f"RESULT project rewrote={len(changed)} no_copy={len(missing)}{ext_tag} exit={int(failed)}")
     return int(failed)
 
 
