@@ -155,6 +155,20 @@ Implemented by:
 - Scenario `running-ship-from-inside-a-lane-keeps-it-and-sweeps-other-lanes`: tested by `tests/test_ship.py::test_running_ship_from_inside_a_lane_keeps_it_and_sweeps_other_lanes` ([`tests/test_ship.py:2467`](../../tests/test_ship.py#L2467))
 - Scenario `sweep-current-removes-the-lane-even-when-invoked-from-inside-it`: tested by `tests/test_ship.py::test_sweep_current_removes_the_lane_even_when_invoked_from_inside_it` ([`tests/test_ship.py:2483`](../../tests/test_ship.py#L2483))
 
+## enforce max prod lines repository budget before running the check
+
+ID: `ship/enforce-max-prod-lines-repository-budget-before-running-the-check` — Status: **implemented and tested**
+
+When a repository's `lockstep.yaml` defines `maintainability.max_prod_lines` and `checks.maintainability` is not `off`, `ship` SHALL count tracked Python lines under `src/` and `scripts/` on `HEAD`... ([spec](../../openspec/specs/ship/spec.md))
+
+Implemented by:
+
+- `lockstep.ship_sprawl` — [`src/lockstep/ship_sprawl.py:1`](../../src/lockstep/ship_sprawl.py#L1)
+
+- Scenario `a-branch-exceeding-max-prod-lines-is-refused`: tested by `tests/test_ship_sprawl.py::test_branch_exceeding_max_prod_lines_is_refused` ([`tests/test_ship_sprawl.py:41`](../../tests/test_ship_sprawl.py#L41))
+- Scenario `a-branch-shrinking-an-over-budget-repository-passes`: tested by `tests/test_ship_sprawl.py::test_branch_shrinking_over_budget_repo_passes` ([`tests/test_ship_sprawl.py:60`](../../tests/test_ship_sprawl.py#L60))
+- Scenario `a-repository-without-max-prod-lines-skips-the-budget-gate`: tested by `tests/test_ship_sprawl.py::test_repo_without_max_prod_lines_skips_budget` ([`tests/test_ship_sprawl.py:76`](../../tests/test_ship_sprawl.py#L76))
+
 ## every planning gate run is recorded
 
 ID: `ship/every-planning-gate-run-is-recorded` — Status: **implemented and tested**
@@ -387,7 +401,7 @@ After it has caught up with the default branch and before it runs the check, `sc
 Implemented by:
 
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
-- `lockstep.ship.accept_refusal` — [`src/lockstep/ship.py:345`](../../src/lockstep/ship.py#L345)
+- `lockstep.ship.accept_refusal` — [`src/lockstep/ship.py:346`](../../src/lockstep/ship.py#L346)
 
 - Scenario `a-passing-record-at-head-merges`: tested by `tests/test_ship.py::test_a_passing_hidden_test_record_at_head_merges` ([`tests/test_ship.py:1822`](../../tests/test_ship.py#L1822)), `tests/test_ship.py::test_a_record_made_on_a_detached_head_is_found_by_its_commit` ([`tests/test_ship.py:1876`](../../tests/test_ship.py#L1876))
 - Scenario `a-failing-or-out-of-date-record-is-refused`: tested by `tests/test_ship.py::test_a_failing_or_out_of_date_hidden_test_record_is_refused` ([`tests/test_ship.py:1831`](../../tests/test_ship.py#L1831)), `tests/test_ship.py::test_the_newest_record_counts` ([`tests/test_ship.py:1860`](../../tests/test_ship.py#L1860)), `tests/test_ship.py::test_an_unreadable_record_is_skipped_with_a_warning` ([`tests/test_ship.py:1883`](../../tests/test_ship.py#L1883))
@@ -403,7 +417,7 @@ Before the planning gate and the check, `ship` SHALL run Lockstep's prior-art ch
 Implemented by:
 
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
-- `lockstep.ship.prior_art_refusal` — [`src/lockstep/ship.py:197`](../../src/lockstep/ship.py#L197)
+- `lockstep.ship.prior_art_refusal` — [`src/lockstep/ship.py:198`](../../src/lockstep/ship.py#L198)
 
 - Scenario `a-change-with-no-record-is-refused`: tested by `tests/test_ship.py::test_a_change_with_no_record_is_refused` ([`tests/test_ship.py:1585`](../../tests/test_ship.py#L1585))
 - Scenario `a-change-with-a-record-merges`: tested by `tests/test_ship.py::test_a_change_with_a_record_merges` ([`tests/test_ship.py:1595`](../../tests/test_ship.py#L1595))
@@ -459,6 +473,19 @@ Implemented by:
 - Scenario `a-goal-provenance-failure-refuses-the-merge`: tested by `tests/test_ship.py::test_a_goal_provenance_failure_refuses_the_merge` ([`tests/test_ship.py:1056`](../../tests/test_ship.py#L1056))
 - Scenario `an-older-company-planning-without-the-check-still-validates`: tested by `tests/test_ship.py::test_an_older_company_planning_without_the_check_still_validates` ([`tests/test_ship.py:1065`](../../tests/test_ship.py#L1065))
 
+## refuse newly added evaluation or benchmark harnesses under src
+
+ID: `ship/refuse-newly-added-evaluation-or-benchmark-harnesses-under-src` — Status: **implemented and tested**
+
+Unless `checks.maintainability` is `off` in `lockstep.yaml`, `ship` SHALL inspect newly added `.py` files under `src/` relative to the merge base with the remote default branch and SHALL refuse any... ([spec](../../openspec/specs/ship/spec.md))
+
+Implemented by:
+
+- `lockstep.ship_sprawl` — [`src/lockstep/ship_sprawl.py:1`](../../src/lockstep/ship_sprawl.py#L1)
+
+- Scenario `a-newly-added-evaluation-module-under-src-is-refused`: tested by `tests/test_ship_sprawl.py::test_newly_added_evaluation_module_under_src_is_refused` ([`tests/test_ship_sprawl.py:89`](../../tests/test_ship_sprawl.py#L89))
+- Scenario `a-pre-existing-evaluation-module-under-src-is-not-refused`: tested by `tests/test_ship_sprawl.py::test_pre_existing_evaluation_module_under_src_passes` ([`tests/test_ship_sprawl.py:102`](../../tests/test_ship_sprawl.py#L102))
+
 ## regenerate a status page conflict and rerun hidden tests after ship s own rebase
 
 ID: `ship/regenerate-a-status-page-conflict-and-rerun-hidden-tests-after-ship-s-own-rebase` — Status: **implemented and tested**
@@ -468,7 +495,7 @@ When the rebase in "Rebase a branch that is behind the default branch before che
 Implemented by:
 
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
-- `lockstep.ship.regenerate` — [`src/lockstep/ship.py:531`](../../src/lockstep/ship.py#L531)
+- `lockstep.ship.regenerate` — [`src/lockstep/ship.py:532`](../../src/lockstep/ship.py#L532)
 
 - Scenario `a-conflict-only-in-the-status-page-is-regenerated`: tested by `tests/test_ship.py::test_a_conflict_only_in_the_status_page_is_regenerated` ([`tests/test_ship.py:1967`](../../tests/test_ship.py#L1967)), `tests/test_ship.py::test_a_status_page_conflict_with_another_conflict_still_stops` ([`tests/test_ship.py:1981`](../../tests/test_ship.py#L1981)), `tests/test_ship.py::test_a_commit_that_only_changed_the_status_page_is_dropped_and_regenerated` ([`tests/test_ship.py:2040`](../../tests/test_ship.py#L2040)), `tests/test_ship.py::test_a_regenerate_that_changes_other_files_stops` ([`tests/test_ship.py:2062`](../../tests/test_ship.py#L2062))
 - Scenario `hidden-tests-run-again-after-ship-s-own-rebase`: tested by `tests/test_ship.py::test_hidden_tests_run_again_after_ships_own_rebase` ([`tests/test_ship.py:2007`](../../tests/test_ship.py#L2007)), `tests/test_ship.py::test_a_record_out_of_date_without_a_ship_rebase_is_still_refused` ([`tests/test_ship.py:2031`](../../tests/test_ship.py#L2031)), `tests/test_ship.py::test_a_record_under_another_branch_name_is_found_after_ships_rebase` ([`tests/test_ship.py:2052`](../../tests/test_ship.py#L2052))

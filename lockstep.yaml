@@ -674,6 +674,15 @@ layout:
   - 'plan_list_refusal(run: Any, repo: Path) -> str | None'
   - 'plan_unchanged_since(repo: Path, base: str, python: list[str], validator: str, cwd: Path) -> tuple[str | None, str]'
   - 'plan_content_unchanged(run: Any, repo: Path, python: list[str], validator: str) -> str | None'
+- path: src/lockstep/ship_sprawl.py
+  purpose: Stdlib-only anti-sprawl merge gates for ship (max_prod_lines budget and no-eval-in-src)
+  implements:
+  - ship/enforce-max-prod-lines-repository-budget-before-running-the-check
+  - ship/refuse-newly-added-evaluation-or-benchmark-harnesses-under-src
+  tests:
+  - tests/test_ship_sprawl.py
+  exports:
+  - 'sprawl_refusal(run: Any, repo: Path) -> str | None'
   - 'outside_fences(text: str) -> str'
   - 'passing_read(text: str) -> bool'
   - 'one_page_plan_gaps(text: str) -> list[str] | None'

@@ -83,6 +83,9 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [lockstep.yaml](../lockstep.yaml) | Lockstep governs its own package: every file under src/lockstep/ is a layout row, and the edit hook refuses an unplanned one (openspec lockstep-checks/lockst... |
 | [lychee.toml](../lychee.toml) | Wiki citations link to a line on GitHub (`file.md#L9`); offline, lychee reads that as a missing heading. |
 | [openspec/changes/archive/.gitkeep](../openspec/changes/archive/.gitkeep) | Repository file |
+| [openspec/changes/archive/2026-12-05-ship-sprawl-budget-gate/proposal.md](../openspec/changes/archive/2026-12-05-ship-sprawl-budget-gate/proposal.md) | Proposal: Enforce max_prod_lines and no-eval-in-src gates in ship |
+| [openspec/changes/archive/2026-12-05-ship-sprawl-budget-gate/specs/ship/spec.md](../openspec/changes/archive/2026-12-05-ship-sprawl-budget-gate/specs/ship/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-05-ship-sprawl-budget-gate/tasks.md](../openspec/changes/archive/2026-12-05-ship-sprawl-budget-gate/tasks.md) | Tasks: ship-sprawl-budget-gate |
 | [openspec/config.yaml](../openspec/config.yaml) | YAML configuration |
 | [openspec/specs/.gitkeep](../openspec/specs/.gitkeep) | Repository file |
 | [openspec/specs/lane-sweep/spec.md](../openspec/specs/lane-sweep/spec.md) | Finished git worktree and merged-branch cleanup (`lane_sweep.py` and `prune_merged_worktrees.py`). |
@@ -218,6 +221,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [src/lockstep/shell_targets.py](../src/lockstep/shell_targets.py) | Which paths a shell command writes: the parser the edit hook judges shell commands by (behavior 5.1). |
 | [src/lockstep/ship.py](../src/lockstep/ship.py) | Run a repository's check and merge its pull request only if the check passed. |
 | [src/lockstep/ship_planning.py](../src/lockstep/ship_planning.py) | Planning-package, one-page-plan, plan-repair, and upkeep-only gate helpers for `ship`. |
+| [src/lockstep/ship_sprawl.py](../src/lockstep/ship_sprawl.py) | Stdlib-only anti-sprawl merge gates for ship: max_prod_lines budget and no-eval-in-src. |
 | [src/lockstep/side_file.py](../src/lockstep/side_file.py) | Read and check Lockstep's side file, `lockstep.yaml` beside the plan (behaviors 1.1, 2.1 and 5.1). |
 | [src/lockstep/signature_text.py](../src/lockstep/signature_text.py) | Copy the typed signatures the plan declares for a file into its docstring (behavior 3.2). |
 | [src/lockstep/stale_edit.py](../src/lockstep/stale_edit.py) | Stop an edit to a planned file while its docstring copy of the plan is stale (behavior 3.4). |
@@ -404,6 +408,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [tests/test_refresh_canonical_checkouts.py](../tests/test_refresh_canonical_checkouts.py) | Tests for the session-start canonical-checkout refresh. |
 | [tests/test_scan_doc_freshness_ecosystem.py](../tests/test_scan_doc_freshness_ecosystem.py) | Root instruction freshness follows the active source during migration. |
 | [tests/test_ship.py](../tests/test_ship.py) | Tests for scripts/ship.py against a throwaway repository, a bare remote and a fake gh. |
+| [tests/test_ship_sprawl.py](../tests/test_ship_sprawl.py) | Tests for ship's stdlib-only anti-sprawl gates (max_prod_lines budget + no eval harnesses in src). |
 | [tests/test_template_portable.py](../tests/test_template_portable.py) | Tests that the template in this repository renders a portable repository (spec lockstep-guard). |
 | [tests/test_timers.py](../tests/test_timers.py) | Repository file |
 | [tests/test_workspace_map.py](../tests/test_workspace_map.py) | Tests for scripts/workspace_map.py, scripts/archive_map.py and scripts/workspace_map_alert.py. |

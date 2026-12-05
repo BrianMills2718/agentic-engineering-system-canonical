@@ -63,6 +63,7 @@ from collections.abc import Callable
 from lockstep import privacy_gate
 from lockstep.passed_checks import already_passed, record_pass, state_dir
 from lockstep.plan_run import acceptance_record_refusal, latest_acceptance_record, load_acceptance_record
+from lockstep.ship_sprawl import sprawl_refusal
 from lockstep.ship_planning import (
     DEFAULT_CHECK, ENVIRONMENTS, FENCE, NEW_FROM, NEW_RULE, ORIGIN_NAME, PACKAGE, PLAN_PATHS, PLAN_QUESTION,
     PLANNING_RULE, PLANS_DIR, RECORD_PATHS, SIZE_RULE, SMALL_PLAN, SMALL_PLAN_LINES, SMALL_PLAN_PARTS,
@@ -696,6 +697,13 @@ def _run_tree_check(run: Run, repo: Path, head: str, check_cmd: str, recheck: bo
     return None
 
 
+def _pre_check_refusal(run: Run, repo: Path, branch: str) -> str | None:
+    """Run pre-check acceptance, planning, and anti-sprawl gates in order."""
+    if hidden := accept_refusal(run, repo, branch):
+        return f"{hidden}; nothing was pushed"
+    return _check_planning_gates(run, repo) or sprawl_refusal(run, repo)
+
+
 def main(argv: list[str] | None = None) -> int:
     """Ship the current branch of --repo; return 0 only when its pull request is merged."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
@@ -716,25 +724,17 @@ def main(argv: list[str] | None = None) -> int:
         return run.fail(f"on {branch or 'a detached HEAD'}; ship works from a feature branch")
     if git(repo, "status", "--porcelain"):
         return run.fail("the tree has uncommitted changes; commit them first")
-    behind = privacy_gate.keeping_reads(repo, lambda: catch_up(run, repo, branch), run.say)
-    if behind:
+    if behind := privacy_gate.keeping_reads(repo, lambda: catch_up(run, repo, branch), run.say):
         return run.fail(f"{behind}; nothing was pushed")
     head = git(repo, "rev-parse", "HEAD")
-    hidden = accept_refusal(run, repo, branch)
-    if hidden:
-        return run.fail(f"{hidden}; nothing was pushed")
-    gate_err = _check_planning_gates(run, repo)
-    if gate_err:
+    if gate_err := _pre_check_refusal(run, repo, branch):
         return run.fail(gate_err)
     gh = _gh_for(run, repo)
-    method = choose_method(run, args.method, gh=gh)
-    if not method:
+    if not (method := choose_method(run, args.method, gh=gh)):
         return run.fail("no merge method is allowed on this repository; nothing was pushed")
-    unread = privacy_gate.refusal(repo, head, args.privacy_override, run.say)
-    if unread:
+    if unread := privacy_gate.refusal(repo, head, args.privacy_override, run.say):
         return run.fail(f"{unread}\nnothing was pushed")
-    check_err = _run_tree_check(run, repo, head, args.check, args.recheck)
-    if check_err:
+    if check_err := _run_tree_check(run, repo, head, args.check, args.recheck):
         return run.fail(check_err)
     status = _merge(run, branch, head, method, gh=gh)
     if status == 0:

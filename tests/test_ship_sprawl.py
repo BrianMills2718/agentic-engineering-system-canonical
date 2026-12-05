@@ -1,0 +1,115 @@
+"""Tests for ship's stdlib-only anti-sprawl gates (max_prod_lines budget + no eval harnesses in src)."""
+from __future__ import annotations
+
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from lockstep.ship_sprawl import sprawl_refusal
+
+
+class _FakeRun:
+    def __init__(self) -> None:
+        self.lines: list[str] = []
+
+    def say(self, text: str) -> None:
+        self.lines.append(text)
+
+
+def _git(repo: Path, *args: str) -> None:
+    subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True, text=True)
+
+
+def _init_repo(tmp_path: Path, files: dict[str, str]) -> Path:
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _git(repo, "init", "-b", "main")
+    _git(repo, "config", "user.email", "test@example.com")
+    _git(repo, "config", "user.name", "Test")
+    for rel, content in files.items():
+        target = repo / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(content, encoding="utf-8")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-m", "base")
+    _git(repo, "update-ref", "refs/remotes/origin/main", "HEAD")
+    _git(repo, "checkout", "-b", "feat/test")
+    return repo
+
+
+@pytest.mark.req("ship/a-branch-exceeding-max-prod-lines-is-refused")
+def test_branch_exceeding_max_prod_lines_is_refused(tmp_path: Path) -> None:
+    repo = _init_repo(
+        tmp_path,
+        {
+            "lockstep.yaml": "schema: lockstep.side.v1\nmaintainability:\n  max_prod_lines: 5\n",
+            "src/pkg/app.py": "a = 1\nb = 2\n",
+        },
+    )
+    (repo / "src/pkg/app.py").write_text("a = 1\nb = 2\nc = 3\nd = 4\ne = 5\nf = 6\n", encoding="utf-8")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-m", "grow over budget")
+
+    refused = sprawl_refusal(_FakeRun(), repo)
+    assert refused is not None
+    assert "budget-exceeded prod-lines: 6" in refused
+    assert "max_prod_lines 5" in refused
+
+
+@pytest.mark.req("ship/a-branch-shrinking-an-over-budget-repository-passes")
+def test_branch_shrinking_over_budget_repo_passes(tmp_path: Path) -> None:
+    repo = _init_repo(
+        tmp_path,
+        {
+            "lockstep.yaml": "schema: lockstep.side.v1\nmaintainability:\n  max_prod_lines: 4\n",
+            "src/pkg/app.py": "a = 1\nb = 2\nc = 3\nd = 4\ne = 5\nf = 6\n",
+        },
+    )
+    (repo / "src/pkg/app.py").write_text("a = 1\nb = 2\nc = 3\nd = 4\ne = 5\n", encoding="utf-8")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-m", "shrink by one line")
+
+    assert sprawl_refusal(_FakeRun(), repo) is None
+
+
+@pytest.mark.req("ship/a-repository-without-max-prod-lines-skips-the-budget-gate")
+def test_repo_without_max_prod_lines_skips_budget(tmp_path: Path) -> None:
+    repo = _init_repo(
+        tmp_path,
+        {"src/pkg/app.py": "a = 1\n"},
+    )
+    (repo / "src/pkg/app.py").write_text("\n".join(f"x{i} = {i}" for i in range(50)) + "\n", encoding="utf-8")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-m", "grow without cap")
+
+    assert sprawl_refusal(_FakeRun(), repo) is None
+
+
+@pytest.mark.req("ship/a-newly-added-evaluation-module-under-src-is-refused")
+def test_newly_added_evaluation_module_under_src_is_refused(tmp_path: Path) -> None:
+    repo = _init_repo(tmp_path, {"src/pkg/app.py": "a = 1\n"})
+    target = repo / "src/pkg/foo_evaluation_runner.py"
+    target.write_text("def run():\n    return 1\n", encoding="utf-8")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-m", "add eval runner in src")
+
+    refused = sprawl_refusal(_FakeRun(), repo)
+    assert refused is not None
+    assert "src/pkg/foo_evaluation_runner.py" in refused
+
+
+@pytest.mark.req("ship/a-pre-existing-evaluation-module-under-src-is-not-refused")
+def test_pre_existing_evaluation_module_under_src_passes(tmp_path: Path) -> None:
+    repo = _init_repo(
+        tmp_path,
+        {
+            "src/pkg/app.py": "a = 1\n",
+            "src/pkg/foo_evaluation_runner.py": "def run():\n    return 1\n",
+        },
+    )
+    (repo / "src/pkg/app.py").write_text("a = 2\n", encoding="utf-8")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-m", "edit normal file")
+
+    assert sprawl_refusal(_FakeRun(), repo) is None
