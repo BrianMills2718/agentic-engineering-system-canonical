@@ -442,6 +442,10 @@ layout:
   - lane-sweep/settings-come-from-config
   - lane-sweep/archive-then-remove-idle-unmerged-lanes
   - lane-sweep/count-kept-lanes-per-repository
+  - lane-sweep/prune-merged-orphan-local-branches
+  exports:
+  - "merged_pr_heads(repo: Path) -> set[tuple[str, str]]"
+  - "sweep_merged_branches(repo: Path, base: str | None, found: list[Lane], apply: bool, log) -> tuple[list[str], Counter]"
   tests:
   - tests/test_lane_sweep.py
 - path: src/lockstep/lane_usage.py

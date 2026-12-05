@@ -908,3 +908,68 @@ def test_stale_dirty_and_ignored_kept_lanes_are_surfaced_in_report(repo, tmp_pat
     assert "stale kept lanes: 1 (" in out and "stale-dirty (73h idle)" in out
     assert "stale kept lanes: 1 (" in day_log(tmp_path)
     assert "stale kept lanes: 1 (" in (tmp_path / "logs" / "last-report.txt").read_text()
+
+
+@pytest.mark.req("lane-sweep/an-orphan-local-branch-whose-commits-are-on-main-is-pruned")
+def test_orphan_merged_and_squash_merged_branches_are_pruned(repo, tmp_path):
+    # Create an ancestor-merged orphan branch and a squash-merged orphan branch, both without worktrees.
+    wt1 = lane(repo, "orphan-merged")
+    land_on_main(repo, "orphan-merged")
+    git(repo, "worktree", "remove", str(wt1))
+
+    wt2 = lane(repo, "orphan-squashed", change="squashed\n")
+    git(repo, "merge", "-q", "--squash", "orphan-squashed")
+    git(repo, "commit", "-q", "-m", "squash orphan")
+    git(repo, "push", "-q", "origin", "main")
+    git(repo, "worktree", "remove", str(wt2))
+
+    assert branch_exists(repo, "orphan-merged")
+    assert branch_exists(repo, "orphan-squashed")
+    assert sweep(repo, "--apply") == 0
+    assert not branch_exists(repo, "orphan-merged")
+    assert not branch_exists(repo, "orphan-squashed")
+    log = day_log(tmp_path)
+    assert "remove-branch" in log and "orphan-merged" in log and "orphan-squashed" in log
+    assert "branches: removed 2, removable 0" in log
+
+
+@pytest.mark.req("lane-sweep/an-orphan-local-branch-at-a-merged-pull-request-head-is-pruned")
+def test_orphan_branch_at_merged_pr_head_is_pruned(repo, tmp_path, monkeypatch):
+    wt = lane(repo, "orphan-pr", change="from-pr\n")
+    tip = git(wt, "rev-parse", "HEAD")
+    git(repo, "worktree", "remove", str(wt))
+    # Main later changes the same file so content_on() is False; merged PR head matches tip.
+    (repo / "a.txt").write_text("newer-main\n")
+    git(repo, "commit", "-q", "-am", "later main change")
+    git(repo, "push", "-q", "origin", "main")
+    monkeypatch.setattr(lane_sweep, "merged_pr_heads", lambda _r: {("orphan-pr", tip)})
+
+    assert sweep(repo, "--apply") == 0
+    assert not branch_exists(repo, "orphan-pr")
+    assert f"git -C {repo} branch orphan-pr {tip}" in day_log(tmp_path)
+
+
+@pytest.mark.req("lane-sweep/unmerged-keep-and-checked-out-orphan-branches-are-preserved")
+def test_unmerged_keep_and_dry_run_orphan_branches_are_preserved(repo, capsys, monkeypatch):
+    monkeypatch.setattr(lane_sweep, "merged_pr_heads", lambda _r: set())
+    git(repo, "branch", "keep/saved", "main")
+    wt_unmerged = lane(repo, "orphan-unmerged", change="not-on-main\n")
+    git(repo, "worktree", "remove", str(wt_unmerged))
+    wt_merged = lane(repo, "orphan-dry", change="dry\n")
+    land_on_main(repo, "orphan-dry")
+    git(repo, "worktree", "remove", str(wt_merged))
+
+    # Dry-run reports orphan-dry without deleting it.
+    assert sweep(repo) == 0
+    out = capsys.readouterr().out
+    assert "removable-branch" in out and "orphan-dry" in out
+    assert branch_exists(repo, "orphan-dry")
+    assert branch_exists(repo, "keep/saved")
+    assert branch_exists(repo, "orphan-unmerged")
+
+    # With --apply, only orphan-dry is deleted; keep/saved and orphan-unmerged stay.
+    assert sweep(repo, "--apply") == 0
+    assert not branch_exists(repo, "orphan-dry")
+    assert branch_exists(repo, "keep/saved")
+    assert branch_exists(repo, "orphan-unmerged")
+

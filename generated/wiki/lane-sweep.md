@@ -109,6 +109,20 @@ Implemented by:
 
 - Scenario `a-locked-worktree-is-kept`: tested by `tests/test_lane_sweep.py::test_a_locked_worktree_is_kept` ([`tests/test_lane_sweep.py:126`](../../tests/test_lane_sweep.py#L126)), `tests/test_lane_sweep.py::test_the_same_worktree_unlocked_is_removed` ([`tests/test_lane_sweep.py:140`](../../tests/test_lane_sweep.py#L140))
 
+## prune merged orphan local branches
+
+ID: `lane-sweep/prune-merged-orphan-local-branches` — Status: **implemented and tested**
+
+`scripts/lane_sweep.py` SHALL, for every local branch in each swept repository that is not the remote default branch, not checked out in any worktree (including the primary checkout), and not named... ([spec](../../openspec/specs/lane-sweep/spec.md))
+
+Implemented by:
+
+- `lockstep.lane_sweep` — [`src/lockstep/lane_sweep.py:1`](../../src/lockstep/lane_sweep.py#L1)
+
+- Scenario `an-orphan-local-branch-whose-commits-are-on-main-is-pruned`: tested by `tests/test_lane_sweep.py::test_orphan_merged_and_squash_merged_branches_are_pruned` ([`tests/test_lane_sweep.py:913`](../../tests/test_lane_sweep.py#L913))
+- Scenario `an-orphan-local-branch-at-a-merged-pull-request-head-is-pruned`: tested by `tests/test_lane_sweep.py::test_orphan_branch_at_merged_pr_head_is_pruned` ([`tests/test_lane_sweep.py:936`](../../tests/test_lane_sweep.py#L936))
+- Scenario `unmerged-keep-and-checked-out-orphan-branches-are-preserved`: tested by `tests/test_lane_sweep.py::test_unmerged_keep_and_dry_run_orphan_branches_are_preserved` ([`tests/test_lane_sweep.py:952`](../../tests/test_lane_sweep.py#L952))
+
 ## remove finished lanes and report the rest
 
 ID: `lane-sweep/remove-finished-lanes-and-report-the-rest` — Status: **implemented and tested**
@@ -118,7 +132,7 @@ ID: `lane-sweep/remove-finished-lanes-and-report-the-rest` — Status: **impleme
 Implemented by:
 
 - `lockstep.lane_sweep` — [`src/lockstep/lane_sweep.py:1`](../../src/lockstep/lane_sweep.py#L1)
-- `lockstep.lane_sweep.ignored_keep_reason` — [`src/lockstep/lane_sweep.py:461`](../../src/lockstep/lane_sweep.py#L461)
+- `lockstep.lane_sweep.ignored_keep_reason` — [`src/lockstep/lane_sweep.py:513`](../../src/lockstep/lane_sweep.py#L513)
 - `lockstep.lane_usage` — [`src/lockstep/lane_usage.py:1`](../../src/lockstep/lane_usage.py#L1)
 
 - Scenario `a-clean-lane-whose-commits-are-on-main-is-removed`: tested by `tests/test_lane_sweep.py::test_a_clean_lane_whose_commits_are_on_main_is_removed` ([`tests/test_lane_sweep.py:76`](../../tests/test_lane_sweep.py#L76))
