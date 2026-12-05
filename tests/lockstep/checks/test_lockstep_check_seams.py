@@ -13,6 +13,7 @@ from lockstep.check import cli as lockstep_cli
 from lockstep.check import main as whole_tree_main
 from lockstep.checks.cli import run as check_run
 from lockstep.checks.parts import parts as report_parts
+from lockstep.checks.seams import check as check_seams
 from lockstep.checks.seams import scaffold_cli
 from lockstep.scaffold import layout as layout_cmd
 from lockstep.symbol_gate import added_symbol_problems
@@ -318,3 +319,32 @@ def test_helper_omitted_from_all_is_not_refused_by_symbol_gate(tmp_path):
     plan = {"planned_artifacts": [{"id": "src:mod.py", "kind": "source", "locator": {"exact_path": "src/mod.py"},
                                    "exports": ["public_fn(x: int) -> int"]}]}
     assert symbol_problems(tmp_path, plan) == []
+    # __all__.extend(...) is honored identically to = and +=.
+    ext_after = "__all__ = ['public_fn']\n__all__.extend(['other_pub'])\n\ndef public_fn(x: int) -> int:\n    return x\ndef internal_helper(y: int) -> int:\n    return y\n"
+    assert added_symbol_problems(tmp_path, "src/mod.py", ext_after, before) == []
+
+
+@pytest.mark.req("lockstep-checks/missing-seam-or-missing-all-or-untyped-export-fails-the-seams-check")
+def test_seams_catches_module_sibling_reexport_dataclass_subclass_and_parent_alias(tmp_path):
+    _write(
+        tmp_path / "lockstep.yaml",
+        "schema: lockstep.side.v1\nchecks:\n  seams: block\nseams:\n  - pkg.api\n  - pkg.models\n",
+    )
+    _write(tmp_path / "src/pkg/__init__.py", "")
+    _write(tmp_path / "src/pkg/_impl.py", "def hidden_fn(x):\n    return x\n")
+    _write(tmp_path / "src/pkg/api.py", "from ._impl import hidden_fn\n__all__ = ['hidden_fn']\n")
+    _write(
+        tmp_path / "src/pkg/models.py",
+        "from dataclasses import dataclass\n"
+        "@dataclass\nclass Base:\n    a: int\n"
+        "class Child(Base):\n    b = 1\n"
+        "def _secret() -> int:\n    return 1\n"
+        "__all__ = ['Base', 'Child']\n",
+    )
+    _write(tmp_path / "src/caller.py", "import pkg\nx = pkg.models._secret()\n")
+    res = check_seams(tmp_path)
+    assert res.seams == ("pkg.api", "pkg.models")
+    kinds_targets = {(f.kind, f.target) for f in res.findings}
+    assert ("untyped-export", "pkg.api.hidden_fn") in kinds_targets, res.findings
+    assert ("untyped-field", "pkg.models.Child.b") in kinds_targets, res.findings
+    assert ("private-seam-attr", "pkg.models._secret") in kinds_targets, res.findings

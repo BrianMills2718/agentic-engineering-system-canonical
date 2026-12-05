@@ -2,7 +2,7 @@
 {# Implements: lockstep-guard/a-fresh-copy-declares-where-each-kind-of-document-lives #}
 # Lean AES v2 configuration: navigational generated/wiki/, file-local generated/files.md, and document homes.
 # Every check (`checks:`), guard feature (`guard:`), and planning gate (`planning:`) supports `block`, `warn`, or `off`.
-# `layout:`, `seams:`, and `planning:` gates are opt-in and off by default.
+# `layout:` rows, `seams:`, and `planning:` gates are opt-in (`document_homes:` keeps `checks.layout` active unless set to `off`).
 schema: lockstep.side.v1
 generated_wiki: true
 file_index: true

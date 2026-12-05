@@ -401,6 +401,8 @@ _CLI_USAGE = (
     "  init          install Lockstep config and hooks in a repository\n"
     "  check [NAME]  whole-tree plan check, or one commit check (trace, arch, test-first, sources, docmeta, project, ...)\n"
     "  layout        create missing planned files from lockstep.yaml\n"
+    "  layout sync   propose or (`--write`) update `exports:` in lockstep.yaml from Python AST\n"
+    "  seams scaffold create stub `__init__.py` files for missing declared seams\n"
     "  plan check    run the configured planning validator\n"
     "  accept        write or run hidden acceptance tests (`accept write|check`)\n"
     "  run-plan      run one OpenSpec plan end to end with hidden acceptance tests\n"

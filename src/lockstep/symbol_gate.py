@@ -26,27 +26,36 @@ from lockstep.layout_plan import has_layout
 
 
 def declared_all(text: str) -> set[str] | None:
-    """Return names listed in a top-level static `__all__` (`=` or `+=`), or None when absent/non-static."""
+    """Return names listed in a top-level static `__all__` (`=`, `+=`, or `.extend`), or None when absent/non-static."""
     try:
         tree = ast.parse(text)
     except SyntaxError:
         return None
     found: list[str] | None = None
     for node in tree.body:
-        val = None
-        if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "__all__" for t in node.targets):
-            val, mode = node.value, "set"
-        elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) and node.target.id == "__all__":
-            val, mode = node.value, "set"
-        elif isinstance(node, ast.AugAssign) and isinstance(node.target, ast.Name) and node.target.id == "__all__" and isinstance(node.op, ast.Add):
-            val, mode = node.value, "add"
-        else:
+        val, mode = _all_node_value(node)
+        if mode is None:
             continue
         if not isinstance(val, (ast.List, ast.Tuple)) or not all(isinstance(e, ast.Constant) and isinstance(e.value, str) for e in val.elts):
             return None
         items = [e.value for e in val.elts if isinstance(e, ast.Constant) and isinstance(e.value, str)]
         found = items if mode == "set" else [*(found or []), *items]
     return set(found) if found is not None else None
+
+
+def _all_node_value(node: ast.stmt) -> tuple[ast.expr | None, str | None]:
+    """Extract `(value_expr, 'set'|'add')` for a top-level `__all__` statement, or `(None, None)`."""
+    if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "__all__" for t in node.targets):
+        return node.value, "set"
+    if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) and node.target.id == "__all__":
+        return node.value, "set"
+    if isinstance(node, ast.AugAssign) and isinstance(node.target, ast.Name) and node.target.id == "__all__" and isinstance(node.op, ast.Add):
+        return node.value, "add"
+    if (isinstance(node, ast.Expr) and isinstance(node.value, ast.Call) and isinstance(node.value.func, ast.Attribute)
+            and isinstance(node.value.func.value, ast.Name) and node.value.func.value.id == "__all__"
+            and node.value.func.attr == "extend" and len(node.value.args) == 1):
+        return node.value.args[0], "add"
+    return None, None
 
 
 def _is_public_symbol(sym, public_all: set[str] | None) -> bool:

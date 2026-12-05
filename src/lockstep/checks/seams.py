@@ -249,16 +249,48 @@ def _base_name(base: ast.expr) -> str:
     return ""
 
 
-def _is_data_shape_class(cls: ast.ClassDef) -> bool:
+def _is_data_shape_class(
+    cls: ast.ClassDef,
+    defs: dict[str, _DefNode],
+    reexports: dict[str, tuple[str, str]],
+    root: Path,
+    seam: str,
+    is_pkg: bool,
+    modules: dict[str, tuple[Path, bool]],
+    seen: set[str] | None = None,
+) -> bool:
     if any(_decorator_name(d) == "dataclass" for d in cls.decorator_list):
         return True
-    return any(_base_name(b) in _DATA_SHAPE_BASES for b in cls.bases)
+    if any(_base_name(b) in _DATA_SHAPE_BASES for b in cls.bases):
+        return True
+    visited = set(seen or ())
+    visited.add(cls.name)
+    for base in cls.bases:
+        bname = _base_name(base)
+        if not bname or bname in visited:
+            continue
+        target = defs.get(bname)
+        b_defs, b_reexports = defs, reexports
+        if target is None and bname in reexports:
+            target, _, _err, b_defs, b_reexports = _resolve_reexport(
+                root, reexports[bname][0], reexports[bname][1], seam, is_pkg, modules
+            )
+        if isinstance(target, ast.ClassDef) and _is_data_shape_class(
+            target, b_defs, b_reexports, root, seam, is_pkg, modules, visited
+        ):
+            return True
+    return False
 
 
-def _check_exported_class(seam: str, export_name: str, cls: ast.ClassDef, where_rel: str) -> list[Finding]:
+def _check_exported_class(
+    seam: str,
+    export_name: str,
+    cls: ast.ClassDef,
+    where_rel: str,
+    is_shape: bool,
+) -> list[Finding]:
     """Verify public methods, `__init__` parameters, and data-shape fields on an exported class."""
     findings: list[Finding] = []
-    is_shape = _is_data_shape_class(cls)
     for item in cls.body:
         if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)):
             if item.name != "__init__" and item.name.startswith("_"):
@@ -281,30 +313,33 @@ def _resolve_reexport(
     target_mod: str,
     orig_name: str,
     seam: str,
+    is_pkg: bool,
     modules: dict[str, tuple[Path, bool]],
-) -> tuple[_DefNode | None, str | None, Finding | None]:
-    """Follow single- or multi-hop re-exports within `seam`; fail closed on unparseable submodules."""
+) -> tuple[_DefNode | None, str | None, Finding | None, dict[str, _DefNode], dict[str, tuple[str, str]]]:
+    """Follow single- or multi-hop re-exports within `seam` (or sibling modules for a module seam); fail closed."""
+    scope = seam + "." if is_pkg else (seam.rsplit(".", 1)[0] + "." if "." in seam else None)
     seen: set[tuple[str, str]] = set()
     cur_mod, cur_name = target_mod, orig_name
-    while cur_mod.startswith(seam + ".") and cur_mod in modules and (cur_mod, cur_name) not in seen:
+    while scope is not None and cur_mod.startswith(scope) and cur_mod in modules and (cur_mod, cur_name) not in seen:
         seen.add((cur_mod, cur_name))
         sub_path, sub_is_pkg = modules[cur_mod]
         sub_rel = sub_path.relative_to(root).as_posix()
         sub_tree, err = _parse_module(sub_path)
         if sub_tree is None:
-            return None, None, Finding("syntax-error", cur_mod, sub_rel, err or "could not parse Python syntax")
+            return None, None, Finding("syntax-error", cur_mod, sub_rel, err or "could not parse Python syntax"), {}, {}
         _, sub_defs, sub_reexports = _defined_symbols(sub_tree, cur_mod, sub_is_pkg)
         if cur_name in sub_defs:
-            return sub_defs[cur_name], sub_rel, None
+            return sub_defs[cur_name], sub_rel, None, sub_defs, sub_reexports
         if cur_name not in sub_reexports:
-            return None, None, None
+            return None, None, None, {}, {}
         cur_mod, cur_name = sub_reexports[cur_name]
-    return None, None, None
+    return None, None, None, {}, {}
 
 
 def _check_exported_name(
     root: Path,
     seam: str,
+    is_pkg: bool,
     rel: str,
     name: str,
     names: set[str],
@@ -315,20 +350,23 @@ def _check_exported_name(
     if name not in names:
         return [Finding("missing-export", f"{seam}.{name}", rel, f"listed in __all__ but not defined or imported in {rel}")]
     node: _DefNode | None = defs.get(name)
-    where_rel = rel
+    where_rel, node_defs, node_reexports = rel, defs, reexports
     if node is None and name in reexports:
-        node, found_rel, syn_err = _resolve_reexport(root, reexports[name][0], reexports[name][1], seam, modules)
+        node, found_rel, syn_err, found_defs, found_reexports = _resolve_reexport(
+            root, reexports[name][0], reexports[name][1], seam, is_pkg, modules
+        )
         if syn_err is not None:
             return [syn_err]
         if found_rel is not None:
-            where_rel = found_rel
+            where_rel, node_defs, node_reexports = found_rel, found_defs, found_reexports
     if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
         missing = _untyped_parts(node)
         if missing:
             return [Finding("untyped-export", f"{seam}.{name}", where_rel,
                             f"exported function lacks type annotations for: {', '.join(missing)}")]
     elif isinstance(node, ast.ClassDef):
-        return _check_exported_class(seam, name, node, where_rel)
+        is_shape = _is_data_shape_class(node, node_defs, node_reexports, root, seam, is_pkg, modules)
+        return _check_exported_class(seam, name, node, where_rel, is_shape)
     return []
 
 
@@ -345,7 +383,7 @@ def _check_one_seam(root: Path, seam: str, modules: dict[str, tuple[Path, bool]]
     if exports is None:
         return (is_pkg, None), [Finding("missing-all", seam, rel, "declare a static `__all__ = [...]` listing this seam's public symbols")]
     names, defs, reexports = _defined_symbols(tree, seam, is_pkg)
-    findings = [f for name in exports for f in _check_exported_name(root, seam, rel, name, names, defs, reexports, modules)]
+    findings = [f for name in exports for f in _check_exported_name(root, seam, is_pkg, rel, name, names, defs, reexports, modules)]
     return (is_pkg, set(exports)), findings
 
 
@@ -404,6 +442,25 @@ def _check_import_against_seam(
     return out
 
 
+def _resolve_seam_owner(
+    owner: str,
+    aliases: dict[str, str],
+    seams_info: dict[str, tuple[bool, set[str] | None]],
+    mod: str,
+) -> str | None:
+    """Resolve a dotted attribute owner (direct alias or parent package alias + submodule) to an external seam."""
+    for alias, target in aliases.items():
+        if owner == alias:
+            resolved = target
+        elif owner.startswith(alias + "."):
+            resolved = target + owner[len(alias):]
+        else:
+            continue
+        if resolved in seams_info and mod != resolved and not mod.startswith(resolved + "."):
+            return resolved
+    return None
+
+
 def _check_caller_seam_attrs(
     tree: ast.Module,
     rel: str,
@@ -411,19 +468,19 @@ def _check_caller_seam_attrs(
     aliases: dict[str, str],
     seams_info: dict[str, tuple[bool, set[str] | None]],
 ) -> list[Finding]:
-    """Flag `alias.<attr>` when `alias` refers to an external seam and `<attr>` is not in `__all__`."""
-    bound = {alias: target for alias, target in aliases.items()
-             if target in seams_info and mod != target and not mod.startswith(target + ".")}
-    if not bound:
+    """Flag `alias.<attr>` when `alias` (or a parent-package alias chain) refers to an external seam and `<attr>` is not in `__all__`."""
+    if not aliases:
         return []
     findings: list[Finding] = []
     for node in ast.walk(tree):
         if not isinstance(node, ast.Attribute):
             continue
         owner = _dotted_expr(node.value)
-        if owner not in bound:
+        if not owner:
             continue
-        seam = bound[owner]
+        seam = _resolve_seam_owner(owner, aliases, seams_info, mod)
+        if seam is None:
+            continue
         seam_all = seams_info[seam][1]
         if seam_all is not None and node.attr not in seam_all and node.attr not in _MODULE_DUNDERS:
             findings.append(Finding("private-seam-attr", f"{seam}.{node.attr}", f"{rel}:{node.lineno}",

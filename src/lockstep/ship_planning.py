@@ -14,6 +14,7 @@ import shlex
 import shutil
 import subprocess
 from pathlib import Path
+from typing import Any
 
 PACKAGE = "docs/planning/planning-package.json"
 NEW_FROM = "2026-11-05"   # a first commit on or after this date is a new repository (Brian, 2026-11-04)
@@ -102,7 +103,7 @@ def first_commit_day(repo: Path) -> str | None:
     return min(datetime.datetime.fromisoformat(stamp) for stamp in stamps).date().isoformat()
 
 
-def plan_list_refusal(run, repo: Path) -> str | None:
+def plan_list_refusal(run: Any, repo: Path) -> str | None:
     """Return why a new repository's review page would not deploy, or None when it is on the plan list."""
     from lockstep.checks.project_graph import graph_setting, plan_list_config
     config, why = plan_list_config(repo, run.write)
@@ -167,7 +168,7 @@ def plan_unchanged_since(repo: Path, base: str, python: list[str], validator: st
             f"docs/GOAL.md, openspec/specs/; and {PACKAGE} itself)"), detail
 
 
-def plan_content_unchanged(run, repo: Path, python: list[str], validator: str) -> str | None:
+def plan_content_unchanged(run: Any, repo: Path, python: list[str], validator: str) -> str | None:
     """Return why the validator may be skipped (the merge changes no plan content), or None to validate.
 
     Brian, 2026-11-12, "i approve decision 4": a package is rechecked only when the plan's own content changes,
@@ -256,7 +257,7 @@ def incomplete_pages(pages: dict[str, list[str]]) -> str:
     return "; ".join(f"{page} lacks {', '.join(gaps)}" for page, gaps in pages.items() if gaps)
 
 
-def one_page_plan_refusal(run, repo: Path) -> str | None:
+def one_page_plan_refusal(run: Any, repo: Path) -> str | None:
     """Return why a one-page plan this merge adds or changes stops the merge, or None when each one is complete.
 
     No merge base, or a diff git cannot make, means every committed one-page plan is checked. Names are read
@@ -357,7 +358,7 @@ def is_makefile_check(check: str) -> bool:
     return bool(words) and words[0] == "make"
 
 
-def prepare_environment(run, repo: Path, check: str = DEFAULT_CHECK) -> str | None:
+def prepare_environment(run: Any, repo: Path, check: str = DEFAULT_CHECK) -> str | None:
     """Prepare .venv (via `uv sync --all-extras` for a Makefile check) and missing node_modules; return error or None."""
     for markers, made, cmd, makefile_only in ENVIRONMENTS:
         if not any((repo / m).is_file() for m in markers):

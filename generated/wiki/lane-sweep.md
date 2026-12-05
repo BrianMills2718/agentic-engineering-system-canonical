@@ -132,7 +132,7 @@ ID: `lane-sweep/remove-finished-lanes-and-report-the-rest` — Status: **impleme
 Implemented by:
 
 - `lockstep.lane_sweep` — [`src/lockstep/lane_sweep.py:1`](../../src/lockstep/lane_sweep.py#L1)
-- `lockstep.lane_sweep.ignored_keep_reason` — [`src/lockstep/lane_sweep.py:513`](../../src/lockstep/lane_sweep.py#L513)
+- `lockstep.lane_sweep.ignored_keep_reason` — [`src/lockstep/lane_sweep.py:514`](../../src/lockstep/lane_sweep.py#L514)
 - `lockstep.lane_usage` — [`src/lockstep/lane_usage.py:1`](../../src/lockstep/lane_usage.py#L1)
 
 - Scenario `a-clean-lane-whose-commits-are-on-main-is-removed`: tested by `tests/test_lane_sweep.py::test_a_clean_lane_whose_commits_are_on_main_is_removed` ([`tests/test_lane_sweep.py:76`](../../tests/test_lane_sweep.py#L76))

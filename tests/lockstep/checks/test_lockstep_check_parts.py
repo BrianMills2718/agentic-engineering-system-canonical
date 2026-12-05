@@ -46,6 +46,8 @@ def test_each_part_mode_comes_from_the_working_tree_settings(tmp_path, monkeypat
     assert rows["rules"]["mode"] == rows["feedback"]["mode"] == "per-repository control unavailable"
     assert "planning.validator" not in rows and "planning.skills" not in rows
     assert rows["planning.gate"]["last"] == "no record"
+    assert run_status(["--parts", "--repo", str(repo)]) == 0
+    assert "planning.* and prior-art modes" in capsys.readouterr().out
 
 
 @pytest.mark.req("lockstep-checks/each-part-s-mode-comes-from-the-working-tree-s-settings", existing=True)

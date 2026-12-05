@@ -570,8 +570,8 @@ Implemented by:
 
 - `lockstep.scaffold` — [`src/lockstep/scaffold.py:1`](../../src/lockstep/scaffold.py#L1)
 
-- Scenario `layout-sync-updates-exports-in-lockstep-yaml-from-typed-python-signatures`: tested by `tests/lockstep/checks/test_lockstep_check_seams.py::test_layout_sync_updates_exports_preserving_comments` ([`tests/lockstep/checks/test_lockstep_check_seams.py:257`](../../tests/lockstep/checks/test_lockstep_check_seams.py#L257))
-- Scenario `layout-sync-check-reports-drift-without-modifying-lockstep-yaml`: tested by `tests/lockstep/checks/test_lockstep_check_seams.py::test_layout_sync_check_reports_drift_without_modifying` ([`tests/lockstep/checks/test_lockstep_check_seams.py:287`](../../tests/lockstep/checks/test_lockstep_check_seams.py#L287))
+- Scenario `layout-sync-updates-exports-in-lockstep-yaml-from-typed-python-signatures`: tested by `tests/lockstep/checks/test_lockstep_check_seams.py::test_layout_sync_updates_exports_preserving_comments` ([`tests/lockstep/checks/test_lockstep_check_seams.py:258`](../../tests/lockstep/checks/test_lockstep_check_seams.py#L258))
+- Scenario `layout-sync-check-reports-drift-without-modifying-lockstep-yaml`: tested by `tests/lockstep/checks/test_lockstep_check_seams.py::test_layout_sync_check_reports_drift_without_modifying` ([`tests/lockstep/checks/test_lockstep_check_seams.py:288`](../../tests/lockstep/checks/test_lockstep_check_seams.py#L288))
 
 ## links show planned files and exports
 
@@ -736,9 +736,9 @@ Implemented by:
 - `lockstep.checks.cli` — [`src/lockstep/checks/cli.py:1`](../../src/lockstep/checks/cli.py#L1)
 - `lockstep.checks.config` — [`src/lockstep/checks/config.py:1`](../../src/lockstep/checks/config.py#L1)
 
-- Scenario `prior-art-check-honors-warn-and-off-in-lockstep-yaml`: tested by `tests/lockstep/checks/test_lockstep_check_seams.py::test_prior_art_check_honors_warn_and_off_in_lockstep_yaml` ([`tests/lockstep/checks/test_lockstep_check_seams.py:61`](../../tests/lockstep/checks/test_lockstep_check_seams.py#L61))
-- Scenario `layout-check-defaults-to-off-and-honors-block-warn-and-off`: tested by `tests/lockstep/checks/test_lockstep_check_seams.py::test_layout_check_defaults_and_modes` ([`tests/lockstep/checks/test_lockstep_check_seams.py:81`](../../tests/lockstep/checks/test_lockstep_check_seams.py#L81))
-- Scenario `whole-tree-check-honors-explicit-checks-layout-mode`: tested by `tests/lockstep/checks/test_lockstep_check_seams.py::test_whole_tree_check_honors_explicit_checks_layout_mode` ([`tests/lockstep/checks/test_lockstep_check_seams.py:113`](../../tests/lockstep/checks/test_lockstep_check_seams.py#L113))
+- Scenario `prior-art-check-honors-warn-and-off-in-lockstep-yaml`: tested by `tests/lockstep/checks/test_lockstep_check_seams.py::test_prior_art_check_honors_warn_and_off_in_lockstep_yaml` ([`tests/lockstep/checks/test_lockstep_check_seams.py:62`](../../tests/lockstep/checks/test_lockstep_check_seams.py#L62))
+- Scenario `layout-check-defaults-to-off-and-honors-block-warn-and-off`: tested by `tests/lockstep/checks/test_lockstep_check_seams.py::test_layout_check_defaults_and_modes` ([`tests/lockstep/checks/test_lockstep_check_seams.py:82`](../../tests/lockstep/checks/test_lockstep_check_seams.py#L82))
+- Scenario `whole-tree-check-honors-explicit-checks-layout-mode`: tested by `tests/lockstep/checks/test_lockstep_check_seams.py::test_whole_tree_check_honors_explicit_checks_layout_mode` ([`tests/lockstep/checks/test_lockstep_check_seams.py:114`](../../tests/lockstep/checks/test_lockstep_check_seams.py#L114))
 
 ## project check fails on stale or unreachable wiki pages
 
@@ -806,12 +806,12 @@ Implemented by:
 - `lockstep.checks.cli` — [`src/lockstep/checks/cli.py:1`](../../src/lockstep/checks/cli.py#L1)
 - `lockstep.checks.seams` — [`src/lockstep/checks/seams.py:1`](../../src/lockstep/checks/seams.py#L1)
 
-- Scenario `valid-typed-package-seam-allows-internal-sibling-imports-and-public-external-imports`: tested by `tests/lockstep/checks/test_lockstep_check_seams.py::test_valid_typed_package_seam_passes` ([`tests/lockstep/checks/test_lockstep_check_seams.py:153`](../../tests/lockstep/checks/test_lockstep_check_seams.py#L153))
-- Scenario `missing-seam-or-missing-all-or-untyped-export-fails-the-seams-check`: tested by `tests/lockstep/checks/test_lockstep_check_seams.py::test_missing_seam_missing_all_and_untyped_export_fail` ([`tests/lockstep/checks/test_lockstep_check_seams.py:160`](../../tests/lockstep/checks/test_lockstep_check_seams.py#L160))
-- Scenario `external-import-of-internal-submodule-or-non-all-name-fails-the-seams-check`: tested by `tests/lockstep/checks/test_lockstep_check_seams.py::test_external_internal_and_private_and_star_imports_fail` ([`tests/lockstep/checks/test_lockstep_check_seams.py:190`](../../tests/lockstep/checks/test_lockstep_check_seams.py#L190))
-- Scenario `seams-from-arch-reads-mapped-components-from-importlinter`: tested by `tests/lockstep/checks/test_lockstep_check_seams.py::test_seams_from_arch_reads_mapped_components_from_importlinter` ([`tests/lockstep/checks/test_lockstep_check_seams.py:215`](../../tests/lockstep/checks/test_lockstep_check_seams.py#L215))
-- Scenario `seams-check-obeys-block-warn-and-off-modes`: tested by `tests/lockstep/checks/test_lockstep_check_seams.py::test_seams_check_obeys_block_warn_and_off_modes` ([`tests/lockstep/checks/test_lockstep_check_seams.py:228`](../../tests/lockstep/checks/test_lockstep_check_seams.py#L228))
-- Scenario `seams-scaffold-creates-missing-seam-stubs-without-overwriting-existing-files`: tested by `tests/lockstep/checks/test_lockstep_check_seams.py::test_seams_scaffold_creates_missing_stubs_without_overwriting` ([`tests/lockstep/checks/test_lockstep_check_seams.py:245`](../../tests/lockstep/checks/test_lockstep_check_seams.py#L245))
+- Scenario `valid-typed-package-seam-allows-internal-sibling-imports-and-public-external-imports`: tested by `tests/lockstep/checks/test_lockstep_check_seams.py::test_valid_typed_package_seam_passes` ([`tests/lockstep/checks/test_lockstep_check_seams.py:154`](../../tests/lockstep/checks/test_lockstep_check_seams.py#L154))
+- Scenario `missing-seam-or-missing-all-or-untyped-export-fails-the-seams-check`: tested by `tests/lockstep/checks/test_lockstep_check_seams.py::test_missing_seam_missing_all_and_untyped_export_fail` ([`tests/lockstep/checks/test_lockstep_check_seams.py:161`](../../tests/lockstep/checks/test_lockstep_check_seams.py#L161)), `tests/lockstep/checks/test_lockstep_check_seams.py::test_seams_catches_module_sibling_reexport_dataclass_subclass_and_parent_alias` ([`tests/lockstep/checks/test_lockstep_check_seams.py:327`](../../tests/lockstep/checks/test_lockstep_check_seams.py#L327))
+- Scenario `external-import-of-internal-submodule-or-non-all-name-fails-the-seams-check`: tested by `tests/lockstep/checks/test_lockstep_check_seams.py::test_external_internal_and_private_and_star_imports_fail` ([`tests/lockstep/checks/test_lockstep_check_seams.py:191`](../../tests/lockstep/checks/test_lockstep_check_seams.py#L191))
+- Scenario `seams-from-arch-reads-mapped-components-from-importlinter`: tested by `tests/lockstep/checks/test_lockstep_check_seams.py::test_seams_from_arch_reads_mapped_components_from_importlinter` ([`tests/lockstep/checks/test_lockstep_check_seams.py:216`](../../tests/lockstep/checks/test_lockstep_check_seams.py#L216))
+- Scenario `seams-check-obeys-block-warn-and-off-modes`: tested by `tests/lockstep/checks/test_lockstep_check_seams.py::test_seams_check_obeys_block_warn_and_off_modes` ([`tests/lockstep/checks/test_lockstep_check_seams.py:229`](../../tests/lockstep/checks/test_lockstep_check_seams.py#L229))
+- Scenario `seams-scaffold-creates-missing-seam-stubs-without-overwriting-existing-files`: tested by `tests/lockstep/checks/test_lockstep_check_seams.py::test_seams_scaffold_creates_missing_stubs_without_overwriting` ([`tests/lockstep/checks/test_lockstep_check_seams.py:246`](../../tests/lockstep/checks/test_lockstep_check_seams.py#L246))
 
 ## show prints what a file must keep true
 
@@ -891,9 +891,9 @@ Implemented by:
 - `lockstep.checks.cli._run_parts` — [`src/lockstep/checks/cli.py:273`](../../src/lockstep/checks/cli.py#L273)
 - `lockstep.checks.parts.parts` — [`src/lockstep/checks/parts.py:65`](../../src/lockstep/checks/parts.py#L65)
 
-- Scenario `each-part-s-mode-comes-from-the-working-tree-s-settings`: tested by `tests/lockstep/checks/test_lockstep_check_parts.py::test_each_part_mode_comes_from_the_working_tree_settings` ([`tests/lockstep/checks/test_lockstep_check_parts.py:35`](../../tests/lockstep/checks/test_lockstep_check_parts.py#L35)), `tests/lockstep/checks/test_lockstep_check_parts.py::test_set_validator_skills_and_guard_are_listed` ([`tests/lockstep/checks/test_lockstep_check_parts.py:51`](../../tests/lockstep/checks/test_lockstep_check_parts.py#L51))
-- Scenario `the-newest-planning-gate-record-for-this-repository-is-shown`: tested by `tests/lockstep/checks/test_lockstep_check_parts.py::test_the_newest_record_for_this_repository_is_shown` ([`tests/lockstep/checks/test_lockstep_check_parts.py:62`](../../tests/lockstep/checks/test_lockstep_check_parts.py#L62))
-- Scenario `unreadable-settings-exit-2`: tested by `tests/lockstep/checks/test_lockstep_check_parts.py::test_unreadable_settings_exit_2` ([`tests/lockstep/checks/test_lockstep_check_parts.py:84`](../../tests/lockstep/checks/test_lockstep_check_parts.py#L84)), `tests/lockstep/checks/test_lockstep_check_parts.py::test_settings_with_invalid_encoding_exit_2` ([`tests/lockstep/checks/test_lockstep_check_parts.py:99`](../../tests/lockstep/checks/test_lockstep_check_parts.py#L99))
+- Scenario `each-part-s-mode-comes-from-the-working-tree-s-settings`: tested by `tests/lockstep/checks/test_lockstep_check_parts.py::test_each_part_mode_comes_from_the_working_tree_settings` ([`tests/lockstep/checks/test_lockstep_check_parts.py:35`](../../tests/lockstep/checks/test_lockstep_check_parts.py#L35)), `tests/lockstep/checks/test_lockstep_check_parts.py::test_set_validator_skills_and_guard_are_listed` ([`tests/lockstep/checks/test_lockstep_check_parts.py:53`](../../tests/lockstep/checks/test_lockstep_check_parts.py#L53))
+- Scenario `the-newest-planning-gate-record-for-this-repository-is-shown`: tested by `tests/lockstep/checks/test_lockstep_check_parts.py::test_the_newest_record_for_this_repository_is_shown` ([`tests/lockstep/checks/test_lockstep_check_parts.py:64`](../../tests/lockstep/checks/test_lockstep_check_parts.py#L64))
+- Scenario `unreadable-settings-exit-2`: tested by `tests/lockstep/checks/test_lockstep_check_parts.py::test_unreadable_settings_exit_2` ([`tests/lockstep/checks/test_lockstep_check_parts.py:86`](../../tests/lockstep/checks/test_lockstep_check_parts.py#L86)), `tests/lockstep/checks/test_lockstep_check_parts.py::test_settings_with_invalid_encoding_exit_2` ([`tests/lockstep/checks/test_lockstep_check_parts.py:101`](../../tests/lockstep/checks/test_lockstep_check_parts.py#L101))
 
 ## status reads test results from this revision
 
@@ -960,7 +960,7 @@ Implemented by:
 - `lockstep.symbol_gate` — [`src/lockstep/symbol_gate.py:1`](../../src/lockstep/symbol_gate.py#L1)
 - `lockstep.unplanned_symbols` — [`src/lockstep/unplanned_symbols.py:1`](../../src/lockstep/unplanned_symbols.py#L1)
 
-- Scenario `helper-omitted-from-all-is-not-refused-by-symbol-gate`: tested by `tests/lockstep/checks/test_lockstep_check_seams.py::test_helper_omitted_from_all_is_not_refused_by_symbol_gate` ([`tests/lockstep/checks/test_lockstep_check_seams.py:306`](../../tests/lockstep/checks/test_lockstep_check_seams.py#L306))
+- Scenario `helper-omitted-from-all-is-not-refused-by-symbol-gate`: tested by `tests/lockstep/checks/test_lockstep_check_seams.py::test_helper_omitted_from_all_is_not_refused_by_symbol_gate` ([`tests/lockstep/checks/test_lockstep_check_seams.py:307`](../../tests/lockstep/checks/test_lockstep_check_seams.py#L307))
 
 ## test first a changed scenario needs a test that fails before the change
 

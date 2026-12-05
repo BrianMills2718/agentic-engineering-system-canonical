@@ -782,3 +782,65 @@ def test_unknown_guard_sub_key_or_mode_fails_closed_and_reported(proj, monkeypat
     assert any("bogus_key" in p for p in problems), problems
     out = hook(proj, "Write", {"file_path": str(proj / "src/greeter/extra.py")})
     assert out["permissionDecision"] == "deny"
+
+
+@pytest.mark.req("lockstep-guard/derived-targets-can-be-set-to-warn-or-off-independently")
+def test_pcw_mode_warn_applies_to_derived_targets(tmp_path, monkeypatch):
+    (tmp_path / "lockstep.yaml").write_text("schema: lockstep.side.v1\ngenerated_wiki: true\n")
+    (tmp_path / "generated/wiki").mkdir(parents=True)
+    (tmp_path / "generated/wiki/index.md").write_text("# Index\n")
+    monkeypatch.setenv("PCW_MODE", "warn")
+    out = decide({"cwd": str(tmp_path), "tool_name": "Write",
+                  "tool_input": {"file_path": str(tmp_path / "generated/wiki/index.md"), "content": "x"}})
+    assert out is not None and out["hookSpecificOutput"]["permissionDecision"] == "allow"
+    assert "generated/wiki/index.md" in out["hookSpecificOutput"]["additionalContext"]
+
+
+@pytest.mark.req("lockstep-guard/antigravity-pretooluse-logs-and-enforces-derived-targets-and-requirement-handovers")
+def test_antigravity_normalization_preserves_content_and_ignores_dot_agents_cwd(tmp_path, monkeypatch):
+    from lockstep.hook import _normalize_antigravity
+    monkeypatch.delenv("PCW_MODE", raising=False)
+    (tmp_path / "lockstep.yaml").write_text(
+        "schema: lockstep.side.v1\ngenerated_wiki: true\n"
+        "projections:\n  - id: p1\n    source: src/a.py\n    target: README.md\n"
+    )
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src/a.py").write_text('"""demo"""\n')
+    (tmp_path / "generated/wiki").mkdir(parents=True)
+    (tmp_path / "generated/wiki/index.md").write_text("# Index\n")
+    (tmp_path / "README.md").write_text(
+        "# Doc\n<!-- lockstep facts: p1 -->\nold\n<!-- /lockstep facts: p1 -->\n"
+    )
+    (tmp_path / ".agents").mkdir()
+    monkeypatch.chdir(tmp_path)
+
+    # Relative path with payload cwd=.agents resolves against post-`cd ..` repo root.
+    rel_out = decide(_normalize_antigravity({
+        "cwd": str(tmp_path / ".agents"),
+        "toolCall": {"id": "t-rel", "name": "edit_file", "args": {"Path": "generated/wiki/index.md"}},
+    }))
+    assert rel_out is not None and rel_out["hookSpecificOutput"]["permissionDecision"] == "deny"
+
+    # Write content and edit Target/Replacement are forwarded so projected fact-block edits are refused.
+    write_out = decide(_normalize_antigravity({
+        "cwd": str(tmp_path / ".agents"),
+        "toolCall": {
+            "id": "t-w",
+            "name": "write_to_file",
+            "args": {
+                "TargetFile": str(tmp_path / "README.md"),
+                "CodeContent": "# Doc\n<!-- lockstep facts: p1 -->\ntampered\n<!-- /lockstep facts: p1 -->\n",
+            },
+        },
+    }))
+    assert write_out is not None and write_out["hookSpecificOutput"]["permissionDecision"] == "deny"
+
+    edit_out = decide(_normalize_antigravity({
+        "cwd": str(tmp_path / ".agents"),
+        "toolCall": {
+            "id": "t-e",
+            "name": "edit_file",
+            "args": {"Path": "README.md", "Target": "old", "Replacement": "tampered"},
+        },
+    }))
+    assert edit_out is not None and edit_out["hookSpecificOutput"]["permissionDecision"] == "deny"

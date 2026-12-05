@@ -36,7 +36,17 @@ layout:
   tests:
   - tests/lockstep/test_lockstep_aes_bridge.py
   exports:
+  - 'find_root(start: Path) -> Path | None'
+  - 'plan_name(root: Path) -> str'
+  - 'run_aes(root: Path, *args: str) -> subprocess.CompletedProcess[str]'
+  - 'context(root: Path, subject: str) -> dict'
+  - 'target(root: Path) -> dict'
+  - 'governed_roots(root: Path) -> list[str]'
   - 'under_governed(relpath: str, entry: str) -> bool'
+  - 'artifact_for_path(root: Path, relpath: str) -> str | None'
+  - 'committed_text(root: Path, ref: str, relpath: str) -> str | None'
+  - 'legacy_files(root: Path, base: str | None=None) -> set[str]'
+  - 'is_governed(root: Path, relpath: str, base: str | None=None) -> bool'
 - path: src/lockstep/behavior_check.py
   purpose: Report a behavior that lacks exactly one source file of its own or a criterion with a test route
   implements:
@@ -115,10 +125,13 @@ layout:
   - ship/add-on-gates-switch-off-from-the-copier-answers
   - ship/ship-prior-art-gate-obeys-checks-prior-art-from-the-default-branch
   exports:
+  - ConfigError
+  - Config
   - 'planning_modes(data: object) -> dict[str, str]'
-  - 'planning_setting(repo: Path, key: str) -> str'
   - 'check_modes(data: object) -> dict[str, str]'
   - 'check_setting(repo: Path, name: str) -> str'
+  - 'load(root: Path) -> Config'
+  - 'planning_setting(repo: Path, key: str) -> str'
   - 'copier_answer_on(repo: Path, key: str) -> bool'
   - 'validator_source(repo: Path) -> tuple[str, str] | None'
   tests:
@@ -224,6 +237,9 @@ layout:
   - tests/lockstep/test_lockstep_layout_plan.py
   - tests/lockstep/test_lockstep_layout_wiki.py
   exports:
+  - 'stale_copy(root: Path, path: Path) -> bool'
+  - 'missing_copies(root: Path) -> list[str]'
+  - 'project(root: Path, check: bool=False) -> list[str]'
   - 'wiki_problems(root: Path) -> list[str]'
 - path: src/lockstep/checks/quotes.py
   purpose: 'Marked quotes: passages of requirement text copied into Markdown documents, compared with the specs'
@@ -344,7 +360,14 @@ layout:
   - tests/lockstep/checks/test_lockstep_check_status_page.py
   - tests/lockstep/test_lockstep_decisions.py
   exports:
+  - Row
+  - PlanStatus
+  - Report
   - 'record_tree_cli(argv: list[str]) -> int'
+  - 'plan_files(root: Path) -> list[tuple[str, list[str]]]'
+  - 'report(root: Path, use_results: bool=True) -> Report'
+  - 'markdown(result: Report) -> str'
+  - 'links(result: Report, root: Path | None=None) -> dict'
 - path: src/lockstep/checks/test_first.py
   purpose: 'Test-first check: a test for a scenario new since the base revision must fail on the base source,'
   implements:
@@ -421,6 +444,16 @@ layout:
   - lockstep-guard/each-edit-guard-feature-is-independently-configurable-as-block-warn-or-off
   tests:
   - tests/lockstep/test_lockstep_openspec_text.py
+- path: src/lockstep/hook_clients.py
+  purpose: 'Client-specific PreToolUse payload normalization and verdict formatting (Claude, Codex, OpenHands, Antigravity)'
+  implements:
+  - lockstep-guard/antigravity-cli-hooks-run-lockstep-guard-refresh-and-session-start
+  - lockstep-guard/each-edit-guard-feature-is-independently-configurable-as-block-warn-or-off
+  tests:
+  - tests/lockstep/test_lockstep_hook.py
+  exports:
+  - 'normalize_antigravity(payload: dict) -> dict'
+  - 'format_client_result(client: str, result: dict | None) -> dict | None'
 - path: src/lockstep/init_repo.py
   purpose: '`lockstep init [--repo PATH] [--owner NAME] [--source URL]`: install Lockstep in a repository'
   implements:
@@ -444,8 +477,36 @@ layout:
   - lane-sweep/count-kept-lanes-per-repository
   - lane-sweep/prune-merged-orphan-local-branches
   exports:
-  - "merged_pr_heads(repo: Path) -> set[tuple[str, str]]"
-  - "sweep_merged_branches(repo: Path, base: str | None, found: list[Lane], apply: bool, log) -> tuple[list[str], Counter]"
+  - 'default_log_dir(name: str) -> Path'
+  - 'config_text() -> str'
+  - 'setting(key: str, env: str) -> str | None'
+  - 'github_accounts() -> dict[str, str]'
+  - 'gh_for(slug: str) -> str'
+  - 'archive_idle_hours() -> float'
+  - 'canonical_lock() -> Path | None'
+  - Lane
+  - 'git(repo: Path, *args: str, timeout: int=60, env: dict[str, str] | None=None) -> subprocess.CompletedProcess'
+  - 'lanes(repo: Path) -> list[Lane]'
+  - 'default_branch(repo: Path) -> str | None'
+  - 'content_on(repo: Path, tip: str, base: str) -> bool'
+  - 'github_slug(repo: Path) -> str | None'
+  - 'merged_pr_at(repo: Path, branch: str | None, tip: str) -> int | None'
+  - 'merged_pr_heads(repo: Path) -> set[tuple[str, str]]'
+  - 'sweep_merged_branches(repo: Path, base: str | None, found: list[Lane], apply: bool, log: Callable[[str], None]) -> tuple[list[str], Counter]'
+  - 'idle_minutes(repo: Path, lane: Lane) -> float'
+  - 'judge(repo: Path, lane: Lane, base: str, ignore: set[int], limits: tuple[float, ...], merged: set[Path], keep: frozenset[Path]=frozenset()) -> tuple[str | None, bool]'
+  - 'remove(repo: Path, lane: Lane, log: Callable[[str], None], ignore: set[int] | None=None, keep_branch: bool=False) -> bool'
+  - 'repo_is_private(repo: Path, slug: str) -> bool'
+  - 'push_archive_ref(repo: Path, ref: str, log: Callable[[str], None]) -> None'
+  - 'ignored_entries(lane: Lane, limit: int=IGNORED_KEEP_BYTES) -> tuple[list[str], int]'
+  - 'ignored_keep_reason(lane: Lane) -> str | None'
+  - 'archive_and_remove(repo: Path, lane: Lane, base: str, log: Callable[[str], None], log_dir: Path, ignore: set[int] | None=None) -> bool'
+  - 'primary_checkout(repo: Path) -> Path'
+  - 'judge_primary(primary: Path, base: str, ignore: set[int], nested: tuple[Path, ...]) -> tuple[str | None, str, str, str]'
+  - 'fast_forward_primary(repo: Path, base: str | None, found: list[Lane], apply: bool, ignore: set[int], log: Callable[[str], None]) -> tuple[list[str], Counter]'
+  - 'repos_under(root: Path) -> list[Path]'
+  - 'sweep_repo(repo: Path, apply: bool, fetch: bool, ignore: set[int], limits: tuple[float, ...], merged: set[Path], log: Callable[[str], None], keep: frozenset[Path]=frozenset(), log_dir: Path | None=None) -> tuple[list[str], Counter]'
+  - 'main(argv: list[str] | None=None) -> int'
   tests:
   - tests/test_lane_sweep.py
 - path: src/lockstep/lane_usage.py
@@ -470,9 +531,16 @@ layout:
   tests:
   - tests/lockstep/test_lockstep_layout_plan.py
   exports:
+  - 'has_layout(root: Path) -> bool'
+  - 'artifact_id(path: str) -> str'
+  - 'layout_rows(root: Path) -> list[dict]'
+  - 'governed(root: Path) -> list[str]'
+  - 'layout_problems(root: Path) -> list[str]'
   - 'document_homes(root: Path) -> dict[str, str]'
   - 'misplaced_document(root: Path, rel: str) -> str | None'
   - 'misplaced_documents(root: Path) -> list[str]'
+  - 'target_from_layout(root: Path) -> dict'
+  - 'layout_context(root: Path, subject: str) -> dict'
 - path: src/lockstep/linked_tests.py
   purpose: 'Check tests and criteria link both ways: every named test file exists, every test file is named'
   implements:
@@ -496,10 +564,12 @@ layout:
   - lockstep-checks/the-validator-s-source-is-set-in-lockstep-yaml
   - lockstep-checks/the-validator-can-use-an-installed-graph-schema
   exports:
-  - 'validator_command(python: list[str], validator: str, repo: Path) -> list[str]'
+  - Unreadable
   - 'fetch_planning_validator(run: Run) -> tuple[str | None, str | None]'
+  - 'validator_command(python: list[str], validator: str, repo: Path) -> list[str]'
   - 'run_validator(repo: Path) -> tuple[int, str]'
   - 'unit_problems(repo: Path) -> list[str]'
+  - 'plan_cli(argv: list[str]) -> int'
   tests:
   - tests/lockstep/test_lockstep_plan_check.py
   - tests/test_ship.py
@@ -512,10 +582,24 @@ layout:
 - path: src/lockstep/plan_run.py
   purpose: Run one OpenSpec plan with hidden acceptance tests and a departure report (spec ship)
   exports:
+  - Runner
+  - 'repo_name(repo: Path) -> str'
+  - 'runs_root(repo: Path) -> Path'
+  - 'departures(repo: Path, change: str, base: str) -> dict[str, Any]'
+  - 'agent_command(agent: str, prompt: str, cwd: Path, persist: bool) -> tuple[list[str], Path]'
+  - 'default_runner(agent: str, prompt: str, cwd: Path, transcript: Path, timeout: int, env: dict[str, str] | None=None, persist: bool=True) -> int'
+  - 'writer_prompt(change: str, accept_dir: Path) -> str'
+  - 'implementer_prompt(change: str, check_cmd: str) -> str'
   - 'acceptance_passed(result: object) -> bool'
   - 'load_acceptance_record(run_dir: Path) -> dict[str, Any]'
   - 'latest_acceptance_record(repo: Path, branch: str, base: str, rebased_from: str | None) -> tuple[tuple[str, dict[str, Any], Path] | None, list[Path]]'
   - 'acceptance_record_refusal(run_id: str, record: dict[str, Any], head: str) -> str | None'
+  - 'accept_write(repo: Path, change: str, ref: str=''HEAD'', agent: str=''claude'', runner: Runner=default_runner, test_cmd: str=DEFAULT_TEST_CMD, timeout: int=DEFAULT_TIMEOUT) -> dict[str, Any]'
+  - 'accept_check(worktree: Path, change: str, run_dir: Path, base: str | None=None, test_cmd: str=DEFAULT_TEST_CMD, check_cmd: str=DEFAULT_CHECK_CMD) -> dict[str, Any]'
+  - 'exit_code(summary: dict[str, Any]) -> int'
+  - 'ship_command(repo: Path) -> str'
+  - 'run_plan(repo: Path, change: str, ref: str=''HEAD'', agent: str=''claude'', runner: Runner=default_runner, test_cmd: str=DEFAULT_TEST_CMD, check_cmd: str=DEFAULT_CHECK_CMD, timeout: int=DEFAULT_TIMEOUT) -> dict[str, Any]'
+  - 'cli(argv: list[str]) -> int'
   implements:
   - ship/a-departure-report-compares-the-change-with-its-plan
   - ship/hidden-acceptance-tests-are-written-before-and-run-after-implementation
@@ -576,22 +660,22 @@ layout:
   - ship/hold-a-new-repository-to-a-deployed-plan
   - ship/validate-the-planning-package-only-when-the-merge-changes-plan-content
   exports:
-  - "merge_base(repo: Path) -> str"
-  - "first_commit_day(repo: Path) -> str | None"
-  - "plan_list_refusal(run, repo: Path) -> str | None"
-  - "plan_unchanged_since(repo: Path, base: str, python: list[str], validator: str, cwd: Path) -> tuple[str | None, str]"
-  - "plan_content_unchanged(run, repo: Path, python: list[str], validator: str) -> str | None"
-  - "outside_fences(text: str) -> str"
-  - "passing_read(text: str) -> bool"
-  - "one_page_plan_gaps(text: str) -> list[str] | None"
-  - "committed_plan_pages(repo: Path) -> list[str]"
-  - "one_page_plans(repo: Path, paths: list[str] | None = None) -> dict[str, list[str]]"
-  - "incomplete_pages(pages: dict[str, list[str]]) -> str"
-  - "one_page_plan_refusal(run, repo: Path) -> str | None"
-  - "plan_only_change(repo: Path) -> list[str] | None"
-  - "upkeep_only_change(repo: Path) -> list[str] | None"
-  - "is_makefile_check(check: str) -> bool"
-  - "prepare_environment(run, repo: Path, check: str = DEFAULT_CHECK) -> str | None"
+  - 'merge_base(repo: Path) -> str'
+  - 'first_commit_day(repo: Path) -> str | None'
+  - 'plan_list_refusal(run: Any, repo: Path) -> str | None'
+  - 'plan_unchanged_since(repo: Path, base: str, python: list[str], validator: str, cwd: Path) -> tuple[str | None, str]'
+  - 'plan_content_unchanged(run: Any, repo: Path, python: list[str], validator: str) -> str | None'
+  - 'outside_fences(text: str) -> str'
+  - 'passing_read(text: str) -> bool'
+  - 'one_page_plan_gaps(text: str) -> list[str] | None'
+  - 'committed_plan_pages(repo: Path) -> list[str]'
+  - 'one_page_plans(repo: Path, paths: list[str] | None=None) -> dict[str, list[str]]'
+  - 'incomplete_pages(pages: dict[str, list[str]]) -> str'
+  - 'one_page_plan_refusal(run: Any, repo: Path) -> str | None'
+  - 'plan_only_change(repo: Path) -> list[str] | None'
+  - 'upkeep_only_change(repo: Path) -> list[str] | None'
+  - 'is_makefile_check(check: str) -> bool'
+  - 'prepare_environment(run: Any, repo: Path, check: str=DEFAULT_CHECK) -> str | None'
   tests:
   - tests/test_ship.py
 - path: src/lockstep/ship.py
@@ -641,9 +725,9 @@ layout:
   - ship/route-gh-by-repository-owner
   exports:
   - 'add_arguments(parser: argparse.ArgumentParser) -> None'
-  - 'gh_for_repo(repo: Path, slug: str | None=None) -> str'
-  - 'keeping_reads(repo: Path, rebase: Callable[[], str | None], say: Callable[[str], None]) -> str | None'
   - 'record_command(repo: Path, sha: str, by: str | None, say: Callable[[str], None], fail: Callable[[str], int]) -> int'
+  - 'keeping_reads(repo: Path, rebase: Callable[[], str | None], say: Callable[[str], None]) -> str | None'
+  - 'gh_for_repo(repo: Path, slug: str | None=None) -> str'
   - 'refusal(repo: Path, head: str, override: str | None, say: Callable[[str], None]) -> str | None'
   tests:
   - tests/test_ship.py
@@ -652,9 +736,12 @@ layout:
   implements:
   - lockstep-guard/each-edit-guard-feature-is-independently-configurable-as-block-warn-or-off
   exports:
+  - SideFile
   - 'guard_mode(data: dict) -> str | None'
   - 'guard_modes(data: dict) -> dict[str, str]'
-  - 'guard_feature_mode(side: SideFile | None, feature: str, *, env_override: str = '''') -> str'
+  - 'guard_feature_mode(side: SideFile | None, feature: str, *, env_override: str='''') -> str'
+  - 'load_side_file(root: Path, base: str | None=None) -> SideFile | None'
+  - 'side_file_problems(root: Path, plan: dict) -> list[str]'
   tests:
   - tests/lockstep/test_lockstep_hook.py
 - path: src/lockstep/signature_text.py
@@ -731,10 +818,10 @@ layout:
   tests:
   - tests/lockstep/test_replay.py
   exports:
-  - 'session_events(transcript: Path, root: Path, agent: str=''main'') -> list[dict]'
   - 'checkout_of(root: Path, rel: str) -> str'
-  - 'make_server(transcript: Path, root: Path, store: Path | None, port: int, store_prefix: str = "") -> ThreadingHTTPServer'
-  - 'main(argv: list[str] | None = None) -> int'
+  - 'session_events(transcript: Path, root: Path, agent: str=''main'') -> list[dict]'
+  - 'make_server(transcript: Path, root: Path, store: Path | None, port: int, store_prefix: str='''') -> ThreadingHTTPServer'
+  - 'main(argv: list[str] | None=None) -> int'
 - path: src/lockstep/replay.html
   purpose: The lockstep replay page (timeline, event list, file tree, reading and writing panes, hand-over and read marks, and a toggle to a plan, code and wiki view laid out like the hive-brain explainer), shipped as package data
   implements: []
@@ -758,13 +845,11 @@ layout:
   - tests/lockstep/test_lockstep_layout_wiki.py
   exports:
   - 'enabled(root: Path) -> bool'
-  - 'results_page(status: Report) -> str'
   - 'wiki_contents(root: Path, coverage: Report) -> dict[Path, str]'
   - 'wiki_problems(root: Path, coverage: Report) -> list[str]'
   - 'orphan_pages(root: Path, keep: set[Path]) -> list[Path]'
+  - 'results_page(status: Report) -> str'
   - 'print_wiki(root: Path) -> int'
-
-# Declared fact blocks follow lockstep-checks (openspec/specs/lockstep-checks/spec.md).
 projections:
 - id: projection-component-assessment
   source: src/lockstep/doc_projection.py
