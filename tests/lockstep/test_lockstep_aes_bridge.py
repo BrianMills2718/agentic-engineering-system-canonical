@@ -1,50 +1,21 @@
-"""The legacy-file list is read from `.aes/legacy_baseline.json`, in the tree or as committed at a revision."""
-
-import json
-from pathlib import Path
-
-import pytest
+"""Tests for layout-based `lockstep.aes_bridge` helpers and committed blob reads."""
 
 from lockstep_support import sh
-from lockstep.aes_bridge import legacy_files
-
-REL = ".aes/legacy_baseline.json"
+from lockstep.aes_bridge import artifact_for_path, committed_text, find_root, is_governed
 
 
-def _write(root: Path, files) -> None:
-    (root / ".aes").mkdir(exist_ok=True)
-    (root / REL).write_text(json.dumps({"files": files}, ensure_ascii=False), encoding="utf-8")
+def test_find_root_and_artifact_resolution_from_layout(proj):
+    assert find_root(proj / "src") == proj.resolve()
+    assert artifact_for_path(proj, "src/greeter/__init__.py") == "src:greeter:__init__.py"
+    assert is_governed(proj, "src/greeter/extra.py")
+    assert not is_governed(proj, "README.md")
 
 
-@pytest.mark.req("lockstep-checks/an-aes-plan-repository-s-checks-still-run", existing=True)
-def test_legacy_files_come_from_the_baseline_file_in_the_tree(tmp_path):
-    _write(tmp_path, ["a.py", "b/c.py"])
-    assert legacy_files(tmp_path) == {"a.py", "b/c.py"}
-
-
-def test_no_baseline_or_no_files_means_no_legacy_files(tmp_path):
-    assert legacy_files(tmp_path) == set()
-    _write(tmp_path, None)
-    assert legacy_files(tmp_path) == set()
-    _write(tmp_path, [])
-    assert legacy_files(tmp_path) == set()
-
-
-def test_the_baseline_is_opened_as_utf8_by_name(tmp_path, monkeypatch):
-    _write(tmp_path, ["dé–f.py"])
-    seen = []
-    real = Path.read_text
-    monkeypatch.setattr(Path, "read_text", lambda self, *a, **k: (seen.append((a, k)), real(self, *a, **k))[1])
-    assert legacy_files(tmp_path) == {"dé–f.py"}
-    assert seen == [((), {"encoding": "utf-8"})]
-
-
-def test_with_a_base_the_list_is_the_committed_one(tmp_path):
-    _write(tmp_path, ["old.py"])
+def test_committed_text_reads_base_ref_not_working_tree(tmp_path):
+    (tmp_path / "note.txt").write_text("base\n", encoding="utf-8")
     sh("git init -q -b main && git add -A && git commit -q -m base", tmp_path)
-    _write(tmp_path, ["old.py", "new.py"])  # the change tries to add its own file to the list
-    assert legacy_files(tmp_path) == {"old.py", "new.py"}
-    assert legacy_files(tmp_path, base="HEAD") == {"old.py"}
-    (tmp_path / REL).unlink()
-    assert legacy_files(tmp_path) == set()
-    assert legacy_files(tmp_path, base="HEAD") == {"old.py"}
+    (tmp_path / "note.txt").write_text("edited\n", encoding="utf-8")
+    assert committed_text(tmp_path, "HEAD", "note.txt") == "base\n"
+    (tmp_path / "note.txt").unlink()
+    assert committed_text(tmp_path, "HEAD", "note.txt") == "base\n"
+    assert committed_text(tmp_path, "HEAD", "missing.txt") is None

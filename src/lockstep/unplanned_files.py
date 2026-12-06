@@ -12,13 +12,11 @@ Implements: lockstep-guard/a-refusal-lists-the-files-the-plan-allows, lockstep-c
 
 from __future__ import annotations
 
-import argparse
-import subprocess
 import fnmatch
-import sys
+import subprocess
 from pathlib import Path, PurePosixPath
 
-from lockstep.aes_bridge import _cli_root, artifact_for_path, governed_roots, is_governed, legacy_files, target, under_governed
+from lockstep.aes_bridge import _cli_root, artifact_for_path, governed_roots, is_governed, target, under_governed
 from lockstep.layout_plan import has_layout
 from lockstep.side_file import SIDE_FILE, SideFile, load_side_file, side_file_problems
 
@@ -50,27 +48,25 @@ def unplanned_reason(root: Path, rel: str, base: str | None = None) -> str | Non
     the side file itself, so a broken side file cannot let a document through. With `base`, the side
     file and the legacy list are read as committed at that revision (`pcw check`, issue #67).
     """
-    if artifact_for_path(root, rel) is not None:
-        return None
-    if has_layout(root) and PurePosixPath(rel).parent == PurePosixPath("generated/wiki") and rel.endswith(".md"):
-        return None  # generator output of `lockstep check project` (lockstep.layout_wiki), not a planned file
     try:
         side, unreadable = load_side_file(root, base), ""
     except ValueError as exc:
         side, unreadable = None, str(exc)
+    if unreadable:
+        if rel == SIDE_FILE:
+            return None
+        return f"{rel} cannot be checked against the side file: {unreadable}. Fix {SIDE_FILE} first."
+    if artifact_for_path(root, rel) is not None:
+        return None
+    if has_layout(root) and PurePosixPath(rel).parent == PurePosixPath("generated/wiki") and rel.endswith(".md"):
+        return None  # generator output of `lockstep check project` (lockstep.layout_wiki), not a planned file
     if side is not None and rel in side.documents:
         return None
     governed = is_governed(root, rel, base)
-    if unreadable and rel != SIDE_FILE and not governed:
-        return f"{rel} cannot be checked against the side file: {unreadable}. Fix {SIDE_FILE} first."
     if governed:
-        if has_layout(root):
-            return (f"{rel} is not in the plan: it is under the governed folder {governing_folder(root, rel)}, "
-                    f"and no `layout:` row in {SIDE_FILE} names it. Add a row for it (path, purpose, the OpenSpec "
-                    "requirements it implements, its tests) and have the plan approved first.")
         return (f"{rel} is not in the plan: it is under the governed folder {governing_folder(root, rel)}, "
-                "and .aes/target.yaml does not name it. Add it to .aes/target.yaml through "
-                "`aes plan prepare/validate/accept` first.")
+                f"and no `layout:` row in {SIDE_FILE} names it. Add a row for it (path, purpose, the OpenSpec "
+                "requirements it implements, its tests) and have the plan approved first.")
     pattern = _document_pattern(side, rel) if side is not None else None
     if pattern is None:
         if side is None or not side.whole_repo or declared_file(side, rel) is not None:
@@ -119,12 +115,12 @@ def document_report(root: Path) -> dict:
         return {"side_file": False, "declared": [], "undeclared": [], "unbuilt": [], "problems": [],
                 "files": [], "undeclared_files": [], "unused_globs": []}
     planned = {(a.get("locator") or {}).get("exact_path") for a in target(root).get("planned_artifacts") or []}
-    roots, legacy = governed_roots(root), legacy_files(root)
+    roots = governed_roots(root)
     files = _project_files(root)
     documents = [p for p in files if _document_pattern(side, p) is not None and p not in planned]
     undeclared = [reason for p in documents if (reason := unplanned_reason(root, p)) is not None]
     others = [p for p in files if side.whole_repo and _document_pattern(side, p) is None and p not in planned
-              and not (any(under_governed(p, g) for g in roots) and p not in legacy)]
+              and not any(under_governed(p, g) for g in roots)]
     return {"side_file": True,
             "files": [p for p in others if declared_file(side, p) is not None],
             "undeclared_files": [r for p in others if declared_file(side, p) is None

@@ -106,19 +106,6 @@ Implemented by:
 
 - Scenario `freshness-comes-from-git-history`: tested by `tests/test_scan_doc_freshness_ecosystem.py::test_scanner_uses_the_active_root_instruction_file` ([`tests/test_scan_doc_freshness_ecosystem.py:35`](../../tests/test_scan_doc_freshness_ecosystem.py#L35)), `tests/test_scan_doc_freshness_ecosystem.py::test_agents_md_wins_when_both_root_instruction_files_exist` ([`tests/test_scan_doc_freshness_ecosystem.py:51`](../../tests/test_scan_doc_freshness_ecosystem.py#L51)), `tests/test_scan_doc_freshness_ecosystem.py::test_docs_without_root_instructions_are_still_missing_instructions` ([`tests/test_scan_doc_freshness_ecosystem.py:63`](../../tests/test_scan_doc_freshness_ecosystem.py#L63))
 
-## git inspection is inert
-
-ID: `learning-loop/git-inspection-is-inert` — Status: **implemented and tested**
-
-Read-only characterization and source-checkout producer identification SHALL disable repository Git hooks and fsmonitor commands. ([spec](../../openspec/specs/learning-loop/spec.md))
-
-Implemented by:
-
-- `agentic_engineering_system.characterize` — [`src/agentic_engineering_system/characterize.py:1`](../../src/agentic_engineering_system/characterize.py#L1)
-
-- Scenario `local-monitor-during-characterization`: tested by `tests/greenfield/test_characterize.py::test_readonly_inspection_does_not_run_repository_fsmonitor` ([`tests/greenfield/test_characterize.py:100`](../../tests/greenfield/test_characterize.py#L100))
-- Scenario `local-monitor-during-producer-identity`: tested by `tests/greenfield/test_characterize.py::test_readonly_inspection_does_not_run_repository_fsmonitor` ([`tests/greenfield/test_characterize.py:101`](../../tests/greenfield/test_characterize.py#L101))
-
 ## instruction quality findings are advisory
 
 ID: `learning-loop/instruction-quality-findings-are-advisory` — Status: **implemented and tested**
@@ -130,18 +117,6 @@ Implemented by:
 - `audit_instruction_quality` — [`scripts/audit_instruction_quality.py:1`](../../scripts/audit_instruction_quality.py#L1)
 
 - Scenario `quality-findings-are-advisory`: tested by `tests/test_audit_instruction_quality.py::test_oversized_flags_only_files_past_the_guidance` ([`tests/test_audit_instruction_quality.py:48`](../../tests/test_audit_instruction_quality.py#L48)), `tests/test_audit_instruction_quality.py::test_agents_only_repo_audits_root_and_nested_instructions` ([`tests/test_audit_instruction_quality.py:62`](../../tests/test_audit_instruction_quality.py#L62)), `tests/test_audit_instruction_quality.py::test_markdown_bullets_are_not_directory_trees` ([`tests/test_audit_instruction_quality.py:81`](../../tests/test_audit_instruction_quality.py#L81)), `tests/test_audit_instruction_quality.py::test_rendered_tree_is_flagged_as_derivable` ([`tests/test_audit_instruction_quality.py:91`](../../tests/test_audit_instruction_quality.py#L91)), `tests/test_audit_instruction_quality.py::test_markdown_table_is_not_a_directory_tree` ([`tests/test_audit_instruction_quality.py:101`](../../tests/test_audit_instruction_quality.py#L101)), `tests/test_audit_instruction_quality.py::test_flow_diagram_is_not_a_directory_tree` ([`tests/test_audit_instruction_quality.py:113`](../../tests/test_audit_instruction_quality.py#L113)), `tests/test_audit_instruction_quality.py::test_misplaced_block_is_attributed_to_the_owning_child` ([`tests/test_audit_instruction_quality.py:123`](../../tests/test_audit_instruction_quality.py#L123)), `tests/test_audit_instruction_quality.py::test_routing_pointer_is_not_misplaced_content` ([`tests/test_audit_instruction_quality.py:140`](../../tests/test_audit_instruction_quality.py#L140)), `tests/test_audit_instruction_quality.py::test_child_repeating_ancestor_lines_is_duplication` ([`tests/test_audit_instruction_quality.py:154`](../../tests/test_audit_instruction_quality.py#L154)), `tests/test_audit_instruction_quality.py::test_archived_trees_are_excluded` ([`tests/test_audit_instruction_quality.py:167`](../../tests/test_audit_instruction_quality.py#L167)), `tests/test_audit_instruction_quality.py::test_non_utf8_file_is_skipped_not_fatal` ([`tests/test_audit_instruction_quality.py:181`](../../tests/test_audit_instruction_quality.py#L181))
-
-## literal repository path coverage
-
-ID: `learning-loop/literal-repository-path-coverage` — Status: **implemented and tested**
-
-Required-input qualification SHALL normalize lexical path components, permit a declared directory to cover descendant inputs, and reject unsafe, absolute, traversal, wildcard and repository-escapin... ([spec](../../openspec/specs/learning-loop/spec.md))
-
-Implemented by:
-
-- `agentic_engineering_system.evidence._dependency_path` — [`src/agentic_engineering_system/evidence.py:455`](../../src/agentic_engineering_system/evidence.py#L455)
-
-- Scenario `unsafe-paths-fail`: tested by `tests/greenfield/test_evidence.py::test_required_inputs_reject_unsafe_paths` ([`tests/greenfield/test_evidence.py:450`](../../tests/greenfield/test_evidence.py#L450))
 
 ## loop failures are concerns
 
@@ -191,20 +166,6 @@ Implemented by:
 - `learning_loop.external_ideas` — [`scripts/learning_loop/external_ideas.py:1`](../../scripts/learning_loop/external_ideas.py#L1)
 
 - Scenario `already-assessed-dropped`: tested by `tests/learning/test_external_ideas.py::test_already_assessed_posts_are_dropped` ([`tests/learning/test_external_ideas.py:196`](../../tests/learning/test_external_ideas.py#L196))
-
-## required declared input coverage
-
-ID: `learning-loop/required-declared-input-coverage` — Status: **implemented and tested**
-
-The evidence and reconciliation library APIs SHALL accept an optional mapping from existing verification-subject ids to literal repository-relative required file or directory paths. ([spec](../../openspec/specs/learning-loop/spec.md))
-
-Implemented by:
-
-- `agentic_engineering_system.evidence.assess` — [`src/agentic_engineering_system/evidence.py:513`](../../src/agentic_engineering_system/evidence.py#L513)
-
-- Scenario `weak-history-cannot-mask-staleness`: tested by `tests/greenfield/test_evidence.py::test_required_subprocess_inputs_qualify_old_and_new_support` ([`tests/greenfield/test_evidence.py:409`](../../tests/greenfield/test_evidence.py#L409))
-- Scenario `refutation-is-retained`: tested by `tests/greenfield/test_evidence.py::test_required_inputs_keep_qualified_refutation` ([`tests/greenfield/test_evidence.py:437`](../../tests/greenfield/test_evidence.py#L437))
-- Scenario `legacy-route-inference`: tested by `tests/greenfield/test_evidence.py::test_required_inputs_infer_legacy_route_and_preserve_dependency_fallback` ([`tests/greenfield/test_evidence.py:468`](../../tests/greenfield/test_evidence.py#L468))
 
 ## the concern repository comes from the settings
 

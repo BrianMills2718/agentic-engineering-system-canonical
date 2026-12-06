@@ -299,7 +299,7 @@ def _entry_problems(entries: object, section: str, noun: str, unknown_label: str
         else:
             missing = [str(r) for r in refs if str(r) not in known]
             if missing:
-                problems.append(f"{where} refers to {', '.join(missing)}, which .aes/target.yaml does not hold.")
+                problems.append(f"{where} refers to {', '.join(missing)}, which the plan does not hold.")
     return problems
 
 

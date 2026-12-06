@@ -1,57 +1,54 @@
 ---
-description: AES canonical's system model in prose -- the plan, target, evidence and reconcile loop -- with its checked trace file
+description: Lean AES v2 / Lockstep system model in prose -- OpenSpec traceability, edit-time guard, fact projection and ship merge gate -- with its checked trace file
 ---
 
 # AES canonical: system model
 
-This page explains the governance loop AES v0.2 runs (Decision 0010). The checked
+This page explains the Lean AES v2 governance loop implemented by Lockstep (`src/lockstep/`). The checked
 version, with one owner file, tests and decision records per rule, is
-[trace.yaml](trace.yaml). Each rule's full text lives in its owner's docstring and in
-[`.aes/target.yaml`](https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/b0d4cbd174e78c075eed5248beb00509d636d0b0/.aes/target.yaml); this page and the trace only point at it.
+[trace.yaml](trace.yaml). Each requirement's normative text lives in `openspec/specs/`; this page and the
+trace only point at it.
 
 ## One example, start to finish
 
-An agent changes `src/agentic_engineering_system/evidence.py` and commits it.
+An agent changes a source module in a Lockstep-governed repository.
 
-1. **Reconcile.** `aes status` characterizes HEAD (every governed file's blob, every
-   Python symbol), compares it with the planned artifacts in the target, and reports
-   drift: a renamed public function in `evidence.py` is drift (`RULE-DRIFT-DETECTED`).
-2. **Evidence.** The test observation recorded last week named `evidence.py` as a
-   dependency path. Because that file changed after the observed commit, the
-   observation is now stale and the criterion it supported goes back to a gap
-   (`RULE-DEPENDENCY-CHANGE-STALES`, Decision 0008 section 3). A new run that passes
-   one of three required inputs leaves the criterion INSUFFICIENT, not green
-   (`RULE-INSUFFICIENT-NOT-GREEN`).
-3. **Change the target.** To plan new artifacts the agent writes a proposal and runs
-   `aes plan accept`; work that runs must carry a trace-review requirement
-   (`RULE-TRACE-REVIEW-DECLARED`).
+1. **Edit guard (`lockstep-hook`).** Before each edit or shell write, `PreToolUse` runs `lockstep-hook`, which
+   refuses direct edits to derived `generated/` files or projected `<!-- lockstep facts: -->` blocks, hands over
+   the OpenSpec requirements named by `Implements:`, and blocks unplanned files in governed folders
+   (`RULE-DERIVED-TARGETS-READONLY`).
+2. **Projection (`lockstep refresh` / `lockstep check project`).** After edits, `PostToolUse` runs
+   `lockstep refresh` to update declared source-local facts (`projections:` in `lockstep.yaml`) without executing
+   repository code (`RULE-FACTS-ONE-AUTHORITY`).
+3. **Commit checks (`lockstep check`).** `make check` verifies every OpenSpec requirement has an `Implements:`
+   implementer and every scenario has a `@pytest.mark.req` test (`RULE-TRACE-COMPLETE`), checks LikeC4 architecture
+   contracts, maintainability budgets, and freshness.
+4. **Merge (`ship`).** `ship` checks sprawl budgets, runs the repository's own local check, and merges only the
+   exact commit whose check passed (`RULE-SHIP-CHECKED-COMMIT`, Decision 0008).
 
 ## Things (entities)
 
 | ID | What it is | Where it lives |
 |---|---|---|
-| ENT-TARGET | outcomes, normative items, criteria, planned artifacts, verification subjects | `.aes/target.yaml` |
-| ENT-PROPOSAL | a target delta plus the gaps it closes | a proposal file given to `aes plan` |
-| ENT-OBSERVATION | append-only evidence bound to a revision and its dependency paths | `.aes/observations/` |
-| ENT-CHARACTERIZATION | what HEAD contains under the governed roots | computed by `aes characterize` |
+| ENT-SPEC | behavioral requirements and scenarios | `openspec/specs/<capability>/spec.md` |
+| ENT-CONFIG | check modes, guard modes, projections, layout rows, budgets | `lockstep.yaml` |
+| ENT-DERIVED | generated navigational wiki, file index, and projected fact blocks | `generated/wiki/`, `generated/files.md`, marked blocks |
+| ENT-CHECK | local check verdict bound to a git tree SHA | `.code2check/run.json` and `passed_checks` cache |
 
 ## Processes
 
 | ID | Trigger | Rules it enforces |
 |---|---|---|
-| PROC-PLAN-ACCEPT | `aes plan validate` / `accept` | RULE-TRACE-REVIEW-DECLARED |
-| PROC-RECONCILE | `aes status` / `aes reconcile` | RULE-DRIFT-DETECTED, RULE-INSUFFICIENT-NOT-GREEN, RULE-DEPENDENCY-CHANGE-STALES |
+| PROC-GUARD | `PreToolUse` (`lockstep-hook`) | RULE-DERIVED-TARGETS-READONLY |
+| PROC-PROJECT | `PostToolUse` (`lockstep refresh`) and `lockstep check project` | RULE-FACTS-ONE-AUTHORITY |
+| PROC-CHECK | `make check` (`lockstep check trace`, `arch`, `maintainability`, ...) | RULE-TRACE-COMPLETE |
+| PROC-SHIP | `ship` merge command | RULE-SHIP-CHECKED-COMMIT |
 
 ## Gaps in this model
 
-- **G1.** Not modelled: the v0.1 line (Plan 002), the `repository_context` package,
-  `aes adopt` legacy baselines, and the Company Planning profile files under
-  `docs/architecture/`.
-- **G2.** Two rules cite no decision record: the trace-review rule comes from
-  `TR-REQ-001`, recorded in `.aes/target.yaml` but never as a decision record;
-  `RULE-INSUFFICIENT-NOT-GREEN` comes from AES-POL-002 in
-  [SYSTEM_BOUNDARY.md](../architecture/SYSTEM_BOUNDARY.md).
-
-The commit rule (commit tags, plan adoption per commit) and the plan-receipt check on
-`aes plan accept` were removed on 2026-10-14 at Brian's request (2026-10-13: "turn off all
-the enforcement"); behavior changes now go through OpenSpec in `~/code2`.
+- **G1.** Not modelled: legacy v0.2 `.aes/`/`cog`/`agentic_engineering_system` engine (retired from `main` on
+  2026-12-05 behind PEP-440 tag `v0.1.0` at `df14b9e04`), optional Company Planning validators, and workstation ops
+  scripts being extracted to `code2-workspace`.
+- **G2.** Decision records for `RULE-DERIVED-TARGETS-READONLY` and `RULE-TRACE-COMPLETE` live in OpenSpec `Source:`
+  lines (`openspec/specs/lockstep-guard/spec.md` and `openspec/specs/lockstep-checks/spec.md`) rather than separate
+  ADRs under `docs/decisions/`.

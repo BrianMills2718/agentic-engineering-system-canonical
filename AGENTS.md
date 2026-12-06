@@ -16,19 +16,16 @@ request; `python3 scripts/hive/brain_fresh.py .` exits 1 when the brain is stale
 
 This repository is a protocol-pilot consumer of the standalone architecture in `BrianMills2718/wiki_methodology` at revision `0cddc6b1d75a9dbc39019cfa2ce6183aac790cbe`.
 
-### Current state (2026-12-04)
+### Current state (2026-12-05)
 
 Lean AES v2 narrows this repository to one focused tool (`Lockstep + OpenSpec + LikeC4 + ship`; Brian, 2026-12-02,
 `docs/planning/next.goal.md`). Machine-wide agent rules live in `code2-workspace` (`agents/core.md`), Company Planning
-gates (`planning.gate`, `one_page_plans`) default to `off` (opt-in), and the feedback loop timers are disabled. Its
-current state is in `.project-brain/now.md`; the map is code2-workspace `docs/architecture/model.c4`; what retires and
-what stays is code2-workspace decision 0009 (the `aes` command line and `.aes/target.yaml` retire one repository at a
-time).
+gates (`planning.gate`, `one_page_plans`) default to `off` (opt-in), the feedback loop timers are disabled, and the
+legacy `.aes/`/`cog`/`agentic_engineering_system`/`pcw` engine was retired from `main` on 2026-12-05 behind PEP-440
+tag `v0.1.0` (`df14b9e04`). Its current state is in `.project-brain/now.md`.
 
-- Lockstep ships from this repository as package `src/lockstep/`: OpenSpec traceability, LikeC4 `arch` contracts, navigational `generated/wiki/` + file-local `generated/files.md`, reactive `PostToolUse` `lockstep refresh`, narrow `PreToolUse` derived-target guard, and `ship` (status in `wiki/lockstep.md` and `docs/planning/next.goal.md`).
-- The feedback machinery lives in `scripts/learning_loop`. All `feedback-*.timer` units are disabled as of 2026-12-02; see `docs/architecture/FEEDBACK_AND_POLICY.md`.
-- The policy layer's rules have one home: code2-workspace `agents/` (core.md, topic files, rule-sources.md). AES keeps only the checker `scripts/learning_loop/policies.py` and the dated legacy record `docs/rules/legacy-dispositions.yaml`; the AES rules register was retired on 2026-11-25 (`docs/retired/2026-11-25.md`, git `b9c9c714c`). Questions and recommendations belong in `docs/planning/open-questions.json`, navigated by `wiki/open-questions.md`.
-- The `aes` command line (`src/agentic_engineering_system/`) is still used by `lifelike` (and historical `lockstep`/`plan-code-wiki`/`whygame5` checkouts), and retires with the last consumer.
+- Lockstep ships from this repository as package `src/lockstep/`: OpenSpec traceability, LikeC4 `arch` contracts, navigational `generated/wiki/` + file-local `generated/files.md`, reactive `PostToolUse` `lockstep refresh`, narrow `PreToolUse` derived-target guard, configurable cross-repo `projections:`, `session-start`, and `ship` (status in `wiki/lockstep.md` and `docs/planning/next.goal.md`).
+- The legacy `aes` / `pcw` / `.aes/target.yaml` / `cog` engine and its 16 bridge modules were removed from `main` in Trim Slice 3 (2026-12-05); all 5 legacy consumers are pinned to older SHAs/wheels or tag `v0.1.0`.
 - Self-adoption declares `doc_projection.py` in `lockstep.yaml`, installs `PostToolUse` refresh and `PreToolUse` guards for Claude Code, Codex, and Antigravity CLI (`.agents/hooks.json`, PR `#1168`), and runs `make check-doc-facts` from local/pre-commit checks.
 - The retired universal AES regime stays retired: its pre-commit refusal was removed on 2026-10-14 (#789), and its own `.aes/` target, the claims and worktree machinery, the old plans and 24 old proposals were retired on 2026-11-12 (record, reasons and restore command: `docs/retired/2026-11-12.md`, git `b9c9c714c`). Merges go through `ship`; work happens in git worktrees (`~/code2/AGENTS.md`).
 - On 2026-10-13 Brian moved `~/code2` to off-the-shelf tools (OpenSpec for required behavior, lefthook, GitHub Issues). Behavior changes here go through OpenSpec (`openspec/specs/`).

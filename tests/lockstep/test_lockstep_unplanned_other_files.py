@@ -1,49 +1,21 @@
-"""Behavior 1.1 (every other file, question Q48): with a `files` section in the side file, every
-tracked file outside the governed folders that is not a document must be declared there.
-
-[[[cog import lockstep.cogtext as c; c.docstring("TST-UNPLANNED-OTHER-FILES", indent=0)]]]
-Plan (generated from .aes/target.yaml; edit the plan, not this text):
-
-SC-1.1: An undeclared file under a governed folder is reported; a declared
-  file, a legacy file and a file outside every governed folder are not,
-  unless the side file has a files section, when an undeclared tracked file
-  outside the governed folders is reported; an undeclared document is
-  reported.
-  Disproved if: An undeclared code file, test or document passes without a
-  report, a tracked file declared nowhere passes when the side file has a
-  files section, or a declared, legacy or (without a files section)
-  ungoverned file is reported.
-SC-DEC-Q36: A document, another file or a rubric declared in `lockstep.yaml`
-  is read and checked; one declared nowhere is reported.
-  Disproved if: A declaration in the side file is ignored, or an undeclared
-  document passes.
-SC-DEC-Q48: With a files section in the side file, a tracked file declared
-  by neither the plan nor the side file is reported.
-  Disproved if: A tracked file declared nowhere passes.
-Proven by: VS-1.1-a (tests/test_unplanned_files.py)
-Proven by: VS-1.1-b (tests/test_unplanned_documents.py)
-Proven by: VS-1.1-c (tests/test_unplanned_other_files.py)
-Proven by: VS-DEC-Q36-a (tests/test_unplanned_documents.py)
-Proven by: VS-DEC-Q36-b (tests/test_unplanned_other_files.py)
-Proven by: VS-DEC-Q48-a (tests/test_unplanned_other_files.py)
-[[[end]]] (sum: NS6yFCr9gj)
-"""
+"""With a `files` section in `lockstep.yaml`, tracked files outside governed folders must be declared there."""
 
 import subprocess
 
 import yaml
 
-from lockstep_support import REPO  # noqa: F401
 from lockstep.side_file import load_side_file, side_file_problems
 from lockstep.unplanned_files import declared_file, document_report, main, unplanned_reason
 
 
-def _side(proj, files=None, documents=()):
-    data = {"schema": "lockstep.side.v1",
-            "documents": {"include": ["*.md"],
-                          "declared": [{"path": p, "purpose": "why", "refs": ["NI-001"]} for p in documents]}}
+def _side(proj, files=None, documents=("openspec/specs/greeting/spec.md",)):
+    data = yaml.safe_load((proj / "lockstep.yaml").read_text())
+    data["documents"] = {
+        "include": ["*.md"],
+        "declared": [{"path": p, "purpose": "why", "refs": ["src:greeter:__init__.py"]} for p in documents],
+    }
     if files is not None:
-        data["files"] = [{"path": p, "purpose": "why it exists", "refs": ["NI-001"]} for p in files]
+        data["files"] = [{"path": p, "purpose": "why it exists", "refs": ["src:greeter:__init__.py"]} for p in files]
     (proj / "lockstep.yaml").write_text(yaml.safe_dump(data, sort_keys=False))
 
 
@@ -62,7 +34,7 @@ def test_without_files_section_other_files_pass(proj):
 
 
 def test_with_files_section_an_undeclared_file_is_reported(proj, capsys):
-    _side(proj, files=["scripts/*.py", "Makefile", "lockstep.yaml", ".aes/*", ".gitignore", "pyproject.toml"])
+    _side(proj, files=["scripts/*.py", "lockstep.yaml", ".gitignore"])
     _write(proj, "scripts/tool.py", "data/rows.csv")
     side = load_side_file(proj)
     assert side.whole_repo and declared_file(side, "scripts/tool.py") == "scripts/*.py"
@@ -84,7 +56,7 @@ def test_a_glob_that_matches_nothing_is_reported(proj):
 def test_governed_code_and_documents_keep_their_own_rules(proj):
     _side(proj, files=["*"])
     reason = unplanned_reason(proj, "src/greeter/extra.py")
-    assert reason and ".aes/target.yaml does not name it" in reason
+    assert reason and "no `layout:` row in lockstep.yaml names it" in reason
     reason = unplanned_reason(proj, "NOTES.md")
     assert reason and "documents.declared" in reason
 

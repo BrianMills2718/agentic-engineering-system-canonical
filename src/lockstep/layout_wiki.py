@@ -16,7 +16,7 @@ import yaml
 
 from lockstep.checks.spec import read_plan
 from lockstep.checks.status import CHANGED, Report, Row, report
-from lockstep.layout_plan import _data, has_layout
+from lockstep.layout_plan import _data
 from lockstep.wiki_reach import reach_problems
 
 WIKI_DIR = Path("generated/wiki")
@@ -38,13 +38,13 @@ def enabled(root: Path) -> bool:
         root: Repository root.
 
     Returns:
-        True when `generated_wiki: true` is set in `lockstep.yaml` and no legacy `.aes/target.yaml` governs the repo.
+        True when `generated_wiki: true` is set in `lockstep.yaml`.
 
     Raises:
         ValueError: `generated_wiki` is set to something other than true or false, which would
             otherwise turn the wiki off without a word.
     """
-    if (root / ".aes" / "target.yaml").is_file() or not (root / "lockstep.yaml").is_file():
+    if not (root / "lockstep.yaml").is_file():
         return False
     value = _data(root).get("generated_wiki", False)
     if not isinstance(value, bool):
@@ -141,7 +141,7 @@ def _pages(root: Path, coverage: Report) -> dict[str, str]:
 
 def _file_index_enabled(root: Path) -> bool:
     """Say whether `lockstep.yaml` turns on file-local `generated/files.md` (`file_index: true`), with or without `layout:`."""
-    if (root / ".aes" / "target.yaml").is_file() or not (root / "lockstep.yaml").is_file():
+    if not (root / "lockstep.yaml").is_file():
         return False
     value = _data(root).get("file_index", False)
     if not isinstance(value, bool):

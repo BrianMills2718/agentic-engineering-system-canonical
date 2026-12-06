@@ -12,7 +12,7 @@ supersedes:
 
 # Decision 0008 — Verification is provider-independent and evidence reuse follows the executed subject closure
 
-Governs: RULE-DEPENDENCY-CHANGE-STALES
+Governs: RULE-SHIP-CHECKED-COMMIT
 
 Source: inferred by agent (front matter accepted_by: "Brian Mills explicit repair approval", 2026-09-18; commit dd171104e; no words of Brian's recorded)
 

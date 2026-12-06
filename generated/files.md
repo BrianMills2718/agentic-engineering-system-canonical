@@ -35,7 +35,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [.importlinter](../.importlinter) | Generated from docs/architecture/*.c4 by `lockstep check arch gen`. |
 | [.markdownlint-cli2.yaml](../.markdownlint-cli2.yaml) | Generated pages stay as written; AGENTS.md keeps its existing formatting. |
 | [.md-file-cap.yaml](../.md-file-cap.yaml) | YAML configuration |
-| [.project-brain/now.md](../.project-brain/now.md) | Lean AES v2 live; telemetry monitoring active (updated 2026-12-04) |
+| [.project-brain/now.md](../.project-brain/now.md) | Lean AES v2 live; Trim Slice 3 retiring legacy engine (updated 2026-12-05) |
 | [AGENTS.md](../AGENTS.md) | Agentic Engineering System — Canonical governance |
 | [CLAUDE.md](../CLAUDE.md) | Markdown document |
 | [Makefile](../Makefile) | AES canonical checks. |
@@ -73,8 +73,8 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [docs/failure-modes.md](../docs/failure-modes.md) | AES feedback-label taxonomy, its detecting questions, derivation limits and maintenance contract |
 | [docs/greenfield/GETTING_STARTED.md](../docs/greenfield/GETTING_STARTED.md) | Getting started with AES in a new project |
 | [docs/index.md](../docs/index.md) | Reading order for AES intent, component contracts, implementation evidence and historical material |
-| [docs/model/ODD.md](../docs/model/ODD.md) | AES canonical's system model in prose -- the plan, target, evidence and reconcile loop -- with its checked trace file |
-| [docs/model/trace.yaml](../docs/model/trace.yaml) | Checked trace for AES canonical's system model (prose: ODD.md beside this file). |
+| [docs/model/ODD.md](../docs/model/ODD.md) | Lean AES v2 / Lockstep system model in prose -- OpenSpec traceability, edit-time guard, fact projection and ship merge gate -- with its checked trace file |
+| [docs/model/trace.yaml](../docs/model/trace.yaml) | Checked trace for Lean AES v2 / Lockstep system model (prose: ODD.md beside this file). |
 | [docs/planning/next.goal.md](../docs/planning/next.goal.md) | Lean AES v2 goal and current-state plan — 1 focused tool (Lockstep + OpenSpec + LikeC4 + ship), reactive PostToolUse sync, narrow PreToolUse guard, and stand... |
 | [docs/planning/open-questions.json](../docs/planning/open-questions.json) | JSON data |
 | [docs/planning/trace-accepted.txt](../docs/planning/trace-accepted.txt) | Text file |
@@ -83,6 +83,12 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [lockstep.yaml](../lockstep.yaml) | Lockstep governs its own package: every file under src/lockstep/ is a layout row, and the edit hook refuses an unplanned one (openspec lockstep-checks/lockst... |
 | [lychee.toml](../lychee.toml) | Wiki citations link to a line on GitHub (`file.md#L9`); offline, lychee reads that as a missing heading. |
 | [openspec/changes/archive/.gitkeep](../openspec/changes/archive/.gitkeep) | Repository file |
+| [openspec/changes/archive/2026-12-05-retire-legacy-aes-pcw-engine/.openspec.yaml](../openspec/changes/archive/2026-12-05-retire-legacy-aes-pcw-engine/.openspec.yaml) | YAML configuration |
+| [openspec/changes/archive/2026-12-05-retire-legacy-aes-pcw-engine/proposal.md](../openspec/changes/archive/2026-12-05-retire-legacy-aes-pcw-engine/proposal.md) | Trim Slice 3: Retire Legacy .aes / cog / agentic_engineering_system / pcw Engine from main |
+| [openspec/changes/archive/2026-12-05-retire-legacy-aes-pcw-engine/specs/learning-loop/spec.md](../openspec/changes/archive/2026-12-05-retire-legacy-aes-pcw-engine/specs/learning-loop/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-05-retire-legacy-aes-pcw-engine/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-05-retire-legacy-aes-pcw-engine/specs/lockstep-checks/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-05-retire-legacy-aes-pcw-engine/specs/lockstep-guard/spec.md](../openspec/changes/archive/2026-12-05-retire-legacy-aes-pcw-engine/specs/lockstep-guard/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-05-retire-legacy-aes-pcw-engine/tasks.md](../openspec/changes/archive/2026-12-05-retire-legacy-aes-pcw-engine/tasks.md) | Tasks |
 | [openspec/changes/archive/2026-12-05-ship-sprawl-flat-layout-and-init-defaults/proposal.md](../openspec/changes/archive/2026-12-05-ship-sprawl-flat-layout-and-init-defaults/proposal.md) | Change: Extend ship sprawl gate to flat-layout packages and default max_prod_lines in template and init |
 | [openspec/changes/archive/2026-12-05-ship-sprawl-flat-layout-and-init-defaults/specs/lockstep-guard/spec.md](../openspec/changes/archive/2026-12-05-ship-sprawl-flat-layout-and-init-defaults/specs/lockstep-guard/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-05-ship-sprawl-flat-layout-and-init-defaults/specs/ship/spec.md](../openspec/changes/archive/2026-12-05-ship-sprawl-flat-layout-and-init-defaults/specs/ship/spec.md) | Markdown document |
@@ -138,28 +144,9 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [scripts/timers.py](../scripts/timers.py) | Render, check or install systemd user timers from one list of jobs (retirement plan step 6, Decision 21). |
 | [scripts/workspace_map.py](../scripts/workspace_map.py) | workspace_map: the clutter check that keeps ~/code, ~/projects and ~/code2 explained. |
 | [scripts/workspace_map_alert.py](../scripts/workspace_map_alert.py) | Run the ~/code workspace check and tell the operator about NEW problems, once. |
-| [src/agentic_engineering_system/__init__.py](../src/agentic_engineering_system/__init__.py) | Canonical Agentic Engineering System package. |
-| [src/agentic_engineering_system/adopt.py](../src/agentic_engineering_system/adopt.py) | `aes adopt`: bring an existing repository under AES without planning its old files (`RU-AES-ADOPT`). |
-| [src/agentic_engineering_system/characterize.py](../src/agentic_engineering_system/characterize.py) | Revision-bound characterization and target drift (`RU-AES-CHARACTERIZE`, `SC-GF-006`). |
-| [src/agentic_engineering_system/characterize_python.py](../src/agentic_engineering_system/characterize_python.py) | Python AST characterization provider (`RU-AES-CHARACTERIZE`, `SC-GF-006`). |
-| [src/agentic_engineering_system/cli.py](../src/agentic_engineering_system/cli.py) | `aes` console entrypoint (probe 0). |
-| [src/agentic_engineering_system/context.py](../src/agentic_engineering_system/context.py) | Bounded working-context compiler (probe 0): `aes context <subject>`. |
-| [src/agentic_engineering_system/evidence.py](../src/agentic_engineering_system/evidence.py) | Observations, freshness and criterion standing (`RU-AES-EVIDENCE`, `SC-GF-007`, `SC-GF-008`, decision D2). |
-| [src/agentic_engineering_system/hooks.py](../src/agentic_engineering_system/hooks.py) | `aes hooks install`: ship the consumer's pre-commit gate (`RU-AES-DISTRIBUTION`). |
-| [src/agentic_engineering_system/planning.py](../src/agentic_engineering_system/planning.py) | `aes plan prepare / validate / accept` (`RU-AES-PLANNING`, `SC-GF-004`). |
-| [src/agentic_engineering_system/planning_protocol.md](../src/agentic_engineering_system/planning_protocol.md) | AES planning protocol (v0.2 probe 0) |
-| [src/agentic_engineering_system/project.py](../src/agentic_engineering_system/project.py) | `aes init` and project discovery (`RU-AES-PROJECT`, `SC-GF-001`). |
-| [src/agentic_engineering_system/reconcile.py](../src/agentic_engineering_system/reconcile.py) | Qualified current state and target/current gaps (`RU-AES-RECONCILE`, `SC-GF-007`, `SC-GF-008` at the gap level). |
-| [src/agentic_engineering_system/records.py](../src/agentic_engineering_system/records.py) | Strict typed records for `.aes/project.yaml` and `.aes/target.yaml` (probe 0). |
-| [src/agentic_engineering_system/topology.py](../src/agentic_engineering_system/topology.py) | Governed-root topology check (`RU-AES-TOPOLOGY`, `SC-GF-003`). |
-| [src/agentic_engineering_system/trace_review.py](../src/agentic_engineering_system/trace_review.py) | Thin AES binding to Company Planning's source-bound review provider. |
-| [src/lockstep/__init__.py](../src/lockstep/__init__.py) | Lockstep (package `lockstep` in AES canonical since 2026-11-11; before that repository lockstep, package `pcw`): keep a plan, code docstrings and a wiki in s... |
-| [src/lockstep/action_check.py](../src/lockstep/action_check.py) | Judge a proposed non-code action against the actions Lockstep's side file declares (behavior 5.4). |
-| [src/lockstep/aes_bridge.py](../src/lockstep/aes_bridge.py) | Read the AES plan: compiled context per ID and the path-to-artifact map. |
-| [src/lockstep/behavior_check.py](../src/lockstep/behavior_check.py) | Report a behavior that lacks exactly one source file of its own or a criterion with a test route. |
-| [src/lockstep/change_list.py](../src/lockstep/change_list.py) | After a plan change, list every file and symbol whose plan text changed, as one list for the agent. |
-| [src/lockstep/change_log.py](../src/lockstep/change_log.py) | The append-only change log: one entry per accepted plan change, never edited afterwards. |
-| [src/lockstep/check.py](../src/lockstep/check.py) | `pcw check --repo PATH [--base REF] [--json]`: is a whole working tree still on its plan? |
+| [src/lockstep/__init__.py](../src/lockstep/__init__.py) | Lockstep: keep OpenSpec requirements, code `Implements:` pointers, generated navigation, and architecture contracts in step. |
+| [src/lockstep/aes_bridge.py](../src/lockstep/aes_bridge.py) | Read the Lockstep layout plan (`lockstep.yaml` + OpenSpec) and committed git blobs. |
+| [src/lockstep/check.py](../src/lockstep/check.py) | `lockstep check --repo PATH [--base REF] [--json]`: is a whole working tree still on its plan? |
 | [src/lockstep/checks/__init__.py](../src/lockstep/checks/__init__.py) | Lockstep's commit checks, ported from code2check at code2-template 6ce00a9: `lockstep check <name>`. |
 | [src/lockstep/checks/arch.py](../src/lockstep/checks/arch.py) | Turn the LikeC4 diagram into import-linter contracts, and check the committed ones are current. |
 | [src/lockstep/checks/changed.py](../src/lockstep/checks/changed.py) | Changed check: requirements whose text differs from a base revision, with their code, tests and plan. |
@@ -189,52 +176,40 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [src/lockstep/checks/test_first.py](../src/lockstep/checks/test_first.py) | Test-first check: a test for a scenario new since the base revision must fail on the base source, and a scenario whose text changed needs at least one test t... |
 | [src/lockstep/checks/trace.py](../src/lockstep/checks/trace.py) | Trace check: every requirement has an implementer, every scenario a test, and no ID is unknown. |
 | [src/lockstep/cli.py](../src/lockstep/cli.py) | Thin `lockstep` CLI dispatcher without top-level imports of legacy `agentic_engineering_system`. |
-| [src/lockstep/cogtext.py](../src/lockstep/cogtext.py) | Render plan text for a docstring. |
-| [src/lockstep/criterion_checks.py](../src/lockstep/criterion_checks.py) | Check every success criterion names how it is checked: a test, a sign-off or an AI rubric (behavior 2.1). |
 | [src/lockstep/decisions.py](../src/lockstep/decisions.py) | Read decision records and what each one governs, from the lines they already carry. |
-| [src/lockstep/declared_reason.py](../src/lockstep/declared_reason.py) | Refuse a planned file whose declaration gives no reason (behavior 1.3). |
 | [src/lockstep/doc_projection.py](../src/lockstep/doc_projection.py) | Project declared source-local facts into Markdown; never execute source or repository code. |
-| [src/lockstep/docstring_up.py](../src/lockstep/docstring_up.py) | Turn an edit to a docstring's plan text into a draft plan change, which the coding agent accepts. |
 | [src/lockstep/external_repo.py](../src/lockstep/external_repo.py) | Generic, shareable sibling-repository resolution and read-only committed-ref reading for projections. |
-| [src/lockstep/hook.py](../src/lockstep/hook.py) | Agent edit hook (Claude Code and Codex PreToolUse): warn about, or refuse, edits outside the plan (behavior 5.1). |
+| [src/lockstep/hook.py](../src/lockstep/hook.py) | Agent edit hook (Claude Code, Codex, OpenHands, and Antigravity PreToolUse): guard derived targets and warn or refuse unplanned edits. |
 | [src/lockstep/hook_clients.py](../src/lockstep/hook_clients.py) | Client-specific PreToolUse payload normalization and verdict formatting (Claude, Codex, OpenHands, Antigravity). |
 | [src/lockstep/init_repo.py](../src/lockstep/init_repo.py) | `lockstep init [--repo PATH] [--owner NAME] [--source URL]`: install Lockstep in a repository. |
 | [src/lockstep/lane_sweep.py](../src/lockstep/lane_sweep.py) | Remove finished git worktrees (lanes) and report the rest. |
 | [src/lockstep/lane_usage.py](../src/lockstep/lane_usage.py) | Detect live processes and systemd user units referencing a git worktree (lane). |
 | [src/lockstep/layout_plan.py](../src/lockstep/layout_plan.py) | The layout plan: OpenSpec says what the code must do, `layout:` rows in lockstep.yaml say which files exist and why. |
 | [src/lockstep/layout_wiki.py](../src/lockstep/layout_wiki.py) | Render the generated wiki of a layout repository (generated/wiki/index.md and one page per capability) from the requirements, implements blocks, test tags an... |
-| [src/lockstep/linked_tests.py](../src/lockstep/linked_tests.py) | Check tests and criteria link both ways: every named test file exists, every test file is named. |
 | [src/lockstep/openspec_text.py](../src/lockstep/openspec_text.py) | Read the OpenSpec requirement a file implements, so the edit hook hands the agent that text instead of the AES plan text (behavior 3.7, issue #54). |
-| [src/lockstep/parent_text.py](../src/lockstep/parent_text.py) | Put each parent requirement, word for word, before a behavior's own text in its docstring. |
 | [src/lockstep/passed_checks.py](../src/lockstep/passed_checks.py) | ship's record of trees whose check passed, one JSON line each in $SHIP_STATE_DIR/passed.jsonl. |
 | [src/lockstep/plan_check.py](../src/lockstep/plan_check.py) | `lockstep plan check [--repo PATH] [--json]`: run Company Planning's validator on the repository's plan. |
-| [src/lockstep/plan_edit.py](../src/lockstep/plan_edit.py) | Name the plan items an edit by hand to the plan file changes, and every file and symbol linked to them (behavior 3.8). |
 | [src/lockstep/plan_run.py](../src/lockstep/plan_run.py) | Run one OpenSpec plan with hidden acceptance tests and a departure report (spec ship). |
-| [src/lockstep/plan_to_code.py](../src/lockstep/plan_to_code.py) | Report where the committed code differs from the plan: a missing file, export or signature. |
 | [src/lockstep/prior-art.schema.json](../src/lockstep/prior-art.schema.json) | The record an OpenSpec change that adds a requirement must hold as prior-art.json: what must exist, where the author looked in our own work and outside it, a... |
 | [src/lockstep/prior_art.py](../src/lockstep/prior_art.py) | Refuse an OpenSpec change that adds a requirement but has no decided prior-art record. |
 | [src/lockstep/privacy_gate.py](../src/lockstep/privacy_gate.py) | Refuse to publish a commit of a public repository that no privacy check read. |
+| [src/lockstep/python_ast.py](../src/lockstep/python_ast.py) | Python AST analysis for Lockstep export declarations and symbol gating. |
 | [src/lockstep/read_before_write.py](../src/lockstep/read_before_write.py) | `lockstep reads TRANSCRIPT`: each write a session made to a repository file, with what it read first. |
 | [src/lockstep/record.py](../src/lockstep/record.py) | `lockstep record`: run a command and keep each file version its run saves, for `lockstep replay --store`. |
 | [src/lockstep/replay.html](../src/lockstep/replay.html) | The lockstep replay page (timeline, event list, file tree, reading and writing panes, hand-over and read marks, and a toggle to a plan, code and wiki view la... |
 | [src/lockstep/replay.py](../src/lockstep/replay.py) | `lockstep replay TRANSCRIPT`: one session stepped through in order, with hand-overs and read marks. |
-| [src/lockstep/requirement_status.py](../src/lockstep/requirement_status.py) | Status that comes up from the code, and one page per requirement: its text, its status and its change log. |
-| [src/lockstep/scaffold.py](../src/lockstep/scaffold.py) | `python -m lockstep.scaffold`: create every file the plan declares that does not exist yet. |
+| [src/lockstep/scaffold.py](../src/lockstep/scaffold.py) | `python -m lockstep.scaffold`: create every file the plan declares that does not exist yet and sync exports from AST. |
 | [src/lockstep/session_start.py](../src/lockstep/session_start.py) | Configurable, shareable SessionStart orientation hook for Claude Code, Codex, and Antigravity CLI. |
 | [src/lockstep/shell_targets.py](../src/lockstep/shell_targets.py) | Which paths a shell command writes: the parser the edit hook judges shell commands by (behavior 5.1). |
 | [src/lockstep/ship.py](../src/lockstep/ship.py) | Run a repository's check and merge its pull request only if the check passed. |
 | [src/lockstep/ship_planning.py](../src/lockstep/ship_planning.py) | Planning-package, one-page-plan, plan-repair, and upkeep-only gate helpers for `ship`. |
 | [src/lockstep/ship_sprawl.py](../src/lockstep/ship_sprawl.py) | Stdlib-only anti-sprawl merge gates for ship: max_prod_lines budget and no-eval-in-src. |
 | [src/lockstep/side_file.py](../src/lockstep/side_file.py) | Read and check Lockstep's side file, `lockstep.yaml` beside the plan (behaviors 1.1, 2.1 and 5.1). |
-| [src/lockstep/signature_text.py](../src/lockstep/signature_text.py) | Copy the typed signatures the plan declares for a file into its docstring (behavior 3.2). |
-| [src/lockstep/stale_edit.py](../src/lockstep/stale_edit.py) | Stop an edit to a planned file while its docstring copy of the plan is stale (behavior 3.4). |
 | [src/lockstep/symbol_gate.py](../src/lockstep/symbol_gate.py) | Report the public functions and classes, and the declared signatures, that a change to a planned file adds against the plan (behavior 5.5). |
 | [src/lockstep/unplanned_files.py](../src/lockstep/unplanned_files.py) | Report a file the plan does not declare (behavior 1.1). |
-| [src/lockstep/unplanned_symbols.py](../src/lockstep/unplanned_symbols.py) | Report a top-level function or class the plan does not declare with its types (behavior 1.2). |
-| [src/lockstep/wiki.py](../src/lockstep/wiki.py) | Build wiki pages from the plan, the evidence standing and the code docstrings. |
-| [src/lockstep/wiki_reach.py](../src/lockstep/wiki_reach.py) | Check every page of a generated wiki is within two links of its front page, each link with a summary (behavior 6.2). |
+| [src/lockstep/wiki.py](../src/lockstep/wiki.py) | `python -m lockstep.wiki`: print the generated layout wiki pages as plain text. |
+| [src/lockstep/wiki_reach.py](../src/lockstep/wiki_reach.py) | Check every page of a generated wiki is within two links of its front page, each link with a summary. |
 | [src/lockstep/work_units.py](../src/lockstep/work_units.py) | `lockstep plan units [--repo PATH] [--json]`: is the plan's work-unit DAG well formed, and what can start now? |
-| [src/pcw/__init__.py](../src/pcw/__init__.py) | `pcw`: Lockstep's old package name, kept as an alias of `lockstep`. |
 | [template/.agents/hooks.json](../template/.agents/hooks.json) | JSON data |
 | [template/.claude/settings.json](../template/.claude/settings.json) | JSON data |
 | [template/.codex/hooks.json](../template/.codex/hooks.json) | JSON data |
@@ -267,23 +242,6 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [template/tests/test_core.py.jinja](../template/tests/test_core.py.jinja) | Copier template |
 | [template/{{_copier_conf.answers_file}}.jinja](../template/%7B%7B_copier_conf.answers_file%7D%7D.jinja) | Copier template |
 | [tests/conftest.py](../tests/conftest.py) | Every test runs as on a clean machine: no machine-wide Git config, so no machine-wide hooks. |
-| [tests/greenfield/fixtures/whygame5-54043e2/.aes/project.yaml](../tests/greenfield/fixtures/whygame5-54043e2/.aes/project.yaml) | YAML configuration |
-| [tests/greenfield/fixtures/whygame5-54043e2/.aes/target.yaml](../tests/greenfield/fixtures/whygame5-54043e2/.aes/target.yaml) | YAML configuration |
-| [tests/greenfield/fixtures/whygame5-54043e2/README](../tests/greenfield/fixtures/whygame5-54043e2/README) | Repository file |
-| [tests/greenfield/fixtures/whygame5-proposal-runner.yaml](../tests/greenfield/fixtures/whygame5-proposal-runner.yaml) | The proposal accepted on a clone of whygame5 at a620cdc (24-pre-probe-decisions.md §15). |
-| [tests/greenfield/test_adopt.py](../tests/greenfield/test_adopt.py) | SC-ADOPT-001: adopting an existing repository, through the real CLI and the installed hooks. |
-| [tests/greenfield/test_characterize.py](../tests/greenfield/test_characterize.py) | `aes characterize`: revision-bound facts, Python AST extraction, symbol drift (SC-GF-006) and dependency discovery for recorded evidence. |
-| [tests/greenfield/test_context.py](../tests/greenfield/test_context.py) | Probe 0: `aes context <subject>` on the real whygame5 target. |
-| [tests/greenfield/test_distribution.py](../tests/greenfield/test_distribution.py) | Distribution and the packaged pre-commit hook (`RU-AES-DISTRIBUTION`). |
-| [tests/greenfield/test_evidence.py](../tests/greenfield/test_evidence.py) | `aes evidence status` on the whygame5 target (SC-GF-007, SC-GF-008, D2). |
-| [tests/greenfield/test_evidence_controls.py](../tests/greenfield/test_evidence_controls.py) | Entry-level target dependencies and negative-control observations (roadmap phase 6a). |
-| [tests/greenfield/test_planning.py](../tests/greenfield/test_planning.py) | `aes plan prepare / validate / accept` (RU-AES-PLANNING, SC-GF-004 ER-01). |
-| [tests/greenfield/test_project.py](../tests/greenfield/test_project.py) | `aes init` and project discovery (`RU-AES-PROJECT`, `SC-GF-001`). |
-| [tests/greenfield/test_reconcile.py](../tests/greenfield/test_reconcile.py) | `aes reconcile` / `aes status`: qualified current state and derived gaps (RU-AES-RECONCILE; SC-GF-007 and SC-GF-008 at the gap level; SC-GF-004 "no route"). |
-| [tests/greenfield/test_records.py](../tests/greenfield/test_records.py) | Probe 0: strict target/project loading against the real whygame5 records. |
-| [tests/greenfield/test_source_bound_trace_review.py](../tests/greenfield/test_source_bound_trace_review.py) | Counterexamples cross the actual CP provider, not a fabricated passing receipt. |
-| [tests/greenfield/test_topology.py](../tests/greenfield/test_topology.py) | `aes topology check` on the real whygame5 target (`SC-GF-003`). |
-| [tests/greenfield/test_trace_review.py](../tests/greenfield/test_trace_review.py) | Plans require trace reviews (Brian, 2026-10-07). |
 | [tests/learning/test_external_ideas.py](../tests/learning/test_external_ideas.py) | External idea intake: config, filtering, ranking, failure handling (fake fetcher, no network). |
 | [tests/learning/test_external_ideas_timer.py](../tests/learning/test_external_ideas_timer.py) | The daily timer runs the intake command with the project profile (reads the unit files; starts nothing). |
 | [tests/learning/test_external_interests.py](../tests/learning/test_external_interests.py) | Interests in the private profile: loaded, shown to the judge, named in the digest (fake model, no network). |
@@ -316,72 +274,32 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [tests/lockstep/checks/test_lockstep_checks_config.py](../tests/lockstep/checks/test_lockstep_checks_config.py) | `lockstep.yaml` sets each commit check to block, warn or off, and the other settings the checks read. |
 | [tests/lockstep/checks/test_lockstep_doc_projection.py](../tests/lockstep/checks/test_lockstep_doc_projection.py) | Source-owned facts reach wiki blocks; stale copies fail without executing source. |
 | [tests/lockstep/checks/test_lockstep_spec_reader.py](../tests/lockstep/checks/test_lockstep_spec_reader.py) | Tests for how the spec reader takes a requirement's statement text. |
-| [tests/lockstep/conftest.py](../tests/lockstep/conftest.py) | Lockstep's tests: the example projects and end-to-end scripts are inputs the tests copy, not tests. |
-| [tests/lockstep/e2e/run.py](../tests/lockstep/e2e/run.py) | Run the full example end to end in a fresh folder and record every step. |
-| [tests/lockstep/e2e/simple.py](../tests/lockstep/e2e/simple.py) | The smallest example: one function, one requirement, every part shown. |
+| [tests/lockstep/conftest.py](../tests/lockstep/conftest.py) | Lockstep's tests: the example project is input the tests copy, not a test. |
 | [tests/lockstep/example-layout/lockstep.yaml](../tests/lockstep/example-layout/lockstep.yaml) | The smallest layout plan: OpenSpec says what the code must do, these rows say which files exist and why. |
 | [tests/lockstep/example-layout/openspec/specs/greeting/spec.md](../tests/lockstep/example-layout/openspec/specs/greeting/spec.md) | Greet a person by name. |
-| [tests/lockstep/example-simple/Makefile](../tests/lockstep/example-simple/Makefile) | The three commands that keep plan, code and wiki in step. |
-| [tests/lockstep/example-simple/docs/gen_pages.py](../tests/lockstep/example-simple/docs/gen_pages.py) | mkdocs-gen-files script: write every wiki page from the plan at build time. |
-| [tests/lockstep/example-simple/mkdocs.yml](../tests/lockstep/example-simple/mkdocs.yml) | YAML configuration |
-| [tests/lockstep/example-simple/plans/plan-001.yaml](../tests/lockstep/example-simple/plans/plan-001.yaml) | YAML configuration |
-| [tests/lockstep/example-simple/plans/plan-002.yaml](../tests/lockstep/example-simple/plans/plan-002.yaml) | YAML configuration |
-| [tests/lockstep/example-simple/src/greeter/__init__.py](../tests/lockstep/example-simple/src/greeter/__init__.py) | Repository file |
-| [tests/lockstep/example-simple/tests/test_greet.py](../tests/lockstep/example-simple/tests/test_greet.py) | Repository file |
-| [tests/lockstep/example/.claude/settings.json](../tests/lockstep/example/.claude/settings.json) | JSON data |
-| [tests/lockstep/example/.codex/hooks.json](../tests/lockstep/example/.codex/hooks.json) | JSON data |
-| [tests/lockstep/example/Makefile](../tests/lockstep/example/Makefile) | The three commands that keep plan, code and wiki in step. |
-| [tests/lockstep/example/docs/gen_pages.py](../tests/lockstep/example/docs/gen_pages.py) | mkdocs-gen-files script: write every wiki page from the plan at build time. |
-| [tests/lockstep/example/mkdocs.yml](../tests/lockstep/example/mkdocs.yml) | YAML configuration |
-| [tests/lockstep/example/plans/plan-001-find-people.yaml](../tests/lockstep/example/plans/plan-001-find-people.yaml) | YAML configuration |
-| [tests/lockstep/example/plans/plan-002-sorted.yaml](../tests/lockstep/example/plans/plan-002-sorted.yaml) | YAML configuration |
-| [tests/lockstep/example/src/people_finder/__init__.py](../tests/lockstep/example/src/people_finder/__init__.py) | People finder: find the people who work at a target company now. |
-| [tests/lockstep/example/src/people_finder/profiles.json](../tests/lockstep/example/src/people_finder/profiles.json) | JSON data |
-| [tests/lockstep/example/tests/test_find_people.py](../tests/lockstep/example/tests/test_find_people.py) | Repository file |
 | [tests/lockstep/fixtures/prior-art-portable-ship.json](../tests/lockstep/fixtures/prior-art-portable-ship.json) | JSON data |
-| [tests/lockstep/lockstep-plan-sample/.aes/project.yaml](../tests/lockstep/lockstep-plan-sample/.aes/project.yaml) | YAML configuration |
-| [tests/lockstep/lockstep-plan-sample/.aes/target.yaml](../tests/lockstep/lockstep-plan-sample/.aes/target.yaml) | YAML configuration |
-| [tests/lockstep/lockstep-plan-sample/.codex/hooks.json](../tests/lockstep/lockstep-plan-sample/.codex/hooks.json) | JSON data |
-| [tests/lockstep/lockstep-plan-sample/src/pcw/action_check.py](../tests/lockstep/lockstep-plan-sample/src/pcw/action_check.py) | Judge a proposed non-code action against the actions Lockstep's side file declares (behavior 5.4). |
-| [tests/lockstep/lockstep_support.py](../tests/lockstep/lockstep_support.py) | Shared fixtures: the smallest example (example-simple), adopted, planned and committed. |
+| [tests/lockstep/lockstep_support.py](../tests/lockstep/lockstep_support.py) | Shared fixtures: the smallest layout example (example-layout), laid out and committed. |
 | [tests/lockstep/test_aes_plans_every_file.py](../tests/lockstep/test_aes_plans_every_file.py) | AES's `lockstep.yaml` governs `src/lockstep/` and projects a file-local catalog to `generated/files.md`. |
-| [tests/lockstep/test_lockstep_action_check.py](../tests/lockstep/test_lockstep_action_check.py) | Behavior 5.4: a proposed non-code action is allowed only when it matches the declared action it names. |
-| [tests/lockstep/test_lockstep_aes_bridge.py](../tests/lockstep/test_lockstep_aes_bridge.py) | The legacy-file list is read from `.aes/legacy_baseline.json`, in the tree or as committed at a revision. |
-| [tests/lockstep/test_lockstep_behavior_check.py](../tests/lockstep/test_lockstep_behavior_check.py) | Behavior 7.2: every behavior has exactly one source file of its own and a criterion with a test route. |
-| [tests/lockstep/test_lockstep_change_list.py](../tests/lockstep/test_lockstep_change_list.py) | Behavior 3.5: after a plan change, the agent gets one list of every file and symbol linked to a changed item. |
-| [tests/lockstep/test_lockstep_change_log.py](../tests/lockstep/test_lockstep_change_log.py) | Behavior 4.2: every normative change has one entry in an append-only change log. |
-| [tests/lockstep/test_lockstep_check.py](../tests/lockstep/test_lockstep_check.py) | Behavior 5.2: `pcw check`, the whole-tree check the Project Brain runner calls before it commits. |
-| [tests/lockstep/test_lockstep_cogtext.py](../tests/lockstep/test_lockstep_cogtext.py) | Behavior 3.1: cog copies the plan's text into the docstring, word for word (7.1 is tests/test_parent_text.py). |
-| [tests/lockstep/test_lockstep_criterion_checks.py](../tests/lockstep/test_lockstep_criterion_checks.py) | Behavior 2.1: every success criterion names how it is checked: a test, a sign-off or an AI rubric. |
+| [tests/lockstep/test_lockstep_aes_bridge.py](../tests/lockstep/test_lockstep_aes_bridge.py) | Tests for layout-based `lockstep.aes_bridge` helpers and committed blob reads. |
+| [tests/lockstep/test_lockstep_check.py](../tests/lockstep/test_lockstep_check.py) | Whole-tree plan check (`lockstep check --repo PATH [--base REF] [--json]`). |
 | [tests/lockstep/test_lockstep_decisions.py](../tests/lockstep/test_lockstep_decisions.py) | Tests for decisions read from their existing `Governs:` and status lines (spec lockstep-guard). |
-| [tests/lockstep/test_lockstep_declared_reason.py](../tests/lockstep/test_lockstep_declared_reason.py) | Behavior 1.3: a planned file whose declaration gives no reason is refused. |
-| [tests/lockstep/test_lockstep_docstring_up.py](../tests/lockstep/test_lockstep_docstring_up.py) | Behavior 3.6: an edit to a docstring's plan text becomes a draft plan change, accepted by the agent when it is confident or the change is not significant, ot... |
-| [tests/lockstep/test_lockstep_e2e.py](../tests/lockstep/test_lockstep_e2e.py) | The whole example, end to end: every step's expected exit and key output. |
 | [tests/lockstep/test_lockstep_governs_its_own_package.py](../tests/lockstep/test_lockstep_governs_its_own_package.py) | AES's own `lockstep.yaml` plans every file in the Lockstep package, and its client settings run the edit hook. |
 | [tests/lockstep/test_lockstep_hook.py](../tests/lockstep/test_lockstep_hook.py) | Behavior 5.1: at edit time the hook warns about an edit to a file the plan does not declare, and refuses it for a file the side file marks fixed (or everywhe... |
 | [tests/lockstep/test_lockstep_init.py](../tests/lockstep/test_lockstep_init.py) | `lockstep init` installs Lockstep in a repository: config, Claude Code and Codex hooks, lefthook. |
 | [tests/lockstep/test_lockstep_layout_plan.py](../tests/lockstep/test_lockstep_layout_plan.py) | Slice 2 of the one-tool design: the plan is OpenSpec plus `layout:` rows in lockstep.yaml, with no .aes/. |
 | [tests/lockstep/test_lockstep_layout_wiki.py](../tests/lockstep/test_lockstep_layout_wiki.py) | Prove the layout wiki: navigational capability pages, stale check, no pages without the switch, unplanned exemption, python -m lockstep.wiki. |
-| [tests/lockstep/test_lockstep_linked_tests.py](../tests/lockstep/test_lockstep_linked_tests.py) | Behavior 2.2: every test file a criterion names exists, and every test file is named by a criterion. |
 | [tests/lockstep/test_lockstep_openspec_text.py](../tests/lockstep/test_lockstep_openspec_text.py) | Behavior 3.7: in a repository with OpenSpec specs, the text the hook hands the agent before an edit is the OpenSpec requirement the file implements (its `Imp... |
-| [tests/lockstep/test_lockstep_package.py](../tests/lockstep/test_lockstep_package.py) | Lockstep installs from AES canonical, and its old `pcw` names keep working (one-tool design, slice 1). |
-| [tests/lockstep/test_lockstep_parent_text.py](../tests/lockstep/test_lockstep_parent_text.py) | Behavior 7.1: a behavior's docstring carries its parent requirement in full, before its own text. |
+| [tests/lockstep/test_lockstep_package.py](../tests/lockstep/test_lockstep_package.py) | Lockstep installs from AES canonical. |
 | [tests/lockstep/test_lockstep_plan_check.py](../tests/lockstep/test_lockstep_plan_check.py) | `lockstep plan check`: runs Company Planning's validator the way ship does, plus the work-unit DAG. |
-| [tests/lockstep/test_lockstep_plan_edit.py](../tests/lockstep/test_lockstep_plan_edit.py) | Behavior 3.8: an edit by hand to the plan file is warned about at edit time, with every linked file and symbol. |
 | [tests/lockstep/test_lockstep_plan_run.py](../tests/lockstep/test_lockstep_plan_run.py) | Tests for `lockstep accept write`, `accept check`, `run-plan` and the departure report (spec ship). |
-| [tests/lockstep/test_lockstep_plan_to_code.py](../tests/lockstep/test_lockstep_plan_to_code.py) | Behavior 5.3: a missing planned file, a missing export and a changed signature are each reported. |
 | [tests/lockstep/test_lockstep_prior_art.py](../tests/lockstep/test_lockstep_prior_art.py) | Tests for src/lockstep/prior_art.py (ported from code2-workspace tests/test_prior_art_check.py at ec500633) on throwaway repositories. |
-| [tests/lockstep/test_lockstep_requirement_status.py](../tests/lockstep/test_lockstep_requirement_status.py) | Behavior 4.1: one page per requirement, its status from the code and the evidence, none typed. |
-| [tests/lockstep/test_lockstep_scaffold.py](../tests/lockstep/test_lockstep_scaffold.py) | Behavior 3.3: every declared file that does not exist yet is created with its cog block. |
+| [tests/lockstep/test_lockstep_scaffold.py](../tests/lockstep/test_lockstep_scaffold.py) | Missing planned Python files are scaffolded with pointer-only Implements: docstrings; existing files stay untouched. |
 | [tests/lockstep/test_lockstep_shell_targets.py](../tests/lockstep/test_lockstep_shell_targets.py) | Behavior 5.1 (lockstep-guard): the hook judges a shell command by the paths it writes, found the way code2check's guard finds them (ported from code2-templat... |
-| [tests/lockstep/test_lockstep_signature_text.py](../tests/lockstep/test_lockstep_signature_text.py) | Behavior 3.2: after `make project`, every export the plan declares for a file is in its docstring as declared. |
-| [tests/lockstep/test_lockstep_stale_edit.py](../tests/lockstep/test_lockstep_stale_edit.py) | Behavior 3.4: an edit to a planned file is warned about, or waits when the hook blocks, while its docstring copy is stale. |
-| [tests/lockstep/test_lockstep_symbol_gate.py](../tests/lockstep/test_lockstep_symbol_gate.py) | Behavior 5.5: an added undeclared public symbol or a changed declared signature is warned at edit and refused before commit. |
-| [tests/lockstep/test_lockstep_unplanned_documents.py](../tests/lockstep/test_lockstep_unplanned_documents.py) | Behavior 1.1 (documents): a document Lockstep's side file does not declare is reported. |
-| [tests/lockstep/test_lockstep_unplanned_files.py](../tests/lockstep/test_lockstep_unplanned_files.py) | Behavior 1.1: a file the plan does not declare is reported (code and tests under governed folders). |
-| [tests/lockstep/test_lockstep_unplanned_other_files.py](../tests/lockstep/test_lockstep_unplanned_other_files.py) | Behavior 1.1 (every other file, question Q48): with a `files` section in the side file, every tracked file outside the governed folders that is not a documen... |
-| [tests/lockstep/test_lockstep_unplanned_symbols.py](../tests/lockstep/test_lockstep_unplanned_symbols.py) | Behavior 1.2: a top-level function or class the plan does not declare with its types is reported. |
-| [tests/lockstep/test_lockstep_wiki_reach.py](../tests/lockstep/test_lockstep_wiki_reach.py) | Behavior 6.2: every page of a generated wiki is within two links of its front page, each link with a summary. |
+| [tests/lockstep/test_lockstep_symbol_gate.py](../tests/lockstep/test_lockstep_symbol_gate.py) | An added undeclared public symbol or changed declared signature is warned at edit and refused before commit. |
+| [tests/lockstep/test_lockstep_unplanned_documents.py](../tests/lockstep/test_lockstep_unplanned_documents.py) | A document Lockstep's side file does not declare is reported. |
+| [tests/lockstep/test_lockstep_unplanned_files.py](../tests/lockstep/test_lockstep_unplanned_files.py) | A file the plan does not declare is reported under governed folders. |
+| [tests/lockstep/test_lockstep_unplanned_other_files.py](../tests/lockstep/test_lockstep_unplanned_other_files.py) | With a `files` section in `lockstep.yaml`, tracked files outside governed folders must be declared there. |
+| [tests/lockstep/test_lockstep_wiki_reach.py](../tests/lockstep/test_lockstep_wiki_reach.py) | Every page of a generated wiki is within two links of its front page, each link with a summary. |
 | [tests/lockstep/test_lockstep_work_units.py](../tests/lockstep/test_lockstep_work_units.py) | `lockstep plan units`: the work-unit DAG (spec lockstep-checks/work-units-form-a-checked-dag). |
 | [tests/lockstep/test_polyrepo_docmeta_session_start.py](../tests/lockstep/test_polyrepo_docmeta_session_start.py) | Tests for configurable cross-repo projections, docmeta folders, untraced modules, and SessionStart. |
 | [tests/lockstep/test_read_before_write.py](../tests/lockstep/test_read_before_write.py) | `lockstep reads`: each write in a session, with what was read before it (Milestone 1 step 4). |
@@ -408,7 +326,6 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [tests/test_project_graph_sync.py](../tests/test_project_graph_sync.py) | project_graph_sync: what counts as missing, and what a new record says. |
 | [tests/test_prune_merged_worktrees.py](../tests/test_prune_merged_worktrees.py) | Tests for prune_merged_worktrees.py's `--exclude` veto. |
 | [tests/test_public_text.py](../tests/test_public_text.py) | Tests for scripts/public_text.py: text bound for an issue anyone may read. |
-| [tests/test_records_governed_roots.py](../tests/test_records_governed_roots.py) | A governed root written without a trailing slash must not capture sibling paths. |
 | [tests/test_refresh_canonical_checkouts.py](../tests/test_refresh_canonical_checkouts.py) | Tests for the session-start canonical-checkout refresh. |
 | [tests/test_scan_doc_freshness_ecosystem.py](../tests/test_scan_doc_freshness_ecosystem.py) | Root instruction freshness follows the active source during migration. |
 | [tests/test_ship.py](../tests/test_ship.py) | Tests for scripts/ship.py against a throwaway repository, a bare remote and a fake gh. |

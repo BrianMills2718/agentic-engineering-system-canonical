@@ -14,7 +14,7 @@ partially_supersedes:
 
 # Decision 0010 - AES v0.2 greenfield MVP accepted as realized
 
-Governs: RULE-DRIFT-DETECTED, RULE-INSUFFICIENT-NOT-GREEN
+Governs: docs/model/ODD.md
 
 Source: inferred by agent (front matter accepted_by: "Brian Mills (2026-09-25 roadmap operating rule; phase 7b instruction)"; commit 62fe041ba; no verbatim words recorded)
 

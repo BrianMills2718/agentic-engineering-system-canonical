@@ -192,26 +192,19 @@ def test_the_hook_logs_what_it_handed_over(repo, monkeypatch, capsys):
     assert rec["requirements"] == [MERGE] and rec["tool_use_id"] == "t7"
 
 
-def test_a_repository_with_a_plan_and_specs_gets_the_openspec_text_not_the_plan_text(proj):
+def test_a_repository_with_a_plan_and_specs_gets_the_openspec_text(proj):
     write(proj / "openspec/specs/greeter/spec.md",
           "## Requirements\n\n### Requirement: Greet by name\n\nGreeter SHALL greet by name.\n\n"
           "#### Scenario: Known name\n\n- **THEN** it says hello\n")
     path = proj / "src/greeter/__init__.py"
-    path.write_text('"""Greeter.\n\nImplements: greeter/greet-by-name\n"""\n' + path.read_text())  # a hand edit of the copy
+    path.write_text('"""Greeter.\n\nImplements: greeter/greet-by-name\n"""\n\ndef greet(name: str) -> str:\n    return name\n')
     out = edit(proj, "src/greeter/__init__.py")["hookSpecificOutput"]
     assert "Greeter SHALL greet by name." in out["additionalContext"]
-    assert "NI-001" not in out["additionalContext"] and "from .aes/target.yaml" not in out["additionalContext"]
 
 
-def test_a_planned_file_that_implements_no_requirement_keeps_the_plan_text(proj):
-    write(proj / "openspec/specs/greeter/spec.md", "### Requirement: Greet by name\n\nGreeter SHALL greet by name.\n")
+def test_a_planned_file_without_implements_falls_back_to_layout_row_context(proj):
+    path = proj / "src/greeter/__init__.py"
+    path.write_text('"""Plain docstring without Implements."""\n\ndef greet(name: str) -> str:\n    return name\n')
     out = edit(proj, "src/greeter/__init__.py")["hookSpecificOutput"]
-    assert "NI-001" in out["additionalContext"] and "from .aes/target.yaml" in out["additionalContext"]
-
-
-def test_a_repository_without_specs_still_gets_the_plan_text(proj):
-    assert not (proj / "openspec").exists()
-    out = edit(proj, "src/greeter/__init__.py")["hookSpecificOutput"]
-    assert "NI-001" in out["additionalContext"] and "from .aes/target.yaml" in out["additionalContext"]
-    shell = decide({"tool_name": "Bash", "tool_input": {"command": "cat src/greeter/__init__.py"}, "cwd": str(proj)})
-    assert "NI-001" in shell["hookSpecificOutput"]["additionalContext"]
+    assert "greeting/greet-by-name" in out["additionalContext"]
+    assert "lockstep.yaml layout and OpenSpec" in out["additionalContext"]

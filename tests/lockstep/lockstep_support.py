@@ -1,4 +1,4 @@
-"""Shared fixtures: the smallest example (example-simple), adopted, planned and committed."""
+"""Shared fixtures: the smallest layout example (example-layout), laid out and committed."""
 
 import os
 import shutil
@@ -8,12 +8,10 @@ from pathlib import Path
 
 import pytest
 
-REPO = Path(__file__).resolve().parent  # tests/lockstep: the examples and e2e scripts
-EXAMPLE = REPO / "example-simple"
+REPO = Path(__file__).resolve().parent  # tests/lockstep: the layout example
+EXAMPLE = REPO / "example-layout"
 BIN = Path(sys.executable).parent
-# Git exports GIT_DIR, GIT_INDEX_FILE and the like to hooks. Run from Lockstep's pre-push hook
-# (`make status` records test results), the example projects' git commands would otherwise act on
-# the repository being pushed and commit test fixtures onto its branch. Drop them for every test.
+# Git exports GIT_DIR, GIT_INDEX_FILE and the like to hooks. Drop them for every test.
 for _var in subprocess.run(["git", "rev-parse", "--local-env-vars"], capture_output=True, text=True).stdout.split():
     os.environ.pop(_var, None)
 ENV = {**os.environ, "PATH": f"{BIN}{os.pathsep}{os.environ['PATH']}", "PYTHONDONTWRITEBYTECODE": "1",
@@ -29,20 +27,27 @@ def sh(cmd: str, cwd: Path) -> str:
 
 @pytest.fixture(scope="session")
 def planned(tmp_path_factory) -> Path:
-    """The smallest example, adopted and committed: one planned source file with its plan copied in."""
+    """The smallest layout example, laid out and committed: one planned source file and one test file."""
     proj = tmp_path_factory.mktemp("check") / "greeter"
-    proj.mkdir()
+    shutil.copytree(EXAMPLE, proj)
     (proj / ".gitignore").write_text("__pycache__/\n.lockstep/\n")
-    shutil.copytree(EXAMPLE / "plans", proj / "plans")
-    shutil.copy(EXAMPLE / "Makefile", proj / "Makefile")
-    sh("git init -q -b main", proj)
-    sh('aes init --project-id greeter --actor "someone" --outcome "greet returns a greeting."', proj)
-    sh("git add -A && git commit -q -m init", proj)
-    sh("aes plan accept plans/plan-001.yaml", proj)
-    for rel in ["src/greeter/__init__.py", "tests/test_greet.py"]:
-        (proj / rel).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy(EXAMPLE / rel, proj / rel)
-    sh("make project", proj)
+    sh("git init -q -b main && git add -A && git commit -q -m plan", proj)
+    sh(f"{sys.executable} -m lockstep.scaffold", proj)
+    (proj / "src/greeter/__init__.py").write_text(
+        '"""The greet function.\n\n'
+        'Implements: greeting/greet-by-name\n'
+        '"""\n\n\n'
+        'def greet(name: str) -> str:\n'
+        '    return f"Hello, {name}!"\n'
+    )
+    (proj / "tests/test_greet.py").write_text(
+        '"""Prove that greet greets by name.\n\n'
+        'Implements: greeting/greet-by-name\n'
+        '"""\n\n'
+        'from greeter import greet\n\n\n'
+        'def test_greet():\n'
+        '    assert greet("Ada") == "Hello, Ada!"\n'
+    )
     sh("git add -A && git commit -q -m planned", proj)
     return proj
 

@@ -11,8 +11,6 @@ dependencies = [
   "pydantic==2.13.5",
   "PyYAML==6.0.3",
   "ruamel.yaml>=0.18,<0.20",
-  # Lockstep (src/lockstep): cog projects plan text into docstrings
-  "cogapp>=3.4",
   # `lockstep check arch` runs the generated contracts against the code; `check test-first` runs the tests.
   # Both fail loudly when missing, so a Lockstep install must carry them.
   "import-linter>=2",
@@ -42,13 +40,9 @@ wiki = [
 mutation = ["mutmut==3.8.1"]
 
 [project.scripts]
-aes = "agentic_engineering_system.cli:main"
-# Lockstep, the planning-and-checking tool (proposals/one-planning-tool/DESIGN.md).
-# pcw and pcw-hook are its old names, kept so lifelike and Team-Brains' runner keep working.
+# Lockstep: OpenSpec + LikeC4 + generated navigation + narrow PreToolUse guard + ship.
 lockstep = "lockstep.cli:cli"
 lockstep-hook = "lockstep.hook:main"
-pcw = "lockstep.cli:cli"
-pcw-hook = "lockstep.hook:main"
 # The merge command (moved from scripts/ship.py on 2026-11-20 so uvx installs it from the public repository).
 ship = "lockstep.ship:main"
 
