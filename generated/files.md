@@ -148,7 +148,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [src/lockstep/ship.py](../src/lockstep/ship.py) | Run a repository's check and merge its pull request only if the check passed. |
 | [src/lockstep/ship_fast.py](../src/lockstep/ship_fast.py) | Stdlib-only speed and resilience helpers for ship: doc-only fast lane, merge retry, push dedup, and sweep PYTHONPATH. |
 | [src/lockstep/ship_planning.py](../src/lockstep/ship_planning.py) | Planning-package, one-page-plan, plan-repair, and upkeep-only gate helpers for `ship`. |
-| [src/lockstep/ship_sprawl.py](../src/lockstep/ship_sprawl.py) | Stdlib-only anti-sprawl merge gates for ship: max_prod_lines budget and no-eval-in-src. |
+| [src/lockstep/ship_sprawl.py](../src/lockstep/ship_sprawl.py) | Anti-sprawl merge gates for ship: max_prod_lines budget and no-eval-in-src. |
 | [src/lockstep/side_file.py](../src/lockstep/side_file.py) | Read and check Lockstep's side file, `lockstep.yaml` beside the plan (behaviors 1.1, 2.1 and 5.1). |
 | [src/lockstep/symbol_gate.py](../src/lockstep/symbol_gate.py) | Report the public functions and classes, and the declared signatures, that a change to a planned file adds against the plan (behavior 5.5). |
 | [src/lockstep/unplanned_files.py](../src/lockstep/unplanned_files.py) | Report a file the plan does not declare (behavior 1.1). |
