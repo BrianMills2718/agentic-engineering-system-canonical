@@ -63,15 +63,13 @@ from collections.abc import Callable
 from lockstep import privacy_gate
 from lockstep.passed_checks import already_passed, record_pass, state_dir
 from lockstep.plan_run import acceptance_record_refusal, latest_acceptance_record, load_acceptance_record
+from lockstep.ship_fast import FAST_CHECK_SLOTS, merge_pr_with_retry, push_env, resolve_doc_fast_check, sweep_env
 from lockstep.ship_sprawl import sprawl_refusal
 from lockstep.ship_planning import (
-    DEFAULT_CHECK, ENVIRONMENTS, FENCE, NEW_FROM, NEW_RULE, ORIGIN_NAME, PACKAGE, PLAN_PATHS, PLAN_QUESTION,
-    PLANNING_RULE, PLANS_DIR, RECORD_PATHS, SIZE_RULE, SMALL_PLAN, SMALL_PLAN_LINES, SMALL_PLAN_PARTS,
-    SMALL_PLAN_PASS, SMALL_PLAN_READ, SMALL_PLAN_READ_FORM, _DEPENDENCY_FILES, _LOCK_FILES, _MODEL_ID, _VERSION,
-    _Skipped, _Unavailable, _upkeep_file, committed_plan_pages, first_commit_day, incomplete_pages, is_makefile_check,
-    merge_base, one_page_plan_gaps, one_page_plan_refusal, one_page_plans, outside_fences, passing_read,
-    plan_content_unchanged, plan_list_refusal, plan_only_change, plan_unchanged_since, prepare_environment,
-    upkeep_only_change,
+    DEFAULT_CHECK, NEW_FROM, NEW_RULE, PACKAGE, PLANNING_RULE, PLANS_DIR, RECORD_PATHS, SIZE_RULE,
+    _Skipped, _Unavailable, first_commit_day, incomplete_pages, is_makefile_check as is_makefile_check,
+    merge_base, one_page_plan_refusal, one_page_plans, plan_content_unchanged, plan_list_refusal,
+    plan_only_change, plan_unchanged_since as plan_unchanged_since, prepare_environment, upkeep_only_change,
 )
 
 METHODS = {"MERGE": "merge", "REBASE": "rebase", "SQUASH": "squash"}
@@ -411,19 +409,14 @@ def base_planning_refusal(run: Run, repo: Path) -> str | None:
 
 
 @contextlib.contextmanager
-def check_slot(run: Run, repo: Path):
-    """Hold one machine-wide check slot while the body runs; yield the slot number, or None when none came free.
-
-    A slot is a flock on a file under $SHIP_STATE_DIR/check-slots, so a killed run frees it at once. The file
-    says which repository holds it, and a run that has to wait prints that list once. $SHIP_CHECK_SLOTS = 0
-    turns the limit off (yields 0 without locking).
-    """
-    slots = int(os.environ.get("SHIP_CHECK_SLOTS", CHECK_SLOTS))
+def check_slot(run: Run, repo: Path, *, fast: bool = False):
+    """Hold one machine-wide check slot while the body runs; yield the slot number, or None when none came free."""
+    slots = int(os.environ.get("SHIP_FAST_SLOTS", FAST_CHECK_SLOTS) if fast else os.environ.get("SHIP_CHECK_SLOTS", CHECK_SLOTS))
     if slots <= 0:
         yield 0
         return
     wait = float(os.environ.get("SHIP_SLOT_WAIT", SLOT_WAIT))
-    folder = state_dir() / "check-slots"
+    folder = state_dir() / ("check-slots-fast" if fast else "check-slots")
     folder.mkdir(parents=True, exist_ok=True)
     started, announced, held, number = time.monotonic(), False, None, None
     while held is None:
@@ -670,13 +663,14 @@ def _check_planning_gates(run: Run, repo: Path) -> str | None:
 
 def _run_tree_check(run: Run, repo: Path, head: str, check_cmd: str, recheck: bool) -> str | None:
     """Run (or reuse cached pass for) `check_cmd` on `head`'s tree; return failure message or None."""
+    check_cmd, fast_lane = resolve_doc_fast_check(run, repo, check_cmd)
     tree = git(repo, "rev-parse", "HEAD^{tree}")
     passed = None if recheck else already_passed(tree, check_cmd)
     if passed:
         run.say(f"ship: check skipped: tree {tree[:12]} already passed `{check_cmd}` at {passed.get('time')} "
                 f"(head {str(passed.get('head'))[:8]})")
     else:
-        with check_slot(run, repo) as slot:
+        with check_slot(run, repo, fast=fast_lane) as slot:
             if slot is None:
                 return (f"no check slot came free within {os.environ.get('SHIP_SLOT_WAIT', SLOT_WAIT)} s "
                         f"(SHIP_CHECK_SLOTS={os.environ.get('SHIP_CHECK_SLOTS', CHECK_SLOTS)}); nothing was pushed")
@@ -744,7 +738,7 @@ def main(argv: list[str] | None = None) -> int:
 
 def _merge(run: "Run", branch: str, head: str, method: str, gh: str = "gh") -> int:
     """Push the checked head, open the pull request when there is none, merge it and read it back."""
-    if run.step("push", ["git", "push", "-u", "origin", branch]).returncode != 0:
+    if run.step("push", ["git", "push", "-u", "origin", branch], env=push_env()).returncode != 0:
         return run.fail("push failed")
     # Only an open one: `gh pr view <branch>` also returns a merged pull request, and merging that again
     # exits 0 and reads back MERGED while the new commit never lands (code2-workspace #206, 2026-11-07).
@@ -755,8 +749,7 @@ def _merge(run: "Run", branch: str, head: str, method: str, gh: str = "gh") -> i
         if created.returncode != 0:
             return run.fail("could not open the pull request")
         number = created.stdout.strip().rsplit("/", 1)[-1]
-    merged = run.step(f"merge #{number} ({method})", [gh, "pr", "merge", number, f"--{method}", "--match-head-commit", head])
-    if merged.returncode != 0:
+    if merge_pr_with_retry(run, number, method, head, gh=gh).returncode != 0:
         return run.fail(f"gh pr merge #{number} failed")
     state = run.step(f"read back #{number}", [gh, "pr", "view", number, "--json", "state,mergeCommit"])
     data = json.loads(state.stdout or "{}") if state.returncode == 0 else {}
@@ -782,7 +775,7 @@ def sweep_lanes(run: "Run", repo: Path, keep: bool = False, sweep_current: bool 
             inside_lane = False
         keep_cwd = inside_lane and not keep and not sweep_current
         mode = "--keep-lane" if (keep or keep_cwd) else "--merged-lane"
-        run.step("sweep finished lanes", [sys.executable, str(sweep_script()), "--apply", "--repo", str(main_repo), mode, str(lane)])
+        run.step("sweep finished lanes", [sys.executable, str(sweep_script()), "--apply", "--repo", str(main_repo), mode, str(lane)], env=sweep_env(Path(__file__)))
         if keep:
             run.say("ship: kept this lane (--keep-lane); the periodic sweep removes it once idle")
         elif keep_cwd:

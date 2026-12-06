@@ -83,6 +83,9 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [lockstep.yaml](../lockstep.yaml) | Lockstep governs its own package: every file under src/lockstep/ is a layout row, and the edit hook refuses an unplanned one (openspec lockstep-checks/lockst... |
 | [lychee.toml](../lychee.toml) | Wiki citations link to a line on GitHub (`file.md#L9`); offline, lychee reads that as a missing heading. |
 | [openspec/changes/archive/.gitkeep](../openspec/changes/archive/.gitkeep) | Repository file |
+| [openspec/changes/archive/2026-12-06-ship-fast-lane-and-retry/proposal.md](../openspec/changes/archive/2026-12-06-ship-fast-lane-and-retry/proposal.md) | Ship fast lane for doc-only changes, merge retry, push dedup, and lane sweep PYTHONPATH |
+| [openspec/changes/archive/2026-12-06-ship-fast-lane-and-retry/specs/ship/spec.md](../openspec/changes/archive/2026-12-06-ship-fast-lane-and-retry/specs/ship/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-06-ship-fast-lane-and-retry/tasks.md](../openspec/changes/archive/2026-12-06-ship-fast-lane-and-retry/tasks.md) | Tasks |
 | [openspec/config.yaml](../openspec/config.yaml) | YAML configuration |
 | [openspec/specs/.gitkeep](../openspec/specs/.gitkeep) | Repository file |
 | [openspec/specs/lane-sweep/spec.md](../openspec/specs/lane-sweep/spec.md) | Finished git worktree and merged-branch cleanup (`lane_sweep.py` and `prune_merged_worktrees.py`). |
@@ -192,6 +195,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [src/lockstep/session_start.py](../src/lockstep/session_start.py) | Configurable, shareable SessionStart orientation hook for Claude Code, Codex, and Antigravity CLI. |
 | [src/lockstep/shell_targets.py](../src/lockstep/shell_targets.py) | Which paths a shell command writes: the parser the edit hook judges shell commands by (behavior 5.1). |
 | [src/lockstep/ship.py](../src/lockstep/ship.py) | Run a repository's check and merge its pull request only if the check passed. |
+| [src/lockstep/ship_fast.py](../src/lockstep/ship_fast.py) | Stdlib-only speed and resilience helpers for ship: doc-only fast lane, merge retry, push dedup, and sweep PYTHONPATH. |
 | [src/lockstep/ship_planning.py](../src/lockstep/ship_planning.py) | Planning-package, one-page-plan, plan-repair, and upkeep-only gate helpers for `ship`. |
 | [src/lockstep/ship_sprawl.py](../src/lockstep/ship_sprawl.py) | Stdlib-only anti-sprawl merge gates for ship: max_prod_lines budget and no-eval-in-src. |
 | [src/lockstep/side_file.py](../src/lockstep/side_file.py) | Read and check Lockstep's side file, `lockstep.yaml` beside the plan (behaviors 1.1, 2.1 and 5.1). |
@@ -319,6 +323,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [tests/test_refresh_canonical_checkouts.py](../tests/test_refresh_canonical_checkouts.py) | Tests for the session-start canonical-checkout refresh. |
 | [tests/test_scan_doc_freshness_ecosystem.py](../tests/test_scan_doc_freshness_ecosystem.py) | Root instruction freshness follows the active source during migration. |
 | [tests/test_ship.py](../tests/test_ship.py) | Tests for scripts/ship.py against a throwaway repository, a bare remote and a fake gh. |
+| [tests/test_ship_fast.py](../tests/test_ship_fast.py) | Tests for ship's doc-only fast lane, merge retry, push dedup, and lane-sweep PYTHONPATH. |
 | [tests/test_ship_sprawl.py](../tests/test_ship_sprawl.py) | Tests for ship's stdlib-only anti-sprawl gates (max_prod_lines budget + no eval harnesses in src). |
 | [tests/test_template_portable.py](../tests/test_template_portable.py) | Tests that the template in this repository renders a portable repository (spec lockstep-guard). |
 | [tests/test_timers.py](../tests/test_timers.py) | Repository file |

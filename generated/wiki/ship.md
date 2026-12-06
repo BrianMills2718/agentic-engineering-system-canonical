@@ -402,7 +402,7 @@ After it has caught up with the default branch and before it runs the check, `sc
 Implemented by:
 
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
-- `lockstep.ship.accept_refusal` — [`src/lockstep/ship.py:346`](../../src/lockstep/ship.py#L346)
+- `lockstep.ship.accept_refusal` — [`src/lockstep/ship.py:344`](../../src/lockstep/ship.py#L344)
 
 - Scenario `a-passing-record-at-head-merges`: tested by `tests/test_ship.py::test_a_passing_hidden_test_record_at_head_merges` ([`tests/test_ship.py:1822`](../../tests/test_ship.py#L1822)), `tests/test_ship.py::test_a_record_made_on_a_detached_head_is_found_by_its_commit` ([`tests/test_ship.py:1876`](../../tests/test_ship.py#L1876))
 - Scenario `a-failing-or-out-of-date-record-is-refused`: tested by `tests/test_ship.py::test_a_failing_or_out_of_date_hidden_test_record_is_refused` ([`tests/test_ship.py:1831`](../../tests/test_ship.py#L1831)), `tests/test_ship.py::test_the_newest_record_counts` ([`tests/test_ship.py:1860`](../../tests/test_ship.py#L1860)), `tests/test_ship.py::test_an_unreadable_record_is_skipped_with_a_warning` ([`tests/test_ship.py:1883`](../../tests/test_ship.py#L1883))
@@ -418,7 +418,7 @@ Before the planning gate and the check, `ship` SHALL run Lockstep's prior-art ch
 Implemented by:
 
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
-- `lockstep.ship.prior_art_refusal` — [`src/lockstep/ship.py:198`](../../src/lockstep/ship.py#L198)
+- `lockstep.ship.prior_art_refusal` — [`src/lockstep/ship.py:196`](../../src/lockstep/ship.py#L196)
 
 - Scenario `a-change-with-no-record-is-refused`: tested by `tests/test_ship.py::test_a_change_with_no_record_is_refused` ([`tests/test_ship.py:1585`](../../tests/test_ship.py#L1585))
 - Scenario `a-change-with-a-record-merges`: tested by `tests/test_ship.py::test_a_change_with_a_record_merges` ([`tests/test_ship.py:1595`](../../tests/test_ship.py#L1595))
@@ -497,10 +497,23 @@ When the rebase in "Rebase a branch that is behind the default branch before che
 Implemented by:
 
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
-- `lockstep.ship.regenerate` — [`src/lockstep/ship.py:532`](../../src/lockstep/ship.py#L532)
+- `lockstep.ship.regenerate` — [`src/lockstep/ship.py:525`](../../src/lockstep/ship.py#L525)
 
 - Scenario `a-conflict-only-in-the-status-page-is-regenerated`: tested by `tests/test_ship.py::test_a_conflict_only_in_the_status_page_is_regenerated` ([`tests/test_ship.py:1967`](../../tests/test_ship.py#L1967)), `tests/test_ship.py::test_a_status_page_conflict_with_another_conflict_still_stops` ([`tests/test_ship.py:1981`](../../tests/test_ship.py#L1981)), `tests/test_ship.py::test_a_commit_that_only_changed_the_status_page_is_dropped_and_regenerated` ([`tests/test_ship.py:2040`](../../tests/test_ship.py#L2040)), `tests/test_ship.py::test_a_regenerate_that_changes_other_files_stops` ([`tests/test_ship.py:2062`](../../tests/test_ship.py#L2062))
 - Scenario `hidden-tests-run-again-after-ship-s-own-rebase`: tested by `tests/test_ship.py::test_hidden_tests_run_again_after_ships_own_rebase` ([`tests/test_ship.py:2007`](../../tests/test_ship.py#L2007)), `tests/test_ship.py::test_a_record_out_of_date_without_a_ship_rebase_is_still_refused` ([`tests/test_ship.py:2031`](../../tests/test_ship.py#L2031)), `tests/test_ship.py::test_a_record_under_another_branch_name_is_found_after_ships_rebase` ([`tests/test_ship.py:2052`](../../tests/test_ship.py#L2052))
+
+## retry transient base branch modified merge races
+
+ID: `ship/retry-transient-base-branch-modified-merge-races` — Status: **implemented and tested**
+
+When `gh pr merge --match-head-commit <head>` fails with output containing `Base branch was modified`, `ship` SHALL retry the exact same merge command (still pinned to `<head>`) up to `$SHIP_MERGE_... ([spec](../../openspec/specs/ship/spec.md))
+
+Implemented by:
+
+- `lockstep.ship_fast` — [`src/lockstep/ship_fast.py:1`](../../src/lockstep/ship_fast.py#L1)
+
+- Scenario `a-transient-base-branch-modified-error-succeeds-on-retry`: tested by `tests/test_ship_fast.py::test_transient_base_branch_modified_succeeds_on_retry` ([`tests/test_ship_fast.py:147`](../../tests/test_ship_fast.py#L147))
+- Scenario `a-non-transient-merge-error-fails-without-retrying`: tested by `tests/test_ship_fast.py::test_non_transient_merge_error_fails_without_retrying` ([`tests/test_ship_fast.py:165`](../../tests/test_ship_fast.py#L165))
 
 ## route gh by repository owner
 
@@ -515,6 +528,19 @@ Implemented by:
 
 - Scenario `configured-or-path-owner-wrapper-is-used-instead-of-plain-gh`: tested by `tests/test_ship.py::test_configured_or_path_owner_wrapper_is_used_instead_of_plain_gh` ([`tests/test_ship.py:2415`](../../tests/test_ship.py#L2415))
 - Scenario `explicit-gh-config-dir-keeps-plain-gh`: tested by `tests/test_ship.py::test_explicit_gh_config_dir_keeps_plain_gh` ([`tests/test_ship.py:2451`](../../tests/test_ship.py#L2451))
+
+## run fast checks on a separate lane for doc only branches
+
+ID: `ship/run-fast-checks-on-a-separate-lane-for-doc-only-branches` — Status: **implemented and tested**
+
+When `ship` runs with the default check command (`make check`), `SHIP_DOC_FAST` is not `0`, the repository `Makefile` defines a `fast:` target, and every file changed between the default branch mer... ([spec](../../openspec/specs/ship/spec.md))
+
+Implemented by:
+
+- `lockstep.ship_fast` — [`src/lockstep/ship_fast.py:1`](../../src/lockstep/ship_fast.py#L1)
+
+- Scenario `a-doc-only-branch-with-a-makefile-fast-target-uses-make-fast-on-the-fast-slot-lane`: tested by `tests/test_ship_fast.py::test_doc_only_branch_uses_make_fast_on_fast_slot_lane` ([`tests/test_ship_fast.py:62`](../../tests/test_ship_fast.py#L62))
+- Scenario `a-branch-changing-a-python-file-or-setting-ship-doc-fast-0-uses-the-normal-check`: tested by `tests/test_ship_fast.py::test_non_doc_or_disabled_or_custom_check_stays_on_normal_lane` ([`tests/test_ship_fast.py:102`](../../tests/test_ship_fast.py#L102))
 
 ## settings come from config
 
@@ -557,6 +583,19 @@ Implemented by:
 - Scenario `a-tree-that-already-passed-skips-the-check`: tested by `tests/test_ship.py::test_a_tree_that_already_passed_skips_the_check` ([`tests/test_ship.py:812`](../../tests/test_ship.py#L812))
 - Scenario `recheck-runs-the-check-again`: tested by `tests/test_ship.py::test_recheck_runs_the_check_again` ([`tests/test_ship.py:835`](../../tests/test_ship.py#L835))
 - Scenario `a-different-check-command-or-a-failed-check-is-not-skipped`: tested by `tests/test_ship.py::test_a_different_check_command_or_a_failed_check_is_not_skipped` ([`tests/test_ship.py:844`](../../tests/test_ship.py#L844))
+
+## skip duplicate pre push lockstep fast and pass pythonpath to lane sweep
+
+ID: `ship/skip-duplicate-pre-push-lockstep-fast-and-pass-pythonpath-to-lane-sweep` — Status: **implemented and tested**
+
+When `ship` pushes a commit whose check just passed, it SHALL set `LEFTHOOK_EXCLUDE` to include `lockstep-fast` (preserving any existing exclusions and never excluding `secrets-push`). ([spec](../../openspec/specs/ship/spec.md))
+
+Implemented by:
+
+- `lockstep.ship_fast` — [`src/lockstep/ship_fast.py:1`](../../src/lockstep/ship_fast.py#L1)
+
+- Scenario `ship-push-excludes-lockstep-fast-while-preserving-existing-exclusions-and-secrets-push`: tested by `tests/test_ship_fast.py::test_push_env_excludes_lockstep_fast_and_preserves_existing` ([`tests/test_ship_fast.py:175`](../../tests/test_ship_fast.py#L175))
+- Scenario `ship-lane-sweep-environment-includes-the-lockstep-src-root-on-pythonpath`: tested by `tests/test_ship_fast.py::test_sweep_env_sets_src_pythonpath_for_lane_sweep` ([`tests/test_ship_fast.py:186`](../../tests/test_ship_fast.py#L186))
 
 ## the agents are told to lay out the planned files
 
