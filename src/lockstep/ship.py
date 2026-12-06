@@ -749,14 +749,13 @@ def _merge(run: "Run", branch: str, head: str, method: str, gh: str = "gh") -> i
 
 
 def sweep_script() -> Path | None:
-    """Resolve the lane-sweep executable from SHIP_LANE_SWEEP, PATH, or ~/code2/workspace/scripts/lane_sweep.py."""
+    """Resolve the lane-sweep executable from SHIP_LANE_SWEEP or PATH (`lane-sweep`)."""
     if env := os.environ.get("SHIP_LANE_SWEEP"):
         p = Path(env).expanduser()
         return p.resolve() if p.is_file() else None
     if found := shutil.which("lane-sweep"):
         return Path(found).resolve()
-    fb = Path.home() / "code2" / "workspace" / "scripts" / "lane_sweep.py"
-    return fb if fb.is_file() else None
+    return None
 
 
 def sweep_lanes(run: "Run", repo: Path, keep: bool = False, sweep_current: bool = False) -> None:

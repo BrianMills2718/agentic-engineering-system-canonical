@@ -692,6 +692,9 @@ def test_the_lane_sweep_is_resolved_from_path_or_skips_cleanly_when_absent(tmp_p
     assert ship.sweep_script() == real_sweep.resolve()
 
     monkeypatch.setenv("PATH", str(tmp_path / "no-bin"))
+    stray = tmp_path / "empty-home" / "code2" / "workspace" / "scripts" / "lane_sweep.py"
+    stray.parent.mkdir(parents=True)
+    stray.write_text("#!/usr/bin/env python3\n")
     assert ship.sweep_script() is None
 
     monkeypatch.setenv("SHIP_LANE_SWEEP", str(real_sweep))
