@@ -7,7 +7,7 @@ status: current
 
 AES includes the feedback loop and the policy layer alongside Lockstep. Their purpose is to turn observations and corrections into changes whose implementation and later behavior can be inspected. Collecting reports is an input to that purpose, not evidence that the correction has taken effect.
 
-Source: Brian's definition of AES recorded in [CLAUDE.md](../../CLAUDE.md), the [system boundary](SYSTEM_BOUNDARY.md), and the retained [feedback operator contract](../../scripts/learning_loop/systemd/README.md). This page describes existing intent and machinery; it does not authorize new automation or introduce a new policy gate.
+Source: Brian's definition of AES recorded in [CLAUDE.md](../../CLAUDE.md), the [system boundary](SYSTEM_BOUNDARY.md), and the retained feedback operator contract (moved to `code2-workspace/scripts/learning_loop/systemd/README.md` in Trim Slice 2). This page describes existing intent and machinery; it does not authorize new automation or introduce a new policy gate.
 
 ## The complete path
 
@@ -20,7 +20,7 @@ Source: Brian's definition of AES recorded in [CLAUDE.md](../../CLAUDE.md), the 
 | Enforcement | A concrete changed instruction, check or control, with revision, effective time and verification | The owning repository and an explicit enforcement receipt; `effects.py` reads that receipt |
 | Follow-up | Whether independently observed failures recur after that boundary | `effects.py` and `problems.py`; retained evidence determines the scope of the conclusion |
 
-The [operator guide](../../scripts/learning_loop/systemd/README.md) explains commands, outputs and recovery. Transcript-derived evidence and feedback reports belong in the private store described there; this public architecture does not reproduce their contents. Full traces and parent-executed checks distinguish observed outcomes from an agent's own assertion of success.
+The operator guide (`code2-workspace/scripts/learning_loop/systemd/README.md`) explains commands, outputs and recovery. Transcript-derived evidence and feedback reports belong in the private store described there; this public architecture does not reproduce their contents. Full traces and parent-executed checks distinguish observed outcomes from an agent's own assertion of success.
 
 ## Policy is distinct from its machinery
 

@@ -122,13 +122,14 @@ Source: inferred by agent from a 14-day audit of `~/code2/.ship-logs/`: identica
 ### Requirement: Keep its own lane when the caller still needs it
 
 When given `--keep-lane`, or when the environment has `SHIP_KEEP_LANE=1`, `scripts/ship.py` SHALL,
-after the pull request reads back MERGED, run the lane sweep for its repository without removing its
-own lane (passing it to `scripts/lane_sweep.py` as `--keep-lane`, which keeps that lane with the reason
-`kept by --keep-lane`), and SHALL print and log
+after the pull request reads back MERGED, run the configured lane-sweep tool (resolved via
+`SHIP_LANE_SWEEP`, `lane-sweep` on `PATH`, or `~/code2/workspace/scripts/lane_sweep.py`, skipping
+cleanly when absent) for its repository without removing its own lane (passing `--keep-lane`, which
+keeps that lane with the reason `kept by --keep-lane`), and SHALL print and log
 `ship: kept this lane (--keep-lane); the periodic sweep removes it once idle`. The repository's other
 finished lanes SHALL still be removed. Without the flag, ship SHALL remove its own lane as before.
 
-Source: inferred by agent from BrianMills2718/dodaf#563: ship's after-merge sweep removed the worktree dodaf's `scripts/release.py` was still running in, and release.py crashed with `FileNotFoundError` writing `.release-logs`.
+Source: inferred by agent from BrianMills2718/dodaf#563; updated 2026-12-06 (AES Trim Slice 2, Brian: approved lean-core trim) after `lane_sweep.py` moved to `code2-workspace`.
 
 #### Scenario: Keep-lane leaves this lane and sweeps the others
 
@@ -136,11 +137,11 @@ Source: inferred by agent from BrianMills2718/dodaf#563: ship's after-merge swee
 - **WHEN** ship runs with `--keep-lane` and the merge reads back MERGED
 - **THEN** it prints `kept this lane (--keep-lane)`, exits 0, this lane and its branch remain, and the other lane is removed
 
-#### Scenario: The lane sweep is found beside the real ship
+#### Scenario: The lane sweep is resolved from PATH or skips cleanly when absent
 
-- **GIVEN** ship run through a symlink to `scripts/ship.py`
-- **WHEN** it looks for the lane sweep
-- **THEN** it uses `lane_sweep.py` beside the real file, not beside the symlink
+- **GIVEN** `lane_sweep.py` moved out of AES into `code2-workspace`
+- **WHEN** `ship.sweep_script()` resolves the sweep executable via `SHIP_LANE_SWEEP`, `PATH` (`lane-sweep`), or absent installation
+- **THEN** it returns the resolved executable path when present and `None` when absent
 
 #### Scenario: The environment variable keeps the lane too
 
@@ -751,9 +752,9 @@ Source: the positive-evidence check is inferred by agent from the all-skipped au
 
 ### Requirement: Install ship as a command from the public repository
 
-The package SHALL install a `ship` command (`lockstep.ship:main`), so `uvx --from git+https://github.com/BrianMills2718/agentic-engineering-system-canonical ship` runs it on any machine with `uv`, `git` and `gh`. The files `scripts/ship.py` and `scripts/lane_sweep.py` SHALL keep working as before, run as files or imported from `scripts/`, by loading the modules in `src/lockstep/`.
+The package SHALL install a `ship` command (`lockstep.ship:main`), so `uvx --from git+https://github.com/BrianMills2718/agentic-engineering-system-canonical ship` runs it on any machine with `uv`, `git` and `gh`. The file `scripts/ship.py` SHALL keep working as before, run as a file or imported from `scripts/`, by loading the module in `src/lockstep/`.
 
-Source: Brian, 2026-11-20: "the whole thing should be configurable and shareable/protable". Inferred by agent (minimal core, section 7: "install from the public repo with `uvx`, like `lockstep` already is"): keeping the old paths, because `~/.local/bin/ship` and the daily refresh point at them.
+Source: Brian, 2026-11-20: "the whole thing should be configurable and shareable/protable"; updated 2026-12-06 (AES Trim Slice 2) after `lane_sweep.py` moved to `code2-workspace`.
 
 #### Scenario: The command and the old file both run
 

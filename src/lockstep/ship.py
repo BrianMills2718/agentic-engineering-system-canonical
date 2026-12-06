@@ -4,20 +4,9 @@
 Usage: ship [--repo DIR] [--check CMD] [--method merge|rebase|squash] [--recheck] [--keep-lane]
        [--privacy-override REASON]    or    ship --record-privacy-check SHA --by WHO
 
-Steps (each printed and appended to `$SHIP_LOG_DIR/<date>.log`, stopping on failure): clean tree on a
-non-default branch; one-page plans, prior-art check (`prior_art.py`), planning gate, and public privacy read
-(`privacy_gate.py`); prepare fresh worktree env (`uv sync --all-extras` / `npm ci`) and run check (default
-`make check`, skipped when this tree hash already passed in `$SHIP_STATE_DIR/passed.jsonl` unless `--recheck`);
-verify clean tree and unchanged HEAD; push, open PR if needed, merge pinned to HEAD (`--match-head-commit`),
-read back MERGED, and sweep finished lanes unless `--keep-lane` / `SHIP_KEEP_LANE=1`.
-
-Merge method: `--method` if allowed, else default, else first allowed of rebase, squash, merge (excluding `merge`
-when branch protection or rulesets require linear history). Planning gates read `planning.gate` /
-`planning.one_page_plans` (and legacy `.copier-answers.yml` keys) from `origin/<default>` and record verdicts in
-`planning-verdicts/<date>.jsonl`. New repos (first commit >= 2026-11-05) require a planning package on the plan
-list or a complete one-page plan; validator runs under a fixed interpreter (`$SHIP_VALIDATOR_PYTHON`,
-`/usr/bin/python3`, or `uv run --no-project`). Hidden acceptance (`lockstep accept check`) and check slots
-(`$SHIP_CHECK_SLOTS`, default 3) are enforced before merge.
+Steps (printed and appended to `$SHIP_LOG_DIR/<date>.log`): clean non-default branch; planning, prior-art,
+sprawl, and public privacy gates; prepare fresh worktree env and run check (`make check`, cached by tree hash
+unless `--recheck`); verify clean tree/HEAD; push, open/merge PR pinned to HEAD, read back MERGED, and sweep lanes.
 
 Implements: ship/install-ship-as-a-command-from-the-public-repository
 Implements: ship/merge-only-the-commit-whose-check-passed
@@ -759,13 +748,21 @@ def _merge(run: "Run", branch: str, head: str, method: str, gh: str = "gh") -> i
     return 0
 
 
-def sweep_script() -> Path:
-    """Return lane_sweep.py beside the real ship.py; ship runs through the ~/.local/bin/ship symlink."""
-    return Path(__file__).resolve().with_name("lane_sweep.py")
+def sweep_script() -> Path | None:
+    """Resolve the lane-sweep executable from SHIP_LANE_SWEEP, PATH, or ~/code2/workspace/scripts/lane_sweep.py."""
+    if env := os.environ.get("SHIP_LANE_SWEEP"):
+        p = Path(env).expanduser()
+        return p.resolve() if p.is_file() else None
+    if found := shutil.which("lane-sweep"):
+        return Path(found).resolve()
+    fb = Path.home() / "code2" / "workspace" / "scripts" / "lane_sweep.py"
+    return fb if fb.is_file() else None
 
 
 def sweep_lanes(run: "Run", repo: Path, keep: bool = False, sweep_current: bool = False) -> None:
     """Remove finished lanes; keep this one when `keep` or caller cwd is inside it unless `sweep_current`."""
+    if not (script := sweep_script()):
+        return run.write("ship: lane sweep skipped (lane-sweep not installed)")
     try:
         lane = Path(git(repo, "rev-parse", "--show-toplevel")).resolve()
         main_repo = Path(git(repo, "rev-parse", "--path-format=absolute", "--git-common-dir")).parent.resolve()
@@ -775,7 +772,7 @@ def sweep_lanes(run: "Run", repo: Path, keep: bool = False, sweep_current: bool 
             inside_lane = False
         keep_cwd = inside_lane and not keep and not sweep_current
         mode = "--keep-lane" if (keep or keep_cwd) else "--merged-lane"
-        run.step("sweep finished lanes", [sys.executable, str(sweep_script()), "--apply", "--repo", str(main_repo), mode, str(lane)], env=sweep_env(Path(__file__)))
+        run.step("sweep finished lanes", [sys.executable, str(script), "--apply", "--repo", str(main_repo), mode, str(lane)], env=sweep_env(Path(__file__)))
         if keep:
             run.say("ship: kept this lane (--keep-lane); the periodic sweep removes it once idle")
         elif keep_cwd:

@@ -184,11 +184,13 @@ def _owner_from_remote(url: str) -> str | None:
     return m.group(1) if m else None
 
 
+DEFAULT_GRAPH_CONFIG = Path.home() / "code2" / "aes-config" / "graph-config.yaml"
+
+
 def _github_accounts() -> dict[str, str]:
-    """Read `github_accounts:` from graph-config.yaml beside PROJECT_GRAPH (or lane_sweep.CONFIG)."""
-    from lockstep import lane_sweep
+    """Read `github_accounts:` from graph-config.yaml beside PROJECT_GRAPH (or DEFAULT_GRAPH_CONFIG)."""
     env = os.environ.get("PROJECT_GRAPH")
-    path = Path(env).parent / "graph-config.yaml" if env else lane_sweep.CONFIG
+    path = Path(env).parent / "graph-config.yaml" if env else DEFAULT_GRAPH_CONFIG
     try:
         text = path.read_text(encoding="utf-8")
     except OSError:

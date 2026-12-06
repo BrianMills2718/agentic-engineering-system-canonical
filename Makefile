@@ -130,8 +130,11 @@ LLM_PYTHON ?= $(HOME)/code2/llm_client/.venv/bin/python
 check-helper-reuse:  ## Report functions this branch adds that rewrite an existing function under a new name (light model via llm_client, about $$0.006 a run; report-only, not in make check; lockstep.checks.helper_reuse run with llm_client's Python)
 	@PYTHONPATH=src $(LLM_PYTHON) -m lockstep.checks.helper_reuse --repo . --base $(FORMAT_BASE)
 
+MD_FILE_CAP ?= $(HOME)/code2/workspace/scripts/md_file_cap.py
+
 check-md-cap:  ## The 100-file Markdown cap (Brian, 2026-10-07), its exception in .md-file-cap.yaml, wiki reachability, layout and durable documents, read from the committed tree
-	@out=$$($(PYTHON) scripts/md_file_cap.py --repo . --ref HEAD 2>&1); ec=$$?; \
+	@if [ ! -f "$(MD_FILE_CAP)" ]; then echo "md-file-cap: skipped (workspace script absent)"; exit 0; fi; \
+	out=$$($(PYTHON) "$(MD_FILE_CAP)" --repo . --ref HEAD 2>&1); ec=$$?; \
 	if [ $$ec -ne 0 ] || ! printf '%s\n' "$$out" | grep -q '^md-file-cap: '; then printf '%s\n' "$$out" | tail -n 20; echo "check-md-cap: failed (exit $$ec)"; exit 1; fi; \
 	printf '%s\n' "$$out" | grep '^md-file-cap: '
 

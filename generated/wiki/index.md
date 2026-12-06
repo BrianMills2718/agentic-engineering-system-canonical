@@ -6,10 +6,6 @@ One navigational page per OpenSpec capability: a one-line summary linking to the
 
 Pass or fail at this checkout: `generated/wiki/results.md`, written by `make check` and not committed (absent in a fresh clone until the check runs).
 
-- [lane-sweep](lane-sweep.md) — Finished git worktree and merged-branch cleanup (`lane_sweep.py` and `prune_merged_worktrees.py`).
-- [learning-loop](learning-loop.md) — Legacy feedback loop, concern repair verifier, external idea intake, operator notices, instruction audit, and characterization.
 - [lockstep-checks](lockstep-checks.md) — Lockstep validation, traceability, plan format, doc-fact projection, and packaging checks.
 - [lockstep-guard](lockstep-guard.md) — Edit-time PreToolUse guard, repository initialization, and Copier starter template.
-- [machine-ops](machine-ops.md) — Workstation client/machine manifests, systemd timer generation, failed-unit watch, and hub page.
-- [project-graph](project-graph.md) — Workspace project-graph configuration, dependency scanning, refresh, sync, taxonomy, activity snapshots, and map checks.
 - [ship](ship.md) — Local-check merge gate (`ship`), plan-run orchestration, and prior-art check.
