@@ -151,3 +151,60 @@ def test_newly_added_evaluation_module_under_flat_package_is_refused(tmp_path: P
     refused = sprawl_refusal(_FakeRun(), repo)
     assert refused is not None
     assert "llm_client/foo_benchmark_runner.py" in refused
+
+
+@pytest.mark.req("ship/a-feature-branch-cannot-disable-the-sprawl-gate-via-checks-maintainability")
+def test_feature_branch_cannot_disable_sprawl_gate_and_yaml_parser_handles_flow_and_nesting(tmp_path: Path) -> None:
+    from lockstep.ship_sprawl import _parse_yaml_scalar_setting
+
+    assert _parse_yaml_scalar_setting("checks: {maintainability: off}\n", "checks", "maintainability") == "off"
+    assert _parse_yaml_scalar_setting("maintainability:\n  other:\n    max_prod_lines: 999\n", "maintainability", "max_prod_lines") is None
+
+    repo = _init_repo(
+        tmp_path,
+        {
+            "lockstep.yaml": "schema: lockstep.side.v1\nchecks:\n  maintainability: block\nmaintainability:\n  max_prod_lines: 5\n",
+            "src/pkg/app.py": "a = 1\n",
+        },
+    )
+    (repo / "lockstep.yaml").write_text("schema: lockstep.side.v1\nchecks: {maintainability: off}\nmaintainability:\n  max_prod_lines: 5\n")
+    (repo / "src/pkg/foo_evaluation.py").write_text("\n".join(f"x{i} = {i}" for i in range(10)) + "\n", encoding="utf-8")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-m", "try to disable sprawl gate on branch")
+
+    refused = sprawl_refusal(_FakeRun(), repo)
+    assert refused is not None
+    assert "foo_evaluation.py" in refused
+
+
+@pytest.mark.req("ship/unprefixed-and-renamed-evaluation-modules-under-src-are-refused")
+def test_unprefixed_and_renamed_evaluation_modules_are_refused(tmp_path: Path) -> None:
+    repo = _init_repo(tmp_path, {"src/pkg/app.py": "a = 1\n", "src/pkg/helper.py": "b = 2\n"})
+    (repo / "src/pkg/evaluation.py").write_text("x = 1\n", encoding="utf-8")
+    (repo / "src/pkg/benchmark_runner.py").write_text("y = 2\n", encoding="utf-8")
+    _git(repo, "mv", "src/pkg/helper.py", "src/pkg/helper_evaluation.py")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-m", "add unprefixed eval/benchmark and rename helper")
+
+    refused = sprawl_refusal(_FakeRun(), repo)
+    assert refused is not None
+    assert "src/pkg/evaluation.py" in refused
+    assert "src/pkg/benchmark_runner.py" in refused
+    assert "src/pkg/helper_evaluation.py" in refused
+
+
+@pytest.mark.req("ship/a-zero-prod-line-branch-on-an-over-budget-repository-passes")
+def test_zero_prod_line_branch_on_over_budget_repo_passes(tmp_path: Path) -> None:
+    repo = _init_repo(
+        tmp_path,
+        {
+            "lockstep.yaml": "schema: lockstep.side.v1\nmaintainability:\n  max_prod_lines: 3\n",
+            "src/pkg/app.py": "a = 1\nb = 2\nc = 3\nd = 4\ne = 5\n",
+            "README.md": "# Title\n",
+        },
+    )
+    (repo / "README.md").write_text("# Title\nUpdated docs.\n", encoding="utf-8")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-m", "docs only edit while over prod line budget")
+
+    assert sprawl_refusal(_FakeRun(), repo) is None

@@ -13,7 +13,7 @@ from typing import Any
 from lockstep.checks.changed import compare_with
 from lockstep.checks.config import ConfigError
 
-_BANNED_SRC_STEM = re.compile(r"(_evaluation|_benchmark|_experiment)(_|$)")
+_BANNED_SRC_STEM = re.compile(r"(?:^|_)(evaluation|benchmark|experiment)(?:_|$)")
 _VALID_MODES = ("block", "warn", "off")
 _DEFAULT_MAX_PROD_LINES = 3000
 _NON_PROD_DIRS = frozenset({
@@ -29,8 +29,8 @@ def _git(repo: Path, *args: str) -> str:
     return subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True, text=True).stdout
 
 
-def _default_base_ref(repo: Path) -> str | None:
-    """Return the merge-base commit SHA with origin's default branch, or None when unavailable."""
+def _default_branch_and_base(repo: Path) -> tuple[str, str] | None:
+    """Return ``(default_ref, merge_base_sha)`` for origin's default branch, or None when unavailable."""
     sym = subprocess.run(
         ["git", "-C", str(repo), "symbolic-ref", "--quiet", "refs/remotes/origin/HEAD"],
         capture_output=True, text=True,
@@ -42,39 +42,75 @@ def _default_base_ref(repo: Path) -> str | None:
     for ref in dict.fromkeys(candidates):
         base = compare_with(repo, ref)
         if base is not None:
-            return base
+            return ref, base
     return None
+
+
+def _parse_flow_mapping_scalar(flow_body: str, key: str) -> str | None:
+    """Extract direct ``key: value`` from a single-line YAML flow mapping ``{...}``."""
+    m = re.search(rf"(?:^|[,{{])\s*{re.escape(key)}\s*:\s*([^,}}#]+)", flow_body)
+    return m.group(1).strip().strip("'\"") if m else None
+
+
+def _section_header_state(line: str, section_re: re.Pattern[str], key: str) -> tuple[bool, str | None]:
+    """Return ``(entered_block_section, inline_flow_value)`` for a column-0 YAML line."""
+    m = section_re.match(line)
+    if not m:
+        return False, None
+    rest = m.group(1).split("#", 1)[0].strip()
+    if rest.startswith("{") and rest.endswith("}"):
+        return False, _parse_flow_mapping_scalar(rest[1:-1], key)
+    return not rest, None
 
 
 def _parse_yaml_scalar_setting(text: str, section: str, key: str) -> str | None:
-    """Read one top-level `section: { key: value }` scalar without requiring PyYAML (stdlib-only)."""
+    """Read one direct child `section: { key: value }` scalar without PyYAML (ignores deeper nested mappings)."""
     in_section = False
-    section_re = re.compile(rf"^{re.escape(section)}\s*:\s*(?:#.*)?$")
-    key_re = re.compile(rf"^[ \t]+{re.escape(key)}\s*:\s*([^#\n]+?)\s*(?:#.*)?$")
+    child_indent: int | None = None
+    section_re = re.compile(rf"^{re.escape(section)}\s*:(.*)$")
+    key_re = re.compile(rf"^{re.escape(key)}\s*:\s*([^#\n]+?)\s*(?:#.*)?$")
     for line in text.splitlines():
-        if not line.strip() or line.lstrip().startswith("#"):
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
             continue
-        if not line[0].isspace():
-            in_section = bool(section_re.match(line))
+        indent = len(line) - len(line.lstrip(" \t"))
+        if indent == 0:
+            in_section, flow_val = _section_header_state(line, section_re, key)
+            if flow_val is not None:
+                return flow_val
+            child_indent = None
             continue
-        if in_section:
-            m = key_re.match(line)
-            if m:
-                return m.group(1).strip().strip("'\"")
+        if not in_section:
+            continue
+        child_indent = indent if child_indent is None else child_indent
+        if indent == child_indent:
+            km = key_re.match(stripped)
+            if km:
+                return km.group(1).strip().strip("'\"")
     return None
 
 
-def _sprawl_settings(repo: Path) -> tuple[str, int | None]:
-    """Return `(mode, max_prod_lines)` from `lockstep.yaml`, defaulting to `('block', None)`."""
+def _read_lockstep_at_ref(repo: Path, ref: str) -> str | None:
+    """Read ``lockstep.yaml`` from git ref ``ref``, or return None if absent."""
+    done = subprocess.run(
+        ["git", "-C", str(repo), "show", f"{ref}:lockstep.yaml"],
+        capture_output=True, text=True,
+    )
+    return done.stdout if done.returncode == 0 else None
+
+
+def _sprawl_settings(repo: Path, default_ref: str | None = None) -> tuple[str, int | None]:
+    """Return ``(mode, max_prod_lines)``: mode from default branch (cannot be weakened by branch), budget from HEAD."""
+    default_text = _read_lockstep_at_ref(repo, default_ref) if default_ref else None
     side = repo / "lockstep.yaml"
-    if not side.is_file():
-        return "block", None
-    text = side.read_text(encoding="utf-8")
-    raw_mode = _parse_yaml_scalar_setting(text, "checks", "maintainability")
+    head_text = side.read_text(encoding="utf-8") if side.is_file() else None
+    mode_source = default_text if default_text is not None else (head_text or "")
+    raw_mode = _parse_yaml_scalar_setting(mode_source, "checks", "maintainability") if mode_source else None
     mode = raw_mode if raw_mode is not None else "block"
     if mode not in _VALID_MODES:
         raise ConfigError(f"lockstep.yaml: checks.maintainability must be one of {_VALID_MODES}, got {mode!r}")
-    raw_budget = _parse_yaml_scalar_setting(text, "maintainability", "max_prod_lines")
+    budget_source = head_text if head_text is not None else (default_text or "")
+    raw_budget = _parse_yaml_scalar_setting(budget_source, "maintainability", "max_prod_lines") if budget_source else None
     if raw_budget is None or raw_budget.lower() in ("null", "none", "~"):
         return mode, None
     try:
@@ -160,11 +196,13 @@ def default_max_prod_lines(repo: Path) -> int:
 
 
 def _added_banned_src_files(repo: Path, base: str) -> list[str]:
-    """Return newly added `.py` paths under `src/` or flat packages whose stem names an eval/benchmark/experiment."""
+    """Return newly added or renamed `.py` paths in production code whose stem names an eval/benchmark/experiment."""
     _, code_roots = _discover_git_roots(repo, "HEAD")
     if not code_roots:
         return []
-    added = _git(repo, "diff", "--diff-filter=A", "--name-only", "-z", base, "HEAD", "--", *code_roots).split("\0")
+    added = _git(
+        repo, "diff", "--no-renames", "--diff-filter=A", "--name-only", "-z", base, "HEAD", "--", *code_roots
+    ).split("\0")
     return sorted(
         path for path in added
         if path.endswith(".py") and _BANNED_SRC_STEM.search(Path(path).stem)
@@ -173,15 +211,16 @@ def _added_banned_src_files(repo: Path, base: str) -> list[str]:
 
 def sprawl_refusal(run: Any, repo: Path) -> str | None:
     """Run ship's anti-sprawl gates (max_prod_lines budget + no new eval/benchmark files in production code)."""
+    resolved = _default_branch_and_base(repo)
+    if resolved is None:
+        return None
+    default_ref, base = resolved
     try:
-        mode, max_prod_lines = _sprawl_settings(repo)
+        mode, max_prod_lines = _sprawl_settings(repo, default_ref=default_ref)
     except ConfigError as exc:
         return f"{exc}; nothing was pushed"
     if mode == "off":
         run.say("ship: sprawl gate: off (lockstep.yaml checks.maintainability: off)")
-        return None
-    base = _default_base_ref(repo)
-    if base is None:
         return None
 
     problems: list[str] = []
@@ -195,7 +234,7 @@ def sprawl_refusal(run: Any, repo: Path) -> str | None:
     if max_prod_lines is not None:
         base_lines = _count_tree_prod_lines(repo, base)
         head_lines = _count_tree_prod_lines(repo, "HEAD")
-        if head_lines > max_prod_lines and head_lines >= base_lines:
+        if head_lines > max_prod_lines and head_lines > base_lines:
             problems.append(
                 f"budget-exceeded prod-lines: {head_lines} lines under production code/scripts, "
                 f"over maintainability.max_prod_lines {max_prod_lines} (base {base_lines}); "

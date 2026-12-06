@@ -86,6 +86,9 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [openspec/changes/archive/2026-12-06-ship-fast-lane-and-retry/proposal.md](../openspec/changes/archive/2026-12-06-ship-fast-lane-and-retry/proposal.md) | Ship fast lane for doc-only changes, merge retry, push dedup, and lane sweep PYTHONPATH |
 | [openspec/changes/archive/2026-12-06-ship-fast-lane-and-retry/specs/ship/spec.md](../openspec/changes/archive/2026-12-06-ship-fast-lane-and-retry/specs/ship/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-06-ship-fast-lane-and-retry/tasks.md](../openspec/changes/archive/2026-12-06-ship-fast-lane-and-retry/tasks.md) | Tasks |
+| [openspec/changes/archive/2026-12-06-ship-sprawl-audit-hardening/proposal.md](../openspec/changes/archive/2026-12-06-ship-sprawl-audit-hardening/proposal.md) | Change: Harden ship_sprawl against branch gate-disable, unprefixed/renamed eval modules, and over-budget doc PRs |
+| [openspec/changes/archive/2026-12-06-ship-sprawl-audit-hardening/specs/ship/spec.md](../openspec/changes/archive/2026-12-06-ship-sprawl-audit-hardening/specs/ship/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-06-ship-sprawl-audit-hardening/tasks.md](../openspec/changes/archive/2026-12-06-ship-sprawl-audit-hardening/tasks.md) | Markdown document |
 | [openspec/config.yaml](../openspec/config.yaml) | YAML configuration |
 | [openspec/specs/.gitkeep](../openspec/specs/.gitkeep) | Repository file |
 | [openspec/specs/lane-sweep/spec.md](../openspec/specs/lane-sweep/spec.md) | Finished git worktree and merged-branch cleanup (`lane_sweep.py` and `prune_merged_worktrees.py`). |
