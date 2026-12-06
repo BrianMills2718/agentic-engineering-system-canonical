@@ -32,6 +32,7 @@ Implements: ship/regenerate-a-status-page-conflict-and-rerun-hidden-tests-after-
 Implements: ship/route-gh-by-repository-owner
 Implements: ship/do-not-delete-the-caller-s-live-working-directory
 Implements: ship/ship-prior-art-gate-obeys-checks-prior-art-from-the-default-branch
+Implements: ship/gate-ship-checks-on-memory-admission-and-cap-pytest-xdist-auto-workers
 """
 import argparse
 import contextlib
@@ -52,7 +53,7 @@ from collections.abc import Callable
 from lockstep import privacy_gate
 from lockstep.passed_checks import already_passed, record_pass, state_dir
 from lockstep.plan_run import acceptance_record_refusal, latest_acceptance_record, load_acceptance_record
-from lockstep.ship_fast import FAST_CHECK_SLOTS, merge_pr_with_retry, push_env, resolve_doc_fast_check, sweep_env
+from lockstep.ship_fast import FAST_CHECK_SLOTS, check_env, merge_pr_with_retry, push_env, resolve_doc_fast_check, sweep_env, wait_for_memory
 from lockstep.ship_sprawl import sprawl_refusal
 from lockstep.ship_planning import (
     DEFAULT_CHECK, NEW_FROM, NEW_RULE, PACKAGE, PLANNING_RULE, PLANS_DIR, RECORD_PATHS, SIZE_RULE,
@@ -663,20 +664,18 @@ def _run_tree_check(run: Run, repo: Path, head: str, check_cmd: str, recheck: bo
             if slot is None:
                 return (f"no check slot came free within {os.environ.get('SHIP_SLOT_WAIT', SLOT_WAIT)} s "
                         f"(SHIP_CHECK_SLOTS={os.environ.get('SHIP_CHECK_SLOTS', CHECK_SLOTS)}); nothing was pushed")
-            failed = prepare_environment(run, repo, check_cmd)
-            if failed:
+            if not fast_lane and (pressured := wait_for_memory(run, float(os.environ.get("SHIP_SLOT_WAIT", SLOT_WAIT)), SLOT_POLL)):
+                return f"memory pressure did not clear ({pressured}); nothing was pushed"
+            if failed := prepare_environment(run, repo, check_cmd):
                 return f"the environment could not be set up: {failed}; nothing was pushed"
             # pipefail: a check written as `cmd | tail -1` must fail when cmd fails, not report tail's 0.
-            check = run.step(f"check `{check_cmd}` on {head[:8]}", ["bash", "-o", "pipefail", "-c", check_cmd])
-        tail = "\n".join((check.stdout + check.stderr).rstrip().splitlines()[-15:])
-        if tail:
+            check = run.step(f"check `{check_cmd}` on {head[:8]}", ["bash", "-o", "pipefail", "-c", check_cmd], env=check_env())
+        if tail := "\n".join((check.stdout + check.stderr).rstrip().splitlines()[-15:]):
             print(tail)
-        if check.returncode != 0:
-            return "the check failed; nothing was pushed"
+        if check.returncode != 0: return "the check failed; nothing was pushed"
     if git(repo, "status", "--porcelain") or git(repo, "rev-parse", "HEAD") != head:
         return "the check changed the tree or HEAD; commit what it wrote and ship again"
-    if not passed:
-        record_pass(repo, tree, check_cmd, head)
+    if not passed: record_pass(repo, tree, check_cmd, head)
     return None
 
 

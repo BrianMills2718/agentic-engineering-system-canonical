@@ -186,6 +186,20 @@ Implemented by:
 - Scenario `refused-passed-and-off-gates-are-recorded`: tested by `tests/test_ship.py::test_refused_passed_and_off_gates_are_recorded` ([`tests/test_ship.py:2120`](../../tests/test_ship.py#L2120))
 - Scenario `a-skipped-gate-is-recorded-as-skipped`: tested by `tests/test_ship.py::test_a_skipped_gate_is_recorded_as_skipped` ([`tests/test_ship.py:2131`](../../tests/test_ship.py#L2131))
 
+## gate ship checks on memory admission and cap pytest xdist auto workers
+
+ID: `ship/gate-ship-checks-on-memory-admission-and-cap-pytest-xdist-auto-workers` — Status: **implemented and tested**
+
+Before running a non-fast repository check inside `ship`, `ship` SHALL wait while Linux reports memory pressure (`MemAvailable` below `$SHIP_MIN_MEM_GIB`, default `2.0` GiB, or `/proc/pressure/memo... ([spec](../../openspec/specs/ship/spec.md))
+
+Implemented by:
+
+- `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
+- `lockstep.ship_fast` — [`src/lockstep/ship_fast.py:1`](../../src/lockstep/ship_fast.py#L1)
+
+- Scenario `ship-waits-under-memory-pressure-until-available-ram-recovers-or-times-out`: tested by `tests/test_ship_fast.py::test_memory_pressure_and_wait_recovers_or_times_out` ([`tests/test_ship_fast.py:209`](../../tests/test_ship_fast.py#L209))
+- Scenario `ship-check-environment-caps-pytest-xdist-auto-num-workers-without-overriding-explicit-settings`: tested by `tests/test_ship_fast.py::test_check_env_caps_pytest_xdist_workers_without_overriding_explicit` ([`tests/test_ship_fast.py:252`](../../tests/test_ship_fast.py#L252))
+
 ## hidden acceptance tests are written before and run after implementation
 
 ID: `ship/hidden-acceptance-tests-are-written-before-and-run-after-implementation` — Status: **implemented and tested**
@@ -404,7 +418,7 @@ After it has caught up with the default branch and before it runs the check, `sc
 Implemented by:
 
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
-- `lockstep.ship.accept_refusal` — [`src/lockstep/ship.py:333`](../../src/lockstep/ship.py#L333)
+- `lockstep.ship.accept_refusal` — [`src/lockstep/ship.py:334`](../../src/lockstep/ship.py#L334)
 
 - Scenario `a-passing-record-at-head-merges`: tested by `tests/test_ship.py::test_a_passing_hidden_test_record_at_head_merges` ([`tests/test_ship.py:1836`](../../tests/test_ship.py#L1836)), `tests/test_ship.py::test_a_record_made_on_a_detached_head_is_found_by_its_commit` ([`tests/test_ship.py:1890`](../../tests/test_ship.py#L1890))
 - Scenario `a-failing-or-out-of-date-record-is-refused`: tested by `tests/test_ship.py::test_a_failing_or_out_of_date_hidden_test_record_is_refused` ([`tests/test_ship.py:1845`](../../tests/test_ship.py#L1845)), `tests/test_ship.py::test_the_newest_record_counts` ([`tests/test_ship.py:1874`](../../tests/test_ship.py#L1874)), `tests/test_ship.py::test_an_unreadable_record_is_skipped_with_a_warning` ([`tests/test_ship.py:1897`](../../tests/test_ship.py#L1897))
@@ -420,7 +434,7 @@ Before the planning gate and the check, `ship` SHALL run Lockstep's prior-art ch
 Implemented by:
 
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
-- `lockstep.ship.prior_art_refusal` — [`src/lockstep/ship.py:185`](../../src/lockstep/ship.py#L185)
+- `lockstep.ship.prior_art_refusal` — [`src/lockstep/ship.py:186`](../../src/lockstep/ship.py#L186)
 
 - Scenario `a-change-with-no-record-is-refused`: tested by `tests/test_ship.py::test_a_change_with_no_record_is_refused` ([`tests/test_ship.py:1599`](../../tests/test_ship.py#L1599))
 - Scenario `a-change-with-a-record-merges`: tested by `tests/test_ship.py::test_a_change_with_a_record_merges` ([`tests/test_ship.py:1609`](../../tests/test_ship.py#L1609))
@@ -500,7 +514,7 @@ When the rebase in "Rebase a branch that is behind the default branch before che
 Implemented by:
 
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
-- `lockstep.ship.regenerate` — [`src/lockstep/ship.py:514`](../../src/lockstep/ship.py#L514)
+- `lockstep.ship.regenerate` — [`src/lockstep/ship.py:515`](../../src/lockstep/ship.py#L515)
 
 - Scenario `a-conflict-only-in-the-status-page-is-regenerated`: tested by `tests/test_ship.py::test_a_conflict_only_in_the_status_page_is_regenerated` ([`tests/test_ship.py:1974`](../../tests/test_ship.py#L1974)), `tests/test_ship.py::test_a_status_page_conflict_with_another_conflict_still_stops` ([`tests/test_ship.py:1988`](../../tests/test_ship.py#L1988)), `tests/test_ship.py::test_a_commit_that_only_changed_the_status_page_is_dropped_and_regenerated` ([`tests/test_ship.py:2047`](../../tests/test_ship.py#L2047)), `tests/test_ship.py::test_a_regenerate_that_changes_other_files_stops` ([`tests/test_ship.py:2069`](../../tests/test_ship.py#L2069))
 - Scenario `hidden-tests-run-again-after-ship-s-own-rebase`: tested by `tests/test_ship.py::test_hidden_tests_run_again_after_ships_own_rebase` ([`tests/test_ship.py:2014`](../../tests/test_ship.py#L2014)), `tests/test_ship.py::test_a_record_out_of_date_without_a_ship_rebase_is_still_refused` ([`tests/test_ship.py:2038`](../../tests/test_ship.py#L2038)), `tests/test_ship.py::test_a_record_under_another_branch_name_is_found_after_ships_rebase` ([`tests/test_ship.py:2059`](../../tests/test_ship.py#L2059))
@@ -515,8 +529,8 @@ Implemented by:
 
 - `lockstep.ship_fast` — [`src/lockstep/ship_fast.py:1`](../../src/lockstep/ship_fast.py#L1)
 
-- Scenario `a-transient-base-branch-modified-error-succeeds-on-retry`: tested by `tests/test_ship_fast.py::test_transient_base_branch_modified_succeeds_on_retry` ([`tests/test_ship_fast.py:147`](../../tests/test_ship_fast.py#L147))
-- Scenario `a-non-transient-merge-error-fails-without-retrying`: tested by `tests/test_ship_fast.py::test_non_transient_merge_error_fails_without_retrying` ([`tests/test_ship_fast.py:165`](../../tests/test_ship_fast.py#L165))
+- Scenario `a-transient-base-branch-modified-error-succeeds-on-retry`: tested by `tests/test_ship_fast.py::test_transient_base_branch_modified_succeeds_on_retry` ([`tests/test_ship_fast.py:150`](../../tests/test_ship_fast.py#L150))
+- Scenario `a-non-transient-merge-error-fails-without-retrying`: tested by `tests/test_ship_fast.py::test_non_transient_merge_error_fails_without_retrying` ([`tests/test_ship_fast.py:168`](../../tests/test_ship_fast.py#L168))
 
 ## route gh by repository owner
 
@@ -542,8 +556,8 @@ Implemented by:
 
 - `lockstep.ship_fast` — [`src/lockstep/ship_fast.py:1`](../../src/lockstep/ship_fast.py#L1)
 
-- Scenario `a-doc-only-branch-with-a-makefile-fast-target-uses-make-fast-on-the-fast-slot-lane`: tested by `tests/test_ship_fast.py::test_doc_only_branch_uses_make_fast_on_fast_slot_lane` ([`tests/test_ship_fast.py:62`](../../tests/test_ship_fast.py#L62))
-- Scenario `a-branch-changing-a-python-file-or-setting-ship-doc-fast-0-uses-the-normal-check`: tested by `tests/test_ship_fast.py::test_non_doc_or_disabled_or_custom_check_stays_on_normal_lane` ([`tests/test_ship_fast.py:102`](../../tests/test_ship_fast.py#L102))
+- Scenario `a-doc-only-branch-with-a-makefile-fast-target-uses-make-fast-on-the-fast-slot-lane`: tested by `tests/test_ship_fast.py::test_doc_only_branch_uses_make_fast_on_fast_slot_lane` ([`tests/test_ship_fast.py:65`](../../tests/test_ship_fast.py#L65))
+- Scenario `a-branch-changing-a-python-file-or-setting-ship-doc-fast-0-uses-the-normal-check`: tested by `tests/test_ship_fast.py::test_non_doc_or_disabled_or_custom_check_stays_on_normal_lane` ([`tests/test_ship_fast.py:105`](../../tests/test_ship_fast.py#L105))
 
 ## settings come from config
 
@@ -597,8 +611,8 @@ Implemented by:
 
 - `lockstep.ship_fast` — [`src/lockstep/ship_fast.py:1`](../../src/lockstep/ship_fast.py#L1)
 
-- Scenario `ship-push-excludes-lockstep-fast-while-preserving-existing-exclusions-and-secrets-push`: tested by `tests/test_ship_fast.py::test_push_env_excludes_lockstep_fast_and_preserves_existing` ([`tests/test_ship_fast.py:175`](../../tests/test_ship_fast.py#L175))
-- Scenario `ship-lane-sweep-environment-includes-the-lockstep-src-root-on-pythonpath`: tested by `tests/test_ship_fast.py::test_sweep_env_sets_src_pythonpath_for_lane_sweep` ([`tests/test_ship_fast.py:186`](../../tests/test_ship_fast.py#L186))
+- Scenario `ship-push-excludes-lockstep-fast-while-preserving-existing-exclusions-and-secrets-push`: tested by `tests/test_ship_fast.py::test_push_env_excludes_lockstep_fast_and_preserves_existing` ([`tests/test_ship_fast.py:178`](../../tests/test_ship_fast.py#L178))
+- Scenario `ship-lane-sweep-environment-includes-the-lockstep-src-root-on-pythonpath`: tested by `tests/test_ship_fast.py::test_sweep_env_sets_src_pythonpath_for_lane_sweep` ([`tests/test_ship_fast.py:189`](../../tests/test_ship_fast.py#L189))
 
 ## the agents are told to lay out the planned files
 

@@ -12,10 +12,13 @@ import pytest
 from lockstep import ship
 from lockstep.ship_fast import (
     FAST_CHECK_CMD,
+    check_env,
+    memory_pressure,
     merge_pr_with_retry,
     push_env,
     resolve_doc_fast_check,
     sweep_env,
+    wait_for_memory,
 )
 
 
@@ -201,3 +204,61 @@ def test_sweep_env_sets_src_pythonpath_for_lane_sweep(monkeypatch: pytest.Monkey
     )
     assert probe.returncode == 0
     assert probe.stdout.strip() == "ok"
+
+
+@pytest.mark.req("ship/ship-waits-under-memory-pressure-until-available-ram-recovers-or-times-out")
+def test_memory_pressure_and_wait_recovers_or_times_out(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    meminfo = tmp_path / "meminfo"
+    psi = tmp_path / "psi"
+    meminfo.write_text("MemTotal: 16000000 kB\nMemAvailable: 1048576 kB\n", encoding="utf-8")
+    psi.write_text("some avg10=0.00 avg60=0.00 avg300=0.00 total=0\nfull avg10=1.00 avg60=0.00 avg300=0.00 total=0\n", encoding="utf-8")
+    monkeypatch.setenv("SHIP_MIN_MEM_GIB", "2.0")
+    monkeypatch.setenv("SHIP_MAX_MEM_STALL", "5.0")
+
+    reason = memory_pressure(meminfo=meminfo, psi=psi)
+    assert reason is not None and "1.00 GiB" in reason
+
+    # PSI stall triggers even when MemAvailable is healthy.
+    meminfo.write_text("MemTotal: 16000000 kB\nMemAvailable: 4194304 kB\n", encoding="utf-8")
+    psi.write_text("full avg10=8.50 avg60=0.00 avg300=0.00 total=0\n", encoding="utf-8")
+    stall_reason = memory_pressure(meminfo=meminfo, psi=psi)
+    assert stall_reason is not None and "8.50%" in stall_reason
+
+    # Disabling both thresholds clears immediately.
+    monkeypatch.setenv("SHIP_MIN_MEM_GIB", "0")
+    monkeypatch.setenv("SHIP_MAX_MEM_STALL", "0")
+    assert memory_pressure(meminfo=meminfo, psi=psi) is None
+
+    # wait_for_memory defers then succeeds once pressure clears.
+    states = iter(["available memory is 1.20 GiB (need 2.00 GiB)", None])
+    run = _FakeRun()
+    assert wait_for_memory(run, wait=1.0, poll=0.01, pressure_fn=lambda: next(states)) is None
+    assert any("deferring check under memory pressure" in line for line in run.lines)
+    assert any("memory pressure cleared" in line for line in run.lines)
+
+    # wait_for_memory returns the pressure reason on timeout.
+    run_timeout = _FakeRun()
+    err = wait_for_memory(
+        run_timeout,
+        wait=0.03,
+        poll=0.01,
+        pressure_fn=lambda: "available memory is 0.90 GiB (need 2.00 GiB)",
+    )
+    assert err is not None and "0.90 GiB" in err
+
+
+@pytest.mark.req("ship/ship-check-environment-caps-pytest-xdist-auto-num-workers-without-overriding-explicit-settings")
+def test_check_env_caps_pytest_xdist_workers_without_overriding_explicit(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("PYTEST_XDIST_AUTO_NUM_WORKERS", raising=False)
+    monkeypatch.delenv("SHIP_PYTEST_WORKERS", raising=False)
+    assert check_env() == {"PYTEST_XDIST_AUTO_NUM_WORKERS": "2"}
+
+    monkeypatch.setenv("SHIP_PYTEST_WORKERS", "3")
+    assert check_env() == {"PYTEST_XDIST_AUTO_NUM_WORKERS": "3"}
+
+    monkeypatch.setenv("PYTEST_XDIST_AUTO_NUM_WORKERS", "6")
+    assert check_env() == {"PYTEST_XDIST_AUTO_NUM_WORKERS": "6"}

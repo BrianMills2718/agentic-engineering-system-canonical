@@ -63,4 +63,5 @@ rules:
       - tests/test_ship.py::test_a_failing_check_pushes_nothing
       - tests/test_ship.py::test_a_passing_check_merges_the_checked_commit
       - tests/test_ship_fast.py::test_transient_base_branch_modified_succeeds_on_retry
+      - tests/test_ship_fast.py::test_memory_pressure_and_wait_recovers_or_times_out
     decisions: [docs/decisions/0008-provider-independent-verification-with-transitive-subjects.md]
