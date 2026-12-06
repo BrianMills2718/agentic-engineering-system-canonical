@@ -614,7 +614,6 @@ def test_a_validator_that_fails_to_import_is_not_reported_as_a_failing_package(r
     assert not on_remote(remote, "feature")
 
 
-@pytest.mark.req("lane-sweep/a-shipped-lane-is-removed-right-after-merge")
 def test_a_shipped_lane_is_removed_right_after_merge(repo, tmp_path):
     work, remote, _ = repo
     git(work, "checkout", "-q", "main")
@@ -676,15 +675,27 @@ def test_the_environment_variable_keeps_the_lane_too(repo, tmp_path, monkeypatch
     assert git(work, "branch", "--list", "kept")
 
 
-@pytest.mark.req("ship/the-lane-sweep-is-found-beside-the-real-ship", existing=True)
-def test_the_lane_sweep_is_found_when_ship_runs_through_its_symlink(tmp_path, monkeypatch):
-    """~/.local/bin/ship is a symlink: the sweep looked for ~/.local/bin/lane_sweep.py and exited 2 (2026-10-25, #39 and #41)."""
-    link = tmp_path / "bin" / "ship"
-    link.parent.mkdir()
-    link.symlink_to(Path(ship.__file__).resolve())
-    monkeypatch.setattr(ship, "__file__", str(link))
-    assert ship.sweep_script() == Path(ship.__file__).resolve().with_name("lane_sweep.py")
-    assert ship.sweep_script().is_file()
+@pytest.mark.req("ship/the-lane-sweep-is-resolved-from-path-or-skips-cleanly-when-absent")
+def test_the_lane_sweep_is_resolved_from_path_or_skips_cleanly_when_absent(tmp_path, monkeypatch):
+    """lane-sweep moved to code2-workspace; ship resolves it via SHIP_LANE_SWEEP/PATH or skips cleanly."""
+    real_sweep = tmp_path / "workspace" / "scripts" / "lane_sweep.py"
+    real_sweep.parent.mkdir(parents=True)
+    real_sweep.write_text("#!/usr/bin/env python3\n")
+    real_sweep.chmod(0o755)
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    link = bin_dir / "lane-sweep"
+    link.symlink_to(real_sweep)
+    monkeypatch.delenv("SHIP_LANE_SWEEP", raising=False)
+    monkeypatch.setenv("PATH", str(bin_dir))
+    monkeypatch.setenv("HOME", str(tmp_path / "empty-home"))
+    assert ship.sweep_script() == real_sweep.resolve()
+
+    monkeypatch.setenv("PATH", str(tmp_path / "no-bin"))
+    assert ship.sweep_script() is None
+
+    monkeypatch.setenv("SHIP_LANE_SWEEP", str(real_sweep))
+    assert ship.sweep_script() == real_sweep.resolve()
 
 
 FAKE_TOOL = """#!/usr/bin/env python3
@@ -1912,26 +1923,19 @@ def test_the_command_and_the_old_file_both_run():
 @pytest.mark.req("ship/the-old-import-path-is-the-moved-module")
 def test_the_old_import_path_is_the_moved_module():
     import lockstep.ship
-    import lane_sweep  # noqa: F401  (scripts/ is on the path above)
-    import lockstep.lane_sweep
 
     assert ship is lockstep.ship
-    assert sys.modules["lane_sweep"] is lockstep.lane_sweep
     assert ship.PRIOR_ART_CHECK == Path(lockstep.ship.__file__).resolve().with_name("prior_art.py")
     assert ship.PRIOR_ART_CHECK.is_file()
 
 
 def test_log_folders_leave_no_code2_folder_on_another_machine(tmp_path, monkeypatch):
     """A second user's home gets logs under the XDG state folder; Brian's ~/code2 keeps its log folders."""
-    import lockstep.lane_sweep
-
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.delenv("XDG_STATE_HOME", raising=False)
     assert ship.default_log_dir("ship") == tmp_path / ".local" / "state" / "ship" / "logs"
-    assert lockstep.lane_sweep.default_log_dir("lane-sweep") == tmp_path / ".local" / "state" / "lane-sweep" / "logs"
     (tmp_path / "code2").mkdir()
     assert ship.default_log_dir("ship") == tmp_path / "code2" / ".ship-logs"
-    assert lockstep.lane_sweep.default_log_dir("lane-sweep") == tmp_path / "code2" / ".lane-sweep-logs"
 
 
 # ---- generated status page conflicts and hidden tests after ship's own rebase (2026-11-22) -------------------------

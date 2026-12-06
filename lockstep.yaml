@@ -7,6 +7,8 @@ checks:
   layout: block
   maintainability: block
   mutation: block
+maintainability:
+  max_prod_lines: 15000
 # `lockstep check mutation --issue` (gates-nightly): the issue sits in the workspace repository, titled for AES.
 mutation:
   issue_repo: BrianMills2718/code2-workspace
@@ -452,64 +454,6 @@ layout:
   - tests/lockstep/test_lockstep_init.py
   - tests/test_plugin_settings.py
   - tests/lockstep/test_polyrepo_docmeta_session_start.py
-- path: src/lockstep/lane_sweep.py
-  purpose: Remove finished git worktrees (lanes) and report the rest
-  implements:
-  - lane-sweep/remove-finished-lanes-and-report-the-rest
-  - lane-sweep/keep-lanes-git-will-not-remove-without-force
-  - lane-sweep/fast-forward-primary-checkouts-that-are-clean-and-idle
-  - lane-sweep/keep-lanes-that-a-systemd-user-unit-runs-from
-  - lane-sweep/keep-locked-worktrees
-  - lane-sweep/settings-come-from-config
-  - lane-sweep/archive-then-remove-idle-unmerged-lanes
-  - lane-sweep/count-kept-lanes-per-repository
-  - lane-sweep/prune-merged-orphan-local-branches
-  exports:
-  - 'default_log_dir(name: str) -> Path'
-  - 'config_text() -> str'
-  - 'setting(key: str, env: str) -> str | None'
-  - 'github_accounts() -> dict[str, str]'
-  - 'gh_for(slug: str) -> str'
-  - 'archive_idle_hours() -> float'
-  - 'canonical_lock() -> Path | None'
-  - Lane
-  - 'git(repo: Path, *args: str, timeout: int=60, env: dict[str, str] | None=None) -> subprocess.CompletedProcess'
-  - 'lanes(repo: Path) -> list[Lane]'
-  - 'default_branch(repo: Path) -> str | None'
-  - 'content_on(repo: Path, tip: str, base: str) -> bool'
-  - 'github_slug(repo: Path) -> str | None'
-  - 'merged_pr_at(repo: Path, branch: str | None, tip: str) -> int | None'
-  - 'merged_pr_heads(repo: Path) -> set[tuple[str, str]]'
-  - 'sweep_merged_branches(repo: Path, base: str | None, found: list[Lane], apply: bool, log: Callable[[str], None]) -> tuple[list[str], Counter]'
-  - 'idle_minutes(repo: Path, lane: Lane) -> float'
-  - 'judge(repo: Path, lane: Lane, base: str, ignore: set[int], limits: tuple[float, ...], merged: set[Path], keep: frozenset[Path]=frozenset()) -> tuple[str | None, bool]'
-  - 'remove(repo: Path, lane: Lane, log: Callable[[str], None], ignore: set[int] | None=None, keep_branch: bool=False) -> bool'
-  - 'repo_is_private(repo: Path, slug: str) -> bool'
-  - 'push_archive_ref(repo: Path, ref: str, log: Callable[[str], None]) -> None'
-  - 'ignored_entries(lane: Lane, limit: int=IGNORED_KEEP_BYTES) -> tuple[list[str], int]'
-  - 'ignored_keep_reason(lane: Lane) -> str | None'
-  - 'archive_and_remove(repo: Path, lane: Lane, base: str, log: Callable[[str], None], log_dir: Path, ignore: set[int] | None=None) -> bool'
-  - 'primary_checkout(repo: Path) -> Path'
-  - 'judge_primary(primary: Path, base: str, ignore: set[int], nested: tuple[Path, ...]) -> tuple[str | None, str, str, str]'
-  - 'fast_forward_primary(repo: Path, base: str | None, found: list[Lane], apply: bool, ignore: set[int], log: Callable[[str], None]) -> tuple[list[str], Counter]'
-  - 'repos_under(root: Path) -> list[Path]'
-  - 'sweep_repo(repo: Path, apply: bool, fetch: bool, ignore: set[int], limits: tuple[float, ...], merged: set[Path], log: Callable[[str], None], keep: frozenset[Path]=frozenset(), log_dir: Path | None=None) -> tuple[list[str], Counter]'
-  - 'main(argv: list[str] | None=None) -> int'
-  tests:
-  - tests/test_lane_sweep.py
-- path: src/lockstep/lane_usage.py
-  purpose: Detect live processes and systemd user units referencing a git worktree (lane)
-  implements:
-  - lane-sweep/keep-lanes-that-a-systemd-user-unit-runs-from
-  - lane-sweep/remove-finished-lanes-and-report-the-rest
-  exports:
-  - "own_ancestors() -> set[int]"
-  - "busy(path: Path, ignore: set[int], exclude: tuple[Path, ...] = ()) -> int | None"
-  - "unit_dirs() -> list[Path]"
-  - "unit_uses(path: Path) -> str | None"
-  tests:
-  - tests/test_lane_sweep.py
-  - tests/test_ship.py
 - path: src/lockstep/layout_plan.py
   purpose: 'The layout plan: OpenSpec says what the code must do, `layout:` rows in lockstep.yaml say which files exist and why'
   implements:

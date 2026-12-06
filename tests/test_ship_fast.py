@@ -192,9 +192,9 @@ def test_sweep_env_sets_src_pythonpath_for_lane_sweep(monkeypatch: pytest.Monkey
     assert parts[0] == expected_src
     assert "/custom/lib" in parts
 
-    # End-to-end import check mimicking running lane_sweep.py directly as a script.
+    # End-to-end import check verifying PYTHONPATH exposes lockstep from bare python.
     probe = subprocess.run(
-        [sys.executable, "-c", "import lockstep.lane_usage; print('ok')"],
+        [sys.executable, "-c", "import lockstep.ship; print('ok')"],
         capture_output=True,
         text=True,
         env={**os.environ, **env},

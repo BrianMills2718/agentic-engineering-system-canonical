@@ -39,7 +39,7 @@ and [open concerns](open-questions.md) remain visible.
 | Which code and tests implement each OpenSpec capability's requirements? | [Generated wiki index](../generated/wiki/index.md) | [OpenSpec specs](../openspec/specs/lockstep-checks/spec.md) (pages written by `lockstep check project`, never edited) |
 | What are the detailed architecture clauses? | [System clauses](../docs/architecture/SYSTEM_BOUNDARY.md) | [System boundary](../docs/architecture/SYSTEM_BOUNDARY.md), [arc42 map](../docs/architecture/arc42.md), and [v0.2 system model](../docs/model/ODD.md) |
 | What evidence measures whether AES helps coding agents? | [Lean AES v2 plan and benchmark](../docs/planning/next.goal.md) | [Current evidence and open work](../.project-brain/now.md) |
-| How do I install, check and operate it? | [README](../README.md) | [README](../README.md) and [feedback operator guide](../scripts/learning_loop/systemd/README.md) |
+| How do I install, check and operate it? | [README](../README.md) | [README](../README.md) (feedback operator guide moved to `code2-workspace/scripts/learning_loop/systemd/README.md`) |
 | How do projects discover and compose existing capabilities, and what survives from older systems? | [Ecosystem and legacy review](../docs/architecture/ECOSYSTEM.md) | [Decision 0014](../docs/decisions/0014-ecosystem-consolidation-and-legacy-review.md), Q36–Q42 |
 
 ## How to read this wiki

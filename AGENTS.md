@@ -12,17 +12,18 @@ These pages reconcile existing intent, not a new runtime policy.
 **Project brain:** read `.project-brain/now.md` first (layout: agent-skills
 `contracts/client-config/agents/project-brain.md`). When a change moves where
 the project stands, update `now.md` in the same pull
-request; `python3 scripts/hive/brain_fresh.py .` exits 1 when the brain is stale.
+request; `python3 ~/code2/workspace/scripts/hive/brain_fresh.py .` exits 1 when the brain is stale.
 
 This repository is a protocol-pilot consumer of the standalone architecture in `BrianMills2718/wiki_methodology` at revision `0cddc6b1d75a9dbc39019cfa2ce6183aac790cbe`.
 
-### Current state (2026-12-05)
+### Current state (2026-12-06)
 
 Lean AES v2 narrows this repository to one focused tool (`Lockstep + OpenSpec + LikeC4 + ship`; Brian, 2026-12-02,
-`docs/planning/next.goal.md`). Machine-wide agent rules live in `code2-workspace` (`agents/core.md`), Company Planning
-gates (`planning.gate`, `one_page_plans`) default to `off` (opt-in), the feedback loop timers are disabled, and the
-legacy `.aes/`/`cog`/`agentic_engineering_system`/`pcw` engine was retired from `main` on 2026-12-05 behind PEP-440
-tag `v0.1.0` (`df14b9e04`). Its current state is in `.project-brain/now.md`.
+`docs/planning/next.goal.md`). Machine-wide agent rules and workstation/ecosystem ops scripts (`lane_sweep`, `hub_page`,
+`project_graph_*`, `workspace_map*`, `operator_notify_*`, `learning_loop`, `md_file_cap`, `concern_issue`) live in
+`code2-workspace` (extracted in Trim Slice 2, 2026-12-06). Company Planning gates (`planning.gate`, `one_page_plans`)
+default to `off` (opt-in), the feedback loop timers are disabled, and the legacy `.aes/`/`cog`/`agentic_engineering_system`/`pcw`
+engine was retired from `main` on 2026-12-05 behind PEP-440 tag `v0.1.0` (`df14b9e04`). Its current state is in `.project-brain/now.md`.
 
 - Lockstep ships from this repository as package `src/lockstep/`: OpenSpec traceability, LikeC4 `arch` contracts, navigational `generated/wiki/` + file-local `generated/files.md`, reactive `PostToolUse` `lockstep refresh`, narrow `PreToolUse` derived-target guard, configurable cross-repo `projections:`, `session-start`, and `ship` (status in `wiki/lockstep.md` and `docs/planning/next.goal.md`).
 - The legacy `aes` / `pcw` / `.aes/target.yaml` / `cog` engine and its 16 bridge modules were removed from `main` in Trim Slice 3 (2026-12-05); all 5 legacy consumers are pinned to older SHAs/wheels or tag `v0.1.0`.

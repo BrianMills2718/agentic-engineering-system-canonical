@@ -471,7 +471,7 @@ Implemented by:
 
 - `lockstep.unplanned_files.unplanned_reason` — [`src/lockstep/unplanned_files.py:40`](../../src/lockstep/unplanned_files.py#L40)
 
-- Scenario `a-generated-page-is-not-unplanned`: tested by `tests/lockstep/test_lockstep_layout_wiki.py::test_generated_page_is_not_unplanned` ([`tests/lockstep/test_lockstep_layout_wiki.py:124`](../../tests/lockstep/test_lockstep_layout_wiki.py#L124)), `tests/test_md_file_cap.py::test_generated_wiki_pages_are_not_counted_and_other_generated_names_stay_narrow` ([`tests/test_md_file_cap.py:485`](../../tests/test_md_file_cap.py#L485))
+- Scenario `a-generated-page-is-not-unplanned`: tested by `tests/lockstep/test_lockstep_layout_wiki.py::test_generated_page_is_not_unplanned` ([`tests/lockstep/test_lockstep_layout_wiki.py:124`](../../tests/lockstep/test_lockstep_layout_wiki.py#L124))
 
 ## helper reuse flags a rewrite of an existing function
 
@@ -1132,7 +1132,7 @@ Implemented by:
 
 - `lockstep.plan_check.validator_command` — [`src/lockstep/plan_check.py:144`](../../src/lockstep/plan_check.py#L144)
 
-- Scenario `both-validator-entry-points-use-the-installed-graph-schema`: tested by `tests/test_ship.py::test_installed_graph_schema_reaches_both_validator_runs` ([`tests/test_ship.py:2165`](../../tests/test_ship.py#L2165))
+- Scenario `both-validator-entry-points-use-the-installed-graph-schema`: tested by `tests/test_ship.py::test_installed_graph_schema_reaches_both_validator_runs` ([`tests/test_ship.py:2169`](../../tests/test_ship.py#L2169))
 
 ## the validator s source is set in lockstep yaml
 

@@ -35,12 +35,11 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [.importlinter](../.importlinter) | Generated from docs/architecture/*.c4 by `lockstep check arch gen`. |
 | [.markdownlint-cli2.yaml](../.markdownlint-cli2.yaml) | Generated pages stay as written; AGENTS.md keeps its existing formatting. |
 | [.md-file-cap.yaml](../.md-file-cap.yaml) | YAML configuration |
-| [.project-brain/now.md](../.project-brain/now.md) | Lean AES v2 live; Trim Slice 3 retiring legacy engine (updated 2026-12-05) |
+| [.project-brain/now.md](../.project-brain/now.md) | Lean AES v2 live; Trim Slices 1–3 complete (updated 2026-12-06) |
 | [AGENTS.md](../AGENTS.md) | Agentic Engineering System — Canonical governance |
 | [CLAUDE.md](../CLAUDE.md) | Markdown document |
 | [Makefile](../Makefile) | AES canonical checks. |
 | [README.md](../README.md) | Agentic Engineering System (AES), canonical |
-| [contracts/learning-loop/feedback-report.v1.schema.json](../contracts/learning-loop/feedback-report.v1.schema.json) | Record |
 | [copier.yml](../copier.yml) | Copier template for a code2 repository. |
 | [docs/architecture/DOCUMENTATION.md](../docs/architecture/DOCUMENTATION.md) | How AES separates document authority and lifecycle from the views used to read it |
 | [docs/architecture/ECOSYSTEM.md](../docs/architecture/ECOSYSTEM.md) | Adopted ecosystem consolidation direction, first legacy-source review, evidence limits and next reading sequence |
@@ -83,60 +82,20 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [lockstep.yaml](../lockstep.yaml) | Lockstep governs its own package: every file under src/lockstep/ is a layout row, and the edit hook refuses an unplanned one (openspec lockstep-checks/lockst... |
 | [lychee.toml](../lychee.toml) | Wiki citations link to a line on GitHub (`file.md#L9`); offline, lychee reads that as a missing heading. |
 | [openspec/changes/archive/.gitkeep](../openspec/changes/archive/.gitkeep) | Repository file |
+| [openspec/changes/archive/2026-12-06-retire-extracted-ops-scripts/proposal.md](../openspec/changes/archive/2026-12-06-retire-extracted-ops-scripts/proposal.md) | Retire extracted workstation/ecosystem ops scripts from AES |
+| [openspec/changes/archive/2026-12-06-retire-extracted-ops-scripts/specs/ship/spec.md](../openspec/changes/archive/2026-12-06-retire-extracted-ops-scripts/specs/ship/spec.md) | ship Specification |
+| [openspec/changes/archive/2026-12-06-retire-extracted-ops-scripts/tasks.md](../openspec/changes/archive/2026-12-06-retire-extracted-ops-scripts/tasks.md) | Tasks |
 | [openspec/changes/archive/2026-12-06-ship-fast-lane-and-retry/proposal.md](../openspec/changes/archive/2026-12-06-ship-fast-lane-and-retry/proposal.md) | Ship fast lane for doc-only changes, merge retry, push dedup, and lane sweep PYTHONPATH |
 | [openspec/changes/archive/2026-12-06-ship-fast-lane-and-retry/specs/ship/spec.md](../openspec/changes/archive/2026-12-06-ship-fast-lane-and-retry/specs/ship/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-06-ship-fast-lane-and-retry/tasks.md](../openspec/changes/archive/2026-12-06-ship-fast-lane-and-retry/tasks.md) | Tasks |
 | [openspec/config.yaml](../openspec/config.yaml) | YAML configuration |
 | [openspec/specs/.gitkeep](../openspec/specs/.gitkeep) | Repository file |
-| [openspec/specs/lane-sweep/spec.md](../openspec/specs/lane-sweep/spec.md) | Finished git worktree and merged-branch cleanup (`lane_sweep.py` and `prune_merged_worktrees.py`). |
-| [openspec/specs/learning-loop/spec.md](../openspec/specs/learning-loop/spec.md) | Legacy feedback loop, concern repair verifier, external idea intake, operator notices, instruction audit, and characterization. |
 | [openspec/specs/lockstep-checks/spec.md](../openspec/specs/lockstep-checks/spec.md) | Lockstep validation, traceability, plan format, doc-fact projection, and packaging checks. |
 | [openspec/specs/lockstep-guard/spec.md](../openspec/specs/lockstep-guard/spec.md) | Edit-time PreToolUse guard, repository initialization, and Copier starter template. |
-| [openspec/specs/machine-ops/spec.md](../openspec/specs/machine-ops/spec.md) | Workstation client/machine manifests, systemd timer generation, failed-unit watch, and hub page. |
-| [openspec/specs/project-graph/spec.md](../openspec/specs/project-graph/spec.md) | Workspace project-graph configuration, dependency scanning, refresh, sync, taxonomy, activity snapshots, and map checks. |
 | [openspec/specs/ship/spec.md](../openspec/specs/ship/spec.md) | Local-check merge gate (`ship`), plan-run orchestration, and prior-art check. |
 | [pyproject.toml](../pyproject.toml) | TOML configuration |
-| [scripts/archive_map.py](../scripts/archive_map.py) | archive_map: the check that keeps ~/archive explained. |
-| [scripts/audit_instruction_quality.py](../scripts/audit_instruction_quality.py) | Audit the quality of active project instruction surfaces. |
-| [scripts/branch_policy.py](../scripts/branch_policy.py) | Helpers for explicit PROJECT_GRAPH branch-policy exceptions. |
-| [scripts/build_project_activity.py](../scripts/build_project_activity.py) | Build project_activity.json: where each PROJECT_GRAPH.json project stands right now, read from git. |
-| [scripts/check_capability_consumption.py](../scripts/check_capability_consumption.py) | Detect real capability consumption from imports and cross-check declared dependencies. |
-| [scripts/check_project_graph_taxonomy.py](../scripts/check_project_graph_taxonomy.py) | Validate PROJECT_GRAPH.json metadata for browsing and agent routing. |
-| [scripts/client_manifest.py](../scripts/client_manifest.py) | Write and check a manifest of the Claude Code and Codex client settings on this machine (AES consolidation plan, item 9). |
-| [scripts/concern_issue.py](../scripts/concern_issue.py) | Open, update, or close one keyed feedback concern in GitHub Issues. |
-| [scripts/failed_unit_watch.py](../scripts/failed_unit_watch.py) | Turn every failed systemd --user unit into one keyed concern issue. |
-| [scripts/hive/brain_fresh.py](../scripts/hive/brain_fresh.py) | Is a project's brain older than the work done since? |
-| [scripts/hub_page.py](../scripts/hub_page.py) | The AES hub page: one page whose top section, "Needs you", lists only what the owner must decide or do, then broken services grouped by cause, then records u... |
-| [scripts/lane_sweep.py](../scripts/lane_sweep.py) | Moved to src/lockstep/lane_sweep.py (2026-11-20, so `uvx` can install `ship` from the public repository). |
-| [scripts/learning_loop/alert.py](../scripts/learning_loop/alert.py) | File one agent-fixable failure of the loop itself as a keyed concern (no push). |
-| [scripts/learning_loop/external_ideas.py](../scripts/learning_loop/external_ideas.py) | External idea intake: watch the subreddits named in external_sources.yaml, write a ranked digest. |
-| [scripts/learning_loop/external_judge.py](../scripts/learning_loop/external_judge.py) | Depth-aware usefulness judge for external ideas. |
-| [scripts/learning_loop/external_sources.yaml](../scripts/learning_loop/external_sources.yaml) | Subreddits the feedback loop watches for outside ideas (archived notes: wiki/external-sources-watch.md, git 225c56f82). |
-| [scripts/learning_loop/feedback_log.py](../scripts/learning_loop/feedback_log.py) | Closeout Feedback fields -> feedback-report.v1 records -> the private feedback log. |
-| [scripts/learning_loop/label_items.py](../scripts/learning_loop/label_items.py) | Label lessons with Jev into failure-mode families (AES learning loop, slices 1-2). |
-| [scripts/learning_loop/notify.py](../scripts/learning_loop/notify.py) | Phone notice for the feedback loop: one Telegram message, the only notice the loop sends. |
-| [scripts/learning_loop/records.py](../scripts/learning_loop/records.py) | Feedback records (contract feedback-report.v1): observations, claims and actions with links. |
-| [scripts/learning_loop/systemd/README.md](../scripts/learning_loop/systemd/README.md) | Feedback loop jobs on Brian's PC (systemd user units) |
-| [scripts/learning_loop/systemd/external-ideas.service](../scripts/learning_loop/systemd/external-ideas.service) | Repository file |
-| [scripts/learning_loop/systemd/external-ideas.timer](../scripts/learning_loop/systemd/external-ideas.timer) | Repository file |
-| [scripts/learning_loop/transcripts.py](../scripts/learning_loop/transcripts.py) | Read Claude Code and Codex transcripts as plain turns, and split closeout fields. |
-| [scripts/machine_manifest.py](../scripts/machine_manifest.py) | Write and check a manifest of the systemd user units on this machine (AES consolidation plan, item 6). |
-| [scripts/md_file_cap.py](../scripts/md_file_cap.py) | Flat cap on Markdown files in Brian-owned repositories, with written exceptions. |
-| [scripts/notify_operator.py](../scripts/notify_operator.py) | Tell the operator side of the ecosystem about a condition: CLI + shared stamps. |
-| [scripts/operator_notification_record.py](../scripts/operator_notification_record.py) | The durable record every operator notification writes before it is delivered. |
-| [scripts/operator_notify_router.py](../scripts/operator_notify_router.py) | Route one operator notification to whoever can act on it, and prove arrival. |
-| [scripts/operator_notify_transports.py](../scripts/operator_notify_transports.py) | Transport helpers for `operator_notify_router`: Windows toast store check and ntfy push/verification. |
 | [scripts/plan_content.py](../scripts/plan_content.py) | Tell another gate whether a pushed commit changes plan content since a base, with ship's own question. |
-| [scripts/project_graph_refresh.py](../scripts/project_graph_refresh.py) | Keep the project graph and its page current: the daily job behind `project-graph-refresh.timer`. |
-| [scripts/project_graph_sync.py](../scripts/project_graph_sync.py) | Register every GitHub repository that PROJECT_GRAPH.json does not yet account for. |
-| [scripts/prune_merged_worktrees.py](../scripts/prune_merged_worktrees.py) | Remove git worktrees whose branch has actually landed on the default branch. |
-| [scripts/public_text.py](../scripts/public_text.py) | Make text safe for a GitHub issue anyone may read: home paths, Windows user names, email and IP addresses removed. |
-| [scripts/refresh_canonical_checkouts.py](../scripts/refresh_canonical_checkouts.py) | Keep canonical checkouts exact, clean, and on the advertised default branch. |
-| [scripts/scan_doc_freshness_ecosystem.py](../scripts/scan_doc_freshness_ecosystem.py) | Ecosystem-wide documentation freshness scan. |
 | [scripts/ship.py](../scripts/ship.py) | Moved to src/lockstep/ship.py (2026-11-20, so `uvx` can install `ship` from the public repository). |
-| [scripts/timers.py](../scripts/timers.py) | Render, check or install systemd user timers from one list of jobs (retirement plan step 6, Decision 21). |
-| [scripts/workspace_map.py](../scripts/workspace_map.py) | workspace_map: the clutter check that keeps ~/code, ~/projects and ~/code2 explained. |
-| [scripts/workspace_map_alert.py](../scripts/workspace_map_alert.py) | Run the ~/code workspace check and tell the operator about NEW problems, once. |
 | [src/lockstep/__init__.py](../src/lockstep/__init__.py) | Lockstep: keep OpenSpec requirements, code `Implements:` pointers, generated navigation, and architecture contracts in step. |
 | [src/lockstep/aes_bridge.py](../src/lockstep/aes_bridge.py) | Read the Lockstep layout plan (`lockstep.yaml` + OpenSpec) and committed git blobs. |
 | [src/lockstep/check.py](../src/lockstep/check.py) | `lockstep check --repo PATH [--base REF] [--json]`: is a whole working tree still on its plan? |
@@ -175,8 +134,6 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [src/lockstep/hook.py](../src/lockstep/hook.py) | Agent edit hook (Claude Code, Codex, OpenHands, and Antigravity PreToolUse): guard derived targets and warn or refuse unplanned edits. |
 | [src/lockstep/hook_clients.py](../src/lockstep/hook_clients.py) | Client-specific PreToolUse payload normalization and verdict formatting (Claude, Codex, OpenHands, Antigravity). |
 | [src/lockstep/init_repo.py](../src/lockstep/init_repo.py) | `lockstep init [--repo PATH] [--owner NAME] [--source URL]`: install Lockstep in a repository. |
-| [src/lockstep/lane_sweep.py](../src/lockstep/lane_sweep.py) | Remove finished git worktrees (lanes) and report the rest. |
-| [src/lockstep/lane_usage.py](../src/lockstep/lane_usage.py) | Detect live processes and systemd user units referencing a git worktree (lane). |
 | [src/lockstep/layout_plan.py](../src/lockstep/layout_plan.py) | The layout plan: OpenSpec says what the code must do, `layout:` rows in lockstep.yaml say which files exist and why. |
 | [src/lockstep/layout_wiki.py](../src/lockstep/layout_wiki.py) | Render the generated wiki of a layout repository (generated/wiki/index.md and one page per capability) from the requirements, implements blocks, test tags an... |
 | [src/lockstep/openspec_text.py](../src/lockstep/openspec_text.py) | Read the OpenSpec requirement a file implements, so the edit hook hands the agent that text instead of the AES plan text (behavior 3.7, issue #54). |
@@ -236,13 +193,6 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [template/tests/test_core.py.jinja](../template/tests/test_core.py.jinja) | Copier template |
 | [template/{{_copier_conf.answers_file}}.jinja](../template/%7B%7B_copier_conf.answers_file%7D%7D.jinja) | Copier template |
 | [tests/conftest.py](../tests/conftest.py) | Every test runs as on a clean machine: no machine-wide Git config, so no machine-wide hooks. |
-| [tests/learning/test_external_ideas.py](../tests/learning/test_external_ideas.py) | External idea intake: config, filtering, ranking, failure handling (fake fetcher, no network). |
-| [tests/learning/test_external_ideas_timer.py](../tests/learning/test_external_ideas_timer.py) | The daily timer runs the intake command with the project profile (reads the unit files; starts nothing). |
-| [tests/learning/test_external_interests.py](../tests/learning/test_external_interests.py) | Interests in the private profile: loaded, shown to the judge, named in the digest (fake model, no network). |
-| [tests/learning/test_external_judge.py](../tests/learning/test_external_judge.py) | Depth-aware judge: the model asks for more, code reads exactly that, final verdicts (fake model, no network). |
-| [tests/learning/test_feedback_records.py](../tests/learning/test_feedback_records.py) | feedback-report.v1 parsing: the plan's canonical example and its negative controls (https://github.com/BrianMills2718/agentic-engineering-system-canonical/bl... |
-| [tests/learning/test_feedback_transcripts.py](../tests/learning/test_feedback_transcripts.py) | Synthetic-transcript tests for scripts/learning_loop/transcripts.py (no real transcript text here). |
-| [tests/learning/test_label_items.py](../tests/learning/test_label_items.py) | Feedback labels: every page of the feedback log is read, and unmatched failures reach an agent. |
 | [tests/lockstep/checks/lockstep_checks_support.py](../tests/lockstep/checks/lockstep_checks_support.py) | Helpers that build small throwaway repositories for the commit checks to run on (from code2check's conftest). |
 | [tests/lockstep/checks/test_lockstep_check_arch.py](../tests/lockstep/checks/test_lockstep_check_arch.py) | Tests for turning the LikeC4 diagram into import-linter contracts. |
 | [tests/lockstep/checks/test_lockstep_check_changed.py](../tests/lockstep/checks/test_lockstep_check_changed.py) | Tests for the changed check: requirements whose text differs from a base revision, run on throwaway git repositories. |
@@ -299,35 +249,12 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [tests/lockstep/test_read_before_write.py](../tests/lockstep/test_read_before_write.py) | `lockstep reads`: each write in a session, with what was read before it (Milestone 1 step 4). |
 | [tests/lockstep/test_record.py](../tests/lockstep/test_record.py) | `lockstep record`: each file version a command's run saves, in the store `lockstep replay` reads. |
 | [tests/lockstep/test_replay.py](../tests/lockstep/test_replay.py) | `lockstep replay`: one session stepped through in order, with hand-overs and read marks (Milestone 1 step 9). |
-| [tests/test_audit_instruction_quality.py](../tests/test_audit_instruction_quality.py) | Tests for the instruction-surface quality auditor. |
-| [tests/test_build_project_activity.py](../tests/test_build_project_activity.py) | build_project_activity reads each project's state from git; a missing checkout is reported, never guessed. |
-| [tests/test_check_capability_consumption.py](../tests/test_check_capability_consumption.py) | Tests for the import scanner that fills PROJECT_GRAPH.json depends_on. |
-| [tests/test_check_project_graph_taxonomy.py](../tests/test_check_project_graph_taxonomy.py) | Tests for PROJECT_GRAPH.json taxonomy validation. |
 | [tests/test_check_trace_gate.py](../tests/test_check_trace_gate.py) | `make check-trace` fails when the trace findings and the accepted list differ in either direction. |
-| [tests/test_client_manifest.py](../tests/test_client_manifest.py) | Repository file |
-| [tests/test_concern_issue.py](../tests/test_concern_issue.py) | Tests for scripts/concern_issue.py (ADR-2026-09-14 concern register adapter); moved with it from project-meta on 2026-11-07. |
-| [tests/test_failed_unit_watch.py](../tests/test_failed_unit_watch.py) | Tests for scripts/failed_unit_watch.py (pure parsing and planning; no systemd or gh). |
-| [tests/test_feedback_loop_notices.py](../tests/test_feedback_loop_notices.py) | Repository file |
-| [tests/test_hub_page.py](../tests/test_hub_page.py) | Repository file |
-| [tests/test_lane_sweep.py](../tests/test_lane_sweep.py) | Tests for scripts/lane_sweep.py against a throwaway repository, a bare remote and linked worktrees. |
-| [tests/test_machine_manifest.py](../tests/test_machine_manifest.py) | Repository file |
-| [tests/test_md_file_cap.py](../tests/test_md_file_cap.py) | Repository file |
-| [tests/test_notify_operator.py](../tests/test_notify_operator.py) | Tests for scripts/notify_operator.py; moved with it from project-meta on 2026-11-17 (its audit-escalation tests stayed there). |
-| [tests/test_operator_notification_record.py](../tests/test_operator_notification_record.py) | Tests for scripts/operator_notification_record.py (Plan #269 Step 1). |
-| [tests/test_operator_notify_router.py](../tests/test_operator_notify_router.py) | Tests for scripts/operator_notify_router.py (Plan #269 Step 2); moved with it from project-meta on 2026-11-17. |
 | [tests/test_plugin_settings.py](../tests/test_plugin_settings.py) | `planning.skills`: lockstep init writes the Company Planning plugin keys, `lockstep check project` reports drift. |
-| [tests/test_project_graph_refresh.py](../tests/test_project_graph_refresh.py) | project_graph_refresh: step order, the step log, landing in the settings repository, the data branch, the concern. |
-| [tests/test_project_graph_sync.py](../tests/test_project_graph_sync.py) | project_graph_sync: what counts as missing, and what a new record says. |
-| [tests/test_prune_merged_worktrees.py](../tests/test_prune_merged_worktrees.py) | Tests for prune_merged_worktrees.py's `--exclude` veto. |
-| [tests/test_public_text.py](../tests/test_public_text.py) | Tests for scripts/public_text.py: text bound for an issue anyone may read. |
-| [tests/test_refresh_canonical_checkouts.py](../tests/test_refresh_canonical_checkouts.py) | Tests for the session-start canonical-checkout refresh. |
-| [tests/test_scan_doc_freshness_ecosystem.py](../tests/test_scan_doc_freshness_ecosystem.py) | Root instruction freshness follows the active source during migration. |
 | [tests/test_ship.py](../tests/test_ship.py) | Tests for scripts/ship.py against a throwaway repository, a bare remote and a fake gh. |
 | [tests/test_ship_fast.py](../tests/test_ship_fast.py) | Tests for ship's doc-only fast lane, merge retry, push dedup, and lane-sweep PYTHONPATH. |
 | [tests/test_ship_sprawl.py](../tests/test_ship_sprawl.py) | Tests for ship's stdlib-only anti-sprawl gates (max_prod_lines budget + no eval harnesses in src). |
 | [tests/test_template_portable.py](../tests/test_template_portable.py) | Tests that the template in this repository renders a portable repository (spec lockstep-guard). |
-| [tests/test_timers.py](../tests/test_timers.py) | Repository file |
-| [tests/test_workspace_map.py](../tests/test_workspace_map.py) | Tests for scripts/workspace_map.py, scripts/archive_map.py and scripts/workspace_map_alert.py. |
 | [uv.lock](../uv.lock) | Repository file |
 | [wiki/index.md](../wiki/index.md) | Navigate AES purpose, Lockstep planning and two-way projection, documentation roles, feedback, policy and evidence |
 | [wiki/lockstep.md](../wiki/lockstep.md) | Navigate Lockstep purpose, planned behavioral structure, source-local context, implementation and evidence |

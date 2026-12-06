@@ -11,7 +11,7 @@ last_checked: 2026-12-02
 The owning record is [open-questions.json](../docs/planning/open-questions.json).
 The table below is projected automatically from that file by `lockstep refresh` / `lockstep check project`; edit the JSON record, not this table.
 
-Key related references: [current plan](../docs/planning/next.goal.md), [operator guide](../scripts/learning_loop/systemd/README.md), [Decision 0014](../docs/decisions/0014-ecosystem-consolidation-and-legacy-review.md), [ecosystem source review](../docs/architecture/ECOSYSTEM.md), [Lockstep architecture](../docs/architecture/LOCKSTEP.md), and [feedback and policy](../docs/architecture/FEEDBACK_AND_POLICY.md).
+Key related references: [current plan](../docs/planning/next.goal.md), [Decision 0014](../docs/decisions/0014-ecosystem-consolidation-and-legacy-review.md), [ecosystem source review](../docs/architecture/ECOSYSTEM.md), [Lockstep architecture](../docs/architecture/LOCKSTEP.md), and [feedback and policy](../docs/architecture/FEEDBACK_AND_POLICY.md) (operator guide moved to `code2-workspace/scripts/learning_loop/systemd/README.md`).
 
 <!-- lockstep facts: projection-open-questions -->
 
