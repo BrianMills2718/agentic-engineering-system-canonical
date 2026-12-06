@@ -51,8 +51,8 @@ def _data(root: Path) -> dict:
 
 
 def has_layout(root: Path) -> bool:
-    """True when `root` has lockstep.yaml with a `layout:` list and no AES plan, so the layout is the plan."""
-    return not (root / ".aes" / "target.yaml").is_file() and isinstance(_data(root).get("layout"), list)
+    """True when `root` has `lockstep.yaml` with a `layout:` list."""
+    return isinstance(_data(root).get("layout"), list)
 
 
 def artifact_id(path: str) -> str:

@@ -17,7 +17,6 @@ from lockstep.checks.seams import check as check_seams
 from lockstep.checks.seams import scaffold_cli
 from lockstep.scaffold import layout as layout_cmd
 from lockstep.symbol_gate import added_symbol_problems
-from lockstep.unplanned_symbols import symbol_problems
 
 
 def _git(repo: Path, *args: str) -> None:
@@ -316,9 +315,6 @@ def test_helper_omitted_from_all_is_not_refused_by_symbol_gate(tmp_path):
     after = before + "\ndef internal_helper(y: int) -> int:\n    return y + 1\n"
     _write(tmp_path / "src/mod.py", after)
     assert added_symbol_problems(tmp_path, "src/mod.py", after, before) == []
-    plan = {"planned_artifacts": [{"id": "src:mod.py", "kind": "source", "locator": {"exact_path": "src/mod.py"},
-                                   "exports": ["public_fn(x: int) -> int"]}]}
-    assert symbol_problems(tmp_path, plan) == []
     # __all__.extend(...) is honored identically to = and +=.
     ext_after = "__all__ = ['public_fn']\n__all__.extend(['other_pub'])\n\ndef public_fn(x: int) -> int:\n    return x\ndef internal_helper(y: int) -> int:\n    return y\n"
     assert added_symbol_problems(tmp_path, "src/mod.py", ext_after, before) == []

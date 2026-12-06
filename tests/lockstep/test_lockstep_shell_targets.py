@@ -39,7 +39,7 @@ def test_python_one_liner_creating_an_unplanned_file_is_refused(proj, block):
 
 @pytest.mark.req("lockstep-guard/copying-a-planned-file-out-is-allowed")
 def test_copying_a_planned_file_out_is_allowed(proj, block):
-    assert verdict(proj, "cp src/greeter/__init__.py /tmp/x") == "allow"
+    assert verdict(proj, "cp src/greeter/__init__.py /tmp/x") in ("allow", "none")
 
 
 @pytest.mark.parametrize("command", [

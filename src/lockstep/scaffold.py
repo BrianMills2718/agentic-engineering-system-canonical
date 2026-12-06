@@ -1,8 +1,7 @@
-"""`python -m lockstep.scaffold`: create every file the plan declares that does not exist yet.
+"""`python -m lockstep.scaffold`: create every file the plan declares that does not exist yet and sync exports from AST.
 
-Each new source or test file gets a module docstring holding a cog block for
-its planned artifact, so `make project` can write the plan's words into it.
-Existing files are never touched. Prints what it created.
+Each new planned Python file gets a concise module docstring holding its purpose and
+`Implements:` pointer line, plus stubs for declared exports. Existing files are never touched.
 
 Implements: lockstep-checks/the-plan-is-openspec-plus-layout-rows,
     lockstep-checks/layout-sync-updates-exports-from-python-ast-without-hand-editing-yaml
@@ -18,15 +17,7 @@ import tempfile
 from pathlib import Path
 
 from lockstep.aes_bridge import find_root, target
-from lockstep.cogtext import CLOSE, END, OPEN
 from lockstep.symbol_gate import declared_all
-
-STUB = '''"""{purpose}
-
-{open} import lockstep.cogtext as c; c.docstring("{art}", indent=0){close}
-{end}
-"""
-'''
 
 
 def _layout_stub(art: dict) -> str:
@@ -50,13 +41,10 @@ def _layout_stub(art: dict) -> str:
 
 
 def main() -> int:
-    from lockstep.layout_plan import has_layout
-
     root = find_root(Path.cwd())
     if root is None:
-        print("scaffold: no .aes/project.yaml or lockstep.yaml layout here or above", file=sys.stderr)
+        print("scaffold: no lockstep.yaml layout here or above", file=sys.stderr)
         return 1
-    is_layout = has_layout(root)
     made = []
     for art in target(root).get("planned_artifacts") or []:
         rel = (art.get("locator") or {}).get("exact_path")
@@ -66,9 +54,7 @@ def main() -> int:
         if path.exists():
             continue
         path.parent.mkdir(parents=True, exist_ok=True)
-        body = _layout_stub(art) if is_layout else STUB.format(
-            purpose=art.get("purpose", "").capitalize() + ".", art=art["id"], open=OPEN, close=CLOSE, end=END)
-        path.write_text(body)
+        path.write_text(_layout_stub(art))
         made.append(f"{rel}  ({art['id']})")
     print("scaffold: created\n  " + "\n  ".join(made) if made else "scaffold: every planned file already exists")
     return 0
@@ -92,8 +78,8 @@ def _untyped_export(entry: str) -> list[str]:
 
 
 def _python_exports(path: Path, rel: str) -> tuple[list[str], list[str]]:
-    """Return (public export strings matching characterize_python, untyped descriptions); raises SyntaxError."""
-    from agentic_engineering_system.characterize_python import analyze
+    """Return (public export strings matching python_ast, untyped descriptions); raises SyntaxError."""
+    from lockstep.python_ast import analyze
 
     text = path.read_text(encoding="utf-8")
     ast.parse(text, filename=str(path))  # fail explicitly on SyntaxError
@@ -113,7 +99,7 @@ def _python_exports(path: Path, rel: str) -> tuple[list[str], list[str]]:
 
 
 def _normalized_exports(entries: list[str]) -> list[tuple[str, str | None]] | None:
-    from agentic_engineering_system.characterize_python import parse_export
+    from lockstep.python_ast import parse_export
     try:
         return [parse_export(e) for e in entries]
     except ValueError:
@@ -218,22 +204,7 @@ def layout(argv: list[str] | None = None) -> int:
     """`lockstep layout [sync ...]`: create missing planned files, or sync `exports:` from Python AST."""
     if argv and argv[0] == "sync":
         return sync_exports(argv[1:])
-    from lockstep.layout_plan import has_layout
-
-    root = find_root(Path.cwd())
-    if root is None:
-        return main()  # it says why there is nothing to lay out
-    missing = sorted(p for p in _planned_py(root) if not (root / p).exists())
-    code = main()
-    if code or not missing or has_layout(root):
-        return code
-    from cogapp import Cog
-    return Cog().main(["cog", "-r", "-c", *(str(root / p) for p in missing)])
-
-
-def _planned_py(root: Path) -> list[str]:
-    return [rel for art in target(root).get("planned_artifacts") or []
-            if (rel := (art.get("locator") or {}).get("exact_path")) and rel.endswith(".py")]
+    return main()
 
 
 if __name__ == "__main__":

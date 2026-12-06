@@ -1,12 +1,12 @@
-"""Agent edit hook (Claude Code and Codex PreToolUse): warn about, or refuse, edits outside the plan (behavior 5.1).
+"""Agent edit hook (Claude Code, Codex, OpenHands, and Antigravity PreToolUse): guard derived targets and warn or refuse unplanned edits.
 
-Reads the tool call on stdin. Hands over OpenSpec requirement text (via `Implements:`) or legacy `.aes/target.yaml`
-plan context. Always refuses writes to append-only change-log entries or `.aes` (`lockstep.change_log`, behavior 4.2).
-Refuses (or warns under `guard.mode: warn`, decision D7) on: unplanned governed files (`lockstep.unplanned_files`),
-hand edits to `.aes/target.yaml` (`lockstep.plan_edit`), shell writes to unplanned/planned files (`lockstep.shell_targets`),
-or stale projected docstrings (`lockstep.stale_edit`; `PCW_BLOCK_STALE=0` disables). Guard mode order: `PCW_MODE`,
-then `guard.mode` in `lockstep.yaml`, then `warn` (always blocking `fixed:` globs). Appends every decision to
-`hook-<date>.jsonl` outside the checkout (`log_dir()`); `--would-block [--days 14]` summarizes would-block counts.
+Reads the tool call on stdin. Hands over OpenSpec requirement text (via `Implements:`) and governing decisions.
+Refuses (or warns under `guard.mode: warn`) on: direct edits to derived `generated/` or `<!-- lockstep facts: -->`
+targets, unplanned governed files (`lockstep.unplanned_files`), misplaced documents (`document_homes:`), shell
+writes to unplanned/planned files (`lockstep.shell_targets`), or undeclared public symbols (`lockstep.symbol_gate`).
+Guard mode order: `PCW_MODE`, then `guard.mode` / `guard.<feature>` in `lockstep.yaml`, then defaults (`derived_targets`
+blocks, others warn unless matched by `fixed:` globs). Appends every decision to `hook-<date>.jsonl` outside the
+checkout (`log_dir()`); `--would-block [--days 14]` summarizes would-block counts.
 
 Implements: lockstep-guard/the-edit-hook-names-the-home-of-a-misplaced-document, lockstep-guard/handing-over-text-never-approves-an-edit, lockstep-guard/the-edit-guard-logs-outside-the-checkout, lockstep-checks/lockstep-installs-from-aes-canonical, lockstep-guard/a-refusal-lists-the-files-the-plan-allows, lockstep-guard/an-unplanned-file-is-refused-where-the-plan-marks-it-fixed-and-warned-about-elsewhere, lockstep-guard/antigravity-cli-hooks-run-lockstep-guard-refresh-and-session-start, lockstep-guard/each-edit-guard-feature-is-independently-configurable-as-block-warn-or-off
 """
@@ -25,23 +25,15 @@ from collections.abc import Iterator
 from pathlib import Path
 
 from lockstep.aes_bridge import artifact_for_path, context, find_root, plan_name
-from lockstep.change_log import entry_edit_reason
-from lockstep.cogtext import render
-from lockstep.layout_plan import has_layout
-from lockstep.change_list import change_list
-from lockstep.change_list import render as render_changes
 from lockstep.decisions import packet as decision_packet
 from lockstep.openspec_text import find_spec_root, requirement_packet
 from lockstep.shell_targets import shell_write_words, written_paths
 from lockstep.side_file import guard_feature_mode, load_side_file
-from lockstep.stale_edit import projection_stale, stale_reason, stops_edits
 from lockstep.unplanned_files import allowed_listing, unplanned_reason
 
-# Prefixed to the refusal text when the hook only warns (behavior 5.1, decision D7).
+# Prefixed to the refusal text when the hook only warns (decision D7).
 WARN_PREFIX = "Lockstep would block this edit (warn mode): "
-# Added to every refusal and warning, so an agent that is stopped knows where to look next (behavior 6.1, Q20).
-_WIKI_POINTER = ("To see what the plan asks for and which files and tests do it, start from the project's wiki: "
-                 "`python -m lockstep.wiki` prints it, each section a question linking down to the requirement, its files and its test.")
+# Added to every refusal and warning, so an agent that is stopped knows where to look next.
 _LAYOUT_POINTER = ("To see what the plan asks for, read the `layout:` rows in lockstep.yaml; "
                    "`uv run lockstep show <file>` prints a file's requirements and the tests that check them.")
 
@@ -51,7 +43,6 @@ SHELL_TOOLS = {"Bash", "shell", "local_shell", "exec_command",
 # OpenHands' file tool: {"command": "view"|"create"|"str_replace"|"insert"|"undo_edit", "path": ...}.
 FILE_EDITOR = "file_editor"
 PATCH_PATH = re.compile(r"^\*\*\* (?:(?:Update|Add|Delete) File|Move to): (.+)$", re.M)
-# Declared by the plan; the shell parser that judges commands is `lockstep.shell_targets` (behavior 5.1).
 REDIRECT = re.compile(r"(?:^|\s)\d?>>?(?!&)\s*([^\s;&|]+)")
 TEE = re.compile(r"\btee\s+(?:-a\s+)?([^\s;&|]+)")
 IN_PLACE = re.compile(r"\bsed\s+-i|\bperl\s+-[a-z]*i|\bmv\b|\bcp\b|\brm\b|\btruncate\b|\btouch\b|"
@@ -88,10 +79,7 @@ def shell_command(call: dict) -> str | None:
 
 _CALL_ID: str | None = None
 _LAST: dict = {}
-
-
 _PENDING: list = []
-
 
 LOG_DIR = ".lockstep"  # the guard's old in-checkout log folder (Q23); `--would-block` still counts what is there
 OLD_LOG_DIR = ".pcw"  # where it logged before that; still counted
@@ -99,12 +87,7 @@ LOG_DIR_ENV = "LOCKSTEP_LOG_DIR"  # override: log exactly in this folder
 
 
 def _main_checkout(root: Path) -> Path:
-    """The repository's main checkout, the same for every worktree of it (issue #974).
-
-    A worktree's `.git` is a file `gitdir: <main>/.git/worktrees/<name>` (or `<main>.git/worktrees/<name>`
-    for a bare repository); the main checkout is read from that path without running git, so a log
-    survives the worktree being removed after merge. Anything else is its own main checkout.
-    """
+    """The repository's main checkout, the same for every worktree of it (issue #974)."""
     dot_git = root / ".git"
     if dot_git.is_file():
         line = dot_git.read_text(encoding="utf-8", errors="replace").strip()
@@ -122,9 +105,7 @@ def _main_checkout(root: Path) -> Path:
 
 
 def log_dir(root: Path) -> Path:
-    """Where the guard logs for project `root`: `$LOCKSTEP_LOG_DIR` when set (a relative value is read from
-    `root`), else `${XDG_STATE_HOME:-~/.local/state}/lockstep/<main checkout's folder name>/`, outside the
-    checkout (issue #974)."""
+    """Where the guard logs for project `root`: `$LOCKSTEP_LOG_DIR` when set, else `${XDG_STATE_HOME:-~/.local/state}/lockstep/<repo>/`."""
     override = os.environ.get(LOG_DIR_ENV, "").strip()
     if override:
         folder = Path(override).expanduser()
@@ -218,7 +199,7 @@ def _with_allowed(root: Path, rel: str, reason: str) -> str:
 def _refuse_or_warn(root: Path, rel_files: list[str], record: dict, reason: str, extra: str | None = None,
                     *, feature: str | None = None) -> dict:
     """Deny when any of `rel_files` blocks; otherwise allow, hand the refusal over as a warning, log would_block."""
-    reason = f"{reason}\n\n{_LAYOUT_POINTER if has_layout(root) else _WIKI_POINTER}"
+    reason = f"{reason}\n\n{_LAYOUT_POINTER}"
     if any(blocks(root, r, feature=feature) for r in rel_files):
         log(root, {**record, "decision": "deny"})
         return _out("deny", reason, extra)
@@ -233,42 +214,6 @@ def _rel_in_root(root: Path, path: Path) -> str | None:
         return None
 
 
-def _log_entry_writes(root: Path, cwd: Path, command: str) -> list[str]:
-    """The change-log paths (relative to root) that `command` writes, by the paths `lockstep.shell_targets` finds.
-
-    A command that only names an entry (`git add <entry> && git commit -m "... rm ..."`, `cat <entry>`)
-    does not write it; `rm` and `git rm` of an entry count, since append-only history is never removed.
-    """
-    hits: list[str] = []
-    for path in written_paths(command, cwd) + _removed_paths(command, cwd):
-        rel = _rel_in_root(root, path)
-        if rel and entry_edit_reason(root, rel) and rel not in hits:
-            hits.append(rel)
-    return hits
-
-
-def _removed_paths(command: str, cwd: Path) -> list[Path]:
-    """Paths named by `rm` and `git rm` simple commands, resolved against `cwd` and following `cd`/`pushd`."""
-    from lockstep.shell_targets import _resolve_path, _step_cd, segments
-    here, out = cwd, []
-    for segment in segments(command):
-        moved = _step_cd(segment, here)
-        if moved is not None:
-            here = moved
-            continue
-        try:
-            words = shlex.split(segment.split("\n", 1)[0])
-        except ValueError:
-            continue
-        while words and (words[0] in {"sudo", "command", "env"} or "=" in words[0]):
-            words = words[1:]
-        if words[:2] == ["git", "rm"]:
-            words = words[1:]
-        if words[:1] == ["rm"]:
-            out += [_resolve_path(w, here) for w in words[1:] if not w.startswith("-")]
-    return out
-
-
 def _ignored(root: Path, rel: str) -> bool:
     import subprocess
     try:
@@ -279,12 +224,7 @@ def _ignored(root: Path, rel: str) -> bool:
 
 
 def _shell_write_targets(root: Path, cwd: Path, command: str) -> list[str]:
-    """Files inside the project (relative to `root`) that `command` writes, following `cd`; git-ignored ones left out.
-
-    Shell parsing, not meaning (`lockstep.shell_targets`, ported from code2check's guard): redirect and
-    tee targets, what `mv`, `touch`, `cp` (destination only), `sed -i` and the like write, and the paths
-    named by code in the command that calls something that writes.
-    """
+    """Files inside the project (relative to `root`) that `command` writes, following `cd`; git-ignored ones left out."""
     hits: list[str] = []
     for path in written_paths(command, cwd):
         rel = _rel_in_root(root, path)
@@ -294,14 +234,8 @@ def _shell_write_targets(root: Path, cwd: Path, command: str) -> list[str]:
     return hits
 
 
-_PY_PATH = re.compile(r"[\w./-]+\.py\b")
-
-
 def _shell_spec_text(call: dict, cwd: Path, command: str) -> dict | None:
     """With OpenSpec specs and no plan: hand over the requirement text of each implementing file the command writes.
-
-    Read-only shell commands (`cat`, `sed -n`, `grep`) receive no requirement text so read-heavy sessions do not
-    inflate context; shell write commands (`cat >`, `sed -i`, redirects) still receive the requirements they touch.
 
     Implements: lockstep-guard/agents-get-requirement-text-from-the-shell-too
     """
@@ -408,19 +342,14 @@ def _shell_derived_refusal(root: Path, targets: list[str], call: dict) -> dict |
 
 
 def _edit_prechecks(call: dict, root: Path, rel: str, path: Path) -> dict | None:
-    """Refuse or warn for log-entry, derived-target, or hand plan-file edits."""
-    if entry := entry_edit_reason(root, rel):
-        log(root, {"file": rel, "decision": "deny", "why": "log_entry"})
-        return _out("deny", entry)
+    """Refuse or warn for derived-target edits."""
     if _feature_mode(root, "derived_targets") != "off" and (derived := _derived_target_reason(root, rel, call, path)):
         return _derived_outcome(root, derived, {"file": rel, "why": "derived_target"})
-    if hand := _plan_edit(call, root, rel, path):
-        return _refuse_or_warn(root, [rel], {"file": rel, "why": "plan_edit"}, hand)
     return None
 
 
 def _layout_free_shell(call: dict, cwd: Path, command: str) -> dict | None:
-    """Narrow PreToolUse shell handling when no `.aes/` or `layout:` plan exists: guard derived targets and document_homes, hand over OpenSpec text."""
+    """Narrow PreToolUse shell handling when no `layout:` plan exists: guard derived targets and document_homes, hand over OpenSpec text."""
     if (side_root := _side_root(cwd)) is not None and not _guard_is_off(side_root):
         targets = _shell_write_targets(side_root, cwd, command)
         if denied := _shell_derived_refusal(side_root, targets, call):
@@ -435,7 +364,7 @@ def _layout_free_shell(call: dict, cwd: Path, command: str) -> dict | None:
 
 
 def _layout_free_edit(call: dict, start: Path, path: Path, spec_root: Path | None, spec_ids: list[str], spec_text: str) -> tuple[dict | None, str | None]:
-    """Narrow PreToolUse edit handling when no `.aes/` or `layout:` plan exists: guard derived targets and document_homes, allow normal edits."""
+    """Narrow PreToolUse edit handling when no `layout:` plan exists: guard derived targets and document_homes, allow normal edits."""
     side_root = _side_root(start)
     if side_root is not None and not _guard_is_off(side_root):
         if (rel := _rel_in_root(side_root, path)):
@@ -460,6 +389,16 @@ def _layout_free_edit(call: dict, start: Path, path: Path, spec_root: Path | Non
     return None, "\n\n".join(x for x in (spec_text, governed) if x)
 
 
+def _render_layout_fallback(root: Path, rel: str, art: str, ctx: dict) -> str:
+    """Concise requirement summary from a layout row when the file carries no `Implements:` packet yet."""
+    lines = [f"Plan for {rel} ({art}), from {plan_name(root)}:"]
+    for ident, text in ctx.get("requirements") or []:
+        lines.append(f"- {ident}: {text}")
+    if tests := ctx.get("tests") or []:
+        lines.append("Tests: " + ", ".join(tests))
+    return "\n".join(lines)
+
+
 def _shell_planned_outcome(call: dict, root: Path, named: list[tuple[str, str]], targets: list[str]) -> dict | None:
     written = [r for r, _ in named if r in targets]
     if written and _feature_mode(root, "unplanned_files") != "off":
@@ -468,16 +407,16 @@ def _shell_planned_outcome(call: dict, root: Path, named: list[tuple[str, str]],
                                f"This command writes {names}, a planned file, from the shell, which skips the plan check. "
                                "Use the Edit tool for planned files so you are handed their requirement first.",
                                feature="unplanned_files")
-    if not _handover_on(root) or (not written and has_layout(root)):
+    if not _handover_on(root) or not written:
         return None
-    texts = [_spec_packet(root, root / rel)[2] or f"Plan for {rel} ({art}), from {plan_name(root)}:\n" + "\n".join(render(context(root, art))[2:])
-             for rel, art in named]
-    log(root, {"tool": call.get("tool_name"), "files": [r for r, _ in named], "decision": "allow", "why": "shell_read"})
+    texts = [_spec_packet(root, root / rel)[2] or _render_layout_fallback(root, rel, art, context(root, art))
+             for rel, art in named if rel in written]
+    log(root, {"tool": call.get("tool_name"), "files": written, "decision": "allow", "why": "shell_write_handover"})
     return _out("allow", None, "\n\n".join(texts))
 
 
 def decide_shell(call: dict, command: str) -> dict | None:
-    """A shell command that names a planned file: hand over its plan; refuse writes (they would skip this hook)."""
+    """A shell command touching a layout repository: guard derived targets, unplanned files, and shell writes to planned files."""
     from lockstep.aes_bridge import target
 
     cwd = Path(call.get("cwd") or os.getcwd())
@@ -486,9 +425,6 @@ def decide_shell(call: dict, command: str) -> dict | None:
         return None
     if root is None:
         return _layout_free_shell(call, cwd, command)
-    if entries := _log_entry_writes(root, cwd, command):
-        log(root, {"tool": call.get("tool_name"), "files": entries, "decision": "deny", "why": "log_entry"})
-        return _out("deny", entry_edit_reason(root, entries[0]))
     targets = _shell_write_targets(root, cwd, command)
     if derived_out := _shell_derived_refusal(root, targets, call):
         return derived_out
@@ -509,19 +445,11 @@ def decide_shell(call: dict, command: str) -> dict | None:
 
 
 def _spec_packet(start: Path, path: Path) -> tuple[Path | None, list[str], str]:
-    """(spec root, IDs, text) of the OpenSpec requirements `path` implements (behavior 3.7); no root, [] and "" without specs."""
+    """(spec root, IDs, text) of the OpenSpec requirements `path` implements; no root, [] and "" without specs."""
     spec_root = find_spec_root(start)
     if spec_root is None:
         return None, [], ""
     return (spec_root, *requirement_packet(spec_root, path))
-
-
-def _changes(root: Path) -> str:
-    """Behavior 3.5's list of every file the plan change touches; the refusal still goes out if it fails."""
-    try:
-        return render_changes(change_list(root))
-    except Exception as exc:  # noqa: BLE001 - the stale refusal must reach the agent either way
-        return f"(The list of files this plan change touches could not be built: {exc})"
 
 
 def _enabled_edit_paths(call: dict) -> Iterator[tuple[Path, Path, Path | None]]:
@@ -537,26 +465,18 @@ def _enabled_edit_paths(call: dict) -> Iterator[tuple[Path, Path, Path | None]]:
 
 def _planned_edit_outcome(call: dict, root: Path, rel: str, path: Path, art: str,
                           spec_ids: list[str], spec_text: str, governing: list[str], governed: str) -> tuple[dict | None, str | None]:
-    ctx, layout = context(root, art), has_layout(root)
-    after = ("After editing: `uv run lockstep check project` (regenerate docstrings)" if layout else
-             "After editing: `make project` (regenerate docstrings) and "
-             + " ".join(f"`aes evidence record {vs['id']}`" for vs in ctx.get("verification_subjects", [])))
-    packet = "\n".join([spec_text or f"Plan for {rel} ({art}), from {plan_name(root)}:\n" + "\n".join(render(ctx)[2:]),
+    ctx = context(root, art)
+    after = "After editing: `uv run lockstep check project` (refresh generated docs/wiki)"
+    packet = "\n".join([spec_text or _render_layout_fallback(root, rel, art, ctx),
                         *(["", governed] if governed else []), "", after])
-    stale = projection_stale(root, rel)
-    if stale and stops_edits():
-        reason = (f"The generated requirement text in {rel} is out of date with the plan ({stale}). Run "
-                  f"`uv run lockstep check project` to regenerate it, then retry.\n\n{packet}" if layout
-                  else stale_reason(rel, stale, packet) + "\n\n" + _changes(root))
-        return _refuse_or_warn(root, [rel], {"file": rel, "artifact": art, "why": "stale_projection"}, reason), None
     added = _added_symbols(call, root, rel, path) if _feature_mode(root, "symbols") != "off" else []
     if added:
         return _refuse_or_warn(root, [rel], {"file": rel, "artifact": art, "why": "symbols"}, " ".join(added),
                                packet if _handover_on(root) else None, feature="symbols"), None
     if not _handover_on(root):
         return None, None
-    log(root, {"file": rel, "artifact": art, "decision": "allow", "stale": bool(stale),
-               "text_from": "openspec" if spec_ids else "aes", **({"requirements": spec_ids} if spec_ids else {}),
+    log(root, {"file": rel, "artifact": art, "decision": "allow", "stale": False,
+               "text_from": "openspec" if spec_ids else "layout", **({"requirements": spec_ids} if spec_ids else {}),
                **({"decisions": governing} if governing else {})})
     return None, packet
 
@@ -601,23 +521,14 @@ def _out_of_place(root: Path, rel: str, spec_text: str, governed: str) -> dict |
                                extra_spec or None, feature="unplanned_files")
     if _feature_mode(root, "document_homes") == "off":
         return None
-    home = misplaced_document(root, rel) if has_layout(root) and artifact_for_path(root, rel) is None else None
+    home = misplaced_document(root, rel) if artifact_for_path(root, rel) is None else None
     text = ("\n\n".join(x for x in (spec_text, governed) if x) or None) if _handover_on(root) else None
     return _refuse_or_warn(root, [rel], {"file": rel, "why": "document_home"}, home, text,
                            feature="document_homes") if home and not _ignored(root, rel) else None
 
 
-def _plan_edit(call: dict, root: Path, rel: str, path: Path) -> str | None:
-    """Behavior 3.8: an edit by hand to the plan file, with every file and symbol linked to what it changes."""
-    from lockstep.plan_edit import plan_edit_reason
-    from lockstep.symbol_gate import text_after
-
-    after = text_after(call, path) if rel == ".aes/target.yaml" else None
-    return plan_edit_reason(root, rel, after) if after is not None else None
-
-
 def _added_symbols(call: dict, root: Path, rel: str, path: Path) -> list[str]:
-    """Behavior 5.5: what this edit adds against the plan's exports and declared signatures."""
+    """What this edit adds against the plan's exports and declared signatures."""
     from lockstep.symbol_gate import added_symbol_problems, text_after
 
     after = text_after(call, path)
@@ -656,7 +567,6 @@ def would_block_counts(root: Path, days: int = 14) -> dict[str, int]:
         for line in path.read_text(encoding="utf-8").splitlines():
             try:
                 rec = json.loads(line)
-                # a shared folder holds every worktree and any same-named repository; count this one only
                 if rec.get("decision") == "would_block" and rec.get("repository", repository) == repository:
                     counts[day] = counts.get(day, 0) + 1
             except (ValueError, AttributeError):
@@ -665,7 +575,7 @@ def would_block_counts(root: Path, days: int = 14) -> dict[str, int]:
 
 
 def _print_counts(argv: list[str]) -> int:
-    parser = argparse.ArgumentParser(prog="pcw-hook --would-block",
+    parser = argparse.ArgumentParser(prog="lockstep-hook --would-block",
                                      description="Per-day count of edits the hook would have refused (warn mode).")
     parser.add_argument("--would-block", action="store_true")
     parser.add_argument("--days", type=int, default=14)
@@ -680,7 +590,7 @@ def _print_counts(argv: list[str]) -> int:
     return 0
 
 
-_COMMAND_CHARS = 500  # how much of a shell command a log line keeps: enough to read what the call did
+_COMMAND_CHARS = 500
 
 
 def _log_pass(call: dict) -> None:
@@ -707,7 +617,7 @@ from lockstep.hook_clients import normalize_antigravity as _normalize_antigravit
 def main() -> int:
     if "--would-block" in sys.argv[1:]:
         return _print_counts(sys.argv[1:])
-    parser = argparse.ArgumentParser(prog="pcw-hook")
+    parser = argparse.ArgumentParser(prog="lockstep-hook")
     parser.add_argument("--client", choices=("claude", "codex", "openhands", "antigravity"), default="claude")
     args = parser.parse_args()
     call = json.load(sys.stdin)
@@ -717,16 +627,16 @@ def main() -> int:
         call["cwd"] = call.get("working_dir") or os.getcwd()
     global _CALL_ID
     _CALL_ID = call.get("tool_use_id")
-    _PENDING.clear()  # one call per run; a decision queued outside main() (a direct decide()) is not this call's
+    _PENDING.clear()
     tool_input = call.get("tool_input") or {}
     if (args.client == "openhands" and call.get("tool_name") == FILE_EDITOR
             and tool_input.get("command") == "view" and tool_input.get("path")):
         result = decide_shell(call, "cat -- " + shlex.quote(str(tool_input["path"])))
     else:
         result = decide(call)
-    if not _PENDING:  # Q21: a call let through with nothing to say is logged too, so the log holds every call seen
+    if not _PENDING:
         _log_pass(call)
-    if _PENDING:  # a decision, or a call let through with no rule for it (Q22, Q21: every pass is logged)
+    if _PENDING:
         root, record = _PENDING.pop()
         record["message"] = _LAST.get("message")
         if (command := shell_command(call)) is not None:
