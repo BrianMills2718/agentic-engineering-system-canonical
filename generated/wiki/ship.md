@@ -168,7 +168,7 @@ Implemented by:
 - Scenario `a-branch-exceeding-max-prod-lines-is-refused`: tested by `tests/test_ship_sprawl.py::test_branch_exceeding_max_prod_lines_is_refused` ([`tests/test_ship_sprawl.py:41`](../../tests/test_ship_sprawl.py#L41))
 - Scenario `a-flat-layout-package-exceeding-max-prod-lines-is-refused`: tested by `tests/test_ship_sprawl.py::test_flat_layout_package_exceeding_max_prod_lines_is_refused` ([`tests/test_ship_sprawl.py:118`](../../tests/test_ship_sprawl.py#L118))
 - Scenario `a-branch-shrinking-an-over-budget-repository-passes`: tested by `tests/test_ship_sprawl.py::test_branch_shrinking_over_budget_repo_passes` ([`tests/test_ship_sprawl.py:60`](../../tests/test_ship_sprawl.py#L60))
-- Scenario `a-zero-prod-line-branch-on-an-over-budget-repository-passes`: tested by `tests/test_ship_sprawl.py::test_zero_prod_line_branch_on_over_budget_repo_passes` ([`tests/test_ship_sprawl.py:196`](../../tests/test_ship_sprawl.py#L196))
+- Scenario `a-zero-prod-line-branch-on-an-over-budget-repository-passes`: tested by `tests/test_ship_sprawl.py::test_zero_prod_line_branch_on_over_budget_repo_passes` ([`tests/test_ship_sprawl.py:203`](../../tests/test_ship_sprawl.py#L203))
 - Scenario `a-feature-branch-cannot-disable-the-sprawl-gate-via-checks-maintainability`: tested by `tests/test_ship_sprawl.py::test_feature_branch_cannot_disable_sprawl_gate_and_yaml_parser_handles_flow_and_nesting` ([`tests/test_ship_sprawl.py:156`](../../tests/test_ship_sprawl.py#L156))
 - Scenario `a-repository-without-max-prod-lines-skips-the-budget-gate`: tested by `tests/test_ship_sprawl.py::test_repo_without_max_prod_lines_skips_budget` ([`tests/test_ship_sprawl.py:76`](../../tests/test_ship_sprawl.py#L76))
 
@@ -488,7 +488,7 @@ Implemented by:
 
 - Scenario `a-newly-added-evaluation-module-under-src-is-refused`: tested by `tests/test_ship_sprawl.py::test_newly_added_evaluation_module_under_src_is_refused` ([`tests/test_ship_sprawl.py:89`](../../tests/test_ship_sprawl.py#L89))
 - Scenario `a-newly-added-evaluation-module-under-a-flat-layout-package-is-refused`: tested by `tests/test_ship_sprawl.py::test_newly_added_evaluation_module_under_flat_package_is_refused` ([`tests/test_ship_sprawl.py:138`](../../tests/test_ship_sprawl.py#L138))
-- Scenario `unprefixed-and-renamed-evaluation-modules-under-src-are-refused`: tested by `tests/test_ship_sprawl.py::test_unprefixed_and_renamed_evaluation_modules_are_refused` ([`tests/test_ship_sprawl.py:180`](../../tests/test_ship_sprawl.py#L180))
+- Scenario `unprefixed-and-renamed-evaluation-modules-under-src-are-refused`: tested by `tests/test_ship_sprawl.py::test_unprefixed_and_renamed_evaluation_modules_are_refused` ([`tests/test_ship_sprawl.py:187`](../../tests/test_ship_sprawl.py#L187))
 - Scenario `a-pre-existing-evaluation-module-under-src-is-not-refused`: tested by `tests/test_ship_sprawl.py::test_pre_existing_evaluation_module_under_src_passes` ([`tests/test_ship_sprawl.py:102`](../../tests/test_ship_sprawl.py#L102))
 
 ## regenerate a status page conflict and rerun hidden tests after ship s own rebase

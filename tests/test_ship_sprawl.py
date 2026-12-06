@@ -155,10 +155,17 @@ def test_newly_added_evaluation_module_under_flat_package_is_refused(tmp_path: P
 
 @pytest.mark.req("ship/a-feature-branch-cannot-disable-the-sprawl-gate-via-checks-maintainability")
 def test_feature_branch_cannot_disable_sprawl_gate_and_yaml_parser_handles_flow_and_nesting(tmp_path: Path) -> None:
-    from lockstep.ship_sprawl import _parse_yaml_scalar_setting
+    from lockstep.checks.config import _max_prod_lines
+    from lockstep.ship_sprawl import _load_yaml_mapping, _maintainability_mode
 
-    assert _parse_yaml_scalar_setting("checks: {maintainability: off}\n", "checks", "maintainability") == "off"
-    assert _parse_yaml_scalar_setting("maintainability:\n  other:\n    max_prod_lines: 999\n", "maintainability", "max_prod_lines") is None
+    assert _maintainability_mode(_load_yaml_mapping("checks: {maintainability: off}\n", "lockstep.yaml")) == "off"
+    assert _maintainability_mode(_load_yaml_mapping('checks: {"maintainability": "off"}\n', "lockstep.yaml")) == "off"
+    assert _maintainability_mode(_load_yaml_mapping("checks:\n  'maintainability': off\n", "lockstep.yaml")) == "off"
+    assert _maintainability_mode(_load_yaml_mapping("checks: {\n  maintainability: off\n}\n", "lockstep.yaml")) == "off"
+    assert _maintainability_mode(_load_yaml_mapping("checks:\n  maintainability: false\n", "lockstep.yaml")) == "off"
+    assert _maintainability_mode(_load_yaml_mapping("checks: {other: {maintainability: off}}\n", "lockstep.yaml")) == "block"
+    assert _max_prod_lines(_load_yaml_mapping("maintainability:\n  other:\n    max_prod_lines: 999\n", "lockstep.yaml")) is None
+    assert _max_prod_lines(_load_yaml_mapping("maintainability: {other: {max_prod_lines: 999}}\n", "lockstep.yaml")) is None
 
     repo = _init_repo(
         tmp_path,

@@ -1,4 +1,4 @@
-"""Stdlib-only anti-sprawl merge gates for ship: max_prod_lines budget and no-eval-in-src.
+"""Anti-sprawl merge gates for ship: max_prod_lines budget and no-eval-in-src.
 
 Implements: ship/enforce-max-prod-lines-repository-budget-before-running-the-check,
     ship/refuse-newly-added-evaluation-or-benchmark-harnesses-under-src
@@ -10,11 +10,12 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+import yaml
+
 from lockstep.checks.changed import compare_with
-from lockstep.checks.config import ConfigError
+from lockstep.checks.config import ConfigError, MODES, _max_prod_lines
 
 _BANNED_SRC_STEM = re.compile(r"(?:^|_)(evaluation|benchmark|experiment)(?:_|$)")
-_VALID_MODES = ("block", "warn", "off")
 _DEFAULT_MAX_PROD_LINES = 3000
 _NON_PROD_DIRS = frozenset({
     "tests", "test", "docs", "doc", "examples", "example", "benchmarks", "benchmark",
@@ -46,48 +47,31 @@ def _default_branch_and_base(repo: Path) -> tuple[str, str] | None:
     return None
 
 
-def _parse_flow_mapping_scalar(flow_body: str, key: str) -> str | None:
-    """Extract direct ``key: value`` from a single-line YAML flow mapping ``{...}``."""
-    m = re.search(rf"(?:^|[,{{])\s*{re.escape(key)}\s*:\s*([^,}}#]+)", flow_body)
-    return m.group(1).strip().strip("'\"") if m else None
+def _load_yaml_mapping(text: str, label: str) -> dict[str, Any]:
+    """Parse ``lockstep.yaml`` text into a top-level dict; raises ConfigError on malformed YAML or non-mapping."""
+    try:
+        data = yaml.safe_load(text)
+    except yaml.YAMLError as exc:
+        raise ConfigError(f"{label} is not valid YAML ({exc})") from exc
+    if data is None:
+        return {}
+    if not isinstance(data, dict):
+        raise ConfigError(f"{label} must hold a mapping")
+    return data
 
 
-def _section_header_state(line: str, section_re: re.Pattern[str], key: str) -> tuple[bool, str | None]:
-    """Return ``(entered_block_section, inline_flow_value)`` for a column-0 YAML line."""
-    m = section_re.match(line)
-    if not m:
-        return False, None
-    rest = m.group(1).split("#", 1)[0].strip()
-    if rest.startswith("{") and rest.endswith("}"):
-        return False, _parse_flow_mapping_scalar(rest[1:-1], key)
-    return not rest, None
-
-
-def _parse_yaml_scalar_setting(text: str, section: str, key: str) -> str | None:
-    """Read one direct child `section: { key: value }` scalar without PyYAML (ignores deeper nested mappings)."""
-    in_section = False
-    child_indent: int | None = None
-    section_re = re.compile(rf"^{re.escape(section)}\s*:(.*)$")
-    key_re = re.compile(rf"^{re.escape(key)}\s*:\s*([^#\n]+?)\s*(?:#.*)?$")
-    for line in text.splitlines():
-        stripped = line.strip()
-        if not stripped or stripped.startswith("#"):
-            continue
-        indent = len(line) - len(line.lstrip(" \t"))
-        if indent == 0:
-            in_section, flow_val = _section_header_state(line, section_re, key)
-            if flow_val is not None:
-                return flow_val
-            child_indent = None
-            continue
-        if not in_section:
-            continue
-        child_indent = indent if child_indent is None else child_indent
-        if indent == child_indent:
-            km = key_re.match(stripped)
-            if km:
-                return km.group(1).strip().strip("'\"")
-    return None
+def _maintainability_mode(data: dict[str, Any]) -> str:
+    """Read ``checks.maintainability`` from parsed ``lockstep.yaml``, normalizing YAML booleans like config.py."""
+    checks = data.get("checks") or {}
+    if not isinstance(checks, dict):
+        raise ConfigError("lockstep.yaml: checks must map a check name to block, warn or off")
+    if "maintainability" not in checks:
+        return "block"
+    raw = checks["maintainability"]
+    mode = "off" if raw is False else "block" if raw is True else raw
+    if mode not in MODES:
+        raise ConfigError(f"lockstep.yaml: checks.maintainability must be one of {MODES}, got {mode!r}")
+    return str(mode)
 
 
 def _read_lockstep_at_ref(repo: Path, ref: str) -> str | None:
@@ -104,21 +88,10 @@ def _sprawl_settings(repo: Path, default_ref: str | None = None) -> tuple[str, i
     default_text = _read_lockstep_at_ref(repo, default_ref) if default_ref else None
     side = repo / "lockstep.yaml"
     head_text = side.read_text(encoding="utf-8") if side.is_file() else None
-    mode_source = default_text if default_text is not None else (head_text or "")
-    raw_mode = _parse_yaml_scalar_setting(mode_source, "checks", "maintainability") if mode_source else None
-    mode = raw_mode if raw_mode is not None else "block"
-    if mode not in _VALID_MODES:
-        raise ConfigError(f"lockstep.yaml: checks.maintainability must be one of {_VALID_MODES}, got {mode!r}")
-    budget_source = head_text if head_text is not None else (default_text or "")
-    raw_budget = _parse_yaml_scalar_setting(budget_source, "maintainability", "max_prod_lines") if budget_source else None
-    if raw_budget is None or raw_budget.lower() in ("null", "none", "~"):
-        return mode, None
-    try:
-        budget = int(raw_budget)
-    except ValueError as exc:
-        raise ConfigError("lockstep.yaml: maintainability.max_prod_lines must be a positive integer") from exc
-    if budget < 1:
-        raise ConfigError("lockstep.yaml: maintainability.max_prod_lines must be a positive integer")
+    mode_text = default_text if default_text is not None else head_text
+    mode = _maintainability_mode(_load_yaml_mapping(mode_text, "lockstep.yaml")) if mode_text is not None else "block"
+    budget_text = head_text if head_text is not None else default_text
+    budget = _max_prod_lines(_load_yaml_mapping(budget_text, "lockstep.yaml")) if budget_text is not None else None
     return mode, budget
 
 
