@@ -25,8 +25,6 @@ END = "<!-- /lockstep status -->"
 # A block written by code2check (the tool this replaces) is replaced too, not left beside the new one.
 _BLOCK = re.compile(r"\A\n*<!-- (?:lockstep|code2check) status:[^\n]*-->\n.*?\n<!-- /(?:lockstep|code2check) status -->\n*", re.DOTALL)
 _WIDTH = 100
-COG_OPEN = "[[[" + "cog"  # cog's markers, split so cog run over this source does not read them
-COG_END = "[[[" + "end" + "]]]"
 
 
 def _docstring_spans(tree: ast.Module) -> list[tuple[int, int, int, int, str]]:
@@ -46,12 +44,7 @@ def _docstring_spans(tree: ast.Module) -> list[tuple[int, int, int, int, str]]:
 def _project_docstring(lines: list[str], start: int, end: int, text: dict[str, str], raw: bool = False,
                        *, write_text: bool = True) -> None:
     """Rewrite (or strip, when write_text is False) the generated block after `Implements:` in one docstring."""
-    inside, outside = False, []
-    for i in range(start, end):  # an `Implements:` line inside a cog plan copy belongs to that copy, not to this block
-        inside = (inside or COG_OPEN in lines[i]) and COG_END not in lines[i]
-        if not inside and COG_END not in lines[i]:
-            outside.append(i)
-    at = next((i for i in outside if lines[i].lstrip().startswith("Implements:")), None)
+    at = next((i for i in range(start, end) if lines[i].lstrip().startswith("Implements:")), None)
     if at is None:
         return
     stop = at + 1
@@ -84,38 +77,6 @@ def _project_docstring(lines: list[str], start: int, end: int, text: dict[str, s
     lines[stop:stop] = block
 
 
-def _plan_copies(root: Path, source: str) -> str:
-    """Return source with each cog plan copy re-rendered from the plan, in a repository with a layout.
-
-    The edit hook judges a planned file stale when its copy differs from the plan; this is the rewrite its refusal
-    names. A copy whose ID the plan does not have is left alone.
-    """
-    from lockstep.aes_bridge import context
-    from lockstep.check import COG_CALL
-    from lockstep.cogtext import render as render_copy
-    from lockstep.layout_plan import has_layout
-
-    if not has_layout(root) or COG_OPEN not in source:
-        return source
-    lines, i = source.split("\n"), 0
-    while i < len(lines):
-        m = COG_CALL.fullmatch(lines[i]) if COG_OPEN in lines[i] else None
-        end = next((k for k in range(i + 1, len(lines)) if COG_END in lines[k]), None) if m else None
-        if m is None or end is None:
-            i += 1
-            continue
-        try:
-            ctx = context(root, m["id"])
-        except RuntimeError:
-            i = end + 1
-            continue
-        pad = " " * int(m["indent"] or 4)
-        body = [(pad + line).rstrip() for line in render_copy(ctx)]
-        lines[i + 1:end] = body
-        i += len(body) + 2
-    return "\n".join(lines)
-
-
 def _source_text(path: Path, text: dict[str, str], root: Path | None = None) -> str:
     """Return the file's content with every generated docstring block rewritten (or stripped when pointer-only)."""
     from lockstep.layout_plan import has_layout
@@ -123,8 +84,6 @@ def _source_text(path: Path, text: dict[str, str], root: Path | None = None) -> 
 
     original = path.read_text()
     is_layout = root is not None and (has_layout(root) or wiki_enabled(root) or _file_index_enabled(root))
-    if root is not None:
-        original = _plan_copies(root, original)
     lines = original.split("\n")
     for start, end, column, end_column, value in _docstring_spans(ast.parse(original, filename=str(path))):
         token = lines[start].encode("utf-8")[column:].decode("utf-8")

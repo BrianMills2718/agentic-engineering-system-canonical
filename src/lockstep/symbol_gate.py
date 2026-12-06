@@ -19,10 +19,9 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
-from agentic_engineering_system.characterize_python import analyze, parse_export
+from lockstep.python_ast import analyze, parse_export
 
 from lockstep.aes_bridge import target
-from lockstep.layout_plan import has_layout
 
 
 def declared_all(text: str) -> set[str] | None:
@@ -63,7 +62,7 @@ def _is_public_symbol(sym, public_all: set[str] | None) -> bool:
 
 
 def _problems(path: str, art: str, exports: list[str], text: str,
-              route: str = "`aes plan prepare/validate/accept`") -> dict[str, str]:
+              route: str = "its layout row's `exports:` in lockstep.yaml") -> dict[str, str]:
     """Problem key -> plain-words problem, for one file's text against its declared exports."""
     declared: dict[str, str | None] = {}
     for entry in exports:
@@ -109,8 +108,7 @@ def added_symbol_problems(root: Path, rel: str, after: str, before: str | None) 
     for art in target(root).get("planned_artifacts") or []:
         if art.get("kind") == "source" and (art.get("locator") or {}).get("exact_path") == rel:
             exports = [str(e) for e in art.get("exports") or []]
-            route = ("its layout row's `exports:` in lockstep.yaml" if has_layout(root)
-                     else "`aes plan prepare/validate/accept`")
+            route = "its layout row's `exports:` in lockstep.yaml"
             now = _problems(rel, art.get("id") or rel, exports, after, route)
             was = _problems(rel, art.get("id") or rel, exports, before, route) if before is not None else {}
             # A new file is judged whole for what it adds; an export it does not define yet is unwritten, not removed.

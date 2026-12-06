@@ -1168,25 +1168,6 @@ Source: Brian, 2026-11-11, approving the one-tool design as written ("i approve 
 - **WHEN** `lockstep --help` runs
 - **THEN** it exits 0 and names the `init`, `check`, `layout`, `plan`, `status`, `show` and `refresh` subcommands
 
-### Requirement: The old pcw names keep working
-
-The commands `pcw` and `pcw-hook`, `python -m pcw.<module>` and cog blocks that say `import pcw.cogtext as c`
-SHALL run the same code as their `lockstep` names, until every user has moved.
-
-Source: Brian, 2026-11-11, approving the one-tool design as written; its slice 1 says "`pcw` and `pcw-hook` stay as alias entry points so lifelike and Team-Brains' vendored runner keep working".
-
-#### Scenario: An old module path runs the new code
-
-- **GIVEN** this repository installed
-- **WHEN** `python -m pcw.check --help` runs
-- **THEN** it runs `lockstep/check.py` and exits 0
-
-#### Scenario: An old cog block is still a valid plan copy
-
-- **GIVEN** a planned file whose docstring block says `import pcw.cogtext as c`
-- **WHEN** Lockstep's check reads it
-- **THEN** it is judged as a Lockstep plan copy, exactly as `import lockstep.cogtext as c` is
-
 ### Requirement: Work units form a checked DAG
 
 `lockstep plan units` SHALL read `docs/planning/work-units.json` (record type `work_units`, a list `units`) and exit 1, naming each problem, unless: each unit has a unique `id`, a `title`, a `depends_on` list of existing unit ids (empty means it can start now), a `touches` list of repository paths, and a `status` of `planned`, `in progress` or `merged`; a `merged` unit has `evidence`; and the dependencies contain no cycle. It SHALL print the units that are ready (not merged, every dependency merged), the longest chain of unmerged units, and each pair of unmerged units with no dependency path between them whose `touches` overlap (paths are compared as exact strings, so a directory and a file inside it do not overlap). It exits 2 when the file is missing or not JSON. `lockstep plan check` SHALL report the same problems when the file is present.
@@ -1322,16 +1303,15 @@ Source: Brian, 2026-11-27, AES clean Linux validator goal. Inferred by agent: re
 
 ### Requirement: The plan is OpenSpec plus layout rows
 
-In a repository whose `lockstep.yaml` has a `layout:` list and which has no `.aes/target.yaml`, Lockstep SHALL take the
+In a repository whose `lockstep.yaml` has a `layout:` list, Lockstep SHALL take the
 planned files from the `layout:` rows (path, purpose, the OpenSpec requirements it implements, its tests, optionally
 its typed exports), the governed folders from `governed:`, and the requirement text from OpenSpec. `lockstep layout`
 SHALL create missing planned Python files with a concise module docstring holding the row's purpose and its
 `Implements:` pointer line (without `[[[cog` blocks or copied requirement prose), plus stubs for any declared exports,
 leaving existing files untouched. A `governed:` entry ending in `/` covers every path under it, `.` covers the whole
-repository, and any other entry covers that one file or a folder of that name. A repository with `.aes/target.yaml`
-SHALL be read and scaffolded as before.
+repository, and any other entry covers that one file or a folder of that name.
 
-Source: Brian, 2026-11-11 ("i approve single tool desing re d4"); pointer-only layout docstrings approved by Brian, 2026-12-02 ("ok i approve all your reocmmendations", D2-A).
+Source: Brian, 2026-11-11 ("i approve single tool desing re d4"); pointer-only layout docstrings approved by Brian, 2026-12-02 ("ok i approve all your reocmmendations", D2-A); legacy `.aes/target.yaml` engine retired 2026-12-05 (Policy `anti-sprawl-repo-budgets`).
 
 #### Scenario: The layout is laid out with first docstrings
 
@@ -1369,17 +1349,11 @@ Source: Brian, 2026-11-11 ("i approve single tool desing re d4"); pointer-only l
 - **WHEN** paths are matched against each
 - **THEN** `src/` covers `src/a/b.py` but not `srcx/b.py`, `.` covers every path, `Makefile` covers `Makefile` but not `Makefile.bak`, and `src/lockstep` covers `src/lockstep/x.py` but not `src/lockstep_old.py`
 
-#### Scenario: An AES plan is still read
-
-- **GIVEN** a repository with `.aes/target.yaml`
-- **WHEN** Lockstep reads its plan
-- **THEN** the planned files come from `.aes/target.yaml` exactly as before
-
 ### Requirement: A planned file without a cog plan copy is judged by its Implements block
 
-In a layout repository (no `.aes/target.yaml`), a planned file with no cog plan copy carries `Implements:` pointers rather than committed requirement prose; the edit hook and whole-tree check SHALL treat it as current even when a requirement is reworded, and SHALL still hand over the live OpenSpec requirement text at edit time. A file that retains a cog plan copy, and a repository with `.aes/target.yaml`, SHALL be judged as before.
+In a layout repository, a planned file carries `Implements:` pointers rather than committed requirement prose; the edit hook and whole-tree check SHALL treat it as current even when a requirement is reworded, and SHALL still hand over the live OpenSpec requirement text at edit time.
 
-Source: Brian, 2026-12-02 ("ok i approve all your reocmmendations", D2-A: pointer-only docstrings in layout repos); supersedes the 2026-11-20 stale-prose refusal for layout repos without cog blocks.
+Source: Brian, 2026-12-02 ("ok i approve all your reocmmendations", D2-A: pointer-only docstrings in layout repos); legacy `.aes/target.yaml` and `cog` retired 2026-12-05 (Policy `anti-sprawl-repo-budgets`).
 
 #### Scenario: An existing file with a current Implements block can be edited
 
@@ -1395,9 +1369,9 @@ Source: Brian, 2026-12-02 ("ok i approve all your reocmmendations", D2-A: pointe
 
 ### Requirement: Every refusal in a layout repository names a layout command
 
-In a layout repository, the whole-tree commit check SHALL judge a planned file's docstring the same way the edit hook does (allowing pointer-only files without cog blocks and naming `uv run lockstep check project` for any remaining stale cog block). A refusal for an undeclared, removed or retyped public symbol SHALL name the file's layout row `exports:` in lockstep.yaml as where to declare it. Every edit-hook refusal SHALL end by pointing to the layout rows in `lockstep.yaml` and to `uv run lockstep show <file>`, and SHALL NOT point to `python -m lockstep.wiki`. A repository with `.aes/target.yaml` SHALL keep its current wording.
+In a layout repository, the whole-tree commit check SHALL judge a planned file's docstring the same way the edit hook does (allowing pointer-only files). A refusal for an undeclared, removed or retyped public symbol SHALL name the file's layout row `exports:` in lockstep.yaml as where to declare it. Every edit-hook refusal SHALL end by pointing to the layout rows in `lockstep.yaml` and to `uv run lockstep show <file>`, and SHALL NOT point to `python -m lockstep.wiki`.
 
-Source: Brian, 2026-11-20; updated 2026-12-02 ("ok i approve all your reocmmendations", D2-A).
+Source: Brian, 2026-11-20; updated 2026-12-02 ("ok i approve all your reocmmendations", D2-A); legacy `.aes/target.yaml` retired 2026-12-05 (Policy `anti-sprawl-repo-budgets`).
 
 #### Scenario: The commit check judges an Implements block the same way
 
@@ -1429,26 +1403,6 @@ Source: Brian, 2026-11-23, "i approve" to turning the full system on in AES (`ht
 - **WHEN** its `lockstep.yaml` and client settings are read
 - **THEN** every tracked file under `src/lockstep/` has a layout row, `src/lockstep/` is governed and fixed, both client settings run `lockstep-hook` on PreToolUse, and the hook refuses a write to `src/lockstep/not_planned.py`
 
-### Requirement: Old-route checks stay while a repository runs them
-
-For a repository with `.aes/target.yaml`, Lockstep SHALL keep the checks that plan route uses, each importable as
-`lockstep.<name>` and `pcw.<name>`, and runnable as `python -m` under both names where it has a command line:
-`action_check`, `behavior_check`, `change_list`, `change_log`, `criterion_checks`, `declared_reason`,
-`docstring_up`, `linked_tests`, `plan_edit`, `plan_to_code`, `requirement_status`, `unplanned_symbols`, `wiki` and
-`wiki_reach`. One SHALL be retired, with a dated record under
-`docs/retired/`, only once no repository in `~/code2` runs it (code2-workspace decision 0009: `.aes/target.yaml`
-retires one repository at a time).
-
-Source: Brian, 2026-11-23: "i approve", to Q54 in `docs/planning/open-questions.json` ("write one requirement for
-the ones the core calls; retire the rest"); the 2026-11-23 search found all 14 still run, so none retired (inferred by
-agent from that search).
-
-#### Scenario: An AES-plan repository's checks still run
-
-- **GIVEN** a repository with `.aes/target.yaml`
-- **WHEN** its Makefile or edit hook runs one of the 14 checks
-- **THEN** the check runs as before, as each module's own tests show
-
 ### Requirement: AES plans every tracked file
 
 This repository's `lockstep.yaml` SHALL govern `src/lockstep/` (laying out every file tracked under `src/lockstep/` without duplicating non-package files in `layout:`) and SHALL set `file_index: true` so `lockstep check project` generates `generated/files.md` directly from each Git-tracked file's own file-local metadata (module docstring first sentence, Markdown front-matter `description:` / `## Purpose` / `# Heading`, or comment/type fallback), linked from `wiki/index.md`.
@@ -1463,9 +1417,9 @@ Source: Brian, 2026-11-13, AES #849 ("Every Git-tracked file must be reachable a
 
 ### Requirement: A layout repository generates one wiki page per capability
 
-In a repository with `lockstep.yaml` (and no `.aes/target.yaml`) whose `lockstep.yaml` says `generated_wiki: true` (with or without a `layout:` section), `lockstep check project` SHALL write `generated/wiki/index.md`, with one line per OpenSpec capability (its summary and a link to its page), and `generated/wiki/<capability>.md` for each capability; when `file_index: true` is set, it SHALL also write `generated/files.md` from file-local metadata without requiring `layout:`. Each capability page SHALL be purely navigational: it SHALL link to `index.md` and to the owning `openspec/specs/<capability>/spec.md`, and for each requirement SHALL list a one-line summary (first sentence of the requirement text, without copying subsequent paragraphs or full normative prose) linking to the spec, the deduplicated symbols whose docstrings implement it with their `file:line`, each scenario with the tests tagged with its ID, and the requirement's coverage state (unimplemented, untested, or implemented and tested). The pages SHALL hold no commit hash and no pass or fail result, so they are the same in every checkout; `lockstep status` gives pass or fail. A page for a capability that no longer exists SHALL be removed.
+In a repository with `lockstep.yaml` whose `lockstep.yaml` says `generated_wiki: true` (with or without a `layout:` section), `lockstep check project` SHALL write `generated/wiki/index.md`, with one line per OpenSpec capability (its summary and a link to its page), and `generated/wiki/<capability>.md` for each capability; when `file_index: true` is set, it SHALL also write `generated/files.md` from file-local metadata without requiring `layout:`. Each capability page SHALL be purely navigational: it SHALL link to `index.md` and to the owning `openspec/specs/<capability>/spec.md`, and for each requirement SHALL list a one-line summary (first sentence of the requirement text, without copying subsequent paragraphs or full normative prose) linking to the spec, the deduplicated symbols whose docstrings implement it with their `file:line`, each scenario with the tests tagged with its ID, and the requirement's coverage state (unimplemented, untested, or implemented and tested). The pages SHALL hold no commit hash and no pass or fail result, so they are the same in every checkout; `lockstep status` gives pass or fail. A page for a capability that no longer exists SHALL be removed.
 
-Source: Brian, 2026-11-27, plan doc "AES next steps: plan for discussion", Milestone 1 step 1; purely navigational one-line summaries approved 2026-12-02 (D4); decoupling `generated_wiki` and `file_index` from `layout:` approved by Brian, 2026-12-02 (`/grill-me` and `/goal`).
+Source: Brian, 2026-11-27, plan doc "AES next steps: plan for discussion", Milestone 1 step 1; purely navigational one-line summaries approved 2026-12-02 (D4); decoupling `generated_wiki` and `file_index` from `layout:` approved by Brian, 2026-12-02 (`/grill-me` and `/goal`); legacy `.aes/target.yaml` retired 2026-12-05 (Policy `anti-sprawl-repo-budgets`).
 
 #### Scenario: A capability page shows requirement, code and tests
 
@@ -1505,9 +1459,9 @@ Source: Brian, 2026-11-17, "skip generated" (the cap); the layout-row exemption 
 
 ### Requirement: Python m lockstep wiki prints the layout wiki
 
-`python -m lockstep.wiki` in a layout repository SHALL print the generated wiki pages as plain text and exit 0, and `python -m lockstep.wiki_reach` there SHALL check them, instead of failing for want of `.aes/project.yaml`.
+`python -m lockstep.wiki` in a layout or `generated_wiki` repository SHALL print the generated wiki pages as plain text and exit 0, and `python -m lockstep.wiki_reach` there SHALL check them.
 
-Source: Brian, 2026-11-27, plan doc "AES next steps: plan for discussion", Milestone 1 step 1 (restore the dropped wiki generator); told the agent to proceed without waiting.
+Source: Brian, 2026-11-27, plan doc "AES next steps: plan for discussion", Milestone 1 step 1 (restore the dropped wiki generator); told the agent to proceed without waiting; legacy `.aes/` fallback retired 2026-12-05 (Policy `anti-sprawl-repo-budgets`).
 
 #### Scenario: The wiki command works in a layout repository
 
@@ -1578,9 +1532,9 @@ document's kind cannot be read from its path, and prose meaning is not inferred 
 
 ### Requirement: Requirement text is written into the implementing docstring
 
-In a repository without a `layout:` plan, `lockstep check project` SHALL write the text of each requirement a docstring implements, word for word, in a marked block under its `Implements:` line, and `lockstep check project --check` SHALL fail when a block differs from the spec, writing nothing. In a repository with a `layout:` plan, `lockstep check project` SHALL keep docstrings pointer-only (not writing `Requirement text (generated):` blocks and removing any legacy `Requirement text (generated):` block), while still updating any remaining cog plan copies. It SHALL print one `rewrote <path>` line per file it rewrote, preserve unrelated Python source, and remain idempotent.
+In a repository without a `layout:` plan, `lockstep check project` SHALL write the text of each requirement a docstring implements, word for word, in a marked block under its `Implements:` line, and `lockstep check project --check` SHALL fail when a block differs from the spec, writing nothing. In a repository with a `layout:` plan, `lockstep check project` SHALL keep docstrings pointer-only (not writing `Requirement text (generated):` blocks and removing any legacy `Requirement text (generated):` block). It SHALL print one `rewrote <path>` line per file it rewrote, preserve unrelated Python source, and remain idempotent.
 
-Source: Brian, 2026-11-11 ("i approve single tool desing re d4"); pointer-only layout docstrings approved by Brian, 2026-12-02 ("ok i approve all your reocmmendations", D2-A).
+Source: Brian, 2026-11-11 ("i approve single tool desing re d4"); pointer-only layout docstrings approved by Brian, 2026-12-02 ("ok i approve all your reocmmendations", D2-A); legacy `cog` retired 2026-12-05 (Policy `anti-sprawl-repo-budgets`).
 
 #### Scenario: Opening quote line declarations receive canonical text
 
@@ -1883,9 +1837,9 @@ Source: Brian, 2026-11-27 18:50: "Pass or fail only appears after make check on 
 
 ### Requirement: Prior-art and layout checks obey lockstep.yaml modes
 
-`lockstep check prior-art` and `lockstep check layout` MUST read their mode (`block`, `warn`, or `off`) from `checks:` in `lockstep.yaml` (`prior-art` defaults to `block`; `layout` defaults to `block` when the repository has a `layout:`/`governed:`/`document_homes:`/`.aes/target.yaml` plan and `off` otherwise), and `lockstep check --repo` (whole-tree check) and `lockstep status --parts` MUST use that same effective `layout` mode (`off` skips, `warn` reports without exiting non-zero). Malformed `lockstep.yaml` YAML MUST exit 2 rather than crashing with a traceback.
+`lockstep check prior-art` and `lockstep check layout` MUST read their mode (`block`, `warn`, or `off`) from `checks:` in `lockstep.yaml` (`prior-art` defaults to `block`; `layout` defaults to `block` when the repository has a `layout:`/`governed:`/`document_homes:` plan and `off` otherwise), and `lockstep check --repo` (whole-tree check) and `lockstep status --parts` MUST use that same effective `layout` mode (`off` skips, `warn` reports without exiting non-zero). Malformed `lockstep.yaml` YAML MUST exit 2 rather than crashing with a traceback.
 
-Source: Brian, 2026-12-04: "i approve all of these" (fixing Opus review defects on uniform defaults and YAML exit 2).
+Source: Brian, 2026-12-04: "i approve all of these" (fixing Opus review defects on uniform defaults and YAML exit 2); legacy `.aes/target.yaml` retired 2026-12-05 (Policy `anti-sprawl-repo-budgets`).
 
 #### Scenario: Prior-art check honors warn and off in lockstep.yaml
 

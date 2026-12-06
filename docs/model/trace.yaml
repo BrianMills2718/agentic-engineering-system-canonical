@@ -1,60 +1,63 @@
-# Checked trace for AES canonical's system model (prose: ODD.md beside this file).
+# Checked trace for Lean AES v2 / Lockstep system model (prose: ODD.md beside this file).
 # Each rule names one owner file that enforces it, the tests that prove it can fail,
-# and the decision records that say why. The rule text itself lives in the owner's
-# docstring and in .aes/target.yaml; the statements below are one-line pointers.
-# Checked by company-planning plugins/company-planning/scripts/durable_docs_check.py.
-reviewed_at: 2026-12-03  # re-read after updating Implements: capability prefix in characterize.py and evidence.py during spec consolidation: docstring-only, all 3 rules and tests unchanged
+# and the decision records that say why. Normative text lives in openspec/specs/.
+reviewed_at: 2026-12-06
 scope: >-
-  The v0.2 governance loop (Decision 0010): plan acceptance, characterization,
-  evidence standing and reconciliation. The v0.1 line (Plan 002), the repository-context
-  package and the Company Planning profile files are not modelled here (gap G1 in ODD.md).
+  Lean AES v2 governance loop (`src/lockstep/`): PreToolUse derived-target guard,
+  static declared fact projection, OpenSpec traceability checks, and `ship` merge gating.
+  The legacy v0.2 `.aes/` engine retired from `main` on 2026-12-05 behind tag `v0.1.0`.
 entities:
-  - {id: ENT-TARGET, what: ".aes/target.yaml: outcomes, normative items, success criteria, planned artifacts, verification subjects"}
-  - {id: ENT-PROPOSAL, what: a target delta plus the gap ids it claims to close}
-  - {id: ENT-OBSERVATION, what: an append-only evidence record bound to a revision and its dependency paths}
-  - {id: ENT-CHARACTERIZATION, what: what HEAD contains under the governed roots, file blobs and Python symbols}
+  - {id: ENT-SPEC, what: "openspec/specs/<capability>/spec.md: behavioral requirements and scenarios"}
+  - {id: ENT-CONFIG, what: "lockstep.yaml: check modes, guard modes, projections, layout rows, budgets"}
+  - {id: ENT-DERIVED, what: "generated/wiki/, generated/files.md, and <!-- lockstep facts: --> blocks"}
+  - {id: ENT-CHECK, what: "local check verdict bound to a git tree SHA"}
 processes:
-  - id: PROC-PLAN-ACCEPT
-    what: "`aes plan validate` / `aes plan accept` apply a proposal to the target"
-    enforces: [RULE-TRACE-REVIEW-DECLARED]
-  - id: PROC-RECONCILE
-    what: "`aes status` / `aes reconcile` compose characterization, drift and evidence into current state and gaps"
-    enforces: [RULE-DRIFT-DETECTED, RULE-INSUFFICIENT-NOT-GREEN, RULE-DEPENDENCY-CHANGE-STALES]
+  - id: PROC-GUARD
+    what: "PreToolUse edit hook (`lockstep-hook`) guards derived targets and hands over requirement text"
+    enforces: [RULE-DERIVED-TARGETS-READONLY]
+  - id: PROC-PROJECT
+    what: "`lockstep refresh` / `lockstep check project` statically projects declared source facts"
+    enforces: [RULE-FACTS-ONE-AUTHORITY]
+  - id: PROC-CHECK
+    what: "`lockstep check trace` verifies OpenSpec requirements and scenarios map to code and tests"
+    enforces: [RULE-TRACE-COMPLETE]
+  - id: PROC-SHIP
+    what: "`ship` runs the repository check and merges only the checked commit"
+    enforces: [RULE-SHIP-CHECKED-COMMIT]
 rules:
-  - id: RULE-TRACE-REVIEW-DECLARED
+  - id: RULE-DERIVED-TARGETS-READONLY
     statement: >-
-      A proposal declares whether its work runs; work that runs needs a routed trace-review requirement
-      (TR-REQ-001, SC-TR-001).
-    owner: src/agentic_engineering_system/planning.py
+      Direct edits to `generated/` files or inside `<!-- lockstep facts: -->` blocks are refused by
+      `lockstep-hook`, while edits to authored prose outside those blocks remain allowed.
+    owner: src/lockstep/hook.py
     checks:
-      - tests/greenfield/test_trace_review.py::test_a_proposal_must_declare_whether_its_work_runs
-      - tests/greenfield/test_trace_review.py::test_work_that_runs_needs_a_trace_review_requirement
+      - tests/lockstep/test_lockstep_hook.py::test_editing_inside_projected_fact_block_is_refused_and_outside_is_allowed
+      - tests/lockstep/test_lockstep_hook.py::test_editing_generated_wiki_file_directly_is_refused
     decisions: []
-  - id: RULE-DRIFT-DETECTED
+  - id: RULE-FACTS-ONE-AUTHORITY
     statement: >-
-      A renamed committed symbol or changed signature in a planned artifact is drift at the characterized revision;
-      formatting alone is not (RU-AES-CHARACTERIZE, SC-GF-006).
-    owner: src/agentic_engineering_system/characterize.py
+      Declared facts are extracted statically without executing repository code, stale checks are
+      read-only, and target collisions fail closed before any write.
+    owner: src/lockstep/doc_projection.py
     checks:
-      - tests/greenfield/test_characterize.py::test_renamed_committed_symbol_is_drift
-      - tests/greenfield/test_characterize.py::test_changed_signature_is_drift_and_formatting_is_not
-    decisions: [docs/decisions/0010-greenfield-v0.2-accepted.md]
-  - id: RULE-INSUFFICIENT-NOT-GREEN
+      - tests/lockstep/checks/test_lockstep_doc_projection.py::test_markdown_facts_regenerate_and_stale_check_is_read_only
+      - tests/lockstep/checks/test_lockstep_doc_projection.py::test_python_description_and_interface_are_static
+    decisions: [docs/decisions/0009-modular-product-design-without-parallel-aca-platform.md]
+  - id: RULE-TRACE-COMPLETE
     statement: >-
-      A pass-like observation that covers only part of a criterion's evidence requirements leaves the criterion
-      INSUFFICIENT, never SUPPORTED (RU-AES-EVIDENCE, SC-GF-007, AES-POL-002).
-    owner: src/agentic_engineering_system/evidence.py
+      Every OpenSpec requirement has an `Implements:` implementer, every scenario has a `@pytest.mark.req`
+      test, and unknown or stale IDs fail `lockstep check trace`.
+    owner: src/lockstep/checks/trace.py
     checks:
-      - tests/greenfield/test_evidence.py::test_no_observations_leaves_every_criterion_insufficient
-      - tests/greenfield/test_evidence.py::test_one_passing_input_of_three_stays_insufficient
+      - tests/lockstep/checks/test_lockstep_check_trace.py::test_requirement_without_implementer_fails
+      - tests/lockstep/checks/test_lockstep_check_trace.py::test_scenario_without_test_fails
     decisions: []
-  - id: RULE-DEPENDENCY-CHANGE-STALES
+  - id: RULE-SHIP-CHECKED-COMMIT
     statement: >-
-      When a path or target entry an observation depends on changes after the observed commit, the observation is
-      stale and the criterion's gap reopens until fresh evidence exists (RU-AES-EVIDENCE, RU-AES-RECONCILE, SC-GF-008;
-      Decision 0008 section 3: evidence is reused only while its executed subject is unchanged).
-    owner: src/agentic_engineering_system/evidence.py
+      `ship` refuses dirty trees, pushes nothing when the repository check fails, and merges only the
+      exact commit whose local check passed.
+    owner: src/lockstep/ship.py
     checks:
-      - tests/greenfield/test_evidence.py::test_changed_dependency_stales_support
-      - tests/greenfield/test_reconcile.py::test_dependency_change_reopens_a_supported_criterions_gap
+      - tests/test_ship.py::test_a_failing_check_pushes_nothing
+      - tests/test_ship.py::test_a_passing_check_merges_the_checked_commit
     decisions: [docs/decisions/0008-provider-independent-verification-with-transitive-subjects.md]

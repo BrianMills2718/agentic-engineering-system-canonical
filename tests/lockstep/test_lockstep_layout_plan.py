@@ -143,13 +143,6 @@ def test_a_row_that_leaves_out_its_files_requirement_is_reported(lay):
     assert check(lay)["decision"] == "allow", check(lay)
 
 
-@pytest.mark.req("lockstep-checks/an-aes-plan-is-still-read", existing=True)
-def test_a_repository_with_an_aes_plan_is_read_as_before(proj):
-    assert (proj / ".aes/target.yaml").is_file()
-    assert artifact_for_path(proj, "src/greeter/__init__.py") == "ART-GREET"
-    assert check(proj)["decision"] == "allow"
-
-
 EXISTING = '''"""The greet function, written before its layout row.
 
 Implements: greeting/greet-by-name

@@ -158,9 +158,7 @@ def check_setting(repo: Path, name: str) -> str:
 
 
 def _has_layout_plan(root: Path, data: dict) -> bool:
-    """True when `root` has `.aes/target.yaml`, a non-empty `layout:` list, `governed:` folders, or `document_homes:`."""
-    if (root / ".aes" / "target.yaml").is_file():
-        return True
+    """True when `root` has a non-empty `layout:` list, `governed:` folders, or `document_homes:`."""
     return bool(data.get("layout")) or bool(data.get("governed")) or bool(data.get("document_homes"))
 
 
@@ -238,7 +236,7 @@ def load(root: Path) -> Config:
     """
     path = root / SIDE_FILE
     if not path.is_file():
-        return Config(has_layout_plan=(root / ".aes" / "target.yaml").is_file())
+        return Config(has_layout_plan=False)
     try:
         data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     except yaml.YAMLError as exc:

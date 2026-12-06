@@ -1,4 +1,4 @@
-"""Read the AES plan: compiled context per ID and the path-to-artifact map.
+"""Read the Lockstep layout plan (`lockstep.yaml` + OpenSpec) and committed git blobs.
 
 Implements: lockstep-checks/the-plan-is-openspec-plus-layout-rows
 """
@@ -6,66 +6,40 @@ Implements: lockstep-checks/the-plan-is-openspec-plus-layout-rows
 from __future__ import annotations
 
 import argparse
-import json
-import shutil
 import subprocess
 import sys
 from pathlib import Path
-
-import yaml
 
 from lockstep.layout_plan import SOURCE, governed, has_layout, layout_context, target_from_layout
 
 
 def find_root(start: Path) -> Path | None:
-    """Nearest directory at or above `start` holding `.aes/project.yaml`, or a lockstep.yaml whose `layout:` is the plan."""
+    """Nearest directory at or above `start` holding a `lockstep.yaml` whose `layout:` is the plan."""
     start = start.resolve()
     for candidate in [start, *start.parents]:
-        if (candidate / ".aes" / "project.yaml").is_file() or has_layout(candidate):
+        if has_layout(candidate):
             return candidate
     return None
 
 
 def plan_name(root: Path) -> str:
-    """Where this repository's plan is written, for messages: `.aes/target.yaml` or the layout."""
-    return SOURCE if has_layout(root) else ".aes/target.yaml"
-
-
-def _aes() -> str:
-    found = shutil.which("aes")
-    if found:
-        return found
-    sibling = Path(sys.executable).with_name("aes")
-    if sibling.exists():
-        return str(sibling)
-    raise RuntimeError("aes not found on PATH or next to this Python")
-
-
-def run_aes(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run([_aes(), *args], cwd=root, capture_output=True, text=True)
+    """Where this repository's plan is written, for messages."""
+    return SOURCE
 
 
 def context(root: Path, subject: str) -> dict:
-    """`aes context SUBJECT --format json`, or the layout row's context; fails loudly on an unknown ID."""
-    if has_layout(root):
-        return layout_context(root, subject)
-    proc = run_aes(root, "context", subject, "--format", "json")
-    if proc.returncode != 0:
-        raise RuntimeError(f"aes context {subject} failed: {proc.stderr.strip()}")
-    return json.loads(proc.stdout)
+    """The layout row's context; fails loudly on an unknown ID."""
+    return layout_context(root, subject)
 
 
 def target(root: Path) -> dict:
-    if has_layout(root):
-        return target_from_layout(root)
-    return yaml.safe_load((root / ".aes" / "target.yaml").read_text(encoding="utf-8"))
+    """The layout plan in `planned_artifacts` dict shape."""
+    return target_from_layout(root)
 
 
 def governed_roots(root: Path) -> list[str]:
-    if has_layout(root):
-        return governed(root)
-    project = yaml.safe_load((root / ".aes" / "project.yaml").read_text(encoding="utf-8"))
-    return list(project.get("governed_roots") or target(root).get("governed_roots") or [])
+    """Folders under which every file must be planned."""
+    return governed(root)
 
 
 def under_governed(relpath: str, entry: str) -> bool:
@@ -80,6 +54,7 @@ def under_governed(relpath: str, entry: str) -> bool:
 
 
 def artifact_for_path(root: Path, relpath: str) -> str | None:
+    """Artifact ID for a planned path, or None."""
     for art in target(root).get("planned_artifacts") or []:
         if (art.get("locator") or {}).get("exact_path") == relpath:
             return art["id"]
@@ -102,31 +77,17 @@ def committed_text(root: Path, ref: str, relpath: str) -> str | None:
     return shown.stdout
 
 
-def legacy_files(root: Path, base: str | None = None) -> set[str]:
-    """Files `aes adopt` accepted as they were; a real project's existing code starts here.
-
-    With `base`, the list as committed at that revision, so a change cannot add its own files to it.
-    """
-    rel = ".aes/legacy_baseline.json"
-    if base is not None:
-        text = committed_text(root, base, rel)
-    else:
-        path = root / rel
-        text = path.read_text(encoding="utf-8") if path.is_file() else None
-    return set(json.loads(text).get("files") or []) if text else set()
-
-
 def _cli_root(prog: str, doc: str | None, argv: list[str] | None = None) -> Path | None:
-    """Parse `--root DIR` for an old-route CLI and return its project root, printing to stderr if missing."""
+    """Parse `--root DIR` for a Lockstep CLI and return its project root, printing to stderr if missing."""
     ap = argparse.ArgumentParser(prog=prog, description=(doc or "").splitlines()[0] if doc else "")
     ap.add_argument("--root", type=Path, default=Path.cwd())
     args = ap.parse_args(argv)
     root = find_root(args.root)
     if root is None:
-        print(f"no .aes/project.yaml at or above {args.root}", file=sys.stderr)
+        print(f"no lockstep.yaml layout at or above {args.root}", file=sys.stderr)
     return root
 
 
 def is_governed(root: Path, relpath: str, base: str | None = None) -> bool:
-    """Under a governed root, and not a legacy file (those stay editable until planned)."""
-    return any(under_governed(relpath, g) for g in governed_roots(root)) and relpath not in legacy_files(root, base)
+    """True when `relpath` sits under any configured `governed:` folder."""
+    return any(under_governed(relpath, g) for g in governed_roots(root))

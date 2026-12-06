@@ -215,24 +215,6 @@ Source: inferred by agent, from the AES consolidation plan row 11 (the waiting-i
 - **AND WHEN** Telegram answers an HTTP error with a description
 - **THEN** the result is not delivered, carries the description and does not carry the token
 
-### Requirement: Git inspection is inert
-
-Read-only characterization and source-checkout producer identification SHALL disable repository Git hooks and fsmonitor commands. They SHALL preserve committed revision binding, accurate dirty state and static source facts without executing the inspected repository's integrations.
-
-Source: inferred by agent from Brian's active Lockstep goal requiring structural inspection without executing inspected code, and the reproduced local fsmonitor command, 2026-11-08.
-
-#### Scenario: Local monitor during characterization
-
-- **GIVEN** a committed project whose local Git configuration names a monitor command
-- **WHEN** its files are characterized
-- **THEN** the monitor is not invoked and facts retain their actual revision and dirty state
-
-#### Scenario: Local monitor during producer identity
-
-- **GIVEN** a tracked source checkout whose local Git configuration names a monitor command
-- **WHEN** the running producer's checkout revision is identified
-- **THEN** the monitor is not invoked and the actual checkout identity is retained
-
 ### Requirement: Instruction quality findings are advisory
 
 `scripts/audit_instruction_quality.py` SHALL report oversized, misplaced, duplicated and derivable content in the
@@ -320,35 +302,3 @@ moving it would change its `repo#number`, which the waiting-issue push treats as
 
 - **WHEN** a legacy repository holds an open concern for the key and the router files or resolves that key
 - **THEN** the legacy concern is commented on or closed and nothing is created in the concern repository
-
-### Requirement: Required declared input coverage
-
-The evidence and reconciliation library APIs SHALL accept an optional mapping from existing verification-subject ids to literal repository-relative required file or directory paths. Omitting the mapping SHALL preserve current behavior. When ordinary freshness is CURRENT but applicable required paths lack recorded declared coverage, the observation SHALL be UNKNOWN and SHALL NOT support or refute criterion standing. Its original record and assessments SHALL remain unchanged. Existing revision, target-entry, supersession and qualified-refutation rules SHALL remain authoritative.
-
-Source: inferred by agent (archived change 2026-11-07-required-evidence-inputs, proposal.md: Brian's 2026-11-07 Lockstep completion goal authorizes narrow AES integration; no words of Brian's recorded)
-
-#### Scenario: weak-history-cannot-mask-staleness
-
-- **WHEN** a weak subprocess observation omits a required source directory, a correctly declared observation is later recorded, and that source changes again
-- **THEN** the old weak observation is UNKNOWN, the correctly declared observation is STALE, and neither supplies current support
-
-#### Scenario: refutation-is-retained
-
-- **WHEN** a current refuting observation declares all required inputs
-- **THEN** it remains CURRENT and its assessment still refutes the requirement
-
-#### Scenario: legacy-route-inference
-
-- **WHEN** a legacy observation names a criterion instead of a verification subject
-- **THEN** applicable configured subjects are inferred through assessed evidence requirements and its recorded dependency paths supply the legacy coverage fallback
-
-### Requirement: Literal repository path coverage
-
-Required-input qualification SHALL normalize lexical path components, permit a declared directory to cover descendant inputs, and reject unsafe, absolute, traversal, wildcard and repository-escaping paths. A child file SHALL NOT cover its ancestor directory. For observations with a dependency basis, explicit declared dependencies SHALL supply coverage; discovered imports SHALL NOT substitute for required declarations. Legacy observations without a dependency basis SHALL use their recorded dependency paths.
-
-Source: inferred by agent (archived change 2026-11-07-required-evidence-inputs, proposal.md: Brian's 2026-11-07 Lockstep completion goal authorizes narrow AES integration; no words of Brian's recorded)
-
-#### Scenario: unsafe-paths-fail
-
-- **WHEN** a required path is unsafe or escapes the repository through a symlink
-- **THEN** qualification fails with an evidence error instead of accepting or silently ignoring it

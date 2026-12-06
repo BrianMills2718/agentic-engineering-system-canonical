@@ -14,20 +14,15 @@ import subprocess
 import sys
 
 import pytest
+import yaml
 
 from lockstep.hook import WARN_PREFIX, decide, log_dir, main, paths_from_call, shell_command, would_block_counts
 
 
-def test_codex_registration_matches_native_normalized_shell_and_delivers_plan(proj):
-    """Codex exec_command hooks carry tool_name Bash and tool_input.command."""
-    config = json.loads((Path(__file__).resolve().parent / "lockstep-plan-sample/.codex/hooks.json").read_text())
-    assert any(re.fullmatch(group["matcher"], "Bash") for group in config["hooks"]["PreToolUse"]
-               if any("pcw-hook" in handler.get("command", "") for handler in group["hooks"]))
-    payload = {"tool_name": "Bash", "tool_input": {"command": "cat src/greeter/__init__.py"}, "cwd": str(proj)}
-    out = decide(payload)["hookSpecificOutput"]
-    assert out["permissionDecision"] == "allow"
-    assert "Plan for src/greeter/__init__.py" in out["additionalContext"]
-    assert "NI-001" in out["additionalContext"]
+def _update_side(proj: Path, **updates) -> None:
+    data = yaml.safe_load((proj / "lockstep.yaml").read_text())
+    data.update(updates)
+    (proj / "lockstep.yaml").write_text(yaml.safe_dump(data, sort_keys=False))
 
 
 def test_codex_cli_context_only_allow_warning_and_supported_fixed_deny(proj):
@@ -37,12 +32,8 @@ def test_codex_cli_context_only_allow_warning_and_supported_fixed_deny(proj):
         done = subprocess.run([sys.executable, "-I", "-m", "lockstep.hook", "--client", "codex"],
                               input=json.dumps(payload), capture_output=True, text=True, cwd=proj)
         assert done.returncode == 0, done.stderr
-        return json.loads(done.stdout)["hookSpecificOutput"]
+        return json.loads(done.stdout)["hookSpecificOutput"] if done.stdout.strip() else {}
 
-    read = invoke("cat src/greeter/__init__.py")
-    assert read["hookEventName"] == "PreToolUse"
-    assert "permissionDecision" not in read and "updatedInput" not in read
-    assert "NI-001" in read["additionalContext"]
     warning = invoke("echo x >> src/greeter/__init__.py")
     assert "permissionDecision" not in warning
     assert warning["additionalContext"].startswith(WARN_PREFIX)
@@ -55,28 +46,21 @@ def test_codex_cli_context_only_allow_warning_and_supported_fixed_deny(proj):
 @pytest.mark.req("lockstep-guard/a-context-only-answer-carries-no-decision")
 def test_claude_context_only_answer_carries_no_decision_and_deny_keeps_it(proj):
     """A PreToolUse allow would approve the call past Claude Code's own prompt; context alone must not."""
-    def invoke(command):
-        payload = {"tool_name": "Bash", "tool_input": {"command": command}, "cwd": str(proj)}
+    def invoke(tool: str, tool_input: dict):
+        payload = {"tool_name": tool, "tool_input": tool_input, "cwd": str(proj)}
         done = subprocess.run([sys.executable, "-I", "-m", "lockstep.hook"],
                               input=json.dumps(payload), capture_output=True, text=True, cwd=proj)
         assert done.returncode == 0, done.stderr
         return json.loads(done.stdout)["hookSpecificOutput"]
 
-    read = invoke("cat src/greeter/__init__.py")
-    assert "permissionDecision" not in read and "NI-001" in read["additionalContext"]
+    edit_ctx = invoke("Edit", {"file_path": str(proj / "src/greeter/__init__.py")})
+    assert "permissionDecision" not in edit_ctx and "Hello, <name>!" in edit_ctx["additionalContext"]
     fix(proj, "src/greeter/*")
-    denied = invoke("echo x >> src/greeter/__init__.py")
+    denied = invoke("Bash", {"command": "echo x >> src/greeter/__init__.py"})
     assert denied["permissionDecision"] == "deny" and denied["permissionDecisionReason"]
 
 
-def test_codex_registration_selects_codex_output_protocol():
-    config = json.loads((Path(__file__).resolve().parent / "lockstep-plan-sample/.codex/hooks.json").read_text())
-    commands = [handler["command"] for group in config["hooks"]["PreToolUse"] for handler in group["hooks"]
-                if "pcw-hook" in handler.get("command", "")]
-    assert commands and all("--client codex" in command for command in commands)
-
-
-def test_openhands_native_cli_reads_warnings_fixed_denials_and_log_immutability(proj, tmp_path):
+def test_openhands_native_cli_reads_warnings_fixed_denials(proj, tmp_path):
     """Native SDK uses working_dir and flat HookResult JSON; exit-zero deny blocks."""
     def invoke(tool, tool_input):
         payload = {"event_type": "PreToolUse", "tool_name": tool, "tool_input": tool_input,
@@ -88,22 +72,12 @@ def test_openhands_native_cli_reads_warnings_fixed_denials_and_log_immutability(
         assert "hookSpecificOutput" not in out
         return out
 
-    view = invoke("file_editor", {"path": "src/greeter/__init__.py", "command": "view"})
-    assert view["decision"] == "allow" and "NI-001" in view["additionalContext"]
-    terminal = invoke("terminal", {"command": "cat src/greeter/__init__.py"})
-    assert terminal["decision"] == "allow" and "NI-001" in terminal["additionalContext"]
     create = {"path": "src/greeter/extra.py", "command": "create", "file_text": "pass"}
     assert invoke("file_editor", create)["additionalContext"].startswith(WARN_PREFIX)
     fix(proj, "src/greeter/*")
     assert invoke("file_editor", create)["decision"] == "deny"
-    path = proj / "src/greeter/__init__.py"
-    path.write_text(path.read_text().replace("Plan (generated", "Old plan (generated"))
-    read_stale = invoke("file_editor", {"path": "src/greeter/__init__.py", "command": "view"})
-    assert read_stale["decision"] == "allow" and "NI-001" in read_stale["additionalContext"]
     denied = invoke("terminal", {"command": "echo x >> src/greeter/__init__.py"})
     assert denied["decision"] == "deny" and "skips the plan check" in denied["reason"]
-    log_edit = invoke("file_editor", {"path": ".aes/plans/PLAN-001.yaml", "command": "str_replace"})
-    assert log_edit["decision"] == "deny" and log_edit["reason"]
 
 
 @pytest.fixture(autouse=True)
@@ -132,7 +106,7 @@ def log_lines(proj) -> list[dict]:
 
 
 def fix(proj, *globs: str) -> None:
-    (proj / "lockstep.yaml").write_text("schema: lockstep.side.v1\nfixed: [" + ", ".join(f"'{g}'" for g in globs) + "]\n")
+    _update_side(proj, fixed=list(globs))
 
 
 @pytest.mark.req("lockstep-guard/a-governed-file-outside-every-fixed-glob-is-warned-about", existing=True)
@@ -151,7 +125,7 @@ def test_a_file_the_side_file_marks_fixed_is_still_refused(proj, monkeypatch, ca
     assert out["permissionDecision"] == "deny" and "is not in the plan" in out["permissionDecisionReason"]
     assert log_lines(proj)[-1]["decision"] == "deny"
     # a file outside the fixed globs is only warned about
-    assert hook(proj, "Write", {"file_path": str(proj / "tests/test_extra.py")})["permissionDecision"] == "allow"
+    assert hook(proj, "Write", {"file_path": str(proj / "src/other.py")})["permissionDecision"] == "allow"
 
 
 def test_block_mode_refuses_an_edit_to_an_undeclared_governed_file(proj, monkeypatch):
@@ -160,15 +134,9 @@ def test_block_mode_refuses_an_edit_to_an_undeclared_governed_file(proj, monkeyp
     assert out["permissionDecision"] == "deny" and "is not in the plan" in out["permissionDecisionReason"]
 
 
-def test_a_change_log_entry_is_refused_in_warn_mode_too(proj):
-    out = hook(proj, "Write", {"file_path": str(proj / ".aes/plans/PLAN-001.yaml")})
-    assert out["permissionDecision"] == "deny"
-
-
 def test_edit_to_a_document_the_side_file_does_not_declare_is_refused(proj, monkeypatch):
     monkeypatch.setenv("PCW_MODE", "block")
-    (proj / "lockstep.yaml").write_text("schema: lockstep.side.v1\ndocuments:\n  include: ['*.md']\n  declared:\n"
-                                        "    - {path: README.md, purpose: front door, refs: [NI-001]}\n")
+    _update_side(proj, documents={"include": ["*.md"], "declared": [{"path": "README.md", "purpose": "front door", "refs": ["src:greeter:__init__.py"]}]})
     out = hook(proj, "Write", {"file_path": str(proj / "docs/new.md")})
     assert out["permissionDecision"] == "deny" and "documents.declared in lockstep.yaml" in out["permissionDecisionReason"]
     assert decide({"tool_name": "Write", "tool_input": {"file_path": str(proj / "README.md")}, "cwd": str(proj)}) is None
@@ -241,7 +209,7 @@ def test_would_block_counts_per_day(proj, monkeypatch, capsys):
 
 def test_edit_to_a_declared_file_in_step_is_allowed_with_its_plan(proj):
     out = hook(proj, "Edit", {"file_path": str(proj / "src/greeter/__init__.py")})
-    assert out["permissionDecision"] == "allow" and "NI-001" in out["additionalContext"]
+    assert out["permissionDecision"] == "allow" and "Hello, <name>!" in out["additionalContext"]
 
 
 def test_claude_edit_payload():
@@ -271,17 +239,10 @@ def test_shell_write_detection():
     assert not any(shell_writes(c, f) for c in reads), [c for c in reads if shell_writes(c, f)]
 
 
-def test_adopted_legacy_file_is_left_alone(tmp_path):
-    """An existing project starts from `aes adopt`: its old files stay editable, new ones need a plan."""
-    import json
-
+def test_governed_folders_match_declared_roots(tmp_path):
     from lockstep.aes_bridge import is_governed
 
-    (tmp_path / ".aes").mkdir()
-    (tmp_path / ".aes/project.yaml").write_text("governed_roots: [deploy/]\n")
-    (tmp_path / ".aes/target.yaml").write_text("planned_artifacts: []\n")
-    (tmp_path / ".aes/legacy_baseline.json").write_text(json.dumps({"files": {"deploy/old.py": "abc"}}))
-    assert not is_governed(tmp_path, "deploy/old.py")
+    (tmp_path / "lockstep.yaml").write_text("schema: lockstep.side.v1\ngoverned: [deploy/]\nlayout: []\n")
     assert is_governed(tmp_path, "deploy/new.py")
     assert not is_governed(tmp_path, "src/other.py")
 
@@ -296,29 +257,29 @@ def test_openhands_terminal_is_a_shell_tool():
     assert shell_command({"tool_name": "terminal", "tool_input": {"command": "echo x > src/a.py"}}) == "echo x > src/a.py"
 
 
-def test_a_refusal_or_warning_points_at_the_wiki(proj, monkeypatch):
+def test_a_refusal_or_warning_points_at_layout_and_lockstep_show(proj, monkeypatch):
     """Q20: an agent that is stopped is told where to look next."""
     out = hook(proj, "Write", {"file_path": str(proj / "src/greeter/extra.py")})
-    assert out["permissionDecision"] == "allow" and "python -m lockstep.wiki" in out["additionalContext"]
+    assert out["permissionDecision"] == "allow" and "uv run lockstep show" in out["additionalContext"]
     monkeypatch.setenv("PCW_MODE", "block")
     out = hook(proj, "Bash", {"command": "echo x > src/greeter/extra.py"})
-    assert out["permissionDecision"] == "deny" and "python -m lockstep.wiki" in out["permissionDecisionReason"]
+    assert out["permissionDecision"] == "deny" and "uv run lockstep show" in out["permissionDecisionReason"]
 
 
 def test_every_call_the_hook_sees_is_logged_including_silent_passes(proj, monkeypatch, capsys):
     """Q21: a call let through with nothing to say leaves a log line too, with the shell command it ran."""
     for tool, tool_input in [("Bash", {"command": "ls src && git status --short"}),
                              ("Write", {"file_path": str(proj / "notes.txt")}),
-                             ("Bash", {"command": "cat src/greeter/__init__.py"})]:
+                             ("Edit", {"file_path": str(proj / "src/greeter/__init__.py")})]:
         monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps({"tool_name": tool, "tool_input": tool_input,
                                                                   "cwd": str(proj), "tool_use_id": tool})))
-        monkeypatch.setattr(sys, "argv", ["pcw-hook"])
+        monkeypatch.setattr(sys, "argv", ["lockstep-hook"])
         assert main() == 0
         capsys.readouterr()
-    ls, note, read = log_lines(proj)
+    ls, note, edit = log_lines(proj)
     assert (ls["decision"], ls["why"], ls["command"], ls["files"]) == ("pass", "no_rule", "ls src && git status --short", [])
     assert (note["decision"], note["files"], note["tool_use_id"]) == ("pass", ["notes.txt"], "Write") and "command" not in note
-    assert read["decision"] == "allow" and read["why"] == "shell_read" and read["command"] == "cat src/greeter/__init__.py"
+    assert edit["decision"] == "allow" and edit["file"] == "src/greeter/__init__.py"
 
 
 def test_a_call_outside_any_project_is_not_logged(tmp_path, monkeypatch, capsys):
@@ -422,7 +383,8 @@ def test_the_list_is_capped_and_puts_the_same_folder_first(tmp_path, monkeypatch
 
 
 def guard(proj, mode: str) -> None:
-    (proj / "lockstep.yaml").write_text(f"schema: lockstep.side.v1\nguard: {{mode: {mode}}}\n")
+    parsed = yaml.safe_load(f"mode: {mode}")
+    _update_side(proj, guard=parsed)
 
 
 @pytest.mark.req("lockstep-guard/guard-mode-block-refuses-an-unplanned-governed-file")
@@ -616,16 +578,6 @@ def test_layout_free_guard_regressions(tmp_path, monkeypatch):
                    "tool_input": {"command": "cat src/app.py"}}) is None
 
 
-def test_removed_paths_follows_cd_for_change_log_guard(proj):
-    """Issue #1115: `_removed_paths` follows `cd` segments so `cd <dir> && rm <entry>` cannot bypass the guard."""
-    from lockstep.hook import _removed_paths
-
-    assert _removed_paths("cd sub && rm docs/changes/0001.md", proj) == [proj / "sub/docs/changes/0001.md"]
-    assert _removed_paths("cd .aes/plans && git rm PLAN-001.yaml", proj) == [proj / ".aes/plans/PLAN-001.yaml"]
-    out = hook(proj, "Bash", {"command": "cd .aes/plans && rm PLAN-001.yaml"})
-    assert out["permissionDecision"] == "deny"
-
-
 @pytest.mark.req("lockstep-guard/antigravity-pretooluse-logs-and-enforces-derived-targets-and-requirement-handovers")
 def test_antigravity_pretooluse_logs_and_enforces_derived_targets_and_requirement_handovers(tmp_path, monkeypatch, capsys):
     root = tmp_path / "repo"
@@ -774,9 +726,7 @@ def test_unplanned_files_and_symbols_off_mid_turn_under_fixed(tmp_path, monkeypa
 def test_unknown_guard_sub_key_or_mode_fails_closed_and_reported(proj, monkeypatch):
     from lockstep.side_file import side_file_problems
     monkeypatch.delenv("PCW_MODE", raising=False)
-    (proj / "lockstep.yaml").write_text(
-        "schema: lockstep.side.v1\nguard:\n  unplanned_files: strict\n  bogus_key: warn\n"
-    )
+    _update_side(proj, guard={"unplanned_files": "strict", "bogus_key": "warn"})
     problems = side_file_problems(proj, {})
     assert any("guard.unplanned_files" in p and "strict" in p for p in problems), problems
     assert any("bogus_key" in p for p in problems), problems

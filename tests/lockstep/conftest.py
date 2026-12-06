@@ -1,4 +1,4 @@
-"""Lockstep's tests: the example projects and end-to-end scripts are inputs the tests copy, not tests."""
+"""Lockstep's tests: the example project is input the tests copy, not a test."""
 
 from lockstep_support import planned, proj  # noqa: F401  (shared fixtures)
 
@@ -12,4 +12,4 @@ def _guard_log_in_tmp(tmp_path, monkeypatch):
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
 
 
-collect_ignore = ["example", "example-simple", "example-layout", "e2e", "lockstep-plan-sample"]
+collect_ignore = ["example-layout"]
