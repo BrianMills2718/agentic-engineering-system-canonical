@@ -3,7 +3,7 @@
 
 This file stays so the link ~/.local/bin/ship, the daily refresh of ~/.hive-brain/aes and code that imports `ship`
 from scripts/ keep working. Run as a file it calls the module's main(); imported, it is the same module object as
-lockstep.ship, so a test that patches one patches the other. lockstep.ship uses only the standard library.
+lockstep.ship, so a test that patches one patches the other.
 """
 import sys
 from pathlib import Path
