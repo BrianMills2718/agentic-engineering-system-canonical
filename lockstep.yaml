@@ -667,6 +667,19 @@ layout:
   exports:
   - 'default_max_prod_lines(repo: Path) -> int'
   - 'sprawl_refusal(run: Any, repo: Path) -> str | None'
+- path: src/lockstep/ship_fast.py
+  purpose: Stdlib-only speed and resilience helpers for ship (doc-only fast lane, merge retry, push dedup, sweep PYTHONPATH)
+  implements:
+  - ship/run-fast-checks-on-a-separate-lane-for-doc-only-branches
+  - ship/retry-transient-base-branch-modified-merge-races
+  - ship/skip-duplicate-pre-push-lockstep-fast-and-pass-pythonpath-to-lane-sweep
+  tests:
+  - tests/test_ship_fast.py
+  exports:
+  - 'resolve_doc_fast_check(run: Any, repo: Path, check_cmd: str) -> tuple[str, bool]'
+  - 'merge_pr_with_retry(run: Any, number: str, method: str, head: str, gh: str=''gh'') -> subprocess.CompletedProcess[str]'
+  - 'push_env() -> dict[str, str]'
+  - 'sweep_env(ship_file: Path) -> dict[str, str]'
 - path: src/lockstep/ship.py
   purpose: Run a repository's check and merge its pull request only if the check passed
   implements:
