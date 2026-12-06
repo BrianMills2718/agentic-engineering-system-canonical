@@ -1,0 +1,1 @@
+- [x] Remove hardcoded ~/code2 fallback from `ship.sweep_script()` and verify tests

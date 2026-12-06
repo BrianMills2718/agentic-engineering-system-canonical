@@ -6,7 +6,8 @@ scope: >-
   Lean AES v2 governance loop (`src/lockstep/`): PreToolUse derived-target guard,
   static declared fact projection, OpenSpec traceability checks, and `ship` merge gating.
   The legacy v0.2 `.aes/` engine retired from `main` on 2026-12-05 behind tag `v0.1.0`, and workstation
-  ops scripts (`lane_sweep`, `learning_loop`, etc.) moved to `code2-workspace` on 2026-12-06.
+  ops scripts (`lane_sweep`, `learning_loop`, etc.) moved to `code2-workspace` on 2026-12-06 (`ship`
+  resolves `lane-sweep` strictly via `SHIP_LANE_SWEEP` or `PATH`).
 entities:
   - {id: ENT-SPEC, what: "openspec/specs/<capability>/spec.md: behavioral requirements and scenarios"}
   - {id: ENT-CONFIG, what: "lockstep.yaml: check modes, guard modes, projections, layout rows, budgets"}
