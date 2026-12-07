@@ -46,6 +46,10 @@ requirements and decisions.{% if code2_workspace %} Workspace rules: `~/code2/AG
   Batch small UI tweaks into one PR; structural UI changes must pass one fast-model (`flash` on Antigravity /
   `Sonnet` on Claude Code; never Haiku for a critic) cold-start screenshot/DOM UX critic per structural batch
   (copy/CSS-only tweaks exempt) and lock key object-model invariants in automated UI tests before shipping.
+- **Holistic review brief (`docs/REVIEW_BRIEF.md`):** any repository with a human-judged deliverable
+  maintains one current-state `docs/REVIEW_BRIEF.md` (edited in place, never dated snapshots) holding
+  the deliverable summary, domain practitioner bar, methodology, mechanically verified local numbers
+  and audits, and known limits so external reviewers have full context in one file.
 - `make fast` runs on commit and push. `ship` runs `make check` before merging.
 
 ## When a check refuses
