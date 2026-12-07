@@ -67,10 +67,6 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [lockstep.yaml](../lockstep.yaml) | Lockstep governs its own package: every file under src/lockstep/ is a layout row, and the edit hook refuses an unplanned one (openspec lockstep-checks/lockst... |
 | [lychee.toml](../lychee.toml) | Wiki citations link to a line on GitHub (`file.md#L9`); offline, lychee reads that as a missing heading. |
 | [openspec/changes/archive/.gitkeep](../openspec/changes/archive/.gitkeep) | Repository file |
-| [openspec/changes/archive/2026-12-07-unified-wiki-planning-concern-roots-and-init/proposal.md](../openspec/changes/archive/2026-12-07-unified-wiki-planning-concern-roots-and-init/proposal.md) | Markdown document |
-| [openspec/changes/archive/2026-12-07-unified-wiki-planning-concern-roots-and-init/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-07-unified-wiki-planning-concern-roots-and-init/specs/lockstep-checks/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-07-unified-wiki-planning-concern-roots-and-init/specs/lockstep-guard/spec.md](../openspec/changes/archive/2026-12-07-unified-wiki-planning-concern-roots-and-init/specs/lockstep-guard/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-07-unified-wiki-planning-concern-roots-and-init/tasks.md](../openspec/changes/archive/2026-12-07-unified-wiki-planning-concern-roots-and-init/tasks.md) | Markdown document |
 | [openspec/config.yaml](../openspec/config.yaml) | YAML configuration |
 | [openspec/specs/.gitkeep](../openspec/specs/.gitkeep) | Repository file |
 | [openspec/specs/lockstep-checks/spec.md](../openspec/specs/lockstep-checks/spec.md) | Lockstep validation, traceability, plan format, doc-fact projection, and packaging checks. |
