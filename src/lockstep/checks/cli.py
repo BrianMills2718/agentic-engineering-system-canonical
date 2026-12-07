@@ -114,7 +114,7 @@ def _arch(root: Path, args: argparse.Namespace, cfg: Config) -> int:
     stale = current != text
     if stale:
         print(f"{path.name} does not match the diagram; run: lockstep check arch gen")
-        print(f"RESULT arch-check stale=1 exit=1")
+        print("RESULT arch-check stale=1 exit=1")
         return 1
     try:
         broken, report = arch.lint_imports(root)
@@ -177,19 +177,17 @@ def _changed(root: Path, args: argparse.Namespace, cfg: Config) -> int:
             print(f"  {'size':11} {item.size or '-'}")
     out = sys.stderr if args.json else sys.stdout
     for item in result.requirements:
-        if "unplanned" in item.findings:
-            print(f"unplanned     {item.id}  (no change or plan page added or edited since {args.base} names it)", file=out)
-        if "no-scenario-changed" in item.findings:
-            print(f"no-scenario-changed  {item.id}  (the statement changed and no scenario under it is new or "
-                  f"different; change a scenario and its test, or add `Wording-only: {item.id}` to the plan)", file=out)
-        if "no-plan-size" in item.findings:
-            print(f"no-plan-size  {item.id}  (no plan naming it states its size; add the line `Plan size: small` "
-                  f"or `Plan size: full` to {', '.join(item.size_files)})", file=out)
-        if "no-planning-package" in item.findings:
-            named = ", ".join(item.missing_packages)
-            why = f"the planning package it names is not a file: {named}" if named else "no plan naming it has a `Planning package: <path>` line"
-            print(f"no-planning-package  {item.id}  (its plan size is full and {why}; add the line "
-                  f"`Planning package: <path>` naming the package file, or state `Plan size: small`)", file=out)
+        named = ", ".join(item.missing_packages)
+        why = f"the planning package it names is not a file: {named}" if named else "no plan naming it has a `Planning package: <path>` line"
+        msgs = {
+            "unplanned": f"unplanned     {item.id}  (no change or plan page added or edited since {args.base} names it)",
+            "no-scenario-changed": f"no-scenario-changed  {item.id}  (the statement changed and no scenario under it is new or different; change a scenario and its test, or add `Wording-only: {item.id}` to the plan)",
+            "no-plan-size": f"no-plan-size  {item.id}  (no plan naming it states its size; add the line `Plan size: small` or `Plan size: full` to {', '.join(item.size_files)})",
+            "no-planning-package": f"no-planning-package  {item.id}  (its plan size is full and {why}; add the line `Planning package: <path>` naming the package file, or state `Plan size: small`)",
+        }
+        for key, msg in msgs.items():
+            if key in item.findings:
+                print(msg, file=out)
     for item in result.requirements:
         if item.wording_only:
             print(f"wording-only  {item.id}  ({item.wording_only})", file=out)

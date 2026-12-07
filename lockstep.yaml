@@ -739,6 +739,20 @@ layout:
   - 'added_symbol_problems(root: Path, rel: str, after: str, before: str | None) -> list[str]'
   - 'text_after(call: dict, path: Path) -> str | None'
   - 'derived_docstring_reason(rel: str, call: dict, path: Path | None) -> str | None'
+- path: src/lockstep/telemetry.py
+  purpose: Unified hook lifecycle telemetry writer and cross-repo `lockstep telemetry` summary
+  implements:
+  - lockstep-guard/hook-lifecycle-telemetry-records-client-latency-refresh-session-start-and-aggregates-cross-repo-summaries
+  tests:
+  - tests/lockstep/test_lockstep_telemetry.py
+  exports:
+  - 'main_checkout(root: Path) -> Path'
+  - 'log_dir(root: Path) -> Path'
+  - 'append_event(root: Path, record: dict[str, Any], *, stderr_prefix: str=''lockstep-hook'') -> None'
+  - 'log_refresh(root: Path | None, client: str | None, tool: str | None, changed: list[str] | None, elapsed_ms: int, *, error: str | None=None) -> None'
+  - 'log_session_start(root: Path, client: str, context: str, elapsed_ms: int, *, error: str | None=None) -> None'
+  - 'summarize(state_dir: Path, ship_log_dir: Path | None=None, days: int=7) -> dict[str, Any]'
+  - 'telemetry_cli(argv: list[str]) -> int'
 - path: src/lockstep/unplanned_files.py
   purpose: Report a file the plan does not declare (behavior 1.1)
   implements:

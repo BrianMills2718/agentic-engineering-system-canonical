@@ -316,6 +316,21 @@ def _prepare_mutants(tree: Path) -> list[str]:
     return notes
 
 
+def _recheck_survivors(mutmut: Path, status: dict[str, str], tree: Path, env: dict[str, str],
+                       notes: list[str], issue: bool) -> tuple[dict[str, str], list[str], list[str]]:
+    survivors = sorted(k for k, s in status.items() if s == "survived")
+    shown = survivors[:SHOWN]
+    if issue and shown:  # recheck the shown ones by name: a kept result ignores a test added since
+        rechecked, failed = recheck(mutmut, shown, tree, env)
+        if rechecked:
+            status = rechecked
+            survivors = sorted(k for k, s in status.items() if s == "survived")
+            shown = [k for k in shown if status.get(k) == "survived"]
+        else:
+            notes.append(failed)
+    return status, survivors, shown
+
+
 def run(tree: Path, timeout: int = TIMEOUT, issue: bool = False, issue_repo: str | None = None,
         name: str | None = None) -> int:
     """Run mutmut in `tree`, print survivors by module and the summary line; keep the issue when `issue`."""
@@ -352,16 +367,7 @@ def run(tree: Path, timeout: int = TIMEOUT, issue: bool = False, issue_repo: str
         print(f"mutation: could not run: stopped at the {timeout}s limit twice running with {unchecked} mutants not"
               f" checked, no fewer than the {before} the run before (narrow [tool.mutmut] in pyproject.toml)")
         return 2
-    survivors = sorted(k for k, s in status.items() if s == "survived")
-    shown = survivors[:SHOWN]
-    if issue and shown:  # recheck the shown ones by name: a kept result ignores a test added since
-        rechecked, failed = recheck(mutmut, shown, tree, env)
-        if rechecked:
-            status = rechecked
-            survivors = sorted(k for k, s in status.items() if s == "survived")
-            shown = [k for k in shown if status.get(k) == "survived"]
-        else:
-            notes.append(failed)
+    status, survivors, shown = _recheck_survivors(mutmut, status, tree, env, notes, issue)
     by_module: dict[str, list[str]] = defaultdict(list)
     for key in survivors:
         by_module[module_of(key)].append(key)

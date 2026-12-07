@@ -291,7 +291,7 @@ Implemented by:
 
 - `lockstep.checks.changed` — [`src/lockstep/checks/changed.py:1`](../../src/lockstep/checks/changed.py#L1)
 - `lockstep.checks.changed.check` — [`src/lockstep/checks/changed.py:401`](../../src/lockstep/checks/changed.py#L401)
-- `lockstep.checks.spec.effective_plan` — [`src/lockstep/checks/spec.py:110`](../../src/lockstep/checks/spec.py#L110)
+- `lockstep.checks.spec.effective_plan` — [`src/lockstep/checks/spec.py:111`](../../src/lockstep/checks/spec.py#L111)
 
 - Scenario `changed-a-reworded-requirement-is-listed-with-its-implementer-and-tests`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_a_reworded_requirement_is_listed_with_its_implementer_and_tests` ([`tests/lockstep/checks/test_lockstep_check_changed.py:80`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L80)), `tests/lockstep/checks/test_lockstep_check_changed.py::test_the_working_tree_is_not_touched` ([`tests/lockstep/checks/test_lockstep_check_changed.py:220`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L220))
 - Scenario `changed-re-wrapped-text-is-not-a-change`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_re_wrapped_text_is_not_a_change` ([`tests/lockstep/checks/test_lockstep_check_changed.py:96`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L96))
@@ -755,9 +755,9 @@ ID: `lockstep-checks/project-status-and-show-are-lockstep-commands` — Status: 
 
 Implemented by:
 
-- `lockstep.checks.cli._project` — [`src/lockstep/checks/cli.py:252`](../../src/lockstep/checks/cli.py#L252)
-- `lockstep.checks.cli.run_status` — [`src/lockstep/checks/cli.py:305`](../../src/lockstep/checks/cli.py#L305)
-- `lockstep.checks.cli.run_show` — [`src/lockstep/checks/cli.py:393`](../../src/lockstep/checks/cli.py#L393)
+- `lockstep.checks.cli._project` — [`src/lockstep/checks/cli.py:250`](../../src/lockstep/checks/cli.py#L250)
+- `lockstep.checks.cli.run_status` — [`src/lockstep/checks/cli.py:303`](../../src/lockstep/checks/cli.py#L303)
+- `lockstep.checks.cli.run_show` — [`src/lockstep/checks/cli.py:391`](../../src/lockstep/checks/cli.py#L391)
 
 - Scenario `the-commands-are-top-level-and-check-modes-apply`: tested by `tests/lockstep/checks/test_lockstep_check_plugin.py::test_top_level_status_and_show_and_check_project` ([`tests/lockstep/checks/test_lockstep_check_plugin.py:58`](../../tests/lockstep/checks/test_lockstep_check_plugin.py#L58)), `tests/lockstep/checks/test_lockstep_check_plugin.py::test_project_mode_from_lockstep_yaml` ([`tests/lockstep/checks/test_lockstep_check_plugin.py:74`](../../tests/lockstep/checks/test_lockstep_check_plugin.py#L74)), `tests/lockstep/checks/test_lockstep_check_plugin.py::test_source_folders_come_from_either_pyproject_table` ([`tests/lockstep/checks/test_lockstep_check_plugin.py:87`](../../tests/lockstep/checks/test_lockstep_check_plugin.py#L87))
 
@@ -886,7 +886,7 @@ ID: `lockstep-checks/status-lists-each-part-with-its-mode-and-last-gate-result` 
 
 Implemented by:
 
-- `lockstep.checks.cli._run_parts` — [`src/lockstep/checks/cli.py:354`](../../src/lockstep/checks/cli.py#L354)
+- `lockstep.checks.cli._run_parts` — [`src/lockstep/checks/cli.py:352`](../../src/lockstep/checks/cli.py#L352)
 - `lockstep.checks.parts.parts` — [`src/lockstep/checks/parts.py:66`](../../src/lockstep/checks/parts.py#L66)
 
 - Scenario `each-part-s-mode-comes-from-the-working-tree-s-settings`: tested by `tests/lockstep/checks/test_lockstep_check_parts.py::test_each_part_mode_comes_from_the_working_tree_settings` ([`tests/lockstep/checks/test_lockstep_check_parts.py:35`](../../tests/lockstep/checks/test_lockstep_check_parts.py#L35)), `tests/lockstep/checks/test_lockstep_check_parts.py::test_set_validator_and_guard_are_listed` ([`tests/lockstep/checks/test_lockstep_check_parts.py:54`](../../tests/lockstep/checks/test_lockstep_check_parts.py#L54))

@@ -385,7 +385,7 @@ def markdown(result: Report) -> str:
     ]
     def placed(row: Row) -> str:
         """Return each implementing symbol with its `file:line`, or a dash."""
-        return ", ".join(f"`{s}` (`{w}`)" for s, w in zip(row.links, row.files)) or "-"
+        return ", ".join(f"`{s}` (`{w}`)" for s, w in zip(row.links, row.files, strict=True)) or "-"
 
     lines += [f"| `{i}` | {r.state} | {placed(r)} |" for i, r in result.requirements.items()]
     lines += ["", "| Scenario | Requirement | State | Tests |", "| --- | --- | --- | --- |"]
@@ -403,7 +403,7 @@ def _add_requirement_links(result: Report, node: Callable[..., dict], link: Call
         capability = ident.split("/", 1)[0]
         link(node(capability, "capability", row.where), ident)
         requirement = node(ident, "requirement", row.where)
-        for symbol, where in zip(row.links, row.files):
+        for symbol, where in zip(row.links, row.files, strict=True):
             path, line = _place(where)
             if symbol == path:  # a comment-line implementer has no Python symbol: link the file itself
                 link(requirement, path)
@@ -470,7 +470,7 @@ def links(result: Report, root: Path | None = None) -> dict:
         scenario = node(ident, "scenario", row.where)
         if row.requirement:
             link(node(row.requirement, "requirement", row.where), ident)
-        for test, where in zip(row.links, row.files):
+        for test, where in zip(row.links, row.files, strict=True):
             path, line = _place(where)
             link(scenario, test)
             link(node(test, "test", path, line), path)
@@ -547,8 +547,7 @@ def _existing_lines(root: Path, nodes: dict[str, dict], node) -> None:
             if ident not in target:
                 target.append(ident)
 
-    found = [(rel, ids, "active") for rel, ids in plan_files(root)] + _archived_plan_closes(root)
-    for rel, ids, state in found:
+    for rel, ids, state in [(r, i, "active") for r, i in plan_files(root)] + _archived_plan_closes(root):
         plan = node(rel, "plan", rel)
         plan.update(type="plan", state=state, unknown=[])
         point(plan, ids)
@@ -559,16 +558,15 @@ def _existing_lines(root: Path, nodes: dict[str, dict], node) -> None:
     try:
         pattern = config.load(root).human_pattern
     except (OSError, ValueError, KeyError, TypeError, config.ConfigError):
-        # A broken lockstep.yaml is the config check's finding, not the link file's.
         pattern = sources.DEFAULT_HUMAN_PATTERN
+    req_nodes = {i: n for i, n in nodes.items() if n["type"] == "requirement"}
     for item in sources.check(root, pattern):
-        if item.id in nodes and nodes[item.id]["type"] == "requirement":
-            nodes[item.id].update(source=item.text, source_kind=item.source)
+        if item.id in req_nodes:
+            req_nodes[item.id].update(source=item.text, source_kind=item.source)
     known = {i for i, n in nodes.items() if n["type"] in ("requirement", "capability")}
     for d in decisions.read(root, known, pattern):
         decision = node(d.id, "decision", d.file)
         decision.update(type="decision", title=d.title, status=d.status, superseded_by=d.superseded_by,
                         source=d.source, source_kind=d.source_kind, governs=d.raw, unknown=[])
-        for target in d.paths:
-            node(target, "file", target.rstrip("/"))
+        [node(t, "file", t.rstrip("/")) for t in d.paths]
         point(decision, d.paths + d.ids)

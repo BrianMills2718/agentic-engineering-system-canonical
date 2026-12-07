@@ -241,6 +241,10 @@ def format_output(client: str, context: str) -> str:
 
 def session_start_cli(argv: list[str]) -> int:
     """`lockstep session-start --client claude|codex|antigravity [--repo PATH]`: emit SessionStart context."""
+    import time
+    from lockstep.telemetry import log_session_start
+
+    t0 = time.monotonic()
     ap = argparse.ArgumentParser(prog="lockstep session-start", description="emit deterministic SessionStart orientation")
     ap.add_argument("--client", choices=("claude", "codex", "antigravity"), default="claude")
     ap.add_argument("--repo", type=Path, default=None)
@@ -253,8 +257,10 @@ def session_start_cli(argv: list[str]) -> int:
     try:
         text = build_context(root)
     except (ValueError, OSError, yaml.YAMLError) as err:
+        log_session_start(root, args.client, "", int((time.monotonic() - t0) * 1000), error=str(err))
         print(f"error: {err}", file=sys.stderr)
         return 2
+    log_session_start(root, args.client, text, int((time.monotonic() - t0) * 1000))
     out = format_output(args.client, text)
     if out:
         print(out)

@@ -20,8 +20,10 @@ from pathlib import Path
 
 _CLEAN = Path(tempfile.mkdtemp(prefix="aes-tests-git-")) / "gitconfig"
 _CLEAN.write_text("[user]\n\tname = AES tests\n\temail = aes-tests@example.invalid\n", encoding="utf-8")
+_STATE = Path(tempfile.mkdtemp(prefix="aes-tests-state-"))
 
 
 def pytest_configure(config: object) -> None:
     os.environ["GIT_CONFIG_GLOBAL"] = str(_CLEAN)
     os.environ["GIT_CONFIG_NOSYSTEM"] = "1"
+    os.environ["XDG_STATE_HOME"] = str(_STATE)
