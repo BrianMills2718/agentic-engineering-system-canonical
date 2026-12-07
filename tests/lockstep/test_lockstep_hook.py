@@ -990,7 +990,9 @@ def test_captured_codex_cli_0_174_0_hook_payloads_replay_cleanly(tmp_path, monke
     assert "demo/greets-user: The app SHALL greet the caller warmly." in (root / "src/app.py").read_text(encoding="utf-8")
     assert (root / "generated/wiki/demo.md").is_file() and (root / "generated/files.md").is_file()
 
-    # Verify both PreToolUse decisions were logged accurately.
+    # Verify full lifecycle events and both PreToolUse decisions were logged accurately.
     records = [json.loads(line) for p in sorted(log_dir.glob("hook-*.jsonl")) for line in p.read_text().splitlines()]
-    assert [r["decision"] for r in records] == ["deny", "pass"]
-    assert records[0]["file"] == "generated/wiki/index.md" and records[1]["files"] == ["src/app.py"]
+    assert [r.get("event") for r in records] == ["session_start", "pre_tool", "pre_tool", "post_refresh"]
+    pre_records = [r for r in records if r.get("event") == "pre_tool"]
+    assert [r["decision"] for r in pre_records] == ["deny", "pass"]
+    assert pre_records[0]["file"] == "generated/wiki/index.md" and pre_records[1]["files"] == ["src/app.py"]

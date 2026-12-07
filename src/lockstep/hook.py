@@ -87,6 +87,7 @@ import os
 import re
 import shlex
 import sys
+import time
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -94,6 +95,7 @@ from lockstep.aes_bridge import artifact_for_path, find_root
 from lockstep.shell_targets import shell_write_words, written_paths
 from lockstep.side_file import guard_feature_mode, load_side_file
 from lockstep.symbol_gate import derived_docstring_reason, text_after
+from lockstep.telemetry import LOG_DIR_ENV as LOG_DIR_ENV, append_event, log_dir, main_checkout as _main_checkout
 from lockstep.unplanned_files import allowed_listing, unplanned_reason
 
 # Prefixed to the refusal text when the hook only warns (decision D7).
@@ -148,35 +150,6 @@ _PENDING: list = []
 
 LOG_DIR = ".lockstep"  # the guard's old in-checkout log folder (Q23); `--would-block` still counts what is there
 OLD_LOG_DIR = ".pcw"  # where it logged before that; still counted
-LOG_DIR_ENV = "LOCKSTEP_LOG_DIR"  # override: log exactly in this folder
-
-
-def _main_checkout(root: Path) -> Path:
-    """The repository's main checkout, the same for every worktree of it (issue #974)."""
-    dot_git = root / ".git"
-    if dot_git.is_file():
-        line = dot_git.read_text(encoding="utf-8", errors="replace").strip()
-        if line.startswith("gitdir:"):
-            gitdir = Path(line.removeprefix("gitdir:").strip())
-            if not gitdir.is_absolute():
-                gitdir = (root / gitdir).resolve()
-            common = gitdir.parent.parent
-            if gitdir.parent.name == "worktrees":
-                if common.name == ".git":
-                    return common.parent
-                if common.name.endswith(".git"):
-                    return common.parent / common.name.removesuffix(".git")
-    return root.resolve()
-
-
-def log_dir(root: Path) -> Path:
-    """Where the guard logs for project `root`: `$LOCKSTEP_LOG_DIR` when set, else `${XDG_STATE_HOME:-~/.local/state}/lockstep/<repo>/`."""
-    override = os.environ.get(LOG_DIR_ENV, "").strip()
-    if override:
-        folder = Path(override).expanduser()
-        return folder if folder.is_absolute() else root / folder
-    state = os.environ.get("XDG_STATE_HOME", "").strip() or str(Path.home() / ".local" / "state")
-    return Path(state).expanduser() / "lockstep" / _main_checkout(root).name
 
 
 def log(root: Path, record: dict) -> None:
@@ -186,16 +159,7 @@ def log(root: Path, record: dict) -> None:
 
 def _write_log(root: Path, record: dict) -> None:
     """Append the record; a folder that cannot be written is reported on stderr and never stops the call."""
-    record = {"at": dt.datetime.now(dt.timezone.utc).isoformat(), "tool_use_id": _CALL_ID,
-              "project": str(root), "repository": str(_main_checkout(root)), **record}
-    try:
-        folder = log_dir(root)
-        folder.mkdir(parents=True, exist_ok=True)
-        with open(folder / f"hook-{dt.date.today().isoformat()}.jsonl", "a", encoding="utf-8") as fh:
-            fh.write(json.dumps(record) + "\n")
-    except (OSError, RuntimeError) as exc:
-        print(f"lockstep-hook: could not write the guard log ({exc}); set {LOG_DIR_ENV} to a writable folder",
-              file=sys.stderr)
+    append_event(root, {"tool_use_id": _CALL_ID, "event": "pre_tool", **record}, stderr_prefix="lockstep-hook")
 
 
 def _guard_override() -> str:
@@ -588,6 +552,7 @@ from lockstep.hook_clients import normalize_antigravity as _normalize_antigravit
 def main() -> int:
     if "--would-block" in sys.argv[1:]:
         return _print_counts(sys.argv[1:])
+    t0 = time.monotonic()
     parser = argparse.ArgumentParser(prog="lockstep-hook")
     parser.add_argument("--client", choices=("claude", "codex", "openhands", "antigravity"), default="claude")
     args = parser.parse_args()
@@ -610,6 +575,8 @@ def main() -> int:
     if _PENDING:
         root, record = _PENDING.pop()
         record["message"] = _LAST.get("message")
+        record["client"] = args.client
+        record["elapsed_ms"] = max(0, int((time.monotonic() - t0) * 1000))
         if (command := shell_command(call)) is not None:
             record.setdefault("command", command[:_COMMAND_CHARS])
         _write_log(root, record)

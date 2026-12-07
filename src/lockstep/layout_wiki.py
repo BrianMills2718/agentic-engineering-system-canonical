@@ -162,12 +162,12 @@ def _capability_page(capability: str, ids: list[str], coverage: Report, text: di
         summary_line = f"{summary} ({spec_link})" if summary else f"See {spec_link}."
         lines += [f"## {ident.split('/', 1)[1].replace('-', ' ')}", "", f"ID: `{ident}` — Status: **{_label(row, [s for _, s in scenarios])}**", "",
                   summary_line, ""]
-        impls = list(dict.fromkeys(zip(row.links, row.files)))
+        impls = list(dict.fromkeys(zip(row.links, row.files, strict=True)))
         lines += ["Implemented by:" if impls else "Implemented by: nothing yet", ""]
         lines += [f"- `{symbol}` — {_link(where)}" for symbol, where in impls]
         lines += [""] if impls else []
         for sid, scenario in scenarios:
-            tests = ", ".join(f"`{t}` ({_link(w)})" for t, w in dict.fromkeys(zip(scenario.links, scenario.files)))
+            tests = ", ".join(f"`{t}` ({_link(w)})" for t, w in dict.fromkeys(zip(scenario.links, scenario.files, strict=True)))
             lines.append(f"- Scenario `{sid.split('/', 1)[1]}`: " + (f"tested by {tests}" if tests else "no test"))
         lines.append("")
     return "\n".join(lines).rstrip() + "\n"

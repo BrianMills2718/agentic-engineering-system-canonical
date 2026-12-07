@@ -65,10 +65,9 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [lockstep.yaml](../lockstep.yaml) | Lockstep governs its own package: every file under src/lockstep/ is a layout row, and the edit hook refuses an unplanned one (openspec lockstep-checks/lockst... |
 | [lychee.toml](../lychee.toml) | Wiki citations link to a line on GitHub (`file.md#L9`); offline, lychee reads that as a missing heading. |
 | [openspec/changes/archive/.gitkeep](../openspec/changes/archive/.gitkeep) | Repository file |
-| [openspec/changes/archive/2026-12-07-aes-onestop-sync-rules-and-template-stack/proposal.md](../openspec/changes/archive/2026-12-07-aes-onestop-sync-rules-and-template-stack/proposal.md) | Markdown document |
-| [openspec/changes/archive/2026-12-07-aes-onestop-sync-rules-and-template-stack/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-07-aes-onestop-sync-rules-and-template-stack/specs/lockstep-checks/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-07-aes-onestop-sync-rules-and-template-stack/specs/lockstep-guard/spec.md](../openspec/changes/archive/2026-12-07-aes-onestop-sync-rules-and-template-stack/specs/lockstep-guard/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-07-aes-onestop-sync-rules-and-template-stack/tasks.md](../openspec/changes/archive/2026-12-07-aes-onestop-sync-rules-and-template-stack/tasks.md) | Markdown document |
+| [openspec/changes/archive/2026-12-07-add-hook-lifecycle-telemetry/proposal.md](../openspec/changes/archive/2026-12-07-add-hook-lifecycle-telemetry/proposal.md) | Change: Unified hook lifecycle telemetry, cross-repo summary, and test isolation |
+| [openspec/changes/archive/2026-12-07-add-hook-lifecycle-telemetry/specs/lockstep-guard/spec.md](../openspec/changes/archive/2026-12-07-add-hook-lifecycle-telemetry/specs/lockstep-guard/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-07-add-hook-lifecycle-telemetry/tasks.md](../openspec/changes/archive/2026-12-07-add-hook-lifecycle-telemetry/tasks.md) | Markdown document |
 | [openspec/config.yaml](../openspec/config.yaml) | YAML configuration |
 | [openspec/specs/.gitkeep](../openspec/specs/.gitkeep) | Repository file |
 | [openspec/specs/lockstep-checks/spec.md](../openspec/specs/lockstep-checks/spec.md) | Lockstep validation, traceability, plan format, doc-fact projection, and packaging checks. |
@@ -134,6 +133,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [src/lockstep/side_file.py](../src/lockstep/side_file.py) | Read and check Lockstep's side file, `lockstep.yaml` at the repository root. |
 | [src/lockstep/symbol_gate.py](../src/lockstep/symbol_gate.py) | Report the public functions and classes, and the declared signatures, that a change to a planned file adds against the plan (behavior 5.5). |
 | [src/lockstep/sync_rules.py](../src/lockstep/sync_rules.py) | Render and drift-check cross-client agent instruction files from user-local config. |
+| [src/lockstep/telemetry.py](../src/lockstep/telemetry.py) | Unified hook lifecycle telemetry writer and cross-repo `lockstep telemetry` summary. |
 | [src/lockstep/unplanned_files.py](../src/lockstep/unplanned_files.py) | Report a file under a governed folder that `lockstep.yaml` `layout:` does not declare. |
 | [src/lockstep/wiki_reach.py](../src/lockstep/wiki_reach.py) | Check every page of a generated wiki is within two links of its front page, each link with a summary. |
 | [src/lockstep/work_units.py](../src/lockstep/work_units.py) | `lockstep plan units [--repo PATH] [--json]`: is the plan's work-unit DAG well formed, and what can start now? |
@@ -225,6 +225,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [tests/lockstep/test_lockstep_shell_targets.py](../tests/lockstep/test_lockstep_shell_targets.py) | Behavior 5.1 (lockstep-guard): the hook judges a shell command by the paths it writes, found the way code2check's guard finds them (ported from code2-templat... |
 | [tests/lockstep/test_lockstep_symbol_gate.py](../tests/lockstep/test_lockstep_symbol_gate.py) | An added undeclared public symbol or changed declared signature is warned at edit and refused before commit. |
 | [tests/lockstep/test_lockstep_sync_rules.py](../tests/lockstep/test_lockstep_sync_rules.py) | Tests for `lockstep sync-rules` cross-client instruction rendering (spec lockstep-checks). |
+| [tests/lockstep/test_lockstep_telemetry.py](../tests/lockstep/test_lockstep_telemetry.py) | Tests for unified hook lifecycle telemetry and cross-repo `lockstep telemetry` summary. |
 | [tests/lockstep/test_lockstep_unplanned_documents.py](../tests/lockstep/test_lockstep_unplanned_documents.py) | Side-file validation and unplanned governed-file checks. |
 | [tests/lockstep/test_lockstep_unplanned_files.py](../tests/lockstep/test_lockstep_unplanned_files.py) | A file the plan does not declare is reported under governed folders. |
 | [tests/lockstep/test_lockstep_wiki_reach.py](../tests/lockstep/test_lockstep_wiki_reach.py) | Every page of a generated wiki is within two links of its front page, each link with a summary. |

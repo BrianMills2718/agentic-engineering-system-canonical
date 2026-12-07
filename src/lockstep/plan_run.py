@@ -424,7 +424,7 @@ def accept_check(worktree: Path, change: str, run_dir: Path, base: str | None = 
         (worktree / "tests").mkdir(exist_ok=True)
         copies = [worktree / "tests" / p.name for p in hidden]
         try:
-            for src, dst in zip(hidden, copies):
+            for src, dst in zip(hidden, copies, strict=True):
                 shutil.copy(src, dst)
             summary["accept"] = _run_tests(worktree, test_cmd, [f"tests/{p.name}" for p in hidden], run_dir / "accept.log")
         finally:

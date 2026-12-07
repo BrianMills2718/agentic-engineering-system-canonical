@@ -270,6 +270,12 @@ def _copy_writes(name: str, args: list[str], paths: list[str]) -> list[str]:
     return paths[-1:]
 
 
+def _shell_c_writes(args: list[str]) -> list[str]:
+    k = next((k for k, a in enumerate(args) if re.fullmatch(r"-[a-z]*c[a-z]*", a)), None)
+    script = " ".join(args[k + 1:]) if k is not None else ""
+    return [w for part in segments(script) for w in command_writes(part.split("\n", 1)[0])]
+
+
 def _named_writes(words: list[str]) -> list[str]:
     """`command_writes` for a simple command already split into words."""
     words = _unwrap_words(words)
@@ -277,9 +283,7 @@ def _named_writes(words: list[str]) -> list[str]:
         return []
     name, args = Path(words[0]).name, words[1:]
     if name in ("bash", "sh", "zsh", "dash"):
-        k = next((k for k, a in enumerate(args) if re.fullmatch(r"-[a-z]*c[a-z]*", a)), None)
-        script = " ".join(args[k + 1:]) if k is not None else ""
-        return [w for part in segments(script) for w in command_writes(part.split("\n", 1)[0])]
+        return _shell_c_writes(args)
     if name == "xargs":
         while args and args[0].startswith("-"):
             args = args[2:] if args[0] in ("-I", "-n", "-P", "-L", "-d", "-E", "-s", "-a") else args[1:]
@@ -295,9 +299,7 @@ def _named_writes(words: list[str]) -> list[str]:
         return _sed_writes(args)
     if name == "perl":
         return paths if any(re.fullmatch(r"-[a-zA-Z]*i\S*", a) for a in args) else []
-    if name in _COPIES:
-        return _copy_writes(name, args, paths)
-    return []
+    return _copy_writes(name, args, paths) if name in _COPIES else []
 
 
 def _redirect_targets(head: str) -> list[str]:

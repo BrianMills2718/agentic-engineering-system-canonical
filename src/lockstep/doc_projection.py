@@ -96,6 +96,7 @@ import re
 import stat
 import sys
 import tempfile
+import time
 from urllib.parse import quote, urlsplit
 
 import yaml
@@ -526,6 +527,7 @@ def _finish_refresh(client: str | None, changed: list[str] | None = None) -> int
 
 def refresh_cli(argv: list[str]) -> int:
     """PostToolUse refresh of declared facts plus generated/wiki/ and generated/files.md; no enabled target is a fast no-op."""
+    t0 = time.monotonic()
     parser = argparse.ArgumentParser(prog='lockstep refresh')
     parser.add_argument('--repo', type=Path)
     parser.add_argument('--client', choices=('claude', 'codex', 'antigravity'))
@@ -533,6 +535,7 @@ def refresh_cli(argv: list[str]) -> int:
         args = parser.parse_args(argv)
     except SystemExit as exc:
         return int(exc.code or 0)
+    from lockstep.telemetry import log_refresh
     call: dict = {}
     root = None
     try:
@@ -544,20 +547,17 @@ def refresh_cli(argv: list[str]) -> int:
         rows = declarations(root)
         edited, skip = _client_edited_paths(call) if args.client else (None, False)
         run_facts, run_wiki, run_docs = (False, False, False) if skip else _refresh_targets(root, rows, edited)
-        if not run_facts and not run_wiki and not run_docs:
-            return _finish_refresh(args.client)
-        return _finish_refresh(args.client, _run_refresh(root, call, rows, run_facts, run_wiki, run_docs, edited))
+        changed = _run_refresh(root, call, rows, run_facts, run_wiki, run_docs, edited) if (run_facts or run_wiki or run_docs) else None
+        log_refresh(root, args.client, call.get('tool_name'), changed, int((time.monotonic() - t0) * 1000))
+        return _finish_refresh(args.client, changed)
     except (OSError, ValueError, TypeError, SyntaxError, yaml.YAMLError) as exc:
-        # YAML/SyntaxError formatting can include the source line; keep the actual
-        # error message without embedding source or raw tool content in the log.
         message = getattr(exc, 'problem', None) or getattr(exc, 'msg', None) or str(exc)
         print(f'error: {message}', file=sys.stderr)
         print('RESULT refresh errors=1 exit=2', file=sys.stderr)
+        log_refresh(root, args.client, call.get('tool_name'), None, int((time.monotonic() - t0) * 1000), error=message)
         if root is not None:
             try:
-                _append_trace(root, {'tool': call.get('tool_name'), 'inputs': _declared_inputs(root),
-                                     'error': message, 'exit_status': 2})
+                _append_trace(root, {'tool': call.get('tool_name'), 'inputs': _declared_inputs(root), 'error': message, 'exit_status': 2})
             except (OSError, ValueError, TypeError):
-                # A missing/uncontained/unwritable trace location cannot become an escape.
                 pass
         return 2

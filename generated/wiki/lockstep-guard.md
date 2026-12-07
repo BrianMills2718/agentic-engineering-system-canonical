@@ -171,7 +171,7 @@ In a repository with `lockstep.yaml` (with or without a `layout:` section), when
 
 Implemented by:
 
-- `lockstep.hook._derived_target_reason` — [`src/lockstep/hook.py:308`](../../src/lockstep/hook.py#L308)
+- `lockstep.hook._derived_target_reason` — [`src/lockstep/hook.py:272`](../../src/lockstep/hook.py#L272)
 
 - Scenario `editing-inside-a-projected-fact-block-is-refused-naming-the-source`: tested by `tests/lockstep/test_lockstep_hook.py::test_editing_inside_projected_fact_block_is_refused_and_outside_is_allowed` ([`tests/lockstep/test_lockstep_hook.py:463`](../../tests/lockstep/test_lockstep_hook.py#L463))
 - Scenario `editing-prose-outside-a-projected-fact-block-is-allowed`: tested by `tests/lockstep/test_lockstep_hook.py::test_editing_inside_projected_fact_block_is_refused_and_outside_is_allowed` ([`tests/lockstep/test_lockstep_hook.py:464`](../../tests/lockstep/test_lockstep_hook.py#L464))
@@ -248,6 +248,21 @@ Implemented by:
 - `lockstep.hook` — [`src/lockstep/hook.py:1`](../../src/lockstep/hook.py#L1)
 
 - Scenario `a-context-only-answer-carries-no-decision`: tested by `tests/lockstep/test_lockstep_hook.py::test_claude_context_only_answer_carries_no_decision_and_deny_keeps_it` ([`tests/lockstep/test_lockstep_hook.py:46`](../../tests/lockstep/test_lockstep_hook.py#L46))
+
+## hook lifecycle telemetry records client latency refresh session start and aggregates cross repo summaries
+
+ID: `lockstep-guard/hook-lifecycle-telemetry-records-client-latency-refresh-session-start-and-aggregates-cross-repo-summaries` — Status: **implemented and tested**
+
+`lockstep-hook`, `lockstep refresh --client`, and `lockstep session-start --client` SHALL append one JSON line per invocation to the repository's daily `hook-<YYYY-MM-DD>.jsonl` log (`$LOCKSTEP_LOG... ([spec](../../openspec/specs/lockstep-guard/spec.md))
+
+Implemented by:
+
+- `lockstep.telemetry` — [`src/lockstep/telemetry.py:1`](../../src/lockstep/telemetry.py#L1)
+
+- Scenario `pretooluse-posttooluse-refresh-and-sessionstart-log-client-event-and-latency`: tested by `tests/lockstep/test_lockstep_telemetry.py::test_all_three_hooks_log_client_event_and_latency` ([`tests/lockstep/test_lockstep_telemetry.py:31`](../../tests/lockstep/test_lockstep_telemetry.py#L31))
+- Scenario `lockstep-telemetry-summarizes-hook-events-and-ship-gate-verdicts-across-repositories`: tested by `tests/lockstep/test_lockstep_telemetry.py::test_telemetry_cli_summarizes_hooks_and_ship_verdicts` ([`tests/lockstep/test_lockstep_telemetry.py:91`](../../tests/lockstep/test_lockstep_telemetry.py#L91))
+- Scenario `legacy-hook-logs-without-event-or-client-fields-are-summarized-cleanly`: tested by `tests/lockstep/test_lockstep_telemetry.py::test_legacy_rows_without_event_or_client_summarize_cleanly` ([`tests/lockstep/test_lockstep_telemetry.py:144`](../../tests/lockstep/test_lockstep_telemetry.py#L144))
+- Scenario `telemetry-write-errors-never-fail-a-hook-and-lockstep-cli-dispatches-lazily`: tested by `tests/lockstep/test_lockstep_telemetry.py::test_telemetry_write_errors_fail_open_and_cli_is_lazy` ([`tests/lockstep/test_lockstep_telemetry.py:163`](../../tests/lockstep/test_lockstep_telemetry.py#L163))
 
 ## init installs lockstep in a repository without overwriting
 

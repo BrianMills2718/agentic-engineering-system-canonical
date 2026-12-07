@@ -37,15 +37,7 @@ def _str_list(value: object) -> bool:
     return isinstance(value, list) and all(isinstance(v, str) for v in value)
 
 
-def analyse(record: Any) -> dict:
-    """Problems, ready ids, critical path and file conflicts for one parsed record."""
-    out: dict = {"problems": [], "ready": [], "critical_path": [], "conflicts": [], "counts": {}}
-    problems: list[str] = out["problems"]
-    units = record.get("units") if isinstance(record, dict) else None
-    if not isinstance(record, dict) or record.get("record_type") != "work_units":
-        return {**out, "problems": ["record_type is not work_units"]}
-    if not isinstance(units, list) or not units:
-        return {**out, "problems": ["units: none listed"]}
+def _collect_units(units: list[Any], problems: list[str]) -> dict[str, dict]:
     by_id: dict[str, dict] = {}
     for i, u in enumerate(units):
         uid = u.get("id") if isinstance(u, dict) else None
@@ -66,11 +58,22 @@ def analyse(record: Any) -> dict:
             problems.append(f"{uid}: status must be one of {', '.join(STATUSES)}")
         if u.get("status") == "merged" and not u.get("evidence"):
             problems.append(f"{uid}: merged but no evidence")
+    return by_id
+
+
+def analyse(record: Any) -> dict:
+    """Problems, ready ids, critical path and file conflicts for one parsed record."""
+    out: dict = {"problems": [], "ready": [], "critical_path": [], "conflicts": [], "counts": {}}
+    problems: list[str] = out["problems"]
+    units = record.get("units") if isinstance(record, dict) else None
+    if not isinstance(record, dict) or record.get("record_type") != "work_units":
+        return {**out, "problems": ["record_type is not work_units"]}
+    if not isinstance(units, list) or not units:
+        return {**out, "problems": ["units: none listed"]}
+    by_id = _collect_units(units, problems)
     deps = {uid: (u["depends_on"] if _str_list(u.get("depends_on")) else []) for uid, u in by_id.items()}
     for uid, ds in deps.items():
-        for d in ds:
-            if d not in by_id:
-                problems.append(f"{uid}: depends_on names {d}, which is not a unit")
+        problems.extend(f"{uid}: depends_on names {d}, which is not a unit" for d in ds if d not in by_id)
     cycle = _find_cycle({k: [d for d in v if d in by_id] for k, v in deps.items()})
     if cycle:
         problems.append("cycle: " + " -> ".join(cycle))
@@ -78,8 +81,7 @@ def analyse(record: Any) -> dict:
     if cycle:
         return out
     merged = {k for k, u in by_id.items() if u.get("status") == "merged"}
-    out["ready"] = [k for k, u in by_id.items()
-                    if k not in merged and all(d in merged for d in deps[k] if d in by_id)]
+    out["ready"] = [k for k in by_id if k not in merged and all(d in merged for d in deps[k] if d in by_id)]
     out["critical_path"] = _critical_path(by_id, deps, merged)
     out["conflicts"] = _conflicts(by_id, deps, merged)
     return out

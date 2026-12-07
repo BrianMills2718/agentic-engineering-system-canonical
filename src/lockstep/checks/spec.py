@@ -60,39 +60,40 @@ def read_plan(root: Path, changes: bool = False) -> Plan:
     return plan
 
 
+def _append_body_line(line: str, plan: Plan, requirement: str, scenario: str,
+                      collecting: bool, in_source: bool, removing: bool) -> tuple[str, bool, bool, bool]:
+    if line.startswith("## "):
+        removing = line.strip().lower().startswith("## removed")
+    if line.startswith("#"):
+        return "", False, in_source, removing
+    if line.startswith("Source:"):
+        in_source, collecting = True, collecting and not plan.text.get(requirement)
+    elif not line.strip():
+        in_source = False
+    elif collecting and not in_source:
+        plan.text[requirement] = f"{plan.text.get(requirement, '')} {line.strip()}".strip()
+    if scenario and line.strip():
+        plan.scenario_text[scenario] = f"{plan.scenario_text.get(scenario, '')} {line.strip()}".strip()
+    return scenario, collecting, in_source, removing
+
+
 def _read_file(root: Path, spec: Path, plan: Plan) -> None:
     """Add the requirements and scenarios of one spec or delta file to plan."""
-    capability = spec.parent.name
-    requirement = ""
-    scenario = ""
-    collecting = False
-    in_source = False  # inside a `Source:` paragraph, which runs to the next blank line
-    removing = False
+    capability, requirement, scenario = spec.parent.name, "", ""
+    collecting = in_source = removing = False
     for line in spec.read_text().splitlines():
         m = _HEADING.match(line)
         if not m:
-            if line.startswith("## "):
-                removing = line.strip().lower().startswith("## removed")
-            if line.startswith("#"):
-                collecting = False
-                scenario = ""
-            elif line.startswith("Source:"):
-                in_source = True
-                collecting = collecting and not plan.text.get(requirement)
-            elif not line.strip():
-                in_source = False
-            elif collecting and not in_source:
-                plan.text[requirement] = f"{plan.text.get(requirement, '')} {line.strip()}".strip()
-            if scenario and line.strip() and not line.startswith("#"):
-                plan.scenario_text[scenario] = f"{plan.scenario_text.get(scenario, '')} {line.strip()}".strip()
+            scenario, collecting, in_source, removing = _append_body_line(
+                line, plan, requirement, scenario, collecting, in_source, removing
+            )
             continue
         collecting = m.group(2) == "Requirement"
         in_source = False
         ident = f"{capability}/{slug(m.group(3))}"
-        if m.group(2) == "Requirement":
+        if collecting:
             plan.requirements[ident] = str(spec.relative_to(root))
-            requirement = ident
-            scenario = ""
+            requirement, scenario = ident, ""
             if removing:
                 plan.removed.append(ident)
         else:

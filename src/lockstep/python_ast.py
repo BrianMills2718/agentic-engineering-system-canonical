@@ -24,6 +24,7 @@ Requirement text (generated):
 from __future__ import annotations
 
 import ast
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Literal
 
@@ -111,18 +112,37 @@ def _resolve(dotted: str, modules: dict[str, str]) -> list[str]:
     return [modules[p] for p in (".".join(parts[: i + 1]) for i in range(len(parts))) if p in modules]
 
 
+def _import_from_edges(node: ast.ImportFrom, package: str, modules: dict[str, str],
+                       absolute: Callable[[str], list[str]]) -> list[str]:
+    if node.level:
+        base_parts = package.split(".") if package else []
+        if node.level - 1 > len(base_parts):
+            return []
+        base = ".".join(base_parts[: len(base_parts) - (node.level - 1)])
+        target = f"{base}.{node.module}" if base and node.module else (node.module or base)
+        resolve: Callable[[str], list[str]] = lambda d: _resolve(d, modules)
+    else:
+        target = node.module or ""
+        resolve = absolute
+    if not target:
+        return []
+    found = list(resolve(target))
+    for alias in node.names:
+        sub = f"{target}.{alias.name}"
+        if sub in modules:
+            found.extend(resolve(sub))
+    return found
+
+
 def _imports(tree: ast.Module, path: str, module: str, modules: dict[str, str]) -> list[str]:
-    is_package = path.endswith("/__init__.py")
-    package = module if is_package else module.rpartition(".")[0]
+    package = module if path.endswith("/__init__.py") else module.rpartition(".")[0]
     local_dir = module_name(path).rpartition(".")[0]
     if local_dir in modules:
         local_dir = ""
 
     def absolute(dotted: str) -> list[str]:
         hit = _resolve(dotted, modules)
-        if dotted in modules or not local_dir:
-            return hit
-        return hit or _resolve(f"{local_dir}.{dotted}", modules)
+        return hit if (dotted in modules or not local_dir) else (hit or _resolve(f"{local_dir}.{dotted}", modules))
 
     edges: set[str] = set()
     for node in ast.walk(tree):
@@ -130,23 +150,7 @@ def _imports(tree: ast.Module, path: str, module: str, modules: dict[str, str]) 
             for alias in node.names:
                 edges.update(absolute(alias.name))
         elif isinstance(node, ast.ImportFrom):
-            if node.level:
-                base_parts = package.split(".") if package else []
-                if node.level - 1 > len(base_parts):
-                    continue
-                base = ".".join(base_parts[: len(base_parts) - (node.level - 1)])
-                target = f"{base}.{node.module}" if base and node.module else (node.module or base)
-                resolve = lambda d: _resolve(d, modules)
-            else:
-                target = node.module or ""
-                resolve = absolute
-            if not target:
-                continue
-            edges.update(resolve(target))
-            for alias in node.names:
-                sub = f"{target}.{alias.name}"
-                if sub in modules:
-                    edges.update(resolve(sub))
+            edges.update(_import_from_edges(node, package, modules, absolute))
     edges.discard(path)
     return sorted(edges)
 
