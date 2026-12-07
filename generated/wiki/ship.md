@@ -152,8 +152,8 @@ Implemented by:
 
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
 
-- Scenario `running-ship-from-inside-a-lane-keeps-it-and-sweeps-other-lanes`: tested by `tests/test_ship.py::test_running_ship_from_inside_a_lane_keeps_it_and_sweeps_other_lanes` ([`tests/test_ship.py:2474`](../../tests/test_ship.py#L2474))
-- Scenario `sweep-current-removes-the-lane-even-when-invoked-from-inside-it`: tested by `tests/test_ship.py::test_sweep_current_removes_the_lane_even_when_invoked_from_inside_it` ([`tests/test_ship.py:2490`](../../tests/test_ship.py#L2490))
+- Scenario `running-ship-from-inside-a-lane-keeps-it-and-sweeps-other-lanes`: tested by `tests/test_ship.py::test_running_ship_from_inside_a_lane_keeps_it_and_sweeps_other_lanes` ([`tests/test_ship.py:2485`](../../tests/test_ship.py#L2485))
+- Scenario `sweep-current-removes-the-lane-even-when-invoked-from-inside-it`: tested by `tests/test_ship.py::test_sweep_current_removes_the_lane_even_when_invoked_from_inside_it` ([`tests/test_ship.py:2501`](../../tests/test_ship.py#L2501))
 
 ## enforce criteria delivery evidence and report row counts in ship
 
@@ -166,9 +166,9 @@ Implemented by:
 - `lockstep.delivery_gate` — [`src/lockstep/delivery_gate.py:1`](../../src/lockstep/delivery_gate.py#L1)
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
 
-- Scenario `ship-prints-criteria-counts-and-refuses-built-rows-missing-surface-link-or-independent-judge`: tested by `tests/test_ship.py::test_ship_prints_criteria_counts_and_refuses_built_rows_missing_evidence` ([`tests/test_ship.py:2533`](../../tests/test_ship.py#L2533))
-- Scenario `ship-refuses-newly-built-rows-until-a-content-hashed-delivery-check-receipt-is-recorded`: tested by `tests/test_ship.py::test_ship_refuses_newly_built_rows_until_delivery_receipt_recorded` ([`tests/test_ship.py:2547`](../../tests/test_ship.py#L2547))
-- Scenario `repositories-without-criteria-list-json-or-without-built-rows-skip-receipt-enforcement`: tested by `tests/test_ship.py::test_repositories_without_criteria_or_without_built_rows_skip_receipt` ([`tests/test_ship.py:2570`](../../tests/test_ship.py#L2570))
+- Scenario `ship-prints-criteria-counts-and-refuses-built-rows-missing-surface-link-or-independent-judge`: tested by `tests/test_ship.py::test_ship_prints_criteria_counts_and_refuses_built_rows_missing_evidence` ([`tests/test_ship.py:2544`](../../tests/test_ship.py#L2544))
+- Scenario `ship-refuses-newly-built-rows-until-a-content-hashed-delivery-check-receipt-is-recorded`: tested by `tests/test_ship.py::test_ship_refuses_newly_built_rows_until_delivery_receipt_recorded` ([`tests/test_ship.py:2558`](../../tests/test_ship.py#L2558))
+- Scenario `repositories-without-criteria-list-json-or-without-built-rows-skip-receipt-enforcement`: tested by `tests/test_ship.py::test_repositories_without_criteria_or_without_built_rows_skip_receipt` ([`tests/test_ship.py:2581`](../../tests/test_ship.py#L2581))
 
 ## enforce max prod lines repository budget before running the check
 
@@ -394,20 +394,21 @@ Implemented by:
 
 ID: `ship/publish-only-commits-a-privacy-check-read` — Status: **implemented and tested**
 
-After it has caught up with the default branch and before it pushes, `ship` SHALL list every commit of the branch that is not on the default branch, a delete-only one included. ([spec](../../openspec/specs/ship/spec.md))
+After it has caught up with the default branch and before it pushes, `ship` SHALL list every commit of the branch that is not on the default branch. ([spec](../../openspec/specs/ship/spec.md))
 
 Implemented by:
 
 - `lockstep.privacy_gate` — [`src/lockstep/privacy_gate.py:1`](../../src/lockstep/privacy_gate.py#L1)
 
 - Scenario `an-unread-commit-on-a-public-repository-pushes-nothing`: tested by `tests/test_ship.py::test_privacy_unread_public_refused` ([`tests/test_ship.py:2219`](../../tests/test_ship.py#L2219))
-- Scenario `a-recorded-read-merges-and-still-counts-after-a-rebase`: tested by `tests/test_ship.py::test_privacy_recorded_read_survives_ships_rebase` ([`tests/test_ship.py:2228`](../../tests/test_ship.py#L2228)), `tests/test_ship.py::test_privacy_diff_settings_do_not_cancel_a_read` ([`tests/test_ship.py:2335`](../../tests/test_ship.py#L2335)), `tests/test_ship.py::test_privacy_record_of_an_empty_sha_ships_nothing` ([`tests/test_ship.py:2364`](../../tests/test_ship.py#L2364)), `tests/test_ship.py::test_privacy_signature_display_does_not_cancel_a_read` ([`tests/test_ship.py:2409`](../../tests/test_ship.py#L2409))
-- Scenario `a-commit-added-after-the-read-is-refused`: tested by `tests/test_ship.py::test_privacy_commit_after_the_read` ([`tests/test_ship.py:2242`](../../tests/test_ship.py#L2242)), `tests/test_ship.py::test_privacy_changed_commit_is_unread` ([`tests/test_ship.py:2255`](../../tests/test_ship.py#L2255)), `tests/test_ship.py::test_privacy_octopus_merge_content_is_unread` ([`tests/test_ship.py:2304`](../../tests/test_ship.py#L2304)), `tests/test_ship.py::test_privacy_root_commit_content_counts_without_showroot` ([`tests/test_ship.py:2323`](../../tests/test_ship.py#L2323))
-- Scenario `a-private-repository-needs-no-read-and-an-unreadable-one-is-refused`: tested by `tests/test_ship.py::test_privacy_private_needs_none_and_unreadable_is_refused` ([`tests/test_ship.py:2272`](../../tests/test_ship.py#L2272)), `tests/test_ship.py::test_privacy_push_address_is_the_one_asked_about` ([`tests/test_ship.py:2292`](../../tests/test_ship.py#L2292))
-- Scenario `a-delete-only-commit-needs-a-read-too`: tested by `tests/test_ship.py::test_privacy_delete_only_branch` ([`tests/test_ship.py:2282`](../../tests/test_ship.py#L2282))
-- Scenario `a-read-follows-ship-s-own-rebase-of-a-status-page`: tested by `tests/test_ship.py::test_privacy_read_and_status_page_rebase` ([`tests/test_ship.py:2343`](../../tests/test_ship.py#L2343)), `tests/test_ship.py::test_privacy_read_kept_when_regenerating_fails` ([`tests/test_ship.py:2399`](../../tests/test_ship.py#L2399))
-- Scenario `a-commit-the-default-branch-lost-is-not-carried-over-as-read`: tested by `tests/test_ship.py::test_privacy_commit_the_default_branch_lost_is_unread` ([`tests/test_ship.py:2379`](../../tests/test_ship.py#L2379))
-- Scenario `an-override-ships-and-is-recorded`: tested by `tests/test_ship.py::test_privacy_missing_default_branch_and_unlistable_commits` ([`tests/test_ship.py:2354`](../../tests/test_ship.py#L2354)), `tests/test_ship.py::test_privacy_override` ([`tests/test_ship.py:2371`](../../tests/test_ship.py#L2371))
+- Scenario `a-recorded-read-merges-and-still-counts-after-a-rebase`: tested by `tests/test_ship.py::test_privacy_recorded_read_survives_ships_rebase` ([`tests/test_ship.py:2228`](../../tests/test_ship.py#L2228)), `tests/test_ship.py::test_privacy_diff_settings_do_not_cancel_a_read` ([`tests/test_ship.py:2346`](../../tests/test_ship.py#L2346)), `tests/test_ship.py::test_privacy_record_of_an_empty_sha_ships_nothing` ([`tests/test_ship.py:2375`](../../tests/test_ship.py#L2375)), `tests/test_ship.py::test_privacy_signature_display_does_not_cancel_a_read` ([`tests/test_ship.py:2420`](../../tests/test_ship.py#L2420))
+- Scenario `a-commit-added-after-the-read-is-refused`: tested by `tests/test_ship.py::test_privacy_commit_after_the_read` ([`tests/test_ship.py:2242`](../../tests/test_ship.py#L2242)), `tests/test_ship.py::test_privacy_changed_commit_is_unread` ([`tests/test_ship.py:2255`](../../tests/test_ship.py#L2255)), `tests/test_ship.py::test_privacy_octopus_merge_content_is_unread` ([`tests/test_ship.py:2315`](../../tests/test_ship.py#L2315)), `tests/test_ship.py::test_privacy_root_commit_content_counts_without_showroot` ([`tests/test_ship.py:2334`](../../tests/test_ship.py#L2334))
+- Scenario `a-private-repository-needs-no-read-and-an-unreadable-one-is-refused`: tested by `tests/test_ship.py::test_privacy_private_needs_none_and_unreadable_is_refused` ([`tests/test_ship.py:2272`](../../tests/test_ship.py#L2272)), `tests/test_ship.py::test_privacy_push_address_is_the_one_asked_about` ([`tests/test_ship.py:2303`](../../tests/test_ship.py#L2303))
+- Scenario `a-delete-only-commit-needs-a-read-too`: tested by `tests/test_ship.py::test_privacy_delete_only_with_secret_message_still_blocked` ([`tests/test_ship.py:2282`](../../tests/test_ship.py#L2282))
+- Scenario `a-clean-delete-only-commit-auto-passes-without-a-read`: tested by `tests/test_ship.py::test_privacy_delete_only_branch` ([`tests/test_ship.py:2292`](../../tests/test_ship.py#L2292))
+- Scenario `a-read-follows-ship-s-own-rebase-of-a-status-page`: tested by `tests/test_ship.py::test_privacy_read_and_status_page_rebase` ([`tests/test_ship.py:2354`](../../tests/test_ship.py#L2354)), `tests/test_ship.py::test_privacy_read_kept_when_regenerating_fails` ([`tests/test_ship.py:2410`](../../tests/test_ship.py#L2410))
+- Scenario `a-commit-the-default-branch-lost-is-not-carried-over-as-read`: tested by `tests/test_ship.py::test_privacy_commit_the_default_branch_lost_is_unread` ([`tests/test_ship.py:2390`](../../tests/test_ship.py#L2390))
+- Scenario `an-override-ships-and-is-recorded`: tested by `tests/test_ship.py::test_privacy_missing_default_branch_and_unlistable_commits` ([`tests/test_ship.py:2365`](../../tests/test_ship.py#L2365)), `tests/test_ship.py::test_privacy_override` ([`tests/test_ship.py:2382`](../../tests/test_ship.py#L2382))
 
 ## rebase a branch that is behind the default branch before checking it
 
@@ -558,8 +559,8 @@ Implemented by:
 - `lockstep.privacy_gate.gh_for_repo` — [`src/lockstep/privacy_gate.py:202`](../../src/lockstep/privacy_gate.py#L202)
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
 
-- Scenario `configured-or-path-owner-wrapper-is-used-instead-of-plain-gh`: tested by `tests/test_ship.py::test_configured_or_path_owner_wrapper_is_used_instead_of_plain_gh` ([`tests/test_ship.py:2422`](../../tests/test_ship.py#L2422))
-- Scenario `explicit-gh-config-dir-keeps-plain-gh`: tested by `tests/test_ship.py::test_explicit_gh_config_dir_keeps_plain_gh` ([`tests/test_ship.py:2458`](../../tests/test_ship.py#L2458))
+- Scenario `configured-or-path-owner-wrapper-is-used-instead-of-plain-gh`: tested by `tests/test_ship.py::test_configured_or_path_owner_wrapper_is_used_instead_of_plain_gh` ([`tests/test_ship.py:2433`](../../tests/test_ship.py#L2433))
+- Scenario `explicit-gh-config-dir-keeps-plain-gh`: tested by `tests/test_ship.py::test_explicit_gh_config_dir_keeps_plain_gh` ([`tests/test_ship.py:2469`](../../tests/test_ship.py#L2469))
 
 ## run fast checks on a separate lane for doc only branches
 

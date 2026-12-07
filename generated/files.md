@@ -67,6 +67,9 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [lockstep.yaml](../lockstep.yaml) | Lockstep governs its own package: every file under src/lockstep/ is a layout row, and the edit hook refuses an unplanned one (openspec lockstep-checks/lockst... |
 | [lychee.toml](../lychee.toml) | Wiki citations link to a line on GitHub (`file.md#L9`); offline, lychee reads that as a missing heading. |
 | [openspec/changes/archive/.gitkeep](../openspec/changes/archive/.gitkeep) | Repository file |
+| [openspec/changes/archive/2026-12-06-privacy-gate-pure-deletion/proposal.md](../openspec/changes/archive/2026-12-06-privacy-gate-pure-deletion/proposal.md) | Proposal: Auto-pass pure-deletion commits in ship privacy_gate |
+| [openspec/changes/archive/2026-12-06-privacy-gate-pure-deletion/specs/ship/spec.md](../openspec/changes/archive/2026-12-06-privacy-gate-pure-deletion/specs/ship/spec.md) | ship Specification Delta |
+| [openspec/changes/archive/2026-12-06-privacy-gate-pure-deletion/tasks.md](../openspec/changes/archive/2026-12-06-privacy-gate-pure-deletion/tasks.md) | Tasks |
 | [openspec/changes/archive/2026-12-06-retire-unused-lockstep-subsystems/proposal.md](../openspec/changes/archive/2026-12-06-retire-unused-lockstep-subsystems/proposal.md) | Retire unused Lockstep subsystems and legacy residue (Slice 1 / 6A) |
 | [openspec/changes/archive/2026-12-06-retire-unused-lockstep-subsystems/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-06-retire-unused-lockstep-subsystems/specs/lockstep-checks/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-06-retire-unused-lockstep-subsystems/specs/lockstep-guard/spec.md](../openspec/changes/archive/2026-12-06-retire-unused-lockstep-subsystems/specs/lockstep-guard/spec.md) | Markdown document |
