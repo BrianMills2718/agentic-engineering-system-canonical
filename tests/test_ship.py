@@ -2593,6 +2593,36 @@ def test_repositories_without_criteria_or_without_built_rows_skip_receipt(repo, 
     assert "ship: criteria 0 built, 1 partly, 1 not built, 1 cut" in out
 
 
+@pytest.mark.req("ship/accepted-status-rows-require-the-same-delivery-evidence-and-receipt-as-built-rows")
+def test_ship_refuses_accepted_rows_missing_evidence_or_receipt(repo, capsys):
+    work, _, _ = repo
+    _write_criteria(work, [
+        {"id": "R1", "criterion": "uniform cards", "status": "accepted", "surface_link": "", "judged_by": "self"},
+    ])
+    assert ship.main(["--repo", str(work), "--check", "true"]) == 1
+    out_missing = capsys.readouterr().out
+    assert "ship: criteria 1 built, 0 partly, 0 not built" in out_missing
+    assert "R1" in out_missing and "surface_link" in out_missing and "judged_by" in out_missing
+
+    _write_criteria(work, [
+        {
+            "id": "R1",
+            "criterion": "uniform cards",
+            "status": "accepted",
+            "surface_link": "https://example.com/report",
+            "judged_by": "person",
+        },
+    ])
+    head = git(work, "rev-parse", "HEAD")
+    assert ship.main(["--repo", str(work), "--check", "true"]) == 1
+    out_receipt = capsys.readouterr().out
+    assert f"ship --record-delivery-check {head} --by" in out_receipt
+
+    assert ship.main(["--repo", str(work), "--record-delivery-check", head, "--by", "person"]) == 0
+    assert "recorded delivery check" in capsys.readouterr().out
+    assert ship.main(["--repo", str(work), "--check", "true"]) == 0
+
+
 def _concurrent_advance_check(
     tmp_path: Path,
     remote: Path,

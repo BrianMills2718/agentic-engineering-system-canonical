@@ -72,7 +72,8 @@ layout:
   - lockstep-checks/every-refusal-in-a-layout-repository-names-a-layout-command
   - lockstep-checks/lockstep-installs-from-aes-canonical
   - lockstep-checks/prior-art-and-layout-checks-obey-lockstep-yaml-modes
-  tests: []
+  tests:
+  - tests/lockstep/test_lockstep_check.py
 - path: src/lockstep/cli.py
   purpose: 'Thin `lockstep` CLI dispatcher without top-level imports of legacy `agentic_engineering_system`'
   implements:

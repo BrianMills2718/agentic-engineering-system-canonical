@@ -12,15 +12,16 @@ Requirement text (generated):
         (top-level `files` and each entry of `lists`), print one status summary line (`ship:
         criteria <built> built, <partly> partly, <not_built> not built[, <cut> cut]`), and SHALL
         refuse before running the check with nothing pushed if any active (non-`cut`) row whose
-        status starts with `built` lacks a non-empty `surface_link` or lacks an independent
-        `judged_by` (non-empty and not `self`, `builder`, or `author`). When the branch adds or
-        updates any active row to `built` relative to the default branch merge base, `ship` SHALL
-        also require a recorded cold-delivery audit receipt in `$SHIP_STATE_DIR/delivery.jsonl`
-        (default `~/.local/state/ship/delivery.jsonl`) keyed on the SHA-256 of the declared criteria
-        files at `HEAD`, recorded via `ship --record-delivery-check <sha> --by <auditor>` (or
-        bypassed with `--delivery-override <reason>`, which logs the override). Repositories without
-        `criteria-list.json`, or branches with no newly-`built` rows and no unverified `built` rows,
-        SHALL pass without requiring a receipt.
+        status starts with `built` or `accepted` lacks a non-empty `surface_link` or lacks an
+        independent `judged_by` (non-empty and not `self`, `builder`, or `author`). When the branch
+        adds or updates any active row to `built` or `accepted` relative to the default branch merge
+        base, `ship` SHALL also require a recorded cold-delivery audit receipt in
+        `$SHIP_STATE_DIR/delivery.jsonl` (default `~/.local/state/ship/delivery.jsonl`) keyed on the
+        SHA-256 of the declared criteria files at `HEAD`, recorded via `ship --record-delivery-check
+        <sha> --by <auditor>` (or bypassed with `--delivery-override <reason>`, which logs the
+        override). Repositories without `criteria-list.json`, or branches with no newly-`built` or
+        newly-`accepted` rows and no unverified `built` or `accepted` rows, SHALL pass without
+        requiring a receipt.
 """
 
 from __future__ import annotations
@@ -79,7 +80,7 @@ def _normalize_status(row: dict[str, Any]) -> str:
     if "cut" in row:
         return "cut"
     raw = str(row.get("status") or "not built").strip().lower()
-    if raw.startswith("built") or raw == "accepted":
+    if raw.startswith(("built", "accepted")):
         return "built"
     if raw in ("partly", "partial", "unproven"):
         return "partly"
@@ -94,15 +95,16 @@ def _inspect_row(
         return
     st = _normalize_status(row)
     counts[st] += 1
-    if st != "built" or str(row.get("status") or "").strip().lower() == "accepted":
+    if st != "built":
         return
     rid = str(row.get("id") or f"{rel}#{idx}")
+    raw_status = str(row.get("status") or "built").strip() or "built"
     link = str(row.get("surface_link") or "").strip()
     judge = str(row.get("judged_by") or "").strip()
     if not link:
-        errors.append(f"{rel}:{rid}: status 'built' requires a non-empty surface_link")
+        errors.append(f"{rel}:{rid}: status {raw_status!r} requires a non-empty surface_link")
     if not judge or judge.lower() in _SELF_JUDGES:
-        errors.append(f"{rel}:{rid}: status 'built' requires an independent judged_by (not empty or self)")
+        errors.append(f"{rel}:{rid}: status {raw_status!r} requires an independent judged_by (not empty or self)")
     built_rows[f"{rel}:{rid}"] = {
         "criterion": str(row.get("criterion") or row.get("what") or ""),
         "surface_link": link,

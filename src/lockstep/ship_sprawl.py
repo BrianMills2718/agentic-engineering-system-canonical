@@ -11,11 +11,15 @@ Requirement text (generated):
         `scripts/`, and any top-level flat-layout Python package directory (a top-level directory
         containing `__init__.py` outside non-production directories such as `tests/` or `docs/`) on
         `HEAD` against the merge base with the remote default branch before running the repository
-        check. When `head_lines > max_prod_lines` and `head_lines > base_lines`, `ship` SHALL refuse
-        and push nothing (or print a warning and continue when `checks.maintainability` on the
-        default branch is `warn`). A branch that does not increase total lines (`head_lines <=
-        base_lines`) SHALL be allowed even while over budget, and a feature branch SHALL NOT disable
-        the sprawl gate by setting `checks.maintainability: off` locally.
+        check. `maintainability.max_prod_lines` SHALL be read from the remote default branch when
+        defined there (falling back to `HEAD` when absent on the default branch so initial adoption
+        applies the new budget). When `head_lines > max_prod_lines` and `head_lines > base_lines`,
+        `ship` SHALL refuse and push nothing (or print a warning and continue when
+        `checks.maintainability` on the default branch is `warn`). A branch that does not increase
+        total lines (`head_lines <= base_lines`) SHALL be allowed even while over budget, and a
+        feature branch SHALL NOT disable or raise the sprawl gate by setting
+        `checks.maintainability: off` or raising or removing `maintainability.max_prod_lines`
+        locally.
     ship/refuse-newly-added-evaluation-or-benchmark-harnesses-under-src: Unless
         `checks.maintainability` on the remote default branch is `off` in `lockstep.yaml`, `ship`
         SHALL inspect newly added or renamed `.py` files (`--no-renames`) under `src/` and any
@@ -107,14 +111,17 @@ def _read_lockstep_at_ref(repo: Path, ref: str) -> str | None:
 
 
 def _sprawl_settings(repo: Path, default_ref: str | None = None) -> tuple[str, int | None]:
-    """Return ``(mode, max_prod_lines)``: mode from default branch (cannot be weakened by branch), budget from HEAD."""
+    """Return ``(mode, max_prod_lines)`` from default branch (falling back to HEAD when absent on default)."""
     default_text = _read_lockstep_at_ref(repo, default_ref) if default_ref else None
     side = repo / "lockstep.yaml"
     head_text = side.read_text(encoding="utf-8") if side.is_file() else None
-    mode_text = default_text if default_text is not None else head_text
-    mode = _maintainability_mode(_load_yaml_mapping(mode_text, "lockstep.yaml")) if mode_text is not None else "block"
-    budget_text = head_text if head_text is not None else default_text
-    budget = _max_prod_lines(_load_yaml_mapping(budget_text, "lockstep.yaml")) if budget_text is not None else None
+    default_data = _load_yaml_mapping(default_text, "lockstep.yaml") if default_text is not None else None
+    head_data = _load_yaml_mapping(head_text, "lockstep.yaml") if head_text is not None else None
+    mode_data = default_data if default_data is not None else head_data
+    mode = _maintainability_mode(mode_data) if mode_data is not None else "block"
+    default_budget = _max_prod_lines(default_data) if default_data is not None else None
+    head_budget = _max_prod_lines(head_data) if head_data is not None else None
+    budget = default_budget if default_budget is not None else head_budget
     return mode, budget
 
 
@@ -283,7 +290,7 @@ def sprawl_refusal(run: Any, repo: Path) -> str | None:
             problems.append(
                 f"budget-exceeded prod-lines: {head_lines} lines under production code/scripts, "
                 f"over maintainability.max_prod_lines {max_prod_lines} (base {base_lines}); "
-                "delete superseded code in the same PR or raise max_prod_lines deliberately"
+                "delete superseded code in the same PR or raise max_prod_lines on the default branch deliberately"
             )
     if not problems:
         return None

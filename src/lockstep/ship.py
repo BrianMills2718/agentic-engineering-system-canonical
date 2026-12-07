@@ -282,15 +282,16 @@ Requirement text (generated):
         (top-level `files` and each entry of `lists`), print one status summary line (`ship:
         criteria <built> built, <partly> partly, <not_built> not built[, <cut> cut]`), and SHALL
         refuse before running the check with nothing pushed if any active (non-`cut`) row whose
-        status starts with `built` lacks a non-empty `surface_link` or lacks an independent
-        `judged_by` (non-empty and not `self`, `builder`, or `author`). When the branch adds or
-        updates any active row to `built` relative to the default branch merge base, `ship` SHALL
-        also require a recorded cold-delivery audit receipt in `$SHIP_STATE_DIR/delivery.jsonl`
-        (default `~/.local/state/ship/delivery.jsonl`) keyed on the SHA-256 of the declared criteria
-        files at `HEAD`, recorded via `ship --record-delivery-check <sha> --by <auditor>` (or
-        bypassed with `--delivery-override <reason>`, which logs the override). Repositories without
-        `criteria-list.json`, or branches with no newly-`built` rows and no unverified `built` rows,
-        SHALL pass without requiring a receipt.
+        status starts with `built` or `accepted` lacks a non-empty `surface_link` or lacks an
+        independent `judged_by` (non-empty and not `self`, `builder`, or `author`). When the branch
+        adds or updates any active row to `built` or `accepted` relative to the default branch merge
+        base, `ship` SHALL also require a recorded cold-delivery audit receipt in
+        `$SHIP_STATE_DIR/delivery.jsonl` (default `~/.local/state/ship/delivery.jsonl`) keyed on the
+        SHA-256 of the declared criteria files at `HEAD`, recorded via `ship --record-delivery-check
+        <sha> --by <auditor>` (or bypassed with `--delivery-override <reason>`, which logs the
+        override). Repositories without `criteria-list.json`, or branches with no newly-`built` or
+        newly-`accepted` rows and no unverified `built` or `accepted` rows, SHALL pass without
+        requiring a receipt.
     ship/rebase-and-recheck-when-the-default-branch-moves-during-the-check: After the repository
         check passes and before pushing or merging, `ship` SHALL probe the remote default branch tip
         SHA (`git ls-remote origin refs/heads/<default>`). When the initial fetch failed and the
