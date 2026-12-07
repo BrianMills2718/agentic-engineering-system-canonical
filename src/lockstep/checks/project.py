@@ -10,15 +10,20 @@ Requirement text (generated):
     lockstep-checks/requirement-text-is-written-into-the-implementing-docstring: `lockstep check
         project` SHALL write the concise requirement statement of each requirement a docstring
         implements (handling single, consecutive, comma-continued, and multiple `Implements:` blocks
-        in the same docstring), word for word from `openspec/specs/` (or active changes), in one
-        marked `Requirement text (generated):` block in every repository by default (including
-        `layout:`, `generated_wiki: true`, and `file_index: true` repositories), unless
-        `lockstep.yaml` explicitly sets `project: {docstring_text: false}` (in which case existing
-        `Requirement text (generated):` blocks SHALL be stripped). `lockstep check project --check`
-        SHALL fail when a block differs from the spec, writing nothing. `PostToolUse` `lockstep
-        refresh` SHALL also keep implementing `.py` docstrings current when specs or implementing
-        Python files are edited. It SHALL print one `rewrote <path>` line per file it rewrote,
-        preserve unrelated Python source, and remain idempotent.
+        in the same docstring), word for word from `effective_plan(root)` (`openspec/specs/` merged
+        with active changes, respecting removals), in one marked `Requirement text (generated):`
+        block in every repository by default (including `layout:`, `generated_wiki: true`, and
+        `file_index: true` repositories), unless `lockstep.yaml` explicitly sets `project:
+        {docstring_text: false}` (in which case existing `Requirement text (generated):` blocks
+        SHALL be stripped). Removal and line-budget counting of generated blocks SHALL stay strictly
+        bounded to lines indented deeper than the `Requirement text (generated):` header, and a
+        trailing blank line SHALL separate the block from any docstring content immediately
+        following `Implements:` so authored sections (`Args:`, `Returns:`, notes) are never erased
+        across repeated runs. `lockstep check project --check` SHALL fail when a block differs from
+        the spec, writing nothing. `PostToolUse` `lockstep refresh` SHALL also keep implementing
+        `.py` docstrings current when specs or implementing Python files are edited. It SHALL print
+        one `rewrote <path>` line per file it rewrote, preserve unrelated Python source, and remain
+        idempotent.
     lockstep-checks/status-flows-back-into-the-plan: `lockstep check project` SHALL write a
         generated status block into each plan that has a `Closes:` line, listing each ID with its
         implementers and tests, and `--check` SHALL fail when the block is stale. A block written by
@@ -71,7 +76,7 @@ import textwrap
 
 from lockstep.doc_projection import ProjectionError, declarations, render, project_facts
 from lockstep.checks.markers import source_dirs
-from lockstep.checks.spec import read_plan
+from lockstep.checks.spec import effective_plan
 from lockstep.checks.status import CLOSES, LINKS_FILE, STATUS_PAGE, Report, links, markdown, plan_files, report
 
 HEADER = "Requirement text (generated):"
@@ -144,18 +149,14 @@ def _collect_implements(lines: list[str], start: int, end: int) -> tuple[list[st
     return ids, last_stop, last_indent
 
 
-def _project_docstring(lines: list[str], start: int, end: int, text: dict[str, str], raw: bool = False,
-                       *, write_text: bool = True) -> None:
-    """Rewrite (or strip, when write_text is False) the generated block after `Implements:` in one docstring."""
-    ids, stop, indent = _collect_implements(lines, start, end)
-    if not ids:
-        return
-    # Remove any existing generated block(s) inside this docstring, adjusting `stop` and `end`.
+def _strip_generated_blocks(lines: list[str], start: int, end: int, stop: int) -> tuple[int, int]:
+    """Remove any `Requirement text (generated):` blocks in `[start, end)` bounded strictly by deeper indent."""
     k = start
     while k < end:
         if lines[k].strip() == HEADER:
+            header_indent = len(lines[k]) - len(lines[k].lstrip())
             last = k + 1
-            while last < end and lines[last].strip():
+            while last < end and lines[last].strip() and (len(lines[last]) - len(lines[last].lstrip()) > header_indent):
                 last += 1
             del_start = k
             while del_start > start and not lines[del_start - 1].strip():
@@ -163,20 +164,27 @@ def _project_docstring(lines: list[str], start: int, end: int, text: dict[str, s
             removed = last - del_start
             del lines[del_start:last]
             end -= removed
-            if stop >= last:
-                stop -= removed
-            elif stop > del_start:
-                stop = del_start
+            stop = stop - removed if stop >= last else (del_start if stop > del_start else stop)
             k = del_start
         else:
             k += 1
+    return end, stop
+
+
+def _project_docstring(lines: list[str], start: int, end: int, text: dict[str, str], raw: bool = False,
+                       *, write_text: bool = True, quote: str = '"""') -> None:
+    """Rewrite (or strip, when write_text is False) the generated block after `Implements:` in one docstring."""
+    ids, stop, indent = _collect_implements(lines, start, end)
+    if not ids:
+        return
+    end, stop = _strip_generated_blocks(lines, start, end, stop)
     known = [i for i in ids if i in text] if write_text else []
     if not known:
         return
     block = ["", indent + HEADER]
     for ident in known:
         entry = f"{ident}: {text[ident]}"
-        safe = entry if raw else entry.replace("\\", "\\\\").replace('"""', '\\"""')
+        safe = entry.replace(quote, "\\" + quote) if raw else entry.replace("\\", "\\\\").replace(quote, "\\" + quote)
         block += textwrap.wrap(
             safe,
             width=_WIDTH,
@@ -185,19 +193,24 @@ def _project_docstring(lines: list[str], start: int, end: int, text: dict[str, s
             break_long_words=False,
             break_on_hyphens=False,
         )
+    if stop < end and lines[stop].strip():
+        block.append("")
     lines[stop:stop] = block
 
 
-def _source_text(path: Path, text: dict[str, str], root: Path | None = None) -> str:
+def _source_text(path: Path, text: dict[str, str], root: Path | None = None,
+                 *, write_text: bool | None = None) -> str:
     """Return the file's content with every generated docstring block rewritten (or stripped when opted out)."""
-    original = path.read_text()
-    write_text = _docstring_text_enabled(root)
+    original = path.read_text(encoding="utf-8")
+    enabled = _docstring_text_enabled(root) if write_text is None else write_text
     lines = original.split("\n")
     for start, end, column, end_column, value in _docstring_spans(ast.parse(original, filename=str(path))):
         token = lines[start].encode("utf-8")[column:].decode("utf-8")
-        raw = "r" in token[: len(token) - len(token.lstrip("rRbBuUfF"))].lower()
-        if write_text and value.split("\n", 1)[0].lstrip().startswith("Implements:"):
-            raw = False  # rewritten below as a plain `"""` literal, its backslashes doubled
+        prefix_flags = token[: len(token) - len(token.lstrip("rRbBuUfF"))]
+        raw = "r" in prefix_flags.lower()
+        quote = "'''" if token[len(prefix_flags):].startswith("'''") else '"""'
+        if enabled and value.split("\n", 1)[0].lstrip().startswith("Implements:"):
+            raw, quote = False, '"""'  # rewritten below as a plain `"""` literal, its backslashes doubled
             # Decode through the AST, then move opening-line content onto physical
             # lines the existing renderer handles. Preserve code/comments outside
             # the literal and preserve raw-string/backslash values without executing it.
@@ -208,14 +221,15 @@ def _source_text(path: Path, text: dict[str, str], root: Path | None = None) -> 
             replacement = [prefix + '"""', indent + body[0], *body[1:], indent + '"""' + suffix]
             lines[start:end + 1] = replacement
             end = start + len(replacement) - 1
-        _project_docstring(lines, start, end, text, raw, write_text=write_text)
+        _project_docstring(lines, start, end, text, raw, write_text=enabled, quote=quote)
     return "\n".join(lines)
 
 
 def _sync_docstrings(root: Path, only: list[Path] | None = None) -> list[str]:
     """Sync `Requirement text (generated):` docstring blocks for `only` (or all source `.py` files); return relative paths rewritten."""
-    text = {**read_plan(root).text, **read_plan(root, changes=True).text}
-    if not text and _docstring_text_enabled(root):
+    text = effective_plan(root).text
+    write_text = _docstring_text_enabled(root)
+    if not text and write_text:
         return []
     dirs = [d.resolve() for d in source_dirs(root)]
     targets = ([p.resolve() for p in only if p.suffix == ".py" and p.is_file() and any(p.resolve().is_relative_to(d) for d in dirs)]
@@ -223,7 +237,7 @@ def _sync_docstrings(root: Path, only: list[Path] | None = None) -> list[str]:
     rewritten: list[str] = []
     for path in targets:
         try:
-            updated = _source_text(path, text, root)
+            updated = _source_text(path, text, root, write_text=write_text)
         except (SyntaxError, OSError):
             continue
         if updated != path.read_text(encoding="utf-8"):
@@ -266,9 +280,9 @@ def stale_copy(root: Path, path: Path) -> bool:
         return False
     if not any(path.is_relative_to(d.resolve()) for d in source_dirs(root)):
         return False
-    text = {**read_plan(root).text, **read_plan(root, changes=True).text}
+    text = effective_plan(root).text
     try:
-        return _source_text(path, text, root) != path.read_text()
+        return _source_text(path, text, root) != path.read_text(encoding="utf-8")
     except SyntaxError:
         return False
 
@@ -346,7 +360,7 @@ def _project_once(root: Path, check: bool = False, *, skipped_external: list[str
     from lockstep.layout_plan import has_layout
     from lockstep.layout_wiki import _file_index_enabled, enabled as wiki_enabled
 
-    text = {**read_plan(root).text, **read_plan(root, changes=True).text}
+    text = effective_plan(root).text
     if not text and not has_layout(root) and not wiki_enabled(root) and not _file_index_enabled(root):
         return project_facts(root, check=check, skipped_external=skipped_external)
     page = root / STATUS_PAGE
@@ -355,8 +369,9 @@ def _project_once(root: Path, check: bool = False, *, skipped_external: list[str
     # Stage every renderer's output before writing so shared plan targets compose,
     # source docstring facts see the new requirement copy, and errors leave no partial output.
     contents: dict[Path, str] = {}
+    write_text = _docstring_text_enabled(root)
     for path in sorted(p for d in source_dirs(root) for p in d.rglob("*.py")):
-        contents[path] = _source_text(path, text, root)
+        contents[path] = _source_text(path, text, root, write_text=write_text)
     status = report(root)
     for rel, ids in plan_files(root):
         path = root / rel

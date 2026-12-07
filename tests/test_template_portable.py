@@ -362,6 +362,8 @@ def test_a_fresh_copy_has_the_wiki_and_checks_it(tmp_path):
     wiki_idx = (out / "wiki/index.md").read_text(encoding="utf-8")
     assert "../generated/wiki/index.md" in wiki_idx and "../docs/GOAL.md" in wiki_idx
     makefile = (out / "Makefile").read_text(encoding="utf-8")
+    fast_body = makefile.split("\nfast:\n", 1)[1].split("\ncheck:", 1)[0]
+    assert "lockstep check layout" in fast_body and "lockstep check docmeta" in fast_body
     assert "python -m lockstep.wiki_reach" in makefile and "lockstep check docmeta" in makefile
     for name in ("AGENTS.md", "docs/index.md"):
         text = (out / name).read_text(encoding="utf-8")

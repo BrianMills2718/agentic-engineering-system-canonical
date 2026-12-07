@@ -125,14 +125,14 @@ def test_missing_proposal_sections_or_receipt_warn_vs_block(ship_env, capsys):
     assert "ship: warning: intent check:" in out
     assert any(v["gate"] == "intent check" and v["outcome"] == "warn" for v in _verdicts(logs))
 
-    # Under block: refuses missing sections with nothing pushed, records refuse.
+    # Under block: refuses missing sections (and spoofed fenced headings) with nothing pushed, records refuse.
     _set_default_config(repo, "schema: lockstep.side.v1\nplanning:\n  intent_check: block\n")
     _git(repo, "checkout", "-q", "-b", "feat/block-missing")
     prop2 = repo / "openspec/changes/demo2/proposal.md"
     prop2.parent.mkdir(parents=True, exist_ok=True)
-    prop2.write_text("## Why\n\nNo sections.\n", encoding="utf-8")
+    prop2.write_text("## Why\n\n```md\n## Verbatim request\nfake\n\n## Shortcuts / Left Out\nfake\n```\n", encoding="utf-8")
     _git(repo, "add", "-A")
-    _git(repo, "commit", "-qm", "incomplete proposal 2")
+    _git(repo, "commit", "-qm", "spoofed fenced proposal")
 
     assert ship.main(["--repo", str(repo), "--check", "true"]) == 1
     out = capsys.readouterr().out
@@ -147,6 +147,15 @@ def test_missing_proposal_sections_or_receipt_warn_vs_block(ship_env, capsys):
     out = capsys.readouterr().out
     assert "--record-intent-check" in out
 
+    # Renaming an existing proposal on main (without re-recording) must not bypass via git rename detection.
+    _git(repo, "checkout", "-q", "main")
+    _git(repo, "checkout", "-q", "-b", "feat/rename-bypass")
+    (repo / "openspec/changes/demo-renamed").mkdir(parents=True, exist_ok=True)
+    _git(repo, "mv", "openspec/changes/demo/proposal.md", "openspec/changes/demo-renamed/proposal.md")
+    _git(repo, "commit", "-qm", "rename proposal")
+    assert ship.main(["--repo", str(repo), "--check", "true"]) == 1
+    assert "Verbatim request" in capsys.readouterr().out
+
 
 @pytest.mark.req("ship/recorded-cold-read-intent-check-passes-merge-and-survives-rebase-until-proposal-changes")
 def test_recorded_intent_check_passes_survives_rebase_and_invalidates_on_edit(ship_env, capsys):
@@ -155,12 +164,20 @@ def test_recorded_intent_check_passes_survives_rebase_and_invalidates_on_edit(sh
     _git(repo, "checkout", "-q", "-b", "feat/valid-intent")
     prop = repo / "openspec/changes/widget/proposal.md"
     prop.parent.mkdir(parents=True, exist_ok=True)
-    prop.write_text(GOOD_PROPOSAL, encoding="utf-8")
+    # Leading UTF-8 BOM + Verbatim request on line 1 must still parse cleanly.
+    bom_proposal = "\ufeff## Verbatim request\n\n> \"Add widget.\"\n\n## Shortcuts / Left Out\n\n- Streaming deferred.\n"
+    prop.write_bytes(bom_proposal.encode("utf-8"))
     _git(repo, "add", "-A")
     _git(repo, "commit", "-qm", "add valid proposal")
 
     assert ship.main(["--repo", str(repo), "--record-intent-check", "HEAD", "--by", "intent-reviewer"]) == 0
     assert "recorded intent check" in capsys.readouterr().out
+
+    # Archiving the OpenSpec change moves proposal.md into archive/YYYY-MM-DD-widget/ without invalidating receipt!
+    archived = repo / "openspec/changes/archive/2026-12-07-widget/proposal.md"
+    archived.parent.mkdir(parents=True, exist_ok=True)
+    _git(repo, "mv", str(prop.relative_to(repo)), str(archived.relative_to(repo)))
+    _git(repo, "commit", "-qm", "archive widget change")
 
     # Move origin/main ahead on an unrelated file; ship rebases feat/valid-intent and receipt still holds!
     _git(repo, "checkout", "-q", "main")
@@ -177,7 +194,7 @@ def test_recorded_intent_check_passes_survives_rebase_and_invalidates_on_edit(sh
     _git(repo, "checkout", "-q", "main")
     _git(repo, "pull", "-q", "--ff-only", "origin", "main")
     _git(repo, "checkout", "-q", "-b", "feat/edited-intent")
-    prop.write_text(GOOD_PROPOSAL + "- Added silent shortcut.\n", encoding="utf-8")
+    archived.write_text(GOOD_PROPOSAL + "- Added silent shortcut.\n", encoding="utf-8")
     _git(repo, "add", "-A")
     _git(repo, "commit", "-qm", "edit proposal")
     assert ship.main(["--repo", str(repo), "--check", "true"]) == 1
@@ -186,7 +203,7 @@ def test_recorded_intent_check_passes_survives_rebase_and_invalidates_on_edit(sh
 
 @pytest.mark.req("ship/self-reviewer-is-refused-and-override-records-the-bypass-reason")
 def test_self_reviewer_refused_and_override_records_reason(ship_env, capsys):
-    repo, _bare, state, _logs = ship_env
+    repo, _bare, state, logs = ship_env
     _set_default_config(repo, "schema: lockstep.side.v1\nplanning:\n  intent_check: block\n")
     _git(repo, "checkout", "-q", "-b", "feat/override-test")
     prop = repo / "openspec/changes/fix/proposal.md"
@@ -202,6 +219,7 @@ def test_self_reviewer_refused_and_override_records_reason(ship_env, capsys):
     assert ship.main(["--repo", str(repo), "--check", "true", "--intent-override", "urgent hotfix"]) == 0
     records = [json.loads(line) for line in (state / "intent.jsonl").read_text(encoding="utf-8").splitlines()]
     assert any(r["kind"] == "override" and r["reason"] == "urgent hotfix" for r in records)
+    assert any(v["gate"] == "intent check" and v["outcome"] == "warn" and "override:" in (v["reason"] or "") for v in _verdicts(logs))
 
 
 @pytest.mark.req("ship/off-mode-and-pure-archive-deletion-commits-skip-the-intent-check")

@@ -10,7 +10,7 @@ last_checked: 2026-12-06
 
 This page is the single scannable register of everything currently in `agentic-engineering-system-canonical`, where its architecture, specs, template, and code contradict each other, what risks remain, what we recommend doing, and which open questions require alignment before building further.
 
-- **Checked against:** `main` (2026-12-06, post-Trim Slices 1–3, PRs `#1205`–`#1214`, and this cleanup PR).
+- **Checked against:** `main` (2026-12-07, post-Trim Slices 1–3 and Audit Slices 1–5: PRs `#1222`, `#1224`, `#1225`, `#1226`, and this hardening PR).
 - **Owning question ledger:** [docs/planning/open-questions.json](../docs/planning/open-questions.json) (projected table in [open-questions.md](open-questions.md)).
 - **Complete per-file index:** [generated/files.md](../generated/files.md).
 
@@ -18,13 +18,13 @@ This page is the single scannable register of everything currently in `agentic-e
 
 ## 1. Repository map at a glance
 
-Measured counts on `main`: **244 tracked files**, **33/40** counted Markdown files (`md-file-cap` limit 40, zero exceptions), **64 production Python files (`14,893` lines counted by `ship_sprawl.py`: `62` in `src/lockstep/` = `14,820` lines + `2` in `scripts/` = `73` lines)** vs. the `15,000`-line budget in `lockstep.yaml` (`107` lines headroom), **60 test files (`13,974` lines)**, **3 OpenSpec capability specs** (`174` requirements, `471` scenarios, `0` accepted trace gaps), and **252 open GitHub issues** (`17` active, `235` `on-hold`).
+Measured counts on `main` (post-Audit Slices 1–5): **33/40** counted Markdown files (`md-file-cap` limit 40, zero exceptions), **59 production Python files (`57` in `src/lockstep/` + `2` in `scripts/`, `13,141` non-generated lines counted by `ship_sprawl.py`)** vs. the `15,000`-line budget in `lockstep.yaml` (`1,859` lines headroom), **55 test Python files (`51` `test_*.py`)**, **3 OpenSpec capability specs** (`161` requirements, `441` scenarios, `0` accepted trace gaps), and **3 active open GitHub issues** (`#1181`, `#1120`, `#856`, plus `235` `on-hold`).
 
 | Area | Path(s) | Live status | What it actually does today |
 | --- | --- | --- | --- |
-| **Lockstep runtime** | `src/lockstep/` (62 files), `scripts/{ship,plan_content}.py` | **Active** | CLI (`lockstep`, `lockstep-hook`, `ship`), pytest `@pytest.mark.req` plugin, 15 configurable commit checks, 5 configurable `PreToolUse` guard features, `PostToolUse` `lockstep refresh`, `SessionStart` orientation, LikeC4 → `.importlinter`, anti-sprawl + fast-lane + memory-admission + delivery-gate + privacy-gated `ship`, `run-plan`, and session replay (`reads`/`record`/`replay`). |
-| **Specifications** | `openspec/specs/{lockstep-checks,lockstep-guard,ship}/spec.md` | **Active** | 174 requirements and 471 scenarios specifying Lockstep checks, edit guard/template/hooks, and `ship`. (`openspec/changes/archive/` is clean.) |
-| **Starter template** | `copier.yml`, `template/` (32 files) | **Active** | Copier template producing new Python repos with lean `lockstep.yaml`, `criteria-list.json`, Claude/Codex/Antigravity hooks, LikeC4 `model.c4`, arc42, `docs/GOAL.md`, `openspec/specs/core/spec.md`, and Zensical docs build. |
+| **Lockstep runtime** | `src/lockstep/` (57 files), `scripts/{ship,plan_content}.py` | **Active** | CLI (`lockstep`, `lockstep-hook`, `ship`), pytest `@pytest.mark.req` plugin, 14 configurable commit checks, 4 configurable `PreToolUse` guard features, `PostToolUse` `lockstep refresh` (with synced requirement docstrings), `SessionStart` orientation (`wiki/index.md` front door), LikeC4 → `.importlinter`, anti-sprawl + fast-lane + memory-admission + delivery-gate + opt-in intent-gate + privacy-gated `ship`, and `run-plan`. |
+| **Specifications** | `openspec/specs/{lockstep-checks,lockstep-guard,ship}/spec.md` | **Active** | 161 requirements and 441 scenarios specifying Lockstep checks, edit guard/init/template/hooks, and `ship`. |
+| **Starter template** | `copier.yml`, `template/` (35 files) | **Active** | Copier template producing new Python repos with lean `lockstep.yaml` (standard 6+9 `document_homes:`, `planning.intent_check: warn`), `wiki/index.md`, crisp 1-page `docs/GOAL.md`, `docs/planning/open-questions.json`, `research/raw/` + `research/README.md`, `criteria-list.json`, Claude/Codex/Antigravity hooks, LikeC4 `model.c4`, arc42, `openspec/specs/core/spec.md`, and Zensical docs build. |
 | **Authored build wiki** | `wiki/{index,audit,lockstep,open-questions}.md` | **Active** | Progressive-disclosure navigation for humans and agents working on AES. |
 | **Generated navigation** | `generated/wiki/*.md`, `generated/files.md` | **Active (generated)** | Rebuilt by `lockstep refresh` / `lockstep check project`: one capability page per OpenSpec spec plus one catalog row per tracked file. |
 | **Architecture & decisions** | `docs/architecture/{GOAL,LOCKSTEP,DOCUMENTATION,SYSTEM_BOUNDARY,FEEDBACK_AND_POLICY,ECOSYSTEM,arc42}.md`, `docs/architecture/lockstep.c4`, `docs/model/{ODD.md,trace.yaml}`, `docs/decisions/0008–0015`, `docs/planning/next.goal.md` | **Active (partially conflicted)** | Normative intent, component contract, system model, accepted ADRs, and Lean AES v2 plan. Several architecture pages still mix the older 5-part umbrella scope with Lean AES v2 (see Inconsistency #5). |
@@ -73,16 +73,16 @@ Measured counts on `main`: **244 tracked files**, **33/40** counted Markdown fil
 
 1. **Intent-alignment gap (mitigated via opt-in `5A` gate)** (`Q68`)
    - Lean AES v2 now includes opt-in `planning.intent_check` (`off | warn | block`, `src/lockstep/intent_gate.py`, default `warn` on fresh repos) verifying that added/modified OpenSpec proposals record the verbatim ask, explicit `Shortcuts / Left Out`, and an independent cold-read receipt (`ship --record-intent-check`) before merging. End-to-end product verification still requires live target-user contact and delivery evidence (`delivery_gate.py`).
-2. **Near-zero real dogfood signal and unproven value beyond mechanism** (`Q71`, `Q33`, `Decision 0010`)
-   - Observed local dogfood logs (`dodaf` and `osint-workbench`) show very few non-setup hook triggers, and `dodaf`'s `.importlinter` was observed stale (`lockstep check arch check` returned `stale=1`). Earlier controlled benchmarks showed low overhead (`+4.5%` cost, `-11.4%` turns on `v3-stress`), not yet an accuracy advantage over plain arms.
-3. **Production code budget nearly full (`14,893 / 15,000` lines)** (`Q71`)
-   - Only `107` lines of headroom remain under `lockstep.yaml`'s `maintainability.max_prod_lines: 15000` (measured by `ship_sprawl.py` across `src/lockstep/` `14,820` + `scripts/` `73` at `30141eb72` + `shell_targets.py` fix), while substantial code remains for legacy `.aes/` side-file features (`documents`, `files`, `rubrics`, `actions`), replay/record UI, and optional planning-validator plumbing.
-4. **Overlapping projection/sync engines with surprising interactions** (`Q24`, `Q25`)
-   - Three projection paths coexist: `doc_projection.py` (`projections:` fact blocks), `layout_wiki.py` (`generated/wiki/` + `generated/files.md`), and `checks/project.py` (docstring text + `docs/status.md` + `Closes:` blocks). Enabling `generated_wiki: true` or `file_index: true` silently disables docstring requirement projection in `checks/project.py:86`.
-5. **Unproven host/hook parity on Codex and global `core.hooksPath` setups** (`Q26`, `Q27`, `Q59`)
-   - No captured live Codex `apply_patch` `PreToolUse` event has been replayed through `lockstep-hook` (`Q26`), and clean-install evidence still conflates written lefthook config with an active hook when global `core.hooksPath` overrides it (`Q27`).
-6. **Issue and question backlog noise** (`Q69`)
-   - 14 of the 17 active GitHub issues (`#1054`, `#1053`, `#1052`, `#1050`, `#1049`, `#1048`, `#1047`, `#1046`, `#1045`, `#1043`, `#1042`, `#943`, `#913`, `#1136`) are pre-Trim-Slice-2 workspace/ecosystem consolidation tickets that belong in `code2-workspace`, alongside `235` `on-hold` issues.
+2. **Thin live dogfood hook signal and unproven value beyond mechanism** (`Q71`, `Q33`, `Decision 0010`)
+   - `osint-workbench` passes `lockstep check trace` and `arch check` cleanly; `dodaf`'s `.importlinter` is hand-authored without a `.c4` diagram (running `make layers` directly rather than `lockstep check arch check`). Earlier controlled benchmarks showed low overhead (`+4.5%` cost, `-11.4%` turns on `v3-stress`), not yet an accuracy advantage over plain arms.
+3. **Production code budget (reclaimed via `6A`, `1,854` lines headroom)** (`Q71`)
+   - After retiring unused subsystems (`6A`, PR `#1222`) and excluding generated docstring blocks from line counts (`2B`, PR `#1224`), counted production Python stands at `13,141 / 15,000` lines (`1,859` lines headroom).
+4. **Projection module cohesion (`Q24`, resolved)**
+   - Slice 2 (`2B`, PR `#1224`) decoupled docstring requirement sync (`project.docstring_text`, default `true`) from `generated_wiki`/`file_index`; `doc_projection.py`, `layout_wiki.py`, and `checks/project.py` each own a distinct projection role orchestrated through `lockstep check project` and `lockstep refresh`.
+5. **Unproven host/hook parity on Codex (`Q26`, `Q59`)**
+   - No captured live Codex `apply_patch` `PreToolUse` event has been replayed through `lockstep-hook` (`Q26`). Active hook verification under overriding `core.hooksPath` (`Q27`) now warns explicitly during `lockstep init`.
+6. **Issue backlog (triaged via `6A`)** (`Q69`)
+   - The 14 pre-Trim-Slice-2 workspace-consolidation issues were triaged (`#1136` closed as duplicate of `code2-workspace#314`; 13 transferred to `code2-workspace#1218`–`#1230`), leaving 3 active issues in AES (`#1181`, `#1120`, `#856`, plus `235` `on-hold`).
 
 ---
 
@@ -107,30 +107,26 @@ Measured counts on `main`: **244 tracked files**, **33/40** counted Markdown fil
 
 Full structured entries (with question, evidence, recommendation, and default) live in [docs/planning/open-questions.json](../docs/planning/open-questions.json) and are projected in full on [open-questions.md](open-questions.md).
 
-### Architectural and product decisions (owner: Brian)
+### Remaining architectural and product decisions (owner: Brian)
+
+All 8 audit alignment questions (`Q64`–`Q70`, `Q72`) are now resolved and shipped (`PR #1222`, `PR #1224`, `PR #1225`, `PR #1226`). Only 4 historical repository/rollout calls remain open for Brian:
 
 | ID | Topic | Summary |
 | --- | --- | --- |
-| `Q64` | Single `wiki/index.md` vs. `generated/wiki/` | Unify top-level `wiki/index.md` as the front door and `SessionStart` target across AES and `template/`. |
-| `Q65` | 3-way sync: docstrings vs. `PreToolUse` injection | Choose docstring requirement sync vs. `PreToolUse` `context_handover`, plus upward docstring status sync. |
-| `Q66` | Pre-implementation planning layer defaults | Decide which planning artifacts (specs, semantic spectrum, schemas, UML, layout, seams) are default vs. opt-in and linked into `wiki/`. |
-| `Q67` | Concern roots (`REPOSITORY_CONCERN_ROOTS.md`) & `UI Object Model` | Align `template/lockstep.yaml.jinja` `document_homes:` with the 6+9 concern roots (including `human-facing/` and `wiki/`) and resolve the `docs/UI_MODEL.md` conflict. |
-| `Q68` | Intent-alignment check in AES | Decide whether AES includes a pre-implementation intent/contract check or leaves it to workspace rules. |
-| `Q72` | Upstream synthesis wiki vs. navigational wiki | Decide whether Karpathy-style raw-to-synthesis + contradiction linting belongs as an opt-in upstream `research/` module (never over editable code/specs, preserving Decision 0013). |
-| `Q69` | Legacy residue retirement & issue triage | Confirm `git rm` of retired v0.2/pre-Trim-Slice-3 files on `main` and transfer/closure of 14 workspace-ops issues. |
 | `Q2` | Inside Success rollout | Close historical Decision 0011 item 4 (paused v0.2 `aes` CLI rollout) or keep it open. |
 | `Q44`, `Q56` | Project Meta retirement & archived docs | Close archived `project-meta` docs triage (`Q56`) and settle any remaining retirement steps (`Q44`). |
 | `Q58` | `code2-template` archival | Archive superseded `code2-template` and migrate its 6 repos adopt-when-changed. |
 
-### Implementation bugs and verification gaps (owner: agent)
+### Remaining verification gaps (owner: agent)
+
+`Q24`, `Q27`, `Q47`, `Q48`, `Q61`, and `Q70` are now resolved; remaining items:
 
 | ID | Topic | Summary |
 | --- | --- | --- |
-| `Q70` | `side_file.py:_TOP` bug & `lockstep init` drift | Allow `docmeta`/`trace`/`session_start` in `_TOP` and unify `lockstep init` with `template/lockstep.yaml.jinja`. |
-| `Q71` | Prod-line headroom & dogfood telemetry | Reclaim headroom below 15,000 prod lines and verify active hook/arch health on `dodaf` and `osint-workbench`. |
-| `Q24`, `Q25`, `Q31`, `Q32` | Sync unification, upward edits, behavioral typing | Consolidate overlapping projectors (`Q24`), prove end-to-end sync (`Q25`), settle upward normative edits (`Q31`), and assess behavioral typing/seams (`Q32`). |
-| `Q26`, `Q27`, `Q59` | Codex, clean hook activation & second-user parity | Capture real Codex `apply_patch` payload (`Q26`), test active pre-commit hook (`Q27`), and verify Codex second-user run (`Q59`). |
-| `Q46`, `Q47`, `Q48`, `Q61`, `Q62`, `Q63` | Smaller check/workflow refinements | N/A-with-reason (`Q46`), exhaustive union checks (`Q47`), requirement status vs. `Source:` (`Q48`), `pytest.param` markers (`Q61`), duplicate session resume (`Q62`), acceptance diff check (`Q63`). |
+| `Q71` | Dogfood telemetry evidence | Prod-line headroom reclaimed (~`1,900` lines) and `dodaf`/`osint-workbench` arch checks verified; ongoing live hook telemetry collection remains open. |
+| `Q25`, `Q31`, `Q32` | End-to-end sync proof, upward edits, behavioral typing | Broader default-session sync proof (`Q25`), OpenSpec upward-edit parity (`Q31`), and behavioral typing assessment (`Q32`). |
+| `Q26`, `Q59` | Codex live hook parity & second-user run | Capture real Codex `apply_patch` payload (`Q26`) and verify Codex second-user run when quota is available (`Q59`). |
+| `Q46`, `Q57`, `Q62`, `Q63` | Smaller check/workflow refinements | N/A-with-reason (`Q46`), Project Meta laptop-only archive check (`Q57`), duplicate session resume (`Q62`), acceptance diff check (`Q63`). |
 
 ### Ecosystem and moved-subsystem carryover (owner: agent; code now in `code2-workspace`)
 

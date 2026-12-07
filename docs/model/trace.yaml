@@ -50,7 +50,7 @@ rules:
   - id: RULE-TRACE-COMPLETE
     statement: >-
       Every OpenSpec requirement has an `Implements:` implementer, every scenario has a `@pytest.mark.req`
-      test, and unknown or stale IDs fail `lockstep check trace`.
+      test (never hidden inside `pytest.param(marks=...)`), and unknown or stale IDs fail `lockstep check trace`.
     owner: src/lockstep/checks/trace.py
     checks:
       - tests/lockstep/checks/test_lockstep_check_trace.py::test_requirement_without_implementer_fails

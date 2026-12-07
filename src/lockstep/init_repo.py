@@ -10,11 +10,12 @@ Implements: lockstep-guard/fresh-and-initialized-repositories-start-with-a-defau
 Requirement text (generated):
     lockstep-guard/init-installs-lockstep-in-a-repository-without-overwriting: `lockstep init` SHALL
         write, for each of these that is absent, `lockstep.yaml` (setting `generated_wiki: true`,
-        `file_index: true`, a `checks:` map setting every commit check to `block` except the opt-in
-        `DEFAULT_OFF` checks `layout`, `seams`, and `mutation` set to `off` with a comment saying
-        what each does, `maintainability.max_prod_lines`, `owner`, `sources.human_pattern`, a
-        `planning:` section setting `gate` and `one_page_plans` to `off` and `intent_check` to
-        `warn` with comments saying what each does, a `guard:` section setting `mode: warn` and
+        `file_index: true`, a `checks:` map setting every commit check to `block` — including
+        `layout: block` so its `document_homes:` and `research/` wall are enforced immediately —
+        except the opt-in checks `seams` and `mutation` set to `off` with a comment saying what each
+        does, `maintainability.max_prod_lines`, `owner`, `sources.human_pattern`, a `planning:`
+        section setting `gate` and `one_page_plans` to `off` and `intent_check` to `warn` with
+        comments saying what each does, a `guard:` section setting `mode: warn` and
         `derived_targets: block` with a comment saying what each does, and standard
         `document_homes:` covering the adopted `wiki_methodology` concern roots without forcing
         `layout:` rows), `wiki/index.md` as the navigational front door when absent, a Claude Code
@@ -22,10 +23,12 @@ Requirement text (generated):
         setting `PCW_MODE`, Antigravity hooks in `.agents/hooks.json`, a `lockstep` `pre-push`
         command in `lefthook.yml` (keeping `pre-commit` free of slow Lockstep checks and migrating
         `init`'s own exact earlier generated `pre-commit` `lockstep` command to `pre-push`), and
-        `.lockstep/` in `.gitignore`. It SHALL print one line per file it wrote or skipped, SHALL
-        leave an existing `lockstep.yaml` and `wiki/index.md` unchanged, SHALL add its hooks to
-        existing settings or hooks files without removing other keys, and a second run SHALL change
-        nothing.
+        `.lockstep/` in `.gitignore`. When git's `core.hooksPath` is configured to a folder that
+        overrides `lefthook.yml`, `lockstep init` SHALL print an explicit note warning that
+        `lefthook.yml` hooks may not fire until `core.hooksPath` is reconciled. It SHALL print one
+        line per file it wrote or skipped, SHALL leave an existing `lockstep.yaml` and
+        `wiki/index.md` unchanged, SHALL add its hooks to existing settings or hooks files without
+        removing other keys, and a second run SHALL change nothing.
     lockstep-guard/installed-files-name-no-machine-and-read-their-settings-from-lockstep-yaml: Files
         `lockstep init` writes SHALL contain no absolute path and no `/home/`; the hook commands
         SHALL install Lockstep from a git address with `uvx`. `--owner` SHALL set `owner:` in
@@ -77,10 +80,13 @@ Requirement text (generated):
 
 Writes, each only when absent (nothing is overwritten; what was written and what was skipped is printed):
 
-    lockstep.yaml          every commit check set to block, owner, sources.human_pattern, the planning gates,
-                           `guard: {mode: block}`, empty governed and layout
-    .claude/settings.json  a PreToolUse hook running `lockstep-hook` (merged into an existing file)
-    .codex/hooks.json      the same hook for Codex (merged into an existing file)
+    lockstep.yaml          generated_wiki, file_index, commit checks (layout: block, seams/mutation: off),
+                           max_prod_lines, owner, sources.human_pattern, planning (intent_check: warn),
+                           `guard: {mode: warn, derived_targets: block}`, and standard document_homes
+    wiki/index.md          progressive-disclosure front door linking generated wiki, files, and docs
+    .claude/settings.json  PreToolUse guard, PostToolUse refresh, and SessionStart orientation hooks
+    .codex/hooks.json      the same three hooks for Codex (merged into an existing file)
+    .agents/hooks.json     the same three hooks for Antigravity CLI (merged under `lockstep`)
     lefthook.yml           a `lockstep` pre-push command (added to an existing file; migrates init's old pre-commit command)
     .gitignore             a `.lockstep/` line, the edit guard's log folder
 
@@ -123,13 +129,14 @@ def _origin_owner(root: Path) -> str | None:
 
 def lockstep_yaml(owner: str, human_pattern: str = DEFAULT_HUMAN_PATTERN, max_prod_lines: int = 3000) -> str:
     """The text of a fresh `lockstep.yaml`: Lean AES v2 defaults aligned with the Copier starter template."""
-    notes = {"layout": "opt-in: planned files, governed folders, exports, and document_homes",
+    notes = {"layout": "document_homes, research promotion wall, and optional layout rows",
              "seams": "opt-in: component __all__ typed seams and no external imports of package internals",
              "maintainability": "new broad excepts, bare except-pass, complexity, duplicate blocks, file growth",
              "mutation": "nightly mutmut run listing surviving mutants (needs mutmut)"}
-    checks = "\n".join(f"  {name}: off  # {notes[name]}; set block or warn to switch on" if name in DEFAULT_OFF
+    init_off = set(DEFAULT_OFF) - {"layout"}
+    checks = "\n".join(f"  {name}: off  # {notes[name]}; set block or warn to switch on" if name in init_off
                         else f"  {name}: block" for name in CHECK_NAMES)
-    homes = "\n".join(f'  {home}: "{what}"' for home, what in standard_document_homes().items())
+    homes = "\n".join(f"  {home}: {json.dumps(what)}" for home, what in standard_document_homes().items())
     return f"""# Lockstep's settings (docs: README.md, "Install Lockstep in a repository").
 schema: lockstep.side.v1
 generated_wiki: true
@@ -408,6 +415,16 @@ def _wiki_index(path: Path) -> str:
     return "wrote"
 
 
+def _hooks_path_note(root: Path) -> str | None:
+    """Warn when git's `core.hooksPath` overrides `lefthook.yml` so users verify active hook execution (`Q27`)."""
+    done = subprocess.run(["git", "-C", str(root), "config", "--get", "core.hooksPath"], capture_output=True, text=True)
+    configured = done.stdout.strip() if done.returncode == 0 else ""
+    if configured and configured not in (".githooks", ".git/hooks"):
+        return (f"git core.hooksPath is set to {configured!r}, which overrides lefthook.yml; "
+                "reconcile core.hooksPath or invoke `lefthook run pre-commit` from that hooks folder")
+    return None
+
+
 def init_repo(root: Path, owner: str | None = None, source: str = SOURCE,
               human_pattern: str = DEFAULT_HUMAN_PATTERN) -> int:
     """Install Lockstep in `root`, printing one line per file. Returns 0."""
@@ -428,6 +445,8 @@ def init_repo(root: Path, owner: str | None = None, source: str = SOURCE,
     results.append((".agents/hooks.json", _install_antigravity_hooks(root / ".agents/hooks.json", source)))
     results.append(("lefthook.yml", _lefthook(root / "lefthook.yml", source)))
     results.append((".gitignore", _gitignore(root / ".gitignore")))
+    if hooks_note := _hooks_path_note(root):
+        notes.append(hooks_note)
     for rel, what in results:
         print(f"{what:7} {rel}")
     for note in notes:

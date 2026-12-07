@@ -370,9 +370,9 @@ Implemented by:
 - `lockstep.intent_gate` — [`src/lockstep/intent_gate.py:1`](../../src/lockstep/intent_gate.py#L1)
 
 - Scenario `missing-proposal-sections-or-cold-read-receipt-warns-under-warn-mode-and-refuses-under-block-mode`: tested by `tests/test_intent_gate.py::test_missing_proposal_sections_or_receipt_warn_vs_block` ([`tests/test_intent_gate.py:111`](../../tests/test_intent_gate.py#L111))
-- Scenario `recorded-cold-read-intent-check-passes-merge-and-survives-rebase-until-proposal-changes`: tested by `tests/test_intent_gate.py::test_recorded_intent_check_passes_survives_rebase_and_invalidates_on_edit` ([`tests/test_intent_gate.py:151`](../../tests/test_intent_gate.py#L151))
-- Scenario `self-reviewer-is-refused-and-override-records-the-bypass-reason`: tested by `tests/test_intent_gate.py::test_self_reviewer_refused_and_override_records_reason` ([`tests/test_intent_gate.py:187`](../../tests/test_intent_gate.py#L187))
-- Scenario `off-mode-and-pure-archive-deletion-commits-skip-the-intent-check`: tested by `tests/test_intent_gate.py::test_off_mode_and_pure_archive_deletion_skip_intent_check` ([`tests/test_intent_gate.py:207`](../../tests/test_intent_gate.py#L207))
+- Scenario `recorded-cold-read-intent-check-passes-merge-and-survives-rebase-until-proposal-changes`: tested by `tests/test_intent_gate.py::test_recorded_intent_check_passes_survives_rebase_and_invalidates_on_edit` ([`tests/test_intent_gate.py:160`](../../tests/test_intent_gate.py#L160))
+- Scenario `self-reviewer-is-refused-and-override-records-the-bypass-reason`: tested by `tests/test_intent_gate.py::test_self_reviewer_refused_and_override_records_reason` ([`tests/test_intent_gate.py:204`](../../tests/test_intent_gate.py#L204))
+- Scenario `off-mode-and-pure-archive-deletion-commits-skip-the-intent-check`: tested by `tests/test_intent_gate.py::test_off_mode_and_pure_archive_deletion_skip_intent_check` ([`tests/test_intent_gate.py:225`](../../tests/test_intent_gate.py#L225))
 
 ## planning gates are set in lockstep yaml
 

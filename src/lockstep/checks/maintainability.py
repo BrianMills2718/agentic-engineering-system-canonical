@@ -178,7 +178,8 @@ def _base_findings(root: Path, base: str, folders: list[str]) -> dict:
     sha = _git(root, "rev-parse", base).strip()
     common = Path(_git(root, "rev-parse", "--git-common-dir").strip())
     common = common if common.is_absolute() else root / common
-    script = hashlib.sha256(Path(__file__).read_bytes() + ",".join(folders).encode()).hexdigest()[:16]
+    from lockstep import ship_sprawl
+    script = hashlib.sha256(Path(__file__).read_bytes() + Path(ship_sprawl.__file__).read_bytes() + ",".join(folders).encode()).hexdigest()[:16]
     cached = common / "maintainability-ratchet" / f"{sha}-{script}.json"
     try:
         return json.loads(cached.read_text())

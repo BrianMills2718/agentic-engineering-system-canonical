@@ -85,8 +85,9 @@ uvx --from git+https://github.com/BrianMills2718/agentic-engineering-system-cano
 
 It writes only what is missing, never overwrites, and prints one line per file (`wrote` or `skipped`):
 
-- `lockstep.yaml`: the one settings file. `checks:` sets each commit check to `block`, `warn` or `off`; `owner:` is `--owner NAME`, else the owner of the git `origin`, else a placeholder to edit; `sources.human_pattern` is the text a `Source:` line starts with to count as a person's word (default `brian`, the same default the checks use; `--human-pattern REGEX` sets another); `governed:` and `layout:` start empty and hold the plan.
-- `.claude/settings.json`, `.codex/hooks.json`, and `.agents/hooks.json`: PreToolUse (`lockstep-hook`) and PostToolUse (`lockstep refresh`) hooks for Claude Code, Codex, and Antigravity CLI. Existing files keep their other settings.
+- `lockstep.yaml`: the one settings file. Sets `generated_wiki: true`, `file_index: true`, `checks:` (`layout: block`, `seams`/`mutation: off`, all others `block`), `maintainability.max_prod_lines`, `owner:` (`--owner NAME`, else git `origin` owner, else placeholder), `sources.human_pattern` (default `brian`, `--human-pattern REGEX` overrides), `planning:` (`gate: off`, `one_page_plans: off`, `intent_check: warn`), `guard: {mode: warn, derived_targets: block}`, and standard 6+9 `document_homes:` (with `governed:`/`layout:` rows opt-in).
+- `wiki/index.md`: progressive-disclosure front door linking `generated/wiki/index.md`, `generated/files.md`, `docs/index.md`, and `lockstep.yaml`.
+- `.claude/settings.json`, `.codex/hooks.json`, and `.agents/hooks.json`: PreToolUse (`lockstep-hook`), PostToolUse (`lockstep refresh`), and SessionStart (`lockstep session-start`) hooks for Claude Code, Codex, and Antigravity CLI. Existing files keep their other settings.
 - `lefthook.yml`: a `lockstep` `pre-push` command (keeping `pre-commit` fast; migrates an older `init`-generated `pre-commit` command to `pre-push`). Run `lefthook install` once (see [lefthook](https://lefthook.dev/)) so git calls it.
 - `.gitignore`: a `.lockstep/` line, for older logs. The guard logs each decision outside the checkout, to `${XDG_STATE_HOME:-~/.local/state}/lockstep/<repository>/hook-<date>.jsonl`, or to `$LOCKSTEP_LOG_DIR` when set.
 

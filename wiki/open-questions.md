@@ -43,10 +43,10 @@ Generated from [docs/planning/open-questions.json](../docs/planning/open-questio
 | Q21 | resolved | brian | Three feedback jobs switched off |
 | Q22 | resolved | agent | Where Brian watches the one tool work |
 | Q23 | resolved | agent | Where the built tool still differs from the design |
-| Q24 | open | agent | Overlapping projection paths where the design says one |
+| Q24 | resolved | agent | Overlapping projection paths where the design says one |
 | Q25 | open | agent | Prove the complete synchronization loop |
 | Q26 | open | agent | Guard checked against a real Codex patch event |
-| Q27 | open | agent | Installation acceptance versus active enforcement |
+| Q27 | resolved | agent | Installation acceptance versus active enforcement |
 | Q28 | resolved | agent | Empty policy discovery must stay unknown |
 | Q29 | open | agent | Collector reliability |
 | Q30 | resolved | agent | Wiki freshness has a declared scope |
@@ -66,8 +66,8 @@ Generated from [docs/planning/open-questions.json](../docs/planning/open-questio
 | Q44 | open | brian | Project Meta retirement |
 | Q45 | resolved | brian | Workspace into AES |
 | Q46 | open | agent | N/A needs a reason |
-| Q47 | open | agent | Build fails on a missed case |
-| Q48 | open | agent | Approved, assumed or open |
+| Q47 | resolved | agent | Build fails on a missed case |
+| Q48 | resolved | agent | Approved, assumed or open |
 | Q49 | resolved | agent | One order for statement and Source |
 | Q50 | resolved | agent | Trace check reads template files |
 | Q51 | resolved | agent | Drop the AES copy of doc facts |
@@ -80,7 +80,7 @@ Generated from [docs/planning/open-questions.json](../docs/planning/open-questio
 | Q58 | open | brian | code2-template and its six copies |
 | Q59 | open | agent | Second-user roadmap: add-ons and Codex |
 | Q60 | resolved | agent | inert-characterization test is thin |
-| Q61 | open | agent | pytest.param markers unseen |
+| Q61 | resolved | agent | pytest.param markers unseen |
 | Q62 | open | agent | Same session resumed twice |
 | Q63 | open | agent | Acceptance lines read against the diff |
 | Q64 | resolved | brian | Single wiki/index.md vs generated/wiki/ split |

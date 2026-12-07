@@ -28,15 +28,21 @@ Source: Brian, 2026-10-15: "we plan out with models and diagrams and then those 
 ### Requirement: Trace: Every scenario has a test
 
 The trace check SHALL fail when an OpenSpec scenario has no test decorated with
-`@pytest.mark.req("<capability>/<scenario-slug>")`.
+`@pytest.mark.req("<capability>/<scenario-slug>")`, and SHALL also report a `param-req-marker` finding when a test passes `pytest.mark.req(...)` inside `pytest.param(..., marks=...)` rather than as a test function decorator (so requirement markers are never silently ignored).
 
-Source: Brian, 2026-10-15: "we plan out with models and diagrams and then those are linked to tests presumablhy in a tdd way" Ported from code2-template `openspec/specs/trace/spec.md` at 6ce00a9; approved for Lockstep by Brian, 2026-11-11: "i approve single tool desing re d4" (`proposals/one-planning-tool/DESIGN.md`, slice 4).
+Source: Brian, 2026-10-15; `Q61` (`pytest.param(marks=...)` refusal inferred by agent, 2026-12-07).
 
 #### Scenario: Trace: Scenario without test fails
 
 - **GIVEN** a spec with scenario "It works" in capability "core"
 - **WHEN** no test carries `req("core/it-works")`
 - **THEN** the check reports `core/it-works` as untested and exits 1
+
+#### Scenario: Trace: A req marker inside pytest.param is reported instead of silently ignored
+
+- **GIVEN** a test file calling `pytest.param(1, marks=pytest.mark.req("core/it-works"))`
+- **WHEN** `lockstep check trace` runs
+- **THEN** it reports a `param-req-marker` finding naming `core/it-works` and the file:line, and exits 1
 
 ### Requirement: Trace: Unknown IDs fail
 
@@ -1082,9 +1088,9 @@ Source: inferred by agent from AES-POL-002, source-local authority and the read-
 
 ### Requirement: Installed edit and merge paths maintain facts
 
-`lockstep refresh` SHALL refresh declared source-local fact blocks (`projections:`), and when `lockstep.yaml` sets `generated_wiki: true` or `file_index: true` SHALL also refresh `generated/wiki/` and `generated/files.md` whenever `.py`, test, `openspec/`, `lockstep.yaml`, or non-generated Markdown files are edited, without regenerating requirement docstrings. `lockstep init` and the starter template SHALL install it as a PostToolUse hook for Claude Code and Codex while preserving existing hooks. It SHALL include `lockstep check project --check` in the `pre-push` command (migrating any exact earlier generated `pre-commit` `lockstep` command to `pre-push` so commit hooks stay fast) so edits bypassing hooks are still checked. Refresh SHALL append one trace per run to a daily projection log with source/target hashes and rewritten paths. When neither `projections:` nor `generated_wiki` nor `file_index` is enabled, refresh SHALL be a fast no-op.
+`lockstep refresh` SHALL refresh declared source-local fact blocks (`projections:`), and when `lockstep.yaml` sets `generated_wiki: true` or `file_index: true` SHALL also refresh `generated/wiki/` and `generated/files.md` whenever `.py`, test, `openspec/`, `lockstep.yaml`, or non-generated Markdown files are edited, as well as keeping implementing `.py` `Requirement text (generated):` docstring blocks current unless `project.docstring_text` is `false`. `lockstep init` and the starter template SHALL install it as a PostToolUse hook for Claude Code, Codex, and Antigravity CLI while preserving existing hooks. It SHALL include `lockstep check project --check` in the `pre-push` command (migrating any exact earlier generated `pre-commit` `lockstep` command to `pre-push` so commit hooks stay fast) so edits bypassing hooks are still checked. Refresh SHALL append one trace per run to a daily projection log with source/target hashes and rewritten paths. When neither `projections:` nor `generated_wiki` nor `file_index` nor OpenSpec specs apply, refresh SHALL be a fast no-op.
 
-Source: Brian, 2026-11-12, "ther should be hooks and stuff that automatically keep this all up to date"; extending PostToolUse refresh to `generated/wiki/` and `generated/files.md` approved by Brian, 2026-12-02 (`/grill-me` and `/goal`); moving the lefthook command from `pre-commit` to `pre-push` per Brian, 2026-12-06 ("i apprve your recommendation", Policy `lean-commit-hooks-and-docs-fast-lane`).
+Source: Brian, 2026-11-12, "ther should be hooks and stuff that automatically keep this all up to date"; extending PostToolUse refresh to `generated/wiki/` and `generated/files.md` approved by Brian, 2026-12-02; synced requirement docstrings (`2B`, 2026-12-06); moving the lefthook command from `pre-commit` to `pre-push` per Brian, 2026-12-06 ("i apprve your recommendation", Policy `lean-commit-hooks-and-docs-fast-lane`).
 
 #### Scenario: Refresh only updates declared facts
 
@@ -1326,21 +1332,21 @@ Source: Brian, 2026-11-11 ("i approve single tool desing re d4"); pointer-only l
 
 ### Requirement: A planned file without a cog plan copy is judged by its Implements block
 
-In a layout repository, a planned file carries `Implements:` pointers rather than committed requirement prose; the edit hook and whole-tree check SHALL treat it as current even when a requirement is reworded, and SHALL still hand over the live OpenSpec requirement text at edit time.
+In a layout repository, a planned file carries `Implements:` pointers (with `Requirement text (generated):` synced by `lockstep check project` and `PostToolUse` `lockstep refresh` unless `project.docstring_text: false`); the edit hook and whole-tree check SHALL allow editing planned files without injecting OpenSpec prose at edit time and without blocking on stale docstring copies during `PreToolUse` edits.
 
-Source: Brian, 2026-12-02 ("ok i approve all your reocmmendations", D2-A: pointer-only docstrings in layout repos); legacy `.aes/target.yaml` and `cog` retired 2026-12-05 (Policy `anti-sprawl-repo-budgets`).
+Source: Brian, 2026-12-06 ("i apprve all yoru recomemdnaitons" on 2B: synced docstrings replace PreToolUse prose handover); earlier 2026-12-02 & 2026-12-05.
 
 #### Scenario: An existing file with a current Implements block can be edited
 
 - **GIVEN** a planned file in a layout repository holding an `Implements:` pointer and no cog block
 - **WHEN** an agent edits it under `PCW_MODE=block`
-- **THEN** the edit is allowed and the agent is handed the live requirement text
+- **THEN** the edit is allowed cleanly without injecting edit-time requirement prose
 
 #### Scenario: A stale Implements block names the command that fixes it
 
-- **GIVEN** that pointer-only file and an active change that rewords its requirement
-- **WHEN** an agent edits it under `PCW_MODE=block`
-- **THEN** the edit is allowed without requiring regenerated prose in the `.py` file, and the agent is handed the updated requirement text
+- **GIVEN** that planned file and an active change that rewords its requirement
+- **WHEN** an agent edits it under `PCW_MODE=block` and `lockstep check project` runs
+- **THEN** the edit is allowed cleanly and `lockstep check project` updates the file's synced `Requirement text (generated):` block
 
 ### Requirement: Every refusal in a layout repository names a layout command
 
@@ -1499,9 +1505,9 @@ Source: Brian, 2026-12-06: "i apprve all yoru recomemdnaitons" (4A: standard con
 
 ### Requirement: Requirement text is written into the implementing docstring
 
-`lockstep check project` SHALL write the concise requirement statement of each requirement a docstring implements (handling single, consecutive, comma-continued, and multiple `Implements:` blocks in the same docstring), word for word from `openspec/specs/` (or active changes), in one marked `Requirement text (generated):` block in every repository by default (including `layout:`, `generated_wiki: true`, and `file_index: true` repositories), unless `lockstep.yaml` explicitly sets `project: {docstring_text: false}` (in which case existing `Requirement text (generated):` blocks SHALL be stripped). `lockstep check project --check` SHALL fail when a block differs from the spec, writing nothing. `PostToolUse` `lockstep refresh` SHALL also keep implementing `.py` docstrings current when specs or implementing Python files are edited. It SHALL print one `rewrote <path>` line per file it rewrote, preserve unrelated Python source, and remain idempotent.
+`lockstep check project` SHALL write the concise requirement statement of each requirement a docstring implements (handling single, consecutive, comma-continued, and multiple `Implements:` blocks in the same docstring), word for word from `effective_plan(root)` (`openspec/specs/` merged with active changes, respecting removals), in one marked `Requirement text (generated):` block in every repository by default (including `layout:`, `generated_wiki: true`, and `file_index: true` repositories), unless `lockstep.yaml` explicitly sets `project: {docstring_text: false}` (in which case existing `Requirement text (generated):` blocks SHALL be stripped). Removal and line-budget counting of generated blocks SHALL stay strictly bounded to lines indented deeper than the `Requirement text (generated):` header, and a trailing blank line SHALL separate the block from any docstring content immediately following `Implements:` so authored sections (`Args:`, `Returns:`, notes) are never erased across repeated runs. `lockstep check project --check` SHALL fail when a block differs from the spec, writing nothing. `PostToolUse` `lockstep refresh` SHALL also keep implementing `.py` docstrings current when specs or implementing Python files are edited. It SHALL print one `rewrote <path>` line per file it rewrote, preserve unrelated Python source, and remain idempotent.
 
-Source: Brian, 2026-12-06 ("i apprve all yoru recomemdnaitons" on 2B: sync concise requirement statements into `.py` docstrings across all repos by default and retire PreToolUse context injection); earlier Brian, 2026-11-11 ("i approve single tool desing re d4").
+Source: Brian, 2026-12-06 ("i apprve all yoru recomemdnaitons" on 2B); indent-bounded removal and trailing blank-line preservation fixed after cold-start review, 2026-12-07.
 
 #### Scenario: Opening quote line declarations receive canonical text
 
@@ -1532,6 +1538,12 @@ Source: Brian, 2026-12-06 ("i apprve all yoru recomemdnaitons" on 2B: sync conci
 - **GIVEN** a repository with OpenSpec specs and an implementing Python file
 - **WHEN** `lockstep refresh` runs after editing the spec or the implementing Python file
 - **THEN** the file's `Requirement text (generated):` block is written and kept in sync automatically
+
+#### Scenario: Docstring text immediately after Implements is preserved across repeated runs
+
+- **GIVEN** a Python function whose docstring has an `Args:` section immediately after `Implements:` with no blank line between them
+- **WHEN** `lockstep check project` runs twice, `lockstep check project --check` runs, and `count_prod_lines` counts the file
+- **THEN** the `Args:` section is preserved intact after both runs, `--check` reports 0 stale files, and `count_prod_lines` still counts the `Args:` lines as authored production lines
 
 ### Requirement: Status flows back into the plan
 
@@ -1874,9 +1886,9 @@ Source: Brian, 2026-12-06 ("i apprve all yoru recomemdnaitons" on 2B: exclude ge
 
 ### Requirement: Lockstep CLI entrypoint does not import legacy agentic_engineering_system
 
-The `lockstep` console entrypoint (`lockstep.cli:cli`) SHALL dispatch `check`, `refresh`, `init`, `layout`, `seams`, `status`, `show`, `plan`, `accept`, `run-plan`, `reads`, `record`, `record-tree`, and `replay` lazily without top-level importing `agentic_engineering_system`.
+The `lockstep` console entrypoint (`lockstep.cli:cli`) SHALL dispatch `check`, `refresh`, `init`, `layout`, `seams`, `status`, `show`, `plan`, `accept`, `run-plan`, `record-tree`, and `session-start` lazily without top-level importing `agentic_engineering_system`.
 
-Source: Brian, 2026-12-05: "ui approve rpoceed" (Policy `anti-sprawl-repo-budgets`: decouple lean Lockstep CLI from legacy engine).
+Source: Brian, 2026-12-06 ("i apprve all yoru recomemdnaitons" retiring `reads`/`record`/`replay` in 6A); earlier 2026-12-05.
 
 #### Scenario: Importing lockstep.cli loads no legacy agentic_engineering_system module
 

@@ -10,6 +10,8 @@ fast:
 	uv run lockstep check trace
 	uv run lockstep check sources
 	uv run lockstep check project --check
+	uv run lockstep check layout
+	uv run lockstep check docmeta
 	uv run lint-imports
 	uv run pydoclint src
 	uv run interrogate src
