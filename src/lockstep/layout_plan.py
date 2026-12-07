@@ -173,7 +173,7 @@ def _rows_missing_their_code(root: Path, raw: list) -> list[str]:
 
 
 NOT_DOCUMENTS = ("README.MD", "AGENTS.MD", "CLAUDE.MD")  # instruction and front files live where their tools look
-_NORMATIVE_REQ = re.compile(r"^###\s+Requirement:\s*\S+", re.MULTILINE)
+_NORMATIVE_REQ = re.compile(r"^#{3,4}\s+Requirement:\s*\S+", re.MULTILINE)
 _IMPLEMENTS_LINE = re.compile(r"^\s*Implements:\s+\S+", re.MULTILINE)
 _STANDARD_HOMES: dict[str, str] = {
     "wiki/": "Navigational build wiki (progressive-disclosure index and curated guides)",
@@ -225,7 +225,7 @@ def research_promotion_problems(root: Path) -> list[str]:
         path = root / rel
         if not path.is_file():
             continue
-        plain = outside_fences(path.read_text(encoding="utf-8", errors="replace"))
+        plain = outside_fences(path.read_text(encoding="utf-8-sig", errors="replace"))
         found = ([m for m, pat in (("`### Requirement:`", _NORMATIVE_REQ), ("`Implements:`", _IMPLEMENTS_LINE)) if pat.search(plain)])
         if found:
             problems.append(

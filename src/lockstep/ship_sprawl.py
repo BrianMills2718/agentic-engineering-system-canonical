@@ -152,10 +152,12 @@ def _generated_lines_in_span(lines: list[str], start: int, end: int) -> set[int]
     i = start
     while i < end:
         if lines[i].strip() == _GENERATED_DOCSTRING_HEADER:
+            header_indent = len(lines[i]) - len(lines[i].lstrip())
             if i > start and not lines[i - 1].strip():
                 excluded.add(i - 1)
-            j = i
-            while j < end and lines[j].strip():
+            excluded.add(i)
+            j = i + 1
+            while j < end and lines[j].strip() and (len(lines[j]) - len(lines[j].lstrip()) > header_indent):
                 excluded.add(j)
                 j += 1
             i = j

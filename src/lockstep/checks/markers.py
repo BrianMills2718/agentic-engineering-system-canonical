@@ -174,3 +174,27 @@ def req_markers(root: Path, existing: bool | None = None) -> list[tuple[str, str
                     if existing is None or flag == existing:
                         found.append((str(dec.args[0].value), f"{rel}:{dec.lineno}", f"{rel}::{node.name}"))
     return found
+
+
+def _req_calls(node: ast.AST) -> list[tuple[str, int]]:
+    """Return `(scenario_id, lineno)` for any `*.req("...")` calls inside an AST expression."""
+    out: list[tuple[str, int]] = []
+    for child in ast.walk(node):
+        if (isinstance(child, ast.Call) and isinstance(child.func, ast.Attribute) and child.func.attr == "req"
+                and child.args and isinstance(child.args[0], ast.Constant) and isinstance(child.args[0].value, str)):
+            out.append((child.args[0].value, child.lineno))
+    return out
+
+
+def _param_req_markers(root: Path) -> list[tuple[str, str]]:
+    """Return `(scenario_id, file:line)` for `pytest.param(..., marks=...req(...))` calls that `req_markers` skips."""
+    found: list[tuple[str, str]] = []
+    for path in sorted({path for folder in test_dirs(root) for path in folder.rglob("test_*.py")}):
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        rel = path.relative_to(root)
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "param":
+                for kw in node.keywords:
+                    if kw.arg == "marks":
+                        found += [(ident, f"{rel}:{lineno}") for ident, lineno in _req_calls(kw.value)]
+    return found

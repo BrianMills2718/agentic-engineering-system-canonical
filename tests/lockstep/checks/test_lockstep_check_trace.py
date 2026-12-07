@@ -151,3 +151,17 @@ def test_a_docstring_line_in_a_configured_folder_is_not_read(repo):
     write(repo, "template/core.py.jinja", '"""Starter.\n\nImplements: other/unknown\n"""\n')
     write(repo, "tests/test_x.py", TEST)
     assert check(repo) == []
+
+
+@pytest.mark.req("lockstep-checks/trace-a-req-marker-inside-pytest-param-is-reported-instead-of-silently-ignored")
+def test_req_marker_inside_pytest_param_is_reported(repo):
+    write(repo, "src/pkg/core.py", IMPL)
+    write(
+        repo,
+        "tests/test_param.py",
+        'import pytest\n\n'
+        '@pytest.mark.parametrize("x", [pytest.param(1, marks=pytest.mark.req("core/it-works"))])\n'
+        'def test_param(x):\n    assert x == 1\n',
+    )
+    findings = check(repo)
+    assert any(f.kind == "param-req-marker" and f.id == "core/it-works" and "tests/test_param.py:" in f.where for f in findings), findings

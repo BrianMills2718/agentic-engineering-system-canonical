@@ -5,9 +5,8 @@ Implements: lockstep-checks/lockstep-cli-entrypoint-does-not-import-legacy-agent
 Requirement text (generated):
     lockstep-checks/lockstep-cli-entrypoint-does-not-import-legacy-agentic-engineering-system: The
         `lockstep` console entrypoint (`lockstep.cli:cli`) SHALL dispatch `check`, `refresh`,
-        `init`, `layout`, `seams`, `status`, `show`, `plan`, `accept`, `run-plan`, `reads`,
-        `record`, `record-tree`, and `replay` lazily without top-level importing
-        `agentic_engineering_system`.
+        `init`, `layout`, `seams`, `status`, `show`, `plan`, `accept`, `run-plan`, `record-tree`,
+        and `session-start` lazily without top-level importing `agentic_engineering_system`.
 """
 
 from __future__ import annotations

@@ -981,11 +981,11 @@ def _run_tree_check(run: Run, repo: Path, head: str, check_cmd: str, recheck: bo
 
 def _pre_check_refusal(run: Run, repo: Path, branch: str, head: str = "", delivery_override: str | None = None,
                        intent_override: str | None = None) -> str | None:
-    """Run pre-check acceptance, planning, intent, anti-sprawl, and delivery gates in order."""
+    """Run pre-check acceptance, planning, intent, anti-sprawl, and delivery gates in short-circuiting order."""
     if hidden := accept_refusal(run, repo, branch): return f"{hidden}; nothing was pushed"
-    intent = intent_gate.check_gate(run, repo, head, intent_override) if head else None
-    deliv = delivery_gate.refusal(repo, head, delivery_override, run.say) if head else None
-    return _check_planning_gates(run, repo) or intent or sprawl_refusal(run, repo) or (f"{deliv}; nothing was pushed" if deliv else None)
+    if err := _check_planning_gates(run, repo) or (intent_gate.check_gate(run, repo, head, intent_override) if head else None) or sprawl_refusal(run, repo):
+        return err
+    return f"{deliv}; nothing was pushed" if head and (deliv := delivery_gate.refusal(repo, head, delivery_override, run.say)) else None
 
 
 def _dispatch_record(args: argparse.Namespace, repo: Path, run: Run) -> int | None:

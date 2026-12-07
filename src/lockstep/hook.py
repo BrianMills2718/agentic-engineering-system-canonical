@@ -13,11 +13,12 @@ Implements: lockstep-guard/the-edit-hook-names-the-home-of-a-misplaced-document,
 
 Requirement text (generated):
     lockstep-guard/the-edit-hook-names-the-home-of-a-misplaced-document: When `lockstep.yaml`
-        declares `document_homes:` and an agent writes a Markdown file that sits under no home (the
-        same rule as the layout check, for a file no layout row names and git does not ignore), the
-        edit hook SHALL let the write through with a warning that names each home and what belongs
-        there, and log `would_block`, unless the guard mode is `block`, where it SHALL refuse the
-        write.
+        declares `document_homes:` and an agent writes a Markdown file (via Edit/Write tools or
+        shell redirection/commands, in both layout-free and `layout:` repositories) that sits under
+        no home (the same rule as the layout check, for a file no layout row names and git does not
+        ignore), the edit hook SHALL let the write through with a warning that names each home and
+        what belongs there, and log `would_block`, unless the guard mode is `block`, where it SHALL
+        refuse the write.
     lockstep-guard/handing-over-text-never-approves-an-edit: When the edit hook lets a call through
         with only a warning (`warn`-mode guard warning for unplanned files, misplaced documents,
         symbols, or derived targets), its answer to Claude Code and to Codex SHALL carry that
@@ -366,11 +367,8 @@ def _derived_outcome(root: Path, reason: str, record: dict) -> dict | None:
     mode = _feature_mode(root, "derived_targets")
     if mode == "off":
         return None
-    if mode == "warn":
-        log(root, {**record, "decision": "would_block"})
-        return _out("allow", None, WARN_PREFIX + reason)
-    log(root, {**record, "decision": "deny"})
-    return _out("deny", reason)
+    log(root, {**record, "decision": "would_block" if mode == "warn" else "deny"})
+    return _out("allow", None, WARN_PREFIX + reason) if mode == "warn" else _out("deny", reason)
 
 
 def _shell_derived_refusal(root: Path, targets: list[str], call: dict) -> dict | None:
@@ -390,33 +388,35 @@ def _edit_prechecks(call: dict, root: Path, rel: str, path: Path) -> dict | None
     return None
 
 
+def _shell_home_refusal(root: Path, targets: list[str], call: dict, *, has_layout: bool = False) -> dict | None:
+    """Warn or refuse when a shell command writes a Markdown file outside every declared `document_homes:`."""
+    if _feature_mode(root, "document_homes") != "off":
+        from lockstep.layout_plan import misplaced_document
+        for rel in targets:
+            if (not has_layout or artifact_for_path(root, rel) is None) and not _ignored(root, rel) and (home := misplaced_document(root, rel)):
+                return _refuse_or_warn(root, [rel], {"tool": call.get("tool_name"), "files": [rel], "why": "document_home"},
+                                       home, feature="document_homes")
+    return None
+
+
 def _layout_free_shell(call: dict, cwd: Path, command: str) -> dict | None:
     """Narrow PreToolUse shell handling when no `layout:` plan exists: guard derived targets and document_homes."""
-    if (side_root := _side_root(cwd)) is not None and not _guard_is_off(side_root):
-        targets = _shell_write_targets(side_root, cwd, command)
-        if denied := _shell_derived_refusal(side_root, targets, call):
-            return denied
-        if _feature_mode(side_root, "document_homes") != "off":
-            from lockstep.layout_plan import misplaced_document
-            for rel in targets:
-                if not _ignored(side_root, rel) and (home := misplaced_document(side_root, rel)):
-                    return _refuse_or_warn(side_root, [rel], {"tool": call.get("tool_name"), "files": [rel], "why": "document_home"},
-                                           home, feature="document_homes")
-    return None
+    if (side_root := _side_root(cwd)) is None or _guard_is_off(side_root):
+        return None
+    targets = _shell_write_targets(side_root, cwd, command)
+    return _shell_derived_refusal(side_root, targets, call) or _shell_home_refusal(side_root, targets, call)
 
 
 def _layout_free_edit(call: dict, start: Path, path: Path) -> dict | None:
     """Narrow PreToolUse edit handling when no `layout:` plan exists: guard derived targets and document_homes."""
-    side_root = _side_root(start)
-    if side_root is not None and not _guard_is_off(side_root):
-        if (rel := _rel_in_root(side_root, path)):
-            if _feature_mode(side_root, "derived_targets") != "off" and (derived := _derived_target_reason(side_root, rel, call, path)):
-                return _derived_outcome(side_root, derived, {"file": rel, "why": "derived_target"})
-            if _feature_mode(side_root, "document_homes") != "off":
-                from lockstep.layout_plan import misplaced_document
-                if not _ignored(side_root, rel) and (home := misplaced_document(side_root, rel)):
-                    return _refuse_or_warn(side_root, [rel], {"file": rel, "why": "document_home"}, home,
-                                           feature="document_homes")
+    if (side_root := _side_root(start)) is None or _guard_is_off(side_root) or not (rel := _rel_in_root(side_root, path)):
+        return None
+    if denied := _edit_prechecks(call, side_root, rel, path):
+        return denied
+    if _feature_mode(side_root, "document_homes") != "off" and not _ignored(side_root, rel):
+        from lockstep.layout_plan import misplaced_document
+        if home := misplaced_document(side_root, rel):
+            return _refuse_or_warn(side_root, [rel], {"file": rel, "why": "document_home"}, home, feature="document_homes")
     return None
 
 
@@ -442,8 +442,8 @@ def decide_shell(call: dict, command: str) -> dict | None:
     if root is None:
         return _layout_free_shell(call, cwd, command)
     targets = _shell_write_targets(root, cwd, command)
-    if derived_out := _shell_derived_refusal(root, targets, call):
-        return derived_out
+    if denied := _shell_derived_refusal(root, targets, call) or _shell_home_refusal(root, targets, call, has_layout=True):
+        return denied
     if _feature_mode(root, "unplanned_files") != "off":
         if unplanned := [(rel, why) for rel in targets for why in [unplanned_reason(root, rel)] if why]:
             rels = [rel for rel, _ in unplanned]

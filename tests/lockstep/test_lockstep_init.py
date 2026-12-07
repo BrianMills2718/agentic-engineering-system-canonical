@@ -34,7 +34,8 @@ def test_fresh_repository_gets_all_four(tmp_path, capsys):
     cfg = yaml.safe_load((root / "lockstep.yaml").read_text())
     assert cfg["generated_wiki"] is True and cfg["file_index"] is True
     assert set(cfg["checks"]) == set(CHECK_NAMES)
-    assert {n for n, m in cfg["checks"].items() if m is False} == set(DEFAULT_OFF)
+    assert {n for n, m in cfg["checks"].items() if m is False} == (set(DEFAULT_OFF) - {"layout"})
+    assert cfg["checks"]["layout"] == "block"
     assert {m for m in cfg["checks"].values() if m is not False} == {"block"}
     assert "layout" not in cfg and "governed" not in cfg and "human_pattern" in cfg["sources"]
     assert cfg["planning"] == {"gate": False, "one_page_plans": False, "intent_check": "warn"} or cfg["planning"] == {"gate": "off", "one_page_plans": "off", "intent_check": "warn"}
@@ -52,6 +53,11 @@ def test_fresh_repository_gets_all_four(tmp_path, capsys):
     assert ".lockstep/" in (root / ".gitignore").read_text().splitlines()
     out = capsys.readouterr().out
     assert all(f"wrote   {rel}" in out for rel in FILES)
+    # Q27: warn clearly when core.hooksPath overrides lefthook.yml.
+    custom = _git_repo(tmp_path / "custom-hooks")
+    subprocess.run(["git", "-C", str(custom), "config", "--local", "core.hooksPath", "/tmp/other-hooks"], check=True)
+    assert init_repo(custom, owner="Acme") == 0
+    assert "core.hooksPath" in capsys.readouterr().out
 
 
 @pytest.mark.req("lockstep-guard/a-second-run-changes-nothing", existing=True)

@@ -12,7 +12,10 @@ Requirement text (generated):
         OpenSpec requirement has no source module, class or function whose docstring contains a line
         `Implements: <capability>/<requirement-slug>`.
     lockstep-checks/trace-every-scenario-has-a-test: The trace check SHALL fail when an OpenSpec
-        scenario has no test decorated with `@pytest.mark.req("<capability>/<scenario-slug>")`.
+        scenario has no test decorated with `@pytest.mark.req("<capability>/<scenario-slug>")`, and
+        SHALL also report a `param-req-marker` finding when a test passes `pytest.mark.req(...)`
+        inside `pytest.param(..., marks=...)` rather than as a test function decorator (so
+        requirement markers are never silently ignored).
     lockstep-checks/trace-unknown-ids-fail: The trace check SHALL fail when a docstring or test
         marker names an ID that no spec defines.
     lockstep-checks/trace-ids-from-changes-in-progress-are-known: The trace check SHALL treat
@@ -48,7 +51,7 @@ from fnmatch import fnmatch
 from pathlib import Path
 
 from lockstep.checks import quotes
-from lockstep.checks.markers import implementers, implements, req_markers, source_dirs
+from lockstep.checks.markers import _param_req_markers, implementers, implements, req_markers, source_dirs
 from lockstep.checks.spec import read_plan
 
 # A quote's state, other than current, and the finding it gives.
@@ -87,6 +90,7 @@ def check(root: Path) -> list[Finding]:
     findings += [Finding("untested", s, w) for s, w in plan.scenarios.items() if s not in tested]
     findings += [Finding("unknown", i, w) for i, w in impl if i not in known_requirements]
     findings += [Finding("unknown", i, w) for i, w, _ in tests if i not in known_scenarios]
+    findings += [Finding("param-req-marker", i, w) for i, w in _param_req_markers(root)]
     findings += [Finding(QUOTE_FINDINGS[q.state], q.id, f"{q.path}:{q.line}")
                  for q in quotes.check(root, [plan, pending]) if q.state != "current"]
     return findings

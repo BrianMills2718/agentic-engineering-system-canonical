@@ -417,6 +417,12 @@ def test_writing_a_note_outside_every_home_is_warned_about(lay, monkeypatch, cap
         "additionalContext", "")                                  # build output git ignores is not a document
     refused = _hook(write("notes.md"), monkeypatch, capsys)      # block mode
     assert refused["permissionDecision"] == "deny" and "research/" in refused["permissionDecisionReason"]
+    shell_write = {"hook_event_name": "PreToolUse", "cwd": str(lay), "tool_name": "Bash",
+                   "tool_input": {"command": "echo hi > stray.md"}}
+    shell_warn = _warn_hook(shell_write, monkeypatch, capsys)
+    assert "research/" in shell_warn.get("additionalContext", "")
+    shell_deny = _hook(shell_write, monkeypatch, capsys)
+    assert shell_deny["permissionDecision"] == "deny" and "research/" in shell_deny["permissionDecisionReason"]
     records = [json.loads(line) for f in hook.log_dir(lay).glob("hook-*.jsonl") for line in f.read_text().splitlines()]
     mine = [r.get("decision") for r in records if r.get("why") == "document_home" and r.get("file") == "notes.md"]
     assert "would_block" in mine and "deny" in mine
@@ -485,9 +491,48 @@ def test_normative_markers_under_research_are_reported(lay):
     assert len(probs) == 1 and "research/findings.md" in probs[0] and "openspec/specs/" in probs[0]
     assert check(lay)["decision"] == "block"
 
-    # Implements: line outside code fences under research/ is also refused.
+    # Implements: line outside code fences under research/ is also refused, as are BOM + #### Requirement:.
     (lay / "research/findings.md").write_text("# Findings\n\nImplements: greeting/greet-by-name\n", encoding="utf-8")
     _commit_all(lay)
     probs = research_promotion_problems(lay)
     assert len(probs) == 1 and "research/findings.md" in probs[0] and "Implements:" in probs[0]
     assert check(lay)["decision"] == "block"
+    (lay / "research/findings.md").write_bytes("\ufeff#### Requirement: Sneaky h4\n\nShall do y.\n".encode("utf-8"))
+    _commit_all(lay)
+    probs_h4 = research_promotion_problems(lay)
+    assert len(probs_h4) == 1 and "research/findings.md" in probs_h4[0]
+
+
+@pytest.mark.req("lockstep-checks/docstring-text-immediately-after-implements-is-preserved-across-repeated-runs")
+def test_docstring_text_immediately_after_implements_is_preserved(lay):
+    from lockstep.checks.project import project
+    from lockstep.ship_sprawl import count_prod_lines
+
+    (lay / "openspec/specs/greeting/spec.md").write_text(SPEC, encoding="utf-8")
+    (lay / "src/greeter").mkdir(parents=True, exist_ok=True)
+    src = (
+        '"""Greet module."""\n\n\n'
+        'def greet(name: str) -> str:\n'
+        '    """Greet a caller.\n\n'
+        '    Implements: greeting/greet-by-name\n'
+        '    Args:\n'
+        '        name: The caller name.\n'
+        '    """\n'
+        '    return f"Hello, {name}!"\n'
+    )
+    rel = "src/greeter/__init__.py"
+    (lay / rel).write_text(src, encoding="utf-8")
+    orig_count = count_prod_lines(src)
+    assert rel in project(lay)
+    first = (lay / rel).read_text(encoding="utf-8")
+    assert "Args:\n        name: The caller name." in first
+    assert project(lay) == []
+    assert project(lay, check=True) == []
+    second = (lay / rel).read_text(encoding="utf-8")
+    assert second == first and "Args:\n        name: The caller name." in second
+    assert count_prod_lines(second) == orig_count + 1  # +1 for the separating blank line; generated lines excluded
+    # When a blank line already separates Implements: from Args:, counted prod lines stay exact.
+    spaced = src.replace("Implements: greeting/greet-by-name\n    Args:", "Implements: greeting/greet-by-name\n\n    Args:")
+    (lay / rel).write_text(spaced, encoding="utf-8")
+    project(lay)
+    assert count_prod_lines((lay / rel).read_text(encoding="utf-8")) == count_prod_lines(spaced)

@@ -26,14 +26,15 @@ Requirement text (generated):
         declared source-local fact blocks (`projections:`), and when `lockstep.yaml` sets
         `generated_wiki: true` or `file_index: true` SHALL also refresh `generated/wiki/` and
         `generated/files.md` whenever `.py`, test, `openspec/`, `lockstep.yaml`, or non-generated
-        Markdown files are edited, without regenerating requirement docstrings. `lockstep init` and
-        the starter template SHALL install it as a PostToolUse hook for Claude Code and Codex while
-        preserving existing hooks. It SHALL include `lockstep check project --check` in the
-        `pre-push` command (migrating any exact earlier generated `pre-commit` `lockstep` command to
-        `pre-push` so commit hooks stay fast) so edits bypassing hooks are still checked. Refresh
-        SHALL append one trace per run to a daily projection log with source/target hashes and
-        rewritten paths. When neither `projections:` nor `generated_wiki` nor `file_index` is
-        enabled, refresh SHALL be a fast no-op.
+        Markdown files are edited, as well as keeping implementing `.py` `Requirement text
+        (generated):` docstring blocks current unless `project.docstring_text` is `false`. `lockstep
+        init` and the starter template SHALL install it as a PostToolUse hook for Claude Code,
+        Codex, and Antigravity CLI while preserving existing hooks. It SHALL include `lockstep check
+        project --check` in the `pre-push` command (migrating any exact earlier generated
+        `pre-commit` `lockstep` command to `pre-push` so commit hooks stay fast) so edits bypassing
+        hooks are still checked. Refresh SHALL append one trace per run to a daily projection log
+        with source/target hashes and rewritten paths. When neither `projections:` nor
+        `generated_wiki` nor `file_index` nor OpenSpec specs apply, refresh SHALL be a fast no-op.
     lockstep-checks/declared-record-arrays-project-as-rows: A projection MAY declare `items` as the
         name of a top-level JSON or YAML array. It MAY declare `key`, the name of the field that
         identifies each record (default `id`). It MAY declare `link`, one of its fields whose values

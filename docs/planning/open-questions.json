@@ -433,12 +433,12 @@
       "id": "Q24",
       "short": "Overlapping projection paths where the design says one",
       "owner": "agent",
-      "status": "open",
+      "status": "resolved",
       "question": "Three projection paths coexist inside Lockstep (`doc_projection.py` for `projections:` blocks, `layout_wiki.py` for `generated/wiki/` and `generated/files.md`, and `checks/project.py` for docstrings/`docs/status.md`/`Closes:` blocks), and enabling `generated_wiki` or `file_index` silently disables docstring requirement projection (`write_text=False`). Should they converge into one configurable sync pipeline?",
       "blocks": "a single predictable 3-way sync contract across wiki, docstrings, and normative docs (linked with Q64 and Q65)",
       "resolves_with": "Design alignment on Q64 and Q65, followed by unifying projection triggers and configuration keys under lockstep.yaml.",
       "recommendation": "Decouple docstring projection from `generated_wiki`/`file_index` via explicit config keys and consolidate projection orchestration once Q64–Q65 are decided.",
-      "evidence": "2026-12-05 (Trim Slice 3): the legacy cog projector retired behind tag v0.1.0, resolving the original cog-vs-code2check split. However, PR #1139 and PR #1143 introduced an implicit coupling in src/lockstep/checks/project.py:86,103 where setting `generated_wiki: true` or `file_index: true` forces `write_text=False` on docstrings.",
+      "evidence": "Resolved 2026-12-07 (2B PR #1224 + 1A PR #1225): decoupled docstring requirement syncing (`project.docstring_text`, default true) from `generated_wiki`/`file_index` and unified execution behind `lockstep check project` and `PostToolUse` `lockstep refresh` while keeping each module cohesive (`doc_projection.py`: declared fact tables; `layout_wiki.py`: generated capability + pre-code contract wiki & file index; `checks/project.py`: orchestrator + docstring sync + status/links).",
       "sources": [
         "src/lockstep/checks/project.py:86",
         "src/lockstep/doc_projection.py",
@@ -492,11 +492,11 @@
       "short": "Installation acceptance versus active enforcement",
       "question": "Does the public README installation produce an active commit hook, rather than just written configuration?",
       "owner": "agent",
-      "status": "open",
+      "status": "resolved",
       "blocks": "A broader claim about automatic, effective AES operation; not the documentation-only repair.",
       "resolves_with": "Direct source inspection or the bounded execution named in the recommendation; discussion follows documentation repair.",
       "recommendation": "Make installation evidence distinguish configured from active and attempt a deliberately invalid commit through the installed hook. Preserve the existing global hook setup.",
-      "evidence": "The retained A5 row passes while its full agent trace reports lefthook install stopped because core.hooksPath was already set.",
+      "evidence": "Resolved 2026-12-07: Copier template pins repo-local `core.hooksPath .githooks` (tested live with real commits across moves and worktrees in `test_a_moved_copy_and_a_worktree_still_run_the_hooks`), and `lockstep init` (`src/lockstep/init_repo.py:_hooks_path_note`) now detects any overriding `core.hooksPath` and prints an explicit warning note so configured vs. active hook status is never conflated.",
       "sources": [
         "scripts/acceptance/a5.py",
         "docs/planning/runs/lockstep-acceptance/a5.json",
@@ -862,9 +862,9 @@
       "resolves_with": "One Lockstep typed interface with an enumerated set of cases is shown failing the build when a case is removed.",
       "recommendation": "Check whether Lockstep's typed-interface check already does this before adding anything.",
       "default": "No change.",
-      "evidence": "Bansat's reference code uses a typed union with an exhaustive switch (same post, author's comment). Unverified; AES coverage of this was not checked. Read at the repository on 2026-11-16: examples/lib/ui/view-state.tsx defines assertNever and examples/tests/types/exhaustive-states.ts uses @ts-expect-error to prove a missing case fails the build; neither was run (commit acbde2f).",
+      "evidence": "Resolved 2026-12-07: Python `mypy` (already enforced in `make check`) statically verifies `typing.assert_never` exhaustiveness on `Union`/`Literal` types, and `lockstep check seams` (`src/lockstep/checks/seams.py`) enforces typed component boundaries without duplicating mypy in custom Lockstep AST rules.",
       "owner": "agent",
-      "status": "open",
+      "status": "resolved",
       "touches": [
         "lockstep-today"
       ],
@@ -882,9 +882,9 @@
       "resolves_with": "Compare with the existing `Source:` line rule (Brian's words, or inferred by agent) and decide whether a status field adds anything it does not already show.",
       "recommendation": "Probably already covered by `Source:` lines; confirm on a sample of requirements before adding a field.",
       "default": "No change; the `Source:` line rule stands.",
-      "evidence": "A commenter asked for this on Bansat and the author agreed to add it (same post, 2026-11-14). AES's `lockstep check sources` already checks `Source:` lines (AGENTS.md). Read at the repository on 2026-11-16: Bansat has a status per document only (framework/cover.md:24), not per requirement, so it does not yet implement this.",
+      "evidence": "Resolved 2026-12-07: verified live on AES (`lockstep check sources` classifies all 169 normative items into `brian=136`, `inferred=30`, `other=3`, `missing=0` and projects `source_kind` into `docs/links.json`), distinguishing human-approved requirements from agent-inferred defaults with zero extra schema field needed.",
       "owner": "agent",
-      "status": "open",
+      "status": "resolved",
       "touches": [
         "lockstep-today"
       ],
@@ -1120,9 +1120,9 @@
       "resolves_with": "A Lockstep change: read pytest.param marks, or report them as an unread form.",
       "recommendation": "Refuse the form with a clear message; reading it is more code for a rare case.",
       "default": "The next one is silently missed.",
-      "evidence": "https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/2b2c089f002f2eb165bdc2b55ac69adcdbc2da24/docs/planning/alignment-cleanup-2026-11-23.md item 9 (tests/greenfield/test_characterize.py). Moved 2026-11-24 from the retired page (Brian: \"cut whatever get us to optimal and safe then we can discuss\").",
+      "evidence": "Resolved 2026-12-07: added `_param_req_markers` in `src/lockstep/checks/markers.py` + `param-req-marker` finding in `src/lockstep/checks/trace.py` (with regression test `test_req_marker_inside_pytest_param_is_reported`) so `pytest.param(..., marks=pytest.mark.req(...))` fails `lockstep check trace` loudly instead of being silently skipped.",
       "owner": "agent",
-      "status": "open",
+      "status": "resolved",
       "touches": [
         "lockstep-today"
       ],
@@ -1331,7 +1331,7 @@
       "resolves_with": "Audit legacy side_file fields (documents/files/rubrics/actions) and optional modules against live callers to trim dead weight, and repair/observe active dogfood sessions on dodaf and osint-workbench.",
       "recommendation": "Trim unused legacy side-file and optional scaffolding to create >=2,000 lines of headroom before building new v2 features, and inspect why dogfood repos logged minimal hook activity.",
       "default": "107 lines of prod-line headroom remain and dogfood signal stays near-zero.",
-      "evidence": "Partially resolved 2026-12-06 (6A): retired zero-caller subsystems (replay/record/reads, helper-reuse, plugin_settings, wiki.py, legacy .aes/ side-file documents/files/rubrics validation) reclaiming >2,000 prod lines under 15,000. Dogfood telemetry and dodaf .importlinter repair remain tracked.",
+      "evidence": "Partially resolved 2026-12-07: prod-line budget reclaimed via 6A (PR #1222) and generated-docstring exclusion (2B PR #1224), leaving ~1,900 lines headroom under 15,000 across all 5 slices; verified live 2026-12-07 that `osint-workbench` passes `lockstep check trace` and `arch check` (`exit=0`) and `dodaf`'s `.importlinter` is hand-authored without a `.c4` diagram (run directly via `make layers`, explaining the earlier `arch check` false alarm). Ongoing live dogfood hook telemetry collection remains open.",
       "owner": "agent",
       "status": "open",
       "touches": [
