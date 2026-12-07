@@ -37,6 +37,7 @@ rules:
       rules (and queued decision logs stay aligned with the returned outcome), and edits to authored code
       or prose outside those blocks remain allowed.
     owner: src/lockstep/hook.py
+    reviewed_at: 75e3d86d1
     checks:
       - tests/lockstep/test_lockstep_hook.py::test_editing_inside_projected_fact_block_is_refused_and_outside_is_allowed
       - tests/lockstep/test_lockstep_hook.py::test_editing_generated_wiki_file_directly_is_refused
@@ -48,6 +49,7 @@ rules:
       read-only, `PostToolUse` refresh stays a fast no-op when `project.docstring_text: false` and no
       other projections apply, and target collisions fail closed before any write.
     owner: src/lockstep/doc_projection.py
+    reviewed_at: 75e3d86d1
     checks:
       - tests/lockstep/checks/test_lockstep_doc_projection.py::test_markdown_facts_regenerate_and_stale_check_is_read_only
       - tests/lockstep/checks/test_lockstep_doc_projection.py::test_python_description_and_interface_are_static
