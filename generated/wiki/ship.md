@@ -197,8 +197,8 @@ Implemented by:
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
 - `lockstep.ship_fast` — [`src/lockstep/ship_fast.py:1`](../../src/lockstep/ship_fast.py#L1)
 
-- Scenario `ship-waits-under-memory-pressure-until-available-ram-recovers-or-times-out`: tested by `tests/test_ship_fast.py::test_memory_pressure_and_wait_recovers_or_times_out` ([`tests/test_ship_fast.py:209`](../../tests/test_ship_fast.py#L209))
-- Scenario `ship-check-environment-caps-pytest-xdist-auto-num-workers-without-overriding-explicit-settings`: tested by `tests/test_ship_fast.py::test_check_env_caps_pytest_xdist_workers_without_overriding_explicit` ([`tests/test_ship_fast.py:252`](../../tests/test_ship_fast.py#L252))
+- Scenario `ship-waits-under-memory-pressure-until-available-ram-recovers-or-times-out`: tested by `tests/test_ship_fast.py::test_memory_pressure_and_wait_recovers_or_times_out` ([`tests/test_ship_fast.py:215`](../../tests/test_ship_fast.py#L215))
+- Scenario `ship-check-environment-caps-pytest-xdist-auto-num-workers-without-overriding-explicit-settings`: tested by `tests/test_ship_fast.py::test_check_env_caps_pytest_xdist_workers_without_overriding_explicit` ([`tests/test_ship_fast.py:258`](../../tests/test_ship_fast.py#L258))
 
 ## hidden acceptance tests are written before and run after implementation
 
@@ -529,8 +529,8 @@ Implemented by:
 
 - `lockstep.ship_fast` — [`src/lockstep/ship_fast.py:1`](../../src/lockstep/ship_fast.py#L1)
 
-- Scenario `a-transient-base-branch-modified-error-succeeds-on-retry`: tested by `tests/test_ship_fast.py::test_transient_base_branch_modified_succeeds_on_retry` ([`tests/test_ship_fast.py:150`](../../tests/test_ship_fast.py#L150))
-- Scenario `a-non-transient-merge-error-fails-without-retrying`: tested by `tests/test_ship_fast.py::test_non_transient_merge_error_fails_without_retrying` ([`tests/test_ship_fast.py:168`](../../tests/test_ship_fast.py#L168))
+- Scenario `a-transient-base-branch-modified-error-succeeds-on-retry`: tested by `tests/test_ship_fast.py::test_transient_base_branch_modified_succeeds_on_retry` ([`tests/test_ship_fast.py:156`](../../tests/test_ship_fast.py#L156))
+- Scenario `a-non-transient-merge-error-fails-without-retrying`: tested by `tests/test_ship_fast.py::test_non_transient_merge_error_fails_without_retrying` ([`tests/test_ship_fast.py:174`](../../tests/test_ship_fast.py#L174))
 
 ## route gh by repository owner
 
@@ -611,8 +611,8 @@ Implemented by:
 
 - `lockstep.ship_fast` — [`src/lockstep/ship_fast.py:1`](../../src/lockstep/ship_fast.py#L1)
 
-- Scenario `ship-push-excludes-lockstep-fast-while-preserving-existing-exclusions-and-secrets-push`: tested by `tests/test_ship_fast.py::test_push_env_excludes_lockstep_fast_and_preserves_existing` ([`tests/test_ship_fast.py:178`](../../tests/test_ship_fast.py#L178))
-- Scenario `ship-lane-sweep-environment-includes-the-lockstep-src-root-on-pythonpath`: tested by `tests/test_ship_fast.py::test_sweep_env_sets_src_pythonpath_for_lane_sweep` ([`tests/test_ship_fast.py:189`](../../tests/test_ship_fast.py#L189))
+- Scenario `ship-push-excludes-lockstep-fast-while-preserving-existing-exclusions-and-secrets-push`: tested by `tests/test_ship_fast.py::test_push_env_excludes_lockstep_fast_and_preserves_existing` ([`tests/test_ship_fast.py:184`](../../tests/test_ship_fast.py#L184))
+- Scenario `ship-lane-sweep-environment-includes-the-lockstep-src-root-on-pythonpath`: tested by `tests/test_ship_fast.py::test_sweep_env_sets_src_pythonpath_for_lane_sweep` ([`tests/test_ship_fast.py:195`](../../tests/test_ship_fast.py#L195))
 
 ## the agents are told to lay out the planned files
 

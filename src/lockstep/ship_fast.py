@@ -26,7 +26,7 @@ DEFAULT_MAX_MEM_STALL = 5.0
 DEFAULT_PYTEST_WORKERS = "2"
 _FAST_TARGET_RE = re.compile(r"^fast\s*:", re.MULTILINE)
 _BASE_MODIFIED_MARKER = "Base branch was modified"
-_EXCLUDED_DOC_PREFIXES = ("tests/", "template/")
+_EXCLUDED_DOC_PREFIXES = ("tests/", "template/", "openspec/")
 
 
 def _changed_files_from_base(repo: Path) -> list[str] | None:
@@ -55,7 +55,7 @@ def _has_fast_target(repo: Path) -> bool:
 
 
 def _is_doc_only_path(rel_path: str) -> bool:
-    """Return True when `rel_path` is a Markdown file outside `tests/` and `template/`."""
+    """Return True when `rel_path` is a Markdown file outside `tests/`, `template/`, and `openspec/`."""
     return rel_path.endswith(".md") and not rel_path.startswith(_EXCLUDED_DOC_PREFIXES)
 
 
