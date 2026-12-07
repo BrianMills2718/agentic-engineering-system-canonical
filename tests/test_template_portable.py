@@ -543,3 +543,94 @@ def test_fresh_copier_copy_includes_portable_criteria_list_starter(tmp_path):
     assert delivery_gate.refusal(out, "", None, lambda _s: None) is None
     copier_text = (ROOT / "copier.yml").read_text(encoding="utf-8")
     assert "{% if _copier_operation == 'update' %}docs/REVIEW_BRIEF.md{% endif %}" in copier_text
+
+
+@pytest.mark.req("lockstep-guard/fresh-copy-includes-ty-ast-grep-rules-ruff-import-linter-no-cache-and-diff-scoped-mutmut")
+def test_fresh_copy_includes_piloted_verification_stack(tmp_path):
+    import tomllib
+    import yaml
+
+    out = render(tmp_path)
+    makefile = (out / "Makefile").read_text(encoding="utf-8")
+    assert "ruff check src tests" in makefile
+    assert "lint-imports --no-cache" in makefile
+    assert "typecheck-fast:" in makefile and "ty check" in makefile
+    assert "lint-ast:" in makefile and "ast-grep scan" in makefile
+    assert "mutation-diff:" in makefile and "git diff --name-only" in makefile and "mutmut run" in makefile
+
+    pyproject = tomllib.loads((out / "pyproject.toml").read_text(encoding="utf-8"))
+    dev_deps = pyproject["dependency-groups"]["dev"]
+    assert any(d.startswith("ruff") for d in dev_deps)
+    assert any(d.startswith("import-linter") for d in dev_deps)
+    assert "ruff" in pyproject["tool"]
+    assert pyproject["tool"]["ty"]["src"]["include"] == ["src/demo"]
+    assert pyproject["tool"]["mutmut"]["source_paths"] == ["src/demo/"]
+    assert any(d.startswith("mutmut") for d in pyproject["project"]["optional-dependencies"]["mutation"])
+
+    sg = yaml.safe_load((out / "sgconfig.yml").read_text(encoding="utf-8"))
+    assert sg["ruleDirs"] == ["rules/ast-grep"]
+    bare = yaml.safe_load((out / "rules/ast-grep/no-bare-except.yml").read_text(encoding="utf-8"))
+    shell_rule = yaml.safe_load((out / "rules/ast-grep/no-subprocess-shell-true.yml").read_text(encoding="utf-8"))
+    assert bare["id"] == "no-bare-except" and bare["rule"]["kind"] == "except_clause"
+    assert shell_rule["id"] == "no-subprocess-shell-true" and shell_rule["rule"]["kind"] == "call"
+    assert shell_rule["rule"]["has"]["has"]["kind"] == "keyword_argument"
+
+    gitignore = (out / ".gitignore").read_text(encoding="utf-8").splitlines()
+    assert "mutants/" in gitignore and ".mutmut-cache" in gitignore
+
+    hooks = yaml.safe_load((out / "lefthook.yml").read_text(encoding="utf-8"))
+    assert [j["name"] for j in hooks["pre-commit"]["jobs"]] == ["no-env-file", "secrets-staged"]
+    assert (out / "docs/decisions/DECISIONS.md").is_file()
+
+    for rel in ("Makefile", "pyproject.toml", "sgconfig.yml", "rules/ast-grep/no-bare-except.yml",
+                "rules/ast-grep/no-subprocess-shell-true.yml", ".gitignore", "AGENTS.md"):
+        text = (out / rel).read_text(encoding="utf-8").replace(LOCKSTEP_URL, "")
+        assert _OWNER.search(text) is None, rel
+
+
+@pytest.mark.req("lockstep-guard/rendered-ast-grep-rules-flag-bare-except-and-generalized-shell-true-calls")
+def test_rendered_ast_grep_rules_flag_bare_except_and_generalized_shell_true_calls(tmp_path):
+    if not shutil.which("ast-grep"):
+        pytest.skip("ast-grep is not installed")
+    out = render(tmp_path)
+    clean = subprocess.run(["ast-grep", "scan"], cwd=out, capture_output=True, text=True, timeout=60)
+    assert clean.returncode == 0, clean.stdout + clean.stderr
+
+    (out / "src/demo/bad.py").write_text(
+        '"""Intentional violations for ast-grep guard test."""\n'
+        "from subprocess import run as exec_cmd\n\n"
+        "def bad() -> None:\n"
+        '    exec_cmd("echo hi", shell=True)\n'
+        "    try:\n"
+        "        pass\n"
+        "    except:\n"
+        "        pass\n",
+        encoding="utf-8",
+    )
+    bad = subprocess.run(["ast-grep", "scan"], cwd=out, capture_output=True, text=True, timeout=60)
+    combined = bad.stdout + bad.stderr
+    assert bad.returncode != 0
+    assert "no-bare-except" in combined and "no-subprocess-shell-true" in combined
+
+
+@pytest.mark.req("lockstep-guard/typecheck-fast-and-lint-ast-fail-closed-with-install-hints-when-tools-are-absent")
+def test_typecheck_fast_and_lint_ast_fail_closed_with_install_hints_when_tools_are_absent(tmp_path):
+    make_bin = shutil.which("make")
+    sh_bin = shutil.which("sh")
+    if not (make_bin and sh_bin):
+        pytest.skip("make or sh is not installed")
+    out = render(tmp_path)
+    emptybin = tmp_path / "emptybin"
+    emptybin.mkdir()
+    (emptybin / "make").symlink_to(make_bin)
+    (emptybin / "sh").symlink_to(sh_bin)
+    env = {"PATH": str(emptybin), "HOME": str(tmp_path)}
+
+    ty_run = subprocess.run([make_bin, "typecheck-fast"], cwd=out, env=env, capture_output=True, text=True, timeout=30)
+    assert ty_run.returncode != 0
+    assert "uv tool install ty" in (ty_run.stdout + ty_run.stderr)
+
+    sg_run = subprocess.run([make_bin, "lint-ast"], cwd=out, env=env, capture_output=True, text=True, timeout=30)
+    assert sg_run.returncode != 0
+    assert "uv tool install ast-grep-cli" in (sg_run.stdout + sg_run.stderr)
+

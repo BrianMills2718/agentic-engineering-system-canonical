@@ -1,3 +1,4 @@
+{# Implements: lockstep-guard/fresh-copies-ship-the-piloted-off-the-shelf-verification-stack #}
 [project]
 name = "{{ project_name }}"
 version = "0.1.0"
@@ -10,10 +11,14 @@ dependencies = []
 [project.scripts]
 {{ project_name }} = "{{ package_name }}.cli:main"
 
+[project.optional-dependencies]
+mutation = ["mutmut>=3.9,<4"]
+
 [dependency-groups]
 dev = [
     "agentic-engineering-system",
     "pytest>=9.1",
+    "ruff>=0.11",
     "import-linter>=2.15",
     "pydoclint>=0.11.1",
     "interrogate>=1.7.0",
@@ -54,3 +59,17 @@ ignore-private = true
 ignore-magic = true
 ignore-nested-functions = true
 verbose = 1
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ty.src]
+include = ["src/{{ package_name }}"]
+
+[tool.mutmut]
+source_paths = ["src/{{ package_name }}/"]
+pytest_add_cli_args_test_selection = ["tests/"]
+pytest_add_cli_args = ["-p", "no:cacheprovider"]
+mutate_only_covered_lines = true
+timeout_multiplier = 3.0

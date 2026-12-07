@@ -1,4 +1,5 @@
-.PHONY: check fast docs docs-specs
+{# Implements: lockstep-guard/fresh-copies-ship-the-piloted-off-the-shelf-verification-stack #}
+.PHONY: check fast docs docs-specs typecheck-fast lint-ast mutation-diff
 # Git hooks export these (in worktrees especially); they would leak into tests' own throwaway repos.
 unexport GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE GIT_PREFIX GIT_COMMON_DIR GIT_OBJECT_DIRECTORY
 # Each OpenSpec capability appears in the docs site through a file link (Zensical skips folder links).
@@ -12,7 +13,10 @@ fast:
 	uv run lockstep check project --check
 	uv run lockstep check layout
 	uv run lockstep check docmeta
-	uv run lint-imports
+	uv run ruff check src tests
+	uv run lint-imports --no-cache
+	$(MAKE) --no-print-directory typecheck-fast
+	$(MAKE) --no-print-directory lint-ast
 	uv run pydoclint src
 	uv run interrogate src
 	openspec validate --all --strict --no-interactive
@@ -42,3 +46,47 @@ check: docs-specs fast
 docs: docs-specs
 	uv run lockstep check project
 	uv run zensical serve
+# Fast static typecheck via Astral ty (prefers installed binary, falls back to uvx, fails closed if neither exists).
+typecheck-fast:
+	@py_arg=""; if [ -x .venv/bin/python ]; then py_arg="--python .venv/bin/python"; fi; \
+	if command -v ty >/dev/null 2>&1; then \
+	  ty check $$py_arg src; \
+	elif command -v uvx >/dev/null 2>&1; then \
+	  uvx ty check $$py_arg src; \
+	else \
+	  echo "typecheck-fast: ty is not installed (install via: uv tool install ty)" >&2; exit 2; \
+	fi
+# Structural AST guard rules via ast-grep (prefers installed binary, falls back to uvx, fails closed if neither exists).
+lint-ast:
+	@if command -v ast-grep >/dev/null 2>&1; then \
+	  ast-grep scan; \
+	elif command -v uvx >/dev/null 2>&1; then \
+	  uvx --from ast-grep-cli ast-grep scan; \
+	else \
+	  echo "lint-ast: ast-grep is not installed (install via: uv tool install ast-grep-cli)" >&2; exit 2; \
+	fi
+# Diff-scoped mutation testing via mutmut (override with MUTATION_TARGET=src/{{ package_name }}/core.py).
+MUTATION_TARGET ?=
+mutation-diff:
+	@targets="$(MUTATION_TARGET)"; \
+	if [ -z "$$targets" ]; then \
+	  targets=$$(git diff --name-only --diff-filter=AM origin/main -- 'src/{{ package_name }}/*.py' 'src/{{ package_name }}/**/*.py' 2>/dev/null || true); \
+	fi; \
+	if [ -z "$$targets" ]; then \
+	  targets="src/{{ package_name }}/core.py"; \
+	fi; \
+	patterns=""; \
+	for t in $$targets; do \
+	  [ -f "$$t" ] || continue; \
+	  mod=$$(printf '%s' "$$t" | sed 's|^src/||; s|\.py$$||; s|/|.|g'); \
+	  patterns="$$patterns $${mod}.*"; \
+	done; \
+	if [ -z "$$patterns" ]; then echo "mutation-diff: no Python targets to mutate"; exit 0; fi; \
+	echo "Running diff-scoped mutmut on:$$patterns"; \
+	if [ -x .venv/bin/mutmut ]; then \
+	  .venv/bin/mutmut run $$patterns; \
+	elif command -v uv >/dev/null 2>&1; then \
+	  uv run --with 'mutmut>=3.9,<4' mutmut run $$patterns; \
+	else \
+	  echo "mutation-diff: mutmut is not installed (install via: uv sync --extra mutation)" >&2; exit 2; \
+	fi

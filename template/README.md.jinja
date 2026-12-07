@@ -4,7 +4,7 @@
 
 Start with the [project wiki](wiki/index.md), [documentation index](docs/index.md), [generated wiki](generated/wiki/index.md), and [file index](generated/files.md). Agents: [AGENTS.md](AGENTS.md).
 
-- Check everything: `make check` (`make fast` runs on push and on `ship`'s doc-only fast lane; `ship` runs `make check` before merging code/spec branches).
+- Check everything: `make check` (`make fast` runs on push and on `ship`'s doc-only fast lane, including `ruff`, `lint-imports --no-cache`, `ty` via `make typecheck-fast`, and `ast-grep` via `make lint-ast`; `ship` runs `make check` before merging code/spec branches). Run diff-scoped mutation testing with `make mutation-diff`.
 - Read the docs as a site: `make docs`.
 - See how everything links: `docs/status.md` (each requirement, the code that implements it with file and line,
   and the tests for each scenario) and `docs/links.json` (the same links as data), both rebuilt by `make check`.
