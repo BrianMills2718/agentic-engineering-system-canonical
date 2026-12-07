@@ -16,7 +16,7 @@ reading order:
 5. [Feedback and policy contracts](architecture/FEEDBACK_AND_POLICY.md) (runtime scripts moved to `code2-workspace`).
 6. [Current state](../.project-brain/now.md) and [Lean AES v2 system model](model/ODD.md).
 7. [Detailed architecture clauses](architecture/SYSTEM_BOUNDARY.md) and [arc42 map](architecture/arc42.md).
-8. Legacy history (retired from `main` runtime): [Greenfield v0.2 getting started](greenfield/GETTING_STARTED.md) (`aes` CLI retired to tag `v0.1.0`) and [failure modes](failure-modes.md).
+8. Historical v0.2 material (`aes` CLI, `.aes/` specs, and legacy taxonomy) was retired from `main` and remains in git history at tag `v0.1.0`.
 
 This is curated navigation with source links, not a claim that every entry is
 automatically regenerated. The [documentation contract](architecture/DOCUMENTATION.md)

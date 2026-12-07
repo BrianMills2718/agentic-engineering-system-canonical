@@ -1246,7 +1246,7 @@
       "resolves_with": "Brian's call on which of the 6+9 concern roots belong in default document_homes: (and where UI Object Model lives: human-facing/ vs docs/architecture/), followed by updating template/lockstep.yaml.jinja and template/AGENTS.md.jinja.",
       "recommendation": "Align template/lockstep.yaml.jinja document_homes: with REPOSITORY_CONCERN_ROOTS.md (adding wiki/ and predeclared concern modules such as human-facing/ for UI Object Model and UX specs), fix the docs/UI_MODEL.md contradiction immediately, and add document_homes: to AES's own lockstep.yaml.",
       "default": "template/lockstep.yaml.jinja keeps the narrowed 10-entry document_homes:, rejecting docs/UI_MODEL.md and human-facing/ unless edited per repo.",
-      "evidence": "Audit 2026-12-06: template/AGENTS.md.jinja:42-45 recommends AGENTS.md or docs/UI_MODEL.md; src/lockstep/layout_plan.py:162-176 rejects any Markdown file outside document_homes:; template/lockstep.yaml.jinja:31-41 lacks docs/UI_MODEL.md, human-facing/, and wiki/.",
+      "evidence": "Audit 2026-12-06: template/AGENTS.md.jinja:42-45 recommends AGENTS.md or docs/UI_MODEL.md; immediate docs/UI_MODEL.md refusal fixed in template/lockstep.yaml.jinja, while broader alignment with REPOSITORY_CONCERN_ROOTS.md (human-facing/, wiki/, proposals/, etc.) and AES's own lockstep.yaml remains open.",
       "owner": "brian",
       "status": "open",
       "touches": [
@@ -1290,7 +1290,7 @@
       "resolves_with": "Brian's go-ahead to retire the listed legacy files and reconcile the 14 workspace-ops issues (and reconcile GOAL.md/SYSTEM_BOUNDARY.md/aes.c4 umbrella scope vs Lean AES v2).",
       "recommendation": "git rm the dead v0.2/PLAN-001/legacy-ops files on main (git log and tag v0.1.0 keep full history), remove the post-merge archive folder in a cleanup commit (introduced at cc15d0af2; record the cleanup commit's parent SHA in the commit message), clean pyproject.toml's unused [wiki] extra and prompts/ entry, and move/close the 14 workspace-consolidation issues.",
       "default": "Legacy files remain tracked on main (clearly flagged as legacy in wiki/index.md and wiki/audit.md) and the 14 workspace issues remain open in AES.",
-      "evidence": "Audit 2026-12-06: docs/greenfield/GETTING_STARTED.md (457 lines) documents deleted aes CLI; docs/architecture/greenfield-v0.2/*.yaml (3,598 lines) stayed after its .md files retired at 225c56f82; .agentic/relationships.yaml (116 lines) references only deleted PLAN-001 paths; gh issue list shows 17 active issues (14 workspace consolidation) + 235 on-hold.",
+      "evidence": "Audit 2026-12-06: dead v0.2/PLAN-001 files (docs/greenfield/GETTING_STARTED.md, docs/architecture/greenfield-v0.2/*.yaml, .agentic/relationships.yaml, docs/failure-modes.md), post-merge openspec/changes/archive/2026-12-06-ship-memory-admission/, and pyproject.toml nits were cleaned up (preserved at tag v0.1.0 / git history). Remaining: docs/rules/legacy-dispositions.yaml (pending Q35 per DOCUMENTATION.md:97), docs/architecture/aes.c4 umbrella scope, and 14 workspace-consolidation active GitHub issues (plus 235 on-hold).",
       "owner": "brian",
       "status": "open",
       "touches": [
@@ -1299,10 +1299,8 @@
       ],
       "sources": [
         "wiki/audit.md",
-        "docs/greenfield/GETTING_STARTED.md",
-        ".agentic/relationships.yaml",
         "docs/rules/legacy-dispositions.yaml",
-        "docs/failure-modes.md"
+        "docs/architecture/aes.c4"
       ]
     },
     {
@@ -1313,7 +1311,7 @@
       "resolves_with": "A focused code + test PR adding docmeta, trace, and session_start to _TOP and aligning lockstep init with template/lockstep.yaml.jinja.",
       "recommendation": "Fix _TOP immediately in a small bugfix PR, then align lockstep init defaults with template/lockstep.yaml.jinja once Q64 and Q67 settle the template layout.",
       "default": "Uncommenting docmeta/trace/session_start fails lockstep check; lockstep init and Copier template continue to emit different starter configs.",
-      "evidence": "Audit 2026-12-06: direct code inspection of src/lockstep/side_file.py:58-62 vs src/lockstep/checks/config.py:192-210, src/lockstep/session_start.py:37, and src/lockstep/init_repo.py:56-105 vs template/lockstep.yaml.jinja.",
+      "evidence": "Audit 2026-12-06: side_file.py:_TOP fixed to accept docmeta, trace, and session_start with regression tests; src/lockstep/init_repo.py:56-105 still emits the OpenSpec-specified shape (guard.mode: block, layout: [], governed: []) pending Q64/Q67 alignment.",
       "owner": "agent",
       "status": "open",
       "touches": [

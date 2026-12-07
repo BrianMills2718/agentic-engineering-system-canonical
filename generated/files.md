@@ -6,7 +6,6 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 
 | File | Summary |
 | --- | --- |
-| [.agentic/relationships.yaml](../.agentic/relationships.yaml) | YAML configuration |
 | [.agentic/repo.yaml](../.agentic/repo.yaml) | YAML configuration |
 | [.agents/hooks.json](../.agents/hooks.json) | JSON data |
 | [.agents/skills/.openspec-target](../.agents/skills/.openspec-target) | Repository file |
@@ -49,14 +48,6 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [docs/architecture/SYSTEM_BOUNDARY.md](../docs/architecture/SYSTEM_BOUNDARY.md) | Canonical AES system boundary |
 | [docs/architecture/aes.c4](../docs/architecture/aes.c4) | LikeC4 architecture diagram |
 | [docs/architecture/arc42.md](../docs/architecture/arc42.md) | The arc42 section map for AES, each section pointing to the document that owns it |
-| [docs/architecture/greenfield-v0.2/02-semantic-model.yaml](../docs/architecture/greenfield-v0.2/02-semantic-model.yaml) | Accepted AES v0.2 greenfield architecture. |
-| [docs/architecture/greenfield-v0.2/03-lifecycle.yaml](../docs/architecture/greenfield-v0.2/03-lifecycle.yaml) | Accepted AES v0.2 greenfield architecture. |
-| [docs/architecture/greenfield-v0.2/04-greenfield-mvp.yaml](../docs/architecture/greenfield-v0.2/04-greenfield-mvp.yaml) | Accepted AES v0.2 greenfield architecture. |
-| [docs/architecture/greenfield-v0.2/12-greenfield-mvp-semantic-instance.yaml](../docs/architecture/greenfield-v0.2/12-greenfield-mvp-semantic-instance.yaml) | Accepted AES v0.2 greenfield architecture. |
-| [docs/architecture/greenfield-v0.2/14-initialization-contract.yaml](../docs/architecture/greenfield-v0.2/14-initialization-contract.yaml) | Accepted AES v0.2 greenfield architecture. |
-| [docs/architecture/greenfield-v0.2/15-planning-contract.yaml](../docs/architecture/greenfield-v0.2/15-planning-contract.yaml) | Accepted AES v0.2 greenfield architecture. |
-| [docs/architecture/greenfield-v0.2/16-record-shapes.yaml](../docs/architecture/greenfield-v0.2/16-record-shapes.yaml) | Accepted AES v0.2 greenfield architecture. |
-| [docs/architecture/greenfield-v0.2/20-realization-topology.yaml](../docs/architecture/greenfield-v0.2/20-realization-topology.yaml) | Accepted AES v0.2 greenfield architecture. |
 | [docs/architecture/lockstep.c4](../docs/architecture/lockstep.c4) | LikeC4 architecture diagram |
 | [docs/architecture/pane/aes_loop.txt](../docs/architecture/pane/aes_loop.txt) | Text file |
 | [docs/architecture/pane/aes_parts.txt](../docs/architecture/pane/aes_parts.txt) | Text file |
@@ -69,8 +60,6 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [docs/decisions/0014-capability-aliases.yaml](../docs/decisions/0014-capability-aliases.yaml) | Alias table for the ecosystem discovery route (Decision 0014, Q36/Q37). |
 | [docs/decisions/0014-ecosystem-consolidation-and-legacy-review.md](../docs/decisions/0014-ecosystem-consolidation-and-legacy-review.md) | AES owns ecosystem consolidation and a source-backed review of predecessor systems while preserving native capability owners |
 | [docs/decisions/0015-off-the-shelf-documentation-stack.md](../docs/decisions/0015-off-the-shelf-documentation-stack.md) | Decision (moved from code2-template decision 0001) to use off-the-shelf tools (OpenSpec, LikeC4, Zensical, import-linter) for documentation and planning. |
-| [docs/failure-modes.md](../docs/failure-modes.md) | AES feedback-label taxonomy, its detecting questions, derivation limits and maintenance contract |
-| [docs/greenfield/GETTING_STARTED.md](../docs/greenfield/GETTING_STARTED.md) | Getting started with AES in a new project |
 | [docs/index.md](../docs/index.md) | Reading order for AES intent, component contracts, implementation evidence and historical material |
 | [docs/model/ODD.md](../docs/model/ODD.md) | Lean AES v2 / Lockstep system model in prose -- OpenSpec traceability, edit-time guard, fact projection and ship merge gate -- with its checked trace file |
 | [docs/model/trace.yaml](../docs/model/trace.yaml) | Checked trace for Lean AES v2 / Lockstep system model (prose: ODD.md beside this file). |
@@ -82,9 +71,6 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [lockstep.yaml](../lockstep.yaml) | Lockstep governs its own package: every file under src/lockstep/ is a layout row, and the edit hook refuses an unplanned one (openspec lockstep-checks/lockst... |
 | [lychee.toml](../lychee.toml) | Wiki citations link to a line on GitHub (`file.md#L9`); offline, lychee reads that as a missing heading. |
 | [openspec/changes/archive/.gitkeep](../openspec/changes/archive/.gitkeep) | Repository file |
-| [openspec/changes/archive/2026-12-06-ship-memory-admission/proposal.md](../openspec/changes/archive/2026-12-06-ship-memory-admission/proposal.md) | Change: Gate ship checks on memory admission and cap pytest xdist auto workers |
-| [openspec/changes/archive/2026-12-06-ship-memory-admission/specs/ship/spec.md](../openspec/changes/archive/2026-12-06-ship-memory-admission/specs/ship/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-06-ship-memory-admission/tasks.md](../openspec/changes/archive/2026-12-06-ship-memory-admission/tasks.md) | Markdown document |
 | [openspec/config.yaml](../openspec/config.yaml) | YAML configuration |
 | [openspec/specs/.gitkeep](../openspec/specs/.gitkeep) | Repository file |
 | [openspec/specs/lockstep-checks/spec.md](../openspec/specs/lockstep-checks/spec.md) | Lockstep validation, traceability, plan format, doc-fact projection, and packaging checks. |
