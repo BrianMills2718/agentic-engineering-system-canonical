@@ -41,8 +41,10 @@ _REDIRECTION = re.compile(r"\d?(?:>>?|<<?<?)&?-?\s*(?:'[^']*'|\"[^\"]*\"|[^\s;&|
 # Commands that write every file they name, and copies that write only their destination.
 _WRITE_ALL = {"mv", "touch", "truncate"}
 _COPIES = {"cp", "install", "rsync"}
-_ENV_ASSIGN = re.compile(r"^(?:export\s+)?([A-Za-z_]\w*)=(?:'([^']*)'|\"([^\"]*)\"|([^\s;&|]+))")
+_ENV_PREFIX = re.compile(r"^(?:(?:export|env|declare\s+-[a-zA-Z]*x[a-zA-Z]*|typeset\s+-[a-zA-Z]*x[a-zA-Z]*)\s+)+")
+_ENV_ASSIGN = re.compile(r"^([A-Za-z_]\w*)=(?:'([^']*)'|\"([^\"]*)\"|([^\s;&|]+))")
 _ENV_LOOKUP = re.compile(r"\b(?:os\.)?(?:environ\s*\[\s*|environ\.get\(\s*|getenv\(\s*)['\"]([A-Za-z_]\w*)['\"]")
+_SHELL_VAR = re.compile(r"\$(?:\{([A-Za-z_]\w*)\}|([A-Za-z_]\w*))")
 
 
 def _skip_quoted_or_escape(text: str, i: int, quote: str) -> tuple[int, str, bool]:
@@ -85,23 +87,27 @@ def _balanced_paren(text: str, start: int) -> int | None:
     return j if depth == 0 else None
 
 
-def _process_substitutions(text: str) -> list[str]:
-    """Return inner command strings from unquoted `<(...)` and `>(...)` process substitutions."""
-    found, skip_until, n = [], 0, len(text)
+def _strip_process_substitutions(text: str) -> tuple[str, list[str]]:
+    """Return `(text_with_placeholders, inner_commands)` for unquoted `<(...)` and `>(...)` spans."""
+    found, parts, cursor, n = list[str](), list[str](), 0, len(text)
     for i in _unquoted_positions(text):
-        if i < skip_until or text[i] not in "<>" or i + 1 >= n or text[i + 1] != "(":
+        if i < cursor or text[i] not in "<>" or i + 1 >= n or text[i + 1] != "(":
             continue
         end = _balanced_paren(text, i + 2)
         if end is None:
             break
+        parts.extend((text[cursor:i], "''"))
         found.append(text[i + 2 : end - 1])
-        skip_until = end
-    return found
+        cursor = end
+    if not found:
+        return text, []
+    parts.append(text[cursor:])
+    return "".join(parts), found
 
 
 def _collect_env_assigns(head: str, env_vars: dict[str, str]) -> None:
-    """Record leading literal `VAR=value` or `export VAR=value` assignments from one command head."""
-    rest = head.strip()
+    """Record leading literal `VAR=value`, `export`, `env`, or `declare -x` assignments from one command head."""
+    rest = _ENV_PREFIX.sub("", head.strip())
     while rest:
         m = _ENV_ASSIGN.match(rest)
         if not m:
@@ -110,6 +116,13 @@ def _collect_env_assigns(head: str, env_vars: dict[str, str]) -> None:
         if "$" not in val:
             env_vars[m.group(1)] = val
         rest = rest[m.end() :].lstrip()
+
+
+def _expand_env_word(word: str, env_vars: dict[str, str]) -> str:
+    """Substitute known literal `$VAR` / `${VAR}` tokens in `word` from `env_vars`."""
+    if "$" not in word or not env_vars:
+        return word
+    return _SHELL_VAR.sub(lambda m: env_vars.get(m.group(1) or m.group(2), m.group(0)), word)
 
 
 def _unquoted_heredocs(line: str) -> list[str]:
@@ -158,19 +171,13 @@ def segments(command: str) -> list[str]:
         cur = ""
 
     while i < n:
+        nxt, quote, consumed = _skip_quoted_or_escape(command, i, quote)
+        if consumed:
+            cur, i = cur + command[i:nxt], nxt
+            continue
         c = command[i]
-        if quote:
-            cur += c
-            if c == "\\" and quote == '"' and i + 1 < n:
-                cur += command[i + 1]
-                i += 1
-            elif c == quote:
-                quote = ""
-            i += 1
-        elif c in "'\"":
-            quote, cur, i = c, cur + c, i + 1
-        elif c == "\\" and i + 1 < n:
-            cur, i = cur + command[i:i + 2], i + 2
+        if c in "<>" and command[i + 1 : i + 2] == "(" and (end := _balanced_paren(command, i + 2)) is not None:
+            cur, i = cur + command[i:end], end
         elif command.startswith(("&&", "||"), i):
             close()
             i += 2
@@ -310,10 +317,20 @@ def _code_paths(segment: str) -> list[str]:
             if "/" in w or (re.fullmatch(r"[\w-]+\.[A-Za-z0-9]+", w) and re.search(r"['\"]" + re.escape(w) + r"['\"]", segment))]
 
 
+def _shell_write_words(command: str, env_vars: dict[str, str] | None = None) -> list[str]:
+    """Recursively collect written shell words, propagating `env_vars` into process substitutions."""
+    hits: list[str] = []
+    for _, words, procsubs, env in _segment_entries(command, env_vars):
+        hits.extend(words)
+        for inner in procsubs:
+            hits.extend(_shell_write_words(inner, env))
+    return list(dict.fromkeys(hits))
+
+
 def shell_write_words(command: str) -> list[str]:
     """The words, as written, that `command` writes: redirect and tee targets, what a command writes by what
     it is, and every path named by code that calls something that writes. Each once, in order."""
-    return [w for _, words in _by_segment(command) for w in words]
+    return _shell_write_words(command)
 
 
 _DATA_HEREDOC_SINKS = frozenset({"cat", "tee", "gh", "git", "echo", "printf"})
@@ -331,24 +348,30 @@ def _scans_heredoc_code(head: str, segment: str) -> bool:
     return not words or Path(words[0]).name not in _DATA_HEREDOC_SINKS
 
 
-def _by_segment(command: str) -> list[tuple[str, list[str]]]:
-    """Return `(segment, write_words)` pairs including process substitutions and env-bound write paths."""
+def _env_code_targets(code_text: str, env_vars: dict[str, str]) -> list[str]:
+    """Return path-like values from `env_vars` referenced by `os.environ` / `os.getenv` in `code_text`."""
+    return [val for var in _ENV_LOOKUP.findall(code_text)
+            if (val := env_vars.get(var, "")) and ("/" in val or re.fullmatch(r"[\w-]+\.[A-Za-z0-9]+", val))]
+
+
+def _segment_entries(
+    command: str, initial_env: dict[str, str] | None = None,
+) -> list[tuple[str, list[str], list[str], dict[str, str]]]:
+    """Return `(segment, write_words, procsubs, env_snapshot)` tuples for `command`."""
     out = []
-    env_vars: dict[str, str] = {}
+    env_vars: dict[str, str] = dict(initial_env) if initial_env else {}
     for segment in segments(command):
         head = _head(segment)
         _collect_env_assigns(head, env_vars)
-        targets = _redirect_targets(head) + command_writes(segment.split("\n", 1)[0])
-        for inner in _process_substitutions(head):
-            targets += shell_write_words(inner)
-        code_text = segment if _scans_heredoc_code(head, segment) else head
+        clean_head, procsubs = _strip_process_substitutions(head)
+        targets = _redirect_targets(clean_head) + command_writes(clean_head.split("\n", 1)[0])
+        clean_seg = clean_head + segment[len(head):]
+        code_text = clean_seg if _scans_heredoc_code(clean_head, clean_seg) else clean_head
         if _CODE_WRITES.search(code_text):
-            targets += _code_paths(code_text)
-            for var_name in _ENV_LOOKUP.findall(code_text):
-                val = env_vars.get(var_name, "")
-                if val and ("/" in val or re.fullmatch(r"[\w-]+\.[A-Za-z0-9]+", val)):
-                    targets.append(val)
-        out.append((segment, [w for w in dict.fromkeys(targets) if w and not w.startswith("-")]))
+            targets += _code_paths(code_text) + _env_code_targets(code_text, env_vars)
+        expanded = [_expand_env_word(w, env_vars) for w in targets]
+        words = [w for w in dict.fromkeys(expanded) if w and not w.startswith("-")]
+        out.append((segment, words, procsubs, dict(env_vars)))
     return out
 
 
@@ -367,21 +390,30 @@ def _resolve_path(word: str, here: Path) -> Path:
     return path if path.is_absolute() else here / path
 
 
-def written_paths(command: str, cwd: Path) -> list[Path]:
-    """The paths `command` writes, absolute, resolved against `cwd` and following `cd` and `pushd` between commands."""
-    here, hits = cwd, []
-    for segment, words in _by_segment(command):
+def _add_unique(hits: list[Path], paths: list[Path]) -> None:
+    """Append each path in `paths` to `hits` if not already present."""
+    for path in paths:
+        if path not in hits:
+            hits.append(path)
+
+
+def _written_paths(command: str, cwd: Path, env_vars: dict[str, str] | None = None) -> list[Path]:
+    """Resolve written paths against `cwd`, propagating `cwd` and `env_vars` into process substitutions."""
+    here, hits = cwd, list[Path]()
+    for segment, words, procsubs, env in _segment_entries(command, env_vars):
         moved = _step_cd(segment, here)
         if moved is not None:
             here = moved
             continue
-        for word in words:
-            if "$" in word:
-                continue
-            path = _resolve_path(word, here)
-            if path not in hits:
-                hits.append(path)
+        _add_unique(hits, [_resolve_path(w, here) for w in words if "$" not in w])
+        for inner in procsubs:
+            _add_unique(hits, _written_paths(inner, here, env))
     return hits
+
+
+def written_paths(command: str, cwd: Path) -> list[Path]:
+    """The paths `command` writes, absolute, resolved against `cwd` and following `cd` and `pushd` between commands."""
+    return _written_paths(command, cwd)
 
 
 _READONLY_CMDS = frozenset({"cat", "ls", "head", "tail", "grep", "rg", "wc", "pwd", "which", "stat", "file",

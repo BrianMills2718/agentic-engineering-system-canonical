@@ -531,10 +531,10 @@
       "blocks": "A broader claim about automatic, effective AES operation; not the documentation-only repair.",
       "resolves_with": "Direct source inspection or the bounded execution named in the recommendation; discussion follows documentation repair.",
       "recommendation": "Inspect the retained collector trace and step boundaries before increasing intake or enabling further stages; scheduling state alone is not completion evidence.",
-      "evidence": "Retained systemd state on 2026-11-13: collector Result=timeout, ExecMainStatus=143, exit 06:09:03 America/New_York; labels success at 06:15:35. A bounded journal query returned no entries. The latest completed collector receipt was November 12. 2026-12-06 update (Trim Slice 2): scripts/learning_loop/ moved to code2-workspace and all feedback-*.timer units remain disabled.",
+      "evidence": "Retained systemd state on 2026-11-13: collector Result=timeout, ExecMainStatus=143, exit 06:09:03 America/New_York; labels success at 06:15:35. A bounded journal query returned no entries. The latest completed collector receipt was November 12. 2026-12-06 update: collect_feedback.py and feedback-collector.service were retired from AES in Trim Slice 1 (commit 10de60b59); surviving learning_loop/ scripts moved to code2-workspace in Trim Slice 2, and all feedback-*.timer units remain disabled.",
       "sources": [
-        "scripts/learning_loop/collect_feedback.py",
-        "scripts/learning_loop/systemd/feedback-collector.service",
+        "git:10de60b59~1:scripts/learning_loop/collect_feedback.py",
+        "git:10de60b59~1:scripts/learning_loop/systemd/feedback-collector.service",
         "docs/architecture/FEEDBACK_AND_POLICY.md"
       ],
       "touches": []
@@ -602,10 +602,10 @@
       "blocks": "A broader claim about automatic, effective AES operation; not the documentation-only repair.",
       "resolves_with": "Direct source inspection or the bounded execution named in the recommendation; discussion follows documentation repair.",
       "recommendation": "For the first restored feedback path, distinguish verified disposition and later recurrence from a claim of improved failure rate; name relevant opportunities and missing observation.",
-      "evidence": "The retained effects mechanism requires enforcement receipts, but before/after sightings alone do not establish lower failure probability. 2026-12-06 update (Trim Slice 2): scripts/learning_loop/ moved to code2-workspace and feedback timers remain disabled.",
+      "evidence": "The retained effects mechanism requires enforcement receipts, but before/after sightings alone do not establish lower failure probability. 2026-12-06 update: effects.py and problems.py were retired from AES in Trim Slice 1 (commit 10de60b59); surviving learning_loop/ scripts moved to code2-workspace in Trim Slice 2, and feedback timers remain disabled.",
       "sources": [
-        "scripts/learning_loop/effects.py",
-        "scripts/learning_loop/problems.py",
+        "git:10de60b59~1:scripts/learning_loop/effects.py",
+        "git:10de60b59~1:scripts/learning_loop/problems.py",
         "docs/architecture/FEEDBACK_AND_POLICY.md"
       ],
       "touches": []
@@ -1288,7 +1288,7 @@
       "question": "Several retired v0.2 and pre-Trim-Slice-2/3 files remain tracked on main (docs/greenfield/GETTING_STARTED.md, 8 docs/architecture/greenfield-v0.2/*.yaml files, dead .agentic/relationships.yaml, docs/rules/legacy-dispositions.yaml, docs/failure-modes.md, and post-merge openspec/changes/archive/2026-12-06-ship-memory-admission/), and 14 of 17 active GitHub issues are pre-Trim-Slice-2 workspace/ecosystem consolidation tickets. Should we git rm the dead legacy files on main (preserved in git history / tag v0.1.0) and transfer/close the workspace-ops issues?",
       "blocks": "clean current-state repository and accurate issue backlog in AES canonical",
       "resolves_with": "Brian's go-ahead to retire the listed legacy files and reconcile the 14 workspace-ops issues (and reconcile GOAL.md/SYSTEM_BOUNDARY.md/aes.c4 umbrella scope vs Lean AES v2).",
-      "recommendation": "git rm the dead v0.2/PLAN-001/legacy-ops files on main (git log and tag v0.1.0 keep full history), remove the post-merge archive folder in a cleanup commit (parent SHA cc15d0af2), clean pyproject.toml's unused [wiki] extra and prompts/ entry, and move/close the 14 workspace-consolidation issues.",
+      "recommendation": "git rm the dead v0.2/PLAN-001/legacy-ops files on main (git log and tag v0.1.0 keep full history), remove the post-merge archive folder in a cleanup commit (introduced at cc15d0af2; record the cleanup commit's parent SHA in the commit message), clean pyproject.toml's unused [wiki] extra and prompts/ entry, and move/close the 14 workspace-consolidation issues.",
       "default": "Legacy files remain tracked on main (clearly flagged as legacy in wiki/index.md and wiki/audit.md) and the 14 workspace issues remain open in AES.",
       "evidence": "Audit 2026-12-06: docs/greenfield/GETTING_STARTED.md (457 lines) documents deleted aes CLI; docs/architecture/greenfield-v0.2/*.yaml (3,598 lines) stayed after its .md files retired at 225c56f82; .agentic/relationships.yaml (116 lines) references only deleted PLAN-001 paths; gh issue list shows 17 active issues (14 workspace consolidation) + 235 on-hold.",
       "owner": "brian",
@@ -1330,12 +1330,12 @@
     {
       "id": "Q71",
       "short": "Prod-line headroom and thin dogfood telemetry",
-      "question": "src/lockstep/ is at 14,485 production lines against maintainability.max_prod_lines: 15000 (only 515 lines of headroom), while real dogfood hook telemetry in dodaf and osint-workbench shows minimal non-setup activity and dodaf's .importlinter is stale. How should Lockstep reclaim line budget and verify real dogfood health?",
+      "question": "Production Python code is at 14,590 lines counted by ship_sprawl.py (14,517 in src/lockstep/ + 73 in scripts/) against maintainability.max_prod_lines: 15000 (only 410 lines of headroom), while real dogfood hook telemetry in dodaf and osint-workbench shows minimal non-setup activity and dodaf's .importlinter is stale. How should Lockstep reclaim line budget and verify real dogfood health?",
       "blocks": "room for v2 improvements without raising the anti-sprawl ceiling and credible dogfood evidence of AES effectiveness",
       "resolves_with": "Audit legacy side_file fields (documents/files/rubrics/actions) and optional modules against live callers to trim dead weight, and repair/observe active dogfood sessions on dodaf and osint-workbench.",
       "recommendation": "Trim unused legacy side-file and optional scaffolding to create >=2,000 lines of headroom before building new v2 features, and inspect why dogfood repos logged minimal hook activity.",
-      "default": "515 lines of prod-line headroom remain and dogfood signal stays near-zero.",
-      "evidence": "Audit 2026-12-06: git ls-files src/**/*.py measured 61 files / 14,485 lines vs lockstep.yaml:11 max_prod_lines: 15000; local ~/.local/state/lockstep logs show 24 events in dodaf (21 no_rule) and 3 in osint-workbench, and lockstep check arch check in dodaf reported stale=1.",
+      "default": "410 lines of prod-line headroom remain and dogfood signal stays near-zero.",
+      "evidence": "Audit 2026-12-06: ship_sprawl._count_tree_prod_lines measured 63 prod Python files / 14,590 lines (61 in src/lockstep/ = 14,517 + 2 in scripts/ = 73) vs lockstep.yaml:11 max_prod_lines: 15000 (410 headroom); local ~/.local/state/lockstep logs show 24 events in dodaf (21 no_rule) and 3 in osint-workbench, and lockstep check arch check in dodaf reported stale=1.",
       "owner": "agent",
       "status": "open",
       "touches": [
