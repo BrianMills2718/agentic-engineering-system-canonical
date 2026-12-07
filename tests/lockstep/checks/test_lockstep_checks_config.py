@@ -116,3 +116,13 @@ def test_the_three_switched_on_checks_are_off_when_absent(repo, capsys):
     _set(repo, "mutation:\n  issue_repo: nonsense\n")
     with pytest.raises(ConfigError, match="issue_repo"):
         load(repo)
+
+
+@pytest.mark.req("lockstep-checks/core-model-defaults-to-warn-when-absent")
+def test_core_model_defaults_to_warn_when_absent(repo):
+    assert load(repo).mode("core-model") == "warn"
+    _set(repo, "checks:\n  core-model: block\n")
+    assert load(repo).mode("core-model") == "block"
+    _set(repo, "checks:\n  core-model: off\n")
+    assert load(repo).mode("core-model") == "off"
+

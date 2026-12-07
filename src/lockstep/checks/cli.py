@@ -2,8 +2,12 @@
 
 Implements: lockstep-checks/each-check-can-be-set-to-block-warn-or-off-in-lockstep-yaml,
     lockstep-checks/changed-count-line-and-exit-status,
+    lockstep-checks/project-status-and-show-are-lockstep-commands,
+    lockstep-checks/status-lists-each-part-with-its-mode-and-last-gate-result,
     lockstep-checks/prior-art-and-layout-checks-obey-lockstep-yaml-modes,
-    lockstep-checks/seams-component-public-interfaces-are-declared-in-python-and-enforced-at-check-time
+    lockstep-checks/seams-component-public-interfaces-are-declared-in-python-and-enforced-at-check-time,
+    lockstep-checks/project-syncs-openspec-capability-index-into-agents-md-markers,
+    lockstep-checks/core-model-spec-changes-check-for-core-model-in-agents-md
 
 Names: `trace`, `arch [gen|check]`, `test-first [--base REV]`, `sources [--json]`, `docmeta`, `project [--check]`,
 `instructions [--chain FILE]`, `changed [--base REV] [--json]`, `maintainability [--base REV]`,
@@ -21,15 +25,15 @@ Requirement text (generated):
         `checks:` in `lockstep.yaml` at the repository root, where each check is `block` (the
         default when absent or when there is no file), `warn` or `off`; `seams` and `mutation` SHALL
         instead be `off` when absent (`layout` is `block` when a layout/`document_homes:` plan
-        exists and `off` otherwise), and a bare YAML `on` SHALL mean `block`. A failing `block`
-        check SHALL exit 1; a failing `warn` check SHALL print a `warning:` line and exit 0; an
-        `off` check SHALL not run, SHALL print `skipped (off)` and exit 0. A retired check name
-        (such as `helper-reuse`) set to `off` SHALL be silently ignored for backward compatibility,
-        while setting a retired check name to `warn`, `block`, or any other value, or setting an
-        invalid mode or any unknown check name, SHALL exit 2 naming it. The file's
-        `sources.human_pattern` (default `brian`), `owner` (no default) and `likec4` (default
-        `1.60.0`) settings SHALL be read from the same file. `lockstep check` with no name, or only
-        `--repo`, `--base` and `--json`, SHALL keep running the whole-tree plan check.
+        exists and `off` otherwise), `core-model` SHALL be `warn` when absent, and a bare YAML `on`
+        SHALL mean `block`. A failing `block` check SHALL exit 1; a failing `warn` check SHALL print
+        a `warning:` line and exit 0; an `off` check SHALL not run, SHALL print `skipped (off)` and
+        exit 0. A retired check name (such as `helper-reuse`) set to `off` SHALL be silently ignored
+        for backward compatibility, while setting a retired check name to `warn`, `block`, or any
+        other value, or setting an invalid mode or any unknown check name, SHALL exit 2 naming it.
+        The file's `sources.human_pattern` (default `brian`), `owner` (no default) and `likec4`
+        (default `1.60.0`) settings SHALL be read from the same file. `lockstep check` with no name,
+        or only `--repo`, `--base` and `--json`, SHALL keep running the whole-tree plan check.
     lockstep-checks/changed-count-line-and-exit-status: The changed check SHALL end with the line
         `RESULT changed requirements=<n> unplanned=<n> no_scenario=<n> wording_only=<n> small=<n>
         full=<n> no_plan_size=<n> no_planning_package=<n> exit=<0|1>`, exiting 1 when `unplanned`,
@@ -38,6 +42,29 @@ Requirement text (generated):
         SHALL check nothing, print `RESULT changed skipped="base <rev> not found" exit=0` and exit
         0. `changed` SHALL be a check name in `lockstep.yaml` with the same `block`, `warn` and
         `off` modes as the other checks.
+    lockstep-checks/project-status-and-show-are-lockstep-commands: `lockstep check project`,
+        `lockstep status` and `lockstep show` SHALL be commands of the one `lockstep` tool;
+        `project` SHALL take its mode (block, warn or off) from `lockstep.yaml` like the other
+        checks, and SHALL read source and test folders from `[tool.lockstep]` in `pyproject.toml`,
+        else from `[tool.code2check]`.
+    lockstep-checks/status-lists-each-part-with-its-mode-and-last-gate-result: `lockstep status
+        --parts` SHALL print one row per AES part: each commit check named in `lockstep-checks`'
+        check list with its mode (`block`, `warn` or `off`, defaults as the commit checks apply
+        them), `planning.gate`, `planning.one_page_plans`, and `planning.intent_check` (default
+        `warn`), `planning.validator` only when `lockstep.yaml` sets it, `guard.mode` (`warn
+        (default)` when unset) and any explicit `guard.*` feature modes, and `rules` and `feedback`
+        as `per-repository control unavailable`. Modes SHALL be read from `lockstep.yaml` in the
+        working tree with the same mode normalization as the hook, and the output SHALL say that
+        ship reads the planning and `prior-art` settings from the default branch at origin. For
+        `planning.gate`, `planning.one_page_plans`, `planning.intent_check`, and `prior-art` the
+        last result SHALL be the outcome, time and short head of the newest record (by its `time`)
+        among `planning-verdicts/*.jsonl` in ship's log folder (`$SHIP_LOG_DIR`, else
+        `~/code2/.ship-logs` where `~/code2` exists, else the XDG state folder) whose `repo` is this
+        repository's owner/name from origin, gate `planning gate`, `one-page plans`, `intent check`,
+        or `prior-art`; every other row, and a gate with no matching record, SHALL say `no record`.
+        A record line that is not JSON SHALL be skipped. `--json` SHALL print the rows as a JSON
+        list. The command SHALL exit 0, and 2 when `lockstep.yaml` cannot be read or holds a value
+        the commit checks reject.
     lockstep-checks/prior-art-and-layout-checks-obey-lockstep-yaml-modes: `lockstep check prior-art`
         and `lockstep check layout` MUST read their mode (`block`, `warn`, or `off`) from `checks:`
         in `lockstep.yaml` (`prior-art` defaults to `block`; `layout` defaults to `block` when the
@@ -59,6 +86,35 @@ Requirement text (generated):
         file MUST be reported as a `syntax-error` finding (fail closed). Internal modules within the
         same seam package MUST remain unconstrained. `lockstep seams scaffold` MUST create typed
         stub `__init__.py` files for missing declared seams without overwriting existing files.
+    lockstep-checks/project-syncs-openspec-capability-index-into-agents-md-markers: When a
+        repository has `openspec/specs/*/spec.md` and `AGENTS.md` contains one ordered standalone
+        pair of `<!-- lockstep:specs:start -->` and `<!-- lockstep:specs:end -->` markers outside
+        fenced code blocks, `lockstep check project` (and `PostToolUse` `lockstep refresh`) SHALL
+        write the sorted list of capabilities as `-
+        [<capability>](openspec/specs/<capability>/spec.md)` links with each capability's 1-line `##
+        Purpose` first sentence (skipping placeholder `TBD` text cleanly) between those markers
+        while preserving all surrounding prose; `lockstep check project --check` SHALL report `stale
+        AGENTS.md` and exit 1 without writing when out of date, and malformed, unmatched, or
+        duplicate markers SHALL exit 2 without writing. When `AGENTS.md` exists with
+        `openspec/specs/*/spec.md` present, has no `lockstep:specs` markers, and contains no
+        `openspec/specs` reference anywhere in the file, `lockstep check project` (apply and
+        `--check`) SHALL emit a non-breaking `warning:` line guiding the author to add `<!--
+        lockstep:specs:start -->...<!-- lockstep:specs:end -->` or link `openspec/specs/`.
+    lockstep-checks/core-model-spec-changes-check-for-core-model-in-agents-md: `lockstep check
+        core-model [--base <rev>]` (default `--base origin/main`, default mode `warn` in `checks:`
+        so existing consumer repositories receive a non-breaking adopt-when-changed warning until
+        they add `## Core Model` or opt into `block`/`off`) SHALL inspect whether any
+        `openspec/specs/*/spec.md` file was added or modified since the merge base with `<rev>`
+        (including untracked spec files). When no `AGENTS.md` exists at the repository root, or
+        `lockstep.yaml` sets `prototype_exempt: true`, or `<rev>` names no commit, or no
+        `openspec/specs/*/spec.md` file changed, it SHALL pass with `RESULT core-model ... exit=0`
+        and exit 0. When one or more `openspec/specs/*/spec.md` files changed in a non-exempt
+        repository with `AGENTS.md`, it SHALL check for a level-2 `## Core Model` or `## Current
+        Working Baseline` heading outside fenced code blocks in `AGENTS.md`: passing with
+        `has_core_model=1 exit=0` when present, and reporting `missing-core-model AGENTS.md` with
+        `has_core_model=0 exit=1` (converted to a non-blocking warning under default `warn` mode, or
+        failing with exit 1 under `checks.core-model: block`) when absent. A non-boolean
+        `prototype_exempt` value in `lockstep.yaml` SHALL exit 2 as a configuration error.
 """
 
 import argparse
@@ -68,8 +124,8 @@ import sys
 
 import yaml
 
-from lockstep.checks import (arch, changed, docmeta, instructions, maintainability, mutation, project, seams, show,
-                             sources, status, suppressions, test_first, trace)
+from lockstep.checks import (arch, changed, core_model, docmeta, instructions, maintainability, mutation, project,
+                             seams, show, sources, status, suppressions, test_first, trace)
 from lockstep.checks.config import CHECK_NAMES, Config, ConfigError, load
 from lockstep.prior_art import ENFORCED_FROM
 
@@ -247,6 +303,26 @@ def _instructions(root: Path, args: argparse.Namespace, cfg: Config) -> int:
     return int(bool(result.findings))
 
 
+def _print_stale_hint(changed: list[str]) -> None:
+    """Explain which kind of generated block is stale."""
+    if changed:
+        py_stale = [p for p in changed if p.endswith(".py")]
+        other_stale = [p for p in changed if not p.endswith(".py")]
+        if py_stale and other_stale:
+            print(
+                f"generated blocks are out of date ({len(py_stale)} Python requirement docstring file(s), "
+                f"{len(other_stale)} generated wiki/projection file(s)); run: lockstep check project "
+                "(or set project: {docstring_text: false} in lockstep.yaml to opt out of docstring text)"
+            )
+        elif py_stale:
+            print(
+                f"generated requirement docstrings are out of date ({len(py_stale)} Python file(s)); "
+                "run: lockstep check project (or set project: {docstring_text: false} in lockstep.yaml to opt out)"
+            )
+        else:
+            print("generated blocks are out of date; run: lockstep check project")
+
+
 def _project(root: Path, args: argparse.Namespace, cfg: Config) -> int:
     """Rewrite generated blocks (or with --check, list stale ones) and return the exit status.
 
@@ -265,6 +341,8 @@ def _project(root: Path, args: argparse.Namespace, cfg: Config) -> int:
         print(f"stale         {path}" if args.check else f"rewrote {path}")
     for note in skipped_ext:
         print(f"warning: external projection skipped (repo not present locally): {note}")
+    for note in core_model.agents_specs_warnings(root):
+        print(f"warning: {note}")
     missing = project.missing_copies(root)
     for path in missing:
         print(f"no-copy       {path}")
@@ -276,22 +354,7 @@ def _project(root: Path, args: argparse.Namespace, cfg: Config) -> int:
         print(f"refused: {line}")
     ext_tag = f" skipped_external={len(skipped_ext)}" if skipped_ext else ""
     if args.check:
-        if changed:
-            py_stale = [p for p in changed if p.endswith(".py")]
-            other_stale = [p for p in changed if not p.endswith(".py")]
-            if py_stale and other_stale:
-                print(
-                    f"generated blocks are out of date ({len(py_stale)} Python requirement docstring file(s), "
-                    f"{len(other_stale)} generated wiki/projection file(s)); run: lockstep check project "
-                    "(or set project: {docstring_text: false} in lockstep.yaml to opt out of docstring text)"
-                )
-            elif py_stale:
-                print(
-                    f"generated requirement docstrings are out of date ({len(py_stale)} Python file(s)); "
-                    "run: lockstep check project (or set project: {docstring_text: false} in lockstep.yaml to opt out)"
-                )
-            else:
-                print("generated blocks are out of date; run: lockstep check project")
+        _print_stale_hint(changed)
         failed = bool(changed or missing or refusals)
         print(f"RESULT project stale={len(changed)} no_copy={len(missing)}{ext_tag} exit={int(failed)}")
         return int(failed)
@@ -466,6 +529,24 @@ def _seams(root: Path, args: argparse.Namespace, cfg: Config) -> int:
     return failed
 
 
+def _core_model(root: Path, args: argparse.Namespace, cfg: Config) -> int:
+    """Adopt-when-changed check requiring `## Core Model` in `AGENTS.md` when OpenSpec specs change."""
+    result = core_model.check(root, args.base, prototype_exempt=cfg.prototype_exempt)
+    if result.skipped:
+        print(f'RESULT core-model skipped="{result.skipped}" exit=0')
+        return 0
+    if not result.ok:
+        changed_list = ", ".join(result.specs_changed)
+        print(
+            f"missing-core-model AGENTS.md  ({len(result.specs_changed)} spec(s) changed: {changed_list}; "
+            "add a `## Core Model` section to AGENTS.md stating core primitives, boundaries, and `openspec/specs/` links, "
+            "or set `prototype_exempt: true` / `checks: {core-model: off}` in lockstep.yaml)"
+        )
+    failed = int(not result.ok)
+    print(f"RESULT core-model specs_changed={len(result.specs_changed)} has_core_model={int(result.has_core_model)} exit={failed}")
+    return failed
+
+
 _BASE = (("--base",), {"default": "origin/main"})
 _FOLDERS = (("--folders",), {"default": "src,scripts", "help": "comma-separated folders to read"})
 # check name -> the options it takes beyond `--repo`, as (flags, add_argument keywords)
@@ -486,6 +567,7 @@ _OPTIONS: dict[str, list[tuple[tuple[str, ...], dict]]] = {
                                                              "help": "a file over this that grew is a finding"})],
     "mutation": [(("--timeout",), {"type": int, "default": mutation.TIMEOUT, "help": "seconds before mutmut is stopped"}),
                  (("--issue",), {"action": "store_true", "help": "keep one owner:agent issue listing the survivors"})],
+    "core-model": [_BASE],
 }
 
 
@@ -523,7 +605,7 @@ def run(argv: list[str]) -> int:
               "instructions": _instructions, "project": _project, "changed": _changed,
               "suppressions": _suppressions, "prior-art": _prior_art, "layout": _layout, "seams": _seams,
               "maintainability": _maintainability,
-              "mutation": _mutation}
+              "mutation": _mutation, "core-model": _core_model}
     try:
         status = runner[args.name](root, args, cfg)
     except (ValueError, TypeError, OSError, SyntaxError, yaml.YAMLError) as err:

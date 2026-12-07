@@ -6,6 +6,15 @@ ruled-out options), [generated/wiki/index.md](generated/wiki/index.md) (one page
 pre-code contracts; `uv run lockstep check project` writes it; never edit it), [generated/files.md](generated/files.md),
 and [docs/index.md](docs/index.md).{% if code2_workspace %} Workspace rules: `~/code2/AGENTS.md`.{% endif %}
 
+## Core Model
+
+State here, in 10-20 lines, the core primitives, boundaries and out-of-scope items of this repository.
+Capabilities (synced by `uv run lockstep check project`; never edit between the markers):
+
+<!-- lockstep:specs:start -->
+- [core](openspec/specs/core/spec.md) — Starter capability; replace it with the repository's first real behavior.
+<!-- lockstep:specs:end -->
+
 - Each kind of document has one home, listed with what belongs there under `document_homes:` in `lockstep.yaml`
   (standard `wiki_methodology` concern roots): navigation in `wiki/`, design/contracts in `docs/architecture/` and
   `docs/model/`, decisions in `docs/decisions/`, requirements and changes in `openspec/`, non-normative upstream

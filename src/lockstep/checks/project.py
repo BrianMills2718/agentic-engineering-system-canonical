@@ -4,7 +4,7 @@ Implements: lockstep-checks/requirement-text-is-written-into-the-implementing-do
     lockstep-checks/status-flows-back-into-the-plan
 
 
-Implements: lockstep-checks/status-flows-back-into-the-plan, lockstep-checks/a-fixed-planned-file-without-a-plan-copy-is-reported, lockstep-checks/a-layout-repository-generates-one-wiki-page-per-capability, lockstep-checks/project-check-fails-on-stale-or-unreachable-wiki-pages, lockstep-checks/a-generated-wiki-shows-test-results-at-this-checkout
+Implements: lockstep-checks/status-flows-back-into-the-plan, lockstep-checks/a-fixed-planned-file-without-a-plan-copy-is-reported, lockstep-checks/a-layout-repository-generates-one-wiki-page-per-capability, lockstep-checks/project-check-fails-on-stale-or-unreachable-wiki-pages, lockstep-checks/a-generated-wiki-shows-test-results-at-this-checkout, lockstep-checks/project-syncs-openspec-capability-index-into-agents-md-markers
 
 Requirement text (generated):
     lockstep-checks/requirement-text-is-written-into-the-implementing-docstring: `lockstep check
@@ -69,6 +69,20 @@ Requirement text (generated):
         IDs are not all passing with those IDs. `--check` SHALL NOT report the page and a run SHALL
         NOT remove it. When git does not ignore the path the page SHALL NOT be written. The
         committed index SHALL name the page on one line without linking to it.
+    lockstep-checks/project-syncs-openspec-capability-index-into-agents-md-markers: When a
+        repository has `openspec/specs/*/spec.md` and `AGENTS.md` contains one ordered standalone
+        pair of `<!-- lockstep:specs:start -->` and `<!-- lockstep:specs:end -->` markers outside
+        fenced code blocks, `lockstep check project` (and `PostToolUse` `lockstep refresh`) SHALL
+        write the sorted list of capabilities as `-
+        [<capability>](openspec/specs/<capability>/spec.md)` links with each capability's 1-line `##
+        Purpose` first sentence (skipping placeholder `TBD` text cleanly) between those markers
+        while preserving all surrounding prose; `lockstep check project --check` SHALL report `stale
+        AGENTS.md` and exit 1 without writing when out of date, and malformed, unmatched, or
+        duplicate markers SHALL exit 2 without writing. When `AGENTS.md` exists with
+        `openspec/specs/*/spec.md` present, has no `lockstep:specs` markers, and contains no
+        `openspec/specs` reference anywhere in the file, `lockstep check project` (apply and
+        `--check`) SHALL emit a non-breaking `warning:` line guiding the author to add `<!--
+        lockstep:specs:start -->...<!-- lockstep:specs:end -->` or link `openspec/specs/`.
 """
 
 import ast
@@ -78,6 +92,7 @@ import re
 import textwrap
 
 from lockstep.doc_projection import ProjectionError, declarations, render, project_facts
+from lockstep.checks.core_model import sync_agents_specs
 from lockstep.checks.markers import source_dirs
 from lockstep.checks.spec import read_plan
 from lockstep.checks.status import CLOSES, LINKS_FILE, STATUS_PAGE, Report, links, markdown, plan_files, report
@@ -270,12 +285,33 @@ def _sync_docstrings(root: Path, only: list[Path] | None = None) -> list[str]:
     return rewritten
 
 
+def _refresh_agents_specs(root: Path, edited: set[Path] | None) -> list[str]:
+    """Refresh `AGENTS.md` `lockstep:specs` block when accepted specs or `AGENTS.md` changed."""
+    if edited is not None:
+        relevant = False
+        for path in edited:
+            try:
+                rel = path.relative_to(root).as_posix()
+            except ValueError:
+                continue
+            if rel in ("AGENTS.md", "lockstep.yaml") or rel.startswith("openspec/specs/"):
+                relevant = True
+                break
+        if not relevant:
+            return []
+    updated = sync_agents_specs(root)
+    if updated is None:
+        return []
+    return project_facts(root, check=False, rendered={root / "AGENTS.md": updated})
+
+
 def _refresh_docstrings(root: Path, edited: set[Path] | None) -> list[str]:
-    """Refresh `Requirement text (generated):` docstring blocks affected by `edited` (or all when `edited` is None)."""
+    """Refresh `Requirement text (generated):` docstring blocks and `AGENTS.md` spec index affected by `edited`."""
     if not (root / "openspec" / "specs").is_dir():
         return []
+    agents_rewritten = _refresh_agents_specs(root, edited)
     if edited is None:
-        return _sync_docstrings(root)
+        return _sync_docstrings(root) + agents_rewritten
     py_only: list[Path] = []
     for path in edited:
         try:
@@ -283,10 +319,10 @@ def _refresh_docstrings(root: Path, edited: set[Path] | None) -> list[str]:
         except ValueError:
             continue
         if rel.startswith("openspec/specs/") or rel == "lockstep.yaml":
-            return _sync_docstrings(root)
+            return _sync_docstrings(root) + agents_rewritten
         if rel.endswith(".py") and not rel.startswith(("tests/", ".venv/")):
             py_only.append(path)
-    return _sync_docstrings(root, only=py_only) if py_only else []
+    return (_sync_docstrings(root, only=py_only) if py_only else []) + agents_rewritten
 
 
 def stale_copy(root: Path, path: Path) -> bool:
@@ -371,6 +407,14 @@ def project(root: Path, check: bool = False, *, skipped_external: list[str] | No
     return changed
 
 
+def _project_facts_only(root: Path, check: bool, updated_agents: str | None, skipped_external: list[str] | None) -> list[str]:
+    """Project declared facts when no plan, layout or wiki applies, including a synced `AGENTS.md` index."""
+    if updated_agents is None:
+        return project_facts(root, check=check, skipped_external=skipped_external)
+    rendered = render(root, {root / "AGENTS.md": updated_agents}, skipped_external=skipped_external)
+    return project_facts(root, check=check, rendered=rendered)
+
+
 def _project_once(root: Path, check: bool = False, *, skipped_external: list[str] | None = None) -> list[str]:
     """Bring every generated block up to date, or with check, only list the files that are stale.
 
@@ -385,14 +429,17 @@ def _project_once(root: Path, check: bool = False, *, skipped_external: list[str
     from lockstep.layout_wiki import _file_index_enabled, enabled as wiki_enabled
 
     text = read_plan(root).text
+    updated_agents = sync_agents_specs(root)
     if not text and not has_layout(root) and not wiki_enabled(root) and not _file_index_enabled(root):
-        return project_facts(root, check=check, skipped_external=skipped_external)
+        return _project_facts_only(root, check, updated_agents, skipped_external)
     page = root / STATUS_PAGE
     if any((root / row['target']).resolve() == page.resolve() for row in declarations(root)):
         raise ProjectionError(f'{STATUS_PAGE} is a full-file coverage projection; choose another fact target')
     # Stage every renderer's output before writing so shared plan targets compose,
     # source docstring facts see the new requirement copy, and errors leave no partial output.
     contents: dict[Path, str] = {}
+    if updated_agents is not None:
+        contents[root / "AGENTS.md"] = updated_agents
     write_text = _docstring_text_enabled(root)
     for path in sorted(p for d in source_dirs(root) for p in d.rglob("*.py")):
         contents[path] = _source_text(path, text, root, write_text=write_text)

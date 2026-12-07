@@ -637,3 +637,27 @@ def test_typecheck_fast_and_lint_ast_fail_closed_with_install_hints_when_tools_a
     assert sg_run.returncode != 0
     assert "uv tool install ast-grep-cli" in (sg_run.stdout + sg_run.stderr)
 
+
+@pytest.mark.req("lockstep-guard/fresh-copy-agents-md-includes-core-model-above-ui-object-model-and-lockstep-specs-markers")
+def test_fresh_copy_agents_md_includes_core_model_above_ui_object_model_and_specs_markers(tmp_path):
+    from lockstep.checks import instructions
+    from lockstep.checks.project import project
+
+    out = render(tmp_path)
+    agents_path = out / "AGENTS.md"
+    agents = agents_path.read_text(encoding="utf-8")
+    core_pos = agents.find("## Core Model")
+    ui_pos = agents.find("## UI Object Model")
+    start_pos = agents.find("<!-- lockstep:specs:start -->")
+    end_pos = agents.find("<!-- lockstep:specs:end -->")
+    assert core_pos != -1 and ui_pos != -1 and core_pos < ui_pos
+    assert start_pos != -1 and end_pos != -1 and core_pos < start_pos < end_pos < ui_pos
+    assert "- [core](openspec/specs/core/spec.md)" in agents[start_pos:end_pos]
+    assert machine_bound(out) == []
+    assert agents_path.stat().st_size <= instructions.ROOT_CAP
+    assert instructions.check(out, chain=[]).findings == []
+    assert "AGENTS.md" not in project(out, check=True)
+    makefile = (out / "Makefile").read_text(encoding="utf-8")
+    assert "lockstep check core-model --base origin/main" in makefile
+
+

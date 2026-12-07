@@ -62,6 +62,19 @@ make check-full   # check plus the slow end-to-end tests
 - Native local sessions (Claude Code, Codex, Antigravity CLI) and their subagents use local filesystem/process tools directly under task permissions; Remote MCP checks apply only to remote ChatGPT sessions.
 - Proposed changes to the adopted methodology go through the owning methodology repository (`wiki_methodology`); this consumer does not silently redefine the standard.
 
+## Core Model
+
+Core primitives: OpenSpec capability (requirement + scenario), `Implements:` pointer, `@pytest.mark.req` test,
+LikeC4 layer contract, and the generated wiki. Boundaries: this repository owns Lockstep and the template;
+consumers pin it and never fork it. Out of scope: consumer repo behavior. Capabilities (synced by
+`uv run lockstep check project`):
+
+<!-- lockstep:specs:start -->
+- [lockstep-checks](openspec/specs/lockstep-checks/spec.md) — Lockstep validation, traceability, plan format, doc-fact projection, and packaging checks.
+- [lockstep-guard](openspec/specs/lockstep-guard/spec.md) — Edit-time PreToolUse guard, repository initialization, and Copier starter template.
+- [ship](openspec/specs/ship/spec.md) — Local-check merge gate (`ship`), plan-run orchestration, and prior-art check.
+<!-- lockstep:specs:end -->
+
 ## Repository shape
 
 The roots declared in `.agentic/repo.yaml` are a pilot contract. If the contract proves wrong, record the friction/proposal; do not create ad hoc top-level homes.
