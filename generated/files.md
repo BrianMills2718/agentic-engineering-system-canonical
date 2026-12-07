@@ -67,6 +67,10 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [lockstep.yaml](../lockstep.yaml) | Lockstep governs its own package: every file under src/lockstep/ is a layout row, and the edit hook refuses an unplanned one (openspec lockstep-checks/lockst... |
 | [lychee.toml](../lychee.toml) | Wiki citations link to a line on GitHub (`file.md#L9`); offline, lychee reads that as a missing heading. |
 | [openspec/changes/archive/.gitkeep](../openspec/changes/archive/.gitkeep) | Repository file |
+| [openspec/changes/archive/2026-12-07-lean-precommit-and-decisions-template/proposal.md](../openspec/changes/archive/2026-12-07-lean-precommit-and-decisions-template/proposal.md) | Markdown document |
+| [openspec/changes/archive/2026-12-07-lean-precommit-and-decisions-template/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-07-lean-precommit-and-decisions-template/specs/lockstep-checks/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-07-lean-precommit-and-decisions-template/specs/lockstep-guard/spec.md](../openspec/changes/archive/2026-12-07-lean-precommit-and-decisions-template/specs/lockstep-guard/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-07-lean-precommit-and-decisions-template/tasks.md](../openspec/changes/archive/2026-12-07-lean-precommit-and-decisions-template/tasks.md) | Markdown document |
 | [openspec/config.yaml](../openspec/config.yaml) | YAML configuration |
 | [openspec/specs/.gitkeep](../openspec/specs/.gitkeep) | Repository file |
 | [openspec/specs/lockstep-checks/spec.md](../openspec/specs/lockstep-checks/spec.md) | Lockstep validation, traceability, plan format, doc-fact projection, and packaging checks. |
@@ -151,6 +155,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [template/docs/architecture/arc42.md.jinja](../template/docs/architecture/arc42.md.jinja) | {{ project_name }} architecture |
 | [template/docs/architecture/model.c4.jinja](../template/docs/architecture/model.c4.jinja) | Copier template |
 | [template/docs/decisions/0001-use-the-code2-layout.md](../template/docs/decisions/0001-use-the-code2-layout.md) | Use the code2 repository layout |
+| [template/docs/decisions/DECISIONS.md.jinja](../template/docs/decisions/DECISIONS.md.jinja) | {{ project_name }} decisions |
 | [template/docs/index.md.jinja](../template/docs/index.md.jinja) | {{ project_name }} |
 | [template/docs/planning/open-questions.json](../template/docs/planning/open-questions.json) | JSON data |
 | [template/docs/reference/api.md.jinja](../template/docs/reference/api.md.jinja) | API reference |

@@ -5,7 +5,7 @@ unexport GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE GIT_PREFIX GIT_COMMON_DIR GIT_OBJE
 docs-specs:
 	@for f in docs/specs/*/spec.md; do [ -L "$$f" ] && [ ! -e "$$f" ] && rm -f "$$f" && rmdir "$$(dirname "$$f")" 2>/dev/null || true; done
 	@for d in openspec/specs/*/; do [ -d "$$d" ] || continue; c=$$(basename $$d); mkdir -p docs/specs/$$c; ln -sfn ../../../openspec/specs/$$c/spec.md docs/specs/$$c/spec.md; done
-# Commit-hook checks: each finishes in seconds.
+# Fast push/doc-lane checks: run on pre-push and on ship's doc-only fast lane (never in pre-commit).
 fast:
 	uv run lockstep check trace
 	uv run lockstep check sources

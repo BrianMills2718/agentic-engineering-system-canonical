@@ -128,55 +128,58 @@ def test_machine_bound_names_each_mention(tmp_path):
     assert machine_bound(tmp_path) == ["AGENTS.md:1: Rules: `~/code2/AGENTS.md`"]
 
 
-@pytest.mark.req("lockstep-guard/an-ignored-status-page-does-not-block-a-commit", existing=True)
-def test_an_ignored_status_page_does_not_block_a_commit(tmp_path):
+@pytest.mark.req("lockstep-guard/default-and-workspace-copies-omit-lockstep-fast-from-pre-commit-and-keep-pre-push")
+def test_default_and_workspace_copies_omit_lockstep_fast_from_pre_commit_and_keep_pre_push(tmp_path):
     import yaml
 
+    default_dir = tmp_path / "default"
+    workspace_dir = tmp_path / "workspace"
+    default_dir.mkdir()
+    workspace_dir.mkdir()
+    default_out = render(default_dir)
+    workspace_out = render(workspace_dir, "code2_workspace=true")
+
+    default_hooks = yaml.safe_load((default_out / "lefthook.yml").read_text(encoding="utf-8"))
+    pre_jobs = default_hooks["pre-commit"]["jobs"]
+    assert [j["name"] for j in pre_jobs] == ["no-env-file", "secrets-staged"]
+    pre_text = yaml.safe_dump(default_hooks["pre-commit"])
+    assert "lockstep-fast" not in pre_text and "make fast" not in pre_text and "lockstep check project" not in pre_text
+
+    workspace_hooks = yaml.safe_load((workspace_out / "lefthook.yml").read_text(encoding="utf-8"))
+    assert "pre-commit" not in workspace_hooks
+
+    for label, out, hooks in (("default", default_out, default_hooks), ("workspace", workspace_out, workspace_hooks)):
+        post_jobs = hooks["post-commit"]["jobs"]
+        assert any(j["name"] == "results-page" and "lockstep check project" in j["run"] for j in post_jobs), label
+        push_jobs = hooks["pre-push"]["jobs"]
+        assert any(j["name"] == "lockstep-fast" and j["run"].strip() == "make fast" for j in push_jobs), label
+        agents = (out / "AGENTS.md").read_text(encoding="utf-8")
+        assert "runs on commit" not in agents and "`make fast` runs on push" in agents, label
+
+
+@pytest.mark.req("lockstep-guard/fresh-copy-ships-portable-decisions-md-with-ruled-out-table")
+def test_fresh_copy_ships_portable_decisions_md_with_ruled_out_table(tmp_path):
+    from lockstep.checks import sources as sources_check
+    from lockstep.decisions import read as read_decisions
+    from lockstep.layout_plan import misplaced_documents
+
     out = render(tmp_path)
-    assert "docs/status.md" in (out / ".gitignore").read_text().splitlines()
-    hooks = yaml.safe_load((out / "lefthook.yml").read_text())
-    line = next(j["run"] for j in hooks["pre-commit"]["jobs"] if j["name"] == "lockstep-fast").strip()
-    assert "uv run lockstep check project" in line and line.endswith("&& make fast")
-    job = line.replace("uv run lockstep check project",
-                       "printf 'rewrote docs/status.md\\nrewrote src/demo/a.py\\n'").replace("make fast", "true")
-    subprocess.run(["git", "init", "-q", str(out)], check=True)
-    (out / "src" / "demo").mkdir(parents=True, exist_ok=True)
-    (out / "src" / "demo" / "a.py").write_text("x = 1\n")
-    (out / "docs" / "status.md").write_text("status\n")
-    done = subprocess.run(["sh", "-c", job], cwd=out, capture_output=True, text=True)
-    assert done.returncode == 0, done.stderr
-    staged = subprocess.run(["git", "diff", "--cached", "--name-only"], cwd=out, capture_output=True,
-                            text=True, check=True).stdout.split()
-    assert staged == ["src/demo/a.py"]
-
-
-@pytest.mark.req("lockstep-guard/a-pure-docs-only-commit-skips-make-fast")
-def test_a_pure_docs_only_commit_skips_make_fast(tmp_path):
-    import yaml
-
-    out = render(tmp_path)
-    hooks = yaml.safe_load((out / "lefthook.yml").read_text())
-    raw = next(j["run"] for j in hooks["pre-commit"]["jobs"] if j["name"] == "lockstep-fast")
-    job = raw.replace("uv run lockstep check project", "echo RAN_PROJECT >&2; exit 1").replace(
-        "make fast", "echo RAN_FAST >&2; exit 1"
-    )
+    decisions_path = out / "docs/decisions/DECISIONS.md"
+    assert decisions_path.is_file()
+    text = decisions_path.read_text(encoding="utf-8")
+    assert _OWNER.search(text) is None
+    assert "## Accepted Decisions" in text
+    assert "## Ruled Out (Do Not Re-Propose Without New Evidence)" in text
+    assert "../docs/decisions/DECISIONS.md" in (out / "wiki/index.md").read_text(encoding="utf-8")
+    assert "decisions/DECISIONS.md" in (out / "docs/index.md").read_text(encoding="utf-8")
+    assert "docs/decisions/DECISIONS.md" in (out / "AGENTS.md").read_text(encoding="utf-8")
+    assert "{% if _copier_operation == 'update' %}docs/decisions/DECISIONS.md{% endif %}" in (ROOT / "copier.yml").read_text(encoding="utf-8")
+    (first,) = read_decisions(out)
+    assert first.file == "docs/decisions/0001-use-the-code2-layout.md"
+    assert not [i for i in sources_check.check(out) if i.source == "missing"]
     _git(out, "init", "-q", "-b", "main")
-    for rel in ("docs/guide.md", "notes/s.txt", "raw/sources/item.json", "openspec/changes/archive/2026-12-06-x/proposal.md"):
-        p = out / rel
-        p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text("x\n")
-        _git(out, "add", rel)
-    done = subprocess.run(["sh", "-c", job], cwd=out, capture_output=True, text=True)
-    assert done.returncode == 0, done.stdout + done.stderr
-
-    for non_doc in ("openspec/specs/core/spec.md", "tests/fixture.md", "src/demo/a.py"):
-        _git(out, "reset", "-q")
-        p = out / non_doc
-        p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text("x\n")
-        _git(out, "add", non_doc)
-        ran = subprocess.run(["sh", "-c", job], cwd=out, capture_output=True, text=True)
-        assert ran.returncode != 0 and ("RAN_PROJECT" in ran.stderr or "RAN_FAST" in ran.stderr), non_doc
+    _git(out, "add", "-A")
+    assert misplaced_documents(out) == []
 
 
 @pytest.mark.req("lockstep-guard/a-rendered-copy-has-both-hook-files", existing=True)

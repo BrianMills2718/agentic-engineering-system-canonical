@@ -47,7 +47,8 @@ def test_fresh_repository_gets_all_four(tmp_path, capsys):
         assert "PCW_MODE" not in hook["command"]
     assert "--client codex" in (root / ".codex/hooks.json").read_text()
     lefthook = yaml.safe_load((root / "lefthook.yml").read_text())
-    assert "lockstep" in lefthook["pre-commit"]["commands"]
+    assert "pre-commit" not in lefthook
+    assert "lockstep" in lefthook["pre-push"]["commands"]
     assert ".lockstep/" in (root / ".gitignore").read_text().splitlines()
     out = capsys.readouterr().out
     assert all(f"wrote   {rel}" in out for rel in FILES)
@@ -99,7 +100,8 @@ def test_an_existing_lefthook_keeps_its_commands(tmp_path):
     init_repo(root)
     text = (root / "lefthook.yml").read_text()
     data = yaml.safe_load(text)
-    assert text.startswith("# mine") and set(data["pre-commit"]["commands"]) == {"lint", "lockstep"}
+    assert text.startswith("# mine") and set(data["pre-commit"]["commands"]) == {"lint"}
+    assert set(data["pre-push"]["commands"]) == {"lockstep"}
 
 
 @pytest.mark.req('lockstep-checks/installed-post-edit-hook-refreshes-and-precommit-rejects-stale', existing=True)
@@ -108,18 +110,48 @@ def test_init_upgrades_recognized_lefthook_command(tmp_path):
     init_repo(root)
     path = root/'lefthook.yml'
     data = yaml.safe_load(path.read_text())
-    commands = data['pre-commit']['commands']
+    commands = data['pre-push']['commands']
     commands['lockstep']['run'] = commands['lockstep']['run'].split(' && uvx')[0]
     commands['lint'] = {'run': 'ruff check'}
     path.write_text('# keep this\n'+yaml.safe_dump(data))
     init_repo(root)
-    upgraded = yaml.safe_load(path.read_text())['pre-commit']['commands']
+    upgraded = yaml.safe_load(path.read_text())['pre-push']['commands']
     assert 'project --check' in upgraded['lockstep']['run']
     assert upgraded['lint'] == {'run': 'ruff check'}
     assert path.read_text().startswith('# keep this')
     before = path.read_bytes()
     init_repo(root)
     assert path.read_bytes() == before
+
+
+@pytest.mark.req("lockstep-guard/init-migrates-its-own-old-pre-commit-lockstep-command-to-pre-push")
+@pytest.mark.parametrize("with_project_check", [False, True])
+def test_init_migrates_old_pre_commit_lockstep_to_pre_push(tmp_path, with_project_check):
+    root = _git_repo(tmp_path / "r")
+    init_repo(root)
+    path = root / "lefthook.yml"
+    current_run = yaml.safe_load(path.read_text())["pre-push"]["commands"]["lockstep"]["run"]
+    old_cmd = current_run if with_project_check else current_run.split(" && uvx")[0]
+    path.write_text(
+        "# keep comment\n"
+        + yaml.safe_dump({"pre-commit": {"commands": {"lint": {"run": "ruff check"}, "lockstep": {"run": old_cmd}}}})
+    )
+    assert init_repo(root) == 0
+    migrated = yaml.safe_load(path.read_text())
+    assert set(migrated["pre-commit"]["commands"]) == {"lint"}
+    assert "project --check" in migrated["pre-push"]["commands"]["lockstep"]["run"]
+    assert path.read_text().startswith("# keep comment")
+    before = path.read_bytes()
+    assert init_repo(root) == 0
+    assert path.read_bytes() == before
+
+    # Also verify an empty pre-commit section is pruned cleanly when lockstep was its only command.
+    solo = _git_repo(tmp_path / "solo")
+    (solo / "lefthook.yml").write_text(yaml.safe_dump({"pre-commit": {"commands": {"lockstep": {"run": old_cmd}}}}))
+    assert init_repo(solo) == 0
+    solo_data = yaml.safe_load((solo / "lefthook.yml").read_text())
+    assert "pre-commit" not in solo_data
+    assert "project --check" in solo_data["pre-push"]["commands"]["lockstep"]["run"]
 
 
 @pytest.mark.req('lockstep-checks/installed-post-edit-hook-refreshes-and-precommit-rejects-stale', existing=True)
@@ -130,9 +162,9 @@ def test_init_preserves_custom_lefthook_and_does_not_skip_comments(tmp_path, cus
     if custom:
         commands['lockstep'] = {'run': 'custom-lockstep-check --strict', 'priority': 2}
     path = root/'lefthook.yml'
-    path.write_text('# custom lockstep integration\n'+yaml.safe_dump({'pre-commit': {'commands': commands}}))
+    path.write_text('# custom lockstep integration\n'+yaml.safe_dump({'pre-push': {'commands': commands}}))
     init_repo(root)
-    installed = yaml.safe_load(path.read_text())['pre-commit']['commands']
+    installed = yaml.safe_load(path.read_text())['pre-push']['commands']
     for name, value in commands.items():
         assert installed[name] == value
     assert any('project --check' in row['run'] for row in installed.values())
