@@ -30,20 +30,13 @@ define check_docs_only
 	fi
 endef
 
-check: check-doc-facts  ## Run all checks (test, mypy, lint; fast doc-invariant tests on docs/archive-only diffs)
-	@$(check_docs_only); \
-	if [ "$$docs_only" = "1" ]; then \
-	  echo "Running fast doc-invariant tests (docs/archive-only diff since $(FORMAT_BASE); set FORCE_FULL_CHECK=1 for full suite)..."; \
-	  $(PYTHON) -m pytest tests/lockstep/test_aes_plans_every_file.py tests/test_check_trace_gate.py -q --tb=short || exit 1; \
-	else \
-	  echo "Running tests..."; \
-	  mkdir -p .code2check && rm -f .code2check/junit.xml; \
-	  printf '{"commit": "%s", "clean": %s}\n' "$$(git rev-parse HEAD)" "$$(test -z "$$(git status --porcelain)" && echo true || echo false)" > .code2check/run.json; \
-	  $(PYTHON) -m pytest tests/ -q --tb=short -n auto -m "not slow" --junitxml=.code2check/junit.xml; status=$$?; \
-	  PYTHONPATH=src $(PYTHON) -c 'from pathlib import Path; from lockstep.checks.status import report; from lockstep.layout_wiki import RESULTS_PAGE, results_page; r = Path.cwd(); (r / RESULTS_PAGE).write_text(results_page(report(r)))' || exit 1; \
-	  PYTHONPATH=src $(PYTHON) -c 'import sys; from lockstep.checks.status import record_tree_cli; sys.exit(record_tree_cli([]))' || exit 1; \
-	  [ $$status -eq 0 ] || exit $$status; \
-	fi
+# Configurable test scope for `make check`:
+#   changed (default): fail-fast static/format checks first, then run only tests mapped in lockstep.yaml
+#                      for files changed since $(FORMAT_BASE) (falls back to full suite on unmapped code).
+#   full (or FORCE_FULL_CHECK=1 / `make check-full`): run the entire test suite (used by gates-nightly).
+CHECK_TEST_SCOPE ?= changed
+
+check: check-doc-facts  ## Fail-fast format/type checks first, then configurable pytest scope (CHECK_TEST_SCOPE=changed|full; FORCE_FULL_CHECK=1 for full)
 	@echo ""
 	@echo "Running the instruction-file check..."
 	@PYTHONPATH=src $(PYTHON) -c 'import sys; from lockstep.checks.cli import run; sys.exit(run(["instructions"]))'
@@ -66,6 +59,31 @@ check: check-doc-facts  ## Run all checks (test, mypy, lint; fast doc-invariant 
 	else \
 	  echo "Running mypy..."; \
 	  $(PYTHON) -m mypy src/ --ignore-missing-imports || exit 1; \
+	fi
+	@echo ""
+	@$(check_docs_only); \
+	if [ "$$docs_only" = "1" ]; then \
+	  echo "Running fast doc-invariant tests (docs/archive-only diff since $(FORMAT_BASE); set FORCE_FULL_CHECK=1 for full suite)..."; \
+	  $(PYTHON) -m pytest tests/lockstep/test_aes_plans_every_file.py tests/test_check_trace_gate.py -q --tb=short || exit 1; \
+	else \
+	  scope="$${CHECK_TEST_SCOPE:-$(CHECK_TEST_SCOPE)}"; \
+	  if [ -n "$${FORCE_FULL_CHECK:-}" ]; then scope="full"; fi; \
+	  targets=""; \
+	  if [ "$$scope" = "changed" ]; then \
+	    targets=$$(FORMAT_BASE="$(FORMAT_BASE)" $(PYTHON) -c 'import os, subprocess, yaml; from pathlib import Path; base=subprocess.check_output(["git","merge-base","HEAD",os.environ["FORMAT_BASE"]],text=True).strip(); changed=[f for f in subprocess.check_output(["git","diff","--name-only",base],text=True).splitlines() if f]; rows={r["path"]:r.get("tests",[]) for r in yaml.safe_load(Path("lockstep.yaml").read_text()).get("layout",[]) if isinstance(r,dict) and "path" in r}; sel={"tests/lockstep/test_aes_plans_every_file.py","tests/test_check_trace_gate.py"}; fallback=not changed; [sel.add(f) if (f.startswith("tests/") and f.endswith(".py")) else (sel.update(rows[f]) if (f in rows and rows[f]) else (None if (f.endswith((".md",".yaml",".yml",".txt",".json")) or f.startswith(("openspec/","generated/","docs/","wiki/"))) else (fallback:=True))) for f in changed]; print("" if fallback else " ".join(sorted(t for t in sel if Path(t).exists())))' 2>/dev/null || true); \
+	  fi; \
+	  mkdir -p .code2check && rm -f .code2check/junit.xml; \
+	  printf '{"commit": "%s", "clean": %s}\n' "$$(git rev-parse HEAD)" "$$(test -z "$$(git status --porcelain)" && echo true || echo false)" > .code2check/run.json; \
+	  if [ -n "$$targets" ]; then \
+	    echo "Running targeted tests (CHECK_TEST_SCOPE=changed; set FORCE_FULL_CHECK=1 for full suite): $$targets"; \
+	    $(PYTHON) -m pytest $$targets -q --tb=short --junitxml=.code2check/junit.xml; status=$$?; \
+	  else \
+	    echo "Running full test suite (scope=$$scope)..."; \
+	    $(PYTHON) -m pytest tests/ -q --tb=short -n auto -m "not slow" --junitxml=.code2check/junit.xml; status=$$?; \
+	  fi; \
+	  PYTHONPATH=src $(PYTHON) -c 'from pathlib import Path; from lockstep.checks.status import report; from lockstep.layout_wiki import RESULTS_PAGE, results_page; r = Path.cwd(); (r / RESULTS_PAGE).write_text(results_page(report(r)))' || exit 1; \
+	  PYTHONPATH=src $(PYTHON) -c 'import sys; from lockstep.checks.status import record_tree_cli; sys.exit(record_tree_cli([]))' || exit 1; \
+	  [ $$status -eq 0 ] || exit $$status; \
 	fi
 	@echo ""
 	@echo "All checks passed!"
@@ -154,8 +172,8 @@ check-trace:  ## Trace findings must equal $(TRACE_ACCEPTED): a new finding fail
 	  echo "check-trace: findings differ from $(TRACE_ACCEPTED) (+ a new finding to fix; - a fixed finding to delete from the list)"; exit 1; \
 	fi
 
-check-full:  ## make check plus the slow end-to-end tests (installs, the whole-repository status run)
-	@$(MAKE) --no-print-directory check
+check-full:  ## make check with full test suite plus the slow end-to-end tests (used by gates-nightly)
+	@FORCE_FULL_CHECK=1 CHECK_TEST_SCOPE=full $(MAKE) --no-print-directory check
 	@$(PYTHON) -m pytest tests/ -q --tb=short -n auto -m slow
 
 .PHONY: check-doc-facts refresh-doc-facts
