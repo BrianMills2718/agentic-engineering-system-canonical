@@ -442,6 +442,23 @@ Implemented by:
 - Scenario `a-conflicting-rebase-pushes-nothing`: tested by `tests/test_ship.py::test_a_conflicting_rebase_pushes_nothing` ([`tests/test_ship.py:252`](../../tests/test_ship.py#L252))
 - Scenario `a-branch-already-on-the-remote-is-not-rebased`: tested by `tests/test_ship.py::test_a_branch_already_on_the_remote_is_not_rebased` ([`tests/test_ship.py:265`](../../tests/test_ship.py#L265))
 
+## rebase and recheck when the default branch moves during the check
+
+ID: `ship/rebase-and-recheck-when-the-default-branch-moves-during-the-check` — Status: **implemented and tested**
+
+After the repository check passes and before pushing or merging, `ship` SHALL probe the remote default branch tip SHA (`git ls-remote origin refs/heads/<default>`). ([spec](../../openspec/specs/ship/spec.md))
+
+Implemented by:
+
+- `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
+- `lockstep.ship_fast` — [`src/lockstep/ship_fast.py:1`](../../src/lockstep/ship_fast.py#L1)
+
+- Scenario `remote-default-unchanged-during-check-merges-after-one-check`: tested by `tests/test_ship.py::test_remote_default_unchanged_during_check_merges_after_one_check` ([`tests/test_ship.py:2639`](../../tests/test_ship.py#L2639))
+- Scenario `remote-default-advancing-during-check-triggers-one-rebase-and-recheck-before-merge`: tested by `tests/test_ship.py::test_remote_default_advancing_during_check_rebases_and_rechecks_before_merge` ([`tests/test_ship.py:2652`](../../tests/test_ship.py#L2652))
+- Scenario `conflicting-default-branch-advance-during-check-aborts-rebase-and-refuses-merge`: tested by `tests/test_ship.py::test_conflicting_default_branch_advance_during_check_aborts_and_refuses` ([`tests/test_ship.py:2671`](../../tests/test_ship.py#L2671))
+- Scenario `remote-default-advancing-again-after-the-retry-refuses-merge-with-nothing-pushed`: tested by `tests/test_ship.py::test_remote_default_advancing_again_after_retry_refuses_with_nothing_pushed` ([`tests/test_ship.py:2687`](../../tests/test_ship.py#L2687))
+- Scenario `pushed-branch-whose-default-branch-advances-during-check-refuses-merge-with-nothing-pushed`: tested by `tests/test_ship.py::test_pushed_branch_whose_default_advances_during_check_refuses_stale_merge` ([`tests/test_ship.py:2701`](../../tests/test_ship.py#L2701))
+
 ## refuse a branch whose hidden acceptance run failed or is out of date
 
 ID: `ship/refuse-a-branch-whose-hidden-acceptance-run-failed-or-is-out-of-date` — Status: **implemented and tested**
@@ -451,7 +468,7 @@ After it has caught up with the default branch and before it runs the check, `sc
 Implemented by:
 
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
-- `lockstep.ship.accept_refusal` — [`src/lockstep/ship.py:605`](../../src/lockstep/ship.py#L605)
+- `lockstep.ship.accept_refusal` — [`src/lockstep/ship.py:614`](../../src/lockstep/ship.py#L614)
 
 - Scenario `a-passing-record-at-head-merges`: tested by `tests/test_ship.py::test_a_passing_hidden_test_record_at_head_merges` ([`tests/test_ship.py:1838`](../../tests/test_ship.py#L1838)), `tests/test_ship.py::test_a_record_made_on_a_detached_head_is_found_by_its_commit` ([`tests/test_ship.py:1892`](../../tests/test_ship.py#L1892))
 - Scenario `a-failing-or-out-of-date-record-is-refused`: tested by `tests/test_ship.py::test_a_failing_or_out_of_date_hidden_test_record_is_refused` ([`tests/test_ship.py:1847`](../../tests/test_ship.py#L1847)), `tests/test_ship.py::test_the_newest_record_counts` ([`tests/test_ship.py:1876`](../../tests/test_ship.py#L1876)), `tests/test_ship.py::test_an_unreadable_record_is_skipped_with_a_warning` ([`tests/test_ship.py:1899`](../../tests/test_ship.py#L1899))
@@ -467,7 +484,7 @@ Before the planning gate and the check, `ship` SHALL run Lockstep's prior-art ch
 Implemented by:
 
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
-- `lockstep.ship.prior_art_refusal` — [`src/lockstep/ship.py:443`](../../src/lockstep/ship.py#L443)
+- `lockstep.ship.prior_art_refusal` — [`src/lockstep/ship.py:459`](../../src/lockstep/ship.py#L459)
 
 - Scenario `a-change-with-no-record-is-refused`: tested by `tests/test_ship.py::test_a_change_with_no_record_is_refused` ([`tests/test_ship.py:1601`](../../tests/test_ship.py#L1601))
 - Scenario `a-change-with-a-record-merges`: tested by `tests/test_ship.py::test_a_change_with_a_record_merges` ([`tests/test_ship.py:1611`](../../tests/test_ship.py#L1611))
@@ -547,7 +564,7 @@ When the rebase in "Rebase a branch that is behind the default branch before che
 Implemented by:
 
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
-- `lockstep.ship.regenerate` — [`src/lockstep/ship.py:804`](../../src/lockstep/ship.py#L804)
+- `lockstep.ship.regenerate` — [`src/lockstep/ship.py:801`](../../src/lockstep/ship.py#L801)
 
 - Scenario `a-conflict-only-in-the-status-page-is-regenerated`: tested by `tests/test_ship.py::test_a_conflict_only_in_the_status_page_is_regenerated` ([`tests/test_ship.py:1976`](../../tests/test_ship.py#L1976)), `tests/test_ship.py::test_a_status_page_conflict_with_another_conflict_still_stops` ([`tests/test_ship.py:1990`](../../tests/test_ship.py#L1990)), `tests/test_ship.py::test_a_commit_that_only_changed_the_status_page_is_dropped_and_regenerated` ([`tests/test_ship.py:2049`](../../tests/test_ship.py#L2049)), `tests/test_ship.py::test_a_regenerate_that_changes_other_files_stops` ([`tests/test_ship.py:2071`](../../tests/test_ship.py#L2071))
 - Scenario `hidden-tests-run-again-after-ship-s-own-rebase`: tested by `tests/test_ship.py::test_hidden_tests_run_again_after_ships_own_rebase` ([`tests/test_ship.py:2016`](../../tests/test_ship.py#L2016)), `tests/test_ship.py::test_a_record_out_of_date_without_a_ship_rebase_is_still_refused` ([`tests/test_ship.py:2040`](../../tests/test_ship.py#L2040)), `tests/test_ship.py::test_a_record_under_another_branch_name_is_found_after_ships_rebase` ([`tests/test_ship.py:2061`](../../tests/test_ship.py#L2061))

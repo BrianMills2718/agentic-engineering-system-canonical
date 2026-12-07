@@ -2591,3 +2591,146 @@ def test_repositories_without_criteria_or_without_built_rows_skip_receipt(repo, 
     assert ship.main(["--repo", str(work), "--check", "true"]) == 0
     out = capsys.readouterr().out
     assert "ship: criteria 0 built, 1 partly, 1 not built, 1 cut" in out
+
+
+def _concurrent_advance_check(
+    tmp_path: Path,
+    remote: Path,
+    *,
+    advances: int,
+    filename: str = "concurrent_{n}.txt",
+    require_on_retry: str | None = None,
+) -> tuple[str, Path, Path]:
+    """Return `(check_cmd, count_file, pushed_shas_file)` advancing bare `remote` `main` during check runs."""
+    count = tmp_path / "post-check-runs"
+    shas = tmp_path / "post-check-shas"
+    script = tmp_path / "advance_during_check.py"
+    script.write_text(
+        "import pathlib, subprocess, sys\n"
+        f"count = pathlib.Path({str(count)!r})\n"
+        f"shas = pathlib.Path({str(shas)!r})\n"
+        f"remote = pathlib.Path({str(remote)!r})\n"
+        f"scratch = pathlib.Path({str(tmp_path)!r})\n"
+        f"advances = {advances}\n"
+        f"filename = {filename!r}\n"
+        f"require_on_retry = {require_on_retry!r}\n"
+        "n = len(count.read_text().splitlines()) + 1 if count.exists() else 1\n"
+        "with count.open('a') as fh: fh.write(f'run-{n}\\n')\n"
+        "if n > 1 and require_on_retry and not pathlib.Path(require_on_retry).exists():\n"
+        "    sys.stderr.write(f'missing {require_on_retry} on retry check\\n')\n"
+        "    sys.exit(1)\n"
+        "if n <= advances:\n"
+        "    clone = scratch / f'pusher-{n}'\n"
+        "    subprocess.run(['git', 'clone', '-q', str(remote), str(clone)], check=True)\n"
+        "    subprocess.run(['git', '-C', str(clone), 'config', 'user.email', 'other@example.com'], check=True)\n"
+        "    subprocess.run(['git', '-C', str(clone), 'config', 'user.name', 'other'], check=True)\n"
+        "    target = clone / filename.format(n=n)\n"
+        "    target.write_text(f'concurrent-{n}\\n')\n"
+        "    subprocess.run(['git', '-C', str(clone), 'add', '-A'], check=True)\n"
+        "    subprocess.run(['git', '-C', str(clone), 'commit', '-q', '-m', f'concurrent main {n}'], check=True)\n"
+        "    sha = subprocess.run(['git', '-C', str(clone), 'rev-parse', 'HEAD'], check=True, capture_output=True, text=True).stdout.strip()\n"
+        "    subprocess.run(['git', '-C', str(clone), 'push', '-q', 'origin', 'main'], check=True)\n"
+        "    with shas.open('a') as fh: fh.write(sha + '\\n')\n",
+        encoding="utf-8",
+    )
+    return f"{sys.executable} {script}", count, shas
+
+
+@pytest.mark.req("ship/remote-default-unchanged-during-check-merges-after-one-check")
+def test_remote_default_unchanged_during_check_merges_after_one_check(repo, tmp_path):
+    work, remote, gh_log = repo
+    head = git(work, "rev-parse", "HEAD")
+    check, count, _ = _concurrent_advance_check(tmp_path, remote, advances=0)
+    assert ship.main(["--repo", str(work), "--check", check]) == 0
+    assert runs(count) == 1
+    assert on_remote(remote, "feature")
+    assert f"--match-head-commit {head}" in gh_log.read_text()
+    logged = "".join(p.read_text() for p in Path(os.environ["SHIP_LOG_DIR"]).glob("*.log"))
+    assert "post-check freshness: origin/main unchanged" in logged
+
+
+@pytest.mark.req("ship/remote-default-advancing-during-check-triggers-one-rebase-and-recheck-before-merge")
+def test_remote_default_advancing_during_check_rebases_and_rechecks_before_merge(repo, tmp_path, monkeypatch, capsys):
+    work, remote, gh_log = unread_public(repo, monkeypatch)
+    assert read_at_head(work) == 0
+    before = git(work, "rev-parse", "HEAD")
+    check, count, shas = _concurrent_advance_check(
+        tmp_path, remote, advances=1, filename="concurrent_{n}.txt", require_on_retry="concurrent_1.txt"
+    )
+    assert ship.main(["--repo", str(work), "--check", check, "--keep-lane"]) == 0
+    after = git(work, "rev-parse", "HEAD")
+    pushed_sha = shas.read_text().splitlines()[0]
+    assert runs(count) == 2
+    assert after != before
+    assert git(work, "merge-base", "--is-ancestor", pushed_sha, "HEAD") == ""
+    assert (work / "concurrent_1.txt").exists()
+    assert f"--match-head-commit {after}" in gh_log.read_text()
+    assert "moved during check" in capsys.readouterr().out
+
+
+@pytest.mark.req("ship/conflicting-default-branch-advance-during-check-aborts-rebase-and-refuses-merge")
+def test_conflicting_default_branch_advance_during_check_aborts_and_refuses(repo, tmp_path, capsys):
+    work, remote, gh_log = repo
+    before = git(work, "rev-parse", "HEAD")
+    check, count, _ = _concurrent_advance_check(tmp_path, remote, advances=1, filename="a.txt")
+    assert ship.main(["--repo", str(work), "--check", check]) == 1
+    out = capsys.readouterr().out
+    assert runs(count) == 1
+    assert "a.txt" in out
+    assert git(work, "rev-parse", "HEAD") == before
+    assert git(work, "status", "--porcelain") == ""
+    assert not (work / ".git" / "rebase-merge").exists() and not (work / ".git" / "rebase-apply").exists()
+    assert not on_remote(remote, "feature")
+    assert "pr merge" not in (gh_log.read_text() if gh_log.exists() else "")
+
+
+@pytest.mark.req("ship/remote-default-advancing-again-after-the-retry-refuses-merge-with-nothing-pushed")
+def test_remote_default_advancing_again_after_retry_refuses_with_nothing_pushed(repo, tmp_path, capsys):
+    work, remote, gh_log = repo
+    check, count, shas = _concurrent_advance_check(tmp_path, remote, advances=2, filename="concurrent_{n}.txt")
+    assert ship.main(["--repo", str(work), "--check", check]) == 1
+    out = capsys.readouterr().out
+    pushed = shas.read_text().splitlines()
+    assert len(pushed) == 2
+    assert runs(count) == 2
+    assert pushed[1][:12] in out and "re-run ship" in out
+    assert not on_remote(remote, "feature")
+    assert "pr merge" not in (gh_log.read_text() if gh_log.exists() else "")
+
+
+@pytest.mark.req("ship/pushed-branch-whose-default-branch-advances-during-check-refuses-merge-with-nothing-pushed")
+def test_pushed_branch_whose_default_advances_during_check_refuses_stale_merge(repo, tmp_path, capsys):
+    work, remote, gh_log = repo
+    git(work, "push", "-q", "origin", "feature")
+    before = git(work, "rev-parse", "HEAD")
+    check, count, shas = _concurrent_advance_check(tmp_path, remote, advances=1, filename="concurrent_{n}.txt")
+    assert ship.main(["--repo", str(work), "--check", check]) == 1
+    out = capsys.readouterr().out
+    pushed_sha = shas.read_text().splitlines()[0]
+    assert runs(count) == 1
+    assert git(work, "rev-parse", "HEAD") == before
+    assert git(remote, "rev-parse", "refs/heads/feature") == before
+    assert pushed_sha[:12] in out and "on the remote" in out
+    assert "pr merge" not in (gh_log.read_text() if gh_log.exists() else "")
+
+
+def test_post_check_freshness_preserves_offline_fetch_and_fails_closed_when_origin_drops(repo, tmp_path, capsys):
+    """Offline initial fetch preserves existing merge path; origin dropping only after check refuses closed."""
+    work, remote, gh_log = repo
+    # 1. Origin unreachable from the start -> initial fetch fails, post-check skips probe, push fails as before.
+    git(work, "remote", "set-url", "origin", str(tmp_path / "missing-remote.git"))
+    assert ship.main(["--repo", str(work), "--check", "true"]) == 1
+    out = capsys.readouterr().out
+    assert "not rebased: the fetch failed" in out
+    assert "post-check freshness skipped" in out
+    assert "push failed" in out
+
+    # 2. Origin reachable at fetch time, then breaks during check -> post-check probe refuses before push.
+    git(work, "remote", "set-url", "origin", str(remote))
+    drop = tmp_path / "drop_remote.py"
+    drop.write_text(f"import shutil; shutil.rmtree({str(remote)!r})\n", encoding="utf-8")
+    assert ship.main(["--repo", str(work), "--check", f"{sys.executable} {drop}"]) == 1
+    out2 = capsys.readouterr().out
+    assert "git ls-remote" in out2 and "nothing was pushed" in out2
+    assert "push:" not in out2
+    assert "pr merge" not in (gh_log.read_text() if gh_log.exists() else "")
