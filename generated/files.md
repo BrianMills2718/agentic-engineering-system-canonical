@@ -65,10 +65,6 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [lockstep.yaml](../lockstep.yaml) | Lockstep governs its own package: every file under src/lockstep/ is a layout row, and the edit hook refuses an unplanned one (openspec lockstep-checks/lockst... |
 | [lychee.toml](../lychee.toml) | Wiki citations link to a line on GitHub (`file.md#L9`); offline, lychee reads that as a missing heading. |
 | [openspec/changes/archive/.gitkeep](../openspec/changes/archive/.gitkeep) | Repository file |
-| [openspec/changes/archive/2026-12-07-canonical-reliability-and-boundary/proposal.md](../openspec/changes/archive/2026-12-07-canonical-reliability-and-boundary/proposal.md) | Change: Canonical reliability, pinning, docstring-sync safety, default-warn intent check, and Lean AES v2 authority cleanup |
-| [openspec/changes/archive/2026-12-07-canonical-reliability-and-boundary/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-07-canonical-reliability-and-boundary/specs/lockstep-checks/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-07-canonical-reliability-and-boundary/specs/lockstep-guard/spec.md](../openspec/changes/archive/2026-12-07-canonical-reliability-and-boundary/specs/lockstep-guard/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-07-canonical-reliability-and-boundary/specs/ship/spec.md](../openspec/changes/archive/2026-12-07-canonical-reliability-and-boundary/specs/ship/spec.md) | Markdown document |
 | [openspec/config.yaml](../openspec/config.yaml) | YAML configuration |
 | [openspec/specs/.gitkeep](../openspec/specs/.gitkeep) | Repository file |
 | [openspec/specs/lockstep-checks/spec.md](../openspec/specs/lockstep-checks/spec.md) | Lockstep validation, traceability, plan format, doc-fact projection, and packaging checks. |
@@ -199,6 +195,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [tests/lockstep/conftest.py](../tests/lockstep/conftest.py) | Lockstep's tests: the example project is input the tests copy, not a test. |
 | [tests/lockstep/example-layout/lockstep.yaml](../tests/lockstep/example-layout/lockstep.yaml) | The smallest layout plan: OpenSpec says what the code must do, these rows say which files exist and why. |
 | [tests/lockstep/example-layout/openspec/specs/greeting/spec.md](../tests/lockstep/example-layout/openspec/specs/greeting/spec.md) | Greet a person by name. |
+| [tests/lockstep/fixtures/codex-cli-0.174.0-hooks.json](../tests/lockstep/fixtures/codex-cli-0.174.0-hooks.json) | JSON data |
 | [tests/lockstep/fixtures/prior-art-portable-ship.json](../tests/lockstep/fixtures/prior-art-portable-ship.json) | JSON data |
 | [tests/lockstep/lockstep_support.py](../tests/lockstep/lockstep_support.py) | Shared fixtures: the smallest layout example (example-layout), laid out and committed. |
 | [tests/lockstep/test_aes_plans_every_file.py](../tests/lockstep/test_aes_plans_every_file.py) | AES's `lockstep.yaml` governs `src/lockstep/` and projects a file-local catalog to `generated/files.md`. |

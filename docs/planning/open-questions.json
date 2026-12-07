@@ -477,14 +477,15 @@
       "short": "Guard checked against a real Codex patch event",
       "question": "The edit guard now judges every file and every rename destination in a patch before allowing it (tests in tests/lockstep/test_lockstep_layout_plan.py). Does a real Codex apply_patch event reach the hook in the shape those tests use?",
       "owner": "agent",
-      "status": "open",
+      "status": "resolved",
       "blocks": "A broader claim about automatic, effective AES operation; not the documentation-only repair.",
       "resolves_with": "One captured Codex payload replayed through lockstep-hook.",
       "recommendation": "Capture one real Codex apply_patch PreToolUse payload from the hook log and add it as a test fixture.",
-      "evidence": "Fixed 2026-11-24: decide() returned allow for the first path that passed, so a patch touching a file that implements a requirement and adding an unplanned file was allowed; and PATCH_PATH did not read `*** Move to:`. Both now refuse (test_a_patch_is_refused_when_any_file_in_it_is_unplanned, test_a_rename_to_an_unplanned_name_is_refused; each failed on the old code). The tests feed lockstep-hook's main() the tool_input keys the hook reads; no live Codex event was captured.",
+      "evidence": "Resolved 2026-12-07 on live `codex-cli 0.174.0` (`codex exec --dangerously-bypass-hook-trust --sandbox workspace-write --ephemeral` in an isolated repo): real `apply_patch` events send `tool_input.command` containing the `*** Begin Patch` block (already supported by `hook.py:131` and `doc_projection.py`), run with `cwd` at the repo root, and do NOT set `$CODEX_PROJECT_DIR`. Live execution verified all 4 behaviors: `SessionStart` delivered the wiki canary token into Codex context, `PreToolUse` `apply_patch` on `generated/wiki/index.md` emitted `permissionDecision: deny` and Codex blocked mutation, `PreToolUse` `apply_patch` on `src/app.py` allowed cleanly, and `PostToolUse` `lockstep refresh --client codex` rewrote `src/app.py` docstrings + `generated/wiki/` + `generated/files.md` (`rewrote=4 exit=0`). Sanitized fixture committed at `tests/lockstep/fixtures/codex-cli-0.174.0-hooks.json` and replayed in `test_captured_codex_cli_0_174_0_hook_payloads_replay_cleanly`.",
       "sources": [
         "src/lockstep/hook.py",
-        "tests/lockstep/test_lockstep_hook.py"
+        "tests/lockstep/test_lockstep_hook.py",
+        "tests/lockstep/fixtures/codex-cli-0.174.0-hooks.json"
       ],
       "touches": []
     },
