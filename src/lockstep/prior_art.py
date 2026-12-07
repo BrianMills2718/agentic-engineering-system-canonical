@@ -24,6 +24,34 @@ only, so it runs as a plain file.
 Implements: ship/a-change-that-adds-a-requirement-carries-a-prior-art-record
 Implements: ship/a-candidate-cannot-be-left-undecided-and-the-decision-must-follow-from-the-candidates
 Implements: ship/only-a-change-that-adds-a-requirement-from-the-start-date-needs-a-record
+
+Requirement text (generated):
+    ship/a-change-that-adds-a-requirement-carries-a-prior-art-record: `src/lockstep/prior_art.py`
+        (`lockstep check prior-art`) SHALL fail (exit 1) for each unarchived OpenSpec change that
+        needs a record and has neither a valid `prior-art.json` nor a decided inline `## Prior art`
+        section in `proposal.md`, naming the change and where to record it, and for a
+        `prior-art.json` that is not valid JSON or that breaks `src/lockstep/prior-art.schema.json`,
+        printing each violation with its place in the file. An inline `## Prior art` section in
+        `proposal.md` SHALL pass when it contains at least one substantive line naming a decision
+        (`adopt`, `combine`, `fork`, `modify`, or `build`) and SHALL fail when empty, placeholder
+        (`TBD`/`TODO`), or undecided (`not yet evaluated`). It SHALL exit 0 when every change that
+        needs a record passes.
+    ship/a-candidate-cannot-be-left-undecided-and-the-decision-must-follow-from-the-candidates:
+        `src/lockstep/prior-art.schema.json` SHALL state every rule about the record's content, and
+        the check SHALL apply it with the `jsonschema` package, not with rules written again in
+        Python: each candidate's verdict is one of adopt, combine, fork or reject; the search lists
+        at least one place in our own work and one outside it; a decision of adopt, combine or fork
+        needs a candidate with that verdict; a decision of build needs a non-empty gap and every
+        candidate rejected.
+    ship/only-a-change-that-adds-a-requirement-from-the-start-date-needs-a-record: The check SHALL
+        require a record only for a change whose date is on or after `--since` (default 2026-11-18)
+        and whose spec deltas hold a line exactly `## ADDED Requirements`. A change's date is its
+        `.openspec.yaml` `created` date; when that is missing or unreadable, it is the date git
+        first committed a file in the change folder; a change with neither counts as needing a
+        record. Without `--files` it SHALL look only at unarchived changes. With `--files` it SHALL
+        look only at the changes those paths belong to, archived
+        (`openspec/changes/archive/<name>/`) or not. It SHALL print one summary line with counts and
+        exit 2 when it cannot run.
 """
 import argparse
 import json

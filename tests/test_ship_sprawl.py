@@ -232,3 +232,26 @@ def test_count_working_prod_lines_works_inside_worktrees_parent_dir(tmp_path: Pa
 
     assert _count_working_prod_lines(repo) == 5
     assert default_max_prod_lines(repo) == 3000
+
+
+@pytest.mark.req("ship/generated-docstring-requirement-blocks-do-not-count-against-max-prod-lines")
+def test_generated_docstring_requirement_blocks_do_not_count_against_max_prod_lines(tmp_path: Path) -> None:
+    repo = _init_repo(
+        tmp_path,
+        {
+            "lockstep.yaml": "schema: lockstep.side.v1\nmaintainability:\n  max_prod_lines: 5\n",
+            "src/pkg/app.py": '"""App.\n\nImplements: core/do\n"""\na = 1\n',
+        },
+    )
+    (repo / "src/pkg/app.py").write_text(
+        '"""App.\n\nImplements: core/do\n\n'
+        'Requirement text (generated):\n'
+        '    core/do: The app SHALL do the thing cleanly across\n'
+        '        multiple wrapped lines inside the docstring.\n'
+        '"""\na = 1\n',
+        encoding="utf-8",
+    )
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-m", "sync generated requirement docstring block")
+
+    assert sprawl_refusal(_FakeRun(), repo) is None

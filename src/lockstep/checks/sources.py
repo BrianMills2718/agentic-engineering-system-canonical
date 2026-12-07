@@ -7,6 +7,16 @@ accepts or cuts them.
 Implements: lockstep-checks/sources-every-normative-item-names-its-source
 
 Implements: lockstep-checks/sources-the-statement-comes-before-its-source-line
+
+Requirement text (generated):
+    lockstep-checks/sources-every-normative-item-names-its-source: The sources check SHALL fail when
+        an OpenSpec requirement (in `openspec/specs` or an active change delta) or a decision record
+        in `docs/decisions/` has no `Source:` line, so nobody mistakes an agent's guess for Brian's
+        rule. A decision record may give a `Decider:` line instead.
+    lockstep-checks/sources-the-statement-comes-before-its-source-line: The sources check SHALL fail
+        when an OpenSpec requirement's first paragraph is its `Source:` line, printing `source-first
+        <id>` with the file, so every requirement reads statement first and the spec reader never
+        takes an empty statement.
 """
 
 from dataclasses import asdict, dataclass

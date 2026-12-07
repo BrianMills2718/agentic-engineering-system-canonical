@@ -14,6 +14,49 @@ it fails and its mode is `warn`; 0 with `skipped (off)` and nothing run when `of
 `lockstep.yaml` or the options cannot be read.
 
 Implements: lockstep-checks/changed-count-line-and-exit-status
+
+Requirement text (generated):
+    lockstep-checks/each-check-can-be-set-to-block-warn-or-off-in-lockstep-yaml: `lockstep check
+        <name>` (`trace`, `arch`, `test-first`, `sources`, `docmeta` and the others) SHALL read
+        `checks:` in `lockstep.yaml` at the repository root, where each check is `block` (the
+        default when absent or when there is no file), `warn` or `off`; `seams` and `mutation` SHALL
+        instead be `off` when absent (`layout` is `block` when a layout/`document_homes:` plan
+        exists and `off` otherwise), and a bare YAML `on` SHALL mean `block`. A failing `block`
+        check SHALL exit 1; a failing `warn` check SHALL print a `warning:` line and exit 0; an
+        `off` check SHALL not run, SHALL print `skipped (off)` and exit 0. A value other than those
+        three, or an unknown check name (including retired `helper-reuse`), SHALL exit 2 naming it.
+        The file's `sources.human_pattern` (default `brian`), `owner` (no default) and `likec4`
+        (default `1.60.0`) settings SHALL be read from the same file. `lockstep check` with no name,
+        or only `--repo`, `--base` and `--json`, SHALL keep running the whole-tree plan check.
+    lockstep-checks/changed-count-line-and-exit-status: The changed check SHALL end with the line
+        `RESULT changed requirements=<n> unplanned=<n> no_scenario=<n> wording_only=<n> small=<n>
+        full=<n> no_plan_size=<n> no_planning_package=<n> exit=<0|1>`, exiting 1 when `unplanned`,
+        `no_scenario`, `no_plan_size` or `no_planning_package` is above zero. `small` and `full`
+        SHALL count the listed requirements of each size. When `<rev>` does not name a commit it
+        SHALL check nothing, print `RESULT changed skipped="base <rev> not found" exit=0` and exit
+        0. `changed` SHALL be a check name in `lockstep.yaml` with the same `block`, `warn` and
+        `off` modes as the other checks.
+    lockstep-checks/prior-art-and-layout-checks-obey-lockstep-yaml-modes: `lockstep check prior-art`
+        and `lockstep check layout` MUST read their mode (`block`, `warn`, or `off`) from `checks:`
+        in `lockstep.yaml` (`prior-art` defaults to `block`; `layout` defaults to `block` when the
+        repository has a `layout:`/`governed:`/`document_homes:` plan and `off` otherwise), and
+        `lockstep check --repo` (whole-tree check) and `lockstep status --parts` MUST use that same
+        effective `layout` mode (`off` skips, `warn` reports without exiting non-zero). Malformed
+        `lockstep.yaml` YAML MUST exit 2 rather than crashing with a traceback.
+    lockstep-checks/seams-component-public-interfaces-are-declared-in-python-and-enforced-at-check-time:
+        `lockstep check seams` (default `off`, configurable `block`, `warn`, or `off` in
+        `checks.seams`) MUST verify each module or package named in `seams:` in `lockstep.yaml` (or
+        mapped from `.importlinter` when `seams: arch`) statically via Python AST without executing
+        repository code: each seam MUST exist, define a static `__all__` (supporting `=`, `+=`, and
+        `.extend`), define or import every name in `__all__`, type-annotate every exported function
+        (including multi-hop internal re-exports), every exported class's `__init__` parameters and
+        public methods, and every field on exported data-shape classes (`dataclass`, `BaseModel`,
+        `TypedDict`, `NamedTuple`, `Protocol`), and no production source module outside a seam
+        package may import internal submodules, private names not in `__all__`, wildcard imports, or
+        access non-`__all__` attributes on an imported seam alias. Any unparseable production Python
+        file MUST be reported as a `syntax-error` finding (fail closed). Internal modules within the
+        same seam package MUST remain unconstrained. `lockstep seams scaffold` MUST create typed
+        stub `__init__.py` files for missing declared seams without overwriting existing files.
 """
 
 import argparse
@@ -208,6 +251,13 @@ def _project(root: Path, args: argparse.Namespace, cfg: Config) -> int:
     """Rewrite generated blocks (or with --check, list stale ones) and return the exit status.
 
     Implements: lockstep-checks/project-status-and-show-are-lockstep-commands
+
+    Requirement text (generated):
+        lockstep-checks/project-status-and-show-are-lockstep-commands: `lockstep check project`,
+            `lockstep status` and `lockstep show` SHALL be commands of the one `lockstep` tool;
+            `project` SHALL take its mode (block, warn or off) from `lockstep.yaml` like the other
+            checks, and SHALL read source and test folders from `[tool.lockstep]` in
+            `pyproject.toml`, else from `[tool.code2check]`.
     """
     skipped_ext: list[str] = []
     changed = project.project(root, check=args.check, skipped_external=skipped_ext)
@@ -240,6 +290,13 @@ def run_status(argv: list[str]) -> int:
     """`lockstep status [--json|--md] [--repo PATH]`: print the status table, JSON or Markdown page; exit 0.
 
     Implements: lockstep-checks/project-status-and-show-are-lockstep-commands
+
+    Requirement text (generated):
+        lockstep-checks/project-status-and-show-are-lockstep-commands: `lockstep check project`,
+            `lockstep status` and `lockstep show` SHALL be commands of the one `lockstep` tool;
+            `project` SHALL take its mode (block, warn or off) from `lockstep.yaml` like the other
+            checks, and SHALL read source and test folders from `[tool.lockstep]` in
+            `pyproject.toml`, else from `[tool.code2check]`.
 
     Args:
         argv: The options after `status`.
@@ -282,6 +339,26 @@ def _run_parts(repo: Path, *, as_json: bool, md: bool) -> int:
     """`lockstep status --parts [--json]`: print each part's mode and last result; 2 for --md or unreadable settings.
 
     Implements: lockstep-checks/status-lists-each-part-with-its-mode-and-last-gate-result
+
+    Requirement text (generated):
+        lockstep-checks/status-lists-each-part-with-its-mode-and-last-gate-result: `lockstep status
+            --parts` SHALL print one row per AES part: each commit check named in `lockstep-checks`'
+            check list with its mode (`block`, `warn` or `off`, defaults as the commit checks apply
+            them), `planning.gate` and `planning.one_page_plans` (default `off`),
+            `planning.validator` only when `lockstep.yaml` sets it, `guard.mode` (`warn (default)`
+            when unset) and any explicit `guard.*` feature modes, and `rules` and `feedback` as
+            `per-repository control unavailable`. Modes SHALL be read from `lockstep.yaml` in the
+            working tree with the same mode normalization as the hook, and the output SHALL say that
+            ship reads the planning and `prior-art` settings from the default branch at origin. For
+            `planning.gate`, `planning.one_page_plans`, and `prior-art` the last result SHALL be the
+            outcome, time and short head of the newest record (by its `time`) among
+            `planning-verdicts/*.jsonl` in ship's log folder (`$SHIP_LOG_DIR`, else
+            `~/code2/.ship-logs` where `~/code2` exists, else the XDG state folder) whose `repo` is
+            this repository's owner/name from origin, gate `planning gate`, `one-page plans`, or
+            `prior-art`; every other row, and a gate with no matching record, SHALL say `no record`.
+            A record line that is not JSON SHALL be skipped. `--json` SHALL print the rows as a JSON
+            list. The command SHALL exit 0, and 2 when `lockstep.yaml` cannot be read or holds a
+            value the commit checks reject.
     """
     from lockstep.checks import parts
     if md:
@@ -300,6 +377,13 @@ def run_show(argv: list[str]) -> int:
     """`lockstep show FILE [--repo PATH]`: print the requirements a file implements; exit 0.
 
     Implements: lockstep-checks/project-status-and-show-are-lockstep-commands
+
+    Requirement text (generated):
+        lockstep-checks/project-status-and-show-are-lockstep-commands: `lockstep check project`,
+            `lockstep status` and `lockstep show` SHALL be commands of the one `lockstep` tool;
+            `project` SHALL take its mode (block, warn or off) from `lockstep.yaml` like the other
+            checks, and SHALL read source and test folders from `[tool.lockstep]` in
+            `pyproject.toml`, else from `[tool.code2check]`.
 
     Args:
         argv: The file, then options.

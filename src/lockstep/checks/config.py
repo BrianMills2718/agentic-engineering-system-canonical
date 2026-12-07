@@ -5,6 +5,43 @@ Implements: lockstep-checks/each-check-can-be-set-to-block-warn-or-off-in-lockst
     lockstep-checks/docmeta-folders-and-exclusions-are-configurable,
     lockstep-checks/trace-can-flag-untraced-public-source-modules
 
+Requirement text (generated):
+    lockstep-checks/each-check-can-be-set-to-block-warn-or-off-in-lockstep-yaml: `lockstep check
+        <name>` (`trace`, `arch`, `test-first`, `sources`, `docmeta` and the others) SHALL read
+        `checks:` in `lockstep.yaml` at the repository root, where each check is `block` (the
+        default when absent or when there is no file), `warn` or `off`; `seams` and `mutation` SHALL
+        instead be `off` when absent (`layout` is `block` when a layout/`document_homes:` plan
+        exists and `off` otherwise), and a bare YAML `on` SHALL mean `block`. A failing `block`
+        check SHALL exit 1; a failing `warn` check SHALL print a `warning:` line and exit 0; an
+        `off` check SHALL not run, SHALL print `skipped (off)` and exit 0. A value other than those
+        three, or an unknown check name (including retired `helper-reuse`), SHALL exit 2 naming it.
+        The file's `sources.human_pattern` (default `brian`), `owner` (no default) and `likec4`
+        (default `1.60.0`) settings SHALL be read from the same file. `lockstep check` with no name,
+        or only `--repo`, `--base` and `--json`, SHALL keep running the whole-tree plan check.
+    lockstep-checks/prior-art-and-layout-checks-obey-lockstep-yaml-modes: `lockstep check prior-art`
+        and `lockstep check layout` MUST read their mode (`block`, `warn`, or `off`) from `checks:`
+        in `lockstep.yaml` (`prior-art` defaults to `block`; `layout` defaults to `block` when the
+        repository has a `layout:`/`governed:`/`document_homes:` plan and `off` otherwise), and
+        `lockstep check --repo` (whole-tree check) and `lockstep status --parts` MUST use that same
+        effective `layout` mode (`off` skips, `warn` reports without exiting non-zero). Malformed
+        `lockstep.yaml` YAML MUST exit 2 rather than crashing with a traceback.
+    lockstep-checks/docmeta-folders-and-exclusions-are-configurable: `lockstep.yaml` MAY declare
+        `docmeta.folders` (a non-empty list of repository-relative folder paths, defaulting to
+        `["wiki"]`) and `docmeta.exclude` (an optional list of repository-relative folder or file
+        prefixes to skip). `lockstep check docmeta` SHALL apply its front matter checks (`type`,
+        `status`, `last_checked`, `successor`, `source_of_truth_for`) and two-link reachability from
+        `<folder>/index.md` (when that index exists, exempting `index.md`, `log.md`, and
+        `README.md`) to every Markdown file under each configured folder that is not excluded.
+    lockstep-checks/trace-can-flag-untraced-public-source-modules: `lockstep.yaml` MAY declare
+        `trace.untraced_modules` set to `off` (default), `warn`, or `block`, and optional
+        `trace.exclude_modules` glob patterns. When `trace.untraced_modules` is `warn` or `block`,
+        `lockstep check trace` SHALL inspect configured Python source folders for non-private
+        modules (excluding `__init__.py`, `_*.py`, and `trace.exclude_modules` matches) that define
+        at least one public class or function and have zero `Implements:` lines. Under `warn`, it
+        SHALL print each `untraced-module` finding as a warning and still exit 0 when no other trace
+        finding exists; under `block`, any `untraced-module` finding SHALL fail `lockstep check
+        trace` with exit 1.
+
 Keys (all optional; a missing file means every default):
 
     checks:   {trace: block, arch: warn, docmeta: off}   # name -> block | warn | off; default block (off for DEFAULT_OFF)
@@ -90,6 +127,21 @@ def planning_modes(data: object) -> dict[str, str]:
 
     Implements: ship/planning-gates-are-set-in-lockstep-yaml
 
+    Requirement text (generated):
+        ship/planning-gates-are-set-in-lockstep-yaml: `ship` SHALL read `planning.gate` (the
+            planning-package gate) and `planning.one_page_plans` (the one-page-plan check) from
+            `lockstep.yaml` on the default branch at `origin`, never from the branch being shipped.
+            Each SHALL be `block`, `warn` or `off`, a bare YAML `true` meaning `block` and `false`
+            meaning `off`; an absent file, section or key SHALL mean `off`. A gate SHALL be off when
+            either this setting or the `.copier-answers.yml` key says off, and the printed and
+            logged line SHALL name the file that said so (`ship: planning gate: off (lockstep.yaml
+            planning.gate: off)`). Under `warn`, a plan verdict (a validator rejection, a missing
+            planning package, an incomplete one-page plan or a plan-list refusal) SHALL print and
+            log `ship: warning: <gate>: <reason>; not refused (lockstep.yaml planning.<key>: warn)`
+            and the merge SHALL go on, while a validator that cannot be fetched or cannot run SHALL
+            still refuse. Any other value SHALL refuse the merge naming the value, with nothing
+            pushed. The prior-art check has no switch.
+
     Raises:
         ConfigError: The file or its `planning:` section is not a mapping, a key is unknown, or a mode is not one of MODES.
     """
@@ -136,6 +188,15 @@ def check_setting(repo: Path, name: str) -> str:
     """`checks.<name>` from `lockstep.yaml` on the default branch at origin, ignoring unknown sibling check names.
 
     Implements: ship/ship-prior-art-gate-obeys-checks-prior-art-from-the-default-branch
+
+    Requirement text (generated):
+        ship/ship-prior-art-gate-obeys-checks-prior-art-from-the-default-branch: `ship` MUST read
+            `checks.prior-art` from `lockstep.yaml` on the default branch at `origin` (defaulting to
+            `block`, tolerating unknown sibling check names written by newer Lockstep versions) and
+            record each run's verdict in `planning-verdicts/` (shown by `lockstep status --parts`):
+            `off` MUST skip the prior-art check, `warn` MUST run it and merge with a warning when a
+            change lacks a valid record (still refusing when the check tool itself cannot run), and
+            `block` MUST refuse merges with missing or invalid prior-art records.
     """
     try:
         data = yaml.safe_load(_on_default_branch(repo, SIDE_FILE))
@@ -303,6 +364,18 @@ def copier_answer_on(repo: Path, key: str) -> bool:
     Read from the default branch, never the branch being shipped, so a branch cannot turn its own gate off.
 
     Implements: ship/add-on-gates-switch-off-from-the-copier-answers
+
+    Requirement text (generated):
+        ship/add-on-gates-switch-off-from-the-copier-answers: `scripts/ship.py` SHALL read the keys
+            `ship_planning_gate` and `ship_one_page_plans` from `.copier-answers.yml` on the default
+            branch at `origin` (never from the branch being shipped, so a branch cannot turn its own
+            gate off), reading each as a top-level `key: value` line. When a key's value is `false`
+            (any letter case), ship SHALL skip that gate (the whole planning gate with its
+            plan-repair and upkeep exceptions, or the one-page-plan check) and print and log `ship:
+            planning gate: off (.copier-answers.yml ship_planning_gate: false)` or `ship: one-page
+            plans: off (.copier-answers.yml ship_one_page_plans: false)`. A missing file, a missing
+            key or any other value SHALL leave the gate on. The prior-art check is core and has no
+            switch.
     """
     import re
     found = re.search(rf"^{re.escape(key)}:[ \t]*(\S+)[ \t]*$", _on_default_branch(repo, ".copier-answers.yml"), re.M)

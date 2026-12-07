@@ -89,7 +89,7 @@ Implemented by:
 - `lockstep.hook` — [`src/lockstep/hook.py:1`](../../src/lockstep/hook.py#L1)
 - `lockstep.unplanned_files` — [`src/lockstep/unplanned_files.py:1`](../../src/lockstep/unplanned_files.py#L1)
 
-- Scenario `a-refusal-lists-the-files-the-plan-allows`: tested by `tests/lockstep/test_lockstep_hook.py::test_a_refusal_lists_the_files_the_plan_does_allow` ([`tests/lockstep/test_lockstep_hook.py:352`](../../tests/lockstep/test_lockstep_hook.py#L352)), `tests/lockstep/test_lockstep_hook.py::test_the_list_is_capped_and_puts_the_same_folder_first` ([`tests/lockstep/test_lockstep_hook.py:363`](../../tests/lockstep/test_lockstep_hook.py#L363))
+- Scenario `a-refusal-lists-the-files-the-plan-allows`: tested by `tests/lockstep/test_lockstep_hook.py::test_a_refusal_lists_the_files_the_plan_does_allow` ([`tests/lockstep/test_lockstep_hook.py:354`](../../tests/lockstep/test_lockstep_hook.py#L354)), `tests/lockstep/test_lockstep_hook.py::test_the_list_is_capped_and_puts_the_same_folder_first` ([`tests/lockstep/test_lockstep_hook.py:365`](../../tests/lockstep/test_lockstep_hook.py#L365))
 
 ## a repository made with the defaults works for anyone
 
@@ -115,31 +115,6 @@ Implemented by:
 
 - Scenario `workspace-copy-keeps-the-remote`: tested by `tests/test_template_portable.py::test_workspace_copy_keeps_the_remote` ([`tests/test_template_portable.py:63`](../../tests/test_template_portable.py#L63))
 
-## agents get requirement text from the shell too
-
-ID: `lockstep-guard/agents-get-requirement-text-from-the-shell-too` — Status: **implemented and tested**
-
-In a repository with OpenSpec specs, the edit hook SHALL answer a shell command that writes a file whose docstrings carry `Implements:` lines with those requirements' text, without a `permissionDec... ([spec](../../openspec/specs/lockstep-guard/spec.md))
-
-Implemented by:
-
-- `lockstep.hook._shell_spec_text` — [`src/lockstep/hook.py:237`](../../src/lockstep/hook.py#L237)
-- `lockstep.openspec_text` — [`src/lockstep/openspec_text.py:1`](../../src/lockstep/openspec_text.py#L1)
-
-- Scenario `a-shell-command-on-an-implementing-file-gets-its-requirement-text`: tested by `tests/lockstep/test_lockstep_openspec_text.py::test_a_shell_command_on_an_implementing_file_gets_its_requirement_text` ([`tests/lockstep/test_lockstep_openspec_text.py:164`](../../tests/lockstep/test_lockstep_openspec_text.py#L164))
-
-## agents get the decisions that govern a file
-
-ID: `lockstep-guard/agents-get-the-decisions-that-govern-a-file` — Status: **implemented and tested**
-
-In a repository with OpenSpec specs and a `docs/decisions/` folder, the edit hook SHALL hand an agent that edits a file, or names it in a shell command, each decision record whose `Governs:` line n... ([spec](../../openspec/specs/lockstep-guard/spec.md))
-
-Implemented by:
-
-- `lockstep.decisions.packet` — [`src/lockstep/decisions.py:116`](../../src/lockstep/decisions.py#L116)
-
-- Scenario `an-edit-to-a-governed-file-gets-its-decisions`: tested by `tests/lockstep/test_lockstep_decisions.py::test_an_edit_to_a_governed_file_gets_its_decisions` ([`tests/lockstep/test_lockstep_decisions.py:105`](../../tests/lockstep/test_lockstep_decisions.py#L105))
-
 ## an unplanned file is refused where the plan marks it fixed and warned about elsewhere
 
 ID: `lockstep-guard/an-unplanned-file-is-refused-where-the-plan-marks-it-fixed-and-warned-about-elsewhere` — Status: **implemented and tested**
@@ -150,14 +125,14 @@ Implemented by:
 
 - `lockstep.hook` — [`src/lockstep/hook.py:1`](../../src/lockstep/hook.py#L1)
 
-- Scenario `a-governed-file-outside-every-fixed-glob-is-warned-about`: tested by `tests/lockstep/test_lockstep_hook.py::test_by_default_an_undeclared_governed_file_is_warned_about_and_logged_as_would_block` ([`tests/lockstep/test_lockstep_hook.py:112`](../../tests/lockstep/test_lockstep_hook.py#L112))
-- Scenario `a-file-under-a-fixed-glob-is-refused`: tested by `tests/lockstep/test_lockstep_hook.py::test_a_file_the_side_file_marks_fixed_is_still_refused` ([`tests/lockstep/test_lockstep_hook.py:121`](../../tests/lockstep/test_lockstep_hook.py#L121))
+- Scenario `a-governed-file-outside-every-fixed-glob-is-warned-about`: tested by `tests/lockstep/test_lockstep_hook.py::test_by_default_an_undeclared_governed_file_is_warned_about_and_logged_as_would_block` ([`tests/lockstep/test_lockstep_hook.py:115`](../../tests/lockstep/test_lockstep_hook.py#L115))
+- Scenario `a-file-under-a-fixed-glob-is-refused`: tested by `tests/lockstep/test_lockstep_hook.py::test_a_file_the_side_file_marks_fixed_is_still_refused` ([`tests/lockstep/test_lockstep_hook.py:124`](../../tests/lockstep/test_lockstep_hook.py#L124))
 - Scenario `a-fresh-template-copy-refuses-an-unplanned-source-file`: tested by `tests/test_template_portable.py::test_a_fresh_copy_refuses_an_unplanned_source_file` ([`tests/test_template_portable.py:212`](../../tests/test_template_portable.py#L212))
-- Scenario `guard-mode-block-refuses-an-unplanned-governed-file`: tested by `tests/lockstep/test_lockstep_hook.py::test_guard_mode_in_lockstep_yaml_sets_refuse_or_warn` ([`tests/lockstep/test_lockstep_hook.py:382`](../../tests/lockstep/test_lockstep_hook.py#L382))
-- Scenario `pcw-mode-overrides-guard-mode`: tested by `tests/lockstep/test_lockstep_hook.py::test_a_set_pcw_mode_wins_over_guard_mode` ([`tests/lockstep/test_lockstep_hook.py:396`](../../tests/lockstep/test_lockstep_hook.py#L396))
-- Scenario `an-unknown-guard-mode-refuses-and-is-reported`: tested by `tests/lockstep/test_lockstep_hook.py::test_an_unknown_guard_mode_refuses_and_is_reported` ([`tests/lockstep/test_lockstep_hook.py:410`](../../tests/lockstep/test_lockstep_hook.py#L410))
-- Scenario `off-skips-a-fixed-file-edit-and-shell-write`: tested by `tests/lockstep/test_lockstep_hook.py::test_off_skips_a_fixed_file_edit_and_shell_write` ([`tests/lockstep/test_lockstep_hook.py:421`](../../tests/lockstep/test_lockstep_hook.py#L421))
-- Scenario `invalid-environment-mode-fails-closed`: tested by `tests/lockstep/test_lockstep_hook.py::test_invalid_environment_mode_fails_closed` ([`tests/lockstep/test_lockstep_hook.py:435`](../../tests/lockstep/test_lockstep_hook.py#L435))
+- Scenario `guard-mode-block-refuses-an-unplanned-governed-file`: tested by `tests/lockstep/test_lockstep_hook.py::test_guard_mode_in_lockstep_yaml_sets_refuse_or_warn` ([`tests/lockstep/test_lockstep_hook.py:384`](../../tests/lockstep/test_lockstep_hook.py#L384))
+- Scenario `pcw-mode-overrides-guard-mode`: tested by `tests/lockstep/test_lockstep_hook.py::test_a_set_pcw_mode_wins_over_guard_mode` ([`tests/lockstep/test_lockstep_hook.py:398`](../../tests/lockstep/test_lockstep_hook.py#L398))
+- Scenario `an-unknown-guard-mode-refuses-and-is-reported`: tested by `tests/lockstep/test_lockstep_hook.py::test_an_unknown_guard_mode_refuses_and_is_reported` ([`tests/lockstep/test_lockstep_hook.py:412`](../../tests/lockstep/test_lockstep_hook.py#L412))
+- Scenario `off-skips-a-fixed-file-edit-and-shell-write`: tested by `tests/lockstep/test_lockstep_hook.py::test_off_skips_a_fixed_file_edit_and_shell_write` ([`tests/lockstep/test_lockstep_hook.py:423`](../../tests/lockstep/test_lockstep_hook.py#L423))
+- Scenario `invalid-environment-mode-fails-closed`: tested by `tests/lockstep/test_lockstep_hook.py::test_invalid_environment_mode_fails_closed` ([`tests/lockstep/test_lockstep_hook.py:437`](../../tests/lockstep/test_lockstep_hook.py#L437))
 
 ## antigravity cli hooks run lockstep guard refresh and session start
 
@@ -172,7 +147,7 @@ Implemented by:
 - `lockstep.hook_clients` — [`src/lockstep/hook_clients.py:1`](../../src/lockstep/hook_clients.py#L1)
 - `lockstep.init_repo` — [`src/lockstep/init_repo.py:1`](../../src/lockstep/init_repo.py#L1)
 
-- Scenario `antigravity-pretooluse-logs-and-enforces-derived-targets-and-requirement-handovers`: tested by `tests/lockstep/test_lockstep_hook.py::test_antigravity_pretooluse_logs_and_enforces_derived_targets_and_requirement_handovers` ([`tests/lockstep/test_lockstep_hook.py:573`](../../tests/lockstep/test_lockstep_hook.py#L573)), `tests/lockstep/test_lockstep_hook.py::test_antigravity_normalization_preserves_content_and_ignores_dot_agents_cwd` ([`tests/lockstep/test_lockstep_hook.py:741`](../../tests/lockstep/test_lockstep_hook.py#L741))
+- Scenario `antigravity-pretooluse-logs-and-enforces-derived-targets-and-requirement-handovers`: tested by `tests/lockstep/test_lockstep_hook.py::test_antigravity_pretooluse_logs_and_enforces_derived_targets_and_requirement_handovers` ([`tests/lockstep/test_lockstep_hook.py:575`](../../tests/lockstep/test_lockstep_hook.py#L575)), `tests/lockstep/test_lockstep_hook.py::test_antigravity_normalization_preserves_content_and_ignores_dot_agents_cwd` ([`tests/lockstep/test_lockstep_hook.py:743`](../../tests/lockstep/test_lockstep_hook.py#L743))
 - Scenario `antigravity-posttooluse-refreshes-generated-wiki-and-prints-valid-json`: tested by `tests/lockstep/checks/test_lockstep_doc_projection.py::test_antigravity_posttooluse_refreshes_generated_wiki_and_prints_valid_json` ([`tests/lockstep/checks/test_lockstep_doc_projection.py:487`](../../tests/lockstep/checks/test_lockstep_doc_projection.py#L487))
 - Scenario `lockstep-init-and-the-starter-template-install-antigravity-hooks-without-overwriting-others`: tested by `tests/test_template_portable.py::test_init_and_template_install_antigravity_hooks_without_overwriting_others` ([`tests/test_template_portable.py:456`](../../tests/test_template_portable.py#L456))
 
@@ -184,17 +159,17 @@ In a repository with `lockstep.yaml` (with or without a `layout:` section), when
 
 Implemented by:
 
-- `lockstep.hook._derived_target_reason` — [`src/lockstep/hook.py:274`](../../src/lockstep/hook.py#L274)
+- `lockstep.hook._derived_target_reason` — [`src/lockstep/hook.py:303`](../../src/lockstep/hook.py#L303)
 
-- Scenario `editing-inside-a-projected-fact-block-is-refused-naming-the-source`: tested by `tests/lockstep/test_lockstep_hook.py::test_editing_inside_projected_fact_block_is_refused_and_outside_is_allowed` ([`tests/lockstep/test_lockstep_hook.py:461`](../../tests/lockstep/test_lockstep_hook.py#L461))
-- Scenario `editing-prose-outside-a-projected-fact-block-is-allowed`: tested by `tests/lockstep/test_lockstep_hook.py::test_editing_inside_projected_fact_block_is_refused_and_outside_is_allowed` ([`tests/lockstep/test_lockstep_hook.py:462`](../../tests/lockstep/test_lockstep_hook.py#L462))
-- Scenario `editing-a-generated-wiki-file-directly-is-refused`: tested by `tests/lockstep/test_lockstep_hook.py::test_editing_generated_wiki_file_directly_is_refused` ([`tests/lockstep/test_lockstep_hook.py:477`](../../tests/lockstep/test_lockstep_hook.py#L477)), `tests/lockstep/test_lockstep_hook.py::test_layout_free_repo_blocks_generated_edits_and_allows_normal_python_edits` ([`tests/lockstep/test_lockstep_hook.py:488`](../../tests/lockstep/test_lockstep_hook.py#L488))
+- Scenario `editing-inside-a-projected-fact-block-is-refused-naming-the-source`: tested by `tests/lockstep/test_lockstep_hook.py::test_editing_inside_projected_fact_block_is_refused_and_outside_is_allowed` ([`tests/lockstep/test_lockstep_hook.py:463`](../../tests/lockstep/test_lockstep_hook.py#L463))
+- Scenario `editing-prose-outside-a-projected-fact-block-is-allowed`: tested by `tests/lockstep/test_lockstep_hook.py::test_editing_inside_projected_fact_block_is_refused_and_outside_is_allowed` ([`tests/lockstep/test_lockstep_hook.py:464`](../../tests/lockstep/test_lockstep_hook.py#L464))
+- Scenario `editing-a-generated-wiki-file-directly-is-refused`: tested by `tests/lockstep/test_lockstep_hook.py::test_editing_generated_wiki_file_directly_is_refused` ([`tests/lockstep/test_lockstep_hook.py:479`](../../tests/lockstep/test_lockstep_hook.py#L479)), `tests/lockstep/test_lockstep_hook.py::test_layout_free_repo_blocks_generated_edits_and_allows_normal_python_edits` ([`tests/lockstep/test_lockstep_hook.py:490`](../../tests/lockstep/test_lockstep_hook.py#L490))
 
 ## each edit guard feature is independently configurable as block warn or off
 
 ID: `lockstep-guard/each-edit-guard-feature-is-independently-configurable-as-block-warn-or-off` — Status: **implemented and tested**
 
-`guard:` in `lockstep.yaml` MUST support independent `block`, `warn`, or `off` settings for `derived_targets`, `unplanned_files`, `document_homes`, `symbols`, and `context_handover`, falling back t... ([spec](../../openspec/specs/lockstep-guard/spec.md))
+`guard:` in `lockstep.yaml` MUST support independent `block`, `warn`, or `off` settings for `derived_targets`, `unplanned_files`, `document_homes`, and `symbols`, falling back to `guard.mode` (with... ([spec](../../openspec/specs/lockstep-guard/spec.md))
 
 Implemented by:
 
@@ -202,10 +177,10 @@ Implemented by:
 - `lockstep.hook_clients` — [`src/lockstep/hook_clients.py:1`](../../src/lockstep/hook_clients.py#L1)
 - `lockstep.side_file` — [`src/lockstep/side_file.py:1`](../../src/lockstep/side_file.py#L1)
 
-- Scenario `context-handover-can-be-switched-off-while-derived-target-protection-blocks`: tested by `tests/lockstep/test_lockstep_hook.py::test_context_handover_off_while_derived_targets_blocks` ([`tests/lockstep/test_lockstep_hook.py:608`](../../tests/lockstep/test_lockstep_hook.py#L608))
-- Scenario `derived-targets-can-be-set-to-warn-or-off-independently`: tested by `tests/lockstep/test_lockstep_hook.py::test_derived_targets_warn_and_off_independently` ([`tests/lockstep/test_lockstep_hook.py:637`](../../tests/lockstep/test_lockstep_hook.py#L637)), `tests/lockstep/test_lockstep_hook.py::test_pcw_mode_warn_applies_to_derived_targets` ([`tests/lockstep/test_lockstep_hook.py:729`](../../tests/lockstep/test_lockstep_hook.py#L729))
-- Scenario `unplanned-files-and-symbols-can-be-switched-off-mid-turn-independently-of-layout`: tested by `tests/lockstep/test_lockstep_hook.py::test_unplanned_files_and_symbols_off_mid_turn_under_fixed` ([`tests/lockstep/test_lockstep_hook.py:657`](../../tests/lockstep/test_lockstep_hook.py#L657))
-- Scenario `unknown-guard-sub-key-or-mode-fails-closed-and-is-reported`: tested by `tests/lockstep/test_lockstep_hook.py::test_unknown_guard_sub_key_or_mode_fails_closed_and_reported` ([`tests/lockstep/test_lockstep_hook.py:717`](../../tests/lockstep/test_lockstep_hook.py#L717))
+- Scenario `context-handover-can-be-switched-off-while-derived-target-protection-blocks`: tested by `tests/lockstep/test_lockstep_hook.py::test_context_handover_off_while_derived_targets_blocks` ([`tests/lockstep/test_lockstep_hook.py:610`](../../tests/lockstep/test_lockstep_hook.py#L610))
+- Scenario `derived-targets-can-be-set-to-warn-or-off-independently`: tested by `tests/lockstep/test_lockstep_hook.py::test_derived_targets_warn_and_off_independently` ([`tests/lockstep/test_lockstep_hook.py:639`](../../tests/lockstep/test_lockstep_hook.py#L639)), `tests/lockstep/test_lockstep_hook.py::test_pcw_mode_warn_applies_to_derived_targets` ([`tests/lockstep/test_lockstep_hook.py:731`](../../tests/lockstep/test_lockstep_hook.py#L731))
+- Scenario `unplanned-files-and-symbols-can-be-switched-off-mid-turn-independently-of-layout`: tested by `tests/lockstep/test_lockstep_hook.py::test_unplanned_files_and_symbols_off_mid_turn_under_fixed` ([`tests/lockstep/test_lockstep_hook.py:659`](../../tests/lockstep/test_lockstep_hook.py#L659))
+- Scenario `unknown-guard-sub-key-or-mode-fails-closed-and-is-reported`: tested by `tests/lockstep/test_lockstep_hook.py::test_unknown_guard_sub_key_or_mode_fails_closed_and_reported` ([`tests/lockstep/test_lockstep_hook.py:719`](../../tests/lockstep/test_lockstep_hook.py#L719))
 
 ## fresh and initialized repositories start with a default max prod lines budget
 
@@ -223,7 +198,7 @@ Implemented by:
 
 ID: `lockstep-guard/handing-over-text-never-approves-an-edit` — Status: **implemented and tested**
 
-When the edit hook lets a call through with only context (requirement text, a plan, a warning), its answer to Claude Code and to Codex SHALL carry that context without a `permissionDecision`, so th... ([spec](../../openspec/specs/lockstep-guard/spec.md))
+When the edit hook lets a call through with only a warning (`warn`-mode guard warning for unplanned files, misplaced documents, symbols, or derived targets), its answer to Claude Code and to Codex... ([spec](../../openspec/specs/lockstep-guard/spec.md))
 
 Implemented by:
 
@@ -351,9 +326,9 @@ Implemented by:
 
 - `lockstep.hook` — [`src/lockstep/hook.py:1`](../../src/lockstep/hook.py#L1)
 
-- Scenario `a-decision-is-logged-outside-the-checkout`: tested by `tests/lockstep/test_lockstep_hook.py::test_a_decision_is_logged_outside_the_checkout_and_old_logs_still_count` ([`tests/lockstep/test_lockstep_hook.py:285`](../../tests/lockstep/test_lockstep_hook.py#L285))
-- Scenario `a-worktree-logs-under-its-repository-name`: tested by `tests/lockstep/test_lockstep_hook.py::test_a_worktree_logs_under_its_main_repository_name` ([`tests/lockstep/test_lockstep_hook.py:297`](../../tests/lockstep/test_lockstep_hook.py#L297)), `tests/lockstep/test_lockstep_hook.py::test_other_worktree_layouts_find_the_main_checkout` ([`tests/lockstep/test_lockstep_hook.py:306`](../../tests/lockstep/test_lockstep_hook.py#L306))
-- Scenario `an-override-names-the-folder`: tested by `tests/lockstep/test_lockstep_hook.py::test_lockstep_log_dir_overrides_the_folder` ([`tests/lockstep/test_lockstep_hook.py:344`](../../tests/lockstep/test_lockstep_hook.py#L344))
+- Scenario `a-decision-is-logged-outside-the-checkout`: tested by `tests/lockstep/test_lockstep_hook.py::test_a_decision_is_logged_outside_the_checkout_and_old_logs_still_count` ([`tests/lockstep/test_lockstep_hook.py:287`](../../tests/lockstep/test_lockstep_hook.py#L287))
+- Scenario `a-worktree-logs-under-its-repository-name`: tested by `tests/lockstep/test_lockstep_hook.py::test_a_worktree_logs_under_its_main_repository_name` ([`tests/lockstep/test_lockstep_hook.py:299`](../../tests/lockstep/test_lockstep_hook.py#L299)), `tests/lockstep/test_lockstep_hook.py::test_other_worktree_layouts_find_the_main_checkout` ([`tests/lockstep/test_lockstep_hook.py:308`](../../tests/lockstep/test_lockstep_hook.py#L308))
+- Scenario `an-override-names-the-folder`: tested by `tests/lockstep/test_lockstep_hook.py::test_lockstep_log_dir_overrides_the_folder` ([`tests/lockstep/test_lockstep_hook.py:346`](../../tests/lockstep/test_lockstep_hook.py#L346))
 
 ## the edit hook names the home of a misplaced document
 
@@ -365,7 +340,7 @@ Implemented by:
 
 - `lockstep.hook` — [`src/lockstep/hook.py:1`](../../src/lockstep/hook.py#L1)
 
-- Scenario `writing-a-note-outside-every-home-is-warned-about`: tested by `tests/lockstep/test_lockstep_layout_plan.py::test_writing_a_note_outside_every_home_is_warned_about` ([`tests/lockstep/test_lockstep_layout_plan.py:385`](../../tests/lockstep/test_lockstep_layout_plan.py#L385))
+- Scenario `writing-a-note-outside-every-home-is-warned-about`: tested by `tests/lockstep/test_lockstep_layout_plan.py::test_writing_a_note_outside_every_home_is_warned_about` ([`tests/lockstep/test_lockstep_layout_plan.py:403`](../../tests/lockstep/test_lockstep_layout_plan.py#L403))
 
 ## updating an older copy adds no layout plan
 

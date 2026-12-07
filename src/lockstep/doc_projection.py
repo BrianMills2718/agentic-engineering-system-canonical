@@ -7,6 +7,70 @@ Implements: lockstep-checks/declared-source-facts-have-one-authority,
     lockstep-checks/projections-can-read-committed-facts-from-sibling-repositories,
     lockstep-guard/antigravity-cli-hooks-run-lockstep-guard-refresh-and-session-start
 
+Requirement text (generated):
+    lockstep-checks/declared-source-facts-have-one-authority: `lockstep check project` SHALL
+        generate Markdown fact blocks declared by `projections` in `lockstep.yaml`, each with id,
+        source, target and fields, with an optional Python symbol. It SHALL read Markdown YAML front
+        matter, JSON/YAML mapping fields and Python AST descriptions and signatures without
+        importing or executing source. `--check` SHALL report stale target paths and exit 1 without
+        writing. Generation SHALL preserve unrelated target content, include a relative source link
+        (or an HTTP(S) source_base_url link when configured), escape HTML and table delimiters in
+        projected scalar values, and remain idempotent. Consumers with no recognized OpenSpec
+        requirement text SHALL project only declared facts, without creating an empty coverage page
+        or rewriting historical plans.
+    lockstep-checks/invalid-input-is-not-a-pass: Projection SHALL reject missing sources or fields,
+        invalid or duplicate marker pairs and paths escaping the repository, including symlinks. It
+        SHALL validate all declared fact projections before any projection write and report invalid
+        input with exit 2. Targets SHALL NOT also be sources.
+    lockstep-checks/installed-edit-and-merge-paths-maintain-facts: `lockstep refresh` SHALL refresh
+        declared source-local fact blocks (`projections:`), and when `lockstep.yaml` sets
+        `generated_wiki: true` or `file_index: true` SHALL also refresh `generated/wiki/` and
+        `generated/files.md` whenever `.py`, test, `openspec/`, `lockstep.yaml`, or non-generated
+        Markdown files are edited, without regenerating requirement docstrings. `lockstep init` and
+        the starter template SHALL install it as a PostToolUse hook for Claude Code and Codex while
+        preserving existing hooks. It SHALL include `lockstep check project --check` in the
+        pre-commit command so edits bypassing hooks are still checked. Refresh SHALL append one
+        trace per run to a daily projection log with source/target hashes and rewritten paths. When
+        neither `projections:` nor `generated_wiki` nor `file_index` is enabled, refresh SHALL be a
+        fast no-op.
+    lockstep-checks/declared-record-arrays-project-as-rows: A projection MAY declare `items` as the
+        name of a top-level JSON or YAML array. It MAY declare `key`, the name of the field that
+        identifies each record (default `id`). It MAY declare `link`, one of its fields whose values
+        are repository-relative paths; that column SHALL render as a relative Markdown link from the
+        target to the path, and a path that is absolute or climbs out with `..` SHALL fail. Its
+        `fields` SHALL include that key and identify scalar fields in each record. The projector
+        SHALL render one escaped Markdown table row per source record in source order and preserve
+        the source link and markers. Each record SHALL have a distinct nonempty string key and each
+        selected field SHALL be a non-null scalar. Missing arrays, invalid records, missing fields
+        and duplicate keys SHALL fail before any target write. The check and installed refresh paths
+        SHALL apply the same validation and freshness rules as ordinary projections; refresh traces
+        SHALL record selected array facts and source identity.
+    lockstep-checks/projections-can-read-committed-facts-from-sibling-repositories: A `projections:`
+        entry in `lockstep.yaml` MAY declare an optional `repo` slug (matching
+        `^[A-Za-z0-9][A-Za-z0-9._-]*$`, never `..` or path separators) and an optional `ref`
+        (defaulting to the sibling repository's default remote branch `origin/HEAD`, then
+        `origin/main`, then `HEAD`). Lockstep SHALL resolve `repo` generically without hardcoded
+        machine paths—checking `LOCKSTEP_REPO_MAP` (a JSON/YAML slug-to-path mapping or list of
+        `{id, path}` records), then `LOCKSTEP_REPO_ROOT/<repo>`, then `<repo_parent>/<repo>`—and
+        read the source file read-only from the committed git ref (or safe relative file when the
+        sibling is not a git repo). Invalid `repo` slugs, invalid `source` paths, or missing source
+        files/fields in a present sibling repository SHALL fail closed with exit 2 without writing.
+        If the sibling repository is absent locally (for example offloaded or in a single-repo
+        clone), projection and `--check` SHALL skip that entry with an explicit warning rather than
+        failing or silently claiming it was verified.
+    lockstep-guard/antigravity-cli-hooks-run-lockstep-guard-refresh-and-session-start:
+        `lockstep-hook --client antigravity` and `lockstep refresh --client antigravity` SHALL
+        translate Antigravity's camelCase `toolCall` payloads (`edit_file`, `write_file`,
+        `replace_file_content`, `multi_replace_file_content`, `write_to_file`, `run_command`) into
+        Lockstep's guard and refresh checks, log guard decisions, and emit Antigravity's JSON stdout
+        contract (`{"decision": "allow"|"deny", ...}` for `PreToolUse`, `{}` for `PostToolUse`).
+        Normal edits to implementing source files SHALL allow cleanly without injecting OpenSpec
+        prose at edit time (requirement statements live in synced docstrings). `lockstep init` and
+        the starter template SHALL install `.agents/hooks.json` under a named `"lockstep"` hook
+        entry (running from the repository root via `cd ..` because Antigravity runs commands in
+        `.agents/`) while preserving other named hooks, and the template SHALL include a flat
+        `SessionStart` handler returning `injectSteps` for the wiki index.
+
 Current assessment (agent-authored):
     Static source extraction, declared target fan-out, reactive `PostToolUse`
     refresh (`generated/wiki/`, `generated/files.md`, and declared `projections:`)
@@ -358,15 +422,9 @@ def _refresh_wiki_and_index(root: Path) -> list[str]:
     has_wiki, has_index = enabled(root), _file_index_enabled(root)
     if not has_wiki and not has_index:
         return []
-    staged: dict[Path, str] = {}
-    gone: list[Path] = []
-    if has_wiki:
-        coverage = report(root, use_results=False)
-        pages = wiki_contents(root, coverage)
-        staged.update(pages)
-        gone = orphan_pages(root, set(pages))
-    if has_index:
-        staged[root / FILES_PAGE] = _file_index_page(root)
+    pages = wiki_contents(root, report(root, use_results=False)) if has_wiki else {}
+    staged = {**pages, **({root / FILES_PAGE: _file_index_page(root)} if has_index else {})}
+    gone = orphan_pages(root, set(pages)) if has_wiki else []
     for path in staged:
         path.parent.mkdir(parents=True, exist_ok=True)
     changed = project_facts(root, check=False, rendered=staged)
@@ -376,27 +434,30 @@ def _refresh_wiki_and_index(root: Path) -> list[str]:
     return changed
 
 
-def _refresh_targets(root: Path, rows: list[dict], edited: set[Path] | None) -> tuple[bool, bool]:
-    """Return (run_facts, run_wiki) for a PostToolUse refresh call."""
+def _refresh_targets(root: Path, rows: list[dict], edited: set[Path] | None) -> tuple[bool, bool, bool]:
+    """Return (run_facts, run_wiki, run_docstrings) for a PostToolUse refresh call."""
     from lockstep.layout_wiki import _file_index_enabled, enabled
 
     has_wiki, has_index = enabled(root), _file_index_enabled(root)
-    want_wiki = has_wiki or has_index
+    has_specs = (root / 'openspec' / 'specs').is_dir() or (root / 'openspec' / 'changes').is_dir()
     if edited is None:
-        return bool(rows), want_wiki
+        return bool(rows), (has_wiki or has_index), has_specs
     applicable = {(root/row[k]).resolve() for row in rows for k in ('source', 'target') if not (k == 'source' and 'repo' in row)}
     run_facts = bool(rows) and (bool(edited.intersection(applicable)) or (root/'lockstep.yaml').resolve() in edited)
-    run_wiki = want_wiki and _is_wiki_source_edit(root, edited, file_index=has_index)
-    return run_facts, run_wiki
+    return run_facts, (has_wiki or has_index) and _is_wiki_source_edit(root, edited, file_index=has_index), has_specs and _is_wiki_source_edit(root, edited, file_index=False)
 
 
-def _run_refresh(root: Path, call: dict, rows: list[dict], run_facts: bool, run_wiki: bool) -> list[str]:
-    """Execute staged fact and wiki refreshes, append one trace record, and return rewritten paths."""
+def _run_refresh(root: Path, call: dict, rows: list[dict], run_facts: bool, run_wiki: bool,
+                 run_docstrings: bool = False, edited: set[Path] | None = None) -> list[str]:
+    """Execute staged docstring, fact, and wiki refreshes, append one trace record, and return rewritten paths."""
     _trace_path(root)  # Validate the append path before any projection write.
     changed: list[str] = []
     inputs: list[dict] = []
     outputs: list[dict] = []
     skipped_ext: list[str] = []
+    if run_docstrings:
+        from lockstep.checks.project import _refresh_docstrings
+        changed += _refresh_docstrings(root, edited)
     if run_facts:
         changed += project_facts(root, skipped_external=skipped_ext)
         for row in rows:
@@ -407,13 +468,12 @@ def _run_refresh(root: Path, call: dict, rows: list[dict], run_facts: bool, run_
                                **({'items': row['items']} if 'items' in row else {})})
         outputs = [{'target': row['target'], 'sha256': hashlib.sha256((root/row['target']).read_bytes()).hexdigest()} for row in rows]
     if run_wiki:
-        wiki_changed = _refresh_wiki_and_index(root)
-        changed += wiki_changed
-        seen = {o['target'] for o in outputs}
-        for rel in wiki_changed:
-            if rel not in seen and (root / rel).is_file():
-                outputs.append({'target': rel, 'sha256': hashlib.sha256((root / rel).read_bytes()).hexdigest()})
-                seen.add(rel)
+        changed += _refresh_wiki_and_index(root)
+    seen = {o['target'] for o in outputs}
+    for rel in changed:
+        if rel not in seen and (root / rel).is_file():
+            outputs.append({'target': rel, 'sha256': hashlib.sha256((root / rel).read_bytes()).hexdigest()})
+            seen.add(rel)
     event = {'tool': call.get('tool_name'), 'inputs': inputs, 'outputs': outputs, 'rewrote': changed, 'exit_status': 0}
     if skipped_ext:
         event['skipped_external'] = skipped_ext
@@ -476,10 +536,10 @@ def refresh_cli(argv: list[str]) -> int:
         root = root.resolve()
         rows = declarations(root)
         edited, skip = _client_edited_paths(call) if args.client else (None, False)
-        run_facts, run_wiki = (False, False) if skip else _refresh_targets(root, rows, edited)
-        if not run_facts and not run_wiki:
+        run_facts, run_wiki, run_docs = (False, False, False) if skip else _refresh_targets(root, rows, edited)
+        if not run_facts and not run_wiki and not run_docs:
             return _finish_refresh(args.client)
-        return _finish_refresh(args.client, _run_refresh(root, call, rows, run_facts, run_wiki))
+        return _finish_refresh(args.client, _run_refresh(root, call, rows, run_facts, run_wiki, run_docs, edited))
     except (OSError, ValueError, TypeError, SyntaxError, yaml.YAMLError) as exc:
         # YAML/SyntaxError formatting can include the source line; keep the actual
         # error message without embedding source or raw tool content in the log.

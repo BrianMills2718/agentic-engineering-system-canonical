@@ -30,6 +30,31 @@ Implements: lockstep-checks/mutation-lists-surviving-mutants-per-repository,
     lockstep-checks/mutation-one-agent-issue-carries-the-survivors
 
 Implements: lockstep-checks/mutation-survivors-are-a-report-and-a-broken-run-is-a-failure, lockstep-checks/mutation-one-agent-issue-carries-the-survivors, lockstep-checks/mutation-off-unless-switched-on-and-set-per-repository
+
+Requirement text (generated):
+    lockstep-checks/mutation-lists-surviving-mutants-per-repository: `lockstep check mutation
+        [--timeout S]` SHALL run `mutmut run` in the repository (mutmut from its `.venv/bin`, else
+        PATH; what to mutate from its `[tool.mutmut]`), read `mutmut results --all true`, print one
+        `<module>: <n> survived` line per module and end with `mutation: <n> survived, <n> killed[,
+        <n> <status>] of <n> mutants in <s>s (<name>)`, where `<name>` is `mutation.name` in
+        `lockstep.yaml`, else the origin repository's name.
+    lockstep-checks/mutation-survivors-are-a-report-and-a-broken-run-is-a-failure: The mutation
+        check SHALL exit 0 when mutmut finished or was stopped at the time limit, survivors or not,
+        and 2 when mutmut is missing, fails (naming any test that failed in mutmut's copy), gives no
+        results, or was stopped at the limit twice running without fewer mutants left unchecked. A
+        run stopped at the limit SHALL stop mutmut's whole process group, and a results file cut off
+        by the stop SHALL be set aside so mutmut checks those mutants again. In `warn` mode the 2
+        becomes 0 with a warning, so a nightly run SHALL use `block`.
+    lockstep-checks/mutation-one-agent-issue-carries-the-survivors: With `--issue`, the mutation
+        check SHALL first rerun the shown survivors by name, then keep one open `owner:agent` issue
+        titled `Mutation testing: code changes <name>'s tests let pass` in `mutation.issue_repo`
+        (default: the origin repository): open it when none is open and something survived, comment
+        when the survived counts per module changed, and leave it otherwise, with up to 30 diffs
+        under GitHub's body limit.
+    lockstep-checks/mutation-off-unless-switched-on-and-set-per-repository: `mutation` SHALL be
+        `off` when absent from `lockstep.yaml`. Its last survivors and progress SHALL be kept per
+        repository under `<git-common-dir>/lockstep-mutation/`, and `mutation.issue_repo` and
+        `mutation.name` SHALL set where the issue goes and the name in its title and summary.
 """
 
 from __future__ import annotations

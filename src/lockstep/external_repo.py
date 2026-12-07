@@ -1,6 +1,21 @@
 """Generic, shareable sibling-repository resolution and read-only committed-ref reading for projections.
 
 Implements: lockstep-checks/projections-can-read-committed-facts-from-sibling-repositories
+
+Requirement text (generated):
+    lockstep-checks/projections-can-read-committed-facts-from-sibling-repositories: A `projections:`
+        entry in `lockstep.yaml` MAY declare an optional `repo` slug (matching
+        `^[A-Za-z0-9][A-Za-z0-9._-]*$`, never `..` or path separators) and an optional `ref`
+        (defaulting to the sibling repository's default remote branch `origin/HEAD`, then
+        `origin/main`, then `HEAD`). Lockstep SHALL resolve `repo` generically without hardcoded
+        machine paths—checking `LOCKSTEP_REPO_MAP` (a JSON/YAML slug-to-path mapping or list of
+        `{id, path}` records), then `LOCKSTEP_REPO_ROOT/<repo>`, then `<repo_parent>/<repo>`—and
+        read the source file read-only from the committed git ref (or safe relative file when the
+        sibling is not a git repo). Invalid `repo` slugs, invalid `source` paths, or missing source
+        files/fields in a present sibling repository SHALL fail closed with exit 2 without writing.
+        If the sibling repository is absent locally (for example offloaded or in a single-repo
+        clone), projection and `--check` SHALL skip that entry with an explicit warning rather than
+        failing or silently claiming it was verified.
 """
 from __future__ import annotations
 

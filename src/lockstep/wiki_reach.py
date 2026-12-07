@@ -1,6 +1,12 @@
 """Check every page of a generated wiki is within two links of its front page, each link with a summary.
 
 Implements: lockstep-checks/project-check-fails-on-stale-or-unreachable-wiki-pages
+
+Requirement text (generated):
+    lockstep-checks/project-check-fails-on-stale-or-unreachable-wiki-pages: `lockstep check project
+        --check` SHALL name each `generated/wiki/` page that differs from what would be written, and
+        SHALL exit 1. It SHALL also report each generated page that is more than two links from the
+        index or whose link has no summary beside it, and exit 1.
 """
 
 from __future__ import annotations

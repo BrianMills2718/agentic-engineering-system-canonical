@@ -1259,9 +1259,9 @@ Source: Brian, 2026-12-04: "i approve all of these" (recording prior-art verdict
 
 ### Requirement: Enforce max_prod_lines repository budget before running the check
 
-When a repository's `lockstep.yaml` defines `maintainability.max_prod_lines` and `checks.maintainability` on the remote default branch is not `off`, `ship` SHALL count tracked Python lines under `src/`, `scripts/`, and any top-level flat-layout Python package directory (a top-level directory containing `__init__.py` outside non-production directories such as `tests/` or `docs/`) on `HEAD` against the merge base with the remote default branch before running the repository check. When `head_lines > max_prod_lines` and `head_lines > base_lines`, `ship` SHALL refuse and push nothing (or print a warning and continue when `checks.maintainability` on the default branch is `warn`). A branch that does not increase total lines (`head_lines <= base_lines`) SHALL be allowed even while over budget, and a feature branch SHALL NOT disable the sprawl gate by setting `checks.maintainability: off` locally.
+When a repository's `lockstep.yaml` defines `maintainability.max_prod_lines` and `checks.maintainability` on the remote default branch is not `off`, `ship` SHALL count tracked non-generated Python lines (excluding generated `Requirement text (generated):` docstring blocks) under `src/`, `scripts/`, and any top-level flat-layout Python package directory (a top-level directory containing `__init__.py` outside non-production directories such as `tests/` or `docs/`) on `HEAD` against the merge base with the remote default branch before running the repository check. When `head_lines > max_prod_lines` and `head_lines > base_lines`, `ship` SHALL refuse and push nothing (or print a warning and continue when `checks.maintainability` on the default branch is `warn`). A branch that does not increase total lines (`head_lines <= base_lines`) SHALL be allowed even while over budget, and a feature branch SHALL NOT disable the sprawl gate by setting `checks.maintainability: off` locally.
 
-Source: Brian, 2026-12-05, "yes" (turning on mechanical anti-sprawl gates ecosystem-wide in `ship` and `onto-canon6`); hardened 2026-12-06 via `/audit` (default-branch mode enforcement, flow/nested YAML parsing, zero-growth allowance).
+Source: Brian, 2026-12-06 ("i apprve all yoru recomemdnaitons" on 2B: exclude generated `Requirement text (generated):` docstring blocks from `max_prod_lines`); earlier Brian, 2026-12-05 and 2026-12-06 `/audit`.
 
 #### Scenario: A branch exceeding max_prod_lines is refused
 
@@ -1298,6 +1298,12 @@ Source: Brian, 2026-12-05, "yes" (turning on mechanical anti-sprawl gates ecosys
 - **GIVEN** a repository with no `maintainability.max_prod_lines` configured
 - **WHEN** ship runs
 - **THEN** the budget gate passes without refusing
+
+#### Scenario: Generated docstring requirement blocks do not count against max_prod_lines
+
+- **GIVEN** a repository near or at `maintainability.max_prod_lines` whose branch adds `Requirement text (generated):` docstring blocks via `lockstep check project`
+- **WHEN** ship runs
+- **THEN** those generated docstring lines are excluded from counted production lines and the budget gate passes
 
 ### Requirement: Refuse newly added evaluation or benchmark harnesses under src
 

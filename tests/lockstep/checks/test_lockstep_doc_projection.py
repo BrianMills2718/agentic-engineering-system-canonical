@@ -493,10 +493,10 @@ def test_antigravity_posttooluse_refreshes_generated_wiki_and_prints_valid_json(
     (root / 'openspec/specs/core/spec.md').write_text('### Requirement: Do thing\n\nThe tool SHALL do the thing.\n')
     (root / 'src/pkg').mkdir(parents=True)
     mod = root / 'src/pkg/mod.py'
-    mod.write_text('"""Initial module."""\n')
+    mod.write_text('"""Initial module.\n\nImplements: core/do-thing\n"""\n')
     (root / 'lockstep.yaml').write_text('schema: lockstep.side.v1\ngenerated_wiki: true\nfile_index: true\n')
 
-    # 1. edit_file triggers generated/wiki/ + generated/files.md refresh and prints valid JSON `{}`.
+    # 1. edit_file triggers generated/wiki/, generated/files.md, and docstring refresh and prints valid JSON `{}`.
     payload = {'cwd': str(root), 'hookEventName': 'PostToolUse',
                'toolCall': {'id': 'tc-1', 'name': 'edit_file', 'args': {'Path': str(mod)}}}
     monkeypatch.setattr(sys, 'stdin', io.StringIO(json.dumps(payload)))
@@ -504,6 +504,8 @@ def test_antigravity_posttooluse_refreshes_generated_wiki_and_prints_valid_json(
     assert json.loads(capsys.readouterr().out) == {}
     assert (root / 'generated/wiki/index.md').is_file()
     assert 'Initial module.' in (root / 'generated/files.md').read_text()
+    assert 'Requirement text (generated):' in mod.read_text()
+    assert 'core/do-thing: The tool SHALL do the thing.' in mod.read_text()
 
     # 2. Read-only run_command skips refresh and still emits valid JSON `{}`.
     trace_file = next((root / '.lockstep').glob('projection-*.jsonl'))
@@ -514,3 +516,31 @@ def test_antigravity_posttooluse_refreshes_generated_wiki_and_prints_valid_json(
     assert refresh_cli(['--client', 'antigravity']) == 0
     assert json.loads(capsys.readouterr().out) == {}
     assert len(trace_file.read_text().splitlines()) == before_lines
+
+
+@pytest.mark.req('lockstep-checks/posttooluse-refresh-updates-implementing-docstrings-on-spec-or-code-edits')
+def test_posttooluse_refresh_updates_implementing_docstrings_on_spec_or_code_edits(tmp_path, monkeypatch):
+    import io
+    from lockstep.doc_projection import refresh_cli
+    root = tmp_path / 'sync'
+    spec = root / 'openspec/specs/core/spec.md'
+    spec.parent.mkdir(parents=True)
+    spec.write_text('### Requirement: Do thing\n\nThe tool SHALL do thing v1.\n')
+    mod = root / 'src/pkg/mod.py'
+    mod.parent.mkdir(parents=True)
+    mod.write_text('"""Mod.\n\nImplements: core/do-thing\n"""\n')
+    (root / 'lockstep.yaml').write_text('schema: lockstep.side.v1\ngenerated_wiki: true\n')
+
+    # Editing the .py file syncs its docstring block.
+    monkeypatch.setattr(sys, 'stdin', io.StringIO(json.dumps({
+        'cwd': str(root), 'tool_name': 'Edit', 'tool_input': {'file_path': str(mod)}})))
+    assert refresh_cli(['--client', 'claude']) == 0
+    assert 'core/do-thing: The tool SHALL do thing v1.' in mod.read_text()
+
+    # Editing the spec refreshes implementing .py docstrings too.
+    spec.write_text('### Requirement: Do thing\n\nThe tool SHALL do thing v2.\n')
+    monkeypatch.setattr(sys, 'stdin', io.StringIO(json.dumps({
+        'cwd': str(root), 'tool_name': 'Edit', 'tool_input': {'file_path': str(spec)}})))
+    assert refresh_cli(['--client', 'claude']) == 0
+    assert 'core/do-thing: The tool SHALL do thing v2.' in mod.read_text()
+    assert 'v1' not in mod.read_text()

@@ -2,6 +2,23 @@
 
 Implements: lockstep-checks/trace-source-folders-are-configurable, lockstep-checks/trace-test-folders-are-configurable
 Implements: lockstep-checks/trace-comment-lines-in-configured-files-implement-requirements
+
+Requirement text (generated):
+    lockstep-checks/trace-source-folders-are-configurable: The trace check SHALL search for
+        `Implements:` lines in the folders listed under `[tool.lockstep] (or`[tool.code2check]`, its
+        old name) source` in `pyproject.toml`, and in `src` when none are listed.
+    lockstep-checks/trace-test-folders-are-configurable: The marker reader SHALL discover
+        `@pytest.mark.req` in `test_*.py` files under the folders listed in `[tool.lockstep]
+        (or`[tool.code2check]`, its old name) tests` in `pyproject.toml`, defaulting to `tests` when
+        omitted. Trace, status, generated plan coverage and test-first SHALL use those same roots.
+        Overlapping roots SHALL not duplicate a discovered test marker.
+    lockstep-checks/trace-comment-lines-in-configured-files-implement-requirements: The trace check
+        SHALL also read `Implements:` lines in the files, and the files under the folders, listed in
+        `[tool.lockstep] comment_sources` in `pyproject.toml`: a line whose text, after optional
+        leading space and a comment opener (`#`, `{#`, `//` or `<!--`), starts with `Implements:`,
+        naming one or more IDs separated by commas, with any closing `#}` or `-->` removed. A line
+        with no comment opener (such as a docstring line in a `.py.jinja` file) is not read. With no
+        `comment_sources`, no such file is read.
 """
 
 import ast

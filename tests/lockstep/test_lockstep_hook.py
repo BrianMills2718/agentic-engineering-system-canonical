@@ -45,16 +45,18 @@ def test_codex_cli_context_only_allow_warning_and_supported_fixed_deny(proj):
 
 @pytest.mark.req("lockstep-guard/a-context-only-answer-carries-no-decision")
 def test_claude_context_only_answer_carries_no_decision_and_deny_keeps_it(proj):
-    """A PreToolUse allow would approve the call past Claude Code's own prompt; context alone must not."""
+    """A PreToolUse allow would approve the call past Claude Code's own prompt; warn context alone must not."""
     def invoke(tool: str, tool_input: dict):
         payload = {"tool_name": tool, "tool_input": tool_input, "cwd": str(proj)}
         done = subprocess.run([sys.executable, "-I", "-m", "lockstep.hook"],
                               input=json.dumps(payload), capture_output=True, text=True, cwd=proj)
         assert done.returncode == 0, done.stderr
-        return json.loads(done.stdout)["hookSpecificOutput"]
+        return json.loads(done.stdout)["hookSpecificOutput"] if done.stdout.strip() else {}
 
-    edit_ctx = invoke("Edit", {"file_path": str(proj / "src/greeter/__init__.py")})
-    assert "permissionDecision" not in edit_ctx and "Hello, <name>!" in edit_ctx["additionalContext"]
+    warn_ctx = invoke("Write", {"file_path": str(proj / "src/greeter/unplanned.py"), "content": "x = 1\n"})
+    assert "permissionDecision" not in warn_ctx and warn_ctx["additionalContext"].startswith(WARN_PREFIX)
+    # Normal edit to a planned file injects no prose (requirements live in synced docstrings).
+    assert invoke("Edit", {"file_path": str(proj / "src/greeter/__init__.py")}) == {}
     fix(proj, "src/greeter/*")
     denied = invoke("Bash", {"command": "echo x >> src/greeter/__init__.py"})
     assert denied["permissionDecision"] == "deny" and denied["permissionDecisionReason"]
@@ -97,7 +99,8 @@ def run_hook(proj, tool: str, tool_input: dict, monkeypatch, capsys) -> dict:
     monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(call)))
     monkeypatch.setattr(sys, "argv", ["pcw-hook"])
     assert main() == 0
-    return json.loads(capsys.readouterr().out)["hookSpecificOutput"]
+    out = capsys.readouterr().out
+    return json.loads(out)["hookSpecificOutput"] if out.strip() else {}
 
 
 def log_lines(proj) -> list[dict]:
@@ -199,9 +202,8 @@ def test_would_block_counts_per_day(proj, monkeypatch, capsys):
     assert f"{today} 2" in capsys.readouterr().out
 
 
-def test_edit_to_a_declared_file_in_step_is_allowed_with_its_plan(proj):
-    out = hook(proj, "Edit", {"file_path": str(proj / "src/greeter/__init__.py")})
-    assert out["permissionDecision"] == "allow" and "Hello, <name>!" in out["additionalContext"]
+def test_edit_to_a_declared_file_in_step_is_allowed_silently(proj):
+    assert decide({"tool_name": "Edit", "tool_input": {"file_path": str(proj / "src/greeter/__init__.py")}, "cwd": str(proj)}) is None
 
 
 def test_claude_edit_payload():
@@ -271,7 +273,7 @@ def test_every_call_the_hook_sees_is_logged_including_silent_passes(proj, monkey
     ls, note, edit = log_lines(proj)
     assert (ls["decision"], ls["why"], ls["command"], ls["files"]) == ("pass", "no_rule", "ls src && git status --short", [])
     assert (note["decision"], note["files"], note["tool_use_id"]) == ("pass", ["notes.txt"], "Write") and "command" not in note
-    assert edit["decision"] == "allow" and edit["file"] == "src/greeter/__init__.py"
+    assert edit["decision"] == "pass" and edit["files"] == ["src/greeter/__init__.py"]
 
 
 def test_a_call_outside_any_project_is_not_logged(tmp_path, monkeypatch, capsys):
@@ -596,13 +598,13 @@ def test_antigravity_pretooluse_logs_and_enforces_derived_targets_and_requiremen
     assert denied["decision"] == "deny" and "openspec/specs/" in denied["reason"]
 
     allowed = call_agy("edit_file", {"Path": str(root / "src/app.py")})
-    assert allowed["decision"] == "allow" and "The app SHALL greet." in allowed.get("reason", "")
+    assert allowed == {"decision": "allow"}
 
     shell_denied = call_agy("run_command", {"CommandLine": "echo hacked > generated/wiki/core.md"})
     assert shell_denied["decision"] == "deny"
 
     logged = [json.loads(line) for p in log_folder.glob("hook-*.jsonl") for line in p.read_text().splitlines()]
-    assert len(logged) == 3 and logged[0]["decision"] == "deny" and logged[1]["decision"] == "allow"
+    assert len(logged) == 3 and logged[0]["decision"] == "deny" and logged[1]["decision"] == "pass"
 
 
 @pytest.mark.req("lockstep-guard/context-handover-can-be-switched-off-while-derived-target-protection-blocks")
@@ -611,7 +613,7 @@ def test_context_handover_off_while_derived_targets_blocks(tmp_path, monkeypatch
     root = tmp_path / "repo"
     (root / ".git").mkdir(parents=True)
     (root / "lockstep.yaml").write_text(
-        "schema: lockstep.side.v1\ngenerated_wiki: true\nguard:\n  context_handover: off\n  derived_targets: block\n"
+        "schema: lockstep.side.v1\ngenerated_wiki: true\nguard:\n  derived_targets: block\n"
     )
     (root / "openspec/specs/core").mkdir(parents=True)
     (root / "openspec/specs/core/spec.md").write_text("### Requirement: Greets user\n\nThe app SHALL greet.\n")
@@ -631,7 +633,7 @@ def test_context_handover_off_while_derived_targets_blocks(tmp_path, monkeypatch
 
     from lockstep.checks.parts import parts as report_parts
     by_name = {p.part: p.mode for p in report_parts(root)}
-    assert by_name["guard.context_handover"] == "off" and by_name["guard.derived_targets"] == "block"
+    assert by_name["guard.derived_targets"] == "block" and "guard.context_handover" not in by_name
 
 
 @pytest.mark.req("lockstep-guard/derived-targets-can-be-set-to-warn-or-off-independently")
@@ -665,7 +667,7 @@ def test_unplanned_files_and_symbols_off_mid_turn_under_fixed(tmp_path, monkeypa
         "schema: lockstep.side.v1\n"
         "governed: [src/]\n"
         "fixed: ['src/*']\n"
-        "guard:\n  unplanned_files: off\n  symbols: off\n  context_handover: off\n"
+        "guard:\n  unplanned_files: off\n  symbols: off\n"
         "layout:\n"
         "  - path: src/mod.py\n    purpose: planned\n    implements: []\n    exports: ['kept() -> int']\n"
     )

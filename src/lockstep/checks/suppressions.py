@@ -5,6 +5,26 @@ Implements: lockstep-checks/suppressions-an-added-suppression-comment-names-its-
     lockstep-checks/suppressions-count-line-and-exit-status
 
 Implements: lockstep-checks/suppressions-an-added-import-linter-ignore-names-its-reason, lockstep-checks/suppressions-count-line-and-exit-status
+
+Requirement text (generated):
+    lockstep-checks/suppressions-an-added-suppression-comment-names-its-reason: `lockstep check
+        suppressions --base <rev>` SHALL read the lines added between where the branch started (as
+        for the changed check) and the working tree in tracked `.py` files, and report each added
+        line holding `# noqa`, `# type: ignore`, `# pyright: ignore` or `# pylint: disable` that is
+        not followed, later on the same line, by a further `#` comment of at least three words,
+        printing `unreasoned <path>:<line> <directive>`. Lines present at the base SHALL never be
+        reported.
+    lockstep-checks/suppressions-an-added-import-linter-ignore-names-its-reason: The suppressions
+        check SHALL report each entry added to an import-linter `ignore_imports` list with no
+        reason, printing `unreasoned <path>:<line> ignore_imports`. In `.importlinter` and
+        `setup.cfg` the reason SHALL be a `#` or `;` comment line of at least three words directly
+        above the entry; in `pyproject.toml` it SHALL be a `#` comment of at least three words on
+        the entry's line.
+    lockstep-checks/suppressions-count-line-and-exit-status: The suppressions check SHALL end with
+        `RESULT suppressions added=<n> reasoned=<n> unreasoned=<n> exit=<0|1>`, counting added
+        suppressions, and exit 1 when `unreasoned` is above zero. When `<rev>` names no commit it
+        SHALL check nothing, print `RESULT suppressions skipped="base <rev> not found" exit=0` and
+        exit 0.
 """
 
 from dataclasses import dataclass, field

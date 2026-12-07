@@ -7,6 +7,66 @@ Implements: lockstep-guard/antigravity-cli-hooks-run-lockstep-guard-refresh-and-
 Implements: lockstep-guard/sessionstart-hook-provides-configurable-orientation-and-stale-checkout-warning
 Implements: lockstep-guard/fresh-and-initialized-repositories-start-with-a-default-max-prod-lines-budget
 
+Requirement text (generated):
+    lockstep-guard/init-installs-lockstep-in-a-repository-without-overwriting: `lockstep init` SHALL
+        write, for each of these that is absent, `lockstep.yaml` (a `checks:` map setting every
+        commit check to `block` except `maintainability`, `helper-reuse` and `mutation`, which it
+        writes as `off` with a comment saying what each does, `owner`, `sources.human_pattern`, a
+        `planning:` section setting `gate` and `one_page_plans` to `off` with a comment saying what
+        each does, a `guard:` section setting `mode` to `block` with a comment saying what it does,
+        empty `governed` and `layout`), a Claude Code PreToolUse hook in `.claude/settings.json`, a
+        Codex PreToolUse hook in `.codex/hooks.json`, neither setting `PCW_MODE`, and a `lockstep`
+        pre-commit command in `lefthook.yml` (which leaves those three out). It SHALL print one line
+        per file it wrote or skipped, SHALL leave an existing `lockstep.yaml` unchanged, SHALL add
+        its hook to an existing settings or hooks file without removing other keys, and a second run
+        SHALL change nothing.
+    lockstep-guard/installed-files-name-no-machine-and-read-their-settings-from-lockstep-yaml: Files
+        `lockstep init` writes SHALL contain no absolute path and no `/home/`; the hook commands
+        SHALL install Lockstep from a git address with `uvx`. `--owner` SHALL set `owner:` in
+        `lockstep.yaml`, else the owner of the git `origin` remote, else a placeholder.
+        `--human-pattern` SHALL set `sources.human_pattern`, else the checks' own default. The
+        checks SHALL read their modes, `owner` and `sources.human_pattern` from `lockstep.yaml`, so
+        a file copied from one repository works in another.
+    lockstep-guard/init-upgrades-its-own-old-hook-command-only-where-lockstep-yaml-sets-the-guard:
+        When a settings or hooks file holds the edit-guard command an earlier `lockstep init` wrote
+        (exactly `PCW_MODE=block uvx --from <source> lockstep-hook`, with its client prefix or
+        suffix), `lockstep init` SHALL rewrite that command to the current one when the repository's
+        `lockstep.yaml` has a `guard:` section that sets `mode`, and SHALL otherwise leave it
+        unchanged and print a line saying to add `guard: {mode: block}` to `lockstep.yaml` and run
+        `lockstep init` again. Any other Lockstep hook command SHALL be left unchanged.
+    lockstep-guard/antigravity-cli-hooks-run-lockstep-guard-refresh-and-session-start:
+        `lockstep-hook --client antigravity` and `lockstep refresh --client antigravity` SHALL
+        translate Antigravity's camelCase `toolCall` payloads (`edit_file`, `write_file`,
+        `replace_file_content`, `multi_replace_file_content`, `write_to_file`, `run_command`) into
+        Lockstep's guard and refresh checks, log guard decisions, and emit Antigravity's JSON stdout
+        contract (`{"decision": "allow"|"deny", ...}` for `PreToolUse`, `{}` for `PostToolUse`).
+        Normal edits to implementing source files SHALL allow cleanly without injecting OpenSpec
+        prose at edit time (requirement statements live in synced docstrings). `lockstep init` and
+        the starter template SHALL install `.agents/hooks.json` under a named `"lockstep"` hook
+        entry (running from the repository root via `cd ..` because Antigravity runs commands in
+        `.agents/`) while preserving other named hooks, and the template SHALL include a flat
+        `SessionStart` handler returning `injectSteps` for the wiki index.
+    lockstep-guard/sessionstart-hook-provides-configurable-orientation-and-stale-checkout-warning:
+        `lockstep session-start --client claude|codex|antigravity [--repo PATH]` SHALL emit a short,
+        deterministic orientation block formatted for the chosen client
+        (`hookSpecificOutput.additionalContext` for Claude Code and Codex; `injectSteps` for
+        Antigravity) controlled by optional `session_start:` settings in `lockstep.yaml` (`mode:
+        on|off`, `specs: true|false`, `wiki_index: true|false`, `stale_checkout: true|false`,
+        `baseline_docs: [...]`, all defaulting to enabled with empty `baseline_docs`). When enabled,
+        it SHALL include active `openspec/specs/` capability summaries, any configured
+        `baseline_docs` paths, `generated/wiki/index.md` when present, and a local-only `git
+        rev-list --count HEAD..<upstream>` warning (with no network call) whenever `HEAD` is behind
+        `origin/HEAD` or `origin/main`. When `session_start.mode` is `off` or no context applies, it
+        SHALL emit a clean client no-op (`""` or `"{}"`) and exit 0. `lockstep init` SHALL install
+        `SessionStart` hooks for Claude Code, Codex, and Antigravity idempotently while preserving
+        existing hooks.
+    lockstep-guard/fresh-and-initialized-repositories-start-with-a-default-max-prod-lines-budget:
+        `template/lockstep.yaml.jinja` and `lockstep init` (`src/lockstep/init_repo.py`) SHALL write
+        an active `maintainability.max_prod_lines` setting into a newly created `lockstep.yaml`
+        (defaulting to `3000` for an empty repository, or existing production Python lines plus 5%
+        headroom rounded up to the nearest `500` when `lockstep init` runs on a repository that
+        already has production Python code).
+
 Writes, each only when absent (nothing is overwritten; what was written and what was skipped is printed):
 
     lockstep.yaml          every commit check set to block, owner, sources.human_pattern, the planning gates,

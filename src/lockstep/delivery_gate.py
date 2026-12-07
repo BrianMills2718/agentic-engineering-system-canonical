@@ -5,6 +5,22 @@ A delivery read is recorded per criteria-bundle content hash in `$SHIP_STATE_DIR
 preserve valid receipts while any criteria edit invalidates stale receipts.
 
 Implements: ship/enforce-criteria-delivery-evidence-and-report-row-counts-in-ship
+
+Requirement text (generated):
+    ship/enforce-criteria-delivery-evidence-and-report-row-counts-in-ship: When a repository
+        contains `criteria-list.json` at its root, `ship` SHALL read every declared criteria list
+        (top-level `files` and each entry of `lists`), print one status summary line (`ship:
+        criteria <built> built, <partly> partly, <not_built> not built[, <cut> cut]`), and SHALL
+        refuse before running the check with nothing pushed if any active (non-`cut`) row whose
+        status starts with `built` lacks a non-empty `surface_link` or lacks an independent
+        `judged_by` (non-empty and not `self`, `builder`, or `author`). When the branch adds or
+        updates any active row to `built` relative to the default branch merge base, `ship` SHALL
+        also require a recorded cold-delivery audit receipt in `$SHIP_STATE_DIR/delivery.jsonl`
+        (default `~/.local/state/ship/delivery.jsonl`) keyed on the SHA-256 of the declared criteria
+        files at `HEAD`, recorded via `ship --record-delivery-check <sha> --by <auditor>` (or
+        bypassed with `--delivery-override <reason>`, which logs the override). Repositories without
+        `criteria-list.json`, or branches with no newly-`built` rows and no unverified `built` rows,
+        SHALL pass without requiring a receipt.
 """
 
 from __future__ import annotations

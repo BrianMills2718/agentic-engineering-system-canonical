@@ -349,8 +349,7 @@ layout:
   - 'untraced_modules(root: Path, exclude: tuple[str, ...]=()) -> list[Finding]'
 - path: src/lockstep/decisions.py
   purpose: Read decision records and what each one governs, from the lines they already carry
-  implements:
-  - lockstep-guard/agents-get-the-decisions-that-govern-a-file
+  implements: []
   tests:
   - tests/lockstep/test_lockstep_decisions.py
 - path: src/lockstep/doc_projection.py
@@ -385,7 +384,6 @@ layout:
   implements:
   - lockstep-guard/derived-projection-targets-are-read-only-at-edit-time
   - lockstep-guard/the-edit-hook-names-the-home-of-a-misplaced-document
-  - lockstep-guard/agents-get-requirement-text-from-the-shell-too
   - lockstep-guard/handing-over-text-never-approves-an-edit
   - lockstep-guard/the-edit-guard-logs-outside-the-checkout
   - lockstep-checks/lockstep-installs-from-aes-canonical
@@ -394,7 +392,7 @@ layout:
   - lockstep-guard/antigravity-cli-hooks-run-lockstep-guard-refresh-and-session-start
   - lockstep-guard/each-edit-guard-feature-is-independently-configurable-as-block-warn-or-off
   tests:
-  - tests/lockstep/test_lockstep_openspec_text.py
+  - tests/lockstep/test_lockstep_hook.py
 - path: src/lockstep/hook_clients.py
   purpose: 'Client-specific PreToolUse payload normalization and verdict formatting (Claude, Codex, OpenHands, Antigravity)'
   implements:
@@ -437,11 +435,11 @@ layout:
   - 'target_from_layout(root: Path) -> dict'
   - 'layout_context(root: Path, subject: str) -> dict'
 - path: src/lockstep/openspec_text.py
-  purpose: 'Read the OpenSpec requirement a file implements, so the edit hook hands the agent that text instead of the AES plan text (behavior 3.7, issue #54)'
+  purpose: 'Read OpenSpec requirements for `lockstep.layout_plan`'
   implements:
-  - lockstep-guard/agents-get-requirement-text-from-the-shell-too
   - lockstep-checks/the-plan-is-openspec-plus-layout-rows
-  tests: []
+  tests:
+  - tests/lockstep/test_lockstep_openspec_text.py
 - path: src/lockstep/plan_check.py
   purpose: '`lockstep plan check [--repo PATH] [--json]`: run Company Planning''s validator on the repository''s plan'
   implements:
@@ -573,6 +571,7 @@ layout:
   tests:
   - tests/test_ship_sprawl.py
   exports:
+  - 'count_prod_lines(text: str) -> int'
   - 'default_max_prod_lines(repo: Path) -> int'
   - 'sprawl_refusal(run: Any, repo: Path) -> str | None'
 - path: src/lockstep/ship_fast.py

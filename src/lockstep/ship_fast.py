@@ -4,6 +4,43 @@ Implements: ship/run-fast-checks-on-a-separate-lane-for-doc-only-branches,
     ship/retry-transient-base-branch-modified-merge-races,
     ship/skip-duplicate-pre-push-lockstep-fast-and-pass-pythonpath-to-lane-sweep,
     ship/gate-ship-checks-on-memory-admission-and-cap-pytest-xdist-auto-workers
+
+Requirement text (generated):
+    ship/run-fast-checks-on-a-separate-lane-for-doc-only-branches: When `ship` runs with the default
+        check command (`make check`), `SHIP_DOC_FAST` is not `0`, and every file changed between the
+        default branch merge-base and `HEAD` is a doc-only path — a retired OpenSpec archive path
+        (`openspec/changes/archive/...`), an immutable note or source record (`raw/sources/...` or
+        `notes/...`), or a `.md`, `.txt`, or `.rst` file outside `tests/`, `template/`, and
+        `openspec/` — `ship` SHALL route the check onto the separate lightweight check-slot pool
+        (`check-slots-fast`, capacity `$SHIP_FAST_SLOTS`, default `4`, skipping the heavy
+        `check-slots` queue and memory admission wait), running `make fast` when the repository
+        `Makefile` defines a `fast:` target or keeping `make check` on the fast lane when no `fast:`
+        target exists. Explicit `--check` commands, non-doc changes (including `openspec/specs/...`,
+        active `openspec/changes/<name>/...`, `tests/...`, `template/...`, and code or config files
+        outside `raw/sources/`, `notes/`, and `openspec/changes/archive/`), or `SHIP_DOC_FAST=0`
+        SHALL run on the normal check path.
+    ship/retry-transient-base-branch-modified-merge-races: When `gh pr merge --match-head-commit
+        <head>` fails with output containing `Base branch was modified`, `ship` SHALL retry the
+        exact same merge command (still pinned to `<head>`) up to `$SHIP_MERGE_RETRIES` times
+        (default `2`) with `$SHIP_MERGE_RETRY_DELAY` seconds between attempts (default `2.0`). Any
+        other merge error SHALL fail immediately without retrying.
+    ship/skip-duplicate-pre-push-lockstep-fast-and-pass-pythonpath-to-lane-sweep: When `ship` pushes
+        a commit whose check just passed, it SHALL set `LEFTHOOK_EXCLUDE` to include both
+        `lockstep-fast` and `lockstep-full` (preserving any existing exclusions and never excluding
+        `secrets-push`). When `ship` invokes `lane_sweep.py` after a merge, it SHALL include the
+        `src/` directory containing `lockstep` on `PYTHONPATH` so `lane_sweep.py` can import
+        `lockstep` modules without `ModuleNotFoundError`.
+    ship/gate-ship-checks-on-memory-admission-and-cap-pytest-xdist-auto-workers: Before acquiring a
+        check slot for a non-fast repository check inside `ship`, `ship` SHALL wait while Linux
+        reports memory pressure (`MemAvailable` below `$SHIP_MIN_MEM_GIB`, default `2.0` GiB, or
+        `/proc/pressure/memory` `full avg10` at or above `$SHIP_MAX_MEM_STALL`, default `5.0`
+        percent), polling up to `$SHIP_SLOT_WAIT` seconds and refusing without pushing if pressure
+        does not clear, so processes sleeping on memory pressure never hold a check slot. Setting
+        `SHIP_MIN_MEM_GIB=0` disables the available-memory threshold and `SHIP_MAX_MEM_STALL=0`
+        disables the PSI check; missing `/proc` files are treated as clear. When invoking the
+        repository check command, `ship` SHALL set `PYTEST_XDIST_AUTO_NUM_WORKERS` to
+        `$SHIP_PYTEST_WORKERS` (default `2`) unless `PYTEST_XDIST_AUTO_NUM_WORKERS` is already set
+        in the environment.
 """
 from __future__ import annotations
 

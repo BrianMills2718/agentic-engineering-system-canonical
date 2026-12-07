@@ -12,6 +12,57 @@ Nothing is stored: "changed" is computed on every run from the two revisions. Th
 temporary folder; the working tree is not touched and no test is run.
 
 Implements: lockstep-checks/changed-a-changed-statement-needs-a-changed-scenario-or-a-wording-only-declaration, lockstep-checks/changed-count-line-and-exit-status, lockstep-checks/changed-documents-that-quote-a-listed-requirement-are-listed-with-it
+
+Requirement text (generated):
+    lockstep-checks/changed-requirements-that-differ-from-the-base-are-listed-with-their-code-and-tests:
+        `lockstep check changed --base <rev>` SHALL compare the text of every requirement and
+        scenario in the plan at the current revision (`openspec/specs/` with the spec deltas of
+        active changes applied over it) with the plan at the base revision, treating runs of
+        whitespace as one space. It SHALL print, for each requirement that is new, removed, or whose
+        statement or any scenario is new, removed or different: the requirement ID and its kind
+        (`new`, `changed` or `removed`), which parts differ, the symbols whose docstrings implement
+        it, the tests marked for its scenarios, each labelled `changed`, `unchanged` or `new`
+        against the base revision's copy of that test function, and the plan that names it. `--json`
+        SHALL print the same as JSON. It SHALL read the base revision from git without changing the
+        working tree.
+    lockstep-checks/changed-every-listed-requirement-is-named-by-a-plan-in-the-same-change-set: The
+        changed check SHALL report a listed requirement as `unplanned` and exit 1 when no plan that
+        is new or different from the base revision names it. A plan names a requirement when it is
+        an OpenSpec change (active, or archived since the base) whose spec delta has a heading for
+        that requirement, or a page in `docs/plans/` or an OpenSpec change's `proposal.md` whose
+        `Closes:` or `Wording-only:` line lists the requirement ID.
+    lockstep-checks/changed-a-changed-statement-needs-a-changed-scenario-or-a-wording-only-declaration:
+        The changed check SHALL report `no-scenario-changed` and exit 1 when a requirement's
+        statement differs from the base while none of its scenarios is new or different, unless a
+        plan that is new or different from the base lists the requirement ID on a `Wording-only:`
+        line. It SHALL print each wording-only declaration it accepted with the plan's path, and
+        count them in its count line. A `Wording-only:` line MAY list scenario IDs as well as
+        requirement IDs; a requirement ID covers its statement and all its scenarios.
+    lockstep-checks/changed-count-line-and-exit-status: The changed check SHALL end with the line
+        `RESULT changed requirements=<n> unplanned=<n> no_scenario=<n> wording_only=<n> small=<n>
+        full=<n> no_plan_size=<n> no_planning_package=<n> exit=<0|1>`, exiting 1 when `unplanned`,
+        `no_scenario`, `no_plan_size` or `no_planning_package` is above zero. `small` and `full`
+        SHALL count the listed requirements of each size. When `<rev>` does not name a commit it
+        SHALL check nothing, print `RESULT changed skipped="base <rev> not found" exit=0` and exit
+        0. `changed` SHALL be a check name in `lockstep.yaml` with the same `block`, `warn` and
+        `off` modes as the other checks.
+    lockstep-checks/changed-documents-that-quote-a-listed-requirement-are-listed-with-it: The
+        changed check SHALL print, for each requirement it lists, every marked quote of it (`<!--
+        lockstep quote: <id> -->` in a tracked Markdown file outside `openspec/`) as `<path>:<line>`
+        with the label `current` when the passage appears in the requirement's or its scenarios'
+        current text and `stale` when it does not, and SHALL include them in its JSON output.
+    lockstep-checks/changed-every-plan-that-names-a-listed-requirement-states-its-size: The changed
+        check SHALL read, in each plan that names a listed requirement, every line `Plan size:
+        small` or `Plan size: full` that stands outside a fenced code block: in the `proposal.md` of
+        an OpenSpec change, or in the page itself for a page in `docs/plans/`. A listed
+        requirement's size SHALL be `full` when any plan naming it says `full`, otherwise `small`
+        when one says `small`. The check SHALL report `no-plan-size` and exit 1 for a listed
+        requirement that a plan names when no plan naming it gives a size, and the finding SHALL
+        name the file the line belongs in. For a requirement whose size is `full` it SHALL report
+        `no-planning-package` and exit 1 unless a plan naming it has, outside a fenced code block, a
+        line `Planning package: <path>` (the path with or without backticks) whose path is a file in
+        the repository. It SHALL print each listed requirement's size in its text block and include
+        it in its JSON output. A requirement reported `unplanned` SHALL get no size finding.
 """
 
 import ast
@@ -160,6 +211,14 @@ def change_set(root: Path, old: Path) -> list[ChangePlan]:
 
     Implements: lockstep-checks/changed-every-listed-requirement-is-named-by-a-plan-in-the-same-change-set
 
+    Requirement text (generated):
+        lockstep-checks/changed-every-listed-requirement-is-named-by-a-plan-in-the-same-change-set:
+            The changed check SHALL report a listed requirement as `unplanned` and exit 1 when no
+            plan that is new or different from the base revision names it. A plan names a
+            requirement when it is an OpenSpec change (active, or archived since the base) whose
+            spec delta has a heading for that requirement, or a page in `docs/plans/` or an OpenSpec
+            change's `proposal.md` whose `Closes:` or `Wording-only:` line lists the requirement ID.
+
     Args:
         root: Repository root (the working tree).
         old: A folder holding the base revision's `openspec/` and `docs/plans/`.
@@ -209,6 +268,14 @@ def compare_with(root: Path, base: str) -> str | None:
     """Return the commit a check compares with: where the branch started.
 
     Implements: lockstep-checks/changed-and-test-first-the-base-is-where-the-branch-started
+
+    Requirement text (generated):
+        lockstep-checks/changed-and-test-first-the-base-is-where-the-branch-started: `lockstep check
+            changed --base <rev>` and `lockstep check test-first --base <rev>` SHALL compare the
+            current revision with the merge base of `<rev>` and the current commit, so that what was
+            merged into `<rev>` after the branch started is not counted as this branch's change.
+            When `<rev>` and the current commit share no history, or the repository has no commit
+            yet, they SHALL compare with `<rev>` itself.
 
     Args:
         root: Repository root.
@@ -287,6 +354,21 @@ def _size(root: Path, item: Item, naming: list[ChangePlan]) -> None:
 
     Implements: lockstep-checks/changed-every-plan-that-names-a-listed-requirement-states-its-size
 
+    Requirement text (generated):
+        lockstep-checks/changed-every-plan-that-names-a-listed-requirement-states-its-size: The
+            changed check SHALL read, in each plan that names a listed requirement, every line `Plan
+            size: small` or `Plan size: full` that stands outside a fenced code block: in the
+            `proposal.md` of an OpenSpec change, or in the page itself for a page in `docs/plans/`.
+            A listed requirement's size SHALL be `full` when any plan naming it says `full`,
+            otherwise `small` when one says `small`. The check SHALL report `no-plan-size` and exit
+            1 for a listed requirement that a plan names when no plan naming it gives a size, and
+            the finding SHALL name the file the line belongs in. For a requirement whose size is
+            `full` it SHALL report `no-planning-package` and exit 1 unless a plan naming it has,
+            outside a fenced code block, a line `Planning package: <path>` (the path with or without
+            backticks) whose path is a file in the repository. It SHALL print each listed
+            requirement's size in its text block and include it in its JSON output. A requirement
+            reported `unplanned` SHALL get no size finding.
+
     Args:
         root: Repository root.
         item: A listed requirement that at least one plan names.
@@ -310,6 +392,27 @@ def check(root: Path, base: str) -> Result:
 
     Implements: lockstep-checks/changed-requirements-that-differ-from-the-base-are-listed-with-their-code-and-tests,
         lockstep-checks/changed-a-changed-statement-needs-a-changed-scenario-or-a-wording-only-declaration
+
+    Requirement text (generated):
+        lockstep-checks/changed-requirements-that-differ-from-the-base-are-listed-with-their-code-and-tests:
+            `lockstep check changed --base <rev>` SHALL compare the text of every requirement and
+            scenario in the plan at the current revision (`openspec/specs/` with the spec deltas of
+            active changes applied over it) with the plan at the base revision, treating runs of
+            whitespace as one space. It SHALL print, for each requirement that is new, removed, or
+            whose statement or any scenario is new, removed or different: the requirement ID and its
+            kind (`new`, `changed` or `removed`), which parts differ, the symbols whose docstrings
+            implement it, the tests marked for its scenarios, each labelled `changed`, `unchanged`
+            or `new` against the base revision's copy of that test function, and the plan that names
+            it. `--json` SHALL print the same as JSON. It SHALL read the base revision from git
+            without changing the working tree.
+        lockstep-checks/changed-a-changed-statement-needs-a-changed-scenario-or-a-wording-only-declaration:
+            The changed check SHALL report `no-scenario-changed` and exit 1 when a requirement's
+            statement differs from the base while none of its scenarios is new or different, unless
+            a plan that is new or different from the base lists the requirement ID on a
+            `Wording-only:` line. It SHALL print each wording-only declaration it accepted with the
+            plan's path, and count them in its count line. A `Wording-only:` line MAY list scenario
+            IDs as well as requirement IDs; a requirement ID covers its statement and all its
+            scenarios.
 
     Args:
         root: Repository root (the working tree, uncommitted edits included).

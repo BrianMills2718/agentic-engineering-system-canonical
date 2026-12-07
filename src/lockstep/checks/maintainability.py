@@ -26,6 +26,30 @@ Run as `lockstep check maintainability [--base REV] [--folders src,scripts] [--m
 Implements: lockstep-checks/maintainability-only-findings-the-branch-adds-fail,
     lockstep-checks/maintainability-defaults-to-block-with-500-line-file-cap-and-honors-warn-or-off,
     lockstep-checks/maintainability-enforces-an-opt-in-max-prod-lines-repository-budget
+
+Requirement text (generated):
+    lockstep-checks/maintainability-only-findings-the-branch-adds-fail: `lockstep check
+        maintainability --base <rev>` SHALL compare the merge base with the working tree over the
+        Python files under `--folders` (default `src,scripts`) and exit 1 only on a finding the
+        branch adds: a blind `except` or `try/except/pass` (ruff BLE, S110, S112), a function over
+        the complexity limit more complex than on the base (C901), more repeated 6-line windows of
+        code, or a file over `--max-lines` (default 500) that grew. It SHALL end with `RESULT
+        maintainability new=<n> base_findings=<n> head_findings=<n> exit=<0|1>`, SHALL exit 0 with a
+        `skipped=` line when the base is missing or no Python file changed, and SHALL exit 2 when a
+        tool fails.
+    lockstep-checks/maintainability-defaults-to-block-with-500-line-file-cap-and-honors-warn-or-off:
+        `maintainability` SHALL default to `block` when absent from `checks:` in `lockstep.yaml`
+        (using a `500`-line default file-growth cap), and SHALL honor `warn` (warning with exit 0)
+        and `off` (`maintainability: skipped (off)` with exit 0).
+    lockstep-checks/maintainability-enforces-an-opt-in-max-prod-lines-repository-budget: When
+        `lockstep.yaml` sets `maintainability: {max_prod_lines: <positive int>}` and
+        `checks.maintainability` is enabled (`block` or `warn`), `lockstep check maintainability`
+        SHALL sum the non-generated line counts of all Python files under its checked production
+        folders (`src`, `scripts` by default) — excluding `Requirement text (generated):` docstring
+        blocks from both `max_prod_lines` and the 500-line per-file growth cap — and report a
+        `budget-exceeded` finding whenever the working tree exceeds `max_prod_lines` without
+        reducing the total line count below the merge base. Invalid (non-integer or non-positive)
+        `maintainability.max_prod_lines` values SHALL exit 2 as a configuration error.
 """
 from __future__ import annotations
 
@@ -42,6 +66,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from lockstep.checks.changed import compare_with, extract
+from lockstep.ship_sprawl import count_prod_lines
 
 RUFF = ["uvx", "ruff@0.14.0", "check", "--isolated", "--select", "BLE,S110,S112,C901", "--output-format", "json", "--exit-zero"]
 WINDOW = 6  # code lines in a duplicate window
@@ -144,7 +169,7 @@ def _findings(cwd: Path, files: list[str]) -> dict:
             complexity[hit.group("name")].append([int(hit.group("n")), item["filename"]])
         else:
             plain[f"{item['code']} {item['message']}"].append(item["filename"])
-    lines = {f: len((cwd / f).read_text(errors="replace").splitlines()) for f in files}
+    lines = {f: count_prod_lines((cwd / f).read_text(errors="replace")) for f in files}
     return {"plain": dict(plain), "cx": dict(complexity), "dup": _duplicates(cwd, files), "lines": lines}
 
 
