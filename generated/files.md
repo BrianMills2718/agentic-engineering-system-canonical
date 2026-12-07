@@ -161,6 +161,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [template/criteria-list.json](../template/criteria-list.json) | JSON data |
 | [template/docs/GOAL.md.jinja](../template/docs/GOAL.md.jinja) | {{ project_name }} goal |
 | [template/docs/GOAL.sources.json](../template/docs/GOAL.sources.json) | JSON data |
+| [template/docs/REVIEW_BRIEF.md.jinja](../template/docs/REVIEW_BRIEF.md.jinja) | Review Brief: {{ project_name }} |
 | [template/docs/architecture/arc42.md.jinja](../template/docs/architecture/arc42.md.jinja) | {{ project_name }} architecture |
 | [template/docs/architecture/model.c4.jinja](../template/docs/architecture/model.c4.jinja) | Copier template |
 | [template/docs/decisions/0001-use-the-code2-layout.md](../template/docs/decisions/0001-use-the-code2-layout.md) | Use the code2 repository layout |
