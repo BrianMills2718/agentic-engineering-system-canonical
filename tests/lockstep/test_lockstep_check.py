@@ -106,3 +106,48 @@ def test_lockstep_help_lists_subcommands(monkeypatch, capsys):
     monkeypatch.setattr(sys, "argv", ["lockstep"])
     assert cli() == 2
     assert "init" in capsys.readouterr().err
+
+
+def test_added_symbols_judges_only_what_the_change_adds(proj):
+    from lockstep.check import _added_symbols
+    rel = "src/greeter/__init__.py"
+    path = proj / rel
+    path.write_text(path.read_text(encoding="utf-8") + '\n\ndef extra() -> int:\n    return 1  # "é"\n', encoding="utf-8")
+    sh("git add -A && git commit -q -m extra", proj)
+    assert _added_symbols(proj, "HEAD~1", rel)  # the base lacks `extra`: it is added
+    assert _added_symbols(proj, "HEAD", rel) == []  # the base already has it: nothing added
+    from lockstep.symbol_gate import added_symbol_problems
+    gone = "def extra() -> int:\n    return 1\n"  # `greet` is declared but undefined: only `extra` is added
+    path.write_text(gone, encoding="utf-8")
+    whole = added_symbol_problems(proj, rel, gone, None)
+    assert whole and _added_symbols(proj, "no-such-ref", rel) == whole  # unreadable at the base: a new file, judged whole
+    assert _added_symbols(proj, "HEAD", rel) != whole  # a base that has the file also loses `greet`: a removal is reported
+
+
+def test_added_symbols_reads_the_file_as_utf8_whatever_the_locale(proj, monkeypatch):
+    from lockstep.check import _added_symbols
+    rel = "src/greeter/__init__.py"
+    path = proj / rel
+    path.write_text(path.read_text(encoding="utf-8") + '\n\ndef extra() -> int:\n    return 1  # \u00e9\n', encoding="utf-8")
+    real = Path.read_text
+
+    def ascii_locale(self, encoding=None, errors=None, newline=None):  # what an unset encoding means under LANG=C
+        return real(self, encoding=encoding or "ascii", errors=errors, newline=newline)
+    monkeypatch.setattr(Path, "read_text", ascii_locale)
+    assert _added_symbols(proj, "HEAD", rel)  # `extra` is added; reading the accented file must not raise
+
+
+def test_changed_files_lists_staged_renames_untracked_and_skips_ignored(proj):
+    from lockstep.check import changed_files
+    sh("git mv src/greeter/__init__.py src/greeter/moved.py", proj)  # staged: only HEAD-based diffs see it
+    (proj / "new.txt").write_text("n\n", encoding="utf-8")
+    (proj / ".gitignore").write_text("ignored.txt\n.lockstep/\n__pycache__/\n", encoding="utf-8")
+    (proj / "ignored.txt").write_text("i\n", encoding="utf-8")
+    got = dict(changed_files(proj))  # default base is HEAD
+    assert got["src/greeter/__init__.py"] is False  # renames are not collapsed: the old path is a deletion
+    assert got["src/greeter/moved.py"] is True
+    assert got["new.txt"] is True
+    assert "ignored.txt" not in got
+    sh("git add -A && git commit -q -m moved", proj)
+    assert dict(changed_files(proj, "HEAD~1"))["src/greeter/moved.py"] is True  # a base other than HEAD is honored
+    assert changed_files(proj) == []
