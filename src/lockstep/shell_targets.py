@@ -317,15 +317,20 @@ def _code_paths(segment: str) -> list[str]:
             if "/" in w or (re.fullmatch(r"[\w-]+\.[A-Za-z0-9]+", w) and re.search(r"['\"]" + re.escape(w) + r"['\"]", segment))]
 
 
-def shell_write_words(command: str, _env: dict[str, str] | None = None) -> list[str]:
-    """The words, as written, that `command` writes: redirect and tee targets, what a command writes by what
-    it is, and every path named by code that calls something that writes. Each once, in order."""
+def _shell_write_words(command: str, env_vars: dict[str, str] | None = None) -> list[str]:
+    """Recursively collect written shell words, propagating `env_vars` into process substitutions."""
     hits: list[str] = []
-    for _, words, procsubs, env in _segment_entries(command, _env):
+    for _, words, procsubs, env in _segment_entries(command, env_vars):
         hits.extend(words)
         for inner in procsubs:
-            hits.extend(shell_write_words(inner, env))
+            hits.extend(_shell_write_words(inner, env))
     return list(dict.fromkeys(hits))
+
+
+def shell_write_words(command: str) -> list[str]:
+    """The words, as written, that `command` writes: redirect and tee targets, what a command writes by what
+    it is, and every path named by code that calls something that writes. Each once, in order."""
+    return _shell_write_words(command)
 
 
 _DATA_HEREDOC_SINKS = frozenset({"cat", "tee", "gh", "git", "echo", "printf"})
@@ -392,18 +397,23 @@ def _add_unique(hits: list[Path], paths: list[Path]) -> None:
             hits.append(path)
 
 
-def written_paths(command: str, cwd: Path, _env: dict[str, str] | None = None) -> list[Path]:
-    """The paths `command` writes, absolute, resolved against `cwd` and following `cd` and `pushd` between commands."""
+def _written_paths(command: str, cwd: Path, env_vars: dict[str, str] | None = None) -> list[Path]:
+    """Resolve written paths against `cwd`, propagating `cwd` and `env_vars` into process substitutions."""
     here, hits = cwd, []
-    for segment, words, procsubs, env in _segment_entries(command, _env):
+    for segment, words, procsubs, env in _segment_entries(command, env_vars):
         moved = _step_cd(segment, here)
         if moved is not None:
             here = moved
             continue
         _add_unique(hits, [_resolve_path(w, here) for w in words if "$" not in w])
         for inner in procsubs:
-            _add_unique(hits, written_paths(inner, here, env))
+            _add_unique(hits, _written_paths(inner, here, env))
     return hits
+
+
+def written_paths(command: str, cwd: Path) -> list[Path]:
+    """The paths `command` writes, absolute, resolved against `cwd` and following `cd` and `pushd` between commands."""
+    return _written_paths(command, cwd)
 
 
 _READONLY_CMDS = frozenset({"cat", "ls", "head", "tail", "grep", "rg", "wc", "pwd", "which", "stat", "file",

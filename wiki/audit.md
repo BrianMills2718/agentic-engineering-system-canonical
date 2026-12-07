@@ -18,7 +18,7 @@ This page is the single scannable register of everything currently in `agentic-e
 
 ## 1. Repository map at a glance
 
-Measured counts on `main`: **256 tracked files**, **35/40** counted Markdown files (`md-file-cap` limit 40, zero exceptions), **63 production Python files (`14,580` lines counted by `ship_sprawl.py`: `61` in `src/lockstep/` = `14,507` lines + `2` in `scripts/` = `73` lines)** vs. the `15,000`-line budget in `lockstep.yaml` (`420` lines headroom), **60 test files (`13,835` lines)**, **3 OpenSpec capability specs** (`172` requirements, `466` scenarios, `0` accepted trace gaps), and **252 open GitHub issues** (`17` active, `235` `on-hold`).
+Measured counts on `main`: **256 tracked files**, **35/40** counted Markdown files (`md-file-cap` limit 40, zero exceptions), **63 production Python files (`14,590` lines counted by `ship_sprawl.py`: `61` in `src/lockstep/` = `14,517` lines + `2` in `scripts/` = `73` lines)** vs. the `15,000`-line budget in `lockstep.yaml` (`410` lines headroom), **60 test files (`13,835` lines)**, **3 OpenSpec capability specs** (`172` requirements, `466` scenarios, `0` accepted trace gaps), and **252 open GitHub issues** (`17` active, `235` `on-hold`).
 
 | Area | Path(s) | Live status | What it actually does today |
 | --- | --- | --- | --- |
@@ -87,8 +87,8 @@ Measured counts on `main`: **256 tracked files**, **35/40** counted Markdown fil
    - Lean AES v2 enforces internal mechanical consistency (`trace`, `sources`, `arch`, `maintainability`, `publish-checker`, `ship`), not whether proposed specs, tests, or architectures actually match the stakeholder's verbatim intent and end-to-end outcome. Forward-intent checks and cold-start UX critiques live only in `code2-workspace` agent rules prose, not in AES/Lockstep.
 2. **Near-zero real dogfood signal and unproven value beyond mechanism** (`Q71`, `Q33`, `Decision 0010`)
    - Observed local dogfood logs (`dodaf` and `osint-workbench`) show very few non-setup hook triggers, and `dodaf`'s `.importlinter` was observed stale (`lockstep check arch check` returned `stale=1`). Earlier controlled benchmarks showed low overhead (`+4.5%` cost, `-11.4%` turns on `v3-stress`), not yet an accuracy advantage over plain arms.
-3. **Production code budget nearly full (`14,580 / 15,000` lines)** (`Q71`)
-   - Only `420` lines of headroom remain under `lockstep.yaml`'s `maintainability.max_prod_lines: 15000` (measured by `ship_sprawl.py` across `src/lockstep/` `14,507` + `scripts/` `73`), while substantial code remains for legacy `.aes/` side-file features (`documents`, `files`, `rubrics`, `actions`), replay/record UI, and optional planning-validator plumbing.
+3. **Production code budget nearly full (`14,590 / 15,000` lines)** (`Q71`)
+   - Only `410` lines of headroom remain under `lockstep.yaml`'s `maintainability.max_prod_lines: 15000` (measured by `ship_sprawl.py` across `src/lockstep/` `14,517` + `scripts/` `73`), while substantial code remains for legacy `.aes/` side-file features (`documents`, `files`, `rubrics`, `actions`), replay/record UI, and optional planning-validator plumbing.
 4. **Overlapping projection/sync engines with surprising interactions** (`Q24`, `Q25`)
    - Three projection paths coexist: `doc_projection.py` (`projections:` fact blocks), `layout_wiki.py` (`generated/wiki/` + `generated/files.md`), and `checks/project.py` (docstring text + `docs/status.md` + `Closes:` blocks). Enabling `generated_wiki: true` or `file_index: true` silently disables docstring requirement projection in `checks/project.py:86`.
 5. **Unproven host/hook parity on Codex and global `core.hooksPath` setups** (`Q26`, `Q27`, `Q59`)
