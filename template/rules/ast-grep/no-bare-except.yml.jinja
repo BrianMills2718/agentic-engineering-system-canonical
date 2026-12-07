@@ -1,0 +1,18 @@
+{# Implements: lockstep-guard/fresh-copies-ship-the-piloted-off-the-shelf-verification-stack #}
+id: no-bare-except
+language: python
+severity: error
+files:
+  - "src/{{ package_name }}/**/*.py"
+message: >-
+  Bare `except:` swallows SystemExit and KeyboardInterrupt and hides boundary failures.
+  Catch a specific exception type (or `except Exception:` with explicit fail-closed handling).
+rule:
+  kind: except_clause
+  not:
+    has:
+      any:
+        - kind: identifier
+        - kind: attribute
+        - kind: tuple
+        - kind: as_pattern

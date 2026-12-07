@@ -9,7 +9,7 @@ _answers_file: .copier-answers.yml
 # Implements: lockstep-guard/a-fresh-copy-starts-each-session-with-the-wiki-index
 # (the SessionStart hook in template/.claude/settings.json and template/.codex/hooks.json; JSON holds no comments.)
 # Implements: lockstep-guard/a-fresh-copy-generates-and-checks-its-wiki
-# (template/lockstep.yaml.jinja sets generated_wiki; template/Makefile runs the wiki checks; template/AGENTS.md.jinja names the index.)
+# (template/lockstep.yaml.jinja sets generated_wiki; template/Makefile.jinja runs the wiki checks; template/AGENTS.md.jinja names the index.)
 # Implements: lockstep-guard/updating-an-older-copy-adds-no-layout-plan
 # A fresh copy gets lockstep.yaml; `copier update` of an older copy does not, since a plan added to existing files
 # would refuse them (`_skip_if_exists` protects only a file that already exists). The starter source files are left
