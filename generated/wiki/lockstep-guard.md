@@ -239,11 +239,13 @@ Implemented by:
 
 ## fresh template agents md seeds core model and auto synced openspec index
 
-ID: `lockstep-guard/fresh-template-agents-md-seeds-core-model-and-auto-synced-openspec-index` — Status: **unimplemented**
+ID: `lockstep-guard/fresh-template-agents-md-seeds-core-model-and-auto-synced-openspec-index` — Status: **implemented and tested**
 
 `template/AGENTS.md.jinja` SHALL include a compact `## Core Model` section (10–25 lines covering core primitives, explicit non-primitives/boundaries, and `<!-- lockstep:specs:start -->` ... ([spec](../../openspec/specs/lockstep-guard/spec.md))
 
-Implemented by: nothing yet
+Implemented by:
+
+- `lockstep.init_repo` — [`src/lockstep/init_repo.py:1`](../../src/lockstep/init_repo.py#L1)
 
 - Scenario `fresh-copy-agents-md-includes-core-model-above-ui-object-model-and-lockstep-specs-markers`: tested by `tests/test_template_portable.py::test_fresh_copy_agents_md_includes_core_model_above_ui_object_model_and_specs_markers` ([`tests/test_template_portable.py:641`](../../tests/test_template_portable.py#L641))
 

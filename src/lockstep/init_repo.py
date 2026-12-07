@@ -6,6 +6,7 @@ Implements: lockstep-guard/init-upgrades-its-own-old-hook-command-only-where-loc
 Implements: lockstep-guard/antigravity-cli-hooks-run-lockstep-guard-refresh-and-session-start
 Implements: lockstep-guard/sessionstart-hook-provides-configurable-orientation-and-stale-checkout-warning
 Implements: lockstep-guard/fresh-and-initialized-repositories-start-with-a-default-max-prod-lines-budget
+Implements: lockstep-guard/fresh-template-agents-md-seeds-core-model-and-auto-synced-openspec-index
 
 Requirement text (generated):
     lockstep-guard/init-installs-lockstep-in-a-repository-without-overwriting: `lockstep init` SHALL
@@ -80,6 +81,15 @@ Requirement text (generated):
         (defaulting to `3000` for an empty repository, or existing production Python lines plus 5%
         headroom rounded up to the nearest `500` when `lockstep init` runs on a repository that
         already has production Python code).
+    lockstep-guard/fresh-template-agents-md-seeds-core-model-and-auto-synced-openspec-index:
+        `template/AGENTS.md.jinja` SHALL include a compact `## Core Model` section (10–25 lines
+        covering core primitives, explicit non-primitives/boundaries, and `<!-- lockstep:specs:start
+        -->` ... `<!-- lockstep:specs:end -->` markers for the auto-synced OpenSpec capability
+        index) directly above a `## UI Object Model` section, containing zero owner-specific
+        references when `code2_workspace` is `false` and keeping the rendered `AGENTS.md` within the
+        `12,000`-byte root instruction budget (`lockstep check instructions`), and
+        `template/Makefile.jinja` SHALL run `lockstep check core-model --base origin/main` in its
+        `check` target.
 
 Writes, each only when absent (nothing is overwritten; what was written and what was skipped is printed):
 

@@ -460,6 +460,7 @@ layout:
   - lockstep-guard/antigravity-cli-hooks-run-lockstep-guard-refresh-and-session-start
   - lockstep-guard/sessionstart-hook-provides-configurable-orientation-and-stale-checkout-warning
   - lockstep-guard/fresh-and-initialized-repositories-start-with-a-default-max-prod-lines-budget
+  - lockstep-guard/fresh-template-agents-md-seeds-core-model-and-auto-synced-openspec-index
   tests:
   - tests/lockstep/test_lockstep_init.py
   - tests/lockstep/test_polyrepo_docmeta_session_start.py
