@@ -1292,7 +1292,7 @@ SHALL create missing planned Python files with a concise module docstring holdin
 leaving existing files untouched. A `governed:` entry ending in `/` covers every path under it, `.` covers the whole
 repository, and any other entry covers that one file or a folder of that name.
 
-Source: Brian, 2026-11-11 ("i approve single tool desing re d4"); pointer-only layout docstrings approved by Brian, 2026-12-02 ("ok i approve all your reocmmendations", D2-A); legacy `.aes/target.yaml` engine retired 2026-12-05 (Policy `anti-sprawl-repo-budgets`).
+Source: Brian, 2026-11-11 ("i approve single tool desing re d4"); pointer-only layout docstrings approved by Brian, 2026-12-02 ("ok i approve all your reocmmendations", D2-A); legacy `.aes/target.yaml` engine retired 2026-12-05 (Policy `anti-sprawl-repo-budgets`); edit-time prose handover retired in favor of synced docstrings (`2B`, 2026-12-06).
 
 #### Scenario: The layout is laid out with first docstrings
 
@@ -1310,7 +1310,7 @@ Source: Brian, 2026-11-11 ("i approve single tool desing re d4"); pointer-only l
 
 - **GIVEN** a laid-out planned file
 - **WHEN** an agent edits it
-- **THEN** the edit is allowed and the agent is handed the OpenSpec requirement text
+- **THEN** the edit is allowed cleanly without injecting OpenSpec prose at edit time (requirement statements are synced into implementing docstrings by `lockstep check project` and `PostToolUse` `lockstep refresh`)
 
 #### Scenario: The whole-tree check reads the layout
 

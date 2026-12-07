@@ -25,11 +25,11 @@ Requirement text (generated):
         (default `2`) with `$SHIP_MERGE_RETRY_DELAY` seconds between attempts (default `2.0`). Any
         other merge error SHALL fail immediately without retrying.
     ship/skip-duplicate-pre-push-lockstep-fast-and-pass-pythonpath-to-lane-sweep: When `ship` pushes
-        a commit whose check just passed, it SHALL set `LEFTHOOK_EXCLUDE` to include both
-        `lockstep-fast` and `lockstep-full` (preserving any existing exclusions and never excluding
-        `secrets-push`). When `ship` invokes `lane_sweep.py` after a merge, it SHALL include the
-        `src/` directory containing `lockstep` on `PYTHONPATH` so `lane_sweep.py` can import
-        `lockstep` modules without `ModuleNotFoundError`.
+        a commit whose check just passed, it SHALL set `LEFTHOOK_EXCLUDE` to include
+        `lockstep-fast`, `lockstep-full`, `lockstep`, and `lockstep-project` (preserving any
+        existing exclusions and never excluding `secrets-push`). When `ship` invokes `lane_sweep.py`
+        after a merge, it SHALL include the `src/` directory containing `lockstep` on `PYTHONPATH`
+        so `lane_sweep.py` can import `lockstep` modules without `ModuleNotFoundError`.
     ship/gate-ship-checks-on-memory-admission-and-cap-pytest-xdist-auto-workers: Before acquiring a
         check slot for a non-fast repository check inside `ship`, `ship` SHALL wait while Linux
         reports memory pressure (`MemAvailable` below `$SHIP_MIN_MEM_GIB`, default `2.0` GiB, or
@@ -141,9 +141,9 @@ def merge_pr_with_retry(
 
 
 def push_env() -> dict[str, str]:
-    """Return env additions for `ship`'s `git push` excluding duplicate `lockstep-fast` and `lockstep-full` while keeping `secrets-push`."""
+    """Return env additions for `ship`'s `git push` excluding duplicate Lockstep pre-push jobs while keeping `secrets-push`."""
     existing = [item.strip() for item in os.environ.get("LEFTHOOK_EXCLUDE", "").split(",") if item.strip()]
-    for job in ("lockstep-fast", "lockstep-full"):
+    for job in ("lockstep-fast", "lockstep-full", "lockstep", "lockstep-project"):
         if job not in existing:
             existing.append(job)
     return {"LEFTHOOK_EXCLUDE": ",".join(existing)}

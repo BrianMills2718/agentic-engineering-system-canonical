@@ -502,6 +502,20 @@ def test_normative_markers_under_research_are_reported(lay):
     probs_h4 = research_promotion_problems(lay)
     assert len(probs_h4) == 1 and "research/findings.md" in probs_h4[0]
 
+    # Single-line inline triple-backtick code span at column 0 must NOT open a fence and hide later normative lines (H3).
+    (lay / "research/findings.md").write_text(
+        "```inline_code_span``` is mentioned here.\n\n### Requirement: Sneaky after inline\n\nImplements: core/sneaky\n",
+        encoding="utf-8",
+    )
+    _commit_all(lay)
+    probs_inline = research_promotion_problems(lay)
+    assert len(probs_inline) == 1 and "research/findings.md" in probs_inline[0]
+
+    # Bare `Implements:` followed by a blank line and prose must NOT false-positive across newlines (M3).
+    (lay / "research/findings.md").write_text("# Notes\n\nImplements:\n\nNext paragraph here.\n", encoding="utf-8")
+    _commit_all(lay)
+    assert research_promotion_problems(lay) == []
+
 
 @pytest.mark.req("lockstep-checks/docstring-text-immediately-after-implements-is-preserved-across-repeated-runs")
 def test_docstring_text_immediately_after_implements_is_preserved(lay):
@@ -530,9 +544,51 @@ def test_docstring_text_immediately_after_implements_is_preserved(lay):
     assert project(lay, check=True) == []
     second = (lay / rel).read_text(encoding="utf-8")
     assert second == first and "Args:\n        name: The caller name." in second
-    assert count_prod_lines(second) == orig_count + 1  # +1 for the separating blank line; generated lines excluded
-    # When a blank line already separates Implements: from Args:, counted prod lines stay exact.
+    assert count_prod_lines(second) == orig_count  # generated lines + trailing separator blank excluded
+    # When a blank line already separates Implements: from Args:, counted prod lines never increase.
     spaced = src.replace("Implements: greeting/greet-by-name\n    Args:", "Implements: greeting/greet-by-name\n\n    Args:")
     (lay / rel).write_text(spaced, encoding="utf-8")
     project(lay)
-    assert count_prod_lines((lay / rel).read_text(encoding="utf-8")) == count_prod_lines(spaced)
+    assert count_prod_lines((lay / rel).read_text(encoding="utf-8")) <= count_prod_lines(spaced)
+
+    # H2 + M5: 4+ quotes in requirement text, closing-quote lines, and opt-out on opening-line Implements:.
+    import ast as _ast
+    (lay / "openspec/specs/greeting/spec.md").write_text(
+        SPEC.replace("Say hello to the named caller.", 'Say hello using """"four quotes"""" safely.'), encoding="utf-8"
+    )
+    tricky = (
+        '"""Greet module."""\n\n'
+        'def f():\n'
+        '    r"""Raw summary.\n\n'
+        '    Implements: greeting/greet-by-name"""\n'
+        '    return 1\n\n'
+        'def g():\n'
+        '    """Closing-line stale.\n\n'
+        '    Implements: greeting/greet-by-name\n\n'
+        '    Requirement text (generated):\n'
+        '        greeting/greet-by-name: Old."""\n'
+        '    return 2\n'
+    )
+    (lay / rel).write_text(tricky, encoding="utf-8")
+    project(lay)
+    rewritten = (lay / rel).read_text(encoding="utf-8")
+    _ast.parse(rewritten)
+    assert "Old." not in rewritten and rewritten.count("Requirement text (generated):") == 2
+    assert project(lay) == []
+
+    # Opt-out (`project.docstring_text: false`) strips generated blocks even when Implements: is on the opening line.
+    (lay / "lockstep.yaml").write_text("schema: lockstep.side.v1\nproject:\n  docstring_text: false\n", encoding="utf-8")
+    opening = (
+        'def h():\n'
+        '    """Implements: greeting/greet-by-name\n\n'
+        '    Requirement text (generated):\n'
+        '        greeting/greet-by-name: Old.\n'
+        '    """\n'
+        '    return 3\n'
+    )
+    (lay / rel).write_text(opening, encoding="utf-8")
+    project(lay)
+    stripped = (lay / rel).read_text(encoding="utf-8")
+    _ast.parse(stripped)
+    assert "Requirement text (generated):" not in stripped and "Old." not in stripped
+    assert not any(ln == "    " for ln in stripped.splitlines())

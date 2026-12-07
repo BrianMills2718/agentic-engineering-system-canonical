@@ -96,7 +96,8 @@ Requirement text (generated):
         upkeep exceptions, or the one-page-plan check) and print and log `ship: planning gate: off
         (.copier-answers.yml ship_planning_gate: false)` or `ship: one-page plans: off
         (.copier-answers.yml ship_one_page_plans: false)`. A missing file, a missing key or any
-        other value SHALL leave the gate on. The prior-art check is core and has no switch.
+        other value SHALL leave the gate on. The prior-art check is governed by `checks.prior-art`
+        in `lockstep.yaml` (defaulting to `block`), not `.copier-answers.yml`.
     ship/refuse-a-branch-whose-hidden-acceptance-run-failed-or-is-out-of-date: After it has caught
         up with the default branch and before it runs the check, `scripts/ship.py` SHALL read every
         readable `summary.json` under

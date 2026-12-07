@@ -99,10 +99,10 @@ def outside_fences(text: str) -> str:
     for line in text.splitlines():
         m = _FENCE.match(line)
         if fence:
-            if m and m.group(1)[0] == fence[0] and len(m.group(1)) >= len(fence) and not line.strip(" `~"):
+            if m and m.group(1)[0] == fence[0] and len(m.group(1)) >= len(fence) and not line[m.end():].strip(" \t"):
                 fence = ""
             kept.append("")
-        elif m:
+        elif m and (m.group(1)[0] == "~" or "`" not in line[m.end():]):
             fence = m.group(1)
             kept.append("")
         else:

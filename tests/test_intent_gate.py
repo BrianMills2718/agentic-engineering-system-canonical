@@ -244,3 +244,15 @@ def test_off_mode_and_pure_archive_deletion_skip_intent_check(ship_env, capsys):
     _git(repo, "commit", "-qm", "remove merged archive")
     assert ship.main(["--repo", str(repo), "--check", "true"]) == 0
     assert any(v["gate"] == "intent check" and v["outcome"] == "skipped" for v in _verdicts(logs))
+
+
+def test_fenced_verbatim_request_body_passes_and_empty_fence_fails():
+    from lockstep.intent_gate import _sections
+
+    quoted = "## Verbatim request\n\n```text\nbuild the widget cleanly\n```\n\n## Shortcuts / Left Out\n\n- None.\n"
+    secs = _sections(quoted)
+    assert secs["verbatim request"] == "build the widget cleanly"
+    assert secs["shortcuts / left out"] == "- None."
+
+    empty_fence = "## Verbatim request\n\n```text\n```\n\n## Shortcuts / Left Out\n\n- None.\n"
+    assert _sections(empty_fence)["verbatim request"] == ""

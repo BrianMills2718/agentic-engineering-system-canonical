@@ -50,14 +50,17 @@ def test_fresh_repository_gets_all_four(tmp_path, capsys):
     lefthook = yaml.safe_load((root / "lefthook.yml").read_text())
     assert "pre-commit" not in lefthook
     assert "lockstep" in lefthook["pre-push"]["commands"]
+    assert " layout " not in lefthook["pre-push"]["commands"]["lockstep"]["run"]
     assert ".lockstep/" in (root / ".gitignore").read_text().splitlines()
     out = capsys.readouterr().out
     assert all(f"wrote   {rel}" in out for rel in FILES)
-    # Q27: warn clearly when core.hooksPath overrides lefthook.yml.
+    # Q27: warn clearly when core.hooksPath overrides lefthook.yml (naming pre-push).
     custom = _git_repo(tmp_path / "custom-hooks")
     subprocess.run(["git", "-C", str(custom), "config", "--local", "core.hooksPath", "/tmp/other-hooks"], check=True)
-    assert init_repo(custom, owner="Acme") == 0
-    assert "core.hooksPath" in capsys.readouterr().out
+    assert init_repo(custom, owner="Acme", human_pattern=r"\bbrian\b") == 0
+    note_out = capsys.readouterr().out
+    assert "core.hooksPath" in note_out and "pre-push" in note_out
+    assert yaml.safe_load((custom / "lockstep.yaml").read_text())["sources"]["human_pattern"] == r"\bbrian\b"
 
 
 @pytest.mark.req("lockstep-guard/a-second-run-changes-nothing", existing=True)

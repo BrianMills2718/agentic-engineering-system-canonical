@@ -96,15 +96,23 @@ def changed_proposals(repo: Path, head: str) -> list[str]:
     )
 
 
+_BARE_FENCE = re.compile(r"^ {0,3}(?:`{3,}[^`]*|~{3,}.*)$")
+
+
 def _sections(text: str) -> dict[str, str]:
     """Map normalized level-2 Markdown heading names outside fenced code blocks to their stripped body text."""
-    plain = outside_fences(text)
-    matches = list(_HEADING.finditer(plain))
+    raw_lines = text.splitlines()
+    plain_lines = outside_fences(text).splitlines()
+    headings: list[tuple[int, str]] = []
+    for idx, line in enumerate(plain_lines):
+        if match := _HEADING.match(line):
+            name = re.sub(r"\s*/\s*", " / ", " ".join(match.group(1).strip().lower().split()))
+            headings.append((idx, name))
     out: dict[str, str] = {}
-    for idx, match in enumerate(matches):
-        name = re.sub(r"\s*/\s*", " / ", " ".join(match.group(1).strip().lower().split()))
-        end = matches[idx + 1].start() if idx + 1 < len(matches) else len(plain)
-        out[name] = plain[match.end():end].strip()
+    for pos, (start, name) in enumerate(headings):
+        end = headings[pos + 1][0] if pos + 1 < len(headings) else len(raw_lines)
+        body = [ln for ln in raw_lines[start + 1:end] if not _BARE_FENCE.match(ln)]
+        out[name] = "\n".join(body).strip()
     return out
 
 
@@ -131,10 +139,12 @@ def inspect_proposals(repo: Path, head: str) -> tuple[list[str], list[str], str]
 
 def _recorded_intent_hashes(origin: str) -> set[str]:
     path = _store_path()
-    if not path.is_file():
+    try:
+        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
         return set()
     found: set[str] = set()
-    for raw in path.read_text(encoding="utf-8", errors="replace").splitlines():
+    for raw in lines:
         try:
             obj = json.loads(raw)
         except ValueError:
@@ -214,9 +224,15 @@ def _evaluate(repo: Path, head: str) -> tuple[list[str], list[str], str]:
     return proposals, problems, content_hash
 
 
-def refusal(repo: Path, head: str, override: str | None, say: Callable[[str], None]) -> str | None:
-    """Return refusal message for changed OpenSpec proposals lacking required sections or receipt, or None."""
-    proposals, problems, content_hash = _evaluate(repo, head)
+def _resolve_refusal(
+    repo: Path,
+    head: str,
+    proposals: list[str],
+    problems: list[str],
+    content_hash: str,
+    override: str | None,
+    say: Callable[[str], None],
+) -> str | None:
     if not proposals:
         return None
     if not problems:
@@ -240,6 +256,12 @@ def refusal(repo: Path, head: str, override: str | None, say: Callable[[str], No
     return "intent check failed:\n  " + "\n  ".join(problems)
 
 
+def refusal(repo: Path, head: str, override: str | None, say: Callable[[str], None]) -> str | None:
+    """Return refusal message for changed OpenSpec proposals lacking required sections or receipt, or None."""
+    proposals, problems, content_hash = _evaluate(repo, head)
+    return _resolve_refusal(repo, head, proposals, problems, content_hash, override, say)
+
+
 def check_gate(run: Any, repo: Path, head: str, override: str | None) -> str | None:
     """Run the configurable `planning.intent_check` gate from the default branch and record its verdict."""
     try:
@@ -250,13 +272,13 @@ def check_gate(run: Any, repo: Path, head: str, override: str | None) -> str | N
         run.say("ship: intent check: off (lockstep.yaml planning.intent_check: off)")
         record_gate_verdict(run.log, repo, "intent check", mode, "off", None, on_error=run.write)
         return None
-    proposals, problems, _content_hash = _evaluate(repo, head)
+    proposals, problems, content_hash = _evaluate(repo, head)
     if not proposals:
         reason = "no OpenSpec proposal added or modified"
         run.say(f"ship: intent check: skipped ({reason})")
         record_gate_verdict(run.log, repo, "intent check", mode, "skipped", reason, on_error=run.write)
         return None
-    problem = refusal(repo, head, override, run.say)
+    problem = _resolve_refusal(repo, head, proposals, problems, content_hash, override, run.say)
     if problem is None:
         outcome = "warn" if problems and override and override.strip() else "pass"
         verdict_reason = f"override: {override.strip()}" if outcome == "warn" and override else None

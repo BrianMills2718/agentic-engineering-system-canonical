@@ -159,9 +159,13 @@ def test_req_marker_inside_pytest_param_is_reported(repo):
     write(
         repo,
         "tests/test_param.py",
-        'import pytest\n\n'
-        '@pytest.mark.parametrize("x", [pytest.param(1, marks=pytest.mark.req("core/it-works"))])\n'
-        'def test_param(x):\n    assert x == 1\n',
+        'import pytest\nfrom pytest import param\n\n'
+        '@pytest.mark.parametrize("x", [\n'
+        '    pytest.param(1, marks=pytest.mark.req("core/it-works")),\n'
+        '    param(2, marks=pytest.mark.req("core/it-works")),\n'
+        '])\n'
+        'def test_param(x):\n    assert x >= 1\n',
     )
     findings = check(repo)
-    assert any(f.kind == "param-req-marker" and f.id == "core/it-works" and "tests/test_param.py:" in f.where for f in findings), findings
+    param_findings = [f for f in findings if f.kind == "param-req-marker" and f.id == "core/it-works"]
+    assert len(param_findings) == 2 and all("tests/test_param.py:" in f.where for f in param_findings), findings

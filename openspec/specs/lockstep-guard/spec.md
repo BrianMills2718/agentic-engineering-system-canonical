@@ -15,7 +15,7 @@ only when that code calls something that writes; a `cd` in the command SHALL be 
 SHALL refuse a command that writes a file under a governed folder that the plan does not declare, and it
 SHALL NOT refuse a command that only reads a planned file.
 
-Source: Brian, 2026-11-11, "i approve single tool desing re d4" (proposals/one-planning-tool/DESIGN.md, slice 3: "Port code2check's shell-target parsing. Done when lifelike replays the four cases from lockstep#111").
+Source: Brian, 2026-11-11, "i approve single tool desing re d4" (proposals/one-planning-tool/DESIGN.md, slice 3: "Port code2check's shell-target parsing. Done when lifelike replays the four cases from lockstep#111"); edit-time prose handover retired (`2B`, 2026-12-06).
 
 #### Scenario: A heredoc creating an unplanned file is refused
 
@@ -39,7 +39,7 @@ Source: Brian, 2026-11-11, "i approve single tool desing re d4" (proposals/one-p
 
 - **GIVEN** the same project, with a planned file `<governed>/rule.py`
 - **WHEN** a shell command is `cp <governed>/rule.py /tmp/x`
-- **THEN** the hook allows it and hands over the plan text
+- **THEN** the hook allows it cleanly without injecting plan text at edit time
 
 ### Requirement: A refusal lists the files the plan allows
 

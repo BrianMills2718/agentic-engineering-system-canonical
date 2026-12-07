@@ -141,7 +141,8 @@ def planning_modes(data: object) -> dict[str, str]:
             log `ship: warning: <gate>: <reason>; not refused (lockstep.yaml planning.<key>: warn)`
             and the merge SHALL go on, while a validator that cannot be fetched or cannot run SHALL
             still refuse. Any other value SHALL refuse the merge naming the value, with nothing
-            pushed. The prior-art check has no switch.
+            pushed. The prior-art check is configured separately via `checks.prior-art` in
+            `lockstep.yaml`.
 
     Raises:
         ConfigError: The file or its `planning:` section is not a mapping, a key is unknown, or a mode is not one of MODES.
@@ -376,8 +377,9 @@ def copier_answer_on(repo: Path, key: str) -> bool:
             plan-repair and upkeep exceptions, or the one-page-plan check) and print and log `ship:
             planning gate: off (.copier-answers.yml ship_planning_gate: false)` or `ship: one-page
             plans: off (.copier-answers.yml ship_one_page_plans: false)`. A missing file, a missing
-            key or any other value SHALL leave the gate on. The prior-art check is core and has no
-            switch.
+            key or any other value SHALL leave the gate on. The prior-art check is governed by
+            `checks.prior-art` in `lockstep.yaml` (defaulting to `block`), not
+            `.copier-answers.yml`.
     """
     import re
     found = re.search(rf"^{re.escape(key)}:[ \t]*(\S+)[ \t]*$", _on_default_branch(repo, ".copier-answers.yml"), re.M)
