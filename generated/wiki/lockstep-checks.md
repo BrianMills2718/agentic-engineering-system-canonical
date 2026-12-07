@@ -960,6 +960,22 @@ Implemented by:
 
 - Scenario `helper-omitted-from-all-is-not-refused-by-symbol-gate`: tested by `tests/lockstep/checks/test_lockstep_check_seams.py::test_helper_omitted_from_all_is_not_refused_by_symbol_gate` ([`tests/lockstep/checks/test_lockstep_check_seams.py:306`](../../tests/lockstep/checks/test_lockstep_check_seams.py#L306))
 
+## sync rules renders and checks client instruction files from user config
+
+ID: `lockstep-checks/sync-rules-renders-and-checks-client-instruction-files-from-user-config` — Status: **implemented and tested**
+
+`lockstep sync-rules` (dispatched lazily by `lockstep.cli:cli` without importing legacy `agentic_engineering_system`) SHALL read a user-local YAML config file (default `~/.config/aes/config.yaml`,... ([spec](../../openspec/specs/lockstep-checks/spec.md))
+
+Implemented by:
+
+- `lockstep.sync_rules` — [`src/lockstep/sync_rules.py:1`](../../src/lockstep/sync_rules.py#L1)
+
+- Scenario `sync-rules-uses-bundled-default-core-when-config-or-core-is-omitted`: tested by `tests/lockstep/test_lockstep_sync_rules.py::test_sync_rules_uses_bundled_default_core_when_config_or_core_is_omitted` ([`tests/lockstep/test_lockstep_sync_rules.py:29`](../../tests/lockstep/test_lockstep_sync_rules.py#L29))
+- Scenario `sync-rules-expands-relative-profile-includes-and-writes-provenance-header`: tested by `tests/lockstep/test_lockstep_sync_rules.py::test_sync_rules_expands_relative_profile_includes_and_writes_provenance_header` ([`tests/lockstep/test_lockstep_sync_rules.py:80`](../../tests/lockstep/test_lockstep_sync_rules.py#L80))
+- Scenario `sync-rules-rejects-rendered-output-over-max-bytes-without-writing`: tested by `tests/lockstep/test_lockstep_sync_rules.py::test_sync_rules_rejects_rendered_output_over_max_bytes_without_writing` ([`tests/lockstep/test_lockstep_sync_rules.py:134`](../../tests/lockstep/test_lockstep_sync_rules.py#L134))
+- Scenario `sync-rules-check-mode-reports-drift-and-exits-non-zero-without-writing`: tested by `tests/lockstep/test_lockstep_sync_rules.py::test_sync_rules_check_mode_reports_drift_and_exits_non_zero_without_writing` ([`tests/lockstep/test_lockstep_sync_rules.py:156`](../../tests/lockstep/test_lockstep_sync_rules.py#L156))
+- Scenario `sync-rules-writes-atomically-and-backs-up-differing-targets-to-prev`: tested by `tests/lockstep/test_lockstep_sync_rules.py::test_sync_rules_writes_atomically_and_backs_up_differing_targets_to_prev` ([`tests/lockstep/test_lockstep_sync_rules.py:182`](../../tests/lockstep/test_lockstep_sync_rules.py#L182))
+
 ## test first a changed scenario needs a test that fails before the change
 
 ID: `lockstep-checks/test-first-a-changed-scenario-needs-a-test-that-fails-before-the-change` — Status: **implemented and tested**

@@ -219,6 +219,24 @@ Implemented by:
 
 - Scenario `fresh-copy-ships-portable-decisions-md-with-ruled-out-table`: tested by `tests/test_template_portable.py::test_fresh_copy_ships_portable_decisions_md_with_ruled_out_table` ([`tests/test_template_portable.py:160`](../../tests/test_template_portable.py#L160))
 
+## fresh copies ship the piloted off the shelf verification stack
+
+ID: `lockstep-guard/fresh-copies-ship-the-piloted-off-the-shelf-verification-stack` — Status: **implemented and tested**
+
+A repository made from the Copier starter template (`template/`) SHALL ship the portable off-the-shelf verification stack alongside its `<3s` `lefthook.yml`, `docs/decisions/DECISIONS.md`, and `loc... ([spec](../../openspec/specs/lockstep-guard/spec.md))
+
+Implemented by:
+
+- `template/Makefile.jinja` — [`template/Makefile.jinja:1`](../../template/Makefile.jinja#L1)
+- `template/pyproject.toml.jinja` — [`template/pyproject.toml.jinja:1`](../../template/pyproject.toml.jinja#L1)
+- `template/rules/ast-grep/no-bare-except.yml.jinja` — [`template/rules/ast-grep/no-bare-except.yml.jinja:1`](../../template/rules/ast-grep/no-bare-except.yml.jinja#L1)
+- `template/rules/ast-grep/no-subprocess-shell-true.yml.jinja` — [`template/rules/ast-grep/no-subprocess-shell-true.yml.jinja:1`](../../template/rules/ast-grep/no-subprocess-shell-true.yml.jinja#L1)
+- `template/sgconfig.yml.jinja` — [`template/sgconfig.yml.jinja:1`](../../template/sgconfig.yml.jinja#L1)
+
+- Scenario `fresh-copy-includes-ty-ast-grep-rules-ruff-import-linter-no-cache-and-diff-scoped-mutmut`: tested by `tests/test_template_portable.py::test_fresh_copy_includes_piloted_verification_stack` ([`tests/test_template_portable.py:551`](../../tests/test_template_portable.py#L551))
+- Scenario `rendered-ast-grep-rules-flag-bare-except-and-generalized-shell-true-calls`: tested by `tests/test_template_portable.py::test_rendered_ast_grep_rules_flag_bare_except_and_generalized_shell_true_calls` ([`tests/test_template_portable.py:594`](../../tests/test_template_portable.py#L594))
+- Scenario `typecheck-fast-and-lint-ast-fail-closed-with-install-hints-when-tools-are-absent`: tested by `tests/test_template_portable.py::test_typecheck_fast_and_lint_ast_fail_closed_with_install_hints_when_tools_are_absent` ([`tests/test_template_portable.py:619`](../../tests/test_template_portable.py#L619))
+
 ## handing over text never approves an edit
 
 ID: `lockstep-guard/handing-over-text-never-approves-an-edit` — Status: **implemented and tested**

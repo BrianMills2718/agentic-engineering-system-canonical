@@ -69,7 +69,11 @@ If a command is missing, install the named tool or run `uv sync` for a project d
 | `lockstep check trace` | For an unimplemented requirement, add `Implements: <capability>/<requirement>` to the implementing module or function docstring (or to its `layout:` row if the repo opts into `layout:`). For an untested scenario, add a test with its `@pytest.mark.req("<capability>/<scenario>")` marker. Correct unknown IDs in the marker or implementation reference. |
 | `lockstep check sources` | Add a `Source:` line that names the actual decision or states the basis for an inference. |
 | `lockstep check project --check` | For `RESULT project stale=<n>`, run `uv run lockstep check project`, review the rewrites, and commit any tracked changes. |
-| `lint-imports` | Move the dependency to an allowed direction. If the intended architecture changed, update the diagram and run `uv run lockstep check arch gen`. |
+| `ruff check src tests` | Fix the reported lint finding in Python source or tests (avoid blanket suppressions). |
+| `lint-imports --no-cache` | Move the dependency to an allowed direction. If the intended architecture changed, update the diagram and run `uv run lockstep check arch gen`. |
+| `make typecheck-fast` (`ty`) | Fix the reported static type error under `src/`. If `ty` is missing, install via `uv tool install ty` (or keep `uvx` on `PATH`). |
+| `make lint-ast` (`ast-grep`) | Fix structural AST guard violations (`rules/ast-grep/`: no bare `except:`, no `shell=True`). If `ast-grep` is missing, install via `uv tool install ast-grep-cli`. |
+| `make mutation-diff` (`mutmut`) | Optional diff-scoped mutation check on changed `src/` modules (override with `MUTATION_TARGET=src/{{ package_name }}/core.py`); strengthen assertions to kill surviving mutants. |
 | `pydoclint src` | `DOC101`: document the missing arguments in the Google-style `Args:` section. `DOC201`: document the returned value in `Returns:`. `DOC301`: this template allows constructor docstrings; if the setting was lost, restore `allow-init-docstring = true` under `[tool.pydoclint]` so the constructor can also pass `interrogate`. |
 | `interrogate src` | Add meaningful docstrings to the reported modules, classes or functions, including constructors. |
 | `openspec validate --all --strict --no-interactive` | Correct the reported spec or change, including missing scenario headings or malformed delta sections. |
