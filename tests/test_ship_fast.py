@@ -126,7 +126,13 @@ def test_non_doc_or_disabled_or_custom_check_stays_on_normal_lane(
     # Explicit custom --check stays untouched.
     assert resolve_doc_fast_check(_FakeRun(), repo, "pytest -q") == ("pytest -q", False)
 
-    # Markdown under tests/ or template/ stays on the normal lane.
+    # Markdown under tests/, template/, or openspec/ stays on the normal lane.
+    (repo / "openspec" / "specs" / "ship").mkdir(parents=True)
+    (repo / "openspec" / "specs" / "ship" / "spec.md").write_text("# Spec\n", encoding="utf-8")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-m", "openspec spec edit")
+    assert resolve_doc_fast_check(_FakeRun(), repo, "make check") == ("make check", False)
+
     (repo / "tests").mkdir()
     (repo / "tests/fixture.md").write_text("fixture\n", encoding="utf-8")
     _git(repo, "add", "-A")
