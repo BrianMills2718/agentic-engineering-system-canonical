@@ -114,10 +114,14 @@ Wiki pages route to those sources. See [documentation roles](DOCUMENTATION.md).
 
 ## What is current, and what is history?
 
-AES is active as this whole system. Lockstep ships from `src/lockstep/` here and
-uses the retained `src/agentic_engineering_system/` library. The old `aes` command
-and `.aes/target.yaml` retire consumer by consumer; compatibility is not the
-definition of AES's current goal.
+AES is active as the engineering system described above; under Lean AES v2
+([docs/planning/next.goal.md](../planning/next.goal.md)), this repository narrows to
+`src/lockstep/` (`Lockstep + OpenSpec + LikeC4 + ship`), while machine-wide rules and
+`learning_loop` scripts moved to `code2-workspace` in Trim Slice 2 (2026-12-06). The
+legacy `src/agentic_engineering_system/` (`aes` CLI, `.aes/target.yaml`, `pcw`, `cog`)
+engine retired from `main` in Trim Slice 3 (2026-12-05, preserved at tag `v0.1.0`).
+Open inconsistencies between this broader umbrella account and Lean AES v2 are tracked
+explicitly in [wiki/audit.md](../../wiki/audit.md).
 
 This repository's own `.aes/` target and earlier governance machinery were
 retired on 2026-11-12 (`docs/retired/2026-11-12.md`, git `b9c9c714c`). The v0.2 greenfield outcome

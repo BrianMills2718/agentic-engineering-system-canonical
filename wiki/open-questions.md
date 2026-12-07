@@ -3,15 +3,16 @@ type: Questions
 title: Discussion ledger (projected from open-questions.json)
 description: Navigational index of open and resolved AES questions, projected directly from docs/planning/open-questions.json
 status: current
-last_checked: 2026-12-02
+last_checked: 2026-12-06
 ---
 
 # Questions, recommendations and concerns
 
-The owning record is [open-questions.json](../docs/planning/open-questions.json).
-The table below is projected automatically from that file by `lockstep refresh` / `lockstep check project`; edit the JSON record, not this table.
+- **For a scannable analysis of all inconsistencies, concerns, prioritized recommendations, and grouped open questions, start at [audit.md](audit.md).**
+- **Owning structured ledger:** [open-questions.json](../docs/planning/open-questions.json) (contains each item's full `question`, `blocks`, `recommendation`, `default`, `evidence`, and `sources`).
+- The table below is projected automatically from `open-questions.json` by `lockstep refresh` / `lockstep check project`; edit the JSON record, not this table.
 
-Key related references: [current plan](../docs/planning/next.goal.md), [Decision 0014](../docs/decisions/0014-ecosystem-consolidation-and-legacy-review.md), [ecosystem source review](../docs/architecture/ECOSYSTEM.md), [Lockstep architecture](../docs/architecture/LOCKSTEP.md), and [feedback and policy](../docs/architecture/FEEDBACK_AND_POLICY.md) (operator guide moved to `code2-workspace/scripts/learning_loop/systemd/README.md`).
+Key related references: [repository audit](audit.md), [current plan](../docs/planning/next.goal.md), [Decision 0014](../docs/decisions/0014-ecosystem-consolidation-and-legacy-review.md), [ecosystem source review](../docs/architecture/ECOSYSTEM.md), [Lockstep architecture](../docs/architecture/LOCKSTEP.md), and [feedback and policy](../docs/architecture/FEEDBACK_AND_POLICY.md) (operator guide moved to `code2-workspace/scripts/learning_loop/systemd/README.md`).
 
 <!-- lockstep facts: projection-open-questions -->
 
@@ -42,7 +43,7 @@ Generated from [docs/planning/open-questions.json](../docs/planning/open-questio
 | Q21 | resolved | brian | Three feedback jobs switched off |
 | Q22 | resolved | agent | Where Brian watches the one tool work |
 | Q23 | resolved | agent | Where the built tool still differs from the design |
-| Q24 | open | agent | Two projectors remain where the design says one |
+| Q24 | open | agent | Overlapping projection paths where the design says one |
 | Q25 | open | agent | Prove the complete synchronization loop |
 | Q26 | open | agent | Guard checked against a real Codex patch event |
 | Q27 | open | agent | Installation acceptance versus active enforcement |
@@ -78,9 +79,17 @@ Generated from [docs/planning/open-questions.json](../docs/planning/open-questio
 | Q57 | open | agent | Project Meta local-only data |
 | Q58 | open | brian | code2-template and its six copies |
 | Q59 | open | agent | Second-user roadmap: add-ons and Codex |
-| Q60 | open | agent | inert-characterization test is thin |
+| Q60 | resolved | agent | inert-characterization test is thin |
 | Q61 | open | agent | pytest.param markers unseen |
 | Q62 | open | agent | Same session resumed twice |
 | Q63 | open | agent | Acceptance lines read against the diff |
+| Q64 | open | brian | Single wiki/index.md vs generated/wiki/ split |
+| Q65 | open | brian | 3-way sync: docstrings vs PreToolUse injection |
+| Q66 | open | brian | Pre-implementation planning layer defaults |
+| Q67 | open | brian | Concern roots and UI Object Model vs document_homes |
+| Q68 | open | brian | Intent-alignment gate beyond structural trace |
+| Q69 | open | brian | Retire legacy v0.2 files and triage workspace issues |
+| Q70 | open | agent | side_file._TOP bug and lockstep init drift |
+| Q71 | open | agent | Prod-line headroom and thin dogfood telemetry |
 
 <!-- /lockstep facts: projection-open-questions -->

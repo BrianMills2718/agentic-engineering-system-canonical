@@ -3,7 +3,7 @@ type: Topic
 title: Lockstep
 description: Navigate Lockstep purpose, planned behavioral structure, source-local context, implementation and evidence
 status: current
-last_checked: 2026-12-04
+last_checked: 2026-12-06
 ---
 
 # Lockstep
@@ -16,8 +16,9 @@ observations retain their own roles.
 
 Lockstep helps autonomous coding agents keep specifications, code, tests,
 architecture contracts, and derived documentation aligned. Code lives in
-[src/lockstep/](../src/lockstep/__init__.py) (`pcw` kept as a compatibility alias
-for legacy consumers); required behavior lives in
+[src/lockstep/](../src/lockstep/__init__.py) (the legacy `pcw` / `.aes` / `cog`
+engine retired from `main` in Trim Slice 3 behind tag `v0.1.0`); required
+behavior lives in
 [lockstep-checks](../openspec/specs/lockstep-checks/spec.md),
 [lockstep-guard](../openspec/specs/lockstep-guard/spec.md), and
 [ship](../openspec/specs/ship/spec.md).
@@ -35,14 +36,14 @@ for legacy consumers); required behavior lives in
 
 - **Lean AES v2 dogfood consumers:** `dodaf` (PRs `#597`, `#605`, `#612`, `#639`) and `osint-workbench` (PRs `#8`, `#9`, `#16`), both running layout-free `lockstep.yaml`, `generated_wiki`, `file_index`, and `.agents/hooks.json` Antigravity hooks.
 - **New repositories:** the Copier starter template in this repository (`uvx copier copy --trust gh:BrianMills2718/agentic-engineering-system-canonical <dir>`).
-- **Legacy `pcw` / `.aes` consumers (kept working while migrating):** `lifelike` (`PCW_MODE=block` + `pcw.*` modules) and `Team-Brains` Project Brain PR runner.
+- **Legacy `pcw` / `.aes` consumers (pinned to tag `v0.1.0` / older SHAs):** `lifelike`, `whygame5`, `digimon`, `Digimon_for_KG_application`, and `Team-Brains` Project Brain PR runner (all pinned before Trim Slice 3 removed legacy modules from `main`).
 
 ## Boundaries and open integration questions
 
-- Current code retains legacy `.aes` / `pcw` modules while live consumers depend on them; the [implementation table](../docs/architecture/LOCKSTEP.md#current-mechanisms-and-their-limits) distinguishes those from the OpenSpec route.
-- Layout/wiki/index repositories keep pointer-only `Implements:` docstrings (spec prose is no longer copied into Python files); plain non-layout OpenSpec repos retain legacy docstring projection unless opted in.
-- Editing a supported legacy cog copy can [draft an accepted-plan change](../src/lockstep/docstring_up.py); general OpenSpec round-trip editing is not established.
-- Company Planning's validator is the single plan checker; `lockstep plan check` and `ship` both call it when enabled.
+- Legacy `.aes` / `pcw` / `cog` modules were retired from `main` in Trim Slice 3 (2026-12-05, tag `v0.1.0`); see [audit.md](audit.md) and the [implementation table](../docs/architecture/LOCKSTEP.md#current-mechanisms-and-their-limits) for current gaps and open inconsistencies.
+- Layout/wiki/index repositories currently keep pointer-only `Implements:` docstrings (`write_text=False` in `checks/project.py`), while `PreToolUse` `context_handover` injects requirement prose at edit time; whether to invert this back to docstring sync is open (`Q65`).
+- Upward normative editing from docstrings (`docstring_up.py`, retired to tag `v0.1.0`) has no OpenSpec replacement (`Q31`, `Q65`).
+- Company Planning's validator is the single plan checker; `lockstep plan check` and `ship` both call it when enabled (`planning.gate` defaults to `off`).
 
 ## Source-local document projections
 
