@@ -13,9 +13,9 @@ Every section gives a 1–2 sentence summary and links directly to the owning so
 
 ## Start here: audit, inconsistencies, concerns, recommendations, and open questions
 
-- **[Repository audit (inconsistencies, concerns, recommendations)](audit.md)** — Complete current-state map of everything in this repository (`main` at `b005711e9`), all 9 architectural and code/doc inconsistencies, 6 key risks/concerns, 7 prioritized recommendations, and grouped open questions.
+- **[Repository audit (inconsistencies, concerns, recommendations)](audit.md)** — Complete current-state map of everything in this repository, all 9 architectural and code/doc inconsistencies, 6 key risks/concerns, 7 prioritized recommendations, and grouped open questions.
 - **[Open questions ledger](open-questions.md)** — Full projected table of every open and resolved question (`Q1`–`Q71`), generated automatically from [docs/planning/open-questions.json](../docs/planning/open-questions.json).
-- **[Current state snapshot](../.project-brain/now.md)** — Measured counts (`35/40` Markdown files, `61` `src/lockstep/` modules / `14,485` prod lines, `3` OpenSpec specs / `172` requirements / `466` scenarios, `17` active + `235` on-hold GitHub issues) and recent landed PRs.
+- **[Current state snapshot](../.project-brain/now.md)** — Measured counts (`35/40` Markdown files, `63` production Python files / `14,580` counted prod lines across `src/lockstep/` + `scripts/`, `3` OpenSpec specs / `172` requirements / `466` scenarios, `17` active + `235` on-hold GitHub issues) and recent landed PRs.
 
 ## What AES is now
 

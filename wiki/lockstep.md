@@ -36,7 +36,7 @@ behavior lives in
 
 - **Lean AES v2 dogfood consumers:** `dodaf` (PRs `#597`, `#605`, `#612`, `#639`) and `osint-workbench` (PRs `#8`, `#9`, `#16`), both running layout-free `lockstep.yaml`, `generated_wiki`, `file_index`, and `.agents/hooks.json` Antigravity hooks.
 - **New repositories:** the Copier starter template in this repository (`uvx copier copy --trust gh:BrianMills2718/agentic-engineering-system-canonical <dir>`).
-- **Legacy `pcw` / `.aes` consumers (pinned to tag `v0.1.0` / older SHAs):** `lifelike`, `whygame5`, `digimon`, `Digimon_for_KG_application`, and `Team-Brains` Project Brain PR runner (all pinned before Trim Slice 3 removed legacy modules from `main`).
+- **Pinned legacy consumers (pinned to pre-Trim-Slice-3 SHAs):** `lifelike`, `whygame5`, and `Team-Brains` Project Brain PR runner (`brain-pr-runner/install.sh`). Separately, `digimon` and `Digimon_for_KG_application` still carry `.aes/target.yaml` while invoking unpinned `lockstep` / `lockstep-hook` against `main`.
 
 ## Boundaries and open integration questions
 
