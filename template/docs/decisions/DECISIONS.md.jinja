@@ -1,0 +1,20 @@
+# {{ project_name }} decisions
+
+Compact living summary of accepted decisions and explicitly ruled-out options for `{{ project_name }}`.
+Edit this file in place as choices change (`git log` holds history). Record major architectural choices as
+numbered ADRs beside this file (starting with [0001-use-the-code2-layout.md](0001-use-the-code2-layout.md)).
+
+## Accepted Decisions
+
+| Decision | Choice | Why | Source / Evidence |
+| --- | --- | --- | --- |
+| Repository layout | code2 layout (`openspec/`, `docs/`, `lockstep.yaml`) | Keep requirements, architecture contracts, code, and tests linked ([ADR 0001](0001-use-the-code2-layout.md)) | Copier template default |
+
+## Ruled Out (Do Not Re-Propose Without New Evidence)
+
+Before proposing an alternative architecture, tool, or shortcut, check this table. Do not re-propose a ruled-out
+option unless you cite concrete new evidence that invalidates the recorded reason.
+
+| Option | Why Ruled Out | Date | Source / Evidence |
+| --- | --- | --- | --- |
+| *(Add rejected options here as they are decided)* | *(State the concrete technical, cost, or user-outcome reason)* | *(YYYY-MM-DD)* | *(Decision, experiment, or failure trace)* |

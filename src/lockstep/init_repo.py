@@ -19,11 +19,13 @@ Requirement text (generated):
         `document_homes:` covering the adopted `wiki_methodology` concern roots without forcing
         `layout:` rows), `wiki/index.md` as the navigational front door when absent, a Claude Code
         hook config in `.claude/settings.json`, a Codex hook config in `.codex/hooks.json`, neither
-        setting `PCW_MODE`, Antigravity hooks in `.agents/hooks.json`, a `lockstep` pre-commit
-        command in `lefthook.yml`, and `.lockstep/` in `.gitignore`. It SHALL print one line per
-        file it wrote or skipped, SHALL leave an existing `lockstep.yaml` and `wiki/index.md`
-        unchanged, SHALL add its hooks to existing settings or hooks files without removing other
-        keys, and a second run SHALL change nothing.
+        setting `PCW_MODE`, Antigravity hooks in `.agents/hooks.json`, a `lockstep` `pre-push`
+        command in `lefthook.yml` (keeping `pre-commit` free of slow Lockstep checks and migrating
+        `init`'s own exact earlier generated `pre-commit` `lockstep` command to `pre-push`), and
+        `.lockstep/` in `.gitignore`. It SHALL print one line per file it wrote or skipped, SHALL
+        leave an existing `lockstep.yaml` and `wiki/index.md` unchanged, SHALL add its hooks to
+        existing settings or hooks files without removing other keys, and a second run SHALL change
+        nothing.
     lockstep-guard/installed-files-name-no-machine-and-read-their-settings-from-lockstep-yaml: Files
         `lockstep init` writes SHALL contain no absolute path and no `/home/`; the hook commands
         SHALL install Lockstep from a git address with `uvx`. `--owner` SHALL set `owner:` in
@@ -79,7 +81,7 @@ Writes, each only when absent (nothing is overwritten; what was written and what
                            `guard: {mode: block}`, empty governed and layout
     .claude/settings.json  a PreToolUse hook running `lockstep-hook` (merged into an existing file)
     .codex/hooks.json      the same hook for Codex (merged into an existing file)
-    lefthook.yml           a `lockstep` pre-commit command (added to an existing file)
+    lefthook.yml           a `lockstep` pre-push command (added to an existing file; migrates init's old pre-commit command)
     .gitignore             a `.lockstep/` line, the edit guard's log folder
 
 The hook and lefthook commands install Lockstep from a git address with `uvx`, so no file holds an absolute path.
@@ -294,37 +296,86 @@ def _has_guard(config: Path) -> bool:
     return isinstance(data, dict) and guard_mode(data) is not None
 
 
+def _load_lefthook(path: Path) -> tuple[YAML, dict, dict]:
+    """Load `lefthook.yml` and return `(yaml, root_mapping, pre_push_commands)` or raise ValueError on bad YAML/shape."""
+    yaml = YAML()
+    yaml.preserve_quotes = True
+    yaml.width = 4096
+    try:
+        data = yaml.load(path) if path.is_file() else None
+    except YAMLError as err:
+        raise ValueError(f"{path}: invalid YAML: {err}") from err
+    if data is None:
+        data = {}
+    if not isinstance(data, dict):
+        raise ValueError(f"{path}: expected a YAML mapping at root")
+    pre_push = data.get("pre-push")
+    if pre_push is None:
+        pre_push = {}
+        data["pre-push"] = pre_push
+    if not isinstance(pre_push, dict):
+        raise ValueError(f"{path}: expected a YAML mapping under 'pre-push'")
+    commands = pre_push.get("commands")
+    if commands is None:
+        commands = {}
+        pre_push["commands"] = commands
+    if not isinstance(commands, dict):
+        raise ValueError(f"{path}: expected a YAML mapping under 'pre-push.commands'")
+    return yaml, data, commands
+
+
+def _migrate_old_pre_commit(data: dict, generated: tuple[str, ...]) -> bool:
+    """Remove init's own exact unmodified earlier generated `pre-commit.commands.lockstep`, pruning empty parents."""
+    pre_commit = data.get("pre-commit")
+    if not isinstance(pre_commit, dict):
+        return False
+    pre_cmds = pre_commit.get("commands")
+    if not isinstance(pre_cmds, dict):
+        return False
+    old_pre = pre_cmds.get("lockstep")
+    if not (isinstance(old_pre, dict) and set(old_pre.keys()) == {"run"} and old_pre.get("run") in generated):
+        return False
+    del pre_cmds["lockstep"]
+    if not pre_cmds:
+        del pre_commit["commands"]
+    if not pre_commit:
+        del data["pre-commit"]
+    return True
+
+
 def _lefthook(path: Path, source: str) -> str:
-    """Add a `lockstep` pre-commit command to lefthook.yml (created if absent). Returns `wrote` or `skipped`."""
+    """Add a `lockstep` pre-push command to lefthook.yml (created if absent), migrating init's old pre-commit command. Returns `wrote` or `skipped`."""
     names = " ".join(name for name in CHECK_NAMES if name not in ("arch", "test-first", "project", "mutation"))
     # `lockstep check` with no name diffs against HEAD, which a repository's first commit does not have yet.
     skip_first = '[ -z "$c" ] && ! git rev-parse -q --verify HEAD >/dev/null && continue'
     old_run = f'for c in "" {names}; do {skip_first}; uvx --from {source} lockstep check $c || exit 1; done'
     freshness = f'uvx --from {source} lockstep check project --check'
     run = f'{old_run} && {freshness}'
-    yaml = YAML()
-    yaml.preserve_quotes = True
-    yaml.width = 4096
-    data = yaml.load(path) if path.is_file() else None
-    if data is None:
-        data = {}
-    commands = data.setdefault("pre-commit", {}).setdefault("commands", {})
-    existing = commands.get('lockstep')
+    yaml, data, commands = _load_lefthook(path)
+    changed = _migrate_old_pre_commit(data, (old_run, run))
+    existing = commands.get("lockstep")
     if existing is None:
-        commands['lockstep'] = {'run': run}
-    elif existing.get('run') == run:
-        return 'skipped'
-    elif existing.get('run') == old_run:
+        commands["lockstep"] = {"run": run}
+        changed = True
+    elif isinstance(existing, dict) and existing.get("run") == run:
+        pass
+    elif isinstance(existing, dict) and existing.get("run") == old_run:
         # Only an exact known generated command is safe to upgrade in place.
-        existing['run'] = run
+        existing["run"] = run
+        changed = True
     else:
         # Preserve custom policy, including old/custom Lockstep loops; add a separate gate.
-        guard = commands.get('lockstep-project')
+        guard = commands.get("lockstep-project")
         if guard is not None:
-            if guard.get('run') == freshness:
-                return 'skipped'
-            raise ValueError('lefthook command lockstep-project is custom; keep it and add lockstep check project --check under a free command name')
-        commands['lockstep-project'] = {'run': freshness}
+            if not (isinstance(guard, dict) and guard.get("run") == freshness):
+                raise ValueError(
+                    "lefthook command lockstep-project is custom; keep it and add lockstep check project --check under a free command name"
+                )
+        else:
+            commands["lockstep-project"] = {"run": freshness}
+            changed = True
+    if not changed:
+        return "skipped"
     with path.open("w", encoding="utf-8") as fh:
         yaml.dump(data, fh)
     return "wrote"

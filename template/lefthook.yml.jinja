@@ -1,4 +1,4 @@
-{# Implements: lockstep-guard/a-repository-made-with-the-defaults-works-for-anyone, lockstep-guard/a-workspace-repository-keeps-the-shared-hooks, lockstep-guard/the-commit-check-stages-rewritten-files-that-git-tracks, lockstep-checks/a-fresh-copy-rewrites-its-results-page-after-each-commit #}
+{# Implements: lockstep-guard/a-repository-made-with-the-defaults-works-for-anyone, lockstep-guard/a-workspace-repository-keeps-the-shared-hooks, lockstep-guard/commit-hooks-stay-fast-without-running-lockstep-fast-or-make-fast, lockstep-checks/a-fresh-copy-rewrites-its-results-page-after-each-commit #}
 {% if code2_workspace -%}
 remotes:
   - git_url: git@github-personal:BrianMills2718/code2-workspace.git
@@ -11,9 +11,9 @@ remotes:
 # The hook scripts are tracked in .githooks/ (core.hooksPath .githooks); do not let lefthook rewrite them, which
 # would also print a "Custom hooks paths are not supported" warning on every commit.
 no_auto_install: true
+{% if not code2_workspace -%}
 pre-commit:
   jobs:
-{%- if not code2_workspace %}
     - name: no-env-file
       # Refuse a staged .env or .env.* file at any depth; templates (.example, .sample, .template, .dist) are allowed.
       run: |
@@ -25,15 +25,7 @@ pre-commit:
       # gitleaks (https://github.com/gitleaks/gitleaks) on the staged changes only. False positive: add the
       # finding's fingerprint to .gitleaksignore.
       run: gitleaks git --staged --no-banner --redact --exit-code 1
-{%- endif %}
-    - name: lockstep-fast
-      # Skip on pure docs-only commits (archives, notes, raw sources, or .md/.txt/.rst outside tests/, template/, openspec/).
-      # Otherwise rewrite generated docstring and plan blocks, stage tracked rewrites (skipping gitignored files like docs/status.md), and run make fast.
-      run: |
-        staged=$(git diff --cached --name-only)
-        non_doc=$(printf '%s\n' "$staged" | while IFS= read -r f; do case "$f" in ""|openspec/changes/archive/*|raw/sources/*|notes/*) ;; tests/*|template/*|openspec/*) echo "$f" ;; *.md|*.txt|*.rst) ;; *) echo "$f" ;; esac; done)
-        [ -n "$staged" ] && [ -z "$non_doc" ] && exit 0
-        uv run lockstep check project | sed -n 's/^rewrote //p' | while read -r f; do git check-ignore -q -- "$f" || git add -- "$f" || exit 1; done && make fast
+{% endif -%}
 post-commit:
   jobs:
     # The commit now exists, so the ignored results page can say pass or fail for it: `make check` recorded the tree
@@ -42,6 +34,7 @@ post-commit:
       run: uv run lockstep check project > /dev/null
 pre-push:
   jobs:
-    # The full check runs at merge (ship); a push runs only the fast one.
+    # Commit hooks stay <3s (never run lockstep-fast or make fast in pre-commit). Push runs make fast; ship runs
+    # make fast (doc-only branches) or make check once at merge time and skips lockstep-fast via LEFTHOOK_EXCLUDE.
     - name: lockstep-fast
       run: make fast
