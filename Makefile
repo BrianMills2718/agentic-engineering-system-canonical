@@ -79,7 +79,7 @@ check: check-doc-facts  ## Fail-fast format/type checks first, then configurable
 	    $(PYTHON) -m pytest $$targets -q --tb=short --junitxml=.code2check/junit.xml; status=$$?; \
 	  else \
 	    echo "Running full test suite (scope=$$scope)..."; \
-	    $(PYTHON) -m pytest tests/ -q --tb=short -n auto -m "not slow" --junitxml=.code2check/junit.xml; status=$$?; \
+	    $(PYTHON) -m pytest tests/ -q --tb=short -n $${PYTEST_XDIST_AUTO_NUM_WORKERS:-2} -m "not slow" --junitxml=.code2check/junit.xml; status=$$?; \
 	  fi; \
 	  PYTHONPATH=src $(PYTHON) -c 'from pathlib import Path; from lockstep.checks.status import report; from lockstep.layout_wiki import RESULTS_PAGE, results_page; r = Path.cwd(); (r / RESULTS_PAGE).write_text(results_page(report(r)))' || exit 1; \
 	  PYTHONPATH=src $(PYTHON) -c 'import sys; from lockstep.checks.status import record_tree_cli; sys.exit(record_tree_cli([]))' || exit 1; \
@@ -169,7 +169,7 @@ check-trace:  ## Trace findings must equal $(TRACE_ACCEPTED): a new finding fail
 
 check-full:  ## make check with full test suite plus the slow end-to-end tests (used by gates-nightly)
 	@FORCE_FULL_CHECK=1 CHECK_TEST_SCOPE=full $(MAKE) --no-print-directory check
-	@$(PYTHON) -m pytest tests/ -q --tb=short -n auto -m slow
+	@$(PYTHON) -m pytest tests/ -q --tb=short -n $${PYTEST_XDIST_AUTO_NUM_WORKERS:-2} -m slow
 
 .PHONY: check-doc-facts refresh-doc-facts
 check-doc-facts:  ## Read-only freshness of declared facts, without whole-tree projection

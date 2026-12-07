@@ -14,8 +14,8 @@ Implemented by:
 
 - `copier.yml` — [`copier.yml:5`](../../copier.yml#L5)
 
-- Scenario `a-rendered-copy-has-both-hook-files`: tested by `tests/test_template_portable.py::test_a_rendered_copy_has_both_hook_files` ([`tests/test_template_portable.py:151`](../../tests/test_template_portable.py#L151))
-- Scenario `a-rendered-copy-s-decision-governs-a-real-file`: tested by `tests/test_template_portable.py::test_a_rendered_copy_s_decision_governs_a_real_file` ([`tests/test_template_portable.py:164`](../../tests/test_template_portable.py#L164))
+- Scenario `a-rendered-copy-has-both-hook-files`: tested by `tests/test_template_portable.py::test_a_rendered_copy_has_both_hook_files` ([`tests/test_template_portable.py:182`](../../tests/test_template_portable.py#L182))
+- Scenario `a-rendered-copy-s-decision-governs-a-real-file`: tested by `tests/test_template_portable.py::test_a_rendered_copy_s_decision_governs_a_real_file` ([`tests/test_template_portable.py:195`](../../tests/test_template_portable.py#L195))
 
 ## a copy runs its commit checks after a move and in every worktree
 
@@ -39,7 +39,7 @@ Implemented by:
 
 - `template/lockstep.yaml.jinja` — [`template/lockstep.yaml.jinja:2`](../../template/lockstep.yaml.jinja#L2)
 
-- Scenario `a-fresh-copy-has-its-homes-and-no-misplaced-document`: tested by `tests/test_template_portable.py::test_a_fresh_copy_has_its_homes_and_no_misplaced_document` ([`tests/test_template_portable.py:350`](../../tests/test_template_portable.py#L350))
+- Scenario `a-fresh-copy-has-its-homes-and-no-misplaced-document`: tested by `tests/test_template_portable.py::test_a_fresh_copy_has_its_homes_and_no_misplaced_document` ([`tests/test_template_portable.py:381`](../../tests/test_template_portable.py#L381))
 
 ## a fresh copy generates and checks its wiki
 
@@ -51,7 +51,7 @@ Implemented by:
 
 - `copier.yml` — [`copier.yml:11`](../../copier.yml#L11)
 
-- Scenario `a-fresh-copy-has-the-wiki-and-checks-it`: tested by `tests/test_template_portable.py::test_a_fresh_copy_has_the_wiki_and_checks_it` ([`tests/test_template_portable.py:322`](../../tests/test_template_portable.py#L322))
+- Scenario `a-fresh-copy-has-the-wiki-and-checks-it`: tested by `tests/test_template_portable.py::test_a_fresh_copy_has_the_wiki_and_checks_it` ([`tests/test_template_portable.py:353`](../../tests/test_template_portable.py#L353))
 
 ## a fresh copy ships its planned file layout
 
@@ -63,8 +63,8 @@ Implemented by:
 
 - `template/lockstep.yaml.jinja` — [`template/lockstep.yaml.jinja:1`](../../template/lockstep.yaml.jinja#L1)
 
-- Scenario `a-fresh-copy-refuses-an-unplanned-source-file`: tested by `tests/test_template_portable.py::test_a_fresh_copy_refuses_an_unplanned_source_file` ([`tests/test_template_portable.py:180`](../../tests/test_template_portable.py#L180))
-- Scenario `a-default-copy-with-no-remote-passes-make-check`: tested by `tests/test_template_portable.py::test_a_default_copy_with_no_remote_passes_make_check` ([`tests/test_template_portable.py:271`](../../tests/test_template_portable.py#L271))
+- Scenario `a-fresh-copy-refuses-an-unplanned-source-file`: tested by `tests/test_template_portable.py::test_a_fresh_copy_refuses_an_unplanned_source_file` ([`tests/test_template_portable.py:211`](../../tests/test_template_portable.py#L211))
+- Scenario `a-default-copy-with-no-remote-passes-make-check`: tested by `tests/test_template_portable.py::test_a_default_copy_with_no_remote_passes_make_check` ([`tests/test_template_portable.py:302`](../../tests/test_template_portable.py#L302))
 
 ## a fresh copy starts each session with the wiki index
 
@@ -76,7 +76,7 @@ Implemented by:
 
 - `copier.yml` — [`copier.yml:9`](../../copier.yml#L9)
 
-- Scenario `both-clients-get-the-index-at-session-start`: tested by `tests/test_template_portable.py::test_both_clients_get_the_index_at_session_start` ([`tests/test_template_portable.py:332`](../../tests/test_template_portable.py#L332))
+- Scenario `both-clients-get-the-index-at-session-start`: tested by `tests/test_template_portable.py::test_both_clients_get_the_index_at_session_start` ([`tests/test_template_portable.py:363`](../../tests/test_template_portable.py#L363))
 
 ## a refusal lists the files the plan allows
 
@@ -152,7 +152,7 @@ Implemented by:
 
 - Scenario `a-governed-file-outside-every-fixed-glob-is-warned-about`: tested by `tests/lockstep/test_lockstep_hook.py::test_by_default_an_undeclared_governed_file_is_warned_about_and_logged_as_would_block` ([`tests/lockstep/test_lockstep_hook.py:112`](../../tests/lockstep/test_lockstep_hook.py#L112))
 - Scenario `a-file-under-a-fixed-glob-is-refused`: tested by `tests/lockstep/test_lockstep_hook.py::test_a_file_the_side_file_marks_fixed_is_still_refused` ([`tests/lockstep/test_lockstep_hook.py:121`](../../tests/lockstep/test_lockstep_hook.py#L121))
-- Scenario `a-fresh-template-copy-refuses-an-unplanned-source-file`: tested by `tests/test_template_portable.py::test_a_fresh_copy_refuses_an_unplanned_source_file` ([`tests/test_template_portable.py:181`](../../tests/test_template_portable.py#L181))
+- Scenario `a-fresh-template-copy-refuses-an-unplanned-source-file`: tested by `tests/test_template_portable.py::test_a_fresh_copy_refuses_an_unplanned_source_file` ([`tests/test_template_portable.py:212`](../../tests/test_template_portable.py#L212))
 - Scenario `guard-mode-block-refuses-an-unplanned-governed-file`: tested by `tests/lockstep/test_lockstep_hook.py::test_guard_mode_in_lockstep_yaml_sets_refuse_or_warn` ([`tests/lockstep/test_lockstep_hook.py:382`](../../tests/lockstep/test_lockstep_hook.py#L382))
 - Scenario `pcw-mode-overrides-guard-mode`: tested by `tests/lockstep/test_lockstep_hook.py::test_a_set_pcw_mode_wins_over_guard_mode` ([`tests/lockstep/test_lockstep_hook.py:396`](../../tests/lockstep/test_lockstep_hook.py#L396))
 - Scenario `an-unknown-guard-mode-refuses-and-is-reported`: tested by `tests/lockstep/test_lockstep_hook.py::test_an_unknown_guard_mode_refuses_and_is_reported` ([`tests/lockstep/test_lockstep_hook.py:410`](../../tests/lockstep/test_lockstep_hook.py#L410))
@@ -174,7 +174,7 @@ Implemented by:
 
 - Scenario `antigravity-pretooluse-logs-and-enforces-derived-targets-and-requirement-handovers`: tested by `tests/lockstep/test_lockstep_hook.py::test_antigravity_pretooluse_logs_and_enforces_derived_targets_and_requirement_handovers` ([`tests/lockstep/test_lockstep_hook.py:573`](../../tests/lockstep/test_lockstep_hook.py#L573)), `tests/lockstep/test_lockstep_hook.py::test_antigravity_normalization_preserves_content_and_ignores_dot_agents_cwd` ([`tests/lockstep/test_lockstep_hook.py:741`](../../tests/lockstep/test_lockstep_hook.py#L741))
 - Scenario `antigravity-posttooluse-refreshes-generated-wiki-and-prints-valid-json`: tested by `tests/lockstep/checks/test_lockstep_doc_projection.py::test_antigravity_posttooluse_refreshes_generated_wiki_and_prints_valid_json` ([`tests/lockstep/checks/test_lockstep_doc_projection.py:487`](../../tests/lockstep/checks/test_lockstep_doc_projection.py#L487))
-- Scenario `lockstep-init-and-the-starter-template-install-antigravity-hooks-without-overwriting-others`: tested by `tests/test_template_portable.py::test_init_and_template_install_antigravity_hooks_without_overwriting_others` ([`tests/test_template_portable.py:425`](../../tests/test_template_portable.py#L425))
+- Scenario `lockstep-init-and-the-starter-template-install-antigravity-hooks-without-overwriting-others`: tested by `tests/test_template_portable.py::test_init_and_template_install_antigravity_hooks_without_overwriting_others` ([`tests/test_template_portable.py:456`](../../tests/test_template_portable.py#L456))
 
 ## derived projection targets are read only at edit time
 
@@ -311,7 +311,7 @@ Implemented by:
 - `copier.yml` — [`copier.yml:19`](../../copier.yml#L19)
 
 - Scenario `sessionstart-appends-red-criteria-rows-for-claude-codex-and-antigravity`: tested by `tests/lockstep/test_polyrepo_docmeta_session_start.py::test_sessionstart_appends_red_criteria_rows_for_all_clients` ([`tests/lockstep/test_polyrepo_docmeta_session_start.py:258`](../../tests/lockstep/test_polyrepo_docmeta_session_start.py#L258))
-- Scenario `fresh-copier-copy-includes-portable-criteria-list-json-starter`: tested by `tests/test_template_portable.py::test_fresh_copier_copy_includes_portable_criteria_list_starter` ([`tests/test_template_portable.py:465`](../../tests/test_template_portable.py#L465))
+- Scenario `fresh-copier-copy-includes-portable-criteria-list-json-starter`: tested by `tests/test_template_portable.py::test_fresh_copier_copy_includes_portable_criteria_list_starter` ([`tests/test_template_portable.py:496`](../../tests/test_template_portable.py#L496))
 
 ## shell commands are judged by the paths they write
 
@@ -332,13 +332,14 @@ Implemented by:
 
 ID: `lockstep-guard/the-commit-check-stages-rewritten-files-that-git-tracks` — Status: **implemented and tested**
 
-The `lockstep-fast` pre-commit job of a copy SHALL stage each file `lockstep check project` reports as rewritten, except a file git ignores, and SHALL then run `make fast`. ([spec](../../openspec/specs/lockstep-guard/spec.md))
+When staged files are non-empty and every staged path is doc-only (under `openspec/changes/archive/`, `raw/sources/`, or `notes/`, or a `.md`, `.txt`, or `.rst` file outside `tests/`, `template/`,... ([spec](../../openspec/specs/lockstep-guard/spec.md))
 
 Implemented by:
 
 - `template/lefthook.yml.jinja` — [`template/lefthook.yml.jinja:1`](../../template/lefthook.yml.jinja#L1)
 
 - Scenario `an-ignored-status-page-does-not-block-a-commit`: tested by `tests/test_template_portable.py::test_an_ignored_status_page_does_not_block_a_commit` ([`tests/test_template_portable.py:131`](../../tests/test_template_portable.py#L131))
+- Scenario `a-pure-docs-only-commit-skips-make-fast`: tested by `tests/test_template_portable.py::test_a_pure_docs_only_commit_skips_make_fast` ([`tests/test_template_portable.py:153`](../../tests/test_template_portable.py#L153))
 
 ## the edit guard logs outside the checkout
 
@@ -376,4 +377,4 @@ Implemented by:
 
 - `copier.yml` — [`copier.yml:13`](../../copier.yml#L13)
 
-- Scenario `an-update-of-an-older-copy-keeps-it-without-a-plan`: tested by `tests/test_template_portable.py::test_an_update_of_an_older_copy_keeps_it_without_a_plan` ([`tests/test_template_portable.py:215`](../../tests/test_template_portable.py#L215))
+- Scenario `an-update-of-an-older-copy-keeps-it-without-a-plan`: tested by `tests/test_template_portable.py::test_an_update_of_an_older_copy_keeps_it_without_a_plan` ([`tests/test_template_portable.py:246`](../../tests/test_template_portable.py#L246))
