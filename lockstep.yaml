@@ -118,8 +118,11 @@ layout:
   - lockstep-checks/status-lists-each-part-with-its-mode-and-last-gate-result
   - lockstep-checks/prior-art-and-layout-checks-obey-lockstep-yaml-modes
   - lockstep-checks/seams-component-public-interfaces-are-declared-in-python-and-enforced-at-check-time
+  - lockstep-checks/project-syncs-openspec-capability-index-into-agents-md-markers
+  - lockstep-checks/core-model-spec-changes-check-for-core-model-in-agents-md
   tests:
   - tests/lockstep/checks/test_lockstep_check_changed.py
+  - tests/lockstep/checks/test_lockstep_check_core_model.py
   - tests/lockstep/checks/test_lockstep_check_parts.py
   - tests/lockstep/checks/test_lockstep_check_plugin.py
   - tests/lockstep/checks/test_lockstep_check_seams.py
@@ -131,6 +134,7 @@ layout:
   - lockstep-checks/prior-art-and-layout-checks-obey-lockstep-yaml-modes
   - lockstep-checks/docmeta-folders-and-exclusions-are-configurable
   - lockstep-checks/trace-can-flag-untraced-public-source-modules
+  - lockstep-checks/core-model-spec-changes-check-for-core-model-in-agents-md
   - ship/planning-gates-are-set-in-lockstep-yaml
   - ship/add-on-gates-switch-off-from-the-copier-answers
   - ship/ship-prior-art-gate-obeys-checks-prior-art-from-the-default-branch
@@ -145,8 +149,25 @@ layout:
   - 'copier_answer_on(repo: Path, key: str) -> bool'
   - 'validator_source(repo: Path) -> tuple[str, str] | None'
   tests:
+  - tests/lockstep/checks/test_lockstep_check_core_model.py
   - tests/lockstep/checks/test_lockstep_checks_config.py
   - tests/lockstep/checks/test_lockstep_check_seams.py
+- path: src/lockstep/checks/core_model.py
+  purpose: 'AGENTS.md OpenSpec capability index sync (`<!-- lockstep:specs:start -->`...`<!-- lockstep:specs:end -->`) and adopt-when-changed `## Core Model` check'
+  implements:
+  - lockstep-checks/project-syncs-openspec-capability-index-into-agents-md-markers
+  - lockstep-checks/core-model-spec-changes-check-for-core-model-in-agents-md
+  exports:
+  - Result
+  - 'spec_summaries(root: Path) -> list[tuple[str, str]]'
+  - 'render_specs_index(entries: list[tuple[str, str]]) -> str'
+  - 'sync_agents_specs(root: Path, text: str | None=None) -> str | None'
+  - 'agents_specs_warnings(root: Path) -> list[str]'
+  - 'has_core_model_section(text: str) -> bool'
+  - 'changed_spec_files(root: Path, start: str) -> list[str]'
+  - 'check(root: Path, base: str=''origin/main'', *, prototype_exempt: bool=False) -> Result'
+  tests:
+  - tests/lockstep/checks/test_lockstep_check_core_model.py
 - path: src/lockstep/checks/gate_records.py
   purpose: Record each run of ship's planning gates as one JSON line beside ship's day log
   implements:
@@ -226,7 +247,9 @@ layout:
   - lockstep-checks/a-layout-repository-generates-one-wiki-page-per-capability
   - lockstep-checks/project-check-fails-on-stale-or-unreachable-wiki-pages
   - lockstep-checks/a-generated-wiki-shows-test-results-at-this-checkout
+  - lockstep-checks/project-syncs-openspec-capability-index-into-agents-md-markers
   tests:
+  - tests/lockstep/checks/test_lockstep_check_core_model.py
   - tests/lockstep/checks/test_lockstep_check_plugin.py
   - tests/lockstep/checks/test_lockstep_check_project.py
   - tests/lockstep/test_lockstep_layout_plan.py

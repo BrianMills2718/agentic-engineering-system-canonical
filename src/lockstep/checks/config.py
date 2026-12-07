@@ -3,7 +3,8 @@
 Implements: lockstep-checks/each-check-can-be-set-to-block-warn-or-off-in-lockstep-yaml,
     lockstep-checks/prior-art-and-layout-checks-obey-lockstep-yaml-modes,
     lockstep-checks/docmeta-folders-and-exclusions-are-configurable,
-    lockstep-checks/trace-can-flag-untraced-public-source-modules
+    lockstep-checks/trace-can-flag-untraced-public-source-modules,
+    lockstep-checks/core-model-spec-changes-check-for-core-model-in-agents-md
 
 Requirement text (generated):
     lockstep-checks/each-check-can-be-set-to-block-warn-or-off-in-lockstep-yaml: `lockstep check
@@ -11,15 +12,15 @@ Requirement text (generated):
         `checks:` in `lockstep.yaml` at the repository root, where each check is `block` (the
         default when absent or when there is no file), `warn` or `off`; `seams` and `mutation` SHALL
         instead be `off` when absent (`layout` is `block` when a layout/`document_homes:` plan
-        exists and `off` otherwise), and a bare YAML `on` SHALL mean `block`. A failing `block`
-        check SHALL exit 1; a failing `warn` check SHALL print a `warning:` line and exit 0; an
-        `off` check SHALL not run, SHALL print `skipped (off)` and exit 0. A retired check name
-        (such as `helper-reuse`) set to `off` SHALL be silently ignored for backward compatibility,
-        while setting a retired check name to `warn`, `block`, or any other value, or setting an
-        invalid mode or any unknown check name, SHALL exit 2 naming it. The file's
-        `sources.human_pattern` (default `brian`), `owner` (no default) and `likec4` (default
-        `1.60.0`) settings SHALL be read from the same file. `lockstep check` with no name, or only
-        `--repo`, `--base` and `--json`, SHALL keep running the whole-tree plan check.
+        exists and `off` otherwise), `core-model` SHALL be `warn` when absent, and a bare YAML `on`
+        SHALL mean `block`. A failing `block` check SHALL exit 1; a failing `warn` check SHALL print
+        a `warning:` line and exit 0; an `off` check SHALL not run, SHALL print `skipped (off)` and
+        exit 0. A retired check name (such as `helper-reuse`) set to `off` SHALL be silently ignored
+        for backward compatibility, while setting a retired check name to `warn`, `block`, or any
+        other value, or setting an invalid mode or any unknown check name, SHALL exit 2 naming it.
+        The file's `sources.human_pattern` (default `brian`), `owner` (no default) and `likec4`
+        (default `1.60.0`) settings SHALL be read from the same file. `lockstep check` with no name,
+        or only `--repo`, `--base` and `--json`, SHALL keep running the whole-tree plan check.
     lockstep-checks/prior-art-and-layout-checks-obey-lockstep-yaml-modes: `lockstep check prior-art`
         and `lockstep check layout` MUST read their mode (`block`, `warn`, or `off`) from `checks:`
         in `lockstep.yaml` (`prior-art` defaults to `block`; `layout` defaults to `block` when the
@@ -43,6 +44,21 @@ Requirement text (generated):
         SHALL print each `untraced-module` finding as a warning and still exit 0 when no other trace
         finding exists; under `block`, any `untraced-module` finding SHALL fail `lockstep check
         trace` with exit 1.
+    lockstep-checks/core-model-spec-changes-check-for-core-model-in-agents-md: `lockstep check
+        core-model [--base <rev>]` (default `--base origin/main`, default mode `warn` in `checks:`
+        so existing consumer repositories receive a non-breaking adopt-when-changed warning until
+        they add `## Core Model` or opt into `block`/`off`) SHALL inspect whether any
+        `openspec/specs/*/spec.md` file was added or modified since the merge base with `<rev>`
+        (including untracked spec files). When no `AGENTS.md` exists at the repository root, or
+        `lockstep.yaml` sets `prototype_exempt: true`, or `<rev>` names no commit, or no
+        `openspec/specs/*/spec.md` file changed, it SHALL pass with `RESULT core-model ... exit=0`
+        and exit 0. When one or more `openspec/specs/*/spec.md` files changed in a non-exempt
+        repository with `AGENTS.md`, it SHALL check for a level-2 `## Core Model` or `## Current
+        Working Baseline` heading outside fenced code blocks in `AGENTS.md`: passing with
+        `has_core_model=1 exit=0` when present, and reporting `missing-core-model AGENTS.md` with
+        `has_core_model=0 exit=1` (converted to a non-blocking warning under default `warn` mode, or
+        failing with exit 1 under `checks.core-model: block`) when absent. A non-boolean
+        `prototype_exempt` value in `lockstep.yaml` SHALL exit 2 as a configuration error.
 
 Keys (all optional; a missing file means every default):
 
@@ -67,9 +83,11 @@ from lockstep.checks.arch import LIKEC4
 from lockstep.checks.sources import DEFAULT_HUMAN_PATTERN
 
 CHECK_NAMES = ("trace", "arch", "test-first", "sources", "docmeta", "project", "instructions", "changed", "suppressions",
-               "prior-art", "layout", "seams", "maintainability", "mutation")
+               "prior-art", "layout", "seams", "maintainability", "mutation", "core-model")
 # Checks a repository switches on itself: absent from `checks:` means off, not block.
 DEFAULT_OFF = ("layout", "seams", "mutation")
+# Adopt-when-changed checks defaulting to warn so existing consumer repos are not broken until they opt into block.
+DEFAULT_WARN = ("core-model",)
 _RETIRED_CHECKS = frozenset({"helper-reuse"})
 MODES = ("block", "warn", "off")
 SIDE_FILE = "lockstep.yaml"
@@ -105,14 +123,19 @@ class Config:
     docmeta_exclude: tuple[str, ...] = ()
     trace_untraced_modules: str = "off"
     trace_exclude_modules: tuple[str, ...] = ()
+    prototype_exempt: bool = False
 
     def mode(self, name: str) -> str:
-        """Return `block`, `warn` or `off` for a check (`layout` defaults to `block` when a layout/AES plan exists, else `off`)."""
+        """Return `block`, `warn` or `off` for a check (`layout` defaults to `block` when a layout/AES plan exists, else `off`; `core-model` defaults to `warn`)."""
         if name in self.modes:
             return self.modes[name]
         if name == "layout":
             return "block" if self.has_layout_plan else "off"
-        return "off" if name in DEFAULT_OFF else "block"
+        if name in DEFAULT_OFF:
+            return "off"
+        if name in DEFAULT_WARN:
+            return "warn"
+        return "block"
 
     def explicit_mode(self, name: str) -> str | None:
         """Return the mode explicitly set in `checks:` for `name`, or None when omitted."""
@@ -219,14 +242,14 @@ def check_setting(repo: Path, name: str) -> str:
     except yaml.YAMLError as exc:
         raise ConfigError(f"{SIDE_FILE} on the default branch is not YAML ({exc})") from exc
     if data is None:
-        return "off" if name in DEFAULT_OFF else "block"
+        return "off" if name in DEFAULT_OFF else ("warn" if name in DEFAULT_WARN else "block")
     if not isinstance(data, dict):
         raise ConfigError(f"{SIDE_FILE} on the default branch must hold a mapping")
     checks = data.get("checks") or {}
     if not isinstance(checks, dict):
         raise ConfigError(f"{SIDE_FILE}: checks must map a check name to block, warn or off")
     if name not in checks:
-        return "off" if name in DEFAULT_OFF else "block"
+        return "off" if name in DEFAULT_OFF else ("warn" if name in DEFAULT_WARN else "block")
     raw = checks[name]
     mode = "off" if raw is False else "block" if raw is True else raw
     if mode not in MODES:
@@ -332,6 +355,9 @@ def load(root: Path) -> Config:
     max_prod_lines = _max_prod_lines(data)
     docmeta_folders, docmeta_exclude = _docmeta_settings(data)
     trace_untraced, trace_exclude = _trace_settings(data)
+    proto = data.get("prototype_exempt", False)
+    if not isinstance(proto, bool):
+        raise ConfigError(f"{SIDE_FILE}: prototype_exempt must be true or false, not {proto!r}")
     return Config(
         modes=dict(modes),
         human_pattern=pattern,
@@ -346,6 +372,7 @@ def load(root: Path) -> Config:
         docmeta_exclude=docmeta_exclude,
         trace_untraced_modules=trace_untraced,
         trace_exclude_modules=trace_exclude,
+        prototype_exempt=proto,
     )
 
 

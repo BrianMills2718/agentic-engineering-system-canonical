@@ -42,7 +42,7 @@ _TOP = {"schema", "fixed",
         "checks", "sources", "owner", "likec4", "mutation", "maintainability", "docmeta", "trace", "project",
         "planning", "guard", "rules", "feedback", "session_start",
         "layout", "governed", "document_homes", "seams", "projections", "source_base_url",
-        "generated_wiki", "file_index"}
+        "generated_wiki", "file_index", "prototype_exempt"}
 
 
 class SideFile(NamedTuple):
@@ -211,5 +211,8 @@ def side_file_problems(root: Path, plan: dict) -> list[str]:
     fixed = data.get("fixed")
     if fixed is not None and (not isinstance(fixed, list) or not all(_text(g) for g in fixed)):
         problems.append(f"{SIDE_FILE}: fixed must be a list of path globs, such as [\"src/core/*\"].")
+    proto = data.get("prototype_exempt")
+    if proto is not None and not isinstance(proto, bool):
+        problems.append(f"{SIDE_FILE}: prototype_exempt must be true or false, not {proto!r}.")
     problems.extend(_planning_setting_problems(data))
     return problems

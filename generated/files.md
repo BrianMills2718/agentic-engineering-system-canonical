@@ -65,6 +65,10 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [lockstep.yaml](../lockstep.yaml) | Lockstep governs its own package: every file under src/lockstep/ is a layout row, and the edit hook refuses an unplanned one (openspec lockstep-checks/lockst... |
 | [lychee.toml](../lychee.toml) | Wiki citations link to a line on GitHub (`file.md#L9`); offline, lychee reads that as a missing heading. |
 | [openspec/changes/archive/.gitkeep](../openspec/changes/archive/.gitkeep) | Repository file |
+| [openspec/changes/archive/2026-12-07-add-core-model-and-specs-index/proposal.md](../openspec/changes/archive/2026-12-07-add-core-model-and-specs-index/proposal.md) | Change: Template Core Model stub, AGENTS.md OpenSpec index sync, and adopt-when-changed Core Model check |
+| [openspec/changes/archive/2026-12-07-add-core-model-and-specs-index/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-07-add-core-model-and-specs-index/specs/lockstep-checks/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-07-add-core-model-and-specs-index/specs/lockstep-guard/spec.md](../openspec/changes/archive/2026-12-07-add-core-model-and-specs-index/specs/lockstep-guard/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-07-add-core-model-and-specs-index/tasks.md](../openspec/changes/archive/2026-12-07-add-core-model-and-specs-index/tasks.md) | Markdown document |
 | [openspec/changes/archive/2026-12-07-fix-ship-gates-and-py311-test/proposal.md](../openspec/changes/archive/2026-12-07-fix-ship-gates-and-py311-test/proposal.md) | Change: Harden delivery_gate accepted status, ship_sprawl default-branch budget, and Python 3.11 test compatibility |
 | [openspec/changes/archive/2026-12-07-fix-ship-gates-and-py311-test/specs/ship/spec.md](../openspec/changes/archive/2026-12-07-fix-ship-gates-and-py311-test/specs/ship/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-07-fix-ship-gates-and-py311-test/tasks.md](../openspec/changes/archive/2026-12-07-fix-ship-gates-and-py311-test/tasks.md) | Markdown document |
@@ -84,6 +88,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [src/lockstep/checks/changed.py](../src/lockstep/checks/changed.py) | Changed check: requirements whose text differs from a base revision, with their code, tests and plan. |
 | [src/lockstep/checks/cli.py](../src/lockstep/checks/cli.py) | `lockstep check <name> [options]`: run one commit check and apply its mode from `lockstep.yaml`. |
 | [src/lockstep/checks/config.py](../src/lockstep/checks/config.py) | Read the commit checks' settings from `lockstep.yaml` at the repository root. |
+| [src/lockstep/checks/core_model.py](../src/lockstep/checks/core_model.py) | AGENTS.md OpenSpec capability index sync and adopt-when-changed `## Core Model` check. |
 | [src/lockstep/checks/docmeta.py](../src/lockstep/checks/docmeta.py) | Docmeta check: the OKF front matter of every page under `wiki/` is complete, fresh and findable. |
 | [src/lockstep/checks/gate_records.py](../src/lockstep/checks/gate_records.py) | One JSON line per run of ship's planning gates, beside ship's day log, for a later review of whether each helped. |
 | [src/lockstep/checks/instructions.py](../src/lockstep/checks/instructions.py) | Instructions check: the agent instruction files of one repository obey the size, filename and delta-only rules. |
@@ -180,6 +185,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [tests/lockstep/checks/lockstep_checks_support.py](../tests/lockstep/checks/lockstep_checks_support.py) | Helpers that build small throwaway repositories for the commit checks to run on (from code2check's conftest). |
 | [tests/lockstep/checks/test_lockstep_check_arch.py](../tests/lockstep/checks/test_lockstep_check_arch.py) | Tests for turning the LikeC4 diagram into import-linter contracts. |
 | [tests/lockstep/checks/test_lockstep_check_changed.py](../tests/lockstep/checks/test_lockstep_check_changed.py) | Tests for the changed check: requirements whose text differs from a base revision, run on throwaway git repositories. |
+| [tests/lockstep/checks/test_lockstep_check_core_model.py](../tests/lockstep/checks/test_lockstep_check_core_model.py) | Tests for AGENTS.md OpenSpec capability index sync and adopt-when-changed Core Model check. |
 | [tests/lockstep/checks/test_lockstep_check_docmeta.py](../tests/lockstep/checks/test_lockstep_check_docmeta.py) | Tests for the docmeta check over a repository's wiki/ folder. |
 | [tests/lockstep/checks/test_lockstep_check_instructions.py](../tests/lockstep/checks/test_lockstep_check_instructions.py) | Tests for `lockstep check instructions` (the blocking instruction-file rules). |
 | [tests/lockstep/checks/test_lockstep_check_links.py](../tests/lockstep/checks/test_lockstep_check_links.py) | Tests for the generated link file `docs/links.json` (spec lockstep-checks). |

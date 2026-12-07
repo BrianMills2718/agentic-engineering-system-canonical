@@ -12,11 +12,11 @@ Requirement text (generated):
         write, for each of these that is absent, `lockstep.yaml` (setting `generated_wiki: true`,
         `file_index: true`, a `checks:` map setting every commit check to `block` — including
         `layout: block` so its `document_homes:` and `research/` wall are enforced immediately —
-        except the opt-in checks `seams` and `mutation` set to `off` with a comment saying what each
-        does, `maintainability.max_prod_lines`, `owner`, `sources.human_pattern`, a `planning:`
-        section setting `gate` and `one_page_plans` to `off` and `intent_check` to `warn` with
-        comments saying what each does, a `guard:` section setting `mode: warn` and
-        `derived_targets: block` with a comment saying what each does, and standard
+        except the opt-in checks `seams` and `mutation` set to `off` and `core-model` set to `warn`
+        with a comment saying what each does, `maintainability.max_prod_lines`, `owner`,
+        `sources.human_pattern`, a `planning:` section setting `gate` and `one_page_plans` to `off`
+        and `intent_check` to `warn` with comments saying what each does, a `guard:` section setting
+        `mode: warn` and `derived_targets: block` with a comment saying what each does, and standard
         `document_homes:` covering the adopted `wiki_methodology` concern roots without forcing
         `layout:` rows), `wiki/index.md` as the navigational front door when absent, a Claude Code
         hook config in `.claude/settings.json`, a Codex hook config in `.codex/hooks.json`, neither
@@ -109,7 +109,7 @@ import sys
 from ruamel.yaml import YAML
 from ruamel.yaml.error import YAMLError
 
-from lockstep.checks.config import CHECK_NAMES, DEFAULT_OFF
+from lockstep.checks.config import CHECK_NAMES, DEFAULT_OFF, DEFAULT_WARN
 from lockstep.checks.sources import DEFAULT_HUMAN_PATTERN
 from lockstep.layout_plan import standard_document_homes
 from lockstep.ship_sprawl import default_max_prod_lines
@@ -166,10 +166,15 @@ def lockstep_yaml(owner: str, human_pattern: str = DEFAULT_HUMAN_PATTERN, max_pr
     notes = {"layout": "document_homes, research promotion wall, and optional layout rows",
              "seams": "opt-in: component __all__ typed seams and no external imports of package internals",
              "maintainability": "new broad excepts, bare except-pass, complexity, duplicate blocks, file growth",
-             "mutation": "nightly mutmut run listing surviving mutants (needs mutmut)"}
+             "mutation": "nightly mutmut run listing surviving mutants (needs mutmut)",
+             "core-model": "adopt-when-changed: warn when openspec/specs/ changes while AGENTS.md lacks ## Core Model"}
     init_off = set(DEFAULT_OFF) - {"layout"}
-    checks = "\n".join(f"  {name}: off  # {notes[name]}; set block or warn to switch on" if name in init_off
-                        else f"  {name}: block" for name in CHECK_NAMES)
+    init_warn = set(DEFAULT_WARN)
+    checks = "\n".join(
+        f"  {name}: off  # {notes[name]}; set block or warn to switch on" if name in init_off
+        else (f"  {name}: warn  # {notes[name]}" if name in init_warn else f"  {name}: block")
+        for name in CHECK_NAMES
+    )
     homes = "\n".join(f"  {home}: {json.dumps(what)}" for home, what in standard_document_homes().items())
     return f"""# Lockstep's settings (docs: README.md, "Install Lockstep in a repository").
 schema: lockstep.side.v1
@@ -389,19 +394,24 @@ def _lefthook(path: Path, source: str) -> str:
     """Add a `lockstep` pre-push command to lefthook.yml (created if absent), migrating init's old pre-commit command. Returns `wrote` or `skipped`."""
     # `""` already runs the whole-tree layout check, so omit `layout` here to avoid running it twice.
     names = " ".join(name for name in CHECK_NAMES if name not in ("arch", "test-first", "project", "mutation", "layout"))
-    legacy_names = " ".join(name for name in CHECK_NAMES if name not in ("arch", "test-first", "project", "mutation"))
+    prev_names = " ".join(name for name in CHECK_NAMES if name not in ("arch", "test-first", "project", "mutation", "layout", "core-model"))
+    legacy_names = " ".join(name for name in CHECK_NAMES if name not in ("arch", "test-first", "project", "mutation", "core-model"))
     # `lockstep check` with no name diffs against HEAD, which a repository's first commit does not have yet.
     skip_first = '[ -z "$c" ] && ! git rev-parse -q --verify HEAD >/dev/null && continue'
     old_run = f'for c in "" {names}; do {skip_first}; uvx --from {source} lockstep check $c || exit 1; done'
+    prev_old = f'for c in "" {prev_names}; do {skip_first}; uvx --from {source} lockstep check $c || exit 1; done'
     legacy_old = f'for c in "" {legacy_names}; do {skip_first}; uvx --from {source} lockstep check $c || exit 1; done'
     freshness = f'uvx --from {source} lockstep check project --check'
     run = f'{old_run} && {freshness}'
+    prev_run = f'{prev_old} && {freshness}'
     legacy_run = f'{legacy_old} && {freshness}'
     unpinned_old = f'for c in "" {names}; do {skip_first}; uvx --from {SOURCE} lockstep check $c || exit 1; done'
+    unpinned_prev = f'for c in "" {prev_names}; do {skip_first}; uvx --from {SOURCE} lockstep check $c || exit 1; done'
     unpinned_legacy = f'for c in "" {legacy_names}; do {skip_first}; uvx --from {SOURCE} lockstep check $c || exit 1; done'
     unpinned_fresh = f'uvx --from {SOURCE} lockstep check project --check'
-    upgradable = (old_run, legacy_old, legacy_run, unpinned_old, unpinned_legacy,
-                  f'{unpinned_old} && {unpinned_fresh}', f'{unpinned_legacy} && {unpinned_fresh}')
+    upgradable = (old_run, prev_old, prev_run, legacy_old, legacy_run, unpinned_old, unpinned_prev, unpinned_legacy,
+                  f'{unpinned_old} && {unpinned_fresh}', f'{unpinned_prev} && {unpinned_fresh}',
+                  f'{unpinned_legacy} && {unpinned_fresh}')
     yaml, data, commands = _load_lefthook(path)
     changed = _migrate_old_pre_commit(data, (*upgradable, run))
     existing = commands.get("lockstep")

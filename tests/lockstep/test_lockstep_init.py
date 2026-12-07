@@ -36,7 +36,10 @@ def test_fresh_repository_gets_all_four(tmp_path, capsys):
     assert set(cfg["checks"]) == set(CHECK_NAMES)
     assert {n for n, m in cfg["checks"].items() if m is False} == (set(DEFAULT_OFF) - {"layout"})
     assert cfg["checks"]["layout"] == "block"
-    assert {m for m in cfg["checks"].values() if m is not False} == {"block"}
+    assert cfg["checks"]["core-model"] == "warn"
+    assert {n: m for n, m in cfg["checks"].items() if m is not False and n != "core-model"} == {
+        n: "block" for n in CHECK_NAMES if n not in (set(DEFAULT_OFF) - {"layout"}) and n != "core-model"
+    }
     assert "layout" not in cfg and "governed" not in cfg and "human_pattern" in cfg["sources"]
     assert cfg["planning"] == {"gate": False, "one_page_plans": False, "intent_check": "warn"} or cfg["planning"] == {"gate": "off", "one_page_plans": "off", "intent_check": "warn"}
     assert cfg["guard"] == {"mode": "warn", "derived_targets": "block"}
