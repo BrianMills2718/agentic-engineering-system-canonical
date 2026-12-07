@@ -80,8 +80,8 @@ Measured counts on `main` (post-reliability & authority reconciliation): **32/40
    - After retiring unused subsystems (`6A`, PR `#1222`) and excluding generated docstring blocks from line counts (`2B`, PR `#1224`), counted production Python stands at `13,232 / 15,000` lines (`1,768` lines headroom).
 4. **Projection module cohesion (`Q24`, resolved)**
    - Slice 2 (`2B`, PR `#1224`) decoupled docstring requirement sync (`project.docstring_text`, default `true`) from `generated_wiki`/`file_index`; `doc_projection.py`, `layout_wiki.py`, and `checks/project.py` each own a distinct projection role orchestrated through `lockstep check project` and `lockstep refresh`.
-5. **Unproven host/hook parity on Codex (`Q26`, `Q59`)**
-   - No captured live Codex `apply_patch` `PreToolUse` event has been replayed through `lockstep-hook` (`Q26`). Active hook verification under overriding `core.hooksPath` (`Q27`) now warns explicitly during `lockstep init`.
+5. **Host/hook parity on Codex (`Q26` resolved 2026-12-07; `Q59` open)**
+   - Live `codex-cli 0.174.0` verification confirmed `SessionStart` orientation delivery, `PreToolUse` `apply_patch` (`tool_input.command`) allow and deny before mutation on `generated/`, and `PostToolUse` `lockstep refresh --client codex` (`tests/lockstep/fixtures/codex-cli-0.174.0-hooks.json`). It also confirmed `codex-cli 0.174.0` runs hooks with `cwd` at the repo root and does **not** set `$CODEX_PROJECT_DIR` (so hooks must guard `cd "$CODEX_PROJECT_DIR"` with `[ -n "${CODEX_PROJECT_DIR:-}" ]`). Shell-based edits that bypass `PreToolUse` remain caught at `pre-push` and `ship`. Second-user Codex run (`Q59`) remains open.
 6. **Issue backlog (triaged via `6A`)** (`Q69`)
    - The 14 pre-Trim-Slice-2 workspace-consolidation issues were triaged (`#1136` closed as duplicate of `code2-workspace#314`; 13 transferred to `code2-workspace#1218`–`#1230`), leaving 3 active issues in AES (`#1181`, `#1120`, `#856`, plus `235` `on-hold`).
 
@@ -114,13 +114,13 @@ Full structured entries (with question, evidence, recommendation, and default) l
 
 ### Remaining verification gaps (owner: agent)
 
-`Q24`, `Q27`, `Q47`, `Q48`, `Q61`, and `Q70` are now resolved; remaining items:
+`Q24`, `Q26`, `Q27`, `Q47`, `Q48`, `Q61`, and `Q70` are now resolved; remaining items:
 
 | ID | Topic | Summary |
 | --- | --- | --- |
-| `Q71` | Dogfood telemetry evidence | Prod-line headroom reclaimed (`1,768` lines under `15,000`) and `dodaf`/`osint-workbench` verified on pinned `0.1.dev2033+ga414951fe` + current `main` (needing `lockstep check project` on upgrade); ongoing live hook telemetry collection remains open. |
+| `Q71` | Dogfood telemetry evidence | Prod-line headroom reclaimed under `15,000` and worktree `.venv` fallback + pre-declared keep/cut criteria added; ongoing live dogfood hook telemetry collection remains open. |
 | `Q25`, `Q31`, `Q32` | End-to-end sync proof, upward edits, behavioral typing | Broader default-session sync proof (`Q25`), OpenSpec upward-edit parity (`Q31`), and behavioral typing assessment (`Q32`). |
-| `Q26`, `Q59` | Codex live hook parity & second-user run | Capture real Codex `apply_patch` payload (`Q26`) and verify Codex second-user run when quota is available (`Q59`). |
+| `Q59` | Codex second-user run | Verify Codex second-user run when quota is available (`Q59`; live `codex-cli 0.174.0` hook capture `Q26` resolved 2026-12-07). |
 | `Q46`, `Q62`, `Q63` | Smaller check/workflow refinements | N/A-with-reason (`Q46`), duplicate session resume (`Q62`), acceptance diff check (`Q63`). |
 
 ### Ecosystem and moved-subsystem carryover (owner: agent; code now in `code2-workspace`)

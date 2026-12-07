@@ -920,3 +920,77 @@ def test_warn_document_home_does_not_bypass_block_unplanned_or_fixed(tmp_path, m
     fixed_out = decide({"tool_name": "Edit", "cwd": str(tmp_path), "tool_input": {"file_path": str(tmp_path / "generated/files.md")}})
     assert fixed_out is not None and fixed_out["hookSpecificOutput"]["permissionDecision"] == "deny"
     _hook._PENDING.clear()
+
+
+def test_captured_codex_cli_0_174_0_hook_payloads_replay_cleanly(tmp_path, monkeypatch, capsys):
+    """Q26: replay sanitized real codex-cli 0.174.0 SessionStart/PreToolUse/PostToolUse payloads."""
+    import io
+    import sys
+    from lockstep.doc_projection import refresh_cli
+    from lockstep.hook import main as hook_main
+    from lockstep.session_start import session_start_cli
+
+    fixture = json.loads((Path(__file__).parent / "fixtures" / "codex-cli-0.174.0-hooks.json").read_text(encoding="utf-8"))
+    assert fixture["codex_cli_version"] == "codex-cli 0.174.0"
+    assert fixture["observed_environment"] == {"codex_project_dir_set": False, "hook_cwd_equals_repo_root": True}
+
+    root = tmp_path / "codex-repo"
+    (root / ".git").mkdir(parents=True)
+    (root / "lockstep.yaml").write_text(
+        "schema: lockstep.side.v1\nowner: Example\ngenerated_wiki: true\nfile_index: true\n"
+        "guard:\n  mode: warn\n  derived_targets: block\n",
+        encoding="utf-8",
+    )
+    (root / "openspec/specs/demo").mkdir(parents=True)
+    (root / "openspec/specs/demo/spec.md").write_text(
+        "## Requirements\n\n### Requirement: Greets user\n\nThe app SHALL greet the caller warmly.\n",
+        encoding="utf-8",
+    )
+    (root / "src").mkdir()
+    (root / "src/app.py").write_text('"""Demo app.\n\nImplements: demo/greets-user\n"""\n\ndef greet() -> str:\n    return "hello"\n')
+    (root / "wiki").mkdir()
+    (root / "wiki/index.md").write_text("# Demo Wiki\n\nCANARY_SESSION_START_TOKEN\n", encoding="utf-8")
+    (root / "generated/wiki").mkdir(parents=True)
+    (root / "generated/wiki/index.md").write_text("# Generated Wiki Index\nORIGINAL_GENERATED_LINE\n", encoding="utf-8")
+
+    log_dir = tmp_path / "logs"
+    monkeypatch.setenv("LOCKSTEP_LOG_DIR", str(log_dir))
+    monkeypatch.delenv("PCW_MODE", raising=False)
+    monkeypatch.chdir(root)
+
+    def _event(name: str) -> dict:
+        ev = dict(fixture["events"][name])
+        ev["cwd"] = str(root)
+        return ev
+
+    # 1. SessionStart delivers wiki/index.md orientation for codex.
+    assert session_start_cli(["--client", "codex", "--repo", str(root)]) == 0
+    ss_out = json.loads(capsys.readouterr().out)
+    assert ss_out["hookSpecificOutput"]["hookEventName"] == "SessionStart"
+    assert "CANARY_SESSION_START_TOKEN" in ss_out["hookSpecificOutput"]["additionalContext"]
+
+    # 2. PreToolUse apply_patch targeting generated/wiki/index.md denies cleanly.
+    monkeypatch.setattr(sys, "argv", ["lockstep-hook", "--client", "codex"])
+    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(_event("pre_tool_use_deny"))))
+    assert hook_main() == 0
+    deny_out = json.loads(capsys.readouterr().out)
+    assert deny_out["hookSpecificOutput"]["permissionDecision"] == "deny"
+    assert "generated/wiki/index.md" in deny_out["hookSpecificOutput"]["permissionDecisionReason"]
+
+    # 3. PreToolUse apply_patch targeting src/app.py allows cleanly (no stdout).
+    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(_event("pre_tool_use_allow"))))
+    assert hook_main() == 0
+    assert capsys.readouterr().out == ""
+
+    # 4. PostToolUse apply_patch targeting src/app.py refreshes docstrings and generated wiki/index.
+    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(_event("post_tool_use_refresh"))))
+    assert refresh_cli(["--client", "codex"]) == 0
+    capsys.readouterr()
+    assert "Requirement text (generated):" in (root / "src/app.py").read_text(encoding="utf-8")
+    assert "demo/greets-user: The app SHALL greet the caller warmly." in (root / "src/app.py").read_text(encoding="utf-8")
+    assert (root / "generated/wiki/demo.md").is_file() and (root / "generated/files.md").is_file()
+
+    # Verify both PreToolUse decisions were logged accurately.
+    records = [json.loads(line) for p in sorted(log_dir.glob("hook-*.jsonl")) for line in p.read_text().splitlines()]
+    assert [r["decision"] for r in records] == ["deny", "pass"]
+    assert records[0]["file"] == "generated/wiki/index.md" and records[1]["files"] == ["src/app.py"]

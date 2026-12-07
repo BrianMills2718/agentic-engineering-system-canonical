@@ -1,0 +1,69 @@
+{
+  "codex_cli_version": "codex-cli 0.174.0",
+  "captured_date": "2026-12-07",
+  "notes": "Sanitized real hook payloads captured from `codex exec --dangerously-bypass-hook-trust --sandbox workspace-write --ephemeral` in an isolated throwaway repository. Local paths and random session/turn/tool IDs are replaced with placeholders.",
+  "observed_environment": {
+    "codex_project_dir_set": false,
+    "hook_cwd_equals_repo_root": true
+  },
+  "observed_live_results": {
+    "session_start_canary_delivered": true,
+    "pre_tool_use_deny_blocked_mutation": true,
+    "pre_tool_use_allow_applied_patch": true,
+    "post_tool_use_refresh_rewrote_files": 4
+  },
+  "events": {
+    "session_start": {
+      "session_id": "00000000-0000-0000-0000-000000000001",
+      "transcript_path": null,
+      "cwd": "/REPO_ROOT",
+      "hook_event_name": "SessionStart",
+      "model": "gpt-6.2-sol",
+      "permission_mode": "default",
+      "source": "startup"
+    },
+    "pre_tool_use_deny": {
+      "session_id": "00000000-0000-0000-0000-000000000001",
+      "turn_id": "00000000-0000-0000-0000-000000000002",
+      "transcript_path": null,
+      "cwd": "/REPO_ROOT",
+      "hook_event_name": "PreToolUse",
+      "model": "gpt-6.2-sol",
+      "permission_mode": "default",
+      "tool_name": "apply_patch",
+      "tool_input": {
+        "command": "*** Begin Patch\n*** Update File: generated/wiki/index.md\n@@\n-ORIGINAL_GENERATED_LINE\n+MUTATED\n*** End Patch"
+      },
+      "tool_use_id": "exec-00000000-0000-0000-0000-000000000001"
+    },
+    "pre_tool_use_allow": {
+      "session_id": "00000000-0000-0000-0000-000000000001",
+      "turn_id": "00000000-0000-0000-0000-000000000002",
+      "transcript_path": null,
+      "cwd": "/REPO_ROOT",
+      "hook_event_name": "PreToolUse",
+      "model": "gpt-6.2-sol",
+      "permission_mode": "default",
+      "tool_name": "apply_patch",
+      "tool_input": {
+        "command": "*** Begin Patch\n*** Update File: src/app.py\n@@\n-    return \"hi\"\n+    return \"hello\"\n*** End Patch"
+      },
+      "tool_use_id": "exec-00000000-0000-0000-0000-000000000002"
+    },
+    "post_tool_use_refresh": {
+      "session_id": "00000000-0000-0000-0000-000000000001",
+      "turn_id": "00000000-0000-0000-0000-000000000002",
+      "transcript_path": null,
+      "cwd": "/REPO_ROOT",
+      "hook_event_name": "PostToolUse",
+      "model": "gpt-6.2-sol",
+      "permission_mode": "default",
+      "tool_name": "apply_patch",
+      "tool_input": {
+        "command": "*** Begin Patch\n*** Update File: src/app.py\n@@\n-    return \"hi\"\n+    return \"hello\"\n*** End Patch"
+      },
+      "tool_response": "Exit code: 0\nWall time: 0.1 seconds\nOutput:\nSuccess. Updated the following files:\nM src/app.py\n",
+      "tool_use_id": "exec-00000000-0000-0000-0000-000000000002"
+    }
+  }
+}

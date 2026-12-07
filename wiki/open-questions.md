@@ -45,7 +45,7 @@ Generated from [docs/planning/open-questions.json](../docs/planning/open-questio
 | Q23 | resolved | agent | Where the built tool still differs from the design |
 | Q24 | resolved | agent | Overlapping projection paths where the design says one |
 | Q25 | open | agent | Prove the complete synchronization loop |
-| Q26 | open | agent | Guard checked against a real Codex patch event |
+| Q26 | resolved | agent | Guard checked against a real Codex patch event |
 | Q27 | resolved | agent | Installation acceptance versus active enforcement |
 | Q28 | resolved | agent | Empty policy discovery must stay unknown |
 | Q29 | open | agent | Collector reliability |
