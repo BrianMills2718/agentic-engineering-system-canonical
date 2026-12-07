@@ -1269,9 +1269,9 @@
       "resolves_with": "Brian's design decision in /grill-me.",
       "recommendation": "Keep a lightweight, configurable (block|warn|off) pre-implementation contract check (verbatim request + explicit Shortcuts / Left Out reviewed by an independent read) either in Lockstep or cleanly invoked from the planning layer rather than relying solely on prose rules.",
       "default": "AES checks structural traceability only; intent alignment remains prose policy in code2-workspace.",
-      "evidence": "Audit 2026-12-06 and Decision 0010 explicit non-claims: passing trace/arch/test checks does not prove agents built the intended product behavior.",
+      "evidence": "Resolved 2026-12-07 (Brian: \"i apprve all yoru recomemdnaitons\" on 5A): added opt-in planning.intent_check (off | warn | block; default off on existing repos, warn in template/ and lockstep init) and src/lockstep/intent_gate.py in ship verifying non-empty ## Verbatim request, ## Shortcuts / Left Out, and a content-hashed cold-read receipt (ship --record-intent-check <sha> --by <reviewer>) on added/modified OpenSpec proposals with zero LLM calls in make check or ship.",
       "owner": "brian",
-      "status": "open",
+      "status": "resolved",
       "touches": [
         "planning",
         "verification",
