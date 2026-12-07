@@ -139,7 +139,7 @@ def stale_checkout_warning(root: Path) -> str | None:
 
 def _criteria_status(row: dict[str, object]) -> str:
     raw = str(row.get("status") or "not built").strip().lower()
-    if raw.startswith("built") or raw == "accepted":
+    if raw.startswith(("built", "accepted")):
         return "built"
     return "partly" if raw in ("partly", "partial", "unproven") else "not_built"
 

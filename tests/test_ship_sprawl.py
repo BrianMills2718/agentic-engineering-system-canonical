@@ -255,3 +255,82 @@ def test_generated_docstring_requirement_blocks_do_not_count_against_max_prod_li
     _git(repo, "commit", "-m", "sync generated requirement docstring block")
 
     assert sprawl_refusal(_FakeRun(), repo) is None
+
+
+@pytest.mark.req("ship/a-feature-branch-cannot-bypass-max-prod-lines-by-raising-or-removing-it-locally")
+def test_feature_branch_cannot_bypass_max_prod_lines_by_raising_or_removing_it_locally(tmp_path: Path) -> None:
+    def _case(name: str, base_files: dict[str, str], branch_files: dict[str, str | None], msg: str) -> str | None:
+        sub = tmp_path / name
+        sub.mkdir()
+        repo = _init_repo(sub, base_files)
+        for rel, content in branch_files.items():
+            target = repo / rel
+            if content is None:
+                target.unlink()
+            else:
+                target.write_text(content, encoding="utf-8")
+        _git(repo, "add", "-A")
+        _git(repo, "commit", "-m", msg)
+        return sprawl_refusal(_FakeRun(), repo)
+
+    # 1. Raising max_prod_lines locally on a feature branch cannot bypass the default-branch budget.
+    refused_raise = _case(
+        "raise",
+        {
+            "lockstep.yaml": "schema: lockstep.side.v1\nchecks:\n  maintainability: block\nmaintainability:\n  max_prod_lines: 5\n",
+            "src/pkg/app.py": "a = 1\nb = 2\n",
+        },
+        {
+            "lockstep.yaml": "schema: lockstep.side.v1\nchecks:\n  maintainability: block\nmaintainability:\n  max_prod_lines: 999\n",
+            "src/pkg/app.py": "a = 1\nb = 2\nc = 3\nd = 4\ne = 5\nf = 6\n",
+        },
+        "try raising max_prod_lines locally",
+    )
+    assert refused_raise is not None
+    assert "budget-exceeded prod-lines: 6" in refused_raise
+    assert "max_prod_lines 5" in refused_raise
+
+    # 2. Removing max_prod_lines (or deleting lockstep.yaml) locally cannot bypass the default-branch budget.
+    refused_remove = _case(
+        "remove",
+        {
+            "lockstep.yaml": "schema: lockstep.side.v1\nmaintainability:\n  max_prod_lines: 5\n",
+            "src/pkg/app.py": "a = 1\nb = 2\n",
+        },
+        {
+            "lockstep.yaml": None,
+            "src/pkg/app.py": "a = 1\nb = 2\nc = 3\nd = 4\ne = 5\nf = 6\n",
+        },
+        "try deleting lockstep.yaml locally",
+    )
+    assert refused_remove is not None
+    assert "max_prod_lines 5" in refused_remove
+
+    # 3. Initial adoption (default branch has lockstep.yaml without max_prod_lines) still enforces HEAD's new budget.
+    refused_adopt = _case(
+        "adopt",
+        {
+            "lockstep.yaml": "schema: lockstep.side.v1\nchecks:\n  layout: block\n",
+            "src/pkg/app.py": "a = 1\nb = 2\n",
+        },
+        {
+            "lockstep.yaml": "schema: lockstep.side.v1\nchecks:\n  layout: block\nmaintainability:\n  max_prod_lines: 5\n",
+            "src/pkg/app.py": "a = 1\nb = 2\nc = 3\nd = 4\ne = 5\nf = 6\n",
+        },
+        "adopt max_prod_lines on branch",
+    )
+    assert refused_adopt is not None
+    assert "max_prod_lines 5" in refused_adopt
+
+    # 4. Dedicated config-only PR raising max_prod_lines with zero prod-line growth passes.
+    assert _case(
+        "bump",
+        {
+            "lockstep.yaml": "schema: lockstep.side.v1\nmaintainability:\n  max_prod_lines: 5\n",
+            "src/pkg/app.py": "a = 1\nb = 2\nc = 3\nd = 4\ne = 5\nf = 6\n",
+        },
+        {
+            "lockstep.yaml": "schema: lockstep.side.v1\nmaintainability:\n  max_prod_lines: 10\n",
+        },
+        "deliberately raise max_prod_lines without growing code",
+    ) is None

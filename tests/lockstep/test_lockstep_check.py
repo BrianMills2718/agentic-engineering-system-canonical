@@ -131,8 +131,8 @@ def test_added_symbols_reads_the_file_as_utf8_whatever_the_locale(proj, monkeypa
     path.write_text(path.read_text(encoding="utf-8") + '\n\ndef extra() -> int:\n    return 1  # \u00e9\n', encoding="utf-8")
     real = Path.read_text
 
-    def ascii_locale(self, encoding=None, errors=None, newline=None):  # what an unset encoding means under LANG=C
-        return real(self, encoding=encoding or "ascii", errors=errors, newline=newline)
+    def ascii_locale(self, encoding=None, errors=None, *args, **kwargs):  # what an unset encoding means under LANG=C
+        return real(self, encoding or "ascii", errors, *args, **kwargs)
     monkeypatch.setattr(Path, "read_text", ascii_locale)
     assert _added_symbols(proj, "HEAD", rel)  # `extra` is added; reading the accented file must not raise
 
