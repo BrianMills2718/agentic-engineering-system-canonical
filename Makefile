@@ -143,11 +143,6 @@ check-seams:  ## Check declared Python-native component seams when checks.seams 
 	if [ $$ec -ne 0 ] || ! printf '%s\n' "$$out" | grep -Eq '^RESULT seams |^seams: skipped \(off\)'; then printf '%s\n' "$$out" | tail -n 30; echo "check-seams: failed (exit $$ec)"; exit 1; fi; \
 	printf '%s\n' "$$out" | grep -E '^RESULT seams |^seams: skipped \(off\)'
 
-LLM_PYTHON ?= $(HOME)/code2/llm_client/.venv/bin/python
-
-check-helper-reuse:  ## Report functions this branch adds that rewrite an existing function under a new name (light model via llm_client, about $$0.006 a run; report-only, not in make check; lockstep.checks.helper_reuse run with llm_client's Python)
-	@PYTHONPATH=src $(LLM_PYTHON) -m lockstep.checks.helper_reuse --repo . --base $(FORMAT_BASE)
-
 MD_FILE_CAP ?= $(HOME)/code2/workspace/scripts/md_file_cap.py
 
 check-md-cap:  ## The 100-file Markdown cap (Brian, 2026-10-07), its exception in .md-file-cap.yaml, wiki reachability, layout and durable documents, read from the committed tree

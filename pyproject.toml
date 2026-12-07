@@ -46,9 +46,9 @@ lockstep = "lockstep.checks.plugin"
 [tool.setuptools.packages.find]
 where = ["src"]
 
-# The prior-art record schema ships beside lockstep/prior_art.py; the replay page beside lockstep/replay.py.
+# The prior-art record schema ships beside lockstep/prior_art.py.
 [tool.setuptools.package-data]
-lockstep = ["*.json", "*.html", "checks/prompts/helper_reuse/*.yaml"]
+lockstep = ["*.json"]
 
 [tool.setuptools_scm]
 # Only version tags (v1.2.3) set the version (v0.1.0 tagged 2026-12-05); commits after a tag build
@@ -71,15 +71,13 @@ comment_sources = ["copier.yml", "template"]
 
 # Mutation testing (mutmut): what `lockstep check mutation` (run nightly by code2-workspace gates-nightly) mutates
 # and which tests it runs. Only src/lockstep: scripts/ is imported by its tests through a sys.path change, which
-# mutmut cannot follow. maintainability.py's tests shell out to uvx ruff for each mutant, and helper_reuse.py's
-# real-index tests need the checkout, so both are left out.
+# mutmut cannot follow. maintainability.py's tests shell out to uvx ruff for each mutant, so it is left out.
 # Tests run in mutmut's copy (mutants/), which is not a git checkout; the deselected ones need git or installed hooks.
 [tool.mutmut]
 paths_to_mutate = ["src/lockstep/"]
 # its own tests (tests/lockstep/test_lockstep_layout_plan.py) need git, so they are deselected below and its
 # mutants would all look untested
-do_not_mutate = ["src/lockstep/layout_plan.py", "src/lockstep/checks/maintainability.py",
-                 "src/lockstep/checks/helper_reuse.py"]
+do_not_mutate = ["src/lockstep/layout_plan.py", "src/lockstep/checks/maintainability.py"]
 pytest_add_cli_args_test_selection = ["tests/lockstep/"]
 pytest_add_cli_args = [
   "-m", "not slow", "-p", "no:cacheprovider",

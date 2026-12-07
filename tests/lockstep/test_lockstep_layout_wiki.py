@@ -128,12 +128,9 @@ def test_generated_page_is_not_unplanned(repo):
     assert unplanned_reason(repo, "generated/other.md") is not None
 
 
-@pytest.mark.req("lockstep-checks/the-wiki-command-works-in-a-layout-repository", existing=True)
-def test_python_m_wiki_prints_the_pages_in_a_layout_repository(repo):
+@pytest.mark.req("lockstep-checks/a-stale-page-fails-the-check", existing=True)
+def test_wiki_reach_checks_the_layout_wiki(repo):
     layout_repo(repo)
-    done = subprocess.run([sys.executable, "-m", "lockstep.wiki"], cwd=repo, capture_output=True, text=True)
-    assert done.returncode == 0, done.stderr
-    assert "===== generated/wiki/index.md" in done.stdout and "The tool SHALL do the thing." in done.stdout
     reach = subprocess.run([sys.executable, "-m", "lockstep.wiki_reach"], cwd=repo, capture_output=True, text=True)
     assert reach.returncode == 0 and "problems=0" in reach.stdout
 

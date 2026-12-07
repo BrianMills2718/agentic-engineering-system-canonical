@@ -69,19 +69,12 @@ def test_planned_test_edit_remains_allowed(proj):
     assert check(proj)["decision"] == "allow"
 
 
-def _side_file(proj: Path, *declared: str, include=("*.md",)):
-    data = yaml.safe_load((proj / "lockstep.yaml").read_text())
-    data["documents"] = {
-        "include": list(include),
-        "declared": [{"path": p, "purpose": "why it exists", "refs": ["src:greeter:__init__.py"]} for p in declared],
-    }
-    (proj / "lockstep.yaml").write_text(yaml.safe_dump(data, sort_keys=False))
-
-
-def test_a_change_cannot_declare_its_own_files_in_the_side_file(proj):
-    """The side file is read as it is at the base, so a change cannot admit its own files."""
+def test_a_change_cannot_loosen_its_own_side_file_rules(proj):
+    """The side file is read as it is at the base, so a change cannot loosen its own governed rules."""
     (proj / "src/greeter/off_plan.py").write_text("X = 1\n")
-    _side_file(proj, "src/greeter/off_plan.py")
+    data = yaml.safe_load((proj / "lockstep.yaml").read_text())
+    data["governed"] = []
+    (proj / "lockstep.yaml").write_text(yaml.safe_dump(data, sort_keys=False))
     rc, out = run_cli(proj)
     assert (rc, [(f["path"], f["kind"]) for f in out["files"]]) == (
         1, [("lockstep.yaml", "side_file"), ("src/greeter/off_plan.py", "unplanned")])
@@ -89,17 +82,17 @@ def test_a_change_cannot_declare_its_own_files_in_the_side_file(proj):
 
 
 def test_a_side_file_change_applies_once_it_is_committed(proj):
-    """A document declared in the change is judged by the committed side file."""
-    _side_file(proj)
-    sh("git add lockstep.yaml && git commit -q -m 'side file: every .md is a document'", proj)
-    (proj / "NOTES.md").write_text("a note\n")
-    _side_file(proj, "NOTES.md")
+    """A layout row added to lockstep.yaml applies once committed."""
+    (proj / "src/greeter/extra.py").write_text("X = 1\n")
     rc, out = run_cli(proj)
     assert (rc, [(f["path"], f["kind"]) for f in out["files"]]) == (
-        1, [("NOTES.md", "unplanned"), ("lockstep.yaml", "side_file")])
-    sh("git add lockstep.yaml && git commit -q -m 'declare NOTES.md'", proj)
+        1, [("src/greeter/extra.py", "unplanned")])
+    data = yaml.safe_load((proj / "lockstep.yaml").read_text())
+    data["layout"].append({"path": "src/greeter/extra.py", "purpose": "extra", "implements": [], "tests": []})
+    (proj / "lockstep.yaml").write_text(yaml.safe_dump(data, sort_keys=False))
+    sh("git add lockstep.yaml && git commit -q -m 'plan extra.py'", proj)
     rc, out = run_cli(proj)
-    assert (rc, out["decision"], out["files"]) == (0, "allow", [])
+    assert (rc, out["decision"]) == (0, "allow")
 
 
 @pytest.mark.req("lockstep-checks/lockstep-help-lists-subcommands", existing=True)

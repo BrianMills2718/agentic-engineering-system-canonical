@@ -31,7 +31,6 @@ import sys
 from ruamel.yaml import YAML
 from ruamel.yaml.error import YAMLError
 
-from lockstep.checks import plugin_settings
 from lockstep.checks.config import CHECK_NAMES, DEFAULT_OFF
 from lockstep.checks.sources import DEFAULT_HUMAN_PATTERN
 from lockstep.ship_sprawl import default_max_prod_lines
@@ -58,7 +57,6 @@ def lockstep_yaml(owner: str, human_pattern: str = DEFAULT_HUMAN_PATTERN, max_pr
     notes = {"layout": "opt-in: planned files, governed folders, exports, and document_homes",
              "seams": "opt-in: component __all__ typed seams and no external imports of package internals",
              "maintainability": "new broad excepts, bare except-pass, complexity, duplicate blocks, file growth",
-             "helper-reuse": "LLM report: new functions that duplicate an existing helper (needs llm_client)",
              "mutation": "nightly mutmut run listing surviving mutants (needs mutmut)"}
     checks = "\n".join(f"  {name}: off  # {notes[name]}; set block or warn to switch on" if name in DEFAULT_OFF
                         else f"  {name}: block" for name in CHECK_NAMES)
@@ -88,9 +86,6 @@ planning:
   # validator:            # where the validator comes from; unset means your local company-planning checkout
   #   repo: <git address of Company Planning or its mirror>
   #   ref: main
-  # Load the Company Planning plugin for agents here: `lockstep init` writes its keys into .claude/settings.json and
-  # `lockstep check project` reports drift (block, warn or off; marketplace is the plugin's GitHub OWNER/REPO).
-  # skills: {{mode: block, marketplace: Inside-Success/company-planning}}
 
 # The edit guard (the agent hook): block refuses an edit to an unplanned governed file, warn lets it through with the
 # refusal text as a warning, and off skips the guard. A valid PCW_MODE overrides the setting for that session.
@@ -228,7 +223,7 @@ def _has_guard(config: Path) -> bool:
 
 def _lefthook(path: Path, source: str) -> str:
     """Add a `lockstep` pre-commit command to lefthook.yml (created if absent). Returns `wrote` or `skipped`."""
-    names = " ".join(name for name in CHECK_NAMES if name not in ("arch", "test-first", "project", "helper-reuse", "mutation"))
+    names = " ".join(name for name in CHECK_NAMES if name not in ("arch", "test-first", "project", "mutation"))
     # `lockstep check` with no name diffs against HEAD, which a repository's first commit does not have yet.
     skip_first = '[ -z "$c" ] && ! git rev-parse -q --verify HEAD >/dev/null && continue'
     old_run = f'for c in "" {names}; do {skip_first}; uvx --from {source} lockstep check $c || exit 1; done'
@@ -277,7 +272,6 @@ def init_repo(root: Path, owner: str | None = None, source: str = SOURCE,
     root = root.resolve()
     owner = owner or _origin_owner(root) or OWNER_PLACEHOLDER
     results: list[tuple[str, str]] = []
-    skills = plugin_settings.setting(root)  # a bad planning.skills value stops init before anything is written
     config = root / "lockstep.yaml"
     if config.exists():
         results.append(("lockstep.yaml", "skipped"))
@@ -291,26 +285,10 @@ def init_repo(root: Path, owner: str | None = None, source: str = SOURCE,
     results.append((".agents/hooks.json", _install_antigravity_hooks(root / ".agents/hooks.json", source)))
     results.append(("lefthook.yml", _lefthook(root / "lefthook.yml", source)))
     results.append((".gitignore", _gitignore(root / ".gitignore")))
-    if skills.mode != "off" and skills.marketplace:
-        status, plugin_notes = plugin_settings.merge(root / plugin_settings.SETTINGS, skills)
-        notes.extend(plugin_notes)
-        results.append(("planning.skills", status))
-        agents = plugin_settings.agents_note(root / "AGENTS.md")
-        if agents != "absent":
-            results.append(("AGENTS.md", agents))
     for rel, what in results:
         print(f"{what:7} {rel}")
     for note in notes:
         print(f"note    {note}")
-    if skills.mode != "off" and skills.marketplace:
-        print("Each person runs once per clone, for Claude Code (the settings turn the plugin on but do not download it):")
-        print("  claude plugin marketplace list")
-        print("  Only register the source if there is no existing inside-success marketplace.")
-        print(f"  claude plugin marketplace add {skills.marketplace} --scope project  # only if the marketplace is absent")
-        print(f"  {plugin_settings.INSTALL_LINE}")
-        print("For Codex, register and install this Git marketplace in the client:")
-        for command in plugin_settings.codex_commands(skills.marketplace):
-            print(f"  {command}")
     print(f"RESULT init wrote={sum(w == 'wrote' for _, w in results)} skipped={sum(w == 'skipped' for _, w in results)} exit=0")
     return 0
 
