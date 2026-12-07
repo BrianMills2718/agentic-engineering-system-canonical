@@ -84,6 +84,13 @@ not been made. The tally's zero catches is the weak form of this decision's
 third wrong-when; it is recorded, not yet acted on, because the build was
 single-session and small.
 
+### Update, 2026-12-07
+
+Item 4 (the v0.2 `aes` CLI team-rollout pause) is closed per Brian's approval
+(2026-12-07: "i apprve all your recommendaitons on all 4 decisions", `Q2`):
+the v0.2 `aes` CLI retired from `main` behind tag `v0.1.0`, and any future
+Lockstep adoption in Inside Success repositories is decided per repository.
+
 ## Consequences
 
 - `README.md`, `wiki/index.md` and `.agentic/repo.yaml` here name this

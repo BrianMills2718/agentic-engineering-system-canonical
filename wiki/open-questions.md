@@ -21,7 +21,7 @@ Generated from [docs/planning/open-questions.json](../docs/planning/open-questio
 | id | status | owner | short |
 | --- | --- | --- | --- |
 | Q1 | resolved | brian | Resume, hold or retire AES |
-| Q2 | open | brian | Inside Success rollout |
+| Q2 | resolved | brian | Inside Success rollout |
 | Q3 | resolved | agent | Durable documents stale |
 | Q4 | resolved | agent | 23 plans adopted, none continuing |
 | Q5 | resolved | agent | Thesis still names the commit rule |
@@ -63,7 +63,7 @@ Generated from [docs/planning/open-questions.json](../docs/planning/open-questio
 | Q41 | open | agent | Minimum composition model |
 | Q42 | open | agent | Concern identity and repair closure |
 | Q43 | resolved | agent | Durable-document check findings |
-| Q44 | open | brian | Project Meta retirement |
+| Q44 | resolved | brian | Project Meta retirement |
 | Q45 | resolved | brian | Workspace into AES |
 | Q46 | open | agent | N/A needs a reason |
 | Q47 | resolved | agent | Build fails on a missed case |
@@ -75,9 +75,9 @@ Generated from [docs/planning/open-questions.json](../docs/planning/open-questio
 | Q53 | resolved | agent | Stale plan copies fail make check |
 | Q54 | resolved | brian | 14 Lockstep files with no requirement |
 | Q55 | resolved | agent | Design review lists departures |
-| Q56 | open | brian | Project Meta docs dispositions |
+| Q56 | resolved | brian | Project Meta docs dispositions |
 | Q57 | open | agent | Project Meta local-only data |
-| Q58 | open | brian | code2-template and its six copies |
+| Q58 | resolved | brian | code2-template and its six copies |
 | Q59 | open | agent | Second-user roadmap: add-ons and Codex |
 | Q60 | resolved | agent | inert-characterization test is thin |
 | Q61 | resolved | agent | pytest.param markers unseen |

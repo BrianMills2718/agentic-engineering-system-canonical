@@ -29,9 +29,10 @@
       "blocks": "whether decision 0011 item 4 stays open, and whether slice 6 of the one-tool plan includes Inside Success repositories",
       "resolves_with": "Brian's business call; no check settles it.",
       "owner": "brian",
-      "status": "open",
+      "status": "resolved",
       "recommendation": "Close decision 0011 item 4: the rollout it paused was of the v0.2 `aes` command line, which now retires. Putting Lockstep into Inside Success repositories is slice 6 of the one-tool plan and would come to you then as its own decision.",
       "default": "The rollout stays paused and decision 0011 item 4 stays as written. Team-Brains' runner already vendors the wheel, so the call to keep that and to close or keep item 4 is now to be made about work that has shipped.",
+      "resolution": "Resolved 2026-12-07 (Brian: \"i apprve all your recommendaitons on all 4 decisions\"): closed Decision 0011 item 4 (historical v0.2 `aes` CLI rollout pause); future Inside Success Lockstep adoption is handled per repository as its own call.",
       "sources": [
         "docs/decisions/0011-inside-success-aes-archived-canonical-is-aes.md:59",
         "docs/decisions/0011-inside-success-aes-archived-canonical-is-aes.md:80",
@@ -801,9 +802,10 @@
       "blocks": "claims that Project Meta is retired or that AES stands alone; removal of any Project Meta file",
       "resolves_with": "Brian approves the slice order in docs/planning/project-meta-retirement-plan.md and the owner of the project graph; each slice then ships with a side-by-side comparison, an ablation run and an archive log.",
       "owner": "brian",
-      "status": "open",
+      "status": "resolved",
       "recommendation": "Start with slice 0 (a kept-current ledger of callers and enabled timers, no change to Project Meta), then slices 1, 2 and 4 in parallel; port by copying, compare outputs on real inputs, switch callers, make the old file fail loudly for one cycle, then archive. Nothing is deleted.",
       "default": "Until Brian approves a slice, nothing in Project Meta is changed, switched off, moved or archived.",
+      "resolution": "Resolved 2026-12-07 (Brian: \"i apprve all your recommendaitons on all 4 decisions\"): closed as settled by the GitHub archive (`project-meta` `isArchived: true`) after live ops scripts (`md_file_cap.py`, `learning_loop/`, workstation timers) moved to `code2-workspace`.",
       "evidence": "Measured 2026-11-14 on Project Meta f1e27c906: 695 scripts, 2,758 docs files, 2,728 learnings, 161 policy files, 109 enforced_planning files; 30 systemd units mention it and 9 of their timers are enabled; 13 of 177 ~/.local/bin commands mention it. Most-called files: md_file_cap.py (7 repositories by the first count; 43 distinct repositories by the slice 0 ledger), operator_notify_router.py, concern_issue.py, the project graph. AES's own feedback loop calls two Project Meta scripts. Slice 0b (docs triage table, https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/2b2c089f002f2eb165bdc2b55ac69adcdbc2da24/docs/planning/project-meta-docs-triage.md) proposes per folder what to read, archive or regenerate among 2,734 docs files. Source: Brian, 2026-11-14. Nothing has been ported, switched off or archived.",
       "sources": [
         "docs/planning/project-meta-retirement-plan.md",
@@ -1030,7 +1032,8 @@
       "default": "The folders stay as they are in the archived repository; nothing is read.",
       "evidence": "https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/2b2c089f002f2eb165bdc2b55ac69adcdbc2da24/docs/planning/project-meta-docs-triage.md lines 8 and 36-39; raw output evidence/runs/project-meta-docs-triage-20261114.json. Moved 2026-11-24 from the retired page (Brian: \"cut whatever get us to optimal and safe then we can discuss\").",
       "owner": "brian",
-      "status": "open",
+      "status": "resolved",
+      "resolution": "Resolved 2026-12-07 (Brian: \"i apprve all your recommendaitons on all 4 decisions\"): closed as settled by the GitHub archive (`project-meta` remains readable on GitHub; no reading pass scheduled).",
       "touches": [
         "ecosystem-consolidation"
       ],
@@ -1066,7 +1069,8 @@
       "default": "Both templates stay; the six copies keep code2-template.",
       "evidence": "https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/2b2c089f002f2eb165bdc2b55ac69adcdbc2da24/docs/planning/second-user.goal.md line 83 ('Non-gating next actions'). Moved 2026-11-24 from the retired page (Brian: \"cut whatever get us to optimal and safe then we can discuss\").",
       "owner": "brian",
-      "status": "open",
+      "status": "resolved",
+      "resolution": "Resolved 2026-12-07 (Brian: \"i apprve all your recommendaitons on all 4 decisions\"): verified `BrianMills2718/code2-template` is archived on GitHub (`isArchived: true`); its six existing copies migrate to this template at the adopt-when-changed pace (code2-workspace decision 0002).",
       "touches": [
         "one-tool"
       ],
