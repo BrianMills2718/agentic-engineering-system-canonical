@@ -3,7 +3,8 @@
 Implements: ship/run-fast-checks-on-a-separate-lane-for-doc-only-branches,
     ship/retry-transient-base-branch-modified-merge-races,
     ship/skip-duplicate-pre-push-lockstep-fast-and-pass-pythonpath-to-lane-sweep,
-    ship/gate-ship-checks-on-memory-admission-and-cap-pytest-xdist-auto-workers
+    ship/gate-ship-checks-on-memory-admission-and-cap-pytest-xdist-auto-workers,
+    ship/rebase-and-recheck-when-the-default-branch-moves-during-the-check
 
 Requirement text (generated):
     ship/run-fast-checks-on-a-separate-lane-for-doc-only-branches: When `ship` runs with the default
@@ -41,6 +42,23 @@ Requirement text (generated):
         repository check command, `ship` SHALL set `PYTEST_XDIST_AUTO_NUM_WORKERS` to
         `$SHIP_PYTEST_WORKERS` (default `2`) unless `PYTEST_XDIST_AUTO_NUM_WORKERS` is already set
         in the environment.
+    ship/rebase-and-recheck-when-the-default-branch-moves-during-the-check: After the repository
+        check passes and before pushing or merging, `ship` SHALL probe the remote default branch tip
+        SHA (`git ls-remote origin refs/heads/<default>`). When the initial fetch failed and the
+        probe cannot reach `origin`, `ship` SHALL preserve the existing offline behavior and
+        proceed; when `origin` was reachable initially and the post-check probe fails, `ship` SHALL
+        refuse with nothing pushed. When the remote default tip equals the default tip recorded
+        before the check or is already an ancestor of `HEAD`, `ship` SHALL log that post-check
+        freshness verified the default branch unchanged and proceed directly to merge without extra
+        rebasing or re-checking. When the remote default tip moved ahead and is not an ancestor of
+        `HEAD`, `ship` SHALL perform at most one (`MAX_POST_CHECK_REBASE = 1`) post-check catch-up
+        rebase inside `privacy_gate.keeping_reads`, verify that the moved default tip is now an
+        ancestor of the new `HEAD` (refusing with nothing pushed if rebasing conflicted, failed, or
+        was skipped because the branch is already on the remote), re-run pre-check and privacy gates
+        on the rebased `HEAD`, re-run the repository check on the rebased `HEAD`, and probe the
+        remote default tip once more. If the remote default tip moved again after that single retry,
+        `ship` SHALL refuse with nothing pushed, naming the moved SHA and instructing the caller to
+        re-run `ship`.
 """
 from __future__ import annotations
 
@@ -61,6 +79,7 @@ DEFAULT_MERGE_RETRY_DELAY = 2.0
 DEFAULT_MIN_MEM_GIB = 2.0
 DEFAULT_MAX_MEM_STALL = 5.0
 DEFAULT_PYTEST_WORKERS = "2"
+MAX_POST_CHECK_REBASE = 1
 _FAST_TARGET_RE = re.compile(r"^fast\s*:", re.MULTILINE)
 _BASE_MODIFIED_MARKER = "Base branch was modified"
 _DOC_ONLY_PREFIXES = ("openspec/changes/archive/", "raw/sources/", "notes/")
@@ -214,3 +233,126 @@ def check_env() -> dict[str, str]:
         return {"PYTEST_XDIST_AUTO_NUM_WORKERS": existing}
     workers = os.environ.get("SHIP_PYTEST_WORKERS", DEFAULT_PYTEST_WORKERS).strip() or DEFAULT_PYTEST_WORKERS
     return {"PYTEST_XDIST_AUTO_NUM_WORKERS": workers}
+
+
+def default_branch_ref(repo: Path) -> tuple[str, str]:
+    """Return `(tracking_ref, remote_head_ref)` for `origin`'s default branch (e.g. `('origin/main', 'refs/heads/main')`)."""
+    head_ref = subprocess.run(
+        ["git", "-C", str(repo), "symbolic-ref", "-q", "--short", "refs/remotes/origin/HEAD"],
+        capture_output=True, text=True,
+    )
+    default = head_ref.stdout.strip() if head_ref.returncode == 0 and head_ref.stdout.strip() else "origin/main"
+    branch = default.removeprefix("origin/")
+    return default, f"refs/heads/{branch}"
+
+
+def remote_ref_sha(repo: Path, remote_ref: str) -> str | None:
+    """Return the 40-char SHA of `remote_ref` on `origin`, `''` if absent on a reachable remote, or `None` on error."""
+    done = subprocess.run(
+        ["git", "-C", str(repo), "ls-remote", "origin", remote_ref],
+        capture_output=True, text=True,
+    )
+    if done.returncode != 0:
+        return None
+    for line in done.stdout.splitlines():
+        parts = line.split("\t", 1)
+        if len(parts) == 2 and parts[1].strip() == remote_ref:
+            return parts[0].strip()
+    return ""
+
+
+def is_ancestor(repo: Path, ancestor: str, descendant: str = "HEAD") -> bool:
+    """Return True when `ancestor` is an ancestor of `descendant` in `repo`."""
+    return subprocess.run(
+        ["git", "-C", str(repo), "merge-base", "--is-ancestor", ancestor, descendant],
+        capture_output=True, text=True,
+    ).returncode == 0
+
+
+def post_check_default_status(
+    repo: Path, head: str, checked_tip: str | None, fetch_ok: bool
+) -> tuple[str, str, str]:
+    """Probe `origin`'s default branch after a check: return `(status, default_ref, detail)`."""
+    default, remote_ref = default_branch_ref(repo)
+    remote_sha = remote_ref_sha(repo, remote_ref)
+    if remote_sha is None:
+        if not fetch_ok:
+            return "offline", default, "origin is unreachable (initial fetch also failed)"
+        return "error", default, f"could not verify whether {default} moved after the check (`git ls-remote` failed)"
+    if not remote_sha:
+        if checked_tip is None:
+            return "fresh", default, ""
+        return "error", default, f"{default} ({remote_ref}) is no longer present on origin after the check"
+    if remote_sha == checked_tip or is_ancestor(repo, remote_sha, head):
+        return "fresh", default, remote_sha
+    return "moved", default, remote_sha
+
+
+def _apply_post_check_rebase(
+    run: Any,
+    repo: Path,
+    branch: str,
+    default: str,
+    moved_sha: str,
+    *,
+    catch_up_fn: Callable[[], str | None],
+    recheck_gates: Callable[[str], str | None],
+    head_fn: Callable[[], str],
+) -> tuple[str, str | None]:
+    """Rebase onto the moved default branch, verify ancestry, and re-run pre-check gates."""
+    prev_tip = run.default_tip
+    run.say(f"ship: {default} moved during check ({(prev_tip or '?')[:8]} -> {moved_sha[:8]}); rebasing and re-checking")
+    if behind := catch_up_fn():
+        return "", f"{behind}; nothing was pushed"
+    head = head_fn()
+    not_caught_up = (
+        not run.fetch_ok
+        or not run.default_tip
+        or not is_ancestor(repo, run.default_tip, head)
+        or (run.default_tip == prev_tip and not is_ancestor(repo, moved_sha, head))
+    )
+    if not_caught_up:
+        return head, (
+            f"{default} moved to {moved_sha[:12]} during the check, and {branch} could not be rebased "
+            f"(already on the remote or fetch failed); update {branch} and re-run ship; nothing was pushed"
+        )
+    return head, recheck_gates(head)
+
+
+def verify_post_check_freshness(
+    run: Any,
+    repo: Path,
+    branch: str,
+    head: str,
+    *,
+    run_check: Callable[[str, bool], str | None],
+    catch_up_fn: Callable[[], str | None],
+    recheck_gates: Callable[[str], str | None],
+    head_fn: Callable[[], str],
+) -> tuple[str, str | None]:
+    """Run the tree check and retry at most once if `origin`'s default branch advances during the check."""
+    for attempt in range(MAX_POST_CHECK_REBASE + 1):
+        if check_err := run_check(head, attempt > 0):
+            return head, check_err
+        status, default, detail = post_check_default_status(repo, head, run.default_tip, run.fetch_ok)
+        if status == "fresh":
+            suffix = f" at {detail[:12]}" if detail else ""
+            run.write(f"ship: post-check freshness: {default} unchanged{suffix}")
+            return head, None
+        if status == "offline":
+            run.say(f"ship: post-check freshness skipped: {detail}")
+            return head, None
+        if status == "error":
+            return head, f"{detail}; nothing was pushed"
+        if attempt >= MAX_POST_CHECK_REBASE:
+            return head, (
+                f"{default} moved again during the re-check (now {detail[:12]}); "
+                f"refusing stale merge after {MAX_POST_CHECK_REBASE} post-check rebase — re-run ship; nothing was pushed"
+            )
+        head, err = _apply_post_check_rebase(
+            run, repo, branch, default, detail,
+            catch_up_fn=catch_up_fn, recheck_gates=recheck_gates, head_fn=head_fn,
+        )
+        if err:
+            return head, err
+    return head, None

@@ -34,6 +34,7 @@ Implements: ship/do-not-delete-the-caller-s-live-working-directory
 Implements: ship/ship-prior-art-gate-obeys-checks-prior-art-from-the-default-branch
 Implements: ship/gate-ship-checks-on-memory-admission-and-cap-pytest-xdist-auto-workers
 Implements: ship/enforce-criteria-delivery-evidence-and-report-row-counts-in-ship
+Implements: ship/rebase-and-recheck-when-the-default-branch-moves-during-the-check
 
 Requirement text (generated):
     ship/install-ship-as-a-command-from-the-public-repository: The package SHALL install a `ship`
@@ -290,6 +291,23 @@ Requirement text (generated):
         bypassed with `--delivery-override <reason>`, which logs the override). Repositories without
         `criteria-list.json`, or branches with no newly-`built` rows and no unverified `built` rows,
         SHALL pass without requiring a receipt.
+    ship/rebase-and-recheck-when-the-default-branch-moves-during-the-check: After the repository
+        check passes and before pushing or merging, `ship` SHALL probe the remote default branch tip
+        SHA (`git ls-remote origin refs/heads/<default>`). When the initial fetch failed and the
+        probe cannot reach `origin`, `ship` SHALL preserve the existing offline behavior and
+        proceed; when `origin` was reachable initially and the post-check probe fails, `ship` SHALL
+        refuse with nothing pushed. When the remote default tip equals the default tip recorded
+        before the check or is already an ancestor of `HEAD`, `ship` SHALL log that post-check
+        freshness verified the default branch unchanged and proceed directly to merge without extra
+        rebasing or re-checking. When the remote default tip moved ahead and is not an ancestor of
+        `HEAD`, `ship` SHALL perform at most one (`MAX_POST_CHECK_REBASE = 1`) post-check catch-up
+        rebase inside `privacy_gate.keeping_reads`, verify that the moved default tip is now an
+        ancestor of the new `HEAD` (refusing with nothing pushed if rebasing conflicted, failed, or
+        was skipped because the branch is already on the remote), re-run pre-check and privacy gates
+        on the rebased `HEAD`, re-run the repository check on the rebased `HEAD`, and probe the
+        remote default tip once more. If the remote default tip moved again after that single retry,
+        `ship` SHALL refuse with nothing pushed, naming the moved SHA and instructing the caller to
+        re-run `ship`.
 """
 import argparse
 import contextlib
@@ -310,7 +328,7 @@ from collections.abc import Callable
 from lockstep import delivery_gate, intent_gate, privacy_gate
 from lockstep.passed_checks import already_passed, record_pass, state_dir
 from lockstep.plan_run import acceptance_record_refusal, latest_acceptance_record, load_acceptance_record
-from lockstep.ship_fast import FAST_CHECK_SLOTS, check_env, merge_pr_with_retry, push_env, resolve_doc_fast_check, sweep_env, wait_for_memory
+from lockstep.ship_fast import FAST_CHECK_SLOTS, check_env, default_branch_ref, merge_pr_with_retry, push_env, resolve_doc_fast_check, sweep_env, verify_post_check_freshness, wait_for_memory
 from lockstep.ship_sprawl import sprawl_refusal
 from lockstep.ship_planning import (
     DEFAULT_CHECK, NEW_FROM, NEW_RULE, PACKAGE, PLANNING_RULE, PLANS_DIR, RECORD_PATHS, SIZE_RULE,
@@ -356,6 +374,8 @@ class Run:
         """Open the day's log (in log_dir when given, e.g. `lockstep plan check`'s own folder) and record the start."""
         self.repo = repo
         self.rebased_from: str | None = None  # the head before ship's own rebase, when it rebased
+        self.fetch_ok: bool = False
+        self.default_tip: str | None = None
         log_dir = log_dir or Path(os.environ.get("SHIP_LOG_DIR") or default_log_dir("ship"))
         log_dir.mkdir(parents=True, exist_ok=True)
         self.log = log_dir / f"{datetime.date.today().isoformat()}.log"
@@ -376,17 +396,13 @@ class Run:
         started = time.monotonic()
         result = subprocess.run(cmd, cwd=self.repo, shell=shell, capture_output=True, text=True,
                                 env={**os.environ, "NO_COLOR": "1", **(env or {})})
-        line = f"ship: {name}: exit status {result.returncode} ({time.monotonic() - started:.1f} s)"
-        print(line)
-        self.write(line)
+        self.say(f"ship: {name}: exit status {result.returncode} ({time.monotonic() - started:.1f} s)")
         self.write(result.stdout + result.stderr)
         return result
 
     def fail(self, message: str) -> int:
         """Report why the run stopped; exit status 1."""
-        line = f"ship: stopped: {message}; exit status 1 (log {self.log})"
-        print(line)
-        self.write(line)
+        self.say(f"ship: stopped: {message}; exit status 1 (log {self.log})")
         return 1
 
 
@@ -471,9 +487,7 @@ def prior_art_refusal(run: Run, repo: Path) -> str | None:
         if changed.returncode == 0:
             files = [path for path in changed.stdout.split("\0") if path]
             if not files:
-                line = "ship: prior-art check not run: this merge adds or changes no OpenSpec change"
-                print(line)
-                run.write(line)
+                run.say("ship: prior-art check not run: this merge adds or changes no OpenSpec change")
                 return None
     script = PRIOR_ART_CHECK
     if not script.is_file():
@@ -487,9 +501,7 @@ def prior_art_refusal(run: Run, repo: Path) -> str | None:
     result = run.step("prior-art check", command)
     said = (result.stdout + result.stderr).strip()
     if result.returncode == 0:
-        line = f"ship: {said.splitlines()[-1] if said else 'prior-art check passed'}"
-        print(line)
-        run.write(line)
+        run.say(f"ship: {said.splitlines()[-1] if said else 'prior-art check passed'}")
         return None
     if result.returncode == 1:
         return f"{PRIOR_ART_RULE}: an OpenSpec change this merge adds or changes has no decided prior-art record:\n{said}"
@@ -574,9 +586,7 @@ ANSWERS = ".copier-answers.yml"
 
 
 def addon_off_line(run: "Run", gate: str, key: str) -> None:
-    line = f"ship: {gate}: off ({ANSWERS} {key}: false)"
-    print(line)
-    run.write(line)
+    run.say(f"ship: {gate}: off ({ANSWERS} {key}: false)")
 
 
 def _gated(run: "Run", repo: Path, gate: str, key: str, answers_key: str, check: Callable[["Run", Path], str | None]) -> str | None:
@@ -596,8 +606,7 @@ def _gated(run: "Run", repo: Path, gate: str, key: str, answers_key: str, check:
         if outcome == "warn":
             line = f"ship: warning: {gate}: {refused}; not refused (lockstep.yaml planning.{key}: warn)"
     if line:
-        print(line)
-        run.write(line)
+        run.say(line)
     record_gate_verdict(run.log, repo, gate, mode, outcome, refused, on_error=run.write)
     return refused if outcome in ("refuse", "unavailable") else None
 
@@ -634,21 +643,15 @@ def accept_refusal(run: "Run", repo: Path, branch: str) -> str | None:
     head = git(repo, "rev-parse", "HEAD")
     receipt, unreadable = latest_acceptance_record(repo, branch, merge_base(repo), run.rebased_from)
     for path in unreadable:
-        line = f"ship: warning: skipped an unreadable run record {path}"
-        print(line)
-        run.write(line)
+        run.say(f"ship: warning: skipped an unreadable run record {path}")
     if receipt is None:
-        line = "ship: no hidden-test run recorded for this branch"
-        print(line)
-        run.write(line)
+        run.say("ship: no hidden-test run recorded for this branch")
         return None
     run_id, rec, run_dir = receipt
     if (run.rebased_from and run.rebased_from != head
             and acceptance_record_refusal(run_id, rec, run.rebased_from) is None):
         # ship's own rebase moved the branch past a passing run: run the hidden tests again on the rebased commit.
-        line = f"ship: rebased past run {run_id}; running the hidden tests again at {head[:12]}"
-        print(line)
-        run.write(line)
+        run.say(f"ship: rebased past run {run_id}; running the hidden tests again at {head[:12]}")
         command = ((os.environ.get("SHIP_ACCEPT_RERUN") or ACCEPT_RERUN)
                    .replace("{change}", shlex.quote(str(rec.get("change", ""))))
                    .replace("{run_dir}", shlex.quote(str(run_dir))))
@@ -660,9 +663,7 @@ def accept_refusal(run: "Run", repo: Path, branch: str) -> str | None:
     refusal = acceptance_record_refusal(run_id, rec, head)
     if refusal is not None:
         return refusal
-    line = f"ship: hidden tests passed in run {run_id} at {head[:12]} ({rec['accept']['passed']} passed)"
-    print(line)
-    run.write(line)
+    run.say(f"ship: hidden tests passed in run {run_id} at {head[:12]} ({rec['accept']['passed']} passed)")
     return None
 
 
@@ -721,15 +722,11 @@ def check_slot(run: Run, repo: Path, *, fast: bool = False):
         if waited >= wait:
             break
         if not announced:
-            line = f"ship: all {slots} check slots are taken ({'; '.join(busy)}); waiting up to {wait:.0f} s"
-            print(line)
-            run.write(line)
+            run.say(f"ship: all {slots} check slots are taken ({'; '.join(busy)}); waiting up to {wait:.0f} s")
             announced = True
         time.sleep(min(SLOT_POLL, max(0.0, wait - waited)))
     if held is not None and announced:
-        line = f"ship: check slot {number} free after {time.monotonic() - started:.0f} s"
-        print(line)
-        run.write(line)
+        run.say(f"ship: check slot {number} free after {time.monotonic() - started:.0f} s")
     try:
         yield number
     finally:
@@ -871,11 +868,13 @@ def catch_up(run: Run, repo: Path, branch: str) -> str | None:
     def note(text: str) -> None:
         run.say(f"ship: {text}")
     if run.step("fetch origin", ["git", "-C", str(repo), "fetch", "-q", "origin"]).returncode != 0:
+        run.fetch_ok = False
         note("not rebased: the fetch failed, so the branch is merged as it is")
         return None
-    head_ref = subprocess.run(["git", "-C", str(repo), "symbolic-ref", "-q", "--short", "refs/remotes/origin/HEAD"],
-                              capture_output=True, text=True)
-    default = head_ref.stdout.strip() if head_ref.returncode == 0 and head_ref.stdout.strip() else "origin/main"
+    run.fetch_ok = True
+    default, _ = default_branch_ref(repo)
+    tip = subprocess.run(["git", "-C", str(repo), "rev-parse", "-q", "--verify", default], capture_output=True, text=True)
+    run.default_tip = (tip.stdout.strip() or None) if tip.returncode == 0 else None
     behind = subprocess.run(["git", "-C", str(repo), "merge-base", "--is-ancestor", default, "HEAD"],
                             capture_output=True, text=True)
     if behind.returncode == 0:
@@ -996,6 +995,19 @@ def _dispatch_record(args: argparse.Namespace, repo: Path, run: Run) -> int | No
     return None
 
 
+def _check_and_verify_fresh(run: Run, repo: Path, branch: str, head: str, args: argparse.Namespace) -> tuple[str, str | None]:
+    """Run the tree check and retry once if `origin`'s default branch advances while the check runs."""
+    def recheck_gates(new_head: str) -> str | None:
+        return (_pre_check_refusal(run, repo, branch, new_head, args.delivery_override, args.intent_override)
+                or (f"{u}\nnothing was pushed" if (u := privacy_gate.refusal(repo, new_head, args.privacy_override, run.say)) else None))
+    return verify_post_check_freshness(
+        run, repo, branch, head,
+        run_check=lambda cur, force: _run_tree_check(run, repo, cur, args.check, args.recheck or force),
+        catch_up_fn=lambda: privacy_gate.keeping_reads(repo, lambda: catch_up(run, repo, branch), run.say),
+        recheck_gates=recheck_gates, head_fn=lambda: git(repo, "rev-parse", "HEAD"),
+    )
+
+
 def main(argv: list[str] | None = None) -> int:
     """Ship the current branch of --repo; return 0 only when its pull request is merged."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
@@ -1019,7 +1031,8 @@ def main(argv: list[str] | None = None) -> int:
     gh = _gh_for(run, repo)
     if not (method := choose_method(run, args.method, gh=gh)): return run.fail("no merge method is allowed on this repository; nothing was pushed")
     if unread := privacy_gate.refusal(repo, head, args.privacy_override, run.say): return run.fail(f"{unread}\nnothing was pushed")
-    if check_err := _run_tree_check(run, repo, head, args.check, args.recheck): return run.fail(check_err)
+    head, check_err = _check_and_verify_fresh(run, repo, branch, head, args)
+    if check_err: return run.fail(check_err)
     status = _merge(run, branch, head, method, gh=gh)
     if status == 0:
         sweep_lanes(run, repo, keep=args.keep_lane or os.environ.get("SHIP_KEEP_LANE") == "1", sweep_current=args.sweep_current)

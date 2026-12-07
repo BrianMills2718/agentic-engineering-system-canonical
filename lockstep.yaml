@@ -626,8 +626,10 @@ layout:
   - ship/retry-transient-base-branch-modified-merge-races
   - ship/skip-duplicate-pre-push-lockstep-fast-and-pass-pythonpath-to-lane-sweep
   - ship/gate-ship-checks-on-memory-admission-and-cap-pytest-xdist-auto-workers
+  - ship/rebase-and-recheck-when-the-default-branch-moves-during-the-check
   tests:
   - tests/test_ship_fast.py
+  - tests/test_ship.py
   exports:
   - 'resolve_doc_fast_check(run: Any, repo: Path, check_cmd: str) -> tuple[str, bool]'
   - 'merge_pr_with_retry(run: Any, number: str, method: str, head: str, gh: str=''gh'') -> subprocess.CompletedProcess[str]'
@@ -636,6 +638,11 @@ layout:
   - 'memory_pressure(meminfo: Path=Path(''/proc/meminfo''), psi: Path=Path(''/proc/pressure/memory'')) -> str | None'
   - 'wait_for_memory(run: Any, wait: float, poll: float, *, pressure_fn: Callable[[], str | None]=memory_pressure) -> str | None'
   - 'check_env() -> dict[str, str]'
+  - 'default_branch_ref(repo: Path) -> tuple[str, str]'
+  - 'remote_ref_sha(repo: Path, remote_ref: str) -> str | None'
+  - 'is_ancestor(repo: Path, ancestor: str, descendant: str=''HEAD'') -> bool'
+  - 'post_check_default_status(repo: Path, head: str, checked_tip: str | None, fetch_ok: bool) -> tuple[str, str, str]'
+  - 'verify_post_check_freshness(run: Any, repo: Path, branch: str, head: str, *, run_check: Callable[[str, bool], str | None], catch_up_fn: Callable[[], str | None], recheck_gates: Callable[[str], str | None], head_fn: Callable[[], str]) -> tuple[str, str | None]'
 - path: src/lockstep/ship.py
   purpose: Run a repository's check and merge its pull request only if the check passed
   implements:
@@ -666,6 +673,7 @@ layout:
   - ship/do-not-delete-the-caller-s-live-working-directory
   - ship/ship-prior-art-gate-obeys-checks-prior-art-from-the-default-branch
   - ship/gate-ship-checks-on-memory-admission-and-cap-pytest-xdist-auto-workers
+  - ship/rebase-and-recheck-when-the-default-branch-moves-during-the-check
   tests:
   - tests/test_ship.py
 - path: src/lockstep/passed_checks.py
