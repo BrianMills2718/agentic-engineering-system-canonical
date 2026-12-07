@@ -32,8 +32,9 @@ rules:
   - id: RULE-DERIVED-TARGETS-READONLY
     statement: >-
       Direct edits to `generated/` files or inside `<!-- lockstep facts: -->` blocks are refused by
-      `lockstep-hook`, warn-mode rules never short-circuit later blocking rules (and queued decision logs
-      stay aligned with the returned outcome), and edits to authored prose outside those blocks remain allowed.
+      `lockstep-hook` (honoring `fixed:` globs even under `guard.derived_targets: warn`), warn-mode rules
+      never short-circuit later blocking rules (and queued decision logs stay aligned with the returned
+      outcome), and edits to authored prose outside those blocks remain allowed.
     owner: src/lockstep/hook.py
     checks:
       - tests/lockstep/test_lockstep_hook.py::test_editing_inside_projected_fact_block_is_refused_and_outside_is_allowed
@@ -42,7 +43,8 @@ rules:
   - id: RULE-FACTS-ONE-AUTHORITY
     statement: >-
       Declared facts are extracted statically without executing repository code, stale checks are
-      read-only, and target collisions fail closed before any write.
+      read-only, `PostToolUse` refresh stays a fast no-op when `project.docstring_text: false` and no
+      other projections apply, and target collisions fail closed before any write.
     owner: src/lockstep/doc_projection.py
     checks:
       - tests/lockstep/checks/test_lockstep_doc_projection.py::test_markdown_facts_regenerate_and_stale_check_is_read_only

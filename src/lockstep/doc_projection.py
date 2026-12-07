@@ -439,15 +439,19 @@ def _refresh_wiki_and_index(root: Path) -> list[str]:
 
 def _refresh_targets(root: Path, rows: list[dict], edited: set[Path] | None) -> tuple[bool, bool, bool]:
     """Return (run_facts, run_wiki, run_docstrings) for a PostToolUse refresh call."""
+    from lockstep.checks.project import _docstring_text_enabled
     from lockstep.layout_wiki import _file_index_enabled, enabled
 
     has_wiki, has_index = enabled(root), _file_index_enabled(root)
     has_specs = (root / 'openspec' / 'specs').is_dir() or (root / 'openspec' / 'changes').is_dir()
+    sync_docstrings = has_specs and _docstring_text_enabled(root)
     if edited is None:
-        return bool(rows), (has_wiki or has_index), has_specs
+        return bool(rows), (has_wiki or has_index), sync_docstrings
+    lockstep_edited = (root / 'lockstep.yaml').resolve() in edited
     applicable = {(root/row[k]).resolve() for row in rows for k in ('source', 'target') if not (k == 'source' and 'repo' in row)}
-    run_facts = bool(rows) and (bool(edited.intersection(applicable)) or (root/'lockstep.yaml').resolve() in edited)
-    return run_facts, (has_wiki or has_index) and _is_wiki_source_edit(root, edited, file_index=has_index), has_specs and _is_wiki_source_edit(root, edited, file_index=False)
+    run_facts = bool(rows) and (bool(edited.intersection(applicable)) or lockstep_edited)
+    run_docstrings = has_specs and (lockstep_edited or (sync_docstrings and _is_wiki_source_edit(root, edited, file_index=False)))
+    return run_facts, (has_wiki or has_index) and _is_wiki_source_edit(root, edited, file_index=has_index), run_docstrings
 
 
 def _run_refresh(root: Path, call: dict, rows: list[dict], run_facts: bool, run_wiki: bool,

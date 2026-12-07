@@ -54,6 +54,7 @@ def test_fresh_repository_gets_all_four(tmp_path, capsys):
     assert ".lockstep/" in (root / ".gitignore").read_text().splitlines()
     out = capsys.readouterr().out
     assert all(f"wrote   {rel}" in out for rel in FILES)
+    assert "lockstep check project" in out and "generated/wiki/index.md" in out
     # Q27: warn clearly when core.hooksPath overrides lefthook.yml (naming pre-push).
     custom = _git_repo(tmp_path / "custom-hooks")
     subprocess.run(["git", "-C", str(custom), "config", "--local", "core.hooksPath", "/tmp/other-hooks"], check=True)

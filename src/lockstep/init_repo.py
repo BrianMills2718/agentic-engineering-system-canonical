@@ -430,6 +430,19 @@ def _hooks_path_note(root: Path) -> str | None:
     return None
 
 
+def _missing_generated_note(root: Path, source: str) -> str | None:
+    """Remind users to run `lockstep check project` when enabled generated navigation files do not yet exist."""
+    from lockstep.layout_wiki import FILES_PAGE, WIKI_DIR, _file_index_enabled, enabled
+
+    missing = [rel for flag, rel in ((enabled(root), f"{WIKI_DIR.as_posix()}/index.md"),
+                                     (_file_index_enabled(root), FILES_PAGE.as_posix()))
+               if flag and not (root / rel).is_file()]
+    if not missing:
+        return None
+    return (f"generated navigation is not built yet ({', '.join(missing)}); stage your files and run "
+            f"`uvx --from {source} lockstep check project` before your first push")
+
+
 def init_repo(root: Path, owner: str | None = None, source: str = SOURCE,
               human_pattern: str = DEFAULT_HUMAN_PATTERN) -> int:
     """Install Lockstep in `root`, printing one line per file. Returns 0."""
@@ -452,6 +465,8 @@ def init_repo(root: Path, owner: str | None = None, source: str = SOURCE,
     results.append((".gitignore", _gitignore(root / ".gitignore")))
     if hooks_note := _hooks_path_note(root):
         notes.append(hooks_note)
+    if gen_note := _missing_generated_note(root, source):
+        notes.append(gen_note)
     for rel, what in results:
         print(f"{what:7} {rel}")
     for note in notes:

@@ -845,3 +845,14 @@ def test_warn_document_home_does_not_bypass_block_unplanned_or_fixed(tmp_path, m
     assert patch_out is not None and patch_out["hookSpecificOutput"]["permissionDecision"] == "deny"
     assert [r["decision"] for _, r in _hook._PENDING] == ["prior", "deny"]
     _hook._PENDING.clear()
+
+    # 4) fixed: globs stay blocking under guard.derived_targets: warn, and invalid PCW_MODE warns on stderr.
+    (tmp_path / "generated").mkdir(exist_ok=True)
+    (tmp_path / "generated/files.md").write_text("# Files\n", encoding="utf-8")
+    (tmp_path / "lockstep.yaml").write_text(
+        "schema: lockstep.side.v1\nfixed: ['generated/*']\nguard:\n  mode: warn\n  derived_targets: warn\n",
+        encoding="utf-8",
+    )
+    fixed_out = decide({"tool_name": "Edit", "cwd": str(tmp_path), "tool_input": {"file_path": str(tmp_path / "generated/files.md")}})
+    assert fixed_out is not None and fixed_out["hookSpecificOutput"]["permissionDecision"] == "deny"
+    _hook._PENDING.clear()

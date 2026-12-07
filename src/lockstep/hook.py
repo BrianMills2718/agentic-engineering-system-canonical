@@ -362,21 +362,20 @@ def _side_root(start: Path) -> Path | None:
     return None
 
 
-def _derived_outcome(root: Path, reason: str, record: dict) -> dict | None:
-    """Apply `guard.derived_targets` (`block`, `warn`, or `off`) to a derived-target violation."""
-    mode = _feature_mode(root, "derived_targets")
-    if mode == "off":
+def _derived_outcome(root: Path, rel: str, reason: str, record: dict) -> dict | None:
+    """Apply `guard.derived_targets` (honoring `fixed:` globs and invalid-`PCW_MODE` warnings)."""
+    if _feature_mode(root, "derived_targets") == "off":
         return None
-    log(root, {**record, "decision": "would_block" if mode == "warn" else "deny"})
-    return _out("allow", None, WARN_PREFIX + reason) if mode == "warn" else _out("deny", reason)
+    blocking = blocks(root, rel, feature="derived_targets")
+    log(root, {**record, "decision": "deny" if blocking else "would_block"})
+    return _out("deny", reason) if blocking else _out("allow", None, WARN_PREFIX + reason)
 
 
 def _shell_derived_refusal(root: Path, targets: list[str], call: dict) -> dict | None:
-    if _feature_mode(root, "derived_targets") != "off":
-        for rel in targets:
-            if derived := _derived_target_reason(root, rel, call):
-                return _derived_outcome(root, derived, {"tool": call.get("tool_name"), "files": [rel], "why": "derived_target"})
-    return None
+    if _feature_mode(root, "derived_targets") == "off":
+        return None
+    return _first_deny((lambda r=rel: _derived_outcome(root, r, d, {"tool": call.get("tool_name"), "files": [r], "why": "derived_target"})
+                        if (d := _derived_target_reason(root, r, call)) else None) for rel in targets)
 
 
 def _first_deny(steps) -> dict | None:
@@ -467,7 +466,7 @@ def _edit_one(call: dict, path: Path, start: Path, root: Path | None) -> dict | 
         return None
     def _derived() -> dict | None:
         if _feature_mode(active, "derived_targets") != "off" and (d := _derived_target_reason(active, rel, call, path)):
-            return _derived_outcome(active, d, {"file": rel, "why": "derived_target"})
+            return _derived_outcome(active, rel, d, {"file": rel, "why": "derived_target"})
         return None
     if root is None:
         return _first_deny([_derived, lambda: _home_refusal(active, rel, {"file": rel, "why": "document_home"})])

@@ -46,7 +46,7 @@ It needs `git`, [uv](https://docs.astral.sh/uv/), [OpenSpec](https://github.com/
 Codex. The copy asks for a name and a one-sentence description, and a few questions `--defaults` answers; then it installs
 Lockstep and generates its docs. New copies take this repository's `main` as it stands (tag `v0.1.0` preserves the retired legacy v0.1/v0.2 engine).
 A new copy ships a lean layout-free `lockstep.yaml` (`generated_wiki: true`, `file_index: true`, `document_homes:`,
-with `layout:` and `planning:` gates opt-in/off by default): `PreToolUse` (`lockstep-hook`) refuses direct edits to
+with `layout:`, `planning.gate`, and `planning.one_page_plans` opt-in/off by default and `planning.intent_check: warn`): `PreToolUse` (`lockstep-hook`) refuses direct edits to
 `generated/` and `<!-- lockstep facts: -->` blocks without blocking normal `.py` edits mid-turn, while `PostToolUse`
 (`lockstep refresh`) keeps `generated/wiki/` and `generated/files.md` current automatically. `copier update` of a copy made
 before `lockstep.yaml` existed adds no `lockstep.yaml` and leaves its starter files under `src/<package>/` unchanged.
@@ -90,6 +90,8 @@ It writes only what is missing, never overwrites, and prints one line per file (
 - `.claude/settings.json`, `.codex/hooks.json`, and `.agents/hooks.json`: PreToolUse (`lockstep-hook`), PostToolUse (`lockstep refresh`), and SessionStart (`lockstep session-start`) hooks for Claude Code, Codex, and Antigravity CLI. Existing files keep their other settings.
 - `lefthook.yml`: a `lockstep` `pre-push` command (keeping `pre-commit` fast; migrates an older `init`-generated `pre-commit` command to `pre-push`). Run `lefthook install` once (see [lefthook](https://lefthook.dev/)) so git calls it.
 - `.gitignore`: a `.lockstep/` line, for older logs. The guard logs each decision outside the checkout, to `${XDG_STATE_HOME:-~/.local/state}/lockstep/<repository>/hook-<date>.jsonl`, or to `$LOCKSTEP_LOG_DIR` when set.
+
+After staging your initial files, run `uvx --from git+https://github.com/BrianMills2718/agentic-engineering-system-canonical lockstep check project` once so `generated/wiki/index.md` and `generated/files.md` exist before your first push.
 
 No written file holds an absolute path: the hooks install Lockstep from the git address above on any machine.
 
@@ -175,7 +177,7 @@ when the trace path is contained and writable, without copying raw tool input.
 An edit to
 an unrelated file is a no-op; unambiguous read-only `Bash` commands are fast-path skipped, while mutating shell events
 compare enabled targets conservatively because scripts can write paths not evident from command arguments. When neither
-`projections:` nor `generated_wiki`/`file_index` is enabled, refresh does nothing.
+`projections:` nor `generated_wiki`/`file_index` nor enabled OpenSpec docstring syncing (`project.docstring_text` not `false`) applies, refresh is a fast no-op.
 
 This is source-copy freshness, not proof that an authored description is true
 of its implementation. Narrative explanation and behavioral adequacy still need
