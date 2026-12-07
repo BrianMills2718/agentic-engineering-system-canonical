@@ -27,13 +27,6 @@ dev = [
   "pytest>=8",
   "mypy>=1.8",
   "pytest-xdist>=3.8",
-  "agentic-engineering-system[wiki]",
-]
-# Lockstep's wiki build (MkDocs reading the plan and the docstrings)
-wiki = [
-  "mkdocs>=1.6",
-  "mkdocstrings[python]>=0.26",
-  "mkdocs-gen-files>=0.5",
 ]
 # Mutation testing, `lockstep check mutation`, run nightly by code2-workspace gates-nightly (its
 # `uv sync --all-extras` installs it); pinned because its results format is read by that check
@@ -58,11 +51,10 @@ where = ["src"]
 lockstep = ["*.json", "*.html", "checks/prompts/helper_reuse/*.yaml"]
 
 [tool.setuptools_scm]
-# No tags yet: every commit builds as 0.1.devN+g<sha>, so a git-pinned consumer
-# sees a new version on each pin bump and pip reinstalls. No fallback_version:
-# a build without Git metadata must fail, not ship a version that never moves.
-# Only version tags (v1.2.3) set the version; other tags, such as the docs-consolidation
-# before-tags, must not (2026-11-11: one broke `uv sync`).
+# Only version tags (v1.2.3) set the version (v0.1.0 tagged 2026-12-05); commits after a tag build
+# as post-tag dev versions so a git-pinned consumer sees a new version on each pin bump and pip reinstalls.
+# No fallback_version: a build without Git metadata must fail, not ship a version that never moves.
+# Other tags, such as the docs-consolidation before-tags, must not match (2026-11-11: one broke `uv sync`).
 git_describe_command = "git describe --dirty --tags --long --match 'v[0-9]*'"
 
 [tool.pytest.ini_options]
@@ -99,6 +91,6 @@ pytest_add_cli_args = [
   "--deselect", "tests/lockstep/test_lockstep_plan_run.py::test_hidden_tests_outside_worktree_until_last_commit",
   "--deselect", "tests/lockstep/test_lockstep_plan_run.py::test_hidden_test_passing_before_is_flagged",
 ]
-also_copy = ["src", "scripts", "tests", "lockstep.yaml", "openspec", "docs", "prompts", "Makefile"]
+also_copy = ["src", "scripts", "tests", "lockstep.yaml", "openspec", "docs", "Makefile"]
 mutate_only_covered_lines = true
 timeout_multiplier = 3.0

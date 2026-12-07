@@ -215,3 +215,20 @@ def test_zero_prod_line_branch_on_over_budget_repo_passes(tmp_path: Path) -> Non
     _git(repo, "commit", "-m", "docs only edit while over prod line budget")
 
     assert sprawl_refusal(_FakeRun(), repo) is None
+
+
+def test_count_working_prod_lines_works_inside_worktrees_parent_dir(tmp_path: Path) -> None:
+    """A repo checked out under a parent folder named `worktrees/` must still count its own prod lines."""
+    from lockstep.ship_sprawl import _count_working_prod_lines, default_max_prod_lines
+
+    repo = tmp_path / "worktrees" / "feature-lane"
+    (repo / "src" / "pkg").mkdir(parents=True)
+    (repo / "src" / "pkg" / "app.py").write_text("a = 1\nb = 2\nc = 3\n", encoding="utf-8")
+    (repo / "scripts").mkdir()
+    (repo / "scripts" / "cli.py").write_text("x = 1\ny = 2\n", encoding="utf-8")
+    # Nested worktrees/ inside the repo itself is still skipped.
+    (repo / "src" / "worktrees").mkdir()
+    (repo / "src" / "worktrees" / "ignored.py").write_text("z = 1\n", encoding="utf-8")
+
+    assert _count_working_prod_lines(repo) == 5
+    assert default_max_prod_lines(repo) == 3000

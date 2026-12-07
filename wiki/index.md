@@ -15,7 +15,7 @@ Every section gives a 1–2 sentence summary and links directly to the owning so
 
 - **[Repository audit (inconsistencies, concerns, recommendations)](audit.md)** — Complete current-state map of everything in this repository, all 9 architectural and code/doc inconsistencies, 6 key risks/concerns, 7 prioritized recommendations, and grouped open questions.
 - **[Open questions ledger](open-questions.md)** — Full projected table of every open and resolved question (`Q1`–`Q72`), generated automatically from [docs/planning/open-questions.json](../docs/planning/open-questions.json).
-- **[Current state snapshot](../.project-brain/now.md)** — Measured counts (`35/40` Markdown files, `64` production Python files / `14,893` counted prod lines across `src/lockstep/` + `scripts/`, `3` OpenSpec specs / `174` requirements / `471` scenarios, `17` active + `235` on-hold GitHub issues) and recent landed PRs.
+- **[Current state snapshot](../.project-brain/now.md)** — Measured counts (`33/40` Markdown files, `64` production Python files / `14,893` counted prod lines across `src/lockstep/` + `scripts/`, `3` OpenSpec specs / `174` requirements / `471` scenarios, `17` active + `235` on-hold GitHub issues) and recent landed PRs.
 
 ## What AES is now
 
@@ -50,13 +50,9 @@ How that narrow tool reconciles with the broader planning, concern-root, and 3-w
 
 ### 3. Legacy and unreconciled files still tracked on `main`
 
-These files remain in the working tree from earlier AES eras (see [audit.md](audit.md#b-concrete-code-config-and-documentation-bugs-found-on-main) and `Q69` for retirement recommendations); **do not read them as current runtime instructions**:
+These two historical files remain in the working tree pending explicit reconciliation (`Q35`, `Q69`; dead v0.2 files `docs/greenfield/GETTING_STARTED.md`, `docs/architecture/greenfield-v0.2/*.yaml`, `.agentic/relationships.yaml`, and `docs/failure-modes.md` were retired from `main` and remain preserved at tag `v0.1.0` / git history); **do not read them as current runtime instructions**:
 
-- [docs/greenfield/GETTING_STARTED.md](../docs/greenfield/GETTING_STARTED.md) — 457-line tutorial for the retired v0.2 `aes` CLI (code removed in Trim Slice 3, preserved at tag `v0.1.0`).
-- `docs/architecture/greenfield-v0.2/*.yaml` (8 YAML files, 3,598 lines) — v0.2 `.aes/` specification YAML whose Markdown companions were retired at `225c56f82` and whose Python engine retired at tag `v0.1.0`.
-- [.agentic/relationships.yaml](../.agentic/relationships.yaml) — Sept 2026 `PLAN-001` relationship list referencing deleted `src/agentic_engineering_system/repository_context/*` paths.
-- [docs/rules/legacy-dispositions.yaml](../docs/rules/legacy-dispositions.yaml) — 263 provisional hash-only dispositions over archived `project-meta/policy/registry.yaml` (all `activation: none`; `Q35`).
-- [docs/failure-modes.md](../docs/failure-modes.md) — 22-family failure taxonomy retained for `learning_loop` (whose scripts moved to `code2-workspace` in Trim Slice 2).
+- [docs/rules/legacy-dispositions.yaml](../docs/rules/legacy-dispositions.yaml) — 263 provisional hash-only dispositions over archived `project-meta/policy/registry.yaml` (all `activation: none`; retained pending `Q35` per [DOCUMENTATION.md:97](../docs/architecture/DOCUMENTATION.md#L97)).
 - [docs/architecture/aes.c4](../docs/architecture/aes.c4) and [pane/aes_parts.txt](../docs/architecture/pane/aes_parts.txt) / [pane/aes_loop.txt](../docs/architecture/pane/aes_loop.txt) — 6-part umbrella diagram predating Lean AES v2's repo split.
 
 ## Adopted methodology and owning external sources

@@ -49,8 +49,8 @@ governs AES canonical's governed roots and whygame5.
 - For AES canonical, [`.aes/target.yaml`](https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/b0d4cbd174e78c075eed5248beb00509d636d0b0/.aes/target.yaml) is the live
   authority. Where an accepted document and the target disagree, the document
   is wrong and is corrected; the target changes only through `aes plan`.
-- The user-facing start is
-  [`docs/greenfield/GETTING_STARTED.md`](../greenfield/GETTING_STARTED.md); the
+- The user-facing start was
+  `docs/greenfield/GETTING_STARTED.md` (retired from `main`; preserved at tag `v0.1.0`); the
   one-screen state is `aes status`.
 - v0.1 material (the `repository_context` provider, `aes-repo-context`,
   `tests/repository_context/`, Plans 001/002, the bootstrap architecture files

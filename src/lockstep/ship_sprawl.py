@@ -151,7 +151,7 @@ def _count_working_prod_lines(repo: Path) -> int:
     total = 0
     for root in roots:
         for py in root.rglob("*.py"):
-            if any(part in _SKIP_WALK_PARTS for part in py.parts):
+            if any(part in _SKIP_WALK_PARTS for part in py.relative_to(repo).parts):
                 continue
             blob = py.read_bytes()
             if blob:

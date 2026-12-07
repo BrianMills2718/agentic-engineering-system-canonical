@@ -72,3 +72,13 @@ def test_unreadable_side_file_fails_closed(proj):
     (proj / "lockstep.yaml").write_text("documents: [unclosed\n")
     assert "cannot be checked against the side file" in unplanned_reason(proj, "NOTES.md")
     assert unplanned_reason(proj, "lockstep.yaml") is None
+
+
+def test_side_file_accepts_docmeta_trace_and_session_start_keys(proj):
+    """Q70 regression: top-level keys parsed by config/session_start must pass side_file_problems."""
+    _side(proj, {
+        "docmeta": {"folders": ["wiki", "docs"], "exclude": ["docs/decisions"]},
+        "trace": {"untraced_modules": "warn", "exclude_modules": []},
+        "session_start": {"mode": "on", "baseline_docs": ["docs/index.md"]},
+    })
+    assert side_file_problems(proj, target(proj)) == []
