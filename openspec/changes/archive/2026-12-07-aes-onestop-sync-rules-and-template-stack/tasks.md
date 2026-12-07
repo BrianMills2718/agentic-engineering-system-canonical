@@ -1,7 +1,0 @@
-## Tasks
-
-- [x] 1. Write failing `@pytest.mark.req` tests for `lockstep sync-rules` in `tests/lockstep/test_lockstep_sync_rules.py` covering default core fallback, profile `@file` expansion + provenance header, `max_bytes` fail-closed rejection, `--check` drift reporting, and atomic writes with `.prev` backup.
-- [x] 2. Write failing `@pytest.mark.req` tests in `tests/test_template_portable.py` verifying the upgraded Copier template ships `ruff`, `import-linter --no-cache`, `ty` (`typecheck-fast`), `ast-grep` (`no-bare-except` and generalized `no-subprocess-shell-true`), diff-scoped `mutmut` (`mutation-diff` + `[tool.mutmut]`), `<3s` `lefthook`, and `DECISIONS.md`, and that `typecheck-fast` / `lint-ast` fail closed with install hints when tools are absent.
-- [x] 3. Implement `src/lockstep/defaults/core.md`, `src/lockstep/sync_rules.py`, lazy dispatch in `src/lockstep/cli.py`, package-data packaging in `pyproject.toml`, and `layout:` rows in `lockstep.yaml`.
-- [x] 4. Upgrade `template/` (`Makefile.jinja`, `pyproject.toml.jinja`, `sgconfig.yml.jinja`, `rules/ast-grep/*.yml.jinja`, `.gitignore`, `AGENTS.md.jinja`, `README.md.jinja`, `copier.yml`) and verify a rendered copy passes `ast-grep`, `ty`, `ruff`, `mutation-diff`, and `make check`.
-- [x] 5. Archive the OpenSpec change, update docs (`README.md`, `wiki/lockstep.md`, `.project-brain/now.md`), run `lockstep layout sync --write`, `lockstep check project`, `make check`, `gitleaks`, and independent `publish-checker` review before merging via `ship`.
