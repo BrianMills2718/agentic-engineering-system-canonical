@@ -24,7 +24,7 @@
 
 ## Next
 
-- Review the full-repo audit ([wiki/audit.md](../wiki/audit.md)) and align on the open architectural questions (`Q64`–`Q69`: single `wiki/index.md`, 3-way docstring sync vs. `PreToolUse` injection, pre-implementation planning defaults, `REPOSITORY_CONCERN_ROOTS.md` / `UI Object Model`, intent-alignment gate, and legacy residue retirement) before building new mechanisms.
+- Review the full-repo audit ([wiki/audit.md](../wiki/audit.md)) — including Section 6 field recommendations (`2026-12-06`) — and align on the open architectural questions (`Q64`–`Q69`, `Q72`: single `wiki/index.md`, upstream synthesis vs. navigational wiki boundary, 3-way docstring sync vs. `PreToolUse` injection, lightweight pre-implementation planning defaults, `REPOSITORY_CONCERN_ROOTS.md` / `UI Object Model`, intent-alignment gate, brownfield adoption tiers, and legacy residue retirement) before building new mechanisms.
 - Independent concrete bugfix ready (`Q70`): add `docmeta`, `trace`, and `session_start` to `src/lockstep/side_file.py:_TOP` and align `lockstep init` with `template/lockstep.yaml.jinja`.
 - Clean-Linux planning validator setup: [wiki/lockstep.md](../wiki/lockstep.md#install-the-planning-validator-on-a-clean-linux-account).
 - Pre-2026-12-04 chronological history lives in git (`git show 7e70a70eb:.project-brain/now.md`).
