@@ -407,6 +407,14 @@ def project(root: Path, check: bool = False, *, skipped_external: list[str] | No
     return changed
 
 
+def _project_facts_only(root: Path, check: bool, updated_agents: str | None, skipped_external: list[str] | None) -> list[str]:
+    """Project declared facts when no plan, layout or wiki applies, including a synced `AGENTS.md` index."""
+    if updated_agents is None:
+        return project_facts(root, check=check, skipped_external=skipped_external)
+    rendered = render(root, {root / "AGENTS.md": updated_agents}, skipped_external=skipped_external)
+    return project_facts(root, check=check, rendered=rendered)
+
+
 def _project_once(root: Path, check: bool = False, *, skipped_external: list[str] | None = None) -> list[str]:
     """Bring every generated block up to date, or with check, only list the files that are stale.
 
@@ -423,9 +431,7 @@ def _project_once(root: Path, check: bool = False, *, skipped_external: list[str
     text = read_plan(root).text
     updated_agents = sync_agents_specs(root)
     if not text and not has_layout(root) and not wiki_enabled(root) and not _file_index_enabled(root):
-        if updated_agents is not None:
-            return project_facts(root, check=check, rendered=render(root, {root / "AGENTS.md": updated_agents}, skipped_external=skipped_external))
-        return project_facts(root, check=check, skipped_external=skipped_external)
+        return _project_facts_only(root, check, updated_agents, skipped_external)
     page = root / STATUS_PAGE
     if any((root / row['target']).resolve() == page.resolve() for row in declarations(root)):
         raise ProjectionError(f'{STATUS_PAGE} is a full-file coverage projection; choose another fact target')

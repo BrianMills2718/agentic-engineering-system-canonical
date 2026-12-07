@@ -303,6 +303,26 @@ def _instructions(root: Path, args: argparse.Namespace, cfg: Config) -> int:
     return int(bool(result.findings))
 
 
+def _print_stale_hint(changed: list[str]) -> None:
+    """Explain which kind of generated block is stale."""
+    if changed:
+        py_stale = [p for p in changed if p.endswith(".py")]
+        other_stale = [p for p in changed if not p.endswith(".py")]
+        if py_stale and other_stale:
+            print(
+                f"generated blocks are out of date ({len(py_stale)} Python requirement docstring file(s), "
+                f"{len(other_stale)} generated wiki/projection file(s)); run: lockstep check project "
+                "(or set project: {docstring_text: false} in lockstep.yaml to opt out of docstring text)"
+            )
+        elif py_stale:
+            print(
+                f"generated requirement docstrings are out of date ({len(py_stale)} Python file(s)); "
+                "run: lockstep check project (or set project: {docstring_text: false} in lockstep.yaml to opt out)"
+            )
+        else:
+            print("generated blocks are out of date; run: lockstep check project")
+
+
 def _project(root: Path, args: argparse.Namespace, cfg: Config) -> int:
     """Rewrite generated blocks (or with --check, list stale ones) and return the exit status.
 
@@ -334,22 +354,7 @@ def _project(root: Path, args: argparse.Namespace, cfg: Config) -> int:
         print(f"refused: {line}")
     ext_tag = f" skipped_external={len(skipped_ext)}" if skipped_ext else ""
     if args.check:
-        if changed:
-            py_stale = [p for p in changed if p.endswith(".py")]
-            other_stale = [p for p in changed if not p.endswith(".py")]
-            if py_stale and other_stale:
-                print(
-                    f"generated blocks are out of date ({len(py_stale)} Python requirement docstring file(s), "
-                    f"{len(other_stale)} generated wiki/projection file(s)); run: lockstep check project "
-                    "(or set project: {docstring_text: false} in lockstep.yaml to opt out of docstring text)"
-                )
-            elif py_stale:
-                print(
-                    f"generated requirement docstrings are out of date ({len(py_stale)} Python file(s)); "
-                    "run: lockstep check project (or set project: {docstring_text: false} in lockstep.yaml to opt out)"
-                )
-            else:
-                print("generated blocks are out of date; run: lockstep check project")
+        _print_stale_hint(changed)
         failed = bool(changed or missing or refusals)
         print(f"RESULT project stale={len(changed)} no_copy={len(missing)}{ext_tag} exit={int(failed)}")
         return int(failed)
