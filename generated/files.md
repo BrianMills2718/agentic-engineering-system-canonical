@@ -67,10 +67,11 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [lockstep.yaml](../lockstep.yaml) | Lockstep governs its own package: every file under src/lockstep/ is a layout row, and the edit hook refuses an unplanned one (openspec lockstep-checks/lockst... |
 | [lychee.toml](../lychee.toml) | Wiki citations link to a line on GitHub (`file.md#L9`); offline, lychee reads that as a missing heading. |
 | [openspec/changes/archive/.gitkeep](../openspec/changes/archive/.gitkeep) | Repository file |
-| [openspec/changes/archive/2026-12-07-unified-wiki-planning-concern-roots-and-init/proposal.md](../openspec/changes/archive/2026-12-07-unified-wiki-planning-concern-roots-and-init/proposal.md) | Markdown document |
-| [openspec/changes/archive/2026-12-07-unified-wiki-planning-concern-roots-and-init/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-07-unified-wiki-planning-concern-roots-and-init/specs/lockstep-checks/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-07-unified-wiki-planning-concern-roots-and-init/specs/lockstep-guard/spec.md](../openspec/changes/archive/2026-12-07-unified-wiki-planning-concern-roots-and-init/specs/lockstep-guard/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-07-unified-wiki-planning-concern-roots-and-init/tasks.md](../openspec/changes/archive/2026-12-07-unified-wiki-planning-concern-roots-and-init/tasks.md) | Markdown document |
+| [openspec/changes/archive/2026-12-07-ship-intent-alignment-check/proposal.md](../openspec/changes/archive/2026-12-07-ship-intent-alignment-check/proposal.md) | Markdown document |
+| [openspec/changes/archive/2026-12-07-ship-intent-alignment-check/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-07-ship-intent-alignment-check/specs/lockstep-checks/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-07-ship-intent-alignment-check/specs/lockstep-guard/spec.md](../openspec/changes/archive/2026-12-07-ship-intent-alignment-check/specs/lockstep-guard/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-07-ship-intent-alignment-check/specs/ship/spec.md](../openspec/changes/archive/2026-12-07-ship-intent-alignment-check/specs/ship/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-07-ship-intent-alignment-check/tasks.md](../openspec/changes/archive/2026-12-07-ship-intent-alignment-check/tasks.md) | Markdown document |
 | [openspec/config.yaml](../openspec/config.yaml) | YAML configuration |
 | [openspec/specs/.gitkeep](../openspec/specs/.gitkeep) | Repository file |
 | [openspec/specs/lockstep-checks/spec.md](../openspec/specs/lockstep-checks/spec.md) | Lockstep validation, traceability, plan format, doc-fact projection, and packaging checks. |
@@ -114,6 +115,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [src/lockstep/hook.py](../src/lockstep/hook.py) | Agent edit hook (Claude Code, Codex, OpenHands, and Antigravity PreToolUse): guard derived targets and warn or refuse unplanned edits. |
 | [src/lockstep/hook_clients.py](../src/lockstep/hook_clients.py) | Client-specific PreToolUse payload normalization and verdict formatting (Claude, Codex, OpenHands, Antigravity). |
 | [src/lockstep/init_repo.py](../src/lockstep/init_repo.py) | `lockstep init [--repo PATH] [--owner NAME] [--source URL]`: install Lockstep in a repository. |
+| [src/lockstep/intent_gate.py](../src/lockstep/intent_gate.py) | Opt-in pre-implementation intent-alignment gate for `ship`. |
 | [src/lockstep/layout_plan.py](../src/lockstep/layout_plan.py) | The layout plan: OpenSpec says what the code must do, `layout:` rows in lockstep.yaml say which files exist and why. |
 | [src/lockstep/layout_wiki.py](../src/lockstep/layout_wiki.py) | Render the generated wiki of a layout repository (generated/wiki/index.md and one page per capability) from the requirements, implements blocks, test tags an... |
 | [src/lockstep/openspec_text.py](../src/lockstep/openspec_text.py) | Read OpenSpec requirements for `lockstep.layout_plan`. |
@@ -224,6 +226,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [tests/lockstep/test_lockstep_work_units.py](../tests/lockstep/test_lockstep_work_units.py) | `lockstep plan units`: the work-unit DAG (spec lockstep-checks/work-units-form-a-checked-dag). |
 | [tests/lockstep/test_polyrepo_docmeta_session_start.py](../tests/lockstep/test_polyrepo_docmeta_session_start.py) | Tests for configurable cross-repo projections, docmeta folders, untraced modules, and SessionStart. |
 | [tests/test_check_trace_gate.py](../tests/test_check_trace_gate.py) | `make check-trace` fails when the trace findings and the accepted list differ in either direction. |
+| [tests/test_intent_gate.py](../tests/test_intent_gate.py) | Tests for opt-in pre-implementation intent-alignment check in `ship` (`src/lockstep/intent_gate.py`). |
 | [tests/test_ship.py](../tests/test_ship.py) | Tests for scripts/ship.py against a throwaway repository, a bare remote and a fake gh. |
 | [tests/test_ship_fast.py](../tests/test_ship_fast.py) | Tests for ship's doc-only fast lane, merge retry, push dedup, and lane-sweep PYTHONPATH. |
 | [tests/test_ship_sprawl.py](../tests/test_ship_sprawl.py) | Tests for ship's stdlib-only anti-sprawl gates (max_prod_lines budget + no eval harnesses in src). |

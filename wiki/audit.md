@@ -71,8 +71,8 @@ Measured counts on `main`: **244 tracked files**, **33/40** counted Markdown fil
 
 ## 3. Concerns and risks
 
-1. **Intent-alignment gap (structural traceability ≠ building what was actually asked)** (`Q68`)
-   - Lean AES v2 enforces internal mechanical consistency (`trace`, `sources`, `arch`, `maintainability`, `publish-checker`, `ship`), not whether proposed specs, tests, or architectures actually match the stakeholder's verbatim intent and end-to-end outcome. Forward-intent checks and cold-start UX critiques live only in `code2-workspace` agent rules prose, not in AES/Lockstep.
+1. **Intent-alignment gap (mitigated via opt-in `5A` gate)** (`Q68`)
+   - Lean AES v2 now includes opt-in `planning.intent_check` (`off | warn | block`, `src/lockstep/intent_gate.py`, default `warn` on fresh repos) verifying that added/modified OpenSpec proposals record the verbatim ask, explicit `Shortcuts / Left Out`, and an independent cold-read receipt (`ship --record-intent-check`) before merging. End-to-end product verification still requires live target-user contact and delivery evidence (`delivery_gate.py`).
 2. **Near-zero real dogfood signal and unproven value beyond mechanism** (`Q71`, `Q33`, `Decision 0010`)
    - Observed local dogfood logs (`dodaf` and `osint-workbench`) show very few non-setup hook triggers, and `dodaf`'s `.importlinter` was observed stale (`lockstep check arch check` returned `stale=1`). Earlier controlled benchmarks showed low overhead (`+4.5%` cost, `-11.4%` turns on `v3-stress`), not yet an accuracy advantage over plain arms.
 3. **Production code budget nearly full (`14,893 / 15,000` lines)** (`Q71`)
@@ -93,7 +93,7 @@ Measured counts on `main`: **244 tracked files**, **33/40** counted Markdown fil
 - **R1 — Single navigational front door (`Q64`, done via 1A):** `wiki/index.md` is now the front door and `SessionStart` target in AES, `template/`, and `lockstep init` (falling back to `generated/wiki/index.md`), and `generated/wiki/index.md` auto-indexes pre-code contracts with one-line summaries.
 - **R2 — 3-way sync contract (`Q65`, done via 2B):** Downward concise requirement-statement docstring sync is now on by default across all repos (with generated blocks excluded from `max_prod_lines` / 500-line growth and kept fresh by `PostToolUse` `lockstep refresh`), and redundant `PreToolUse` `context_handover` edit-time prose injection is deleted. Upward docstring-to-doc sync remains intentionally out of scope for now (`Q31`).
 - **R3 — Pre-implementation planning template, standard concern roots & research promotion wall (`Q66`, `Q67`, `Q72`, done via 3A + 4A):** `template/docs/GOAL.md.jinja` is a 1-page forward-intent contract (no `GOAL.sources.json`), `open-questions.json` ships by default, `checks/changed.py` skips `no-plan-size` when `planning.gate: off`, standard 6+9 `document_homes:` ship everywhere (including AES itself), and `research_promotion_problems()` blocks normative declarations under `research/`.
-- **R4 — Opt-in pre-implementation intent check (`Q68`):** Next slice (`5A`): add opt-in `planning.intent_check` (`off | warn | block`) and `ship --record-intent-check` verifying `## Verbatim request`, `## Shortcuts / Left Out`, and an independent cold-read receipt on added/edited OpenSpec proposals.
+- **R4 — Opt-in pre-implementation intent check (`Q68`, done via 5A):** Added opt-in `planning.intent_check` (`off | warn | block`; default `off` on existing repos, `warn` in `template/` and `lockstep init`) and `src/lockstep/intent_gate.py` (`ship --record-intent-check <sha> --by <reviewer>`, `--intent-override`) verifying `## Verbatim request`, `## Shortcuts / Left Out`, and a content-hashed cold-read receipt on added/modified OpenSpec proposals with zero LLM calls in `make check` or `ship`.
 
 ### Phase B — Concrete bug fixes and repository hygiene (low risk, independent of Phase A)
 

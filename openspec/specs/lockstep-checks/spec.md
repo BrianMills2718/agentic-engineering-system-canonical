@@ -1729,24 +1729,24 @@ Source: Brian, 2026-12-02 ("ok i approve all your reocmmendations", D2-A); super
 ### Requirement: Status lists each part with its mode and last gate result
 
 `lockstep status --parts` SHALL print one row per AES part: each commit check named in `lockstep-checks`' check list
-with its mode (`block`, `warn` or `off`, defaults as the commit checks apply them), `planning.gate` and
-`planning.one_page_plans` (default `off`), `planning.validator` only when `lockstep.yaml` sets
+with its mode (`block`, `warn` or `off`, defaults as the commit checks apply them), `planning.gate`,
+`planning.one_page_plans`, and `planning.intent_check` (default `off`), `planning.validator` only when `lockstep.yaml` sets
 it, `guard.mode` (`warn (default)` when unset) and any explicit `guard.*` feature modes, and `rules` and `feedback` as `per-repository control unavailable`. Modes SHALL be read from
 `lockstep.yaml` in the working tree with the same mode normalization as the hook, and the output SHALL say that ship reads the planning and `prior-art` settings from the default
-branch at origin. For `planning.gate`, `planning.one_page_plans`, and `prior-art` the last result SHALL be the outcome, time and short
+branch at origin. For `planning.gate`, `planning.one_page_plans`, `planning.intent_check`, and `prior-art` the last result SHALL be the outcome, time and short
 head of the newest record (by its `time`) among `planning-verdicts/*.jsonl` in ship's log folder (`$SHIP_LOG_DIR`, else
 `~/code2/.ship-logs` where `~/code2` exists, else the XDG state folder) whose `repo` is this repository's owner/name from
-origin, gate `planning gate`, `one-page plans`, or `prior-art`; every other row, and a gate with no matching record, SHALL say
+origin, gate `planning gate`, `one-page plans`, `intent check`, or `prior-art`; every other row, and a gate with no matching record, SHALL say
 `no record`. A record line that is not JSON SHALL be skipped. `--json` SHALL print the rows as a JSON list. The command
 SHALL exit 0, and 2 when `lockstep.yaml` cannot be read or holds a value the commit checks reject.
 
-Source: Brian, 2026-12-06: "i apprve all yoru recomemdnaitons" (retiring unused `planning.skills` and `helper-reuse` in 6A); earlier Brian, 2026-11-25 (`docs/planning/next.goal.md`).
+Source: Brian, 2026-12-06: "i apprve all yoru recomemdnaitons" (5A: surface `planning.intent_check` in `lockstep status --parts`); earlier Brian, 2026-11-25.
 
 #### Scenario: Each part's mode comes from the working tree's settings
 
-- **GIVEN** a repository whose `lockstep.yaml` sets `checks: {trace: warn}` and `planning: {gate: block}` and no guard
-- **WHEN** `lockstep status --parts --json` runs
-- **THEN** trace is `warn`, mutation is `off`, arch is `block`, `planning.gate` is `block`, `planning.one_page_plans` is `off`, `guard.mode` is `warn (default)`, rules and feedback are `per-repository control unavailable`, and no `helper-reuse`, `planning.skills`, or validator row is listed
+- **GIVEN** a `lockstep.yaml` setting `checks: {trace: warn}` and `planning: {gate: block}`
+- **WHEN** `lockstep status --parts` runs
+- **THEN** trace is `warn`, mutation is `off`, arch is `block`, `planning.gate` is `block`, `planning.one_page_plans` is `off`, `planning.intent_check` is `off`, `guard.mode` is `warn (default)`, rules and feedback are `per-repository control unavailable`, and no `helper-reuse`, `planning.skills`, or validator row is listed
 
 #### Scenario: The newest planning-gate record for this repository is shown
 

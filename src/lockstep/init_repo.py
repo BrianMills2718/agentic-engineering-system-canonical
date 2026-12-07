@@ -13,16 +13,17 @@ Requirement text (generated):
         `file_index: true`, a `checks:` map setting every commit check to `block` except the opt-in
         `DEFAULT_OFF` checks `layout`, `seams`, and `mutation` set to `off` with a comment saying
         what each does, `maintainability.max_prod_lines`, `owner`, `sources.human_pattern`, a
-        `planning:` section setting `gate` and `one_page_plans` to `off` with a comment saying what
-        each does, a `guard:` section setting `mode: warn` and `derived_targets: block` with a
-        comment saying what each does, and standard `document_homes:` covering the adopted
-        `wiki_methodology` concern roots without forcing `layout:` rows), `wiki/index.md` as the
-        navigational front door when absent, a Claude Code hook config in `.claude/settings.json`, a
-        Codex hook config in `.codex/hooks.json`, neither setting `PCW_MODE`, Antigravity hooks in
-        `.agents/hooks.json`, a `lockstep` pre-commit command in `lefthook.yml`, and `.lockstep/` in
-        `.gitignore`. It SHALL print one line per file it wrote or skipped, SHALL leave an existing
-        `lockstep.yaml` and `wiki/index.md` unchanged, SHALL add its hooks to existing settings or
-        hooks files without removing other keys, and a second run SHALL change nothing.
+        `planning:` section setting `gate` and `one_page_plans` to `off` and `intent_check` to
+        `warn` with comments saying what each does, a `guard:` section setting `mode: warn` and
+        `derived_targets: block` with a comment saying what each does, and standard
+        `document_homes:` covering the adopted `wiki_methodology` concern roots without forcing
+        `layout:` rows), `wiki/index.md` as the navigational front door when absent, a Claude Code
+        hook config in `.claude/settings.json`, a Codex hook config in `.codex/hooks.json`, neither
+        setting `PCW_MODE`, Antigravity hooks in `.agents/hooks.json`, a `lockstep` pre-commit
+        command in `lefthook.yml`, and `.lockstep/` in `.gitignore`. It SHALL print one line per
+        file it wrote or skipped, SHALL leave an existing `lockstep.yaml` and `wiki/index.md`
+        unchanged, SHALL add its hooks to existing settings or hooks files without removing other
+        keys, and a second run SHALL change nothing.
     lockstep-guard/installed-files-name-no-machine-and-read-their-settings-from-lockstep-yaml: Files
         `lockstep init` writes SHALL contain no absolute path and no `/home/`; the hook commands
         SHALL install Lockstep from a git address with `uvx`. `--owner` SHALL set `owner:` in
@@ -152,6 +153,7 @@ sources:
 planning:
   gate: off              # opt-in: Company Planning package (docs/planning/planning-package.json) validator
   one_page_plans: off    # opt-in: one-page plan check under docs/plans/
+  intent_check: warn     # warn | block | off: OpenSpec proposal verbatim-intent & cold-read receipt check in ship
   # validator:            # where the validator comes from; unset means your local company-planning checkout
   #   repo: <git address of Company Planning or its mirror>
   #   ref: main

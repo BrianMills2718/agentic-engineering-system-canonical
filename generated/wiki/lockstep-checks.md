@@ -757,7 +757,7 @@ Implemented by:
 
 - `lockstep.checks.cli._project` — [`src/lockstep/checks/cli.py:250`](../../src/lockstep/checks/cli.py#L250)
 - `lockstep.checks.cli.run_status` — [`src/lockstep/checks/cli.py:289`](../../src/lockstep/checks/cli.py#L289)
-- `lockstep.checks.cli.run_show` — [`src/lockstep/checks/cli.py:376`](../../src/lockstep/checks/cli.py#L376)
+- `lockstep.checks.cli.run_show` — [`src/lockstep/checks/cli.py:377`](../../src/lockstep/checks/cli.py#L377)
 
 - Scenario `the-commands-are-top-level-and-check-modes-apply`: tested by `tests/lockstep/checks/test_lockstep_check_plugin.py::test_top_level_status_and_show_and_check_project` ([`tests/lockstep/checks/test_lockstep_check_plugin.py:58`](../../tests/lockstep/checks/test_lockstep_check_plugin.py#L58)), `tests/lockstep/checks/test_lockstep_check_plugin.py::test_project_mode_from_lockstep_yaml` ([`tests/lockstep/checks/test_lockstep_check_plugin.py:74`](../../tests/lockstep/checks/test_lockstep_check_plugin.py#L74)), `tests/lockstep/checks/test_lockstep_check_plugin.py::test_source_folders_come_from_either_pyproject_table` ([`tests/lockstep/checks/test_lockstep_check_plugin.py:87`](../../tests/lockstep/checks/test_lockstep_check_plugin.py#L87))
 
@@ -885,11 +885,11 @@ ID: `lockstep-checks/status-lists-each-part-with-its-mode-and-last-gate-result` 
 Implemented by:
 
 - `lockstep.checks.cli._run_parts` — [`src/lockstep/checks/cli.py:338`](../../src/lockstep/checks/cli.py#L338)
-- `lockstep.checks.parts.parts` — [`src/lockstep/checks/parts.py:65`](../../src/lockstep/checks/parts.py#L65)
+- `lockstep.checks.parts.parts` — [`src/lockstep/checks/parts.py:66`](../../src/lockstep/checks/parts.py#L66)
 
-- Scenario `each-part-s-mode-comes-from-the-working-tree-s-settings`: tested by `tests/lockstep/checks/test_lockstep_check_parts.py::test_each_part_mode_comes_from_the_working_tree_settings` ([`tests/lockstep/checks/test_lockstep_check_parts.py:35`](../../tests/lockstep/checks/test_lockstep_check_parts.py#L35)), `tests/lockstep/checks/test_lockstep_check_parts.py::test_set_validator_and_guard_are_listed` ([`tests/lockstep/checks/test_lockstep_check_parts.py:53`](../../tests/lockstep/checks/test_lockstep_check_parts.py#L53))
-- Scenario `the-newest-planning-gate-record-for-this-repository-is-shown`: tested by `tests/lockstep/checks/test_lockstep_check_parts.py::test_the_newest_record_for_this_repository_is_shown` ([`tests/lockstep/checks/test_lockstep_check_parts.py:63`](../../tests/lockstep/checks/test_lockstep_check_parts.py#L63))
-- Scenario `unreadable-settings-exit-2`: tested by `tests/lockstep/checks/test_lockstep_check_parts.py::test_unreadable_settings_exit_2` ([`tests/lockstep/checks/test_lockstep_check_parts.py:85`](../../tests/lockstep/checks/test_lockstep_check_parts.py#L85)), `tests/lockstep/checks/test_lockstep_check_parts.py::test_settings_with_invalid_encoding_exit_2` ([`tests/lockstep/checks/test_lockstep_check_parts.py:100`](../../tests/lockstep/checks/test_lockstep_check_parts.py#L100))
+- Scenario `each-part-s-mode-comes-from-the-working-tree-s-settings`: tested by `tests/lockstep/checks/test_lockstep_check_parts.py::test_each_part_mode_comes_from_the_working_tree_settings` ([`tests/lockstep/checks/test_lockstep_check_parts.py:35`](../../tests/lockstep/checks/test_lockstep_check_parts.py#L35)), `tests/lockstep/checks/test_lockstep_check_parts.py::test_set_validator_and_guard_are_listed` ([`tests/lockstep/checks/test_lockstep_check_parts.py:54`](../../tests/lockstep/checks/test_lockstep_check_parts.py#L54))
+- Scenario `the-newest-planning-gate-record-for-this-repository-is-shown`: tested by `tests/lockstep/checks/test_lockstep_check_parts.py::test_the_newest_record_for_this_repository_is_shown` ([`tests/lockstep/checks/test_lockstep_check_parts.py:64`](../../tests/lockstep/checks/test_lockstep_check_parts.py#L64))
+- Scenario `unreadable-settings-exit-2`: tested by `tests/lockstep/checks/test_lockstep_check_parts.py::test_unreadable_settings_exit_2` ([`tests/lockstep/checks/test_lockstep_check_parts.py:86`](../../tests/lockstep/checks/test_lockstep_check_parts.py#L86)), `tests/lockstep/checks/test_lockstep_check_parts.py::test_settings_with_invalid_encoding_exit_2` ([`tests/lockstep/checks/test_lockstep_check_parts.py:101`](../../tests/lockstep/checks/test_lockstep_check_parts.py#L101))
 
 ## status reads test results from this revision
 

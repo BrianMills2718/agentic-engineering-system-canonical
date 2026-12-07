@@ -107,5 +107,4 @@ def test_the_side_file_check_names_an_unusable_value(tmp_path):
 
 @pytest.mark.req("ship/planning-project-graph-on-the-default-branch-names-the-graph")
 def test_the_planning_modes_accept_the_key():
-    assert planning_modes({"planning": {"project_graph": "~/s/PROJECT_GRAPH.json"}}) == {
-        "gate": planning_modes({})["gate"], "one_page_plans": planning_modes({})["one_page_plans"]}
+    assert planning_modes({"planning": {"project_graph": "~/s/PROJECT_GRAPH.json"}}) == planning_modes({})

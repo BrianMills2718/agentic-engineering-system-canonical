@@ -70,10 +70,11 @@ CHECK_NAMES = ("trace", "arch", "test-first", "sources", "docmeta", "project", "
 DEFAULT_OFF = ("layout", "seams", "mutation")
 MODES = ("block", "warn", "off")
 SIDE_FILE = "lockstep.yaml"
-# ship's two planning gates (lockstep.yaml `planning:`), read by ship from the default branch: docs/planning/next.goal.md.
-PLANNING_KEYS = ("gate", "one_page_plans")
+# ship's planning gates (lockstep.yaml `planning:`), read by ship from the default branch: docs/planning/next.goal.md.
+PLANNING_KEYS = ("gate", "one_page_plans", "intent_check")
 # Absent means off unless a repository explicitly opts in (Brian, 2026-12-02: lean AES v2 after 1,800-verdict audit).
 PLANNING_DEFAULT = "off"
+INTENT_CHECK_DEFAULT = "off"
 
 
 class ConfigError(ValueError):
@@ -154,7 +155,8 @@ def planning_modes(data: object) -> dict[str, str]:
         raise ConfigError(f"{SIDE_FILE}: planning must be a mapping")
     modes = {}
     for key in PLANNING_KEYS:
-        mode = planning.get(key, PLANNING_DEFAULT)
+        default = INTENT_CHECK_DEFAULT if key == "intent_check" else PLANNING_DEFAULT
+        mode = planning.get(key, default)
         mode = "off" if mode is False else "block" if mode is True else mode  # YAML reads bare on/off as booleans
         if mode not in MODES:
             raise ConfigError(f"{SIDE_FILE}: planning.{key} is {mode!r}; it must be one of {', '.join(MODES)}")

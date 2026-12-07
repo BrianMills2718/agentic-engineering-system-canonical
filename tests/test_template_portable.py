@@ -219,6 +219,7 @@ def test_a_fresh_copy_refuses_an_unplanned_source_file(tmp_path):
     out = render(tmp_path)
     plan = yaml.safe_load((out / "lockstep.yaml").read_text())
     assert plan["generated_wiki"] is True and plan["file_index"] is True
+    assert plan["planning"]["intent_check"] == "warn"
     assert "layout" not in plan and "governed" not in plan and "fixed" not in plan
     for rel in ("src/demo/__init__.py", "src/demo/core.py", "src/demo/cli.py"):
         text = (out / rel).read_text()

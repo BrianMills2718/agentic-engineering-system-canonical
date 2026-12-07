@@ -87,7 +87,7 @@ Generated from [docs/planning/open-questions.json](../docs/planning/open-questio
 | Q65 | resolved | brian | 3-way sync: docstrings vs PreToolUse injection |
 | Q66 | resolved | brian | Pre-implementation planning layer defaults |
 | Q67 | resolved | brian | Concern roots and UI Object Model vs document_homes |
-| Q68 | open | brian | Intent-alignment gate beyond structural trace |
+| Q68 | resolved | brian | Intent-alignment gate beyond structural trace |
 | Q69 | resolved | brian | Retire legacy v0.2 files and triage workspace issues |
 | Q70 | resolved | agent | side_file._TOP bug and lockstep init drift |
 | Q71 | open | agent | Prod-line headroom and thin dogfood telemetry |

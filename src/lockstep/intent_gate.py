@@ -1,0 +1,240 @@
+"""Opt-in pre-implementation intent-alignment gate for `ship`.
+
+Checks added or modified `openspec/changes/**/proposal.md` files for non-empty `## Verbatim request`
+and `## Shortcuts / Left Out` sections plus a content-hashed independent cold-read receipt stored in
+`$SHIP_STATE_DIR/intent.jsonl` (default `~/.local/state/ship/intent.jsonl`). Executes zero LLM calls.
+
+Implements: ship/opt-in-pre-implementation-intent-alignment-check-in-ship
+
+Requirement text (generated):
+    ship/opt-in-pre-implementation-intent-alignment-check-in-ship: `ship` SHALL read
+        `planning.intent_check` (`off`, `warn`, or `block`, defaulting to `off` when absent) from
+        `lockstep.yaml` on the default branch at `origin` (never from the branch being shipped),
+        executing zero LLM calls in `make check` or `ship`. When `planning.intent_check` is `off`,
+        `ship` SHALL skip the gate and record outcome `off` in `planning-verdicts/*.jsonl`. When
+        `warn` or `block`, `ship` SHALL inspect every added or modified (`--diff-filter=AM`,
+        excluding pure deletions) `openspec/changes/**/proposal.md` file since the merge base with
+        the default branch; when none changed, it SHALL record outcome `skipped` and proceed. For
+        each added or modified `proposal.md`, `ship` SHALL require a non-empty `## Verbatim request`
+        section, a non-empty `## Shortcuts / Left Out` section, and a matching content-hashed
+        independent cold-read receipt in `$SHIP_STATE_DIR/intent.jsonl` recorded by `ship
+        --record-intent-check <sha> --by <reviewer>` (refusing `self`, `builder`, `author`, or
+        `implementer`, surviving rebases while proposal content is unchanged, and invalidating if
+        any changed `proposal.md` is edited). Under `warn`, missing sections or a missing receipt
+        SHALL print a `ship: warning: intent check:` line, record outcome `warn`, and allow the
+        merge; under `block`, `ship` SHALL refuse with nothing pushed and record outcome `refuse`
+        unless `--intent-override "<reason>"` is given (which records the override and proceeds).
+"""
+from __future__ import annotations
+
+import argparse
+from collections.abc import Callable
+import datetime
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+from typing import Any
+
+from lockstep.checks.config import ConfigError, planning_setting
+from lockstep.checks.gate_records import record_gate_verdict
+
+_SELF_REVIEWERS = frozenset({"self", "builder", "author", "implementer"})
+_HEADING = re.compile(r"^##[ \t]+(.+?)[ \t]*$", re.MULTILINE)
+
+
+def _git(repo: Path, *args: str) -> bytes | None:
+    proc = subprocess.run(["git", "-C", str(repo), *args], capture_output=True)
+    return proc.stdout if proc.returncode == 0 else None
+
+
+def _repo_origin(repo: Path) -> str:
+    raw = _git(repo, "remote", "get-url", "origin")
+    return re.sub(r"//[^/@]*@", "//", raw.decode(errors="replace").strip()) if raw else str(repo.resolve())
+
+
+def _store_path() -> Path:
+    return Path(os.environ.get("SHIP_STATE_DIR", Path.home() / ".local" / "state" / "ship")) / "intent.jsonl"
+
+
+def _merge_base(repo: Path, head: str) -> str | None:
+    sym = _git(repo, "symbolic-ref", "-q", "--short", "refs/remotes/origin/HEAD")
+    named = sym.decode().strip() if sym else ""
+    for ref in (named, "origin/main", "origin/master"):
+        if ref and _git(repo, "rev-parse", "-q", "--verify", ref) is not None:
+            if mb := _git(repo, "merge-base", ref, head):
+                return mb.decode().strip()
+    return None
+
+
+def changed_proposals(repo: Path, head: str) -> list[str]:
+    """Return sorted repo-relative `openspec/changes/**/proposal.md` paths added or modified since merge-base."""
+    base = _merge_base(repo, head)
+    if base:
+        out = _git(repo, "diff", "--name-only", "--diff-filter=AM", f"{base}..{head}", "--", "openspec/changes/")
+    else:
+        out = _git(repo, "ls-tree", "-r", "--name-only", head, "--", "openspec/changes/")
+    if not out:
+        return []
+    return sorted(
+        rel for rel in out.decode(errors="replace").splitlines()
+        if rel.startswith("openspec/changes/") and rel.endswith("/proposal.md")
+    )
+
+
+def _sections(text: str) -> dict[str, str]:
+    """Map normalized level-2 Markdown heading names to their stripped body text."""
+    matches = list(_HEADING.finditer(text))
+    out: dict[str, str] = {}
+    for idx, match in enumerate(matches):
+        name = re.sub(r"\s*/\s*", " / ", " ".join(match.group(1).strip().lower().split()))
+        end = matches[idx + 1].start() if idx + 1 < len(matches) else len(text)
+        out[name] = text[match.end():end].strip()
+    return out
+
+
+def inspect_proposals(repo: Path, head: str) -> tuple[list[str], list[str], str]:
+    """Inspect changed proposals at `head`; return `(proposals, errors, proposals_sha256)`."""
+    proposals = changed_proposals(repo, head)
+    if not proposals:
+        return [], [], ""
+    errors: list[str] = []
+    digest = hashlib.sha256()
+    for rel in proposals:
+        blob = _git(repo, "show", f"{head}:{rel}")
+        if blob is None:
+            errors.append(f"{rel}: cannot read proposal at {head[:12]}")
+            continue
+        digest.update(b"\0" + rel.encode() + b"\0" + blob)
+        secs = _sections(blob.decode(errors="replace"))
+        if not secs.get("verbatim request"):
+            errors.append(f"{rel}: missing or empty `## Verbatim request` section")
+        if not secs.get("shortcuts / left out"):
+            errors.append(f"{rel}: missing or empty `## Shortcuts / Left Out` section")
+    return proposals, errors, digest.hexdigest()
+
+
+def _recorded_intent_hashes(origin: str) -> set[str]:
+    path = _store_path()
+    if not path.is_file():
+        return set()
+    found: set[str] = set()
+    for raw in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        try:
+            obj = json.loads(raw)
+        except ValueError:
+            continue
+        if isinstance(obj, dict) and obj.get("origin") == origin and obj.get("kind") == "read":
+            if isinstance(h := obj.get("proposals_sha256"), str) and h:
+                found.add(h)
+    return found
+
+
+def _append_receipt(record: dict[str, Any]) -> None:
+    target = _store_path()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    stamped = {**record, "time": datetime.datetime.now().isoformat(timespec="seconds")}
+    with target.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps(stamped) + "\n")
+
+
+def add_arguments(parser: argparse.ArgumentParser) -> None:
+    """Add intent-gate options to `ship` (`--by` is shared with `privacy_gate`)."""
+    parser.add_argument(
+        "--record-intent-check",
+        metavar="SHA",
+        help="record that an independent reviewer verified OpenSpec proposal intent alignment at SHA, and ship nothing",
+    )
+    parser.add_argument(
+        "--intent-override",
+        metavar="REASON",
+        help="bypass intent-check refusal for OpenSpec proposals; the reason is recorded",
+    )
+
+
+def record_command(
+    repo: Path, sha: str, by: str | None, say: Callable[[str], None], fail: Callable[[str], int]
+) -> int:
+    """Run `ship --record-intent-check SHA --by REVIEWER`: validate proposal sections and store receipt."""
+    if not sha or not sha.strip():
+        return fail("--record-intent-check needs a commit SHA")
+    resolved = _git(repo, "rev-parse", "-q", "--verify", f"{sha.strip()}^{{commit}}")
+    if resolved is None:
+        return fail(f"cannot resolve commit {sha!r}")
+    commit = resolved.decode().strip()
+    reviewer = (by or "").strip()
+    if not reviewer or reviewer.lower() in _SELF_REVIEWERS:
+        return fail("--record-intent-check requires --by with an independent reviewer name (not self/builder)")
+    proposals, errors, content_hash = inspect_proposals(repo, commit)
+    if not proposals:
+        return fail(f"no added or modified openspec/changes/**/proposal.md found at {commit[:12]}")
+    if errors:
+        return fail("cannot record intent check; fix proposal sections first:\n  " + "\n  ".join(errors))
+    _append_receipt({
+        "kind": "read",
+        "origin": _repo_origin(repo),
+        "commit": commit,
+        "proposals": proposals,
+        "proposals_sha256": content_hash,
+        "by": reviewer,
+    })
+    say(f"ship: recorded intent check for {commit[:12]} ({content_hash[:12]}) covering {len(proposals)} proposal(s) by {reviewer}; exit status 0")
+    return 0
+
+
+def refusal(repo: Path, head: str, override: str | None, say: Callable[[str], None]) -> str | None:
+    """Return refusal message for changed OpenSpec proposals lacking required sections or receipt, or None."""
+    proposals, errors, content_hash = inspect_proposals(repo, head)
+    if not proposals:
+        return None
+    problems = list(errors)
+    if not problems and content_hash not in _recorded_intent_hashes(_repo_origin(repo)):
+        problems.append(
+            f"added/modified proposal(s) ({', '.join(proposals[:5])}) have no recorded independent intent check; "
+            f"run a cold-read reviewer and then `ship --record-intent-check {head} --by <reviewer>`"
+        )
+    if not problems:
+        say(f"ship: intent check passed for {len(proposals)} proposal(s) ({content_hash[:12]})")
+        return None
+    if override and override.strip():
+        _append_receipt({
+            "kind": "override",
+            "origin": _repo_origin(repo),
+            "commit": head,
+            "proposals": proposals,
+            "proposals_sha256": content_hash,
+            "reason": override.strip(),
+            "problems": problems,
+        })
+        say(f"ship: intent check overridden ({override.strip()})")
+        return None
+    return "intent check failed:\n  " + "\n  ".join(problems)
+
+
+def check_gate(run: Any, repo: Path, head: str, override: str | None) -> str | None:
+    """Run the configurable `planning.intent_check` gate from the default branch and record its verdict."""
+    try:
+        mode = planning_setting(repo, "intent_check")
+    except ConfigError as exc:
+        return f"{exc}; nothing was pushed"
+    if mode == "off":
+        run.say("ship: intent check: off (lockstep.yaml planning.intent_check: off)")
+        record_gate_verdict(run.log, repo, "intent check", mode, "off", None, on_error=run.write)
+        return None
+    if not changed_proposals(repo, head):
+        reason = "no OpenSpec proposal added or modified"
+        run.say(f"ship: intent check: skipped ({reason})")
+        record_gate_verdict(run.log, repo, "intent check", mode, "skipped", reason, on_error=run.write)
+        return None
+    problem = refusal(repo, head, override, run.say)
+    if problem is None:
+        record_gate_verdict(run.log, repo, "intent check", mode, "pass", None, on_error=run.write)
+        return None
+    if mode == "warn":
+        run.say(f"ship: warning: intent check: {problem}; not refused (lockstep.yaml planning.intent_check: warn)")
+        record_gate_verdict(run.log, repo, "intent check", mode, "warn", problem, on_error=run.write)
+        return None
+    record_gate_verdict(run.log, repo, "intent check", mode, "refuse", problem, on_error=run.write)
+    return f"{problem}; nothing was pushed"
