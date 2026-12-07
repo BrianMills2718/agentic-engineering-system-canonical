@@ -431,20 +431,24 @@
     },
     {
       "id": "Q24",
-      "short": "Two projectors remain where the design says one",
+      "short": "Overlapping projection paths where the design says one",
       "owner": "agent",
       "status": "open",
-      "question": "Two projectors remain inside the Lockstep package: the cog one for layout and AES-plan files and code2check's `Implements:` one (wiki/lockstep.md:35), where the design says one (DESIGN.md:43). Is a merge a seventh slice, or is the design amended?",
-      "blocks": "whether the design's one-projector row is true, and whether `wiki/lockstep.md` can say the design is fully built",
-      "resolves_with": "An argument settles it: the design table (DESIGN.md:43) lists one projector; the code has two; the Lockstep session says whether it plans a seventh slice or amends the design (wiki/lockstep.md:35: merging them is not yet planned).",
+      "question": "Three projection paths coexist inside Lockstep (`doc_projection.py` for `projections:` blocks, `layout_wiki.py` for `generated/wiki/` and `generated/files.md`, and `checks/project.py` for docstrings/`docs/status.md`/`Closes:` blocks), and enabling `generated_wiki` or `file_index` silently disables docstring requirement projection (`write_text=False`). Should they converge into one configurable sync pipeline?",
+      "blocks": "a single predictable 3-way sync contract across wiki, docstrings, and normative docs (linked with Q64 and Q65)",
+      "resolves_with": "Design alignment on Q64 and Q65, followed by unifying projection triggers and configuration keys under lockstep.yaml.",
+      "recommendation": "Decouple docstring projection from `generated_wiki`/`file_index` via explicit config keys and consolidate projection orchestration once Q64–Q65 are decided.",
+      "evidence": "2026-12-05 (Trim Slice 3): the legacy cog projector retired behind tag v0.1.0, resolving the original cog-vs-code2check split. However, PR #1139 and PR #1143 introduced an implicit coupling in src/lockstep/checks/project.py:86,103 where setting `generated_wiki: true` or `file_index: true` forces `write_text=False` on docstrings.",
       "sources": [
-        "proposals/one-planning-tool/DESIGN.md:43",
-        "wiki/lockstep.md:35"
+        "src/lockstep/checks/project.py:86",
+        "src/lockstep/doc_projection.py",
+        "src/lockstep/layout_wiki.py",
+        "wiki/audit.md"
       ],
       "touches": [
         "one-tool",
         "first-docstring",
-        "slice"
+        "projection"
       ]
     },
     {
@@ -527,7 +531,7 @@
       "blocks": "A broader claim about automatic, effective AES operation; not the documentation-only repair.",
       "resolves_with": "Direct source inspection or the bounded execution named in the recommendation; discussion follows documentation repair.",
       "recommendation": "Inspect the retained collector trace and step boundaries before increasing intake or enabling further stages; scheduling state alone is not completion evidence.",
-      "evidence": "Retained systemd state on 2026-11-13: collector Result=timeout, ExecMainStatus=143, exit 06:09:03 America/New_York; labels success at 06:15:35. A bounded journal query returned no entries. The latest completed collector receipt was November 12.",
+      "evidence": "Retained systemd state on 2026-11-13: collector Result=timeout, ExecMainStatus=143, exit 06:09:03 America/New_York; labels success at 06:15:35. A bounded journal query returned no entries. The latest completed collector receipt was November 12. 2026-12-06 update (Trim Slice 2): scripts/learning_loop/ moved to code2-workspace and all feedback-*.timer units remain disabled.",
       "sources": [
         "scripts/learning_loop/collect_feedback.py",
         "scripts/learning_loop/systemd/feedback-collector.service",
@@ -564,11 +568,10 @@
       "blocks": "A broader claim about automatic, effective AES operation; not the documentation-only repair.",
       "resolves_with": "Direct source inspection or the bounded execution named in the recommendation; discussion follows documentation repair.",
       "recommendation": "Trace one supported change through draft, review/acceptance, history and regenerated copies; preserve an explicit draft boundary rather than silently changing accepted intent.",
-      "evidence": "The retained docstring_up implementation uses AES target families and aes plan accept; general OpenSpec/layout round-trip parity was not established by source inspection.",
+      "evidence": "2026-12-05 update (Trim Slice 3): legacy docstring_up.py and change_log.py retired from main behind tag v0.1.0. No OpenSpec upward-edit or upward docstring status sync exists; design choice tracked in Q65.",
       "sources": [
-        "src/lockstep/docstring_up.py",
-        "src/lockstep/change_log.py",
-        "docs/architecture/LOCKSTEP.md"
+        "docs/architecture/LOCKSTEP.md",
+        "wiki/audit.md"
       ],
       "touches": []
     },
@@ -599,7 +602,7 @@
       "blocks": "A broader claim about automatic, effective AES operation; not the documentation-only repair.",
       "resolves_with": "Direct source inspection or the bounded execution named in the recommendation; discussion follows documentation repair.",
       "recommendation": "For the first restored feedback path, distinguish verified disposition and later recurrence from a claim of improved failure rate; name relevant opportunities and missing observation.",
-      "evidence": "The retained effects mechanism requires enforcement receipts, but before/after sightings alone do not establish lower failure probability.",
+      "evidence": "The retained effects mechanism requires enforcement receipts, but before/after sightings alone do not establish lower failure probability. 2026-12-06 update (Trim Slice 2): scripts/learning_loop/ moved to code2-workspace and feedback timers remain disabled.",
       "sources": [
         "scripts/learning_loop/effects.py",
         "scripts/learning_loop/problems.py",
@@ -1095,16 +1098,18 @@
       "question": "The inert-characterization test checks less than its scenarios promise: dirty state and exact checkout identity are not asserted. Add the assertions?",
       "blocks": "a spec scenario passing without its promise tested",
       "resolves_with": "Add the two assertions to the test; it must fail on code that ignores dirty state.",
-      "recommendation": "Yes, a small test change.",
-      "default": "The test stays thin.",
-      "evidence": "https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/2b2c089f002f2eb165bdc2b55ac69adcdbc2da24/docs/planning/alignment-cleanup-2026-11-23.md item 8. Moved 2026-11-24 from the retired page (Brian: \"cut whatever get us to optimal and safe then we can discuss\").",
+      "recommendation": "Closed on main after Trim Slice 3 retired src/agentic_engineering_system/ and tests/greenfield/ behind tag v0.1.0.",
+      "default": "Retired with the v0.2 engine.",
+      "evidence": "https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/2b2c089f002f2eb165bdc2b55ac69adcdbc2da24/docs/planning/alignment-cleanup-2026-11-23.md item 8. Moved 2026-11-24 from the retired page. Retired 2026-12-05 (Trim Slice 3, PR #1194): src/agentic_engineering_system/ and tests/greenfield/ were removed from main behind tag v0.1.0.",
       "owner": "agent",
-      "status": "open",
+      "status": "resolved",
+      "resolution": "Resolved 2026-12-05 (Trim Slice 3, PR #1194): inert-characterization belonged to the retired v0.2 engine (tag v0.1.0) and is no longer on main.",
       "touches": [
         "lockstep-today"
       ],
       "sources": [
-        "docs/planning/alignment-cleanup-2026-11-23.md (retired 2026-11-24)"
+        "docs/planning/alignment-cleanup-2026-11-23.md (retired 2026-11-24)",
+        "wiki/audit.md"
       ]
     },
     {
@@ -1159,6 +1164,188 @@
       ],
       "sources": [
         "docs/planning/alignment-cleanup-2026-11-23.md (retired 2026-11-24)"
+      ]
+    },
+    {
+      "id": "Q64",
+      "short": "Single wiki/index.md vs generated/wiki/ split",
+      "question": "Adopted wiki_methodology (REPOSITORY_CONCERN_ROOTS.md) and AES-CTX-001 designate top-level wiki/index.md as the single progressive-disclosure front door across all concerns, separate from disposable generated/. Current Lockstep writes generated/wiki/index.md (OpenSpec specs only), SessionStart injects generated/wiki/index.md instead of wiki/index.md, and template/ creates no wiki/ folder even though template/Makefile runs docmeta on wiki/. Should wiki/index.md become the single front door in template/ and SessionStart, and how should generated capability pages relate to it?",
+      "blocks": "coherent progressive-disclosure navigation in AES and every repository created from template/",
+      "resolves_with": "Brian's design decision in /grill-me, followed by an OpenSpec change updating layout_wiki.py, session_start.py, and template/.",
+      "recommendation": "Make top-level wiki/index.md the single front door and SessionStart target, automatically populated with 1–2 sentence summaries and links from every normative doc (specs, architecture, domain models, schemas, diagrams, UI Object Model, research, decisions), keeping disposable generated views clearly linked rather than competing.",
+      "default": "AES keeps separate wiki/index.md and generated/wiki/index.md; fresh template repos have only generated/wiki/index.md and docmeta checks 0 pages.",
+      "evidence": "Audit 2026-12-06: src/lockstep/layout_wiki.py:22 writes generated/wiki/index.md; src/lockstep/session_start.py:133 and template/.{claude,agents,codex} hooks inject generated/wiki/index.md; template/Makefile:37 runs lockstep check docmeta while template/ has no wiki/ folder and src/lockstep/checks/config.py:59 defaults docmeta_folders to ('wiki',).",
+      "owner": "brian",
+      "status": "open",
+      "touches": [
+        "wiki",
+        "template",
+        "session-start"
+      ],
+      "sources": [
+        "wiki/audit.md",
+        "src/lockstep/layout_wiki.py:22",
+        "src/lockstep/session_start.py:133",
+        "template/Makefile:37",
+        "docs/architecture/SYSTEM_BOUNDARY.md:130"
+      ]
+    },
+    {
+      "id": "Q65",
+      "short": "3-way sync: docstrings vs PreToolUse injection",
+      "question": "GOAL.md:66, AES-CTX-002/004, Decision 0013, and wiki_methodology §6–7/15 place normative requirements into source docstrings and project status back upward. Current Lockstep does the inverse: checks/project.py:86,103 strips docstring requirement blocks whenever layout/generated_wiki/file_index is enabled, while hook.py:166-167 leaves PreToolUse context_handover ON by default, and no upward code-docstring status sync exists. Should AES restore configurable docstring syncing (replacing PreToolUse context injection) and add upward docstring status sync?",
+      "blocks": "the core 3-way sync contract between normative docs, code docstrings, and wiki navigation",
+      "resolves_with": "Brian's design decision in /grill-me, followed by an OpenSpec change decoupling docstring sync from generated_wiki and configuring PreToolUse context_handover.",
+      "recommendation": "Make downward docstring projection (concise normative requirement/contract summary) and PreToolUse context_handover independently configurable (block|warn|off), default to file-local docstring sync rather than edit-time injection if Brian confirms, and specify the exact upward status section format before implementing upward sync.",
+      "default": "Layout/wiki/index repos keep pointer-only Implements: docstrings, PreToolUse context_handover stays on (warn), and upward sync stays limited to structural docs/status.md and Closes: plan blocks.",
+      "evidence": "Audit 2026-12-06: src/lockstep/checks/project.py:86,103 forces write_text=False when has_layout/wiki_enabled/_file_index_enabled; src/lockstep/side_file.py:162-163 defaults context_handover to warn; docstring_up.py retired in Trim Slice 3.",
+      "owner": "brian",
+      "status": "open",
+      "touches": [
+        "projection",
+        "first-docstring",
+        "edit-guard"
+      ],
+      "sources": [
+        "wiki/audit.md",
+        "docs/architecture/GOAL.md:66",
+        "src/lockstep/checks/project.py:86",
+        "src/lockstep/hook.py:166",
+        "src/lockstep/side_file.py:162"
+      ]
+    },
+    {
+      "id": "Q66",
+      "short": "Pre-implementation planning layer defaults",
+      "question": "GOAL.md:43,50 and wiki_methodology §5 describe an opinionated pre-implementation planning layer (requirements/specs, domain model / semantic spectrum, schemas/contracts, UML/LikeC4 diagrams, planned file layout, typed seams) synced into the wiki before coding. Current template/lockstep.yaml.jinja and config.py default planning.gate, planning.one_page_plans, layout:, and seams: to off, yet template/docs/GOAL.md.jinja and template/AGENTS.md.jinja still prescribe Company Planning metadata and full planning packages, and generated/wiki/ indexes only OpenSpec specs. Which pre-implementation artifacts should be default vs opt-in in AES, and how should they link into wiki/index.md?",
+      "blocks": "coherence between the pre-implementation planning layer, template defaults, and navigational wiki",
+      "resolves_with": "Brian's design decision in /grill-me defining the default pre-implementation checklist and configurable check modes.",
+      "recommendation": "Define one configurable pre-implementation artifact set (each check block|warn|off), summarize every normative pre-implementation artifact (specs, domain model/semantic spectrum, schemas, diagrams, UI Object Model) with 1–2 sentences + links in wiki/index.md, and remove contradictory Company Planning prose from template files when planning.gate is off.",
+      "default": "planning.gate, one_page_plans, layout:, and seams: remain off by default; template prose continues to mention Company Planning goal_provenance and Planning package.",
+      "evidence": "Audit 2026-12-06: src/lockstep/checks/config.py:33,39 defaults layout/seams/planning gates to off; template/docs/GOAL.md.jinja:3-4 and template/AGENTS.md.jinja:14-17 still require goal_provenance.py and Plan size/Planning package; layout_wiki.py reads only openspec/specs/.",
+      "owner": "brian",
+      "status": "open",
+      "touches": [
+        "planning",
+        "template",
+        "wiki"
+      ],
+      "sources": [
+        "wiki/audit.md",
+        "docs/architecture/GOAL.md:43",
+        "src/lockstep/checks/config.py:33",
+        "template/docs/GOAL.md.jinja:3",
+        "template/AGENTS.md.jinja:14"
+      ]
+    },
+    {
+      "id": "Q67",
+      "short": "Concern roots and UI Object Model vs document_homes",
+      "question": "AES adopts wiki_methodology REPOSITORY_CONCERN_ROOTS.md (6 universal roots + 9 predeclared concern modules including human-facing/ for UI/UX). However, template/lockstep.yaml.jinja omits wiki/, human-facing/, proposals/, experiments/, evals/, deployment/, operations/, and datasets/ from document_homes:, while template/AGENTS.md.jinja:43 (PR #1207) tells UI repos to create docs/UI_MODEL.md—which template/lockstep.yaml.jinja's own document_homes: rejects as misplaced. How should template document_homes: align with REPOSITORY_CONCERN_ROOTS.md and UI Object Model?",
+      "blocks": "valid file placement in UI repos and alignment with adopted concern-root architecture",
+      "resolves_with": "Brian's call on which of the 6+9 concern roots belong in default document_homes: (and where UI Object Model lives: human-facing/ vs docs/architecture/), followed by updating template/lockstep.yaml.jinja and template/AGENTS.md.jinja.",
+      "recommendation": "Align template/lockstep.yaml.jinja document_homes: with REPOSITORY_CONCERN_ROOTS.md (adding wiki/ and predeclared concern modules such as human-facing/ for UI Object Model and UX specs), fix the docs/UI_MODEL.md contradiction immediately, and add document_homes: to AES's own lockstep.yaml.",
+      "default": "template/lockstep.yaml.jinja keeps the narrowed 10-entry document_homes:, rejecting docs/UI_MODEL.md and human-facing/ unless edited per repo.",
+      "evidence": "Audit 2026-12-06: template/AGENTS.md.jinja:42-45 recommends AGENTS.md or docs/UI_MODEL.md; src/lockstep/layout_plan.py:162-176 rejects any Markdown file outside document_homes:; template/lockstep.yaml.jinja:31-41 lacks docs/UI_MODEL.md, human-facing/, and wiki/.",
+      "owner": "brian",
+      "status": "open",
+      "touches": [
+        "template",
+        "document-homes",
+        "concern-roots"
+      ],
+      "sources": [
+        "wiki/audit.md",
+        "template/AGENTS.md.jinja:42",
+        "template/lockstep.yaml.jinja:31",
+        "src/lockstep/layout_plan.py:162"
+      ]
+    },
+    {
+      "id": "Q68",
+      "short": "Intent-alignment gate beyond structural trace",
+      "question": "Lean AES v2 verifies internal structural traceability (specs ↔ Implements: ↔ @pytest.mark.req ↔ LikeC4) but does not check whether proposed specs, architecture, and tests match the stakeholder's verbatim intent and desired behavior. Forward-intent checks and cold-start UX critique exist only in code2-workspace prose. Should AES add an optional configurable pre-implementation intent check or keep intent alignment in workspace rules?",
+      "blocks": "closing the gap between mechanical traceability and building what the stakeholder actually wanted",
+      "resolves_with": "Brian's design decision in /grill-me.",
+      "recommendation": "Keep a lightweight, configurable (block|warn|off) pre-implementation contract check (verbatim request + explicit Shortcuts / Left Out reviewed by an independent read) either in Lockstep or cleanly invoked from the planning layer rather than relying solely on prose rules.",
+      "default": "AES checks structural traceability only; intent alignment remains prose policy in code2-workspace.",
+      "evidence": "Audit 2026-12-06 and Decision 0010 explicit non-claims: passing trace/arch/test checks does not prove agents built the intended product behavior.",
+      "owner": "brian",
+      "status": "open",
+      "touches": [
+        "planning",
+        "verification",
+        "thesis"
+      ],
+      "sources": [
+        "wiki/audit.md",
+        "docs/decisions/0010-greenfield-v0.2-accepted.md:161"
+      ]
+    },
+    {
+      "id": "Q69",
+      "short": "Retire legacy v0.2 files and triage workspace issues",
+      "question": "Several retired v0.2 and pre-Trim-Slice-2/3 files remain tracked on main (docs/greenfield/GETTING_STARTED.md, 8 docs/architecture/greenfield-v0.2/*.yaml files, dead .agentic/relationships.yaml, docs/rules/legacy-dispositions.yaml, docs/failure-modes.md, and post-merge openspec/changes/archive/2026-12-06-ship-memory-admission/), and 14 of 17 active GitHub issues are pre-Trim-Slice-2 workspace/ecosystem consolidation tickets. Should we git rm the dead legacy files on main (preserved in git history / tag v0.1.0) and transfer/close the workspace-ops issues?",
+      "blocks": "clean current-state repository and accurate issue backlog in AES canonical",
+      "resolves_with": "Brian's go-ahead to retire the listed legacy files and reconcile the 14 workspace-ops issues (and reconcile GOAL.md/SYSTEM_BOUNDARY.md/aes.c4 umbrella scope vs Lean AES v2).",
+      "recommendation": "git rm the dead v0.2/PLAN-001/legacy-ops files on main (git log and tag v0.1.0 keep full history), remove the post-merge archive folder in a cleanup commit (parent SHA cc15d0af2), clean pyproject.toml's unused [wiki] extra and prompts/ entry, and move/close the 14 workspace-consolidation issues.",
+      "default": "Legacy files remain tracked on main (clearly flagged as legacy in wiki/index.md and wiki/audit.md) and the 14 workspace issues remain open in AES.",
+      "evidence": "Audit 2026-12-06: docs/greenfield/GETTING_STARTED.md (457 lines) documents deleted aes CLI; docs/architecture/greenfield-v0.2/*.yaml (3,598 lines) stayed after its .md files retired at 225c56f82; .agentic/relationships.yaml (116 lines) references only deleted PLAN-001 paths; gh issue list shows 17 active issues (14 workspace consolidation) + 235 on-hold.",
+      "owner": "brian",
+      "status": "open",
+      "touches": [
+        "legacy-review",
+        "hygiene"
+      ],
+      "sources": [
+        "wiki/audit.md",
+        "docs/greenfield/GETTING_STARTED.md",
+        ".agentic/relationships.yaml",
+        "docs/rules/legacy-dispositions.yaml",
+        "docs/failure-modes.md"
+      ]
+    },
+    {
+      "id": "Q70",
+      "short": "side_file._TOP bug and lockstep init drift",
+      "question": "src/lockstep/side_file.py:58-62 (_TOP) omits docmeta, trace, and session_start even though PR #1191 added them to config.py/session_start.py and template/lockstep.yaml.jinja advertises them, causing whole-tree lockstep check to reject valid configs. Separately, src/lockstep/init_repo.py:56-105 emits an older lockstep.yaml shape (guard.mode: block, layout: [], governed: [], no generated_wiki/file_index/document_homes) that diverges from template/lockstep.yaml.jinja. Fix both?",
+      "blocks": "repos uncommenting docmeta/trace/session_start in lockstep.yaml and consistent onboarding between lockstep init and Copier template",
+      "resolves_with": "A focused code + test PR adding docmeta, trace, and session_start to _TOP and aligning lockstep init with template/lockstep.yaml.jinja.",
+      "recommendation": "Fix _TOP immediately in a small bugfix PR, then align lockstep init defaults with template/lockstep.yaml.jinja once Q64 and Q67 settle the template layout.",
+      "default": "Uncommenting docmeta/trace/session_start fails lockstep check; lockstep init and Copier template continue to emit different starter configs.",
+      "evidence": "Audit 2026-12-06: direct code inspection of src/lockstep/side_file.py:58-62 vs src/lockstep/checks/config.py:192-210, src/lockstep/session_start.py:37, and src/lockstep/init_repo.py:56-105 vs template/lockstep.yaml.jinja.",
+      "owner": "agent",
+      "status": "open",
+      "touches": [
+        "lockstep-today",
+        "template"
+      ],
+      "sources": [
+        "wiki/audit.md",
+        "src/lockstep/side_file.py:58",
+        "src/lockstep/init_repo.py:56",
+        "template/lockstep.yaml.jinja"
+      ]
+    },
+    {
+      "id": "Q71",
+      "short": "Prod-line headroom and thin dogfood telemetry",
+      "question": "src/lockstep/ is at 14,485 production lines against maintainability.max_prod_lines: 15000 (only 515 lines of headroom), while real dogfood hook telemetry in dodaf and osint-workbench shows minimal non-setup activity and dodaf's .importlinter is stale. How should Lockstep reclaim line budget and verify real dogfood health?",
+      "blocks": "room for v2 improvements without raising the anti-sprawl ceiling and credible dogfood evidence of AES effectiveness",
+      "resolves_with": "Audit legacy side_file fields (documents/files/rubrics/actions) and optional modules against live callers to trim dead weight, and repair/observe active dogfood sessions on dodaf and osint-workbench.",
+      "recommendation": "Trim unused legacy side-file and optional scaffolding to create >=2,000 lines of headroom before building new v2 features, and inspect why dogfood repos logged minimal hook activity.",
+      "default": "515 lines of prod-line headroom remain and dogfood signal stays near-zero.",
+      "evidence": "Audit 2026-12-06: git ls-files src/**/*.py measured 61 files / 14,485 lines vs lockstep.yaml:11 max_prod_lines: 15000; local ~/.local/state/lockstep logs show 24 events in dodaf (21 no_rule) and 3 in osint-workbench, and lockstep check arch check in dodaf reported stale=1.",
+      "owner": "agent",
+      "status": "open",
+      "touches": [
+        "hygiene",
+        "dogfood"
+      ],
+      "sources": [
+        "wiki/audit.md",
+        "lockstep.yaml:11",
+        ".project-brain/now.md"
       ]
     }
   ]

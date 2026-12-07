@@ -69,9 +69,10 @@ The roots declared in `.agentic/repo.yaml` are a pilot contract. If the contract
 ## References
 
 - `wiki/index.md` — progressive-disclosure navigation only; follow links to native authority.
+- `wiki/audit.md` — explicit register of repository inconsistencies, concerns, recommendations, and grouped open questions.
 - `docs/planning/next.goal.md` — current lean AES v2 boundary and roadmap.
 - `docs/decisions/0010-greenfield-v0.2-accepted.md` — AES v0.2 greenfield MVP accepted as realized (history for this repository, which no longer governs itself with it).
-- `docs/architecture/greenfield-v0.2/` — the v0.2 architecture that the retained `aes` library implements.
+- `docs/architecture/greenfield-v0.2/` — historical v0.2 YAML specifications (the `aes` Python engine retired from `main` to tag `v0.1.0` in Trim Slice 3).
 - `.agentic/repo.yaml` — repository protocol and concern roots.
 - `docs/decisions/0009-modular-product-design-without-parallel-aca-platform.md` — AES-local modular-design integration and the stop rule for standalone ACA work.
 - `docs/architecture/SYSTEM_BOUNDARY.md` — AES-specific normative target.

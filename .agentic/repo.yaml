@@ -28,7 +28,6 @@ planning:
 implementation:
   roots:
     - src/lockstep/
-    - src/agentic_engineering_system/
   state: ACTIVE
 
 verification:

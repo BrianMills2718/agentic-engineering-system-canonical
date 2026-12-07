@@ -71,8 +71,9 @@ repairs or retirement approvals.
 ### The replacement coverage contract
 
 - [The complete file catalog](../../generated/files.md) lists each tracked file
-  with its purpose, generated from the `layout:` rows in `lockstep.yaml` and kept
-  complete by `make check`. It includes generated views, fixtures and history
+  with its purpose, generated from file-local metadata (`file_index: true`) and
+  `layout:` rows for `src/lockstep/` in `lockstep.yaml`, and kept complete by
+  `make check`. It includes generated views, fixtures and history
   without promoting them to current authority.
 - The source inventory (`docs/planning/file-inventory.json`, git `b9c9c714c`) records per-file
   summaries, source locators, content identities and assessment reasons. It is a
@@ -93,7 +94,7 @@ repairs or retirement approvals.
 | --- | --- | --- |
 | File catalogs | Consolidate the reader-only enumeration into one complete catalog, backed by one inventory. Keep the question-based front page as a different reading view. | Every file's purpose, source and role; direct concern routes and decision history. Applied in this repair. |
 | Planning versus Lockstep | Show planning as an explicit function supplied by Company Planning. Lockstep consumes and checks its output. The old three-part shorthand was incomplete as a functional map. | Planning method ownership, behavioral decomposition, interfaces, tests and evidence boundaries. Applied to the current overview. |
-| Policy inventories | Link the original Project Meta register, AES's small register, provisional migration manifest and shared instruction sources from one policy reading path. Do not merge their contents or infer retirement. | All 263 original identifiers and texts, current authority, proposed dispositions, source provenance and actual enforcement. Navigation repaired; per-policy reconciliation remains open. |
+| Policy inventories | Link the original Project Meta register, the provisional migration manifest (`docs/rules/legacy-dispositions.yaml`), and shared instruction sources in `code2-workspace` from one policy reading path (AES's small register retired 2026-11-25). Do not merge their contents or infer retirement. | All 263 original identifiers and texts, current authority, proposed dispositions, source provenance and actual enforcement. Navigation repaired; per-policy reconciliation remains open (`Q35`). |
 | Current contracts versus legacy implementation | Keep OpenSpec/layout contracts separate from retained AES-target records and the legacy behavior checker. | The stronger legacy one-behavior/one-file rule, modern layout's different representation, normative-change history and proving fixtures. Documentation now exposes the distinction. |
 | Generated planning pages and graphs | Regenerate from their owning ledger/build inputs or label them as dated records. Do not hand-edit a generated PASS or erase old evidence to match the latest count. | Run revision, observation boundary, earlier open questions, generator and source identities. Recommendations remain open. |
 | Machine-readable repository maps | Reconcile current provider/path claims separately from retained historical relationships before any runtime/configuration change. | Former component identity and acceptance history, current actual callers and routing semantics. Kept with update findings. |

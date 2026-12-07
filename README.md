@@ -8,10 +8,11 @@ between specs, code, tests, and generated views is a means to that goal.
 
 Start at the [navigational wiki](wiki/index.md) or the [documentation reading order](docs/index.md).
 
+- [Repository audit (inconsistencies, concerns, recommendations)](wiki/audit.md): complete current-state map,
+  architectural/code inconsistencies, risks, prioritized recommendations, and grouped open questions.
 - [AES purpose and thesis](docs/architecture/GOAL.md): the complete system and its boundaries.
 - [Lockstep](docs/architecture/LOCKSTEP.md): plan behavior, files, typed interfaces and tests;
-  project requirements into docstrings and observed implementation status back into documents;
-  preserve a source-local normative change path and navigate the linked sources.
+  project requirements and observed implementation status; navigate the linked sources.
 - [Documentation roles](docs/architecture/DOCUMENTATION.md): normative, research, decisions,
   plans, evidence, generated views, PRDs and wiki navigation.
 - [Feedback and policy](docs/architecture/FEEDBACK_AND_POLICY.md): turn corrections into
@@ -19,9 +20,10 @@ Start at the [navigational wiki](wiki/index.md) or the [documentation reading or
 - [Current state](.project-brain/now.md) and [discussion ledger](wiki/open-questions.md):
   distinguish intended behavior, implementation, dated observations and open gaps.
 
-Lockstep ships from `src/lockstep/` here. The old `aes` command and `.aes/target.yaml`
-retire consumer by consumer; the retirement record (`docs/retired/2026-11-12.md`, git `b9c9c714c`)
-explains this repository's historical governance.
+Lockstep ships from `src/lockstep/` here. The legacy `aes` / `pcw` / `cog` engine retired
+from `main` in Trim Slice 3 (2026-12-05, preserved at tag `v0.1.0`); the earlier retirement
+record (`docs/retired/2026-11-12.md`, git `b9c9c714c`) explains this repository's historical
+governance.
 
 ## Install and test
 
@@ -42,7 +44,7 @@ It needs `git`, [uv](https://docs.astral.sh/uv/), [OpenSpec](https://github.com/
 [lefthook](https://github.com/evilmartians/lefthook), [gitleaks](https://github.com/gitleaks/gitleaks) and
 [Node.js](https://nodejs.org/) (`npx`); `ship` and `run-plan` also need a logged-in GitHub CLI and Claude Code or
 Codex. The copy asks for a name and a one-sentence description, and a few questions `--defaults` answers; then it installs
-Lockstep and generates its docs. New copies take this repository's `main` as it stands (there are no version tags).
+Lockstep and generates its docs. New copies take this repository's `main` as it stands (tag `v0.1.0` preserves the retired legacy v0.1/v0.2 engine).
 A new copy ships a lean layout-free `lockstep.yaml` (`generated_wiki: true`, `file_index: true`, `document_homes:`,
 with `layout:` and `planning:` gates opt-in/off by default): `PreToolUse` (`lockstep-hook`) refuses direct edits to
 `generated/` and `<!-- lockstep facts: -->` blocks without blocking normal `.py` edits mid-turn, while `PostToolUse`

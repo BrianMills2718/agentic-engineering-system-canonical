@@ -6,11 +6,12 @@ status: current
 # Lockstep: planned behavior at the point of implementation
 
 Status: component architecture and implementation account, checked against source on
-2026-12-04. This document explains the component; it does not certify every consumer
+2026-12-06. This document explains the component; it does not certify every consumer
 or make a new behavior requirement. The normative boundary is
 [SYSTEM_BOUNDARY.md](SYSTEM_BOUNDARY.md), especially AES-SYS-006, AES-CTX-002,
 AES-CTX-004 and AES-POL-002. The current lean AES v2 boundary is in
-[next.goal.md](../planning/next.goal.md).
+[next.goal.md](../planning/next.goal.md); open inconsistencies are tracked in
+[wiki/audit.md](../../wiki/audit.md).
 
 ## Why it exists
 
@@ -30,12 +31,9 @@ a working test alone does not establish that the right behavior was chosen.
 This is the architectural intent, not an automatic decomposition algorithm. A
 planning agent or person supplies the decomposition. Current layout rows can name
 multiple requirements per file and make typed exports optional; Lockstep does not
-require one function or one file per behavioral unit. The retained [behavior checker](../../src/lockstep/behavior_check.py) has a
-stronger legacy contract: each behavior in AES target records has exactly one
-source file of its own and a criterion with a proving route. Modern layout rows
-do not populate that same record structure, so the legacy check does not establish
-that identical rule for the OpenSpec/layout route. This difference must stay visible.
-The precise current layout contract
+require one function or one file per behavioral unit. (The stronger legacy
+one-behavior/one-file `behavior_check.py` retired from `main` in Trim Slice 3
+behind tag `v0.1.0`.) The precise current layout contract
 is [OpenSpec plus layout](../../openspec/specs/lockstep-checks/spec.md).
 
 ## A concrete example
@@ -56,7 +54,7 @@ source-local context. <!-- lockstep quote: lockstep-checks/lockstep-governs-its-
 `lockstep.yaml` owns file purpose, requirement links, test paths and optional
 exports.<!-- /lockstep quote --> [layout_plan.py](../../src/lockstep/layout_plan.py) adapts those records;
 [scaffold.py](../../src/lockstep/scaffold.py) creates missing planned Python files
-and fills their cog docstrings. Existing files are preserved. The
+with pointer-only `Implements:` stubs. Existing files are preserved. The
 [edit hook](../../src/lockstep/hook.py) supplies requirement context and checks
 planned boundaries; the [whole-tree check](../../src/lockstep/check.py) judges
 changes before a consumer commits them. These are separate control boundaries.
@@ -69,16 +67,11 @@ it belongs to the current commit and a clean tree. The
 defines these reports. An evidence-bound report is different from a synchronized
 status block in every docstring; the latter has not been demonstrated here.
 
-Normative text can also be edited where the agent is working. The retained
-[docstring_up.py](../../src/lockstep/docstring_up.py) compares a cog block with its
-checksum and current plan text. A supported edit produces a draft proposal and
-restores the copy to the accepted plan. The plan changes only after
-`aes plan accept`, which records an accepted plan entry; projection then carries
-the accepted text back down. Ambiguous edits to an older copy, unsupported item
-changes and missing checksums are reported rather than silently accepted. This
-is a draft-and-accept path with history, not arbitrary prose automatically
-becoming authority. It retains AES target families and proposal validation;
-OpenSpec/layout round-trip parity must not be assumed.
+Upward normative editing from docstrings (`docstring_up.py` and `change_log.py`
+for legacy `.aes/target.yaml` cog copies) retired from `main` in Trim Slice 3
+(2026-12-05, tag `v0.1.0`). No OpenSpec upward-edit or upward code-docstring
+status sync currently exists; whether to build one is tracked in `Q31` and `Q65`
+([wiki/audit.md](../../wiki/audit.md)).
 
 ## Source ownership and document roles
 
@@ -103,17 +96,17 @@ turn a gap or an unobserved claim into a pass.
 | Concern | Intended role | Current implementation | Unverified or narrower boundary |
 | --- | --- | --- | --- |
 | Structure before code | Behavioral units with typed seams and proving checks | [Layout specification](../../openspec/specs/lockstep-checks/spec.md), [layout adapter](../../src/lockstep/layout_plan.py), [scaffold](../../src/lockstep/scaffold.py) | Decomposition is authored by a planner; layout exports are optional. Scaffolding creates missing Python files, not finished behavioral implementations. |
-| Full normative context at edits | Carry the relevant requirement, scenarios, criteria and signature down | [Cog renderer](../../src/lockstep/cogtext.py), [OpenSpec packets](../../src/lockstep/openspec_text.py), [hook](../../src/lockstep/hook.py) | Context differs between legacy AES targets and OpenSpec/layout. No claim of identical fields or complete delivery through every host/tool payload. |
-| Linked behavioral checks | Relate requirements, criteria, symbols and tests | [Trace check](../../src/lockstep/checks/trace.py), [criterion checks](../../src/lockstep/criterion_checks.py), [symbol gate](../../src/lockstep/symbol_gate.py), [checks specification](../../openspec/specs/lockstep-checks/spec.md) | A link establishes traceability, not semantic adequacy. Legacy criteria and modern scenario markers are different representations. |
-| Upward normative edits | Draft an intent change where its implementation is understood, then preserve acceptance history | [Docstring drafts](../../src/lockstep/docstring_up.py), [change-log protection](../../src/lockstep/change_log.py), [whole-tree acceptance check](../../src/lockstep/check.py) | The retained proposal path assumes AES target families and `aes plan accept`; a general OpenSpec/layout round trip is not established. |
-| Status and evidence up | Show current coverage and revision-bound observations | [Requirement status](../../src/lockstep/checks/status.py), [legacy evidence standing](../../src/lockstep/requirement_status.py), [projection specification](../../openspec/specs/lockstep-checks/spec.md) | No proven synchronized evidence/status block in every docstring. Structural coverage and observed behavior must remain distinguishable. |
+| Full normative context at edits | Carry the relevant requirement, scenarios, criteria and signature down | [Docstring projector](../../src/lockstep/checks/project.py), [OpenSpec packets](../../src/lockstep/openspec_text.py), [hook](../../src/lockstep/hook.py) | Layout/wiki/index repos currently strip docstring requirement text (`write_text=False`) while `PreToolUse` `context_handover` injects requirement prose at edit time; inverting this back to docstring sync is open (`Q65`). Legacy `cogtext.py` retired at tag `v0.1.0`. |
+| Linked behavioral checks | Relate requirements, criteria, symbols and tests | [Trace check](../../src/lockstep/checks/trace.py), [seams check](../../src/lockstep/checks/seams.py), [symbol gate](../../src/lockstep/symbol_gate.py), [checks specification](../../openspec/specs/lockstep-checks/spec.md) | A link establishes traceability, not semantic or intent adequacy (`Q68`). Legacy `criterion_checks.py` retired at tag `v0.1.0`. |
+| Upward normative edits | Draft an intent change where its implementation is understood, then preserve acceptance history | None on `main` (legacy `docstring_up.py` / `change_log.py` retired at tag `v0.1.0`) | No OpenSpec/layout upward-edit path or upward docstring status sync exists (`Q31`, `Q65`). |
+| Status and evidence up | Show current coverage and revision-bound observations | [Requirement status](../../src/lockstep/checks/status.py), [projection specification](../../openspec/specs/lockstep-checks/spec.md) | No synchronized evidence/status block in docstrings (`Q65`). Structural coverage and observed behavior remain distinguishable. Legacy `requirement_status.py` retired at tag `v0.1.0`. |
 | Document upkeep | Declare a fact once beside its source and refresh derived views automatically | [Fact projector](../../src/lockstep/doc_projection.py), [wiki/file index](../../src/lockstep/layout_wiki.py), [hook installer](../../src/lockstep/init_repo.py) | Native `PostToolUse` runs `lockstep refresh` for Claude Code, Codex, and Antigravity CLI, refreshing declared `projections:`, `generated/wiki/`, and `generated/files.md`. It does not accept normative changes or certify arbitrary prose. |
-| One tool | Offer one planning/checking package and configuration | [Lean AES v2 plan](../planning/next.goal.md), [package specification](../../openspec/specs/lockstep-checks/spec.md) | Layout/wiki/index repos use pointer-only `Implements:` docstrings; legacy cog/`pcw` modules stay only while existing consumers depend on them. Company Planning's validator is optional (`planning.gate: off` by default). |
+| One tool | Offer one planning/checking package and configuration | [Lean AES v2 plan](../planning/next.goal.md), [package specification](../../openspec/specs/lockstep-checks/spec.md) | Legacy `aes`/`pcw`/`cog` modules retired from `main` in Trim Slice 3 (tag `v0.1.0`). Company Planning's validator is optional (`planning.gate: off` by default). |
 
 ## Evidence and change discipline
 
 The [layout tests](../../tests/lockstep/test_lockstep_layout_plan.py),
-[docstring draft tests](../../tests/lockstep/test_lockstep_docstring_up.py),
+[hook tests](../../tests/lockstep/test_lockstep_hook.py),
 [whole-tree check tests](../../tests/lockstep/test_lockstep_check.py) and
 [status tests](../../tests/lockstep/checks/test_lockstep_check_status.py) are the
 executable examples for those bounded mechanisms. The retained

@@ -253,6 +253,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [tests/test_ship_sprawl.py](../tests/test_ship_sprawl.py) | Tests for ship's stdlib-only anti-sprawl gates (max_prod_lines budget + no eval harnesses in src). |
 | [tests/test_template_portable.py](../tests/test_template_portable.py) | Tests that the template in this repository renders a portable repository (spec lockstep-guard). |
 | [uv.lock](../uv.lock) | Repository file |
-| [wiki/index.md](../wiki/index.md) | Navigate AES purpose, Lockstep planning and two-way projection, documentation roles, feedback, policy and evidence |
+| [wiki/audit.md](../wiki/audit.md) | Complete current-state map of AES canonical with explicit architectural inconsistencies, code/doc bugs, risks, prioritized recommendations, and open questions |
+| [wiki/index.md](../wiki/index.md) | Progressive-disclosure entry point for AES canonical — active Lockstep tool, architecture, audit of inconsistencies/concerns/recommendations, open questions,... |
 | [wiki/lockstep.md](../wiki/lockstep.md) | Navigate Lockstep purpose, planned behavioral structure, source-local context, implementation and evidence |
 | [wiki/open-questions.md](../wiki/open-questions.md) | Navigational index of open and resolved AES questions, projected directly from docs/planning/open-questions.json |

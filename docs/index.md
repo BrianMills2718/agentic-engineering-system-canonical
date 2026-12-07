@@ -9,13 +9,14 @@ status: current
 Start at the [navigational wiki](../wiki/index.md). This index gives the authority
 reading order:
 
-1. [AES purpose and thesis](architecture/GOAL.md).
-2. [Lockstep contract and behavioral example](architecture/LOCKSTEP.md).
-3. [Documentation roles and source ownership](architecture/DOCUMENTATION.md).
-4. [Feedback and policy contracts](architecture/FEEDBACK_AND_POLICY.md).
-5. [Current state](../.project-brain/now.md) and [discussion ledger](../wiki/open-questions.md).
-6. [Detailed architecture clauses](architecture/SYSTEM_BOUNDARY.md) and [arc42 map](architecture/arc42.md).
-7. [Greenfield getting started](greenfield/GETTING_STARTED.md) and [failure modes](failure-modes.md) for retained legacy tooling.
+1. [Repository audit (inconsistencies, concerns, recommendations)](../wiki/audit.md) and [discussion ledger](../wiki/open-questions.md).
+2. [AES purpose and thesis](architecture/GOAL.md) and [Lean AES v2 plan](planning/next.goal.md).
+3. [Lockstep contract and behavioral example](architecture/LOCKSTEP.md).
+4. [Documentation roles and source ownership](architecture/DOCUMENTATION.md).
+5. [Feedback and policy contracts](architecture/FEEDBACK_AND_POLICY.md) (runtime scripts moved to `code2-workspace`).
+6. [Current state](../.project-brain/now.md) and [Lean AES v2 system model](model/ODD.md).
+7. [Detailed architecture clauses](architecture/SYSTEM_BOUNDARY.md) and [arc42 map](architecture/arc42.md).
+8. Legacy history (retired from `main` runtime): [Greenfield v0.2 getting started](greenfield/GETTING_STARTED.md) (`aes` CLI retired to tag `v0.1.0`) and [failure modes](failure-modes.md).
 
 This is curated navigation with source links, not a claim that every entry is
 automatically regenerated. The [documentation contract](architecture/DOCUMENTATION.md)
