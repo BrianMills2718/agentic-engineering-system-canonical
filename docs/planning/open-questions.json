@@ -1330,12 +1330,12 @@
     {
       "id": "Q71",
       "short": "Prod-line headroom and thin dogfood telemetry",
-      "question": "Production Python code is at 14,590 lines counted by ship_sprawl.py (14,517 in src/lockstep/ + 73 in scripts/) against maintainability.max_prod_lines: 15000 (only 410 lines of headroom), while real dogfood hook telemetry in dodaf and osint-workbench shows minimal non-setup activity and dodaf's .importlinter is stale. How should Lockstep reclaim line budget and verify real dogfood health?",
+      "question": "Production Python code is at 14,893 lines counted by ship_sprawl.py (14,820 in src/lockstep/ + 73 in scripts/) against maintainability.max_prod_lines: 15000 (only 107 lines of headroom), while real dogfood hook telemetry in dodaf and osint-workbench shows minimal non-setup activity and dodaf's .importlinter is stale. How should Lockstep reclaim line budget and verify real dogfood health?",
       "blocks": "room for v2 improvements without raising the anti-sprawl ceiling and credible dogfood evidence of AES effectiveness",
       "resolves_with": "Audit legacy side_file fields (documents/files/rubrics/actions) and optional modules against live callers to trim dead weight, and repair/observe active dogfood sessions on dodaf and osint-workbench.",
       "recommendation": "Trim unused legacy side-file and optional scaffolding to create >=2,000 lines of headroom before building new v2 features, and inspect why dogfood repos logged minimal hook activity.",
-      "default": "410 lines of prod-line headroom remain and dogfood signal stays near-zero.",
-      "evidence": "Audit 2026-12-06: ship_sprawl._count_tree_prod_lines measured 63 prod Python files / 14,590 lines (61 in src/lockstep/ = 14,517 + 2 in scripts/ = 73) vs lockstep.yaml:11 max_prod_lines: 15000 (410 headroom); local ~/.local/state/lockstep logs show 24 events in dodaf (21 no_rule) and 3 in osint-workbench, and lockstep check arch check in dodaf reported stale=1.",
+      "default": "107 lines of prod-line headroom remain and dogfood signal stays near-zero.",
+      "evidence": "Audit 2026-12-06 (at 30141eb72 + shell_targets fix): ship_sprawl._count_tree_prod_lines measured 64 prod Python files / 14,893 lines (62 in src/lockstep/ = 14,820 + 2 in scripts/ = 73) vs lockstep.yaml:11 max_prod_lines: 15000 (107 headroom); local ~/.local/state/lockstep logs show 24 events in dodaf (21 no_rule) and 3 in osint-workbench, and lockstep check arch check in dodaf reported stale=1.",
       "owner": "agent",
       "status": "open",
       "touches": [
