@@ -130,10 +130,12 @@ def test_machine_bound_names_each_mention(tmp_path):
 
 @pytest.mark.req("lockstep-guard/an-ignored-status-page-does-not-block-a-commit", existing=True)
 def test_an_ignored_status_page_does_not_block_a_commit(tmp_path):
+    import yaml
+
     out = render(tmp_path)
     assert "docs/status.md" in (out / ".gitignore").read_text().splitlines()
-    hooks = (out / "lefthook.yml").read_text()
-    line = re.search(r"name: lockstep-fast\n(?:\s+#.*\n)*\s+run: (.*)", hooks).group(1)
+    hooks = yaml.safe_load((out / "lefthook.yml").read_text())
+    line = next(j["run"] for j in hooks["pre-commit"]["jobs"] if j["name"] == "lockstep-fast").strip()
     assert "uv run lockstep check project" in line and line.endswith("&& make fast")
     job = line.replace("uv run lockstep check project",
                        "printf 'rewrote docs/status.md\\nrewrote src/demo/a.py\\n'").replace("make fast", "true")
@@ -146,6 +148,35 @@ def test_an_ignored_status_page_does_not_block_a_commit(tmp_path):
     staged = subprocess.run(["git", "diff", "--cached", "--name-only"], cwd=out, capture_output=True,
                             text=True, check=True).stdout.split()
     assert staged == ["src/demo/a.py"]
+
+
+@pytest.mark.req("lockstep-guard/a-pure-docs-only-commit-skips-make-fast")
+def test_a_pure_docs_only_commit_skips_make_fast(tmp_path):
+    import yaml
+
+    out = render(tmp_path)
+    hooks = yaml.safe_load((out / "lefthook.yml").read_text())
+    raw = next(j["run"] for j in hooks["pre-commit"]["jobs"] if j["name"] == "lockstep-fast")
+    job = raw.replace("uv run lockstep check project", "echo RAN_PROJECT >&2; exit 1").replace(
+        "make fast", "echo RAN_FAST >&2; exit 1"
+    )
+    _git(out, "init", "-q", "-b", "main")
+    for rel in ("docs/guide.md", "notes/s.txt", "raw/sources/item.json", "openspec/changes/archive/2026-12-06-x/proposal.md"):
+        p = out / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text("x\n")
+        _git(out, "add", rel)
+    done = subprocess.run(["sh", "-c", job], cwd=out, capture_output=True, text=True)
+    assert done.returncode == 0, done.stdout + done.stderr
+
+    for non_doc in ("openspec/specs/core/spec.md", "tests/fixture.md", "src/demo/a.py"):
+        _git(out, "reset", "-q")
+        p = out / non_doc
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text("x\n")
+        _git(out, "add", non_doc)
+        ran = subprocess.run(["sh", "-c", job], cwd=out, capture_output=True, text=True)
+        assert ran.returncode != 0 and ("RAN_PROJECT" in ran.stderr or "RAN_FAST" in ran.stderr), non_doc
 
 
 @pytest.mark.req("lockstep-guard/a-rendered-copy-has-both-hook-files", existing=True)

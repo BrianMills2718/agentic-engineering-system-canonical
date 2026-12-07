@@ -661,12 +661,12 @@ def _run_tree_check(run: Run, repo: Path, head: str, check_cmd: str, recheck: bo
         run.say(f"ship: check skipped: tree {tree[:12]} already passed `{check_cmd}` at {passed.get('time')} "
                 f"(head {str(passed.get('head'))[:8]})")
     else:
+        if not fast_lane and (pressured := wait_for_memory(run, float(os.environ.get("SHIP_SLOT_WAIT", SLOT_WAIT)), SLOT_POLL)):
+            return f"memory pressure did not clear ({pressured}); nothing was pushed"
         with check_slot(run, repo, fast=fast_lane) as slot:
             if slot is None:
                 return (f"no check slot came free within {os.environ.get('SHIP_SLOT_WAIT', SLOT_WAIT)} s "
                         f"(SHIP_CHECK_SLOTS={os.environ.get('SHIP_CHECK_SLOTS', CHECK_SLOTS)}); nothing was pushed")
-            if not fast_lane and (pressured := wait_for_memory(run, float(os.environ.get("SHIP_SLOT_WAIT", SLOT_WAIT)), SLOT_POLL)):
-                return f"memory pressure did not clear ({pressured}); nothing was pushed"
             if failed := prepare_environment(run, repo, check_cmd):
                 return f"the environment could not be set up: {failed}; nothing was pushed"
             # pipefail: a check written as `cmd | tail -1` must fail when cmd fails, not report tail's 0.
