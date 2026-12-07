@@ -107,6 +107,8 @@ def make_repo(tmp_path: Path, monkeypatch, first_commit: str, *, package: bool) 
     monkeypatch.setenv("SHIP_LOG_DIR", str(tmp_path / "logs"))
     monkeypatch.setenv("LANE_SWEEP_LOG_DIR", str(tmp_path / "sweep-logs"))
     monkeypatch.setenv("SHIP_STATE_DIR", str(tmp_path / "state"))
+    monkeypatch.setenv("SHIP_MIN_MEM_GIB", "0")
+    monkeypatch.setenv("SHIP_MAX_MEM_STALL", "0")
     # No test reads the person's own settings; the plan list path is a test value.
     import lockstep.checks.project_graph as project_graph
     monkeypatch.delenv("PROJECT_GRAPH", raising=False)

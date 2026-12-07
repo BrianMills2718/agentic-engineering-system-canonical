@@ -26,6 +26,8 @@ DEFAULT_MAX_MEM_STALL = 5.0
 DEFAULT_PYTEST_WORKERS = "2"
 _FAST_TARGET_RE = re.compile(r"^fast\s*:", re.MULTILINE)
 _BASE_MODIFIED_MARKER = "Base branch was modified"
+_DOC_ONLY_PREFIXES = ("openspec/changes/archive/", "raw/sources/", "notes/")
+_DOC_ONLY_SUFFIXES = (".md", ".txt", ".rst")
 _EXCLUDED_DOC_PREFIXES = ("tests/", "template/", "openspec/")
 
 
@@ -55,21 +57,24 @@ def _has_fast_target(repo: Path) -> bool:
 
 
 def _is_doc_only_path(rel_path: str) -> bool:
-    """Return True when `rel_path` is a Markdown file outside `tests/`, `template/`, and `openspec/`."""
-    return rel_path.endswith(".md") and not rel_path.startswith(_EXCLUDED_DOC_PREFIXES)
+    """Return True when `rel_path` is a retired archive, raw source/note, or doc text file outside excluded trees."""
+    if rel_path.startswith(_DOC_ONLY_PREFIXES):
+        return True
+    return rel_path.endswith(_DOC_ONLY_SUFFIXES) and not rel_path.startswith(_EXCLUDED_DOC_PREFIXES)
 
 
 def resolve_doc_fast_check(run: Any, repo: Path, check_cmd: str) -> tuple[str, bool]:
-    """Return `(effective_check_cmd, use_fast_slot)` using `make fast` for doc-only branches when available."""
+    """Return `(effective_check_cmd, use_fast_slot)` routing doc-only branches to the fast lane (and `make fast` when present)."""
     if check_cmd != DEFAULT_CHECK or os.environ.get("SHIP_DOC_FAST", "1") == "0":
-        return check_cmd, False
-    if not _has_fast_target(repo):
         return check_cmd, False
     changed = _changed_files_from_base(repo)
     if not changed or not all(_is_doc_only_path(path) for path in changed):
         return check_cmd, False
-    run.say(f"ship: doc-only change ({len(changed)} .md files); using `{FAST_CHECK_CMD}` on fast lane")
-    return FAST_CHECK_CMD, True
+    if _has_fast_target(repo):
+        run.say(f"ship: doc-only change ({len(changed)} files); using `{FAST_CHECK_CMD}` on fast lane")
+        return FAST_CHECK_CMD, True
+    run.say(f"ship: doc-only change ({len(changed)} files); using `{check_cmd}` on fast lane")
+    return check_cmd, True
 
 
 def merge_pr_with_retry(
@@ -99,10 +104,11 @@ def merge_pr_with_retry(
 
 
 def push_env() -> dict[str, str]:
-    """Return env additions for `ship`'s `git push` excluding duplicate `lockstep-fast` while keeping `secrets-push`."""
+    """Return env additions for `ship`'s `git push` excluding duplicate `lockstep-fast` and `lockstep-full` while keeping `secrets-push`."""
     existing = [item.strip() for item in os.environ.get("LEFTHOOK_EXCLUDE", "").split(",") if item.strip()]
-    if "lockstep-fast" not in existing:
-        existing.append("lockstep-fast")
+    for job in ("lockstep-fast", "lockstep-full"):
+        if job not in existing:
+            existing.append(job)
     return {"LEFTHOOK_EXCLUDE": ",".join(existing)}
 
 

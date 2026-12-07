@@ -81,7 +81,7 @@ def test_doc_only_branch_uses_make_fast_on_fast_slot_lane(
     cmd, fast_lane = resolve_doc_fast_check(run, repo, "make check")
     assert cmd == FAST_CHECK_CMD
     assert fast_lane is True
-    assert any("doc-only change (1 .md files)" in line for line in run.lines)
+    assert any("doc-only change (1 files)" in line for line in run.lines)
 
     # Hold all heavy check slots exclusively; fast=True must still acquire a slot immediately.
     state = tmp_path / "ship-state"
@@ -145,12 +145,58 @@ def test_non_doc_or_disabled_or_custom_check_stays_on_normal_lane(
     _git(repo, "commit", "-m", "code edit")
     assert resolve_doc_fast_check(_FakeRun(), repo, "make check") == ("make check", False)
 
-    # Repo without a `fast:` target stays on the normal lane even for pure doc edits.
-    no_fast = _init_repo(tmp_path / "sub", {"Makefile": "check:\n\t@true\n", "README.md": "hi\n"})
+    # Active openspec change proposals and template/config files stay on the normal lane.
+    for rel in ("openspec/changes/active-work/proposal.md", "template/README.md", "lockstep.yaml"):
+        branch_repo = _init_repo(tmp_path / rel.replace("/", "_"), {"Makefile": "fast:\n\t@true\ncheck:\n\t@true\n"})
+        target = branch_repo / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text("x\n", encoding="utf-8")
+        _git(branch_repo, "add", "-A")
+        _git(branch_repo, "commit", "-m", rel)
+        assert resolve_doc_fast_check(_FakeRun(), branch_repo, "make check") == ("make check", False)
+
+
+@pytest.mark.req("ship/doc-only-archives-notes-raw-sources-and-repos-without-a-fast-target-use-the-fast-lane")
+def test_doc_only_archives_notes_raw_sources_and_no_fast_target_use_fast_lane(tmp_path: Path) -> None:
+    # Retired OpenSpec archive cleanup, raw sources, notes, .txt, and .rst all route to make fast on fast lane.
+    repo = _init_repo(
+        tmp_path / "with_fast",
+        {
+            "Makefile": "fast:\n\t@true\ncheck:\n\t@true\n",
+            "openspec/changes/archive/2026-12-06-old/proposal.md": "# Old\n",
+            "openspec/changes/archive/2026-12-06-old/prior-art.json": "{}\n",
+        },
+    )
+    (repo / "openspec/changes/archive/2026-12-06-old/proposal.md").unlink()
+    (repo / "openspec/changes/archive/2026-12-06-old/prior-art.json").unlink()
+    for rel in ("raw/sources/note.json", "notes/scratch.yaml", "docs/readme.txt", "docs/guide.rst"):
+        p = repo / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text("content\n", encoding="utf-8")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-m", "doc-only archive cleanup and notes")
+    run = _FakeRun()
+    assert resolve_doc_fast_check(run, repo, "make check") == (FAST_CHECK_CMD, True)
+    assert any("on fast lane" in line for line in run.lines)
+
+    # Repo without a `fast:` target still uses the fast slot lane for doc-only changes (keeping `make check`).
+    no_fast = _init_repo(tmp_path / "no_fast", {"Makefile": "check:\n\t@true\n", "README.md": "hi\n"})
     (no_fast / "README.md").write_text("hello\n", encoding="utf-8")
     _git(no_fast, "add", "-A")
     _git(no_fast, "commit", "-m", "readme")
-    assert resolve_doc_fast_check(_FakeRun(), no_fast, "make check") == ("make check", False)
+    run_no_fast = _FakeRun()
+    assert resolve_doc_fast_check(run_no_fast, no_fast, "make check") == ("make check", True)
+    assert any("using `make check` on fast lane" in line for line in run_no_fast.lines)
+
+    # Non-doc config/code files outside raw/sources/, notes/, and openspec/changes/archive/ stay on normal lane.
+    for rel in ("openspec/specs/ship/spec.md", "openspec/changes/feat-x/proposal.md", "data.json", "model.ttl", "web.ts"):
+        sub = _init_repo(tmp_path / f"norm_{rel.replace('/', '_')}", {"Makefile": "fast:\n\t@true\ncheck:\n\t@true\n"})
+        p = sub / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text("x\n", encoding="utf-8")
+        _git(sub, "add", "-A")
+        _git(sub, "commit", "-m", rel)
+        assert resolve_doc_fast_check(_FakeRun(), sub, "make check") == ("make check", False)
 
 
 @pytest.mark.req("ship/a-transient-base-branch-modified-error-succeeds-on-retry")
@@ -185,11 +231,11 @@ def test_non_transient_merge_error_fails_without_retrying(monkeypatch: pytest.Mo
 def test_push_env_excludes_lockstep_fast_and_preserves_existing(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("LEFTHOOK_EXCLUDE", "other-job")
     env = push_env()
-    assert env == {"LEFTHOOK_EXCLUDE": "other-job,lockstep-fast"}
+    assert env == {"LEFTHOOK_EXCLUDE": "other-job,lockstep-fast,lockstep-full"}
     assert "secrets-push" not in env["LEFTHOOK_EXCLUDE"]
 
     monkeypatch.delenv("LEFTHOOK_EXCLUDE", raising=False)
-    assert push_env() == {"LEFTHOOK_EXCLUDE": "lockstep-fast"}
+    assert push_env() == {"LEFTHOOK_EXCLUDE": "lockstep-fast,lockstep-full"}
 
 
 @pytest.mark.req("ship/ship-lane-sweep-environment-includes-the-lockstep-src-root-on-pythonpath")
@@ -268,3 +314,54 @@ def test_check_env_caps_pytest_xdist_workers_without_overriding_explicit(
 
     monkeypatch.setenv("PYTEST_XDIST_AUTO_NUM_WORKERS", "6")
     assert check_env() == {"PYTEST_XDIST_AUTO_NUM_WORKERS": "6"}
+
+
+@pytest.mark.req("ship/memory-pressure-wait-runs-before-acquiring-a-check-slot")
+def test_memory_pressure_wait_runs_before_acquiring_check_slot(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    repo = _init_repo(tmp_path / "repo", {"Makefile": "check:\n\t@true\n", "src/app.py": "x = 1\n"})
+    (repo / "src/app.py").write_text("x = 2\n", encoding="utf-8")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-m", "code edit")
+    head = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
+
+    state = tmp_path / "ship-state"
+    monkeypatch.setenv("SHIP_STATE_DIR", str(state))
+    monkeypatch.setenv("SHIP_CHECK_SLOTS", "1")
+    monkeypatch.setenv("SHIP_SLOT_WAIT", "0.5")
+    monkeypatch.setattr(ship, "prepare_environment", lambda *_args, **_kwargs: None)
+
+    def _slot_is_locked() -> bool:
+        lock = state / "check-slots" / "slot-0.lock"
+        if not lock.exists():
+            return False
+        with open(lock, "a+", encoding="utf-8") as fh:
+            try:
+                fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                return True
+            fcntl.flock(fh, fcntl.LOCK_UN)
+            return False
+
+    events: list[str] = []
+
+    def _fake_wait(_run: object, _wait: float, _poll: float) -> str | None:
+        events.append("wait:locked" if _slot_is_locked() else "wait:free")
+        return None
+
+    class _CheckingRun(_FakeRun):
+        def step(self, name: str, cmd: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
+            events.append("check:locked" if _slot_is_locked() else "check:free")
+            return super().step(name, cmd, **_kwargs)
+
+    monkeypatch.setattr(ship, "wait_for_memory", _fake_wait)
+    assert ship._run_tree_check(_CheckingRun(), repo, head, "make check", recheck=True) is None
+    assert events == ["wait:free", "check:locked"]
+
+    # If wait_for_memory times out, no slot is held and no check step runs.
+    monkeypatch.setattr(ship, "wait_for_memory", lambda *_args, **_kwargs: "available memory is 0.50 GiB")
+    timeout_run = _CheckingRun()
+    err = ship._run_tree_check(timeout_run, repo, head, "make check", recheck=True)
+    assert err is not None and "memory pressure did not clear" in err
+    assert timeout_run.steps == []
