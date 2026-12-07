@@ -835,7 +835,13 @@ def test_warn_document_home_does_not_bypass_block_unplanned_or_fixed(tmp_path, m
     shell_out = decide({"tool_name": "Bash", "cwd": str(tmp_path), "tool_input": {"command": "echo hi > docs/rogue.md"}})
     assert shell_out is not None and shell_out["hookSpecificOutput"]["permissionDecision"] == "deny"
 
-    # 3) Multi-file apply_patch where file 1 warns (document_home) and file 2 denies (unplanned) MUST deny.
+    # 3) Multi-file apply_patch where file 1 warns (document_home) and file 2 denies (unplanned) MUST deny
+    #    and keep only the deny record relative to prior _PENDING entries.
+    from lockstep import hook as _hook
+    _hook._PENDING.clear()
+    _hook._PENDING.append((tmp_path, {"decision": "prior"}))
     patch = "*** Begin Patch\n*** Add File: rogue.md\n+hi\n*** Add File: docs/unplanned.md\n+x\n*** End Patch\n"
     patch_out = decide({"tool_name": "apply_patch", "cwd": str(tmp_path), "tool_input": {"input": patch}})
     assert patch_out is not None and patch_out["hookSpecificOutput"]["permissionDecision"] == "deny"
+    assert [r["decision"] for _, r in _hook._PENDING] == ["prior", "deny"]
+    _hook._PENDING.clear()

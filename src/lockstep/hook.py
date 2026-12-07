@@ -381,17 +381,17 @@ def _shell_derived_refusal(root: Path, targets: list[str], call: dict) -> dict |
 
 def _first_deny(steps) -> dict | None:
     """Run check callables in order; return the first `deny` immediately, else the first warning (matching log state)."""
-    warn: tuple[dict, str | None, list] | None = None
+    base, warn = len(_PENDING), None
     for step in steps:
-        before = len(_PENDING)
-        res = step()
+        before, res = len(_PENDING), step()
         if res and res.get("hookSpecificOutput", {}).get("permissionDecision") == "deny":
+            _PENDING[base:] = _PENDING[before:]
             return res
         if res and warn is None:
             warn = (res, _LAST.get("message"), _PENDING[before:])
     if warn is None:
         return None
-    _LAST["message"], _PENDING[:] = warn[1], warn[2]
+    _LAST["message"], _PENDING[base:] = warn[1], warn[2]
     return warn[0]
 
 
