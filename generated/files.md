@@ -72,10 +72,6 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [openspec/changes/archive/2026-12-07-hardening-and-spec-alignment/specs/lockstep-guard/spec.md](../openspec/changes/archive/2026-12-07-hardening-and-spec-alignment/specs/lockstep-guard/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-07-hardening-and-spec-alignment/specs/ship/spec.md](../openspec/changes/archive/2026-12-07-hardening-and-spec-alignment/specs/ship/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-07-hardening-and-spec-alignment/tasks.md](../openspec/changes/archive/2026-12-07-hardening-and-spec-alignment/tasks.md) | Markdown document |
-| [openspec/changes/archive/2026-12-07-lean-precommit-and-decisions-template/proposal.md](../openspec/changes/archive/2026-12-07-lean-precommit-and-decisions-template/proposal.md) | Markdown document |
-| [openspec/changes/archive/2026-12-07-lean-precommit-and-decisions-template/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-07-lean-precommit-and-decisions-template/specs/lockstep-checks/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-07-lean-precommit-and-decisions-template/specs/lockstep-guard/spec.md](../openspec/changes/archive/2026-12-07-lean-precommit-and-decisions-template/specs/lockstep-guard/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-07-lean-precommit-and-decisions-template/tasks.md](../openspec/changes/archive/2026-12-07-lean-precommit-and-decisions-template/tasks.md) | Markdown document |
 | [openspec/config.yaml](../openspec/config.yaml) | YAML configuration |
 | [openspec/specs/.gitkeep](../openspec/specs/.gitkeep) | Repository file |
 | [openspec/specs/lockstep-checks/spec.md](../openspec/specs/lockstep-checks/spec.md) | Lockstep validation, traceability, plan format, doc-fact projection, and packaging checks. |

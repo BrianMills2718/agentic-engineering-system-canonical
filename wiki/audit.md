@@ -18,7 +18,7 @@ This page is the single scannable register of everything currently in `agentic-e
 
 ## 1. Repository map at a glance
 
-Measured counts on `main` (post-Audit Slices 1–5): **33/40** counted Markdown files (`md-file-cap` limit 40, zero exceptions), **59 production Python files (`57` in `src/lockstep/` + `2` in `scripts/`, `13,141` non-generated lines counted by `ship_sprawl.py`)** vs. the `15,000`-line budget in `lockstep.yaml` (`1,859` lines headroom), **55 test Python files (`51` `test_*.py`)**, **3 OpenSpec capability specs** (`161` requirements, `441` scenarios, `0` accepted trace gaps), and **3 active open GitHub issues** (`#1181`, `#1120`, `#856`, plus `235` `on-hold`).
+Measured counts on `main` (post-Audit Slices 1–5 + PR `#1227`): **33/40** counted Markdown files (`md-file-cap` limit 40, zero exceptions), **59 production Python files (`57` in `src/lockstep/` + `2` in `scripts/`, `13,190` non-generated lines counted by `ship_sprawl.py`)** vs. the `15,000`-line budget in `lockstep.yaml` (`1,810` lines headroom), **55 test Python files (`51` `test_*.py`)**, **3 OpenSpec capability specs** (`162` requirements, `442` scenarios, `0` accepted trace gaps), and **3 active open GitHub issues** (`#1181`, `#1120`, `#856`, plus `235` `on-hold`).
 
 | Area | Path(s) | Live status | What it actually does today |
 | --- | --- | --- | --- |
@@ -76,7 +76,7 @@ Measured counts on `main` (post-Audit Slices 1–5): **33/40** counted Markdown 
 2. **Thin live dogfood hook signal and unproven value beyond mechanism** (`Q71`, `Q33`, `Decision 0010`)
    - `osint-workbench` passes `lockstep check trace` and `arch check` cleanly; `dodaf`'s `.importlinter` is hand-authored without a `.c4` diagram (running `make layers` directly rather than `lockstep check arch check`). Earlier controlled benchmarks showed low overhead (`+4.5%` cost, `-11.4%` turns on `v3-stress`), not yet an accuracy advantage over plain arms.
 3. **Production code budget (reclaimed via `6A`, `1,854` lines headroom)** (`Q71`)
-   - After retiring unused subsystems (`6A`, PR `#1222`) and excluding generated docstring blocks from line counts (`2B`, PR `#1224`), counted production Python stands at `13,141 / 15,000` lines (`1,859` lines headroom).
+   - After retiring unused subsystems (`6A`, PR `#1222`) and excluding generated docstring blocks from line counts (`2B`, PR `#1224`), counted production Python stands at `13,190 / 15,000` lines (`1,810` lines headroom).
 4. **Projection module cohesion (`Q24`, resolved)**
    - Slice 2 (`2B`, PR `#1224`) decoupled docstring requirement sync (`project.docstring_text`, default `true`) from `generated_wiki`/`file_index`; `doc_projection.py`, `layout_wiki.py`, and `checks/project.py` each own a distinct projection role orchestrated through `lockstep check project` and `lockstep refresh`.
 5. **Unproven host/hook parity on Codex (`Q26`, `Q59`)**
