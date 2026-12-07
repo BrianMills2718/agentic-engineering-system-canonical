@@ -1,7 +1,6 @@
 """Check every page of a generated wiki is within two links of its front page, each link with a summary.
 
-Implements: lockstep-checks/project-check-fails-on-stale-or-unreachable-wiki-pages,
-    lockstep-checks/python-m-lockstep-wiki-prints-the-layout-wiki
+Implements: lockstep-checks/project-check-fails-on-stale-or-unreachable-wiki-pages
 """
 
 from __future__ import annotations

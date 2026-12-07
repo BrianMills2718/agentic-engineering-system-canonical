@@ -7,7 +7,7 @@ Implements: lockstep-checks/each-check-can-be-set-to-block-warn-or-off-in-lockst
 
 Names: `trace`, `arch [gen|check]`, `test-first [--base REV]`, `sources [--json]`, `docmeta`, `project [--check]`,
 `instructions [--chain FILE]`, `changed [--base REV] [--json]`, `maintainability [--base REV]`,
-`helper-reuse [--base REV]`, `mutation [--timeout S] [--issue]` (these three off unless switched on); each takes
+`mutation [--timeout S] [--issue]` (opt-in checks default off); each takes
 `--repo PATH` (default the current folder). The output is code2check's, ending in a `RESULT` line.
 Exit: the check's own status when its mode is `block` (the default); 0 with a `warning:` line when
 it fails and its mode is `warn`; 0 with `skipped (off)` and nothing run when `off`; 2 when
@@ -23,7 +23,7 @@ import sys
 
 import yaml
 
-from lockstep.checks import (arch, changed, docmeta, helper_reuse, instructions, maintainability, mutation, plugin_settings, project, seams, show,
+from lockstep.checks import (arch, changed, docmeta, instructions, maintainability, mutation, project, seams, show,
                              sources, status, suppressions, test_first, trace)
 from lockstep.checks.config import CHECK_NAMES, Config, ConfigError, load
 from lockstep.prior_art import ENFORCED_FROM
@@ -221,10 +221,7 @@ def _project(root: Path, args: argparse.Namespace, cfg: Config) -> int:
     if missing:
         print("a planned file under a fixed: glob has no plan copy; add one (lockstep layout writes the form)"
               " then run: lockstep check project")
-    refusals, warnings = plugin_settings.drift(root)  # planning.skills; not a ship gate
-    refusals += [f"generated wiki: {line}" for line in project.wiki_problems(root)]
-    for line in warnings:
-        print(f"warning: {line}")
+    refusals = [f"generated wiki: {line}" for line in project.wiki_problems(root)]
     for line in refusals:
         print(f"refused: {line}")
     ext_tag = f" skipped_external={len(skipped_ext)}" if skipped_ext else ""
@@ -328,11 +325,6 @@ def _maintainability(root: Path, args: argparse.Namespace, cfg: Config) -> int:
     return maintainability.run(root, args.base, tuple(args.folders.split(",")), args.max_lines, cfg.max_prod_lines)
 
 
-def _helper_reuse(root: Path, args: argparse.Namespace, cfg: Config) -> int:
-    """New functions that rewrite an existing helper; see `lockstep.checks.helper_reuse`."""
-    return helper_reuse.run(root, args.base, tuple(args.folders.split(",")), args.head)
-
-
 def _mutation(root: Path, args: argparse.Namespace, cfg: Config) -> int:
     """Surviving mutants; see `lockstep.checks.mutation`."""
     return mutation.run(root, args.timeout, args.issue, cfg.mutation_issue_repo, cfg.mutation_name)
@@ -393,8 +385,6 @@ _OPTIONS: dict[str, list[tuple[tuple[str, ...], dict]]] = {
                (("--json",), {"action": "store_true", "help": "print the layout check result as JSON"})],
     "maintainability": [_BASE, _FOLDERS, (("--max-lines",), {"type": int, "default": 500,
                                                              "help": "a file over this that grew is a finding"})],
-    "helper-reuse": [_BASE, _FOLDERS, (("--head",), {"default": None,
-                                                     "help": "read the branch at this revision, not the working tree"})],
     "mutation": [(("--timeout",), {"type": int, "default": mutation.TIMEOUT, "help": "seconds before mutmut is stopped"}),
                  (("--issue",), {"action": "store_true", "help": "keep one owner:agent issue listing the survivors"})],
 }
@@ -433,7 +423,7 @@ def run(argv: list[str]) -> int:
     runner = {"trace": _trace, "arch": _arch, "test-first": _test_first, "sources": _sources, "docmeta": _docmeta,
               "instructions": _instructions, "project": _project, "changed": _changed,
               "suppressions": _suppressions, "prior-art": _prior_art, "layout": _layout, "seams": _seams,
-              "maintainability": _maintainability, "helper-reuse": _helper_reuse,
+              "maintainability": _maintainability,
               "mutation": _mutation}
     try:
         status = runner[args.name](root, args, cfg)

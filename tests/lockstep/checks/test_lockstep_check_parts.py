@@ -32,7 +32,7 @@ def _rows(capsys: pytest.CaptureFixture[str], repo: Path) -> dict[str, dict[str,
     return {row["part"]: row for row in json.loads(capsys.readouterr().out)}
 
 
-@pytest.mark.req("lockstep-checks/each-part-s-mode-comes-from-the-working-tree-s-settings", existing=True)
+@pytest.mark.req("lockstep-checks/each-part-s-mode-comes-from-the-working-tree-s-settings")
 def test_each_part_mode_comes_from_the_working_tree_settings(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("SHIP_LOG_DIR", str(tmp_path / "logs"))
     repo = _repo(tmp_path, "checks:\n  trace: warn\nplanning:\n  gate: block\n")
@@ -44,20 +44,19 @@ def test_each_part_mode_comes_from_the_working_tree_settings(tmp_path, monkeypat
     assert rows["planning.one_page_plans"]["mode"] == "off"
     assert rows["guard.mode"]["mode"] == "warn (default)"
     assert rows["rules"]["mode"] == rows["feedback"]["mode"] == "per-repository control unavailable"
-    assert "planning.validator" not in rows and "planning.skills" not in rows
+    assert "planning.validator" not in rows and "planning.skills" not in rows and "helper-reuse" not in rows
     assert rows["planning.gate"]["last"] == "no record"
     assert run_status(["--parts", "--repo", str(repo)]) == 0
     assert "planning.* and prior-art modes" in capsys.readouterr().out
 
 
-@pytest.mark.req("lockstep-checks/each-part-s-mode-comes-from-the-working-tree-s-settings", existing=True)
-def test_set_validator_skills_and_guard_are_listed(tmp_path, monkeypatch, capsys):
+@pytest.mark.req("lockstep-checks/each-part-s-mode-comes-from-the-working-tree-s-settings")
+def test_set_validator_and_guard_are_listed(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("SHIP_LOG_DIR", str(tmp_path / "logs"))
     repo = _repo(tmp_path, "planning:\n  validator: {repo: /tmp/validator.git, ref: main}\n"
-                           "  skills: {mode: warn, marketplace: Inside-Success/company-planning}\nguard:\n  mode: block\n")
+                           "guard:\n  mode: block\n")
     rows = _rows(capsys, repo)
     assert rows["planning.validator"]["mode"] == "{'repo': '/tmp/validator.git', 'ref': 'main'}"
-    assert rows["planning.skills"]["mode"] == "warn"
     assert rows["guard.mode"]["mode"] == "block"
 
 
@@ -92,10 +91,10 @@ def test_unreadable_settings_exit_2(tmp_path, monkeypatch, capsys):
 
 
 @pytest.mark.parametrize(("mode", "expected"), [("true", "block"), ("false", "off"), ('"off"', "off")])
-def test_status_normalizes_guard_and_skills(tmp_path, capsys, mode, expected):
-    config = f"guard: {{mode: {mode}}}\nplanning:\n  skills: {{mode: {mode}, marketplace: example/planning}}\n"
+def test_status_normalizes_guard(tmp_path, capsys, mode, expected):
+    config = f"guard: {{mode: {mode}}}\n"
     rows = _rows(capsys, _repo(tmp_path, config))
-    assert rows["guard.mode"]["mode"] == rows["planning.skills"]["mode"] == expected
+    assert rows["guard.mode"]["mode"] == expected
 
 
 @pytest.mark.req("lockstep-checks/unreadable-settings-exit-2", existing=True)

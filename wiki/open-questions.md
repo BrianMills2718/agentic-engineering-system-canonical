@@ -88,7 +88,7 @@ Generated from [docs/planning/open-questions.json](../docs/planning/open-questio
 | Q66 | open | brian | Pre-implementation planning layer defaults |
 | Q67 | open | brian | Concern roots and UI Object Model vs document_homes |
 | Q68 | open | brian | Intent-alignment gate beyond structural trace |
-| Q69 | open | brian | Retire legacy v0.2 files and triage workspace issues |
+| Q69 | resolved | brian | Retire legacy v0.2 files and triage workspace issues |
 | Q70 | open | agent | side_file._TOP bug and lockstep init drift |
 | Q71 | open | agent | Prod-line headroom and thin dogfood telemetry |
 | Q72 | open | brian | Upstream synthesis wiki vs. navigational wiki boundary |

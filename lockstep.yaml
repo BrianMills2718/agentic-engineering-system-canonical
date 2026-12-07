@@ -1,8 +1,7 @@
 # Lockstep governs its own package: every file under src/lockstep/ is a layout row, and the edit hook refuses an unplanned one (openspec lockstep-checks/lockstep-governs-its-own-package).
 schema: lockstep.side.v1
 owner: BrianMills2718
-# Checks off by default that AES switches on (`lockstep check <name>`); helper-reuse stays off (a paid model call,
-# run by hand with `make check-helper-reuse`).
+# Checks off by default that AES switches on (`lockstep check <name>`).
 checks:
   layout: block
   maintainability: block
@@ -181,22 +180,6 @@ layout:
   - 'table(rows: list[Part]) -> str'
   tests:
   - tests/lockstep/checks/test_lockstep_check_parts.py
-- path: src/lockstep/checks/plugin_settings.py
-  purpose: 'planning.skills: merge the Company Planning plugin keys into .claude/settings.json and report their drift'
-  implements:
-  - lockstep-guard/init-writes-the-company-planning-plugin-keys-when-planning-skills-is-on
-  - lockstep-checks/the-project-check-reports-company-planning-plugin-drift
-  exports:
-  - Setting
-  - 'read_setting(text: str) -> tuple[Setting, str | None]'
-  - 'setting(root: Path) -> Setting'
-  - 'wanted(marketplace: str) -> dict'
-  - 'merge(path: Path, wanted_setting: Setting) -> tuple[str, list[str]]'
-  - 'drift(root: Path) -> tuple[list[str], list[str]]'
-  - 'codex_commands(marketplace: str) -> list[str]'
-  - 'agents_note(path: Path) -> str'
-  tests:
-  - tests/test_plugin_settings.py
 - path: src/lockstep/checks/project_graph.py
   purpose: 'Where ship finds the project graph: $PROJECT_GRAPH, else planning.project_graph on the default branch, else the old default'
   implements:
@@ -283,25 +266,6 @@ layout:
   - 'main(argv: list[str] | None=None) -> int'
   tests:
   - tests/lockstep/checks/test_lockstep_check_maintainability.py
-- path: src/lockstep/checks/helper_reuse.py
-  purpose: 'Helper-reuse check (off unless switched on; needs llm_client): report functions a branch adds that rewrite an existing function under a new name, read for meaning by a light model'
-  implements:
-  - lockstep-checks/helper-reuse-flags-a-rewrite-of-an-existing-function
-  - lockstep-checks/helper-reuse-off-unless-switched-on-and-needs-llm-client
-  exports:
-  - llm_client_missing() -> bool
-  - 'run(repo: Path, base: str=''origin/main'', folders: tuple[str, ...]=(''src'', ''scripts''), head: str | None=None, model: str | None=None) -> int'
-  - 'main(argv: list[str] | None=None) -> int'
-  tests:
-  - tests/lockstep/checks/test_lockstep_check_helper_reuse.py
-- path: src/lockstep/checks/prompts/helper_reuse/candidates.yaml
-  purpose: Prompt template for the helper-reuse check's first call, which names existing functions each new function may duplicate.
-  implements: []
-  tests: []
-- path: src/lockstep/checks/prompts/helper_reuse/judge.yaml
-  purpose: Prompt template for the helper-reuse check's second call, which judges each new function against its candidates.
-  implements: []
-  tests: []
 - path: src/lockstep/checks/mutation.py
   purpose: 'Mutation check (off unless switched on; needs mutmut): run mutmut, list surviving mutants by module, keep one owner:agent issue in the configured repository'
   implements:
@@ -452,7 +416,6 @@ layout:
   - lockstep-guard/fresh-and-initialized-repositories-start-with-a-default-max-prod-lines-budget
   tests:
   - tests/lockstep/test_lockstep_init.py
-  - tests/test_plugin_settings.py
   - tests/lockstep/test_polyrepo_docmeta_session_start.py
 - path: src/lockstep/layout_plan.py
   purpose: 'The layout plan: OpenSpec says what the code must do, `layout:` rows in lockstep.yaml say which files exist and why'
@@ -725,17 +688,10 @@ layout:
   - lockstep-checks/the-plan-is-openspec-plus-layout-rows
   - lockstep-checks/generated-wiki-pages-need-no-layout-row
   tests: []
-- path: src/lockstep/wiki.py
-  purpose: '`python -m lockstep.wiki`: print the generated layout wiki pages as plain text'
-  implements:
-  - lockstep-checks/python-m-lockstep-wiki-prints-the-layout-wiki
-  tests:
-  - tests/lockstep/test_lockstep_layout_wiki.py
 - path: src/lockstep/wiki_reach.py
   purpose: Check every page of a generated wiki is within two links of its front page, each link with a summary
   implements:
   - lockstep-checks/project-check-fails-on-stale-or-unreachable-wiki-pages
-  - lockstep-checks/python-m-lockstep-wiki-prints-the-layout-wiki
   tests:
   - tests/lockstep/test_lockstep_wiki_reach.py
 - path: src/lockstep/work_units.py
@@ -744,50 +700,11 @@ layout:
   - lockstep-checks/work-units-form-a-checked-dag
   tests:
   - tests/lockstep/test_lockstep_work_units.py
-- path: src/lockstep/read_before_write.py
-  purpose: 'lockstep reads TRANSCRIPT: each write a Claude or Codex session made to a repository file, with whether the file, its requirement page or spec, or the edit hook hand-over came first; a report, never a block'
-  implements:
-  - lockstep-guard/a-session-s-writes-are-listed-with-what-was-read-first
-  - lockstep-guard/claude-and-codex-session-files-are-both-read
-  tests:
-  - tests/lockstep/test_read_before_write.py
-  exports:
-  - 'shell_reads(command: str, cwd: Path) -> list[Path]'
-  - 'records(transcript: Path) -> list[object]'
-  - 'report(transcript: Path, root: Path) -> list[dict]'
-  - 'main(argv: list[str] | None = None) -> int'
-- path: src/lockstep/replay.py
-  purpose: 'lockstep replay TRANSCRIPT: a local page that steps through one Claude or Codex session with each edit hook hand-over as its own event, requirement reads marked and the lockstep reads marks on each write'
-  implements:
-  - lockstep-guard/a-session-replay-shows-each-hand-over-and-read-mark
-  - lockstep-guard/the-replay-has-a-plan-code-and-wiki-view
-  - lockstep-guard/the-replay-marks-writes-to-the-plan
-  - lockstep-guard/the-replay-shows-each-write-s-plan-standing-requirement-progress-and-the-wiki-read
-  tests:
-  - tests/lockstep/test_replay.py
-  exports:
-  - 'checkout_of(root: Path, rel: str) -> str'
-  - 'session_events(transcript: Path, root: Path, agent: str=''main'') -> list[dict]'
-  - 'make_server(transcript: Path, root: Path, store: Path | None, port: int, store_prefix: str='''') -> ThreadingHTTPServer'
-  - 'main(argv: list[str] | None=None) -> int'
-- path: src/lockstep/replay.html
-  purpose: The lockstep replay page (timeline, event list, file tree, reading and writing panes, hand-over and read marks, and a toggle to a plan, code and wiki view laid out like the hive-brain explainer), shipped as package data
-  implements: []
-  tests: []
-- path: src/lockstep/record.py
-  purpose: 'lockstep record: run a command and save each file version under a watched folder into the store lockstep replay reads'
-  implements:
-  - lockstep-guard/a-command-s-file-changes-are-recorded-for-replay
-  tests:
-  - tests/lockstep/test_record.py
-  exports:
-  - 'main(argv: list[str] | None = None) -> int'
 - path: src/lockstep/layout_wiki.py
   purpose: Render the generated wiki of a layout repository (generated/wiki/index.md and one page per capability) from the requirements, Implements blocks, test tags and layout rows Lockstep already reads
   implements:
   - lockstep-checks/a-layout-repository-generates-one-wiki-page-per-capability
   - lockstep-checks/project-check-fails-on-stale-or-unreachable-wiki-pages
-  - lockstep-checks/python-m-lockstep-wiki-prints-the-layout-wiki
   - lockstep-checks/a-generated-wiki-shows-test-results-at-this-checkout
   tests:
   - tests/lockstep/test_lockstep_layout_wiki.py
@@ -797,7 +714,6 @@ layout:
   - 'wiki_problems(root: Path, coverage: Report) -> list[str]'
   - 'orphan_pages(root: Path, keep: set[Path]) -> list[Path]'
   - 'results_page(status: Report) -> str'
-  - 'print_wiki(root: Path) -> int'
 - path: src/lockstep/python_ast.py
   purpose: Python AST analysis for Lockstep export declarations and symbol gating
   implements:

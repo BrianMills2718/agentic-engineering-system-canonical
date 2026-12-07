@@ -134,14 +134,6 @@ def test_block_mode_refuses_an_edit_to_an_undeclared_governed_file(proj, monkeyp
     assert out["permissionDecision"] == "deny" and "is not in the plan" in out["permissionDecisionReason"]
 
 
-def test_edit_to_a_document_the_side_file_does_not_declare_is_refused(proj, monkeypatch):
-    monkeypatch.setenv("PCW_MODE", "block")
-    _update_side(proj, documents={"include": ["*.md"], "declared": [{"path": "README.md", "purpose": "front door", "refs": ["src:greeter:__init__.py"]}]})
-    out = hook(proj, "Write", {"file_path": str(proj / "docs/new.md")})
-    assert out["permissionDecision"] == "deny" and "documents.declared in lockstep.yaml" in out["permissionDecisionReason"]
-    assert decide({"tool_name": "Write", "tool_input": {"file_path": str(proj / "README.md")}, "cwd": str(proj)}) is None
-
-
 def test_shell_write_to_a_planned_file_is_warned_about_by_default_and_refused_when_fixed(proj):
     out = hook(proj, "Bash", {"command": "echo x >> src/greeter/__init__.py"})
     assert out["permissionDecision"] == "allow" and out["additionalContext"].startswith(WARN_PREFIX)

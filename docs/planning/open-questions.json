@@ -1290,17 +1290,15 @@
       "resolves_with": "Brian's go-ahead to retire the listed legacy files and reconcile the 14 workspace-ops issues (and reconcile GOAL.md/SYSTEM_BOUNDARY.md/aes.c4 umbrella scope vs Lean AES v2).",
       "recommendation": "git rm the dead v0.2/PLAN-001/legacy-ops files on main (git log and tag v0.1.0 keep full history), remove the post-merge archive folder in a cleanup commit (introduced at cc15d0af2; record the cleanup commit's parent SHA in the commit message), clean pyproject.toml's unused [wiki] extra and prompts/ entry, and move/close the 14 workspace-consolidation issues.",
       "default": "Legacy files remain tracked on main (clearly flagged as legacy in wiki/index.md and wiki/audit.md) and the 14 workspace issues remain open in AES.",
-      "evidence": "Audit 2026-12-06: dead v0.2/PLAN-001 files (docs/greenfield/GETTING_STARTED.md, docs/architecture/greenfield-v0.2/*.yaml, .agentic/relationships.yaml, docs/failure-modes.md), post-merge openspec/changes/archive/2026-12-06-ship-memory-admission/, and pyproject.toml nits were cleaned up (preserved at tag v0.1.0 / git history). Remaining: docs/rules/legacy-dispositions.yaml (pending Q35 per DOCUMENTATION.md:97), docs/architecture/aes.c4 umbrella scope, and 14 workspace-consolidation active GitHub issues (plus 235 on-hold).",
+      "evidence": "Resolved 2026-12-06 (Brian: \"i apprve all yoru recomemdnaitons\" on 6A): retired all remaining legacy v0.2/PLAN-001/pre-split files (GETTING_STARTED.md, greenfield-v0.2/*.yaml, .agentic/relationships.yaml, docs/failure-modes.md, docs/rules/legacy-dispositions.yaml, docs/architecture/aes.c4 + pane/*.txt), closed duplicate #1136, and transferred the 13 workspace-consolidation issues (#1054..#913) to code2-workspace#1218-#1230, leaving 3 active issues (#1181, #1120, #856) in AES.",
       "owner": "brian",
-      "status": "open",
+      "status": "resolved",
       "touches": [
         "legacy-review",
         "hygiene"
       ],
       "sources": [
-        "wiki/audit.md",
-        "docs/rules/legacy-dispositions.yaml",
-        "docs/architecture/aes.c4"
+        "wiki/audit.md"
       ]
     },
     {
@@ -1333,7 +1331,7 @@
       "resolves_with": "Audit legacy side_file fields (documents/files/rubrics/actions) and optional modules against live callers to trim dead weight, and repair/observe active dogfood sessions on dodaf and osint-workbench.",
       "recommendation": "Trim unused legacy side-file and optional scaffolding to create >=2,000 lines of headroom before building new v2 features, and inspect why dogfood repos logged minimal hook activity.",
       "default": "107 lines of prod-line headroom remain and dogfood signal stays near-zero.",
-      "evidence": "Audit 2026-12-06 (at 30141eb72 + shell_targets fix): ship_sprawl._count_tree_prod_lines measured 64 prod Python files / 14,893 lines (62 in src/lockstep/ = 14,820 + 2 in scripts/ = 73) vs lockstep.yaml:11 max_prod_lines: 15000 (107 headroom); local ~/.local/state/lockstep logs show 24 events in dodaf (21 no_rule) and 3 in osint-workbench, and lockstep check arch check in dodaf reported stale=1.",
+      "evidence": "Partially resolved 2026-12-06 (6A): retired zero-caller subsystems (replay/record/reads, helper-reuse, plugin_settings, wiki.py, legacy .aes/ side-file documents/files/rubrics validation) reclaiming >2,000 prod lines under 15,000. Dogfood telemetry and dodaf .importlinter repair remain tracked.",
       "owner": "agent",
       "status": "open",
       "touches": [
