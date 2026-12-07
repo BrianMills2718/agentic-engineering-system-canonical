@@ -356,13 +356,13 @@ def test_a_fresh_copy_has_its_homes_and_no_misplaced_document(tmp_path):
 
     out = render(tmp_path)
     homes = yaml.safe_load((out / "lockstep.yaml").read_text(encoding="utf-8"))["document_homes"]
-    assert "research/" in homes and "generated/" in homes and "evidence/" in homes
+    assert "research/" in homes and "generated/" in homes and "evidence/" in homes and "docs/UI_MODEL.md" in homes
     assert ".lockstep/" in (out / ".gitignore").read_text(encoding="utf-8")
     assert (out / "research").is_dir()
     agents = (out / "AGENTS.md").read_text(encoding="utf-8")
     assert "research/" in agents and "generated/" in agents
-    # what the skipped copier tasks would write: the docs site's copy of the specs and the generated wiki
-    for rel in ("docs/specs/core/spec.md", "generated/wiki/index.md"):
+    # what the skipped copier tasks would write: the docs site's copy of the specs, generated wiki, and optional UI model
+    for rel in ("docs/specs/core/spec.md", "generated/wiki/index.md", "docs/UI_MODEL.md"):
         (out / rel).parent.mkdir(parents=True, exist_ok=True)
         (out / rel).write_text("# x\n", encoding="utf-8")
     _git(out, "init", "-q", "-b", "main")
