@@ -28,9 +28,9 @@ from lockstep.checks.arch import LIKEC4
 from lockstep.checks.sources import DEFAULT_HUMAN_PATTERN
 
 CHECK_NAMES = ("trace", "arch", "test-first", "sources", "docmeta", "project", "instructions", "changed", "suppressions",
-               "prior-art", "layout", "seams", "maintainability", "helper-reuse", "mutation")
+               "prior-art", "layout", "seams", "maintainability", "mutation")
 # Checks a repository switches on itself: absent from `checks:` means off, not block.
-DEFAULT_OFF = ("layout", "seams", "helper-reuse", "mutation")
+DEFAULT_OFF = ("layout", "seams", "mutation")
 MODES = ("block", "warn", "off")
 SIDE_FILE = "lockstep.yaml"
 # ship's two planning gates (lockstep.yaml `planning:`), read by ship from the default branch: docs/planning/next.goal.md.
@@ -107,9 +107,9 @@ def planning_modes(data: object) -> dict[str, str]:
         if mode not in MODES:
             raise ConfigError(f"{SIDE_FILE}: planning.{key} is {mode!r}; it must be one of {', '.join(MODES)}")
         modes[key] = mode
-    unknown = sorted(str(k) for k in set(planning) - set(PLANNING_KEYS) - {"validator", "skills", "project_graph"})  # read elsewhere
+    unknown = sorted(str(k) for k in set(planning) - set(PLANNING_KEYS) - {"validator", "project_graph"})  # read elsewhere
     if unknown:
-        raise ConfigError(f"{SIDE_FILE}: planning has unknown key {unknown[0]!r}; known: {', '.join(PLANNING_KEYS)}, validator, skills, project_graph")
+        raise ConfigError(f"{SIDE_FILE}: planning has unknown key {unknown[0]!r}; known: {', '.join(PLANNING_KEYS)}, validator, project_graph")
     return modes
 
 

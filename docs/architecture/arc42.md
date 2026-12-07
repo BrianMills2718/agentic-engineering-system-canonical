@@ -20,8 +20,7 @@ before building ([SYSTEM_BOUNDARY.md](SYSTEM_BOUNDARY.md), AES-CAP-001 to AES-CA
 
 ## 3. Context and scope
 
-The parts of AES and the people and systems around them: [aes.c4](aes.c4)
-([text view](pane/aes_parts.txt)); other repositories and predecessor systems: [ECOSYSTEM.md](ECOSYSTEM.md).
+The Lean AES v2 scope (`Lockstep + OpenSpec + LikeC4 + ship`): [next.goal.md](../planning/next.goal.md) and [lockstep.c4](lockstep.c4) (pre-split 6-part umbrella diagram `aes.c4` preserved in git history / tag `v0.1.0`); other repositories and predecessor systems: [ECOSYSTEM.md](ECOSYSTEM.md).
 
 ## 4. Solution strategy
 
@@ -37,8 +36,7 @@ rows in [`lockstep.yaml`](../../lockstep.yaml).
 
 ## 6. Runtime view
 
-How a failure changes the rules: [aes.c4](aes.c4) view `aes_loop` ([text view](pane/aes_loop.txt)); the
-feedback and policy loop in detail: [FEEDBACK_AND_POLICY.md](FEEDBACK_AND_POLICY.md).
+How the Lean AES v2 loop works: [ODD.md](../model/ODD.md); feedback and policy architecture (runtime scripts now in `code2-workspace`): [FEEDBACK_AND_POLICY.md](FEEDBACK_AND_POLICY.md).
 
 ## 7. Deployment view
 

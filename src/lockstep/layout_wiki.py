@@ -1,6 +1,6 @@
 """Render the generated wiki of a layout repository (generated/wiki/index.md and one page per capability) from the requirements, implements blocks, test tags and layout rows lockstep already reads.
 
-Implements: lockstep-checks/a-layout-repository-generates-one-wiki-page-per-capability, lockstep-checks/project-check-fails-on-stale-or-unreachable-wiki-pages, lockstep-checks/python-m-lockstep-wiki-prints-the-layout-wiki
+Implements: lockstep-checks/a-layout-repository-generates-one-wiki-page-per-capability, lockstep-checks/project-check-fails-on-stale-or-unreachable-wiki-pages
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from urllib.parse import quote
 import yaml
 
 from lockstep.checks.spec import read_plan
-from lockstep.checks.status import CHANGED, Report, Row, report
+from lockstep.checks.status import CHANGED, Report, Row
 from lockstep.layout_plan import _data
 from lockstep.wiki_reach import reach_problems
 
@@ -320,17 +320,3 @@ def results_page(status: Report) -> str:
     lines += ["", "## Scenarios", "", "| Scenario | State |", "| --- | --- |"]
     lines += [f"| `{i}` | {s.state} |" for i, s in status.scenarios.items()]
     return "\n".join(lines) + "\n"
-
-
-def print_wiki(root: Path) -> int:
-    """Print every page as plain text (what `python -m lockstep.wiki` shows in a layout repository).
-
-    Args:
-        root: Repository root.
-
-    Returns:
-        0.
-    """
-    for name, body in _pages(root, report(root, use_results=False)).items():
-        print(f"===== generated/wiki/{name}\n{body}")
-    return 0

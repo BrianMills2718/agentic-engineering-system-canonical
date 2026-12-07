@@ -15,7 +15,7 @@ Every section gives a 1–2 sentence summary and links directly to the owning so
 
 - **[Repository audit (inconsistencies, concerns, recommendations)](audit.md)** — Complete current-state map of everything in this repository, all 9 architectural and code/doc inconsistencies, 6 key risks/concerns, 7 prioritized recommendations, and grouped open questions.
 - **[Open questions ledger](open-questions.md)** — Full projected table of every open and resolved question (`Q1`–`Q72`), generated automatically from [docs/planning/open-questions.json](../docs/planning/open-questions.json).
-- **[Current state snapshot](../.project-brain/now.md)** — Measured counts (`33/40` Markdown files, `64` production Python files / `14,893` counted prod lines across `src/lockstep/` + `scripts/`, `3` OpenSpec specs / `174` requirements / `471` scenarios, `17` active + `235` on-hold GitHub issues) and recent landed PRs.
+- **[Current state snapshot](../.project-brain/now.md)** — Measured counts and recent landed PRs.
 
 ## What AES is now
 
@@ -29,8 +29,8 @@ How that narrow tool reconciles with the broader planning, concern-root, and 3-w
 
 | Area | Summary | Owning source |
 | --- | --- | --- |
-| **Lockstep guide & mechanisms** | CLI (`lockstep`, `lockstep-hook`, `ship`), 15 commit checks, 5 `PreToolUse` guard features, `PostToolUse` `lockstep refresh`, `SessionStart`, LikeC4 → `.importlinter`, and `run-plan`. | [Lockstep wiki](lockstep.md), [component contract](../docs/architecture/LOCKSTEP.md), [src/lockstep/](../src/lockstep/__init__.py) |
-| **Required behavior (3 OpenSpec specs)** | 174 requirements and 471 scenarios covering commit/projection checks (`lockstep-checks`), edit guard/init/template (`lockstep-guard`), and merge/plan-run gates (`ship`). | [Generated capability wiki](../generated/wiki/index.md), [lockstep-checks](../openspec/specs/lockstep-checks/spec.md), [lockstep-guard](../openspec/specs/lockstep-guard/spec.md), [ship](../openspec/specs/ship/spec.md) |
+| **Lockstep guide & mechanisms** | CLI (`lockstep`, `lockstep-hook`, `ship`), 14 commit checks, 5 `PreToolUse` guard features, `PostToolUse` `lockstep refresh`, `SessionStart`, LikeC4 → `.importlinter`, and `run-plan`. | [Lockstep wiki](lockstep.md), [component contract](../docs/architecture/LOCKSTEP.md), [src/lockstep/](../src/lockstep/__init__.py) |
+| **Required behavior (3 OpenSpec specs)** | OpenSpec specifications covering commit/projection checks (`lockstep-checks`), edit guard/init/template (`lockstep-guard`), and merge/plan-run gates (`ship`). | [Generated capability wiki](../generated/wiki/index.md), [lockstep-checks](../openspec/specs/lockstep-checks/spec.md), [lockstep-guard](../openspec/specs/lockstep-guard/spec.md), [ship](../openspec/specs/ship/spec.md) |
 | **Copier starter template** | Generates new Python repositories with `lockstep.yaml`, Claude/Codex/Antigravity hooks, LikeC4 `model.c4`, arc42, `docs/GOAL.md`, and `openspec/specs/core/spec.md`. | [copier.yml](../copier.yml), [template/lockstep.yaml.jinja](../template/lockstep.yaml.jinja), [template/AGENTS.md.jinja](../template/AGENTS.md.jinja) |
 | **Install, CLI & operations** | How to install Lockstep, scaffold a new repo with Copier, run `lockstep run-plan` / `ship`, and declare `projections:` fact blocks. | [README](../README.md), [Makefile](../Makefile), [pyproject.toml](../pyproject.toml) |
 | **Complete file catalog** | Every Git-tracked file in this repository with its one-line summary, generated from file-local metadata and `layout:` rows. | [generated/files.md](../generated/files.md) |
@@ -48,12 +48,9 @@ How that narrow tool reconciles with the broader planning, concern-root, and 3-w
 | How do projects discover existing capabilities, and what survived predecessor reviews? | [Ecosystem and legacy review](../docs/architecture/ECOSYSTEM.md) | [Decision 0014](../docs/decisions/0014-ecosystem-consolidation-and-legacy-review.md), [0014-capability-aliases.yaml](../docs/decisions/0014-capability-aliases.yaml) |
 | What is the curated authority reading order? | [Documentation index](../docs/index.md) | [docs/index.md](../docs/index.md) |
 
-### 3. Legacy and unreconciled files still tracked on `main`
+### 3. Retired legacy history (preserved in git / tag `v0.1.0`)
 
-These two historical files remain in the working tree pending explicit reconciliation (`Q35`, `Q69`; dead v0.2 files `docs/greenfield/GETTING_STARTED.md`, `docs/architecture/greenfield-v0.2/*.yaml`, `.agentic/relationships.yaml`, and `docs/failure-modes.md` were retired from `main` and remain preserved at tag `v0.1.0` / git history); **do not read them as current runtime instructions**:
-
-- [docs/rules/legacy-dispositions.yaml](../docs/rules/legacy-dispositions.yaml) — 263 provisional hash-only dispositions over archived `project-meta/policy/registry.yaml` (all `activation: none`; retained pending `Q35` per [DOCUMENTATION.md:97](../docs/architecture/DOCUMENTATION.md#L97)).
-- [docs/architecture/aes.c4](../docs/architecture/aes.c4) and [pane/aes_parts.txt](../docs/architecture/pane/aes_parts.txt) / [pane/aes_loop.txt](../docs/architecture/pane/aes_loop.txt) — 6-part umbrella diagram predating Lean AES v2's repo split.
+All retired v0.2, PLAN-001, and pre-split legacy files (`docs/greenfield/GETTING_STARTED.md`, `docs/architecture/greenfield-v0.2/*.yaml`, `.agentic/relationships.yaml`, `docs/failure-modes.md`, `docs/rules/legacy-dispositions.yaml`, `docs/architecture/aes.c4`, `docs/architecture/pane/{aes_parts,aes_loop}.txt`) have been removed from `main` (`Q69`) and remain preserved in git history and tag `v0.1.0`.
 
 ## Adopted methodology and owning external sources
 

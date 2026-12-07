@@ -52,9 +52,9 @@ Implemented by:
 - `lockstep.checks.project._results_page` — [`src/lockstep/checks/project.py:259`](../../src/lockstep/checks/project.py#L259)
 - `lockstep.layout_wiki.results_page` — [`src/lockstep/layout_wiki.py:300`](../../src/lockstep/layout_wiki.py#L300)
 
-- Scenario `results-at-this-commit-show-on-the-page`: tested by `tests/lockstep/test_lockstep_layout_wiki.py::test_results_at_this_commit_show_on_the_page` ([`tests/lockstep/test_lockstep_layout_wiki.py:212`](../../tests/lockstep/test_lockstep_layout_wiki.py#L212))
-- Scenario `results-from-another-commit-are-not-used`: tested by `tests/lockstep/test_lockstep_layout_wiki.py::test_results_from_another_commit_are_not_used` ([`tests/lockstep/test_lockstep_layout_wiki.py:225`](../../tests/lockstep/test_lockstep_layout_wiki.py#L225))
-- Scenario `the-page-is-build-output`: tested by `tests/lockstep/test_lockstep_layout_wiki.py::test_results_page_is_build_output` ([`tests/lockstep/test_lockstep_layout_wiki.py:235`](../../tests/lockstep/test_lockstep_layout_wiki.py#L235))
+- Scenario `results-at-this-commit-show-on-the-page`: tested by `tests/lockstep/test_lockstep_layout_wiki.py::test_results_at_this_commit_show_on_the_page` ([`tests/lockstep/test_lockstep_layout_wiki.py:209`](../../tests/lockstep/test_lockstep_layout_wiki.py#L209))
+- Scenario `results-from-another-commit-are-not-used`: tested by `tests/lockstep/test_lockstep_layout_wiki.py::test_results_from_another_commit_are_not_used` ([`tests/lockstep/test_lockstep_layout_wiki.py:222`](../../tests/lockstep/test_lockstep_layout_wiki.py#L222))
+- Scenario `the-page-is-build-output`: tested by `tests/lockstep/test_lockstep_layout_wiki.py::test_results_page_is_build_output` ([`tests/lockstep/test_lockstep_layout_wiki.py:232`](../../tests/lockstep/test_lockstep_layout_wiki.py#L232))
 
 ## a layout repository generates one wiki page per capability
 
@@ -68,8 +68,8 @@ Implemented by:
 - `lockstep.checks.project._wiki` — [`src/lockstep/checks/project.py:231`](../../src/lockstep/checks/project.py#L231)
 - `lockstep.layout_wiki` — [`src/lockstep/layout_wiki.py:1`](../../src/lockstep/layout_wiki.py#L1)
 
-- Scenario `a-capability-page-shows-requirement-code-and-tests`: tested by `tests/lockstep/test_lockstep_layout_wiki.py::test_capability_page_shows_requirement_code_and_tests` ([`tests/lockstep/test_lockstep_layout_wiki.py:70`](../../tests/lockstep/test_lockstep_layout_wiki.py#L70)), `tests/lockstep/test_lockstep_layout_wiki.py::test_page_of_a_removed_capability_is_removed` ([`tests/lockstep/test_lockstep_layout_wiki.py:93`](../../tests/lockstep/test_lockstep_layout_wiki.py#L93)), `tests/lockstep/test_lockstep_layout_wiki.py::test_old_page_is_kept_when_writing_fails` ([`tests/lockstep/test_lockstep_layout_wiki.py:141`](../../tests/lockstep/test_lockstep_layout_wiki.py#L141)), `tests/lockstep/test_lockstep_layout_wiki.py::test_capability_named_index_is_refused` ([`tests/lockstep/test_lockstep_layout_wiki.py:157`](../../tests/lockstep/test_lockstep_layout_wiki.py#L157)), `tests/lockstep/test_lockstep_layout_wiki.py::test_wiki_and_file_index_work_without_layout_rows` ([`tests/lockstep/test_lockstep_layout_wiki.py:249`](../../tests/lockstep/test_lockstep_layout_wiki.py#L249))
-- Scenario `a-repository-without-the-switch-gets-no-pages`: tested by `tests/lockstep/test_lockstep_layout_wiki.py::test_repository_without_the_switch_gets_no_pages` ([`tests/lockstep/test_lockstep_layout_wiki.py:87`](../../tests/lockstep/test_lockstep_layout_wiki.py#L87)), `tests/lockstep/test_lockstep_layout_wiki.py::test_switch_that_is_not_a_boolean_is_refused` ([`tests/lockstep/test_lockstep_layout_wiki.py:165`](../../tests/lockstep/test_lockstep_layout_wiki.py#L165))
+- Scenario `a-capability-page-shows-requirement-code-and-tests`: tested by `tests/lockstep/test_lockstep_layout_wiki.py::test_capability_page_shows_requirement_code_and_tests` ([`tests/lockstep/test_lockstep_layout_wiki.py:70`](../../tests/lockstep/test_lockstep_layout_wiki.py#L70)), `tests/lockstep/test_lockstep_layout_wiki.py::test_page_of_a_removed_capability_is_removed` ([`tests/lockstep/test_lockstep_layout_wiki.py:93`](../../tests/lockstep/test_lockstep_layout_wiki.py#L93)), `tests/lockstep/test_lockstep_layout_wiki.py::test_old_page_is_kept_when_writing_fails` ([`tests/lockstep/test_lockstep_layout_wiki.py:138`](../../tests/lockstep/test_lockstep_layout_wiki.py#L138)), `tests/lockstep/test_lockstep_layout_wiki.py::test_capability_named_index_is_refused` ([`tests/lockstep/test_lockstep_layout_wiki.py:154`](../../tests/lockstep/test_lockstep_layout_wiki.py#L154)), `tests/lockstep/test_lockstep_layout_wiki.py::test_wiki_and_file_index_work_without_layout_rows` ([`tests/lockstep/test_lockstep_layout_wiki.py:246`](../../tests/lockstep/test_lockstep_layout_wiki.py#L246))
+- Scenario `a-repository-without-the-switch-gets-no-pages`: tested by `tests/lockstep/test_lockstep_layout_wiki.py::test_repository_without_the_switch_gets_no_pages` ([`tests/lockstep/test_lockstep_layout_wiki.py:87`](../../tests/lockstep/test_lockstep_layout_wiki.py#L87)), `tests/lockstep/test_lockstep_layout_wiki.py::test_switch_that_is_not_a_boolean_is_refused` ([`tests/lockstep/test_lockstep_layout_wiki.py:162`](../../tests/lockstep/test_lockstep_layout_wiki.py#L162))
 
 ## a layout row lists what its file implements
 
@@ -469,33 +469,9 @@ A file under `generated/wiki/` SHALL NOT be reported as unplanned in a layout re
 
 Implemented by:
 
-- `lockstep.unplanned_files.unplanned_reason` — [`src/lockstep/unplanned_files.py:40`](../../src/lockstep/unplanned_files.py#L40)
+- `lockstep.unplanned_files.unplanned_reason` — [`src/lockstep/unplanned_files.py:22`](../../src/lockstep/unplanned_files.py#L22)
 
 - Scenario `a-generated-page-is-not-unplanned`: tested by `tests/lockstep/test_lockstep_layout_wiki.py::test_generated_page_is_not_unplanned` ([`tests/lockstep/test_lockstep_layout_wiki.py:124`](../../tests/lockstep/test_lockstep_layout_wiki.py#L124))
-
-## helper reuse flags a rewrite of an existing function
-
-ID: `lockstep-checks/helper-reuse-flags-a-rewrite-of-an-existing-function` — Status: **implemented and tested**
-
-`lockstep check helper-reuse --base <rev>` SHALL send the index of every function on the merge base and each function the branch adds to a light model through `llm_client`, then judge each new func... ([spec](../../openspec/specs/lockstep-checks/spec.md))
-
-Implemented by:
-
-- `lockstep.checks.helper_reuse` — [`src/lockstep/checks/helper_reuse.py:1`](../../src/lockstep/checks/helper_reuse.py#L1)
-
-- Scenario `helper-reuse-flags-a-rewrite-of-an-existing-function`: tested by `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_a_rewrite_under_a_new_name_is_flagged` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:98`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L98)), `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_a_function_with_a_new_job_passes` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:111`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L111)), `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_partial_overlap_is_reported_but_passes` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:121`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L121)), `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_a_short_wrapper_is_still_read` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:130`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L130)), `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_moved_function_and_skipped_kinds_are_not_new` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:139`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L139)), `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_methods_are_named_by_class` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:151`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L151)), `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_a_failed_call_fails_closed` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:160`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L160)), `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_a_missing_base_fails_closed` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:169`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L169)), `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_a_second_run_reads_the_cache` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:177`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L177)), `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_a_damaged_cache_entry_is_asked_again` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:188`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L188)), `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_a_candidate_not_in_the_index_is_dropped` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:200`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L200)), `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_head_revision_reads_a_commit_not_the_working_tree` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:209`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L209)), `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_candidates_prompt_for_the_largest_real_case_fits_the_input_budget` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:233`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L233)), `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_judge_batches_for_the_worst_real_case_each_fit_the_input_budget` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:244`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L244)), `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_a_prompt_over_the_budget_fails_before_any_call` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:259`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L259)), `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_templates_use_only_the_context_the_script_passes` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:270`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L270)), `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_a_missing_verdict_fails_closed` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:285`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L285)), `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_a_verdict_naming_a_function_outside_its_candidates_fails_closed` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:294`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L294)), `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_a_candidates_answer_missing_a_function_fails_closed` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:305`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L305)), `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_a_file_that_does_not_parse_fails_closed` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:314`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L314)), `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_a_function_renamed_in_place_is_not_new` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:323`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L323)), `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_a_renamed_and_edited_file_keeps_its_functions` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:332`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L332)), `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_a_verbatim_copy_in_another_file_is_still_judged` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:343`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L343)), `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_a_function_moved_to_another_file_is_not_new` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:352`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L352)), `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_a_recursive_function_renamed_in_place_is_not_new` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:362`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L362)), `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_ids_copied_with_their_arguments_are_cut_at_the_bracket` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:372`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L372)), `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_a_path_with_a_space_is_read` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:381`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L381)), `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_a_changed_reasoning_setting_asks_again` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:390`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L390)), `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_same_job_with_no_existing_function_fails_closed` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:401`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L401))
-
-## helper reuse off unless switched on and needs llm client
-
-ID: `lockstep-checks/helper-reuse-off-unless-switched-on-and-needs-llm-client` — Status: **implemented and tested**
-
-`helper-reuse` SHALL be `off` when absent from `lockstep.yaml`. ([spec](../../openspec/specs/lockstep-checks/spec.md))
-
-Implemented by:
-
-- `lockstep.checks.helper_reuse` — [`src/lockstep/checks/helper_reuse.py:1`](../../src/lockstep/checks/helper_reuse.py#L1)
-
-- Scenario `helper-reuse-off-unless-switched-on-and-needs-llm-client`: tested by `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_off_unless_switched_on_and_needs_llm_client` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:410`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L410)), `tests/lockstep/checks/test_lockstep_check_helper_reuse.py::test_the_prompts_ship_inside_the_package` ([`tests/lockstep/checks/test_lockstep_check_helper_reuse.py:422`](../../tests/lockstep/checks/test_lockstep_check_helper_reuse.py#L422))
 
 ## installed edit and merge paths maintain facts
 
@@ -635,7 +611,7 @@ Implemented by:
 - `lockstep.hook` — [`src/lockstep/hook.py:1`](../../src/lockstep/hook.py#L1)
 
 - Scenario `the-check-runs-from-an-install`: tested by `tests/lockstep/test_lockstep_package.py::test_the_lockstep_command_runs_the_check` ([`tests/lockstep/test_lockstep_package.py:15`](../../tests/lockstep/test_lockstep_package.py#L15))
-- Scenario `lockstep-help-lists-subcommands`: tested by `tests/lockstep/test_lockstep_check.py::test_lockstep_help_lists_subcommands` ([`tests/lockstep/test_lockstep_check.py:105`](../../tests/lockstep/test_lockstep_check.py#L105))
+- Scenario `lockstep-help-lists-subcommands`: tested by `tests/lockstep/test_lockstep_check.py::test_lockstep_help_lists_subcommands` ([`tests/lockstep/test_lockstep_check.py:98`](../../tests/lockstep/test_lockstep_check.py#L98))
 
 ## lockstep plan check runs company planning s validator
 
@@ -765,7 +741,7 @@ Implemented by:
 - `lockstep.layout_wiki` — [`src/lockstep/layout_wiki.py:1`](../../src/lockstep/layout_wiki.py#L1)
 - `lockstep.wiki_reach` — [`src/lockstep/wiki_reach.py:1`](../../src/lockstep/wiki_reach.py#L1)
 
-- Scenario `a-stale-page-fails-the-check`: tested by `tests/lockstep/test_lockstep_layout_wiki.py::test_stale_page_fails_the_check_and_writes_nothing` ([`tests/lockstep/test_lockstep_layout_wiki.py:105`](../../tests/lockstep/test_lockstep_layout_wiki.py#L105)), `tests/lockstep/test_lockstep_layout_wiki.py::test_link_without_summary_is_reported` ([`tests/lockstep/test_lockstep_layout_wiki.py:114`](../../tests/lockstep/test_lockstep_layout_wiki.py#L114))
+- Scenario `a-stale-page-fails-the-check`: tested by `tests/lockstep/test_lockstep_layout_wiki.py::test_stale_page_fails_the_check_and_writes_nothing` ([`tests/lockstep/test_lockstep_layout_wiki.py:105`](../../tests/lockstep/test_lockstep_layout_wiki.py#L105)), `tests/lockstep/test_lockstep_layout_wiki.py::test_link_without_summary_is_reported` ([`tests/lockstep/test_lockstep_layout_wiki.py:114`](../../tests/lockstep/test_lockstep_layout_wiki.py#L114)), `tests/lockstep/test_lockstep_layout_wiki.py::test_wiki_reach_checks_the_layout_wiki` ([`tests/lockstep/test_lockstep_layout_wiki.py:131`](../../tests/lockstep/test_lockstep_layout_wiki.py#L131))
 
 ## project status and show are lockstep commands
 
@@ -776,8 +752,8 @@ ID: `lockstep-checks/project-status-and-show-are-lockstep-commands` — Status: 
 Implemented by:
 
 - `lockstep.checks.cli._project` — [`src/lockstep/checks/cli.py:207`](../../src/lockstep/checks/cli.py#L207)
-- `lockstep.checks.cli.run_status` — [`src/lockstep/checks/cli.py:242`](../../src/lockstep/checks/cli.py#L242)
-- `lockstep.checks.cli.run_show` — [`src/lockstep/checks/cli.py:302`](../../src/lockstep/checks/cli.py#L302)
+- `lockstep.checks.cli.run_status` — [`src/lockstep/checks/cli.py:239`](../../src/lockstep/checks/cli.py#L239)
+- `lockstep.checks.cli.run_show` — [`src/lockstep/checks/cli.py:299`](../../src/lockstep/checks/cli.py#L299)
 
 - Scenario `the-commands-are-top-level-and-check-modes-apply`: tested by `tests/lockstep/checks/test_lockstep_check_plugin.py::test_top_level_status_and_show_and_check_project` ([`tests/lockstep/checks/test_lockstep_check_plugin.py:58`](../../tests/lockstep/checks/test_lockstep_check_plugin.py#L58)), `tests/lockstep/checks/test_lockstep_check_plugin.py::test_project_mode_from_lockstep_yaml` ([`tests/lockstep/checks/test_lockstep_check_plugin.py:74`](../../tests/lockstep/checks/test_lockstep_check_plugin.py#L74)), `tests/lockstep/checks/test_lockstep_check_plugin.py::test_source_folders_come_from_either_pyproject_table` ([`tests/lockstep/checks/test_lockstep_check_plugin.py:87`](../../tests/lockstep/checks/test_lockstep_check_plugin.py#L87))
 
@@ -794,20 +770,6 @@ Implemented by:
 
 - Scenario `cross-repo-projection-reads-committed-ref-and-rejects-invalid-slugs`: tested by `tests/lockstep/test_polyrepo_docmeta_session_start.py::test_cross_repo_projection_reads_committed_ref_and_rejects_invalid_slugs` ([`tests/lockstep/test_polyrepo_docmeta_session_start.py:32`](../../tests/lockstep/test_polyrepo_docmeta_session_start.py#L32))
 - Scenario `missing-sibling-repo-skips-with-an-explicit-warning`: tested by `tests/lockstep/test_polyrepo_docmeta_session_start.py::test_missing_sibling_repo_skips_with_an_explicit_warning` ([`tests/lockstep/test_polyrepo_docmeta_session_start.py:94`](../../tests/lockstep/test_polyrepo_docmeta_session_start.py#L94))
-
-## python m lockstep wiki prints the layout wiki
-
-ID: `lockstep-checks/python-m-lockstep-wiki-prints-the-layout-wiki` — Status: **implemented and tested**
-
-`python -m lockstep.wiki` in a layout or `generated_wiki` repository SHALL print the generated wiki pages as plain text and exit 0, and `python -m lockstep.wiki_reach` there SHALL check them. ([spec](../../openspec/specs/lockstep-checks/spec.md))
-
-Implemented by:
-
-- `lockstep.layout_wiki` — [`src/lockstep/layout_wiki.py:1`](../../src/lockstep/layout_wiki.py#L1)
-- `lockstep.wiki` — [`src/lockstep/wiki.py:1`](../../src/lockstep/wiki.py#L1)
-- `lockstep.wiki_reach` — [`src/lockstep/wiki_reach.py:1`](../../src/lockstep/wiki_reach.py#L1)
-
-- Scenario `the-wiki-command-works-in-a-layout-repository`: tested by `tests/lockstep/test_lockstep_layout_wiki.py::test_python_m_wiki_prints_the_pages_in_a_layout_repository` ([`tests/lockstep/test_lockstep_layout_wiki.py:131`](../../tests/lockstep/test_lockstep_layout_wiki.py#L131))
 
 ## requirement text is written into the implementing docstring
 
@@ -917,12 +879,12 @@ ID: `lockstep-checks/status-lists-each-part-with-its-mode-and-last-gate-result` 
 
 Implemented by:
 
-- `lockstep.checks.cli._run_parts` — [`src/lockstep/checks/cli.py:284`](../../src/lockstep/checks/cli.py#L284)
+- `lockstep.checks.cli._run_parts` — [`src/lockstep/checks/cli.py:281`](../../src/lockstep/checks/cli.py#L281)
 - `lockstep.checks.parts.parts` — [`src/lockstep/checks/parts.py:65`](../../src/lockstep/checks/parts.py#L65)
 
-- Scenario `each-part-s-mode-comes-from-the-working-tree-s-settings`: tested by `tests/lockstep/checks/test_lockstep_check_parts.py::test_each_part_mode_comes_from_the_working_tree_settings` ([`tests/lockstep/checks/test_lockstep_check_parts.py:35`](../../tests/lockstep/checks/test_lockstep_check_parts.py#L35)), `tests/lockstep/checks/test_lockstep_check_parts.py::test_set_validator_skills_and_guard_are_listed` ([`tests/lockstep/checks/test_lockstep_check_parts.py:53`](../../tests/lockstep/checks/test_lockstep_check_parts.py#L53))
-- Scenario `the-newest-planning-gate-record-for-this-repository-is-shown`: tested by `tests/lockstep/checks/test_lockstep_check_parts.py::test_the_newest_record_for_this_repository_is_shown` ([`tests/lockstep/checks/test_lockstep_check_parts.py:64`](../../tests/lockstep/checks/test_lockstep_check_parts.py#L64))
-- Scenario `unreadable-settings-exit-2`: tested by `tests/lockstep/checks/test_lockstep_check_parts.py::test_unreadable_settings_exit_2` ([`tests/lockstep/checks/test_lockstep_check_parts.py:86`](../../tests/lockstep/checks/test_lockstep_check_parts.py#L86)), `tests/lockstep/checks/test_lockstep_check_parts.py::test_settings_with_invalid_encoding_exit_2` ([`tests/lockstep/checks/test_lockstep_check_parts.py:101`](../../tests/lockstep/checks/test_lockstep_check_parts.py#L101))
+- Scenario `each-part-s-mode-comes-from-the-working-tree-s-settings`: tested by `tests/lockstep/checks/test_lockstep_check_parts.py::test_each_part_mode_comes_from_the_working_tree_settings` ([`tests/lockstep/checks/test_lockstep_check_parts.py:35`](../../tests/lockstep/checks/test_lockstep_check_parts.py#L35)), `tests/lockstep/checks/test_lockstep_check_parts.py::test_set_validator_and_guard_are_listed` ([`tests/lockstep/checks/test_lockstep_check_parts.py:53`](../../tests/lockstep/checks/test_lockstep_check_parts.py#L53))
+- Scenario `the-newest-planning-gate-record-for-this-repository-is-shown`: tested by `tests/lockstep/checks/test_lockstep_check_parts.py::test_the_newest_record_for_this_repository_is_shown` ([`tests/lockstep/checks/test_lockstep_check_parts.py:63`](../../tests/lockstep/checks/test_lockstep_check_parts.py#L63))
+- Scenario `unreadable-settings-exit-2`: tested by `tests/lockstep/checks/test_lockstep_check_parts.py::test_unreadable_settings_exit_2` ([`tests/lockstep/checks/test_lockstep_check_parts.py:85`](../../tests/lockstep/checks/test_lockstep_check_parts.py#L85)), `tests/lockstep/checks/test_lockstep_check_parts.py::test_settings_with_invalid_encoding_exit_2` ([`tests/lockstep/checks/test_lockstep_check_parts.py:100`](../../tests/lockstep/checks/test_lockstep_check_parts.py#L100))
 
 ## status reads test results from this revision
 
@@ -1093,22 +1055,6 @@ Implemented by:
 - Scenario `the-whole-tree-check-reads-the-layout`: tested by `tests/lockstep/test_lockstep_layout_plan.py::test_lockstep_check_allows_the_laid_out_tree_and_blocks_an_unplanned_file` ([`tests/lockstep/test_lockstep_layout_plan.py:104`](../../tests/lockstep/test_lockstep_layout_plan.py#L104))
 - Scenario `a-layout-row-must-name-real-requirements`: tested by `tests/lockstep/test_lockstep_layout_plan.py::test_a_row_naming_an_unknown_requirement_or_no_purpose_is_reported` ([`tests/lockstep/test_lockstep_layout_plan.py:115`](../../tests/lockstep/test_lockstep_layout_plan.py#L115))
 - Scenario `a-governed-entry-covers-what-it-names`: tested by `tests/lockstep/test_aes_plans_every_file.py::test_a_governed_entry_covers_what_it_names` ([`tests/lockstep/test_aes_plans_every_file.py:39`](../../tests/lockstep/test_aes_plans_every_file.py#L39))
-
-## the project check reports company planning plugin drift
-
-ID: `lockstep-checks/the-project-check-reports-company-planning-plugin-drift` — Status: **implemented and tested**
-
-`lockstep check project` SHALL compare `.claude/settings.json` in the working tree with `planning.skills` in `lockstep.yaml`, with no network, looking only at whether `extraKnownMarketplaces.inside... ([spec](../../openspec/specs/lockstep-checks/spec.md))
-
-Implemented by:
-
-- `lockstep.checks.plugin_settings` — [`src/lockstep/checks/plugin_settings.py:1`](../../src/lockstep/checks/plugin_settings.py#L1)
-
-- Scenario `a-deleted-enabledplugins-entry-refuses-under-block-and-warns-under-warn`: tested by `tests/test_plugin_settings.py::test_a_deleted_enabledplugins_entry_refuses_under_block_and_warns_under_warn` ([`tests/test_plugin_settings.py:203`](../../tests/test_plugin_settings.py#L203))
-- Scenario `a-conflict-only-warns`: tested by `tests/test_plugin_settings.py::test_a_conflict_only_warns` ([`tests/test_plugin_settings.py:220`](../../tests/test_plugin_settings.py#L220))
-- Scenario `a-conflicting-source-without-enabledplugins-names-the-source-to-fix`: tested by `tests/test_plugin_settings.py::test_a_conflicting_source_without_enabledplugins_names_the_source_to_fix` ([`tests/test_plugin_settings.py:242`](../../tests/test_plugin_settings.py#L242))
-- Scenario `off-is-not-looked-at`: tested by `tests/test_plugin_settings.py::test_off_is_not_looked_at` ([`tests/test_plugin_settings.py:254`](../../tests/test_plugin_settings.py#L254))
-- Scenario `a-bad-skills-value-is-named-with-its-line-and-ship-ignores-it`: tested by `tests/test_plugin_settings.py::test_a_bad_skills_value_is_named_with_its_line_and_ship_ignores_it` ([`tests/test_plugin_settings.py:263`](../../tests/test_plugin_settings.py#L263))
 
 ## the pytest plugin ships as a pytest11 entry point
 

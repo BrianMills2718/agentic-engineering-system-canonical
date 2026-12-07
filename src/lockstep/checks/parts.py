@@ -85,12 +85,6 @@ def parts(repo: Path) -> list[Part]:
              for key in config.PLANNING_KEYS]
     if "validator" in planning:
         rows.append(Part("planning.validator", str(planning["validator"])))
-    if "skills" in planning:
-        from lockstep.checks.plugin_settings import read_setting
-        skills, problem = read_setting(path.read_text())
-        if problem:
-            raise config.ConfigError(problem)
-        rows.append(Part("planning.skills", skills.mode))
     from lockstep.side_file import guard_mode, guard_modes
     rows.append(Part("guard.mode", guard_mode(data) or "warn (default)"))
     for key, mode in sorted(guard_modes(data).items()):

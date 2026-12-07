@@ -10,7 +10,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from lockstep.layout_plan import SOURCE, governed, has_layout, layout_context, target_from_layout
+from lockstep.layout_plan import SIDE_FILE, SOURCE, governed, has_layout, layout_context, target_from_layout
 
 
 def find_root(start: Path) -> Path | None:
@@ -88,6 +88,16 @@ def _cli_root(prog: str, doc: str | None, argv: list[str] | None = None) -> Path
     return root
 
 
+def _governed_at(root: Path, base: str | None = None) -> list[str]:
+    """`governed:` folders at `base` (when committed there), else from the working tree."""
+    if base is not None and (text := committed_text(root, base, SIDE_FILE)) is not None:
+        import yaml
+        data = yaml.safe_load(text) or {}
+        if isinstance(data, dict) and isinstance(data.get("governed"), list):
+            return [g.strip() for g in data["governed"] if isinstance(g, str) and g.strip()]
+    return governed_roots(root)
+
+
 def is_governed(root: Path, relpath: str, base: str | None = None) -> bool:
-    """True when `relpath` sits under any configured `governed:` folder."""
-    return any(under_governed(relpath, g) for g in governed_roots(root))
+    """True when `relpath` sits under any configured `governed:` folder (read at `base` when given)."""
+    return any(under_governed(relpath, g) for g in _governed_at(root, base))

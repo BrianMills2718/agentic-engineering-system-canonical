@@ -342,15 +342,15 @@ Source: Brian, 2026-11-05: "ok i approve all this" (doc-consolidation plan D9: r
 
 `lockstep check <name>` (`trace`, `arch`, `test-first`, `sources`, `docmeta` and the others) SHALL read `checks:` in
 `lockstep.yaml` at the repository root, where each check is `block` (the default when absent or when there
-is no file), `warn` or `off`; `seams`, `helper-reuse` and `mutation` SHALL instead be `off` when absent (`layout` is `block` when a layout/`document_homes:` plan exists and `off` otherwise),
+is no file), `warn` or `off`; `seams` and `mutation` SHALL instead be `off` when absent (`layout` is `block` when a layout/`document_homes:` plan exists and `off` otherwise),
 and a bare YAML `on` SHALL mean `block`. A failing `block` check SHALL exit 1; a failing `warn` check SHALL print a
 `warning:` line and exit 0; an `off` check SHALL not run, SHALL print `skipped (off)` and exit 0. A value
-other than those three, or an unknown check name, SHALL exit 2 naming it. The file's `sources.human_pattern`
+other than those three, or an unknown check name (including retired `helper-reuse`), SHALL exit 2 naming it. The file's `sources.human_pattern`
 (default `brian`), `owner` (no default) and `likec4` (default `1.60.0`) settings SHALL be read from the
 same file. `lockstep check` with no name, or only `--repo`, `--base` and `--json`, SHALL keep running the
 whole-tree plan check.
 
-Source: Brian, 2026-12-05: "i approve" (Policy `anti-sprawl-repo-budgets`: `maintainability` defaults to `block` across repositories; `seams`, `helper-reuse`, and `mutation` stay `off` by default); earlier Brian, 2026-11-25 and 2026-11-11.
+Source: Brian, 2026-12-06: "i apprve all yoru recomemdnaitons" (retiring unused `helper-reuse` in 6A to reclaim prod-line budget; `seams` and `mutation` remain `off` by default); earlier Brian, 2026-12-05, 2026-11-25, and 2026-11-11.
 
 #### Scenario: A missing lockstep.yaml means every check blocks
 
@@ -408,10 +408,9 @@ Source: Brian, 2026-12-05: "i approve" (Policy `anti-sprawl-repo-budgets`: `main
 
 #### Scenario: The three switched-on checks are off when absent
 
-- **GIVEN** a `lockstep.yaml` that does not name `seams`, `helper-reuse` or `mutation`
+- **GIVEN** a `lockstep.yaml` that does not name `layout`, `seams`, or `mutation` (and has no `layout:`/`governed:`/`document_homes:`)
 - **WHEN** the settings are read
-- **THEN** those three are `off` and `trace` and `maintainability` are `block`; `mutation: on` reads as `block`, and `mutation.issue_repo` and
-  `mutation.name` are read (an `issue_repo` that is not `OWNER/NAME` is an error)
+- **THEN** `layout`, `seams`, and `mutation` are `off`, `trace` and `maintainability` are `block`, `helper-reuse` is rejected as an unknown check, `mutation: on` reads as `block`, and `mutation.issue_repo` and `mutation.name` are read (an `issue_repo` that is not `OWNER/NAME` is an error)
 
 ### Requirement: Arch: Code imports match the diagram
 
@@ -940,36 +939,6 @@ Source: Brian, 2026-11-24 (Reddit-ideas plan, slice 3), Brian, 2026-11-25 (moved
 - **WHEN** `lockstep check maintainability --base main` runs
 - **THEN** it exits 1 naming the finding; a finding already on the base, moved or renamed, passes
 
-### Requirement: Helper reuse: Flags a rewrite of an existing function
-
-`lockstep check helper-reuse --base <rev>` SHALL send the index of every function on the merge base and each
-function the branch adds to a light model through `llm_client`, then judge each new function against up to three
-named candidates (same_job, partial_overlap, different), and SHALL end with `RESULT helper-reuse new_functions=<n>
-flagged=<n> cost_usd=<x> exit=<0|1>`, exiting 1 on same_job and 2 when a call or step fails. Its prompt templates
-SHALL ship inside the Lockstep package.
-
-Source: Brian, 2026-11-24 (Reddit-ideas plan, slice 3; an AES script until now) and Brian, 2026-11-25: "ia prpove yourr ecommednations" (moved into Lockstep)
-
-#### Scenario: Helper reuse: Flags a rewrite of an existing function
-
-- **GIVEN** a branch adding a function that does the job of an existing one under a new name
-- **WHEN** the check runs with the model's answers given
-- **THEN** it prints `same_job` for the pair and exits 1; a function with a new job passes
-
-### Requirement: Helper reuse: Off unless switched on and needs llm_client
-
-`helper-reuse` SHALL be `off` when absent from `lockstep.yaml`. When it is on and `llm_client` cannot be imported,
-`lockstep check helper-reuse` SHALL print how to run it with llm_client's Python and
-`RESULT helper-reuse tool-failed=llm_client-missing exit=2`, and exit 2.
-
-Source: Brian, 2026-11-25: "ia prpove yourr ecommednations"
-
-#### Scenario: Helper reuse: Off unless switched on and needs llm_client
-
-- **GIVEN** no `helper-reuse` in `lockstep.yaml`, then `checks: {helper-reuse: block}` in a Python without llm_client
-- **WHEN** `lockstep check helper-reuse` runs each time
-- **THEN** the first is skipped with exit 0; the second prints the install hint and exits 2
-
 ### Requirement: Mutation: Lists surviving mutants per repository
 
 `lockstep check mutation [--timeout S]` SHALL run `mutmut run` in the repository (mutmut from its `.venv/bin`, else
@@ -1457,18 +1426,6 @@ Source: Brian, 2026-11-17, "skip generated" (the cap); the layout-row exemption 
 - **WHEN** the whole-tree rule judges it
 - **THEN** it is not reported as unplanned, and a file `generated/other.md` with no row still is
 
-### Requirement: Python m lockstep wiki prints the layout wiki
-
-`python -m lockstep.wiki` in a layout or `generated_wiki` repository SHALL print the generated wiki pages as plain text and exit 0, and `python -m lockstep.wiki_reach` there SHALL check them.
-
-Source: Brian, 2026-11-27, plan doc "AES next steps: plan for discussion", Milestone 1 step 1 (restore the dropped wiki generator); told the agent to proceed without waiting; legacy `.aes/` fallback retired 2026-12-05 (Policy `anti-sprawl-repo-budgets`).
-
-#### Scenario: The wiki command works in a layout repository
-
-- **GIVEN** a layout repository with no `.aes/` folder
-- **WHEN** `python -m lockstep.wiki` runs
-- **THEN** it prints the index and each capability page and exits 0
-
 ### Requirement: A generated wiki shows test results at this checkout
 
 In a layout repository whose `lockstep.yaml` says `generated_wiki: true` and whose git ignores `generated/wiki/results.md`, `lockstep check project` SHALL write that page with every requirement and scenario and the state `lockstep status` gives them (passing, failing, skipped, not run at this revision, untested, unimplemented), a line naming the commit the test results are from or why no results were used, and each plan or change whose `Closes:` IDs are not all passing with those IDs. `--check` SHALL NOT report the page and a run SHALL NOT remove it. When git does not ignore the path the page SHALL NOT be written. The committed index SHALL name the page on one line without linking to it.
@@ -1757,9 +1714,9 @@ Source: Brian, 2026-12-02 ("ok i approve all your reocmmendations", D2-A); super
 
 `lockstep status --parts` SHALL print one row per AES part: each commit check named in `lockstep-checks`' check list
 with its mode (`block`, `warn` or `off`, defaults as the commit checks apply them), `planning.gate` and
-`planning.one_page_plans` (default `off`), `planning.validator` and `planning.skills` only when `lockstep.yaml` sets
-them, `guard.mode` (`warn (default)` when unset) and any explicit `guard.*` feature modes, and `rules` and `feedback` as `per-repository control unavailable`. Modes SHALL be read from
-`lockstep.yaml` in the working tree with the same mode normalization as the hook and plugin settings, and the output SHALL say that ship reads the planning and `prior-art` settings from the default
+`planning.one_page_plans` (default `off`), `planning.validator` only when `lockstep.yaml` sets
+it, `guard.mode` (`warn (default)` when unset) and any explicit `guard.*` feature modes, and `rules` and `feedback` as `per-repository control unavailable`. Modes SHALL be read from
+`lockstep.yaml` in the working tree with the same mode normalization as the hook, and the output SHALL say that ship reads the planning and `prior-art` settings from the default
 branch at origin. For `planning.gate`, `planning.one_page_plans`, and `prior-art` the last result SHALL be the outcome, time and short
 head of the newest record (by its `time`) among `planning-verdicts/*.jsonl` in ship's log folder (`$SHIP_LOG_DIR`, else
 `~/code2/.ship-logs` where `~/code2` exists, else the XDG state folder) whose `repo` is this repository's owner/name from
@@ -1767,13 +1724,13 @@ origin, gate `planning gate`, `one-page plans`, or `prior-art`; every other row,
 `no record`. A record line that is not JSON SHALL be skipped. `--json` SHALL print the rows as a JSON list. The command
 SHALL exit 0, and 2 when `lockstep.yaml` cannot be read or holds a value the commit checks reject.
 
-Source: Brian, 2026-11-25: "the whole systm should be configurable so you can congfigure what is on or off or any other settings. for any piece" (docs/planning/next.goal.md, parking item "`lockstep status` prints each part's mode and last result"). Inferred by agent: the parts table is a `--parts` flag on the existing `lockstep status` (already the requirement report), the row list, and showing a record's outcome rather than its mode text.
+Source: Brian, 2026-12-06: "i apprve all yoru recomemdnaitons" (retiring unused `planning.skills` and `helper-reuse` in 6A); earlier Brian, 2026-11-25 (`docs/planning/next.goal.md`).
 
 #### Scenario: Each part's mode comes from the working tree's settings
 
 - **GIVEN** a repository whose `lockstep.yaml` sets `checks: {trace: warn}` and `planning: {gate: block}` and no guard
 - **WHEN** `lockstep status --parts --json` runs
-- **THEN** trace is `warn`, mutation is `off`, arch is `block`, `planning.gate` is `block`, `planning.one_page_plans` is `off`, `guard.mode` is `warn (default)`, rules and feedback are `per-repository control unavailable`, and no validator row is listed
+- **THEN** trace is `warn`, mutation is `off`, arch is `block`, `planning.gate` is `block`, `planning.one_page_plans` is `off`, `guard.mode` is `warn (default)`, rules and feedback are `per-repository control unavailable`, and no `helper-reuse`, `planning.skills`, or validator row is listed
 
 #### Scenario: The newest planning-gate record for this repository is shown
 
@@ -1786,42 +1743,6 @@ Source: Brian, 2026-11-25: "the whole systm should be configurable so you can co
 - **GIVEN** a `lockstep.yaml` whose check mode is not block, warn or off
 - **WHEN** `lockstep status --parts` runs
 - **THEN** it exits 2 naming the problem
-
-### Requirement: The project check reports Company Planning plugin drift
-
-`lockstep check project` SHALL compare `.claude/settings.json` in the working tree with `planning.skills` in `lockstep.yaml`, with no network, looking only at whether `extraKnownMarketplaces.inside-success.source` is `{source: github, repo: <marketplace>}` (repository compared without letter case) and `enabledPlugins."company-planning@inside-success"` is `true`. A missing key or file SHALL print a `refused:` line under `mode: block` (and make the check exit 1) and a `warning:` line under `warn`; under `off` or no `skills` key nothing SHALL be looked at. A conflict (another source or repository, or an `enabledPlugins` value that is not `true`, such as an opt-out `false`) SHALL only print a `warning:` line naming the key, whatever the mode. While `extraKnownMarketplaces.inside-success` names another source or repository, a missing `enabledPlugins` entry SHALL NOT get a line of its own, since `lockstep init` withholds it until that source is fixed; the conflict's `warning:` line names the entry to change or remove before running `lockstep init`. Each line SHALL name `lockstep init` as the fix. A bad `skills` value (unknown mode, marketplace not `owner/repo` or missing when on) SHALL be refused naming its line in `lockstep.yaml`, and SHALL also be named by the side-file check; `ship`'s `planning_modes` SHALL NOT validate `skills`, so it never stops a merge. The check adds no name to `checks:`.
-
-Source: Brian, 2026-11-25, the settings model adopted in docs/planning/next.goal.md ("Company Planning skills | per-person plugin install | slice 3"); slice 3 planned in full 2026-11-26 in docs/planning/next.goal.md ("Drift check, inside `lockstep check project`", "Not a ship gate"). Inferred by agent (review of init-keeps-refusing, 2026-11-28): the missing `enabledPlugins` line is dropped under a source conflict because its advice, `lockstep init`, could not clear it. Inferred by agent: the check rides on `project` so the lefthook command init generates stays unchanged in existing repositories.
-
-#### Scenario: A deleted enabledPlugins entry refuses under block and warns under warn
-
-- **GIVEN** a repository init wrote the keys into, then `enabledPlugins` lost its `company-planning@inside-success` entry
-- **WHEN** `lockstep check project` runs with `planning.skills.mode` block, then warn
-- **THEN** under block it prints a `refused:` line naming the key and `lockstep init` and exits 1; under warn it prints a `warning:` line and exits 0
-
-#### Scenario: A conflict only warns
-
-- **GIVEN** `.claude/settings.json` naming another `inside-success` repository, or `enabledPlugins` set to `false`
-- **WHEN** `lockstep check project` runs under `block`
-- **THEN** it prints a `warning:` line naming the key and the drift adds no failure
-
-#### Scenario: A conflicting source without enabledPlugins names the source to fix
-
-- **GIVEN** `.claude/settings.json` whose `inside-success` names another repository and no `enabledPlugins` entry
-- **WHEN** `lockstep check project` runs under `block`
-- **THEN** it prints one `warning:` line naming `extraKnownMarketplaces.inside-success` and `lockstep init`, no `refused:` line, and exits 0
-
-#### Scenario: Off is not looked at
-
-- **GIVEN** `planning.skills.mode: off` and no plugin keys
-- **WHEN** `lockstep check project` runs
-- **THEN** it prints no skills line
-
-#### Scenario: A bad skills value is named with its line and ship ignores it
-
-- **GIVEN** `planning.skills` with an unknown mode, or a marketplace that is not `owner/repo`
-- **WHEN** the side-file check and `lockstep check project` run, and `planning_modes` reads the file
-- **THEN** both checks name `planning.skills` and the line, and `planning_modes` returns the gate modes without error
 
 ### Requirement: A fresh copy rewrites its results page after each commit
 

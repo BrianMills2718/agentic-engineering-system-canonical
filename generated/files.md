@@ -46,11 +46,8 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [docs/architecture/GOAL.md](../docs/architecture/GOAL.md) | AES helps autonomous coding agents deliver software that stays true to its intent through linked plans, code, evidence, policy and feedback |
 | [docs/architecture/LOCKSTEP.md](../docs/architecture/LOCKSTEP.md) | Lockstep plans linked behavioral structure and projects normative intent and observed status between code and documentation |
 | [docs/architecture/SYSTEM_BOUNDARY.md](../docs/architecture/SYSTEM_BOUNDARY.md) | Canonical AES system boundary |
-| [docs/architecture/aes.c4](../docs/architecture/aes.c4) | LikeC4 architecture diagram |
 | [docs/architecture/arc42.md](../docs/architecture/arc42.md) | The arc42 section map for AES, each section pointing to the document that owns it |
 | [docs/architecture/lockstep.c4](../docs/architecture/lockstep.c4) | LikeC4 architecture diagram |
-| [docs/architecture/pane/aes_loop.txt](../docs/architecture/pane/aes_loop.txt) | Text file |
-| [docs/architecture/pane/aes_parts.txt](../docs/architecture/pane/aes_parts.txt) | Text file |
 | [docs/decisions/0008-provider-independent-verification-with-transitive-subjects.md](../docs/decisions/0008-provider-independent-verification-with-transitive-subjects.md) | Verification is provider-independent and evidence is reused only while its executed subjects are unchanged |
 | [docs/decisions/0009-modular-product-design-without-parallel-aca-platform.md](../docs/decisions/0009-modular-product-design-without-parallel-aca-platform.md) | Apply modular product design through AES instead of building a parallel platform |
 | [docs/decisions/0010-greenfield-v0.2-accepted.md](../docs/decisions/0010-greenfield-v0.2-accepted.md) | The AES v0.2 greenfield MVP was accepted as realized and replaces the v0.1 line as current |
@@ -66,11 +63,14 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [docs/planning/next.goal.md](../docs/planning/next.goal.md) | Lean AES v2 goal and current-state plan — 1 focused tool (Lockstep + OpenSpec + LikeC4 + ship), reactive PostToolUse sync, narrow PreToolUse guard, and stand... |
 | [docs/planning/open-questions.json](../docs/planning/open-questions.json) | JSON data |
 | [docs/planning/trace-accepted.txt](../docs/planning/trace-accepted.txt) | Text file |
-| [docs/rules/legacy-dispositions.yaml](../docs/rules/legacy-dispositions.yaml) | YAML configuration |
 | [lefthook.yml](../lefthook.yml) | YAML configuration |
 | [lockstep.yaml](../lockstep.yaml) | Lockstep governs its own package: every file under src/lockstep/ is a layout row, and the edit hook refuses an unplanned one (openspec lockstep-checks/lockst... |
 | [lychee.toml](../lychee.toml) | Wiki citations link to a line on GitHub (`file.md#L9`); offline, lychee reads that as a missing heading. |
 | [openspec/changes/archive/.gitkeep](../openspec/changes/archive/.gitkeep) | Repository file |
+| [openspec/changes/archive/2026-12-06-retire-unused-lockstep-subsystems/proposal.md](../openspec/changes/archive/2026-12-06-retire-unused-lockstep-subsystems/proposal.md) | Retire unused Lockstep subsystems and legacy residue (Slice 1 / 6A) |
+| [openspec/changes/archive/2026-12-06-retire-unused-lockstep-subsystems/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-06-retire-unused-lockstep-subsystems/specs/lockstep-checks/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-06-retire-unused-lockstep-subsystems/specs/lockstep-guard/spec.md](../openspec/changes/archive/2026-12-06-retire-unused-lockstep-subsystems/specs/lockstep-guard/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-06-retire-unused-lockstep-subsystems/tasks.md](../openspec/changes/archive/2026-12-06-retire-unused-lockstep-subsystems/tasks.md) | Tasks |
 | [openspec/config.yaml](../openspec/config.yaml) | YAML configuration |
 | [openspec/specs/.gitkeep](../openspec/specs/.gitkeep) | Repository file |
 | [openspec/specs/lockstep-checks/spec.md](../openspec/specs/lockstep-checks/spec.md) | Lockstep validation, traceability, plan format, doc-fact projection, and packaging checks. |
@@ -89,18 +89,14 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [src/lockstep/checks/config.py](../src/lockstep/checks/config.py) | Read the commit checks' settings from `lockstep.yaml` at the repository root. |
 | [src/lockstep/checks/docmeta.py](../src/lockstep/checks/docmeta.py) | Docmeta check: the OKF front matter of every page under `wiki/` is complete, fresh and findable. |
 | [src/lockstep/checks/gate_records.py](../src/lockstep/checks/gate_records.py) | One JSON line per run of ship's planning gates, beside ship's day log, for a later review of whether each helped. |
-| [src/lockstep/checks/helper_reuse.py](../src/lockstep/checks/helper_reuse.py) | Report functions a branch adds that rewrite an existing function under a new name (AES pilot). |
 | [src/lockstep/checks/instructions.py](../src/lockstep/checks/instructions.py) | Instructions check: the agent instruction files of one repository obey the size, filename and delta-only rules. |
 | [src/lockstep/checks/maintainability.py](../src/lockstep/checks/maintainability.py) | Fail only on maintainability findings this branch adds; findings already on the base never block. |
 | [src/lockstep/checks/markers.py](../src/lockstep/checks/markers.py) | Find `Implements:` docstring lines in source and `req` markers in tests, using the Python AST. |
 | [src/lockstep/checks/mutation.py](../src/lockstep/checks/mutation.py) | `lockstep check mutation`: run mutation testing (mutmut) and list the code changes the tests let pass. |
 | [src/lockstep/checks/parts.py](../src/lockstep/checks/parts.py) | Parts report: each AES part's mode from lockstep.yaml and, for ship's planning gates, the newest recorded result. |
 | [src/lockstep/checks/plugin.py](../src/lockstep/checks/plugin.py) | pytest plugin that registers the `req` marker linking a test to an OpenSpec scenario. |
-| [src/lockstep/checks/plugin_settings.py](../src/lockstep/checks/plugin_settings.py) | `planning.skills`: the Company Planning plugin keys in a repository's `.claude/settings.json`. |
 | [src/lockstep/checks/project.py](../src/lockstep/checks/project.py) | Projection: write each requirement's text into the docstrings that implement it, and each plan's coverage into the plan. |
 | [src/lockstep/checks/project_graph.py](../src/lockstep/checks/project_graph.py) | Where the project graph is: `$PROJECT_GRAPH`, else `planning.project_graph` in `lockstep.yaml` on the default branch at origin, else the old default `~/code2... |
-| [src/lockstep/checks/prompts/helper_reuse/candidates.yaml](../src/lockstep/checks/prompts/helper_reuse/candidates.yaml) | Prompt template for the helper-reuse check's first call, which names existing functions each new function may duplicate. |
-| [src/lockstep/checks/prompts/helper_reuse/judge.yaml](../src/lockstep/checks/prompts/helper_reuse/judge.yaml) | Prompt template for the helper-reuse check's second call, which judges each new function against its candidates. |
 | [src/lockstep/checks/quotes.py](../src/lockstep/checks/quotes.py) | Marked quotes: passages of requirement text copied into Markdown documents, compared with the specs. |
 | [src/lockstep/checks/seams.py](../src/lockstep/checks/seams.py) | Static AST check and stub scaffolder for Python-native component seams (`lockstep check seams`). |
 | [src/lockstep/checks/show.py](../src/lockstep/checks/show.py) | Show what one source file must keep true: the requirements its docstrings implement, with their text and scenarios. |
@@ -128,10 +124,6 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [src/lockstep/prior_art.py](../src/lockstep/prior_art.py) | Refuse an OpenSpec change that adds a requirement but has no decided prior-art record. |
 | [src/lockstep/privacy_gate.py](../src/lockstep/privacy_gate.py) | Refuse to publish a commit of a public repository that no privacy check read. |
 | [src/lockstep/python_ast.py](../src/lockstep/python_ast.py) | Python AST analysis for Lockstep export declarations and symbol gating. |
-| [src/lockstep/read_before_write.py](../src/lockstep/read_before_write.py) | `lockstep reads TRANSCRIPT`: each write a session made to a repository file, with what it read first. |
-| [src/lockstep/record.py](../src/lockstep/record.py) | `lockstep record`: run a command and keep each file version its run saves, for `lockstep replay --store`. |
-| [src/lockstep/replay.html](../src/lockstep/replay.html) | The lockstep replay page (timeline, event list, file tree, reading and writing panes, hand-over and read marks, and a toggle to a plan, code and wiki view la... |
-| [src/lockstep/replay.py](../src/lockstep/replay.py) | `lockstep replay TRANSCRIPT`: one session stepped through in order, with hand-overs and read marks. |
 | [src/lockstep/scaffold.py](../src/lockstep/scaffold.py) | `python -m lockstep.scaffold`: create every file the plan declares that does not exist yet and sync exports from AST. |
 | [src/lockstep/session_start.py](../src/lockstep/session_start.py) | Configurable, shareable SessionStart orientation hook for Claude Code, Codex, and Antigravity CLI. |
 | [src/lockstep/shell_targets.py](../src/lockstep/shell_targets.py) | Which paths a shell command writes: the parser the edit hook judges shell commands by (behavior 5.1). |
@@ -139,10 +131,9 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [src/lockstep/ship_fast.py](../src/lockstep/ship_fast.py) | Stdlib-only speed and resilience helpers for ship: doc-only fast lane, merge retry, push dedup, and sweep PYTHONPATH. |
 | [src/lockstep/ship_planning.py](../src/lockstep/ship_planning.py) | Planning-package, one-page-plan, plan-repair, and upkeep-only gate helpers for `ship`. |
 | [src/lockstep/ship_sprawl.py](../src/lockstep/ship_sprawl.py) | Anti-sprawl merge gates for ship: max_prod_lines budget and no-eval-in-src. |
-| [src/lockstep/side_file.py](../src/lockstep/side_file.py) | Read and check Lockstep's side file, `lockstep.yaml` beside the plan (behaviors 1.1, 2.1 and 5.1). |
+| [src/lockstep/side_file.py](../src/lockstep/side_file.py) | Read and check Lockstep's side file, `lockstep.yaml` at the repository root. |
 | [src/lockstep/symbol_gate.py](../src/lockstep/symbol_gate.py) | Report the public functions and classes, and the declared signatures, that a change to a planned file adds against the plan (behavior 5.5). |
-| [src/lockstep/unplanned_files.py](../src/lockstep/unplanned_files.py) | Report a file the plan does not declare (behavior 1.1). |
-| [src/lockstep/wiki.py](../src/lockstep/wiki.py) | `python -m lockstep.wiki`: print the generated layout wiki pages as plain text. |
+| [src/lockstep/unplanned_files.py](../src/lockstep/unplanned_files.py) | Report a file under a governed folder that `lockstep.yaml` `layout:` does not declare. |
 | [src/lockstep/wiki_reach.py](../src/lockstep/wiki_reach.py) | Check every page of a generated wiki is within two links of its front page, each link with a summary. |
 | [src/lockstep/work_units.py](../src/lockstep/work_units.py) | `lockstep plan units [--repo PATH] [--json]`: is the plan's work-unit DAG well formed, and what can start now? |
 | [template/.agents/hooks.json](../template/.agents/hooks.json) | JSON data |
@@ -182,7 +173,6 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [tests/lockstep/checks/test_lockstep_check_arch.py](../tests/lockstep/checks/test_lockstep_check_arch.py) | Tests for turning the LikeC4 diagram into import-linter contracts. |
 | [tests/lockstep/checks/test_lockstep_check_changed.py](../tests/lockstep/checks/test_lockstep_check_changed.py) | Tests for the changed check: requirements whose text differs from a base revision, run on throwaway git repositories. |
 | [tests/lockstep/checks/test_lockstep_check_docmeta.py](../tests/lockstep/checks/test_lockstep_check_docmeta.py) | Tests for the docmeta check over a repository's wiki/ folder. |
-| [tests/lockstep/checks/test_lockstep_check_helper_reuse.py](../tests/lockstep/checks/test_lockstep_check_helper_reuse.py) | `lockstep check helper-reuse`: which functions count as new, the two calls, the cache and the input budget. |
 | [tests/lockstep/checks/test_lockstep_check_instructions.py](../tests/lockstep/checks/test_lockstep_check_instructions.py) | Tests for `lockstep check instructions` (the blocking instruction-file rules). |
 | [tests/lockstep/checks/test_lockstep_check_links.py](../tests/lockstep/checks/test_lockstep_check_links.py) | Tests for the generated link file `docs/links.json` (spec lockstep-checks). |
 | [tests/lockstep/checks/test_lockstep_check_maintainability.py](../tests/lockstep/checks/test_lockstep_check_maintainability.py) | `lockstep check maintainability`: only findings this branch adds fail; old ones never do; off unless switched on. |
@@ -225,17 +215,12 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [tests/lockstep/test_lockstep_scaffold.py](../tests/lockstep/test_lockstep_scaffold.py) | Missing planned Python files are scaffolded with pointer-only Implements: docstrings; existing files stay untouched. |
 | [tests/lockstep/test_lockstep_shell_targets.py](../tests/lockstep/test_lockstep_shell_targets.py) | Behavior 5.1 (lockstep-guard): the hook judges a shell command by the paths it writes, found the way code2check's guard finds them (ported from code2-templat... |
 | [tests/lockstep/test_lockstep_symbol_gate.py](../tests/lockstep/test_lockstep_symbol_gate.py) | An added undeclared public symbol or changed declared signature is warned at edit and refused before commit. |
-| [tests/lockstep/test_lockstep_unplanned_documents.py](../tests/lockstep/test_lockstep_unplanned_documents.py) | A document Lockstep's side file does not declare is reported. |
+| [tests/lockstep/test_lockstep_unplanned_documents.py](../tests/lockstep/test_lockstep_unplanned_documents.py) | Side-file validation and unplanned governed-file checks. |
 | [tests/lockstep/test_lockstep_unplanned_files.py](../tests/lockstep/test_lockstep_unplanned_files.py) | A file the plan does not declare is reported under governed folders. |
-| [tests/lockstep/test_lockstep_unplanned_other_files.py](../tests/lockstep/test_lockstep_unplanned_other_files.py) | With a `files` section in `lockstep.yaml`, tracked files outside governed folders must be declared there. |
 | [tests/lockstep/test_lockstep_wiki_reach.py](../tests/lockstep/test_lockstep_wiki_reach.py) | Every page of a generated wiki is within two links of its front page, each link with a summary. |
 | [tests/lockstep/test_lockstep_work_units.py](../tests/lockstep/test_lockstep_work_units.py) | `lockstep plan units`: the work-unit DAG (spec lockstep-checks/work-units-form-a-checked-dag). |
 | [tests/lockstep/test_polyrepo_docmeta_session_start.py](../tests/lockstep/test_polyrepo_docmeta_session_start.py) | Tests for configurable cross-repo projections, docmeta folders, untraced modules, and SessionStart. |
-| [tests/lockstep/test_read_before_write.py](../tests/lockstep/test_read_before_write.py) | `lockstep reads`: each write in a session, with what was read before it (Milestone 1 step 4). |
-| [tests/lockstep/test_record.py](../tests/lockstep/test_record.py) | `lockstep record`: each file version a command's run saves, in the store `lockstep replay` reads. |
-| [tests/lockstep/test_replay.py](../tests/lockstep/test_replay.py) | `lockstep replay`: one session stepped through in order, with hand-overs and read marks (Milestone 1 step 9). |
 | [tests/test_check_trace_gate.py](../tests/test_check_trace_gate.py) | `make check-trace` fails when the trace findings and the accepted list differ in either direction. |
-| [tests/test_plugin_settings.py](../tests/test_plugin_settings.py) | `planning.skills`: lockstep init writes the Company Planning plugin keys, `lockstep check project` reports drift. |
 | [tests/test_ship.py](../tests/test_ship.py) | Tests for scripts/ship.py against a throwaway repository, a bare remote and a fake gh. |
 | [tests/test_ship_fast.py](../tests/test_ship_fast.py) | Tests for ship's doc-only fast lane, merge retry, push dedup, and lane-sweep PYTHONPATH. |
 | [tests/test_ship_sprawl.py](../tests/test_ship_sprawl.py) | Tests for ship's stdlib-only anti-sprawl gates (max_prod_lines budget + no eval harnesses in src). |
