@@ -56,8 +56,8 @@ from lockstep.aes_bridge import committed_text
 SIDE_FILE = "lockstep.yaml"
 SCHEMA = "lockstep.side.v1"
 _TOP = {"schema", "documents", "rubrics", "fixed", "files", "actions",  # actions: read by lockstep.action_check (behavior 5.4)
-        "checks", "sources", "owner", "likec4", "mutation", "maintainability",  # the commit checks (lockstep.checks)
-        "planning", "guard", "rules", "feedback",  # the parts' settings (docs/planning/next.goal.md)
+        "checks", "sources", "owner", "likec4", "mutation", "maintainability", "docmeta", "trace",  # commit checks (lockstep.checks)
+        "planning", "guard", "rules", "feedback", "session_start",  # parts' settings (docs/planning/next.goal.md)
         "layout", "governed", "document_homes", "seams", "projections", "source_base_url",
         "generated_wiki", "file_index"}  # generated_wiki / file_index turn on generated/wiki/ and generated/files.md (lockstep.layout_wiki)
 _DOCUMENTS = {"include", "declared"}
