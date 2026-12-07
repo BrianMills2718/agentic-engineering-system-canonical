@@ -29,10 +29,11 @@ Requirement text (generated):
         Markdown files are edited, without regenerating requirement docstrings. `lockstep init` and
         the starter template SHALL install it as a PostToolUse hook for Claude Code and Codex while
         preserving existing hooks. It SHALL include `lockstep check project --check` in the
-        pre-commit command so edits bypassing hooks are still checked. Refresh SHALL append one
-        trace per run to a daily projection log with source/target hashes and rewritten paths. When
-        neither `projections:` nor `generated_wiki` nor `file_index` is enabled, refresh SHALL be a
-        fast no-op.
+        `pre-push` command (migrating any exact earlier generated `pre-commit` `lockstep` command to
+        `pre-push` so commit hooks stay fast) so edits bypassing hooks are still checked. Refresh
+        SHALL append one trace per run to a daily projection log with source/target hashes and
+        rewritten paths. When neither `projections:` nor `generated_wiki` nor `file_index` is
+        enabled, refresh SHALL be a fast no-op.
     lockstep-checks/declared-record-arrays-project-as-rows: A projection MAY declare `items` as the
         name of a top-level JSON or YAML array. It MAY declare `key`, the name of the field that
         identifies each record (default `id`). It MAY declare `link`, one of its fields whose values

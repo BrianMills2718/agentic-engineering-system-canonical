@@ -17,10 +17,12 @@ _answers_file: .copier-answers.yml
 # pattern matches the rendered path). With `_subdirectory` set, copier's default exclude list is empty, so this list
 # replaces nothing.
 # Implements: lockstep-guard/sessionstart-includes-red-criteria-rows-and-fresh-copies-start-with-criteria-list-json
+# Implements: lockstep-guard/fresh-copies-ship-a-portable-living-decisions-md-with-a-ruled-out-table
 _exclude:
   - "{% if _copier_operation == 'update' %}lockstep.yaml{% endif %}"
   - "{% if _copier_operation == 'update' %}criteria-list.json{% endif %}"
   - "{% if _copier_operation == 'update' %}wiki/index.md{% endif %}"
+  - "{% if _copier_operation == 'update' %}docs/decisions/DECISIONS.md{% endif %}"
   - "{% if _copier_operation == 'update' %}docs/planning/open-questions.json{% endif %}"
   - "{% if _copier_operation == 'update' %}src/{{ package_name }}/*.py{% endif %}"
 _tasks:

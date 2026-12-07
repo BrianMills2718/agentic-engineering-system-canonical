@@ -1,7 +1,8 @@
 # {{ project_name }} instructions
 
 Index for agents. Read the single navigational front door [wiki/index.md](wiki/index.md) first; it links
-[docs/GOAL.md](docs/GOAL.md), [generated/wiki/index.md](generated/wiki/index.md) (one page per OpenSpec capability plus
+[docs/GOAL.md](docs/GOAL.md), [docs/decisions/DECISIONS.md](docs/decisions/DECISIONS.md) (accepted choices and
+ruled-out options), [generated/wiki/index.md](generated/wiki/index.md) (one page per OpenSpec capability plus
 pre-code contracts; `uv run lockstep check project` writes it; never edit it), [generated/files.md](generated/files.md),
 and [docs/index.md](docs/index.md).{% if code2_workspace %} Workspace rules: `~/code2/AGENTS.md`.{% endif %}
 
@@ -54,7 +55,7 @@ and [docs/index.md](docs/index.md).{% if code2_workspace %} Workspace rules: `~/
   maintains one current-state `docs/REVIEW_BRIEF.md` (edited in place, never dated snapshots) holding
   the deliverable summary, domain practitioner bar, methodology, mechanically verified local numbers
   and audits, and known limits so external reviewers have full context in one file.
-- `make fast` runs on commit and push. `ship` runs `make check` before merging.
+- Commit hooks stay fast (`<3s`, secret/env checks only — never `make fast`). `make fast` runs on push; `ship` runs `make fast` (doc-only branches) or `make check` (code/spec branches) before merging.
 
 ## When a check refuses
 
