@@ -356,7 +356,7 @@ def test_a_fresh_copy_has_its_homes_and_no_misplaced_document(tmp_path):
 
     out = render(tmp_path)
     homes = yaml.safe_load((out / "lockstep.yaml").read_text(encoding="utf-8"))["document_homes"]
-    assert "research/" in homes and "generated/" in homes and "evidence/" in homes and "docs/UI_MODEL.md" in homes
+    assert "research/" in homes and "generated/" in homes and "evidence/" in homes and "docs/UI_MODEL.md" in homes and "docs/REVIEW_BRIEF.md" in homes
     assert ".lockstep/" in (out / ".gitignore").read_text(encoding="utf-8")
     assert (out / "research").is_dir()
     agents = (out / "AGENTS.md").read_text(encoding="utf-8")
