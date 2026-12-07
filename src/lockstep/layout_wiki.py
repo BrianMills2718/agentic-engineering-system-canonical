@@ -6,18 +6,24 @@ Requirement text (generated):
     lockstep-checks/a-layout-repository-generates-one-wiki-page-per-capability: In a repository with
         `lockstep.yaml` whose `lockstep.yaml` says `generated_wiki: true` (with or without a
         `layout:` section), `lockstep check project` SHALL write `generated/wiki/index.md`, with one
-        line per OpenSpec capability (its summary and a link to its page), and
-        `generated/wiki/<capability>.md` for each capability; when `file_index: true` is set, it
-        SHALL also write `generated/files.md` from file-local metadata without requiring `layout:`.
-        Each capability page SHALL be purely navigational: it SHALL link to `index.md` and to the
-        owning `openspec/specs/<capability>/spec.md`, and for each requirement SHALL list a one-line
-        summary (first sentence of the requirement text, without copying subsequent paragraphs or
-        full normative prose) linking to the spec, the deduplicated symbols whose docstrings
-        implement it with their `file:line`, each scenario with the tests tagged with its ID, and
-        the requirement's coverage state (unimplemented, untested, or implemented and tested). The
-        pages SHALL hold no commit hash and no pass or fail result, so they are the same in every
-        checkout; `lockstep status` gives pass or fail. A page for a capability that no longer
-        exists SHALL be removed.
+        line per OpenSpec capability (its summary and a link to its page), a `## Pre-code contracts`
+        section listing discovered pre-code contract files (architecture/UML diagrams such as
+        `*.c4`/`*.puml`/`*.mmd`, `docs/GOAL.md`, `docs/architecture/GOAL.md`,
+        `docs/architecture/arc42.md`, `docs/UI_MODEL.md`, `docs/REVIEW_BRIEF.md`, files under
+        `docs/model/`, `schemas/`, `docs/schemas/`, `human-facing/`, semantic-spectrum/domain-model
+        files under `docs/`, and non-normative `research/` synthesis pages excluding `research/raw/`
+        and `README.md`, with one-line file-local summaries and relative links and zero duplicated
+        prose), and `generated/wiki/<capability>.md` for each capability; when `file_index: true` is
+        set, it SHALL also write `generated/files.md` from file-local metadata without requiring
+        `layout:`. Each capability page SHALL be purely navigational: it SHALL link to `index.md`
+        and to the owning `openspec/specs/<capability>/spec.md`, and for each requirement SHALL list
+        a one-line summary (first sentence of the requirement text, without copying subsequent
+        paragraphs or full normative prose) linking to the spec, the deduplicated symbols whose
+        docstrings implement it with their `file:line`, each scenario with the tests tagged with its
+        ID, and the requirement's coverage state (unimplemented, untested, or implemented and
+        tested). The pages SHALL hold no commit hash and no pass or fail result, so they are the
+        same in every checkout; `lockstep status` gives pass or fail. A page for a capability that
+        no longer exists SHALL be removed.
     lockstep-checks/project-check-fails-on-stale-or-unreachable-wiki-pages: `lockstep check project
         --check` SHALL name each `generated/wiki/` page that differs from what would be written, and
         SHALL exit 1. It SHALL also report each generated page that is more than two links from the
@@ -49,7 +55,36 @@ _HEADING = re.compile(r"^#\s+(.+)$", re.MULTILINE)
 _FRONTMATTER = re.compile(r"\A---\s*\n(.*?)\n---(?:\s*\n|\Z)", re.DOTALL)
 _EXT_LABELS = {".json": "JSON data", ".jsonl": "JSONL data", ".yaml": "YAML configuration", ".yml": "YAML configuration",
                ".toml": "TOML configuration", ".jinja": "Copier template", ".c4": "LikeC4 architecture diagram",
+               ".puml": "PlantUML diagram", ".mmd": "Mermaid diagram",
                ".sh": "Shell script", ".html": "HTML page", ".txt": "Text file", ".log": "Log file", ".md": "Markdown document"}
+_CONTRACT_FILES = frozenset({
+    "docs/GOAL.md", "docs/architecture/GOAL.md", "docs/architecture/arc42.md",
+    "docs/UI_MODEL.md", "docs/REVIEW_BRIEF.md",
+})
+_CONTRACT_EXTS = frozenset({".c4", ".puml", ".mmd"})
+_CONTRACT_PREFIXES = ("docs/model/", "schemas/", "docs/schemas/", "human-facing/")
+_CONTRACT_KEYWORDS = ("semantic-spectrum", "semantic_spectrum", "domain-model", "domain_model", "schema")
+
+
+def _is_pre_code_contract(rel: str) -> bool:
+    """True when `rel` is a non-code contract, diagram, schema, UI model, or research synthesis file."""
+    if rel.startswith(("template/", "tests/", "generated/", "openspec/", "research/raw/", ".")):
+        return False
+    name = Path(rel).name
+    if name == ".gitkeep" or name.upper() == "README.MD":
+        return False
+    if rel in _CONTRACT_FILES or Path(rel).suffix.lower() in _CONTRACT_EXTS:
+        return True
+    if rel.startswith(_CONTRACT_PREFIXES):
+        return True
+    if rel.startswith("docs/") and any(k in name.lower() for k in _CONTRACT_KEYWORDS):
+        return True
+    return rel.startswith("research/") and rel.lower().endswith(".md")
+
+
+def _pre_code_contracts(root: Path) -> list[tuple[str, str]]:
+    """Return sorted `(relpath, one_line_summary)` pairs for tracked pre-code contracts and research synthesis."""
+    return [(rel, _file_summary(root, rel, {})) for rel in _tracked_files(root) if _is_pre_code_contract(rel)]
 
 
 def enabled(root: Path) -> bool:
@@ -156,6 +191,15 @@ def _pages(root: Path, coverage: Report) -> dict[str, str]:
     for capability, ids in by_capability.items():
         index.append(f"- [{capability}]({capability}.md) — {_summary(root, capability, ids, coverage)}")
         out[f"{capability}.md"] = _capability_page(capability, ids, coverage, text)
+    if contracts := _pre_code_contracts(root):
+        index += [
+            "", "## Pre-code contracts", "",
+            "Architecture diagrams, schemas, domain models, UI contracts, and non-normative research synthesis "
+            "(edit the owning file, never this index; promote accepted `research/` findings into `openspec/specs/`).",
+            "",
+        ]
+        for rel, summary in contracts:
+            index.append(f"- [{rel}](../../{quote(rel, safe='/')}) — {summary}")
     out["index.md"] = "\n".join(index) + "\n"
     return out
 

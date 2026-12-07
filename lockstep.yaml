@@ -17,6 +17,30 @@ fixed: ["src/lockstep/*"]
 # `lockstep check project` writes generated/wiki/ (navigational capability pages) and generated/files.md (file-local summaries).
 generated_wiki: true
 file_index: true
+document_homes:
+  wiki/: "Navigational build wiki (progressive-disclosure index and curated guides)"
+  docs/index.md: "The reading order: the front page of the documentation"
+  docs/GOAL.md: "What this repository is for (1-page forward-intent contract)"
+  docs/REVIEW_BRIEF.md: "Self-contained current-state briefing (deliverable, domain bar, methodology, verified evidence, known limits)"
+  docs/UI_MODEL.md: "UI Object Model contract for frontend repositories (alias alongside human-facing/)"
+  docs/architecture/: "Design: what the system should be (arc42, LikeC4 or UML diagrams, contracts)"
+  docs/decisions/: "Decision records: one accepted choice each, with its reason"
+  docs/model/: "Domain models, semantic spectra, and system model traces"
+  docs/planning/: "Planning ledgers and open questions"
+  docs/reference/: "The API reference page built from docstrings"
+  docs/specs/: "Generated: the documentation site's copy of openspec/specs (make docs-specs); never edit"
+  openspec/: "Normative requirements (openspec/specs/) and change proposals (openspec/changes/)"
+  generated/: "Generator output, rebuilt from its inputs; never edit"
+  research/: "Non-normative research: immutable research/raw/ inputs and synthesis (human promotion required for openspec/specs/)"
+  proposals/: "Design and architecture proposals before promotion into openspec/"
+  experiments/: "Bounded scratchpads and empirical experiments"
+  evidence/: "Retained observations: what a run or check showed, at which commit"
+  evals/: "Evaluation suites, golden sets, and scoring rubrics"
+  human-facing/: "Human-facing UX contracts, UI Object Models, and stakeholder briefs"
+  deployment/: "Deployment topology, environments, and release runbooks"
+  operations/: "Operational procedures, monitoring, and incident runbooks"
+  datasets/: "Dataset manifests, schemas, and provenance notes"
+  template/: "Copier starter template files"
 layout:
 - path: src/lockstep/__init__.py
   purpose: 'Lockstep (package `lockstep` in AES canonical since 2026-11-11; before that repository lockstep, package `pcw`): keep a plan, code docstrings and a wiki in step'
@@ -429,6 +453,8 @@ layout:
   - 'layout_rows(root: Path) -> list[dict]'
   - 'governed(root: Path) -> list[str]'
   - 'layout_problems(root: Path) -> list[str]'
+  - 'standard_document_homes() -> dict[str, str]'
+  - 'research_promotion_problems(root: Path) -> list[str]'
   - 'document_homes(root: Path) -> dict[str, str]'
   - 'misplaced_document(root: Path, rel: str) -> str | None'
   - 'misplaced_documents(root: Path) -> list[str]'

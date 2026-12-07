@@ -463,3 +463,31 @@ def test_a_valid_file_with_a_byte_order_mark_or_declared_encoding_is_still_read(
     for raw in (b"\xef\xbb\xbf" + body.encode(), b"# -*- coding: latin-1 -*-\n" + body.encode() + b"# caf\xe9\n"):
         file.write_bytes(raw)
         assert any("leaves out greeting/greet-by-name" in p for p in layout_problems(lay)), raw[:30]
+
+
+@pytest.mark.req("lockstep-checks/normative-requirement-or-implements-markers-under-research-are-reported")
+def test_normative_markers_under_research_are_reported(lay):
+    from lockstep.layout_plan import research_promotion_problems
+
+    _with_homes(lay)
+    (lay / "research/raw").mkdir(parents=True, exist_ok=True)
+    # Immutable raw inputs and fenced code examples are allowed.
+    (lay / "research/raw/source.md").write_text("### Requirement: Raw external quote\n\nImplements: ext/foo\n", encoding="utf-8")
+    (lay / "research/guide.md").write_text("# Research guide\n\n```md\n### Requirement: Example only\nImplements: core/ex\n```\n", encoding="utf-8")
+    _commit_all(lay)
+    assert research_promotion_problems(lay) == []
+    assert check(lay)["decision"] == "allow"
+
+    # Normative heading outside code fences under research/ is refused.
+    (lay / "research/findings.md").write_text("# Findings\n\n### Requirement: Sneaky norm\n\nShall do x.\n", encoding="utf-8")
+    _commit_all(lay)
+    probs = research_promotion_problems(lay)
+    assert len(probs) == 1 and "research/findings.md" in probs[0] and "openspec/specs/" in probs[0]
+    assert check(lay)["decision"] == "block"
+
+    # Implements: line outside code fences under research/ is also refused.
+    (lay / "research/findings.md").write_text("# Findings\n\nImplements: greeting/greet-by-name\n", encoding="utf-8")
+    _commit_all(lay)
+    probs = research_promotion_problems(lay)
+    assert len(probs) == 1 and "research/findings.md" in probs[0] and "Implements:" in probs[0]
+    assert check(lay)["decision"] == "block"

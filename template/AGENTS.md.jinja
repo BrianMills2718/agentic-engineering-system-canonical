@@ -1,20 +1,23 @@
 # {{ project_name }} instructions
 
-Index for agents. Read the generated wiki index [generated/wiki/index.md](generated/wiki/index.md) first: one line per
-capability, each page showing its requirements, the code that implements them and their tests (`uv run lockstep check
-project` writes it; never edit it). Then [docs/index.md](docs/index.md), which lists the architecture, diagram,
-requirements and decisions.{% if code2_workspace %} Workspace rules: `~/code2/AGENTS.md`.{% endif %}
+Index for agents. Read the single navigational front door [wiki/index.md](wiki/index.md) first; it links
+[docs/GOAL.md](docs/GOAL.md), [generated/wiki/index.md](generated/wiki/index.md) (one page per OpenSpec capability plus
+pre-code contracts; `uv run lockstep check project` writes it; never edit it), [generated/files.md](generated/files.md),
+and [docs/index.md](docs/index.md).{% if code2_workspace %} Workspace rules: `~/code2/AGENTS.md`.{% endif %}
 
-- Each kind of document has one home, listed with what belongs there under `document_homes:` in
-  `lockstep.yaml`: design in `docs/architecture/`, decisions in `docs/decisions/`, requirements and changes in
-  `openspec/`, research in `research/`, observations in `evidence/`, generator output in `generated/`. A Markdown
-  file anywhere else fails `make check`; move it, or declare a new home there.
+- Each kind of document has one home, listed with what belongs there under `document_homes:` in `lockstep.yaml`
+  (standard `wiki_methodology` concern roots): navigation in `wiki/`, design/contracts in `docs/architecture/` and
+  `docs/model/`, decisions in `docs/decisions/`, requirements and changes in `openspec/`, non-normative upstream
+  research in `research/` (immutable inputs in `research/raw/`, synthesis in `research/*.md`, hard promotion wall into
+  `openspec/specs/` — never declare requirements or `Implements:` inside `research/`), proposals in `proposals/`,
+  experiments in `experiments/`, observations in `evidence/`, evals in `evals/`, UX contracts in `human-facing/` (or
+  `docs/UI_MODEL.md`), deployment/operations in `deployment/` and `operations/`, datasets in `datasets/`, and generator
+  output in `generated/`. A Markdown file anywhere else fails `make check`; move it, or declare a new home there.
 - Behavior changes go through OpenSpec (`openspec/changes/<name>/`), then archive with
-  `openspec archive <name> --yes`.
-- Each change's `proposal.md` states its size on one line: `Plan size: small` (the change is the plan;
-  the checks are the gate) or `Plan size: full` with a line `Planning package: <path>` naming its package
-{% if code2_workspace %}  (`~/code2/workspace/agents/topics/working-method.md`, "A requirement change states its size").
-{% endif %}  `lockstep check changed` in `make check` fails without it.
+  `openspec archive <name> --yes`. By default `planning.gate` is `off`, so the OpenSpec change (`proposal.md`, spec
+  delta, `tasks.md`) is the plan with no `Plan size:` ceremony required. If the repository opts into `planning.gate`
+  (`warn` or `block`), each `proposal.md` states `Plan size: small` or `Plan size: full` with
+  `Planning package: <path>`.
 {% if code2_workspace -%}
 - Every requirement and decision record carries a `Source:` line: `Source: Brian, <date>: "<his words>"`
   or `Source: inferred by agent (<basis>)`. Implementation (code, tests, diagram) is the agent's call; a
@@ -36,7 +39,8 @@ requirements and decisions.{% if code2_workspace %} Workspace rules: `~/code2/AG
   (`.claude/settings.json`), Codex (`.codex/hooks.json`), and Antigravity CLI (`.agents/hooks.json`).
 - Write the failing test before the code, marked `@pytest.mark.req("<capability>/<scenario>")`.
 - Each module or function that implements a requirement states `Implements: <capability>/<requirement>` in its
-  docstring (pointer-only; never paste spec prose into Python files).
+  docstring; `lockstep check project` and `PostToolUse` `lockstep refresh` sync a concise
+  `Requirement text (generated):` block directly beneath it (opt out with `project: {docstring_text: false}`).
 - Change structure in `docs/architecture/model.c4`, then run `uv run lockstep check arch gen`.
   Never edit `.importlinter` by hand.
 - **UI repositories — `UI Object Model` (`Policy ui-object-model-and-cold-critic`):** any repository
@@ -71,7 +75,7 @@ If a command is missing, install the named tool or run `uv sync` for a project d
 | `.code2check/` and `pytest --junitxml=.code2check/junit.xml` | Ensure the directory is writable. Fix the failing behavior or collection error in the pytest output, then rerun the check to produce a fresh report. |
 | `lockstep check arch check` | Fix missing or invalid diagram entries or broken import contracts. Regenerate the import configuration from the diagram. |
 | `lockstep check test-first --base origin/main` | For `no-failing-test`, cover the new or changed scenario with a marked test that fails on the base. Use `existing=True` only for a new scenario documenting behavior already present on the base. |
-| `lockstep check changed --base origin/main` | Name the changed requirements in their plan. Add the required `Plan size:` declaration based on the project’s planning criteria. For a full plan, add `Planning package: <path>` pointing to a committed package. |
+| `lockstep check changed --base origin/main` | Name the changed requirements in their plan. When `planning.gate` is enabled, add `Plan size: small` or `Plan size: full`; for any `Plan size: full`, add `Planning package: <path>` pointing to a committed package. |
 | `lockstep check suppressions --base origin/main` | Remove the new suppression or add a nearby comment explaining why it is necessary. |
 | `lockstep check maintainability --base origin/main` | Address the cited growth or complexity. For a file beyond its limit, put cohesive new behavior in a planned module. |
 | `lockstep check --repo . --base <ref>` | For `BLOCK`, move any misplaced Markdown file into a declared `document_homes:` folder (or declare the home in `lockstep.yaml`). When the repo opts into `layout:`, also fix any cited layout row or typed `exports:` entry. |

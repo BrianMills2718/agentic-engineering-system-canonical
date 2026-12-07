@@ -1,16 +1,22 @@
 # {{ project_name }} goal
 
-What this repository is for, in the form Company Planning's goal check reads
-(`goal_provenance.py --repo .`, from the company-planning plugin). Each part of the goal ends with its
-source, `(source: <locator>)`, or says it is agent judgment. A locator's quote, speaker, date and, for a
-meeting, Slack or web source, its fetch receipt go in [GOAL.sources.json](GOAL.sources.json) beside this
-page; `review` there records the requirements the goal was last checked against, by sha256, so the check
-fails when they change and the goal was not re-read.
+One-page forward-intent contract for `{{ project_name }}`. Edit in place as intent changes; keep it concise and checkable.
 
-Replace the starter goal below with the stakeholder's own words once you have them (the
-`company-planning:source-sweep` skill finds them), and cite each one.
+## Outcome
 
-## Goal
+For {{ goal_actor }}, change {{ goal_job }} into {{ goal_result | trim | trim(".") }}.
 
-For {{ goal_actor }}, change {{ goal_job }} into {{ goal_result | trim | trim(".") }}. (agent judgment, unconfirmed: the
-starter goal written when the repository was made; replace it with the stakeholder's words and cite them)
+Source: inferred by agent (starter goal created from the Copier template; replace with the stakeholder's own words and date).
+
+## Binary done-when checks
+
+- [ ] A fresh checkout passes `make check` with zero failing tests or trace gaps.
+- [ ] Replace with concrete, observable checks that prove the target outcome works end to end.
+
+## Out of Scope / Parked
+
+- Record explicit shortcuts, deferred slices, and non-goals here so agents do not expand scope silently.
+
+## Open questions
+
+- Track open and resolved design questions in [docs/planning/open-questions.json](planning/open-questions.json).

@@ -2,19 +2,19 @@
 
 {{ description }}
 
-Start with the [documentation index](docs/index.md), [generated wiki](generated/wiki/index.md), and [file index](generated/files.md). Agents: [AGENTS.md](AGENTS.md).
+Start with the [project wiki](wiki/index.md), [documentation index](docs/index.md), [generated wiki](generated/wiki/index.md), and [file index](generated/files.md). Agents: [AGENTS.md](AGENTS.md).
 
 - Check everything: `make check` (runs before every push).
 - Read the docs as a site: `make docs`.
 - See how everything links: `docs/status.md` (each requirement, the code that implements it with file and line,
   and the tests for each scenario) and `docs/links.json` (the same links as data), both rebuilt by `make check`.
-- Agents editing code are handed the requirement it implements: `.claude/settings.json`, `.codex/hooks.json`, and
-  `.agents/hooks.json` (Antigravity) run `lockstep-hook` on each edit and `lockstep refresh` after edits. Codex runs
-  project hooks only with hooks turned on: add `hooks = true` under `[features]` in `~/.codex/config.toml`, then trust
-  the hook when Codex asks.
-- The hook also hands over each decision record that governs the file: a `- Governs:` line in
-  `docs/decisions/` names paths, folders (ending in `/`) or requirement and capability IDs. A superseded decision is
-  flagged. Decisions are in `docs/links.json` too.
+- Implementing Python docstrings stay synced with OpenSpec specs (`Requirement text (generated):`), and derived wiki
+  and file indexes stay fresh automatically: `.claude/settings.json`, `.codex/hooks.json`, and `.agents/hooks.json`
+  (Antigravity) run `lockstep-hook` before edits (protecting derived files) and `lockstep refresh` after edits. Codex
+  runs project hooks only with hooks turned on: add `hooks = true` under `[features]` in `~/.codex/config.toml`, then
+  trust the hook when Codex asks.
+- Decision records with `- Governs:` lines in `docs/decisions/` link to the paths, folders (ending in `/`), or
+  requirement and capability IDs they govern and appear in `docs/links.json`.
 - Run one OpenSpec plan with hidden acceptance tests: `uv run lockstep run-plan <change> --agent claude` (or
   `codex`), then merge with `uv run ship` from the worktree it prints. `ship` runs `make check`, refuses a branch
   whose hidden tests failed, and refuses an OpenSpec change that adds a requirement without a decided

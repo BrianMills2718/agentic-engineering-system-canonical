@@ -67,6 +67,10 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [lockstep.yaml](../lockstep.yaml) | Lockstep governs its own package: every file under src/lockstep/ is a layout row, and the edit hook refuses an unplanned one (openspec lockstep-checks/lockst... |
 | [lychee.toml](../lychee.toml) | Wiki citations link to a line on GitHub (`file.md#L9`); offline, lychee reads that as a missing heading. |
 | [openspec/changes/archive/.gitkeep](../openspec/changes/archive/.gitkeep) | Repository file |
+| [openspec/changes/archive/2026-12-07-unified-wiki-planning-concern-roots-and-init/proposal.md](../openspec/changes/archive/2026-12-07-unified-wiki-planning-concern-roots-and-init/proposal.md) | Markdown document |
+| [openspec/changes/archive/2026-12-07-unified-wiki-planning-concern-roots-and-init/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-07-unified-wiki-planning-concern-roots-and-init/specs/lockstep-checks/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-07-unified-wiki-planning-concern-roots-and-init/specs/lockstep-guard/spec.md](../openspec/changes/archive/2026-12-07-unified-wiki-planning-concern-roots-and-init/specs/lockstep-guard/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-07-unified-wiki-planning-concern-roots-and-init/tasks.md](../openspec/changes/archive/2026-12-07-unified-wiki-planning-concern-roots-and-init/tasks.md) | Markdown document |
 | [openspec/config.yaml](../openspec/config.yaml) | YAML configuration |
 | [openspec/specs/.gitkeep](../openspec/specs/.gitkeep) | Repository file |
 | [openspec/specs/lockstep-checks/spec.md](../openspec/specs/lockstep-checks/spec.md) | Lockstep validation, traceability, plan format, doc-fact projection, and packaging checks. |
@@ -147,23 +151,25 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [template/README.md.jinja](../template/README.md.jinja) | {{ project_name }} |
 | [template/criteria-list.json](../template/criteria-list.json) | JSON data |
 | [template/docs/GOAL.md.jinja](../template/docs/GOAL.md.jinja) | {{ project_name }} goal |
-| [template/docs/GOAL.sources.json](../template/docs/GOAL.sources.json) | JSON data |
 | [template/docs/REVIEW_BRIEF.md.jinja](../template/docs/REVIEW_BRIEF.md.jinja) | Review Brief: {{ project_name }} |
 | [template/docs/architecture/arc42.md.jinja](../template/docs/architecture/arc42.md.jinja) | {{ project_name }} architecture |
 | [template/docs/architecture/model.c4.jinja](../template/docs/architecture/model.c4.jinja) | Copier template |
 | [template/docs/decisions/0001-use-the-code2-layout.md](../template/docs/decisions/0001-use-the-code2-layout.md) | Use the code2 repository layout |
 | [template/docs/index.md.jinja](../template/docs/index.md.jinja) | {{ project_name }} |
+| [template/docs/planning/open-questions.json](../template/docs/planning/open-questions.json) | JSON data |
 | [template/docs/reference/api.md.jinja](../template/docs/reference/api.md.jinja) | API reference |
 | [template/lefthook.yml.jinja](../template/lefthook.yml.jinja) | Copier template |
 | [template/lockstep.yaml.jinja](../template/lockstep.yaml.jinja) | Copier template |
 | [template/mkdocs.yml.jinja](../template/mkdocs.yml.jinja) | Copier template |
 | [template/openspec/specs/core/spec.md](../template/openspec/specs/core/spec.md) | Starter capability; replace it with the repository's first real behavior. |
 | [template/pyproject.toml.jinja](../template/pyproject.toml.jinja) | Copier template |
-| [template/research/.gitkeep](../template/research/.gitkeep) | Repository file |
+| [template/research/README.md](../template/research/README.md) | Research (non-normative) |
+| [template/research/raw/.gitkeep](../template/research/raw/.gitkeep) | Repository file |
 | [template/src/{{package_name}}/__init__.py.jinja](../template/src/%7B%7Bpackage_name%7D%7D/__init__.py.jinja) | Copier template |
 | [template/src/{{package_name}}/cli.py.jinja](../template/src/%7B%7Bpackage_name%7D%7D/cli.py.jinja) | Copier template |
 | [template/src/{{package_name}}/core.py.jinja](../template/src/%7B%7Bpackage_name%7D%7D/core.py.jinja) | Copier template |
 | [template/tests/test_core.py.jinja](../template/tests/test_core.py.jinja) | Copier template |
+| [template/wiki/index.md.jinja](../template/wiki/index.md.jinja) | {{ project_name }} wiki |
 | [template/{{_copier_conf.answers_file}}.jinja](../template/%7B%7B_copier_conf.answers_file%7D%7D.jinja) | Copier template |
 | [tests/conftest.py](../tests/conftest.py) | Every test runs as on a clean machine: no machine-wide Git config, so no machine-wide hooks. |
 | [tests/lockstep/checks/lockstep_checks_support.py](../tests/lockstep/checks/lockstep_checks_support.py) | Helpers that build small throwaway repositories for the commit checks to run on (from code2check's conftest). |

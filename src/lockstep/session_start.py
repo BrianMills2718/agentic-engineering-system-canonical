@@ -12,8 +12,9 @@ Requirement text (generated):
         on|off`, `specs: true|false`, `wiki_index: true|false`, `stale_checkout: true|false`,
         `baseline_docs: [...]`, all defaulting to enabled with empty `baseline_docs`). When enabled,
         it SHALL include active `openspec/specs/` capability summaries, any configured
-        `baseline_docs` paths, `generated/wiki/index.md` when present, and a local-only `git
-        rev-list --count HEAD..<upstream>` warning (with no network call) whenever `HEAD` is behind
+        `baseline_docs` paths, `wiki/index.md` when present (falling back to
+        `generated/wiki/index.md` when `wiki/index.md` is absent), and a local-only `git rev-list
+        --count HEAD..<upstream>` warning (with no network call) whenever `HEAD` is behind
         `origin/HEAD` or `origin/main`. When `session_start.mode` is `off` or no context applies, it
         SHALL emit a clean client no-op (`""` or `"{}"`) and exit 0. `lockstep init` SHALL install
         `SessionStart` hooks for Claude Code, Codex, and Antigravity idempotently while preserving
@@ -192,6 +193,15 @@ def _criteria_red_rows(root: Path) -> str:
     return "\n\n".join(sec for item in lists if (sec := _format_criteria_section(root, item)))
 
 
+def _wiki_index_block(root: Path) -> str | None:
+    """Return the SessionStart wiki-index block preferring `wiki/index.md` over `generated/wiki/index.md`."""
+    for rel in ("wiki/index.md", "generated/wiki/index.md"):
+        wiki_index = root / rel
+        if wiki_index.is_file():
+            return f"The project wiki index ({rel}), handed over at session start:\n\n" + wiki_index.read_text(encoding="utf-8")
+    return None
+
+
 def build_context(root: Path) -> str:
     """Build the short deterministic SessionStart orientation text for `root`, or `''` if disabled/empty."""
     cfg = load_config(root)
@@ -213,11 +223,8 @@ def build_context(root: Path) -> str:
         for rel in cfg.baseline_docs:
             lines.append(f"- baseline doc: `{rel}`")
         blocks.append("\n".join(lines))
-    if cfg.wiki_index:
-        wiki_index = root / "generated" / "wiki" / "index.md"
-        if wiki_index.is_file():
-            blocks.append("The project wiki index (generated/wiki/index.md), handed over at session start:\n\n"
-                          + wiki_index.read_text(encoding="utf-8"))
+    if cfg.wiki_index and (wiki_block := _wiki_index_block(root)):
+        blocks.append(wiki_block)
     return "\n\n".join(blocks)
 
 

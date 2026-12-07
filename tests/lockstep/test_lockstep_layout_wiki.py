@@ -269,3 +269,25 @@ def test_file_index_reads_module_docstring_from_large_python_file(tmp_path):
     big.write_text('"""Large module docstring survives indexing."""\n' + ("x = 1\n" * 12000), encoding="utf-8")
     assert big.stat().st_size > 65536
     assert _file_summary(tmp_path, "big.py", {}) == "Large module docstring survives indexing."
+
+
+@pytest.mark.req("lockstep-checks/generated-wiki-index-links-pre-code-contracts-without-duplicating-prose")
+def test_generated_wiki_index_links_pre_code_contracts(repo):
+    layout_repo(repo)
+    write(repo, "docs/architecture/model.c4", "// Architecture model for core service\nmodel {}\n")
+    write(repo, "schemas/item.json", '{"description": "Schema for persisted item payloads."}\n')
+    write(repo, "human-facing/ui-model.md", "# UI Object Model\n\nPrimary nouns and navigation slots.\nExtra prose not copied.\n")
+    write(repo, "research/landscape.md", "# Market landscape\n\nSynthesis of prior tools.\n")
+    write(repo, "research/raw/source.md", "# Raw source\n\nShould stay unindexed.\n")
+    project(repo)
+    index = (repo / "generated/wiki/index.md").read_text(encoding="utf-8")
+    assert "## Pre-code contracts" in index
+    assert "[docs/architecture/model.c4](../../docs/architecture/model.c4)" in index
+    assert "[schemas/item.json](../../schemas/item.json)" in index
+    assert "Schema for persisted item payloads." in index
+    assert "[human-facing/ui-model.md](../../human-facing/ui-model.md)" in index
+    assert "[research/landscape.md](../../research/landscape.md)" in index
+    assert "research/raw/source.md" not in index
+    assert "Extra prose not copied." not in index
+    assert wiki_problems(repo) == []
+    assert project(repo, check=True) == []

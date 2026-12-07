@@ -20,6 +20,8 @@ _answers_file: .copier-answers.yml
 _exclude:
   - "{% if _copier_operation == 'update' %}lockstep.yaml{% endif %}"
   - "{% if _copier_operation == 'update' %}criteria-list.json{% endif %}"
+  - "{% if _copier_operation == 'update' %}wiki/index.md{% endif %}"
+  - "{% if _copier_operation == 'update' %}docs/planning/open-questions.json{% endif %}"
   - "{% if _copier_operation == 'update' %}src/{{ package_name }}/*.py{% endif %}"
 _tasks:
   - git init -q -b main

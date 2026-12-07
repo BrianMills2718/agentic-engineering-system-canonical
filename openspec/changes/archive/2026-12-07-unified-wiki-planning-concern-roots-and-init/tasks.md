@@ -1,0 +1,6 @@
+## Tasks
+
+- [ ] Write failing tests first for pre-code contract indexing in `generated/wiki/index.md`, `research/` promotion-wall guard, `changed` relaxing `no-plan-size` when `planning.gate: off`, `SessionStart` preferring `wiki/index.md`, expanded Copier template (`wiki/index.md`, 1-page `GOAL.md`, `open-questions.json`, standard concern roots, `research/raw/`), and aligned `lockstep init`.
+- [ ] Implement `session_start.py` `wiki/index.md` preference, `layout_wiki.py` pre-code contract indexing, `layout_plan.py` `standard_document_homes()` + `research_promotion_problems()`, `check.py` integration, `checks/changed.py` `planning.gate` check, and `init_repo.py` alignment.
+- [ ] Update Copier template (`copier.yml`, `template/wiki/index.md.jinja`, `template/docs/GOAL.md.jinja`, remove `GOAL.sources.json`, add `template/docs/planning/open-questions.json`, `template/research/raw/.gitkeep` + `template/research/README.md`, `template/lockstep.yaml.jinja`, `template/AGENTS.md.jinja`, `template/docs/index.md.jinja`, `template/README.md.jinja`, template hooks) and AES's own `lockstep.yaml` + `.claude/settings.json` / `.codex/hooks.json` / `.agents/hooks.json`.
+- [ ] Update `wiki/audit.md`, `docs/planning/open-questions.json`, `.project-brain/now.md`, archive OpenSpec change, run `lockstep check project` + `make check`, run `publish-checker`, and merge via `ship`.

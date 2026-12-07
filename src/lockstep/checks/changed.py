@@ -56,13 +56,16 @@ Requirement text (generated):
         small` or `Plan size: full` that stands outside a fenced code block: in the `proposal.md` of
         an OpenSpec change, or in the page itself for a page in `docs/plans/`. A listed
         requirement's size SHALL be `full` when any plan naming it says `full`, otherwise `small`
-        when one says `small`. The check SHALL report `no-plan-size` and exit 1 for a listed
-        requirement that a plan names when no plan naming it gives a size, and the finding SHALL
-        name the file the line belongs in. For a requirement whose size is `full` it SHALL report
-        `no-planning-package` and exit 1 unless a plan naming it has, outside a fenced code block, a
-        line `Planning package: <path>` (the path with or without backticks) whose path is a file in
-        the repository. It SHALL print each listed requirement's size in its text block and include
-        it in its JSON output. A requirement reported `unplanned` SHALL get no size finding.
+        when one says `small`. When `planning.gate` in `lockstep.yaml` is enabled (`warn` or
+        `block`), the check SHALL report `no-plan-size` and exit 1 for a listed requirement that a
+        plan names when no plan naming it gives a size, and the finding SHALL name the file the line
+        belongs in; when `planning.gate` is `off` (the default), omitting `Plan size:` SHALL NOT
+        report `no-plan-size`. For a requirement whose size is explicitly `full`, regardless of
+        `planning.gate`, it SHALL report `no-planning-package` and exit 1 unless a plan naming it
+        has, outside a fenced code block, a line `Planning package: <path>` (the path with or
+        without backticks) whose path is a file in the repository. It SHALL print each listed
+        requirement's size in its text block and include it in its JSON output. A requirement
+        reported `unplanned` SHALL get no size finding.
 """
 
 import ast
@@ -74,7 +77,7 @@ import subprocess
 import tarfile
 import tempfile
 
-from lockstep.checks import quotes
+from lockstep.checks import config, quotes
 from lockstep.checks.markers import implementers, req_markers
 from lockstep.checks.spec import Plan, effective_plan, normal, slug
 from lockstep.checks.status import CLOSES
@@ -360,14 +363,17 @@ def _size(root: Path, item: Item, naming: list[ChangePlan]) -> None:
             size: small` or `Plan size: full` that stands outside a fenced code block: in the
             `proposal.md` of an OpenSpec change, or in the page itself for a page in `docs/plans/`.
             A listed requirement's size SHALL be `full` when any plan naming it says `full`,
-            otherwise `small` when one says `small`. The check SHALL report `no-plan-size` and exit
-            1 for a listed requirement that a plan names when no plan naming it gives a size, and
-            the finding SHALL name the file the line belongs in. For a requirement whose size is
-            `full` it SHALL report `no-planning-package` and exit 1 unless a plan naming it has,
-            outside a fenced code block, a line `Planning package: <path>` (the path with or without
-            backticks) whose path is a file in the repository. It SHALL print each listed
-            requirement's size in its text block and include it in its JSON output. A requirement
-            reported `unplanned` SHALL get no size finding.
+            otherwise `small` when one says `small`. When `planning.gate` in `lockstep.yaml` is
+            enabled (`warn` or `block`), the check SHALL report `no-plan-size` and exit 1 for a
+            listed requirement that a plan names when no plan naming it gives a size, and the
+            finding SHALL name the file the line belongs in; when `planning.gate` is `off` (the
+            default), omitting `Plan size:` SHALL NOT report `no-plan-size`. For a requirement whose
+            size is explicitly `full`, regardless of `planning.gate`, it SHALL report
+            `no-planning-package` and exit 1 unless a plan naming it has, outside a fenced code
+            block, a line `Planning package: <path>` (the path with or without backticks) whose path
+            is a file in the repository. It SHALL print each listed requirement's size in its text
+            block and include it in its JSON output. A requirement reported `unplanned` SHALL get no
+            size finding.
 
     Args:
         root: Repository root.
@@ -377,8 +383,13 @@ def _size(root: Path, item: Item, naming: list[ChangePlan]) -> None:
     sizes = set().union(*(p.sizes for p in naming))
     item.size = "full" if "full" in sizes else ("small" if "small" in sizes else None)
     if item.size is None:
-        item.findings.append("no-plan-size")
-        item.size_files = sorted({p.declared_in for p in naming})
+        try:
+            gate_on = config.load(root).planning.get("gate", "off") != "off"
+        except config.ConfigError:
+            gate_on = True
+        if gate_on:
+            item.findings.append("no-plan-size")
+            item.size_files = sorted({p.declared_in for p in naming})
         return
     if item.size == "full":
         paths = [path for p in naming for path in p.packages]

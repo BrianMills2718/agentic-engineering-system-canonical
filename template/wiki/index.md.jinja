@@ -1,0 +1,14 @@
+# {{ project_name }} wiki
+
+Progressive-disclosure front door for people and agents working on `{{ project_name }}`.
+Every section summarizes what lives where and links directly to the owning source.
+
+## Start here
+
+- [Goal](../docs/GOAL.md) — 1-page forward-intent contract (outcome, binary done-when checks, and out-of-scope / parked items).
+- [Generated capability wiki](../generated/wiki/index.md) — Auto-generated index of OpenSpec capabilities, pre-code contracts, implementing code, and tagged tests (`uv run lockstep check project` writes it; never edit it).
+- [Complete file catalog](../generated/files.md) — Every tracked file with a one-line summary extracted from its own docstring, front matter, or heading.
+- [Documentation index](../docs/index.md) — Curated reading order for architecture (`arc42`), diagram (`model.c4`), decisions, API reference, and review brief.
+- [Architecture diagram](../docs/architecture/model.c4) — Component boundaries and allowed import directions (`uv run lockstep check arch gen` generates `.importlinter`).
+- [Open questions](../docs/planning/open-questions.json) — Tracked open and resolved design questions.
+- [Research (non-normative)](../research/README.md) — Upstream immutable inputs (`research/raw/`) and synthesis; promote accepted findings explicitly into `openspec/specs/`.
