@@ -10,7 +10,7 @@ last_checked: 2026-12-06
 
 This page is the single scannable register of everything currently in `agentic-engineering-system-canonical`, where its architecture, specs, template, and code contradict each other, what risks remain, what we recommend doing, and which open questions require alignment before building further.
 
-- **Checked against:** `main` (2026-12-06), after Trim Slices 1–3, PRs `#1205`–`#1209`, and the post-PR `#1209` session audit fixes.
+- **Checked against:** `main` (2026-12-06), after Trim Slices 1–3, PRs `#1205`–`#1210`, and the session audit fixes.
 - **Owning question ledger:** [docs/planning/open-questions.json](../docs/planning/open-questions.json) (projected table in [open-questions.md](open-questions.md)).
 - **Complete per-file index:** [generated/files.md](../generated/files.md).
 
@@ -18,7 +18,7 @@ This page is the single scannable register of everything currently in `agentic-e
 
 ## 1. Repository map at a glance
 
-Measured counts on `main`: **256 tracked files**, **35/40** counted Markdown files (`md-file-cap` limit 40, zero exceptions), **63 production Python files (`14,590` lines counted by `ship_sprawl.py`: `61` in `src/lockstep/` = `14,517` lines + `2` in `scripts/` = `73` lines)** vs. the `15,000`-line budget in `lockstep.yaml` (`410` lines headroom), **60 test files (`13,835` lines)**, **3 OpenSpec capability specs** (`172` requirements, `466` scenarios, `0` accepted trace gaps), and **252 open GitHub issues** (`17` active, `235` `on-hold`).
+Measured counts on `main`: **256 tracked files**, **35/40** counted Markdown files (`md-file-cap` limit 40, zero exceptions), **63 production Python files (`14,590` lines counted by `ship_sprawl.py`: `61` in `src/lockstep/` = `14,517` lines + `2` in `scripts/` = `73` lines)** vs. the `15,000`-line budget in `lockstep.yaml` (`410` lines headroom), **60 test files (`13,841` lines)**, **3 OpenSpec capability specs** (`172` requirements, `466` scenarios, `0` accepted trace gaps), and **252 open GitHub issues** (`17` active, `235` `on-hold`).
 
 | Area | Path(s) | Live status | What it actually does today |
 | --- | --- | --- | --- |
