@@ -39,6 +39,12 @@ requirements and decisions.{% if code2_workspace %} Workspace rules: `~/code2/AG
   docstring (pointer-only; never paste spec prose into Python files).
 - Change structure in `docs/architecture/model.c4`, then run `uv run lockstep check arch gen`.
   Never edit `.importlinter` by hand.
+- **UI repositories — `UI Object Model` (`Policy ui-object-model-and-cold-critic`):** any repository
+  with a user interface maintains a 15–25 line `## UI Object Model` section in `AGENTS.md` (or
+  `docs/UI_MODEL.md`) stating the exact user-facing nouns, the single entry slot for each kind of
+  capability, and forbidden chrome patterns (no parallel shortcut bars or silent new top-level tabs).
+  Structural UI changes must pass a cold-start screenshot/DOM UX critic subagent and lock key
+  object-model invariants in automated UI tests before shipping.
 - `make fast` runs on commit and push. `ship` runs `make check` before merging.
 
 ## When a check refuses
