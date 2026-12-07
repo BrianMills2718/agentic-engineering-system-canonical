@@ -82,10 +82,6 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [lockstep.yaml](../lockstep.yaml) | Lockstep governs its own package: every file under src/lockstep/ is a layout row, and the edit hook refuses an unplanned one (openspec lockstep-checks/lockst... |
 | [lychee.toml](../lychee.toml) | Wiki citations link to a line on GitHub (`file.md#L9`); offline, lychee reads that as a missing heading. |
 | [openspec/changes/archive/.gitkeep](../openspec/changes/archive/.gitkeep) | Repository file |
-| [openspec/changes/archive/2026-12-06-add-delivery-gate/proposal.md](../openspec/changes/archive/2026-12-06-add-delivery-gate/proposal.md) | Proposal: Enforce criteria delivery evidence in ship and surface red rows in SessionStart |
-| [openspec/changes/archive/2026-12-06-add-delivery-gate/specs/lockstep-guard/spec.md](../openspec/changes/archive/2026-12-06-add-delivery-gate/specs/lockstep-guard/spec.md) | Spec Delta: lockstep-guard |
-| [openspec/changes/archive/2026-12-06-add-delivery-gate/specs/ship/spec.md](../openspec/changes/archive/2026-12-06-add-delivery-gate/specs/ship/spec.md) | Spec Delta: ship |
-| [openspec/changes/archive/2026-12-06-add-delivery-gate/tasks.md](../openspec/changes/archive/2026-12-06-add-delivery-gate/tasks.md) | Tasks: add-delivery-gate |
 | [openspec/changes/archive/2026-12-06-ship-memory-admission/proposal.md](../openspec/changes/archive/2026-12-06-ship-memory-admission/proposal.md) | Change: Gate ship checks on memory admission and cap pytest xdist auto workers |
 | [openspec/changes/archive/2026-12-06-ship-memory-admission/specs/ship/spec.md](../openspec/changes/archive/2026-12-06-ship-memory-admission/specs/ship/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-06-ship-memory-admission/tasks.md](../openspec/changes/archive/2026-12-06-ship-memory-admission/tasks.md) | Markdown document |
