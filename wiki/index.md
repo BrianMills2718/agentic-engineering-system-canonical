@@ -13,9 +13,9 @@ Every section gives a 1–2 sentence summary and links directly to the owning so
 
 ## Start here: audit, inconsistencies, concerns, recommendations, and open questions
 
-- **[Repository audit (inconsistencies, concerns, recommendations)](audit.md)** — Complete current-state map of everything in this repository (`main` at `b005711e9`), all 9 architectural and code/doc inconsistencies, 6 key risks/concerns, 7 prioritized recommendations, and grouped open questions.
-- **[Open questions ledger](open-questions.md)** — Full projected table of every open and resolved question (`Q1`–`Q71`), generated automatically from [docs/planning/open-questions.json](../docs/planning/open-questions.json).
-- **[Current state snapshot](../.project-brain/now.md)** — Measured counts (`35/40` Markdown files, `61` `src/lockstep/` modules / `14,485` prod lines, `3` OpenSpec specs / `172` requirements / `466` scenarios, `17` active + `235` on-hold GitHub issues) and recent landed PRs.
+- **[Repository audit (inconsistencies, concerns, recommendations)](audit.md)** — Complete current-state map of everything in this repository, all 9 architectural and code/doc inconsistencies, 6 key risks/concerns, 7 prioritized recommendations, and grouped open questions.
+- **[Open questions ledger](open-questions.md)** — Full projected table of every open and resolved question (`Q1`–`Q72`), generated automatically from [docs/planning/open-questions.json](../docs/planning/open-questions.json).
+- **[Current state snapshot](../.project-brain/now.md)** — Measured counts (`35/40` Markdown files, `64` production Python files / `14,893` counted prod lines across `src/lockstep/` + `scripts/`, `3` OpenSpec specs / `174` requirements / `471` scenarios, `17` active + `235` on-hold GitHub issues) and recent landed PRs.
 
 ## What AES is now
 
@@ -30,7 +30,7 @@ How that narrow tool reconciles with the broader planning, concern-root, and 3-w
 | Area | Summary | Owning source |
 | --- | --- | --- |
 | **Lockstep guide & mechanisms** | CLI (`lockstep`, `lockstep-hook`, `ship`), 15 commit checks, 5 `PreToolUse` guard features, `PostToolUse` `lockstep refresh`, `SessionStart`, LikeC4 → `.importlinter`, and `run-plan`. | [Lockstep wiki](lockstep.md), [component contract](../docs/architecture/LOCKSTEP.md), [src/lockstep/](../src/lockstep/__init__.py) |
-| **Required behavior (3 OpenSpec specs)** | 172 requirements and 466 scenarios covering commit/projection checks (`lockstep-checks`), edit guard/init/template (`lockstep-guard`), and merge/plan-run gates (`ship`). | [Generated capability wiki](../generated/wiki/index.md), [lockstep-checks](../openspec/specs/lockstep-checks/spec.md), [lockstep-guard](../openspec/specs/lockstep-guard/spec.md), [ship](../openspec/specs/ship/spec.md) |
+| **Required behavior (3 OpenSpec specs)** | 174 requirements and 471 scenarios covering commit/projection checks (`lockstep-checks`), edit guard/init/template (`lockstep-guard`), and merge/plan-run gates (`ship`). | [Generated capability wiki](../generated/wiki/index.md), [lockstep-checks](../openspec/specs/lockstep-checks/spec.md), [lockstep-guard](../openspec/specs/lockstep-guard/spec.md), [ship](../openspec/specs/ship/spec.md) |
 | **Copier starter template** | Generates new Python repositories with `lockstep.yaml`, Claude/Codex/Antigravity hooks, LikeC4 `model.c4`, arc42, `docs/GOAL.md`, and `openspec/specs/core/spec.md`. | [copier.yml](../copier.yml), [template/lockstep.yaml.jinja](../template/lockstep.yaml.jinja), [template/AGENTS.md.jinja](../template/AGENTS.md.jinja) |
 | **Install, CLI & operations** | How to install Lockstep, scaffold a new repo with Copier, run `lockstep run-plan` / `ship`, and declare `projections:` fact blocks. | [README](../README.md), [Makefile](../Makefile), [pyproject.toml](../pyproject.toml) |
 | **Complete file catalog** | Every Git-tracked file in this repository with its one-line summary, generated from file-local metadata and `layout:` rows. | [generated/files.md](../generated/files.md) |
