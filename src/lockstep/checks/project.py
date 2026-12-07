@@ -171,6 +171,15 @@ def _strip_generated_blocks(lines: list[str], start: int, end: int, stop: int) -
     return end, stop
 
 
+def _escape_doc_text(entry: str, raw: bool, quote: str) -> str:
+    """Escape backslashes (when non-raw) and any run of 3+ matching quotes so docstring syntax stays valid."""
+    safe = entry if raw else entry.replace("\\", "\\\\")
+    if quote in safe:
+        escaped = "\\" + quote[0]
+        safe = re.sub(re.escape(quote[0]) + "{3,}", lambda m: escaped * len(m.group(0)), safe)
+    return safe
+
+
 def _project_docstring(lines: list[str], start: int, end: int, text: dict[str, str], raw: bool = False,
                        *, write_text: bool = True, quote: str = '"""') -> None:
     """Rewrite (or strip, when write_text is False) the generated block after `Implements:` in one docstring."""
@@ -183,8 +192,7 @@ def _project_docstring(lines: list[str], start: int, end: int, text: dict[str, s
         return
     block = ["", indent + HEADER]
     for ident in known:
-        entry = f"{ident}: {text[ident]}"
-        safe = entry.replace(quote, "\\" + quote) if raw else entry.replace("\\", "\\\\").replace(quote, "\\" + quote)
+        safe = _escape_doc_text(f"{ident}: {text[ident]}", raw, quote)
         block += textwrap.wrap(
             safe,
             width=_WIDTH,
@@ -209,7 +217,7 @@ def _source_text(path: Path, text: dict[str, str], root: Path | None = None,
         prefix_flags = token[: len(token) - len(token.lstrip("rRbBuUfF"))]
         raw = "r" in prefix_flags.lower()
         quote = "'''" if token[len(prefix_flags):].startswith("'''") else '"""'
-        if enabled and value.split("\n", 1)[0].lstrip().startswith("Implements:"):
+        if value.split("\n", 1)[0].lstrip().startswith("Implements:") and (enabled or HEADER in value):
             raw, quote = False, '"""'  # rewritten below as a plain `"""` literal, its backslashes doubled
             # Decode through the AST, then move opening-line content onto physical
             # lines the existing renderer handles. Preserve code/comments outside
@@ -217,20 +225,29 @@ def _source_text(path: Path, text: dict[str, str], root: Path | None = None,
             prefix = lines[start].encode("utf-8")[:column].decode("utf-8")
             suffix = lines[end].encode("utf-8")[end_column:].decode("utf-8")
             indent = " " * column
-            body = value.replace("\\", "\\\\").replace('"""', '\\"""').split("\n")
+            body = _escape_doc_text(value, False, '"""').split("\n")
+            if len(body) > 1 and not body[-1].strip():
+                body.pop()
             replacement = [prefix + '"""', indent + body[0], *body[1:], indent + '"""' + suffix]
             lines[start:end + 1] = replacement
             end = start + len(replacement) - 1
+        elif start < end and ("Implements:" in value or HEADER in value):
+            before_close = lines[end].encode("utf-8")[:end_column].decode("utf-8")
+            if before_close.endswith(quote) and before_close[:-len(quote)].strip():
+                suffix = lines[end].encode("utf-8")[end_column:].decode("utf-8")
+                lines[end:end + 1] = [before_close[:-len(quote)], " " * column + quote + suffix]
+                end += 1
         _project_docstring(lines, start, end, text, raw, write_text=enabled, quote=quote)
-    return "\n".join(lines)
+    result = "\n".join(lines)
+    if result != original:
+        ast.parse(result, filename=str(path))
+    return result
 
 
 def _sync_docstrings(root: Path, only: list[Path] | None = None) -> list[str]:
     """Sync `Requirement text (generated):` docstring blocks for `only` (or all source `.py` files); return relative paths rewritten."""
     text = effective_plan(root).text
     write_text = _docstring_text_enabled(root)
-    if not text and write_text:
-        return []
     dirs = [d.resolve() for d in source_dirs(root)]
     targets = ([p.resolve() for p in only if p.suffix == ".py" and p.is_file() and any(p.resolve().is_relative_to(d) for d in dirs)]
                if only is not None else sorted(p for d in source_dirs(root) for p in d.rglob("*.py")))

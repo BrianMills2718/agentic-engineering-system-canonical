@@ -3,14 +3,14 @@ type: Audit
 title: Repository audit — inconsistencies, concerns, recommendations and open questions
 description: Complete current-state map of AES canonical with explicit architectural inconsistencies, code/doc bugs, risks, prioritized recommendations, and open questions
 status: current
-last_checked: 2026-12-06
+last_checked: 2026-12-07
 ---
 
 # AES Canonical Audit: Inconsistencies, Concerns, Recommendations, and Open Questions
 
 This page is the single scannable register of everything currently in `agentic-engineering-system-canonical`, where its architecture, specs, template, and code contradict each other, what risks remain, what we recommend doing, and which open questions require alignment before building further.
 
-- **Checked against:** `main` (2026-12-07, post-Trim Slices 1–3 and Audit Slices 1–5: PRs `#1222`, `#1224`, `#1225`, `#1226`, and this hardening PR).
+- **Checked against:** `main` (2026-12-07, post-Trim Slices 1–3 and Audit & Hardening Slices 1–6: PRs `#1222`, `#1224`–`#1228`, and final hardening).
 - **Owning question ledger:** [docs/planning/open-questions.json](../docs/planning/open-questions.json) (projected table in [open-questions.md](open-questions.md)).
 - **Complete per-file index:** [generated/files.md](../generated/files.md).
 
@@ -18,13 +18,13 @@ This page is the single scannable register of everything currently in `agentic-e
 
 ## 1. Repository map at a glance
 
-Measured counts on `main` (post-Audit Slices 1–5 + PR `#1227`): **33/40** counted Markdown files (`md-file-cap` limit 40, zero exceptions), **59 production Python files (`57` in `src/lockstep/` + `2` in `scripts/`, `13,190` non-generated lines counted by `ship_sprawl.py`)** vs. the `15,000`-line budget in `lockstep.yaml` (`1,810` lines headroom), **55 test Python files (`51` `test_*.py`)**, **3 OpenSpec capability specs** (`162` requirements, `442` scenarios, `0` accepted trace gaps), and **3 active open GitHub issues** (`#1181`, `#1120`, `#856`, plus `235` `on-hold`).
+Measured counts on `main` (post-Audit & Hardening Slices 1–6 + PR `#1227`): **34/40** counted Markdown files (`md-file-cap` limit 40, zero exceptions), **59 production Python files (`57` in `src/lockstep/` + `2` in `scripts/`, `13,205` non-generated lines counted by `ship_sprawl.py`)** vs. the `15,000`-line budget in `lockstep.yaml` (`1,795` lines headroom), **55 test Python files (`51` `test_*.py`)**, **3 OpenSpec capability specs** (`162` requirements, `442` scenarios, `0` accepted trace gaps), and **3 active open GitHub issues** (`#1181`, `#1120`, `#856`, plus `235` `on-hold`).
 
 | Area | Path(s) | Live status | What it actually does today |
 | --- | --- | --- | --- |
 | **Lockstep runtime** | `src/lockstep/` (57 files), `scripts/{ship,plan_content}.py` | **Active** | CLI (`lockstep`, `lockstep-hook`, `ship`), pytest `@pytest.mark.req` plugin, 14 configurable commit checks, 4 configurable `PreToolUse` guard features, `PostToolUse` `lockstep refresh` (with synced requirement docstrings), `SessionStart` orientation (`wiki/index.md` front door), LikeC4 → `.importlinter`, anti-sprawl + fast-lane + memory-admission + delivery-gate + opt-in intent-gate + privacy-gated `ship`, and `run-plan`. |
-| **Specifications** | `openspec/specs/{lockstep-checks,lockstep-guard,ship}/spec.md` | **Active** | 161 requirements and 441 scenarios specifying Lockstep checks, edit guard/init/template/hooks, and `ship`. |
-| **Starter template** | `copier.yml`, `template/` (35 files) | **Active** | Copier template producing new Python repos with lean `lockstep.yaml` (standard 6+9 `document_homes:`, `planning.intent_check: warn`), `wiki/index.md`, crisp 1-page `docs/GOAL.md`, `docs/planning/open-questions.json`, `research/raw/` + `research/README.md`, `criteria-list.json`, Claude/Codex/Antigravity hooks, LikeC4 `model.c4`, arc42, `openspec/specs/core/spec.md`, and Zensical docs build. |
+| **Specifications** | `openspec/specs/{lockstep-checks,lockstep-guard,ship}/spec.md` | **Active** | 162 requirements and 442 scenarios specifying Lockstep checks, edit guard/init/template/hooks, and `ship`. |
+| **Starter template** | `copier.yml`, `template/` (36 files) | **Active** | Copier template producing new Python repos with lean `lockstep.yaml` (standard 6+9 `document_homes:`, `planning.intent_check: warn`), `wiki/index.md`, crisp 1-page `docs/GOAL.md`, living `docs/decisions/DECISIONS.md`, `docs/planning/open-questions.json`, `research/raw/` + `research/README.md`, `criteria-list.json`, Claude/Codex/Antigravity hooks, LikeC4 `model.c4`, arc42, `openspec/specs/core/spec.md`, and Zensical docs build. |
 | **Authored build wiki** | `wiki/{index,audit,lockstep,open-questions}.md` | **Active** | Progressive-disclosure navigation for humans and agents working on AES. |
 | **Generated navigation** | `generated/wiki/*.md`, `generated/files.md` | **Active (generated)** | Rebuilt by `lockstep refresh` / `lockstep check project`: one capability page per OpenSpec spec plus one catalog row per tracked file. |
 | **Architecture & decisions** | `docs/architecture/{GOAL,LOCKSTEP,DOCUMENTATION,SYSTEM_BOUNDARY,FEEDBACK_AND_POLICY,ECOSYSTEM,arc42}.md`, `docs/architecture/lockstep.c4`, `docs/model/{ODD.md,trace.yaml}`, `docs/decisions/0008–0015`, `docs/planning/next.goal.md` | **Active (partially conflicted)** | Normative intent, component contract, system model, accepted ADRs, and Lean AES v2 plan. Several architecture pages still mix the older 5-part umbrella scope with Lean AES v2 (see Inconsistency #5). |
@@ -56,7 +56,7 @@ Measured counts on `main` (post-Audit Slices 1–5 + PR `#1227`): **33/40** coun
 ### B. Concrete code, config, and documentation bugs found on `main`
 
 6. **`side_file.py:_TOP` bug (fixed)** (`Q70`)
-   - **Fixed:** Added `docmeta`, `trace`, and `session_start` to [src/lockstep/side_file.py:58-62](../src/lockstep/side_file.py#L58-L62) (`_TOP`) with a regression test, and fixed `ship_sprawl._count_working_prod_lines` to check repo-relative parts instead of skipping checkouts inside `worktrees/`.
+   - **Fixed:** Added `docmeta`, `trace`, and `session_start` to [src/lockstep/side_file.py:39-43](../src/lockstep/side_file.py#L39-L43) (`_TOP`) with a regression test, and fixed `ship_sprawl._count_working_prod_lines` to check repo-relative parts instead of skipping checkouts inside `worktrees/`.
 
 7. **`lockstep init` aligned with Copier `template/lockstep.yaml.jinja` (resolved)** (`Q70`)
    - **Resolved (2026-12-07):** [src/lockstep/init_repo.py](../src/lockstep/init_repo.py) now emits the aligned Lean AES v2 starter config (`generated_wiki: true`, `file_index: true`, `guard: {mode: warn, derived_targets: block}`, standard `document_homes:`, no forced `layout:` rows) and creates `wiki/index.md` when absent.
@@ -75,8 +75,8 @@ Measured counts on `main` (post-Audit Slices 1–5 + PR `#1227`): **33/40** coun
    - Lean AES v2 now includes opt-in `planning.intent_check` (`off | warn | block`, `src/lockstep/intent_gate.py`, default `warn` on fresh repos) verifying that added/modified OpenSpec proposals record the verbatim ask, explicit `Shortcuts / Left Out`, and an independent cold-read receipt (`ship --record-intent-check`) before merging. End-to-end product verification still requires live target-user contact and delivery evidence (`delivery_gate.py`).
 2. **Thin live dogfood hook signal and unproven value beyond mechanism** (`Q71`, `Q33`, `Decision 0010`)
    - `osint-workbench` passes `lockstep check trace` and `arch check` cleanly; `dodaf`'s `.importlinter` is hand-authored without a `.c4` diagram (running `make layers` directly rather than `lockstep check arch check`). Earlier controlled benchmarks showed low overhead (`+4.5%` cost, `-11.4%` turns on `v3-stress`), not yet an accuracy advantage over plain arms.
-3. **Production code budget (reclaimed via `6A`, `1,854` lines headroom)** (`Q71`)
-   - After retiring unused subsystems (`6A`, PR `#1222`) and excluding generated docstring blocks from line counts (`2B`, PR `#1224`), counted production Python stands at `13,190 / 15,000` lines (`1,810` lines headroom).
+3. **Production code budget (reclaimed via `6A`, `1,795` lines headroom)** (`Q71`)
+   - After retiring unused subsystems (`6A`, PR `#1222`) and excluding generated docstring blocks from line counts (`2B`, PR `#1224`), counted production Python stands at `13,205 / 15,000` lines (`1,795` lines headroom).
 4. **Projection module cohesion (`Q24`, resolved)**
    - Slice 2 (`2B`, PR `#1224`) decoupled docstring requirement sync (`project.docstring_text`, default `true`) from `generated_wiki`/`file_index`; `doc_projection.py`, `layout_wiki.py`, and `checks/project.py` each own a distinct projection role orchestrated through `lockstep check project` and `lockstep refresh`.
 5. **Unproven host/hook parity on Codex (`Q26`, `Q59`)**
@@ -123,7 +123,7 @@ All 8 audit alignment questions (`Q64`–`Q70`, `Q72`) are now resolved and ship
 
 | ID | Topic | Summary |
 | --- | --- | --- |
-| `Q71` | Dogfood telemetry evidence | Prod-line headroom reclaimed (~`1,900` lines) and `dodaf`/`osint-workbench` arch checks verified; ongoing live hook telemetry collection remains open. |
+| `Q71` | Dogfood telemetry evidence | Prod-line headroom reclaimed (`1,795` lines under `15,000`) and `dodaf`/`osint-workbench` checks verified passing; ongoing live hook telemetry collection remains open. |
 | `Q25`, `Q31`, `Q32` | End-to-end sync proof, upward edits, behavioral typing | Broader default-session sync proof (`Q25`), OpenSpec upward-edit parity (`Q31`), and behavioral typing assessment (`Q32`). |
 | `Q26`, `Q59` | Codex live hook parity & second-user run | Capture real Codex `apply_patch` payload (`Q26`) and verify Codex second-user run when quota is available (`Q59`). |
 | `Q46`, `Q57`, `Q62`, `Q63` | Smaller check/workflow refinements | N/A-with-reason (`Q46`), Project Meta laptop-only archive check (`Q57`), duplicate session resume (`Q62`), acceptance diff check (`Q63`). |

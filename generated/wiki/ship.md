@@ -87,7 +87,7 @@ ID: `ship/add-on-gates-switch-off-from-the-copier-answers` — Status: **impleme
 
 Implemented by:
 
-- `lockstep.checks.config.copier_answer_on` — [`src/lockstep/checks/config.py:363`](../../src/lockstep/checks/config.py#L363)
+- `lockstep.checks.config.copier_answer_on` — [`src/lockstep/checks/config.py:364`](../../src/lockstep/checks/config.py#L364)
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
 
 - Scenario `the-planning-gate-is-switched-off`: tested by `tests/test_ship.py::test_the_planning_gate_is_switched_off` ([`tests/test_ship.py:1709`](../../tests/test_ship.py#L1709))
@@ -451,7 +451,7 @@ After it has caught up with the default branch and before it runs the check, `sc
 Implemented by:
 
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
-- `lockstep.ship.accept_refusal` — [`src/lockstep/ship.py:604`](../../src/lockstep/ship.py#L604)
+- `lockstep.ship.accept_refusal` — [`src/lockstep/ship.py:605`](../../src/lockstep/ship.py#L605)
 
 - Scenario `a-passing-record-at-head-merges`: tested by `tests/test_ship.py::test_a_passing_hidden_test_record_at_head_merges` ([`tests/test_ship.py:1838`](../../tests/test_ship.py#L1838)), `tests/test_ship.py::test_a_record_made_on_a_detached_head_is_found_by_its_commit` ([`tests/test_ship.py:1892`](../../tests/test_ship.py#L1892))
 - Scenario `a-failing-or-out-of-date-record-is-refused`: tested by `tests/test_ship.py::test_a_failing_or_out_of_date_hidden_test_record_is_refused` ([`tests/test_ship.py:1847`](../../tests/test_ship.py#L1847)), `tests/test_ship.py::test_the_newest_record_counts` ([`tests/test_ship.py:1876`](../../tests/test_ship.py#L1876)), `tests/test_ship.py::test_an_unreadable_record_is_skipped_with_a_warning` ([`tests/test_ship.py:1899`](../../tests/test_ship.py#L1899))
@@ -467,7 +467,7 @@ Before the planning gate and the check, `ship` SHALL run Lockstep's prior-art ch
 Implemented by:
 
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
-- `lockstep.ship.prior_art_refusal` — [`src/lockstep/ship.py:442`](../../src/lockstep/ship.py#L442)
+- `lockstep.ship.prior_art_refusal` — [`src/lockstep/ship.py:443`](../../src/lockstep/ship.py#L443)
 
 - Scenario `a-change-with-no-record-is-refused`: tested by `tests/test_ship.py::test_a_change_with_no_record_is_refused` ([`tests/test_ship.py:1601`](../../tests/test_ship.py#L1601))
 - Scenario `a-change-with-a-record-merges`: tested by `tests/test_ship.py::test_a_change_with_a_record_merges` ([`tests/test_ship.py:1611`](../../tests/test_ship.py#L1611))
@@ -547,7 +547,7 @@ When the rebase in "Rebase a branch that is behind the default branch before che
 Implemented by:
 
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
-- `lockstep.ship.regenerate` — [`src/lockstep/ship.py:803`](../../src/lockstep/ship.py#L803)
+- `lockstep.ship.regenerate` — [`src/lockstep/ship.py:804`](../../src/lockstep/ship.py#L804)
 
 - Scenario `a-conflict-only-in-the-status-page-is-regenerated`: tested by `tests/test_ship.py::test_a_conflict_only_in_the_status_page_is_regenerated` ([`tests/test_ship.py:1976`](../../tests/test_ship.py#L1976)), `tests/test_ship.py::test_a_status_page_conflict_with_another_conflict_still_stops` ([`tests/test_ship.py:1990`](../../tests/test_ship.py#L1990)), `tests/test_ship.py::test_a_commit_that_only_changed_the_status_page_is_dropped_and_regenerated` ([`tests/test_ship.py:2049`](../../tests/test_ship.py#L2049)), `tests/test_ship.py::test_a_regenerate_that_changes_other_files_stops` ([`tests/test_ship.py:2071`](../../tests/test_ship.py#L2071))
 - Scenario `hidden-tests-run-again-after-ship-s-own-rebase`: tested by `tests/test_ship.py::test_hidden_tests_run_again_after_ships_own_rebase` ([`tests/test_ship.py:2016`](../../tests/test_ship.py#L2016)), `tests/test_ship.py::test_a_record_out_of_date_without_a_ship_rebase_is_still_refused` ([`tests/test_ship.py:2040`](../../tests/test_ship.py#L2040)), `tests/test_ship.py::test_a_record_under_another_branch_name_is_found_after_ships_rebase` ([`tests/test_ship.py:2061`](../../tests/test_ship.py#L2061))
@@ -614,7 +614,7 @@ ID: `ship/ship-prior-art-gate-obeys-checks-prior-art-from-the-default-branch` �
 
 Implemented by:
 
-- `lockstep.checks.config.check_setting` — [`src/lockstep/checks/config.py:189`](../../src/lockstep/checks/config.py#L189)
+- `lockstep.checks.config.check_setting` — [`src/lockstep/checks/config.py:190`](../../src/lockstep/checks/config.py#L190)
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
 
 - Scenario `ship-skips-prior-art-when-checks-prior-art-is-off-on-the-default-branch`: tested by `tests/test_ship.py::test_ship_skips_prior_art_when_off_on_default_branch` ([`tests/test_ship.py:1653`](../../tests/test_ship.py#L1653))
@@ -639,7 +639,7 @@ Implemented by:
 
 ID: `ship/skip-duplicate-pre-push-lockstep-fast-and-pass-pythonpath-to-lane-sweep` — Status: **implemented and tested**
 
-When `ship` pushes a commit whose check just passed, it SHALL set `LEFTHOOK_EXCLUDE` to include both `lockstep-fast` and `lockstep-full` (preserving any existing exclusions and never excluding `sec... ([spec](../../openspec/specs/ship/spec.md))
+When `ship` pushes a commit whose check just passed, it SHALL set `LEFTHOOK_EXCLUDE` to include `lockstep-fast`, `lockstep-full`, `lockstep`, and `lockstep-project` (preserving any existing exclusi... ([spec](../../openspec/specs/ship/spec.md))
 
 Implemented by:
 

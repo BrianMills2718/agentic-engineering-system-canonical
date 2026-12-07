@@ -231,11 +231,11 @@ def test_non_transient_merge_error_fails_without_retrying(monkeypatch: pytest.Mo
 def test_push_env_excludes_lockstep_fast_and_preserves_existing(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("LEFTHOOK_EXCLUDE", "other-job")
     env = push_env()
-    assert env == {"LEFTHOOK_EXCLUDE": "other-job,lockstep-fast,lockstep-full"}
+    assert env == {"LEFTHOOK_EXCLUDE": "other-job,lockstep-fast,lockstep-full,lockstep,lockstep-project"}
     assert "secrets-push" not in env["LEFTHOOK_EXCLUDE"]
 
     monkeypatch.delenv("LEFTHOOK_EXCLUDE", raising=False)
-    assert push_env() == {"LEFTHOOK_EXCLUDE": "lockstep-fast,lockstep-full"}
+    assert push_env() == {"LEFTHOOK_EXCLUDE": "lockstep-fast,lockstep-full,lockstep,lockstep-project"}
 
 
 @pytest.mark.req("ship/ship-lane-sweep-environment-includes-the-lockstep-src-root-on-pythonpath")

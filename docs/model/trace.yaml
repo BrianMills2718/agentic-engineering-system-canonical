@@ -32,7 +32,8 @@ rules:
   - id: RULE-DERIVED-TARGETS-READONLY
     statement: >-
       Direct edits to `generated/` files or inside `<!-- lockstep facts: -->` blocks are refused by
-      `lockstep-hook`, while edits to authored prose outside those blocks remain allowed.
+      `lockstep-hook`, warn-mode rules never short-circuit later blocking rules, and edits to authored
+      prose outside those blocks remain allowed.
     owner: src/lockstep/hook.py
     checks:
       - tests/lockstep/test_lockstep_hook.py::test_editing_inside_projected_fact_block_is_refused_and_outside_is_allowed

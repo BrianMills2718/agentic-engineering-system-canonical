@@ -190,10 +190,13 @@ def _param_req_markers(root: Path) -> list[tuple[str, str]]:
     """Return `(scenario_id, file:line)` for `pytest.param(..., marks=...req(...))` calls that `req_markers` skips."""
     found: list[tuple[str, str]] = []
     for path in sorted({path for folder in test_dirs(root) for path in folder.rglob("test_*.py")}):
-        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        tree = ast.parse(path.read_bytes(), filename=str(path))
         rel = path.relative_to(root)
         for node in ast.walk(tree):
-            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "param":
+            if isinstance(node, ast.Call) and (
+                (isinstance(node.func, ast.Attribute) and node.func.attr == "param")
+                or (isinstance(node.func, ast.Name) and node.func.id == "param")
+            ):
                 for kw in node.keywords:
                     if kw.arg == "marks":
                         found += [(ident, f"{rel}:{lineno}") for ident, lineno in _req_calls(kw.value)]

@@ -50,7 +50,7 @@ In a layout repository whose `lockstep.yaml` says `generated_wiki: true` and who
 Implemented by:
 
 - `lockstep.checks.project` — [`src/lockstep/checks/project.py:1`](../../src/lockstep/checks/project.py#L1)
-- `lockstep.checks.project._results_page` — [`src/lockstep/checks/project.py:445`](../../src/lockstep/checks/project.py#L445)
+- `lockstep.checks.project._results_page` — [`src/lockstep/checks/project.py:462`](../../src/lockstep/checks/project.py#L462)
 - `lockstep.layout_wiki.results_page` — [`src/lockstep/layout_wiki.py:365`](../../src/lockstep/layout_wiki.py#L365)
 
 - Scenario `results-at-this-commit-show-on-the-page`: tested by `tests/lockstep/test_lockstep_layout_wiki.py::test_results_at_this_commit_show_on_the_page` ([`tests/lockstep/test_lockstep_layout_wiki.py:209`](../../tests/lockstep/test_lockstep_layout_wiki.py#L209))
@@ -66,7 +66,7 @@ In a repository with `lockstep.yaml` whose `lockstep.yaml` says `generated_wiki:
 Implemented by:
 
 - `lockstep.checks.project` — [`src/lockstep/checks/project.py:1`](../../src/lockstep/checks/project.py#L1)
-- `lockstep.checks.project._wiki` — [`src/lockstep/checks/project.py:393`](../../src/lockstep/checks/project.py#L393)
+- `lockstep.checks.project._wiki` — [`src/lockstep/checks/project.py:410`](../../src/lockstep/checks/project.py#L410)
 - `lockstep.layout_wiki` — [`src/lockstep/layout_wiki.py:1`](../../src/lockstep/layout_wiki.py#L1)
 
 - Scenario `a-capability-page-shows-requirement-code-and-tests`: tested by `tests/lockstep/test_lockstep_layout_wiki.py::test_capability_page_shows_requirement_code_and_tests` ([`tests/lockstep/test_lockstep_layout_wiki.py:70`](../../tests/lockstep/test_lockstep_layout_wiki.py#L70)), `tests/lockstep/test_lockstep_layout_wiki.py::test_page_of_a_removed_capability_is_removed` ([`tests/lockstep/test_lockstep_layout_wiki.py:93`](../../tests/lockstep/test_lockstep_layout_wiki.py#L93)), `tests/lockstep/test_lockstep_layout_wiki.py::test_old_page_is_kept_when_writing_fails` ([`tests/lockstep/test_lockstep_layout_wiki.py:138`](../../tests/lockstep/test_lockstep_layout_wiki.py#L138)), `tests/lockstep/test_lockstep_layout_wiki.py::test_capability_named_index_is_refused` ([`tests/lockstep/test_lockstep_layout_wiki.py:154`](../../tests/lockstep/test_lockstep_layout_wiki.py#L154)), `tests/lockstep/test_lockstep_layout_wiki.py::test_wiki_and_file_index_work_without_layout_rows` ([`tests/lockstep/test_lockstep_layout_wiki.py:246`](../../tests/lockstep/test_lockstep_layout_wiki.py#L246))
@@ -487,7 +487,7 @@ Implemented by:
 - `lockstep.doc_projection` — [`src/lockstep/doc_projection.py:1`](../../src/lockstep/doc_projection.py#L1)
 
 - Scenario `refresh-only-updates-declared-facts`: tested by `tests/lockstep/checks/test_lockstep_doc_projection.py::test_refresh_only_updates_declared_facts` ([`tests/lockstep/checks/test_lockstep_doc_projection.py:208`](../../tests/lockstep/checks/test_lockstep_doc_projection.py#L208)), `tests/lockstep/checks/test_lockstep_doc_projection.py::test_empty_repository_does_not_invent_coverage` ([`tests/lockstep/checks/test_lockstep_doc_projection.py:255`](../../tests/lockstep/checks/test_lockstep_doc_projection.py#L255)), `tests/lockstep/checks/test_lockstep_doc_projection.py::test_refresh_ignores_unrelated_file_edit` ([`tests/lockstep/checks/test_lockstep_doc_projection.py:263`](../../tests/lockstep/checks/test_lockstep_doc_projection.py#L263))
-- Scenario `installed-post-edit-hook-refreshes-and-precommit-rejects-stale`: tested by `tests/lockstep/checks/test_lockstep_doc_projection.py::test_refresh_records_source_error_without_raw_tool_input` ([`tests/lockstep/checks/test_lockstep_doc_projection.py:221`](../../tests/lockstep/checks/test_lockstep_doc_projection.py#L221)), `tests/lockstep/checks/test_lockstep_doc_projection.py::test_installed_post_edit_hook_refreshes_and_precommit_rejects_stale` ([`tests/lockstep/checks/test_lockstep_doc_projection.py:277`](../../tests/lockstep/checks/test_lockstep_doc_projection.py#L277)), `tests/lockstep/checks/test_lockstep_doc_projection.py::test_refresh_updates_generated_wiki_and_file_index_on_source_edit` ([`tests/lockstep/checks/test_lockstep_doc_projection.py:428`](../../tests/lockstep/checks/test_lockstep_doc_projection.py#L428)), `tests/lockstep/test_lockstep_init.py::test_init_upgrades_recognized_lefthook_command` ([`tests/lockstep/test_lockstep_init.py:113`](../../tests/lockstep/test_lockstep_init.py#L113)), `tests/lockstep/test_lockstep_init.py::test_init_preserves_custom_lefthook_and_does_not_skip_comments` ([`tests/lockstep/test_lockstep_init.py:185`](../../tests/lockstep/test_lockstep_init.py#L185))
+- Scenario `installed-post-edit-hook-refreshes-and-precommit-rejects-stale`: tested by `tests/lockstep/checks/test_lockstep_doc_projection.py::test_refresh_records_source_error_without_raw_tool_input` ([`tests/lockstep/checks/test_lockstep_doc_projection.py:221`](../../tests/lockstep/checks/test_lockstep_doc_projection.py#L221)), `tests/lockstep/checks/test_lockstep_doc_projection.py::test_installed_post_edit_hook_refreshes_and_precommit_rejects_stale` ([`tests/lockstep/checks/test_lockstep_doc_projection.py:277`](../../tests/lockstep/checks/test_lockstep_doc_projection.py#L277)), `tests/lockstep/checks/test_lockstep_doc_projection.py::test_refresh_updates_generated_wiki_and_file_index_on_source_edit` ([`tests/lockstep/checks/test_lockstep_doc_projection.py:428`](../../tests/lockstep/checks/test_lockstep_doc_projection.py#L428)), `tests/lockstep/test_lockstep_init.py::test_init_upgrades_recognized_lefthook_command` ([`tests/lockstep/test_lockstep_init.py:116`](../../tests/lockstep/test_lockstep_init.py#L116)), `tests/lockstep/test_lockstep_init.py::test_init_preserves_custom_lefthook_and_does_not_skip_comments` ([`tests/lockstep/test_lockstep_init.py:188`](../../tests/lockstep/test_lockstep_init.py#L188))
 
 ## instructions a nested file repeats nothing from its parents
 
@@ -741,7 +741,7 @@ ID: `lockstep-checks/project-check-fails-on-stale-or-unreachable-wiki-pages` —
 Implemented by:
 
 - `lockstep.checks.project` — [`src/lockstep/checks/project.py:1`](../../src/lockstep/checks/project.py#L1)
-- `lockstep.checks.project.wiki_problems` — [`src/lockstep/checks/project.py:474`](../../src/lockstep/checks/project.py#L474)
+- `lockstep.checks.project.wiki_problems` — [`src/lockstep/checks/project.py:491`](../../src/lockstep/checks/project.py#L491)
 - `lockstep.layout_wiki` — [`src/lockstep/layout_wiki.py:1`](../../src/lockstep/layout_wiki.py#L1)
 - `lockstep.wiki_reach` — [`src/lockstep/wiki_reach.py:1`](../../src/lockstep/wiki_reach.py#L1)
 
@@ -790,7 +790,7 @@ Implemented by:
 - Scenario `stale-requirement-text-fails-the-check`: tested by `tests/lockstep/checks/test_lockstep_check_project.py::test_stale_requirement_text_fails_the_check` ([`tests/lockstep/checks/test_lockstep_check_project.py:93`](../../tests/lockstep/checks/test_lockstep_check_project.py#L93)), `tests/lockstep/checks/test_lockstep_check_project.py::test_cli_check_exits_1_when_stale` ([`tests/lockstep/checks/test_lockstep_check_project.py:165`](../../tests/lockstep/checks/test_lockstep_check_project.py#L165))
 - Scenario `a-planned-file-s-plan-copy-follows-a-reworded-requirement`: tested by `tests/lockstep/test_lockstep_layout_plan.py::test_a_planned_file_s_plan_copy_follows_a_reworded_requirement` ([`tests/lockstep/test_lockstep_layout_plan.py:265`](../../tests/lockstep/test_lockstep_layout_plan.py#L265))
 - Scenario `posttooluse-refresh-updates-implementing-docstrings-on-spec-or-code-edits`: tested by `tests/lockstep/checks/test_lockstep_doc_projection.py::test_posttooluse_refresh_updates_implementing_docstrings_on_spec_or_code_edits` ([`tests/lockstep/checks/test_lockstep_doc_projection.py:523`](../../tests/lockstep/checks/test_lockstep_doc_projection.py#L523))
-- Scenario `docstring-text-immediately-after-implements-is-preserved-across-repeated-runs`: tested by `tests/lockstep/test_lockstep_layout_plan.py::test_docstring_text_immediately_after_implements_is_preserved` ([`tests/lockstep/test_lockstep_layout_plan.py:506`](../../tests/lockstep/test_lockstep_layout_plan.py#L506))
+- Scenario `docstring-text-immediately-after-implements-is-preserved-across-repeated-runs`: tested by `tests/lockstep/test_lockstep_layout_plan.py::test_docstring_text_immediately_after_implements_is_preserved` ([`tests/lockstep/test_lockstep_layout_plan.py:520`](../../tests/lockstep/test_lockstep_layout_plan.py#L520))
 
 ## seams component public interfaces are declared in python and enforced at check time
 

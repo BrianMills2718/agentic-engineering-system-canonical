@@ -155,7 +155,7 @@ owner: {owner}
 
 sources:
   # A `Source:` line starting with this regex counts as a human's word; `Source: inferred by agent (...)` never does.
-  human_pattern: "{human_pattern}"
+  human_pattern: {json.dumps(human_pattern)}
 
 # The planning part: ship's planning gates, each block, warn (print the plan verdict and merge) or off.
 # ship reads them from the default branch, so a branch cannot change its own gate.
@@ -176,7 +176,7 @@ guard:
 document_homes:
 {homes}
 
-# Opt-in file-level layout plan (`governed:` folders and `layout:` rows). Uncomment when opting into `checks.layout: block`.
+# Opt-in file-level layout plan (`governed:` folders and `layout:` rows). Uncomment to enforce per-file rows.
 # governed: []
 # layout: []
 """
@@ -352,21 +352,26 @@ def _migrate_old_pre_commit(data: dict, generated: tuple[str, ...]) -> bool:
 
 def _lefthook(path: Path, source: str) -> str:
     """Add a `lockstep` pre-push command to lefthook.yml (created if absent), migrating init's old pre-commit command. Returns `wrote` or `skipped`."""
-    names = " ".join(name for name in CHECK_NAMES if name not in ("arch", "test-first", "project", "mutation"))
+    # `""` already runs the whole-tree layout check, so omit `layout` here to avoid running it twice.
+    names = " ".join(name for name in CHECK_NAMES if name not in ("arch", "test-first", "project", "mutation", "layout"))
+    legacy_names = " ".join(name for name in CHECK_NAMES if name not in ("arch", "test-first", "project", "mutation"))
     # `lockstep check` with no name diffs against HEAD, which a repository's first commit does not have yet.
     skip_first = '[ -z "$c" ] && ! git rev-parse -q --verify HEAD >/dev/null && continue'
     old_run = f'for c in "" {names}; do {skip_first}; uvx --from {source} lockstep check $c || exit 1; done'
+    legacy_old = f'for c in "" {legacy_names}; do {skip_first}; uvx --from {source} lockstep check $c || exit 1; done'
     freshness = f'uvx --from {source} lockstep check project --check'
     run = f'{old_run} && {freshness}'
+    legacy_run = f'{legacy_old} && {freshness}'
+    upgradable = (old_run, legacy_old, legacy_run)
     yaml, data, commands = _load_lefthook(path)
-    changed = _migrate_old_pre_commit(data, (old_run, run))
+    changed = _migrate_old_pre_commit(data, (*upgradable, run))
     existing = commands.get("lockstep")
     if existing is None:
         commands["lockstep"] = {"run": run}
         changed = True
     elif isinstance(existing, dict) and existing.get("run") == run:
         pass
-    elif isinstance(existing, dict) and existing.get("run") == old_run:
+    elif isinstance(existing, dict) and existing.get("run") in upgradable:
         # Only an exact known generated command is safe to upgrade in place.
         existing["run"] = run
         changed = True
@@ -421,7 +426,7 @@ def _hooks_path_note(root: Path) -> str | None:
     configured = done.stdout.strip() if done.returncode == 0 else ""
     if configured and configured not in (".githooks", ".git/hooks"):
         return (f"git core.hooksPath is set to {configured!r}, which overrides lefthook.yml; "
-                "reconcile core.hooksPath or invoke `lefthook run pre-commit` from that hooks folder")
+                "reconcile core.hooksPath or invoke `lefthook run pre-push` from that hooks folder")
     return None
 
 

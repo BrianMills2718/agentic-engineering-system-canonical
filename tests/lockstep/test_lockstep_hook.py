@@ -788,3 +788,54 @@ def test_antigravity_normalization_preserves_content_and_ignores_dot_agents_cwd(
         },
     }))
     assert edit_out is not None and edit_out["hookSpecificOutput"]["permissionDecision"] == "deny"
+
+
+def test_warn_document_home_does_not_bypass_block_unplanned_or_fixed(tmp_path, monkeypatch):
+    monkeypatch.delenv("PCW_MODE", raising=False)
+    (tmp_path / "openspec/specs/core").mkdir(parents=True)
+    (tmp_path / "openspec/specs/core/spec.md").write_text("# core\n\n### Requirement: Keep\n\nKeep.\n", encoding="utf-8")
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src/planned.py").write_text('"""Implements: core/keep"""\n', encoding="utf-8")
+    (tmp_path / "lockstep.yaml").write_text(
+        "schema: lockstep.side.v1\n"
+        "governed: [src/]\n"
+        "fixed: ['src/*']\n"
+        "guard:\n"
+        "  mode: warn\n"
+        "document_homes:\n"
+        "  docs/arch/: Architecture docs\n"
+        "layout:\n"
+        "  - path: src/planned.py\n"
+        "    purpose: Planned module\n"
+        "    implements: [core/keep]\n"
+        "    tests: [tests/test_planned.py]\n",
+        encoding="utf-8",
+    )
+    # 1) Shell command touching a warn-only misplaced doc AND a fixed/unplanned code file MUST deny.
+    out = decide({"tool_name": "Bash", "cwd": str(tmp_path), "tool_input": {"command": "echo hi > rogue.md && echo x=1 > src/unplanned.py"}})
+    assert out is not None and out["hookSpecificOutput"]["permissionDecision"] == "deny"
+
+    # 2) Edit-vs-shell parity when unplanned_files is block and document_homes is warn.
+    (tmp_path / "lockstep.yaml").write_text(
+        "schema: lockstep.side.v1\n"
+        "governed: [docs/]\n"
+        "guard:\n"
+        "  mode: warn\n"
+        "  unplanned_files: block\n"
+        "  document_homes: warn\n"
+        "document_homes:\n"
+        "  docs/arch/: Architecture docs\n"
+        "layout:\n"
+        "  - path: src/planned.py\n"
+        "    purpose: Planned module\n"
+        "    implements: [core/keep]\n"
+        "    tests: [tests/test_planned.py]\n",
+        encoding="utf-8",
+    )
+    shell_out = decide({"tool_name": "Bash", "cwd": str(tmp_path), "tool_input": {"command": "echo hi > docs/rogue.md"}})
+    assert shell_out is not None and shell_out["hookSpecificOutput"]["permissionDecision"] == "deny"
+
+    # 3) Multi-file apply_patch where file 1 warns (document_home) and file 2 denies (unplanned) MUST deny.
+    patch = "*** Begin Patch\n*** Add File: rogue.md\n+hi\n*** Add File: docs/unplanned.md\n+x\n*** End Patch\n"
+    patch_out = decide({"tool_name": "apply_patch", "cwd": str(tmp_path), "tool_input": {"input": patch}})
+    assert patch_out is not None and patch_out["hookSpecificOutput"]["permissionDecision"] == "deny"

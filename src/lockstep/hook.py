@@ -372,92 +372,82 @@ def _derived_outcome(root: Path, reason: str, record: dict) -> dict | None:
 
 
 def _shell_derived_refusal(root: Path, targets: list[str], call: dict) -> dict | None:
-    """Refuse or warn when a shell write targets a derived file or projected fact block."""
-    if _feature_mode(root, "derived_targets") == "off":
-        return None
-    for rel in targets:
-        if derived := _derived_target_reason(root, rel, call):
-            return _derived_outcome(root, derived, {"tool": call.get("tool_name"), "files": [rel], "why": "derived_target"})
-    return None
-
-
-def _edit_prechecks(call: dict, root: Path, rel: str, path: Path) -> dict | None:
-    """Refuse or warn for derived-target edits."""
-    if _feature_mode(root, "derived_targets") != "off" and (derived := _derived_target_reason(root, rel, call, path)):
-        return _derived_outcome(root, derived, {"file": rel, "why": "derived_target"})
-    return None
-
-
-def _shell_home_refusal(root: Path, targets: list[str], call: dict, *, has_layout: bool = False) -> dict | None:
-    """Warn or refuse when a shell command writes a Markdown file outside every declared `document_homes:`."""
-    if _feature_mode(root, "document_homes") != "off":
-        from lockstep.layout_plan import misplaced_document
+    if _feature_mode(root, "derived_targets") != "off":
         for rel in targets:
-            if (not has_layout or artifact_for_path(root, rel) is None) and not _ignored(root, rel) and (home := misplaced_document(root, rel)):
-                return _refuse_or_warn(root, [rel], {"tool": call.get("tool_name"), "files": [rel], "why": "document_home"},
-                                       home, feature="document_homes")
+            if derived := _derived_target_reason(root, rel, call):
+                return _derived_outcome(root, derived, {"tool": call.get("tool_name"), "files": [rel], "why": "derived_target"})
     return None
 
 
-def _layout_free_shell(call: dict, cwd: Path, command: str) -> dict | None:
-    """Narrow PreToolUse shell handling when no `layout:` plan exists: guard derived targets and document_homes."""
-    if (side_root := _side_root(cwd)) is None or _guard_is_off(side_root):
+def _first_deny(steps) -> dict | None:
+    """Run check callables in order; return the first `deny` immediately, else the first warning (matching log state)."""
+    warn: tuple[dict, str | None, list] | None = None
+    for step in steps:
+        before = len(_PENDING)
+        res = step()
+        if res and res.get("hookSpecificOutput", {}).get("permissionDecision") == "deny":
+            return res
+        if res and warn is None:
+            warn = (res, _LAST.get("message"), _PENDING[before:])
+    if warn is None:
         return None
-    targets = _shell_write_targets(side_root, cwd, command)
-    return _shell_derived_refusal(side_root, targets, call) or _shell_home_refusal(side_root, targets, call)
+    _LAST["message"], _PENDING[:] = warn[1], warn[2]
+    return warn[0]
 
 
-def _layout_free_edit(call: dict, start: Path, path: Path) -> dict | None:
-    """Narrow PreToolUse edit handling when no `layout:` plan exists: guard derived targets and document_homes."""
-    if (side_root := _side_root(start)) is None or _guard_is_off(side_root) or not (rel := _rel_in_root(side_root, path)):
-        return None
-    if denied := _edit_prechecks(call, side_root, rel, path):
-        return denied
-    if _feature_mode(side_root, "document_homes") != "off" and not _ignored(side_root, rel):
+def _home_refusal(root: Path, rel: str, record: dict, *, has_layout: bool = False, check_ignored: bool = True) -> dict | None:
+    if _feature_mode(root, "document_homes") != "off" and (not has_layout or artifact_for_path(root, rel) is None):
         from lockstep.layout_plan import misplaced_document
-        if home := misplaced_document(side_root, rel):
-            return _refuse_or_warn(side_root, [rel], {"file": rel, "why": "document_home"}, home, feature="document_homes")
+        if (not check_ignored or not _ignored(root, rel)) and (home := misplaced_document(root, rel)):
+            return _refuse_or_warn(root, [rel], record, home, feature="document_homes")
     return None
 
 
-def _shell_planned_outcome(call: dict, root: Path, named: list[tuple[str, str]], targets: list[str]) -> dict | None:
-    written = [r for r, _ in named if r in targets]
-    if written and _feature_mode(root, "unplanned_files") != "off":
-        names = ", ".join(written)
-        return _refuse_or_warn(root, written, {"tool": call.get("tool_name"), "files": [r for r, _ in named], "why": "shell_write"},
-                               f"This command writes {names}, a planned file, from the shell, which skips the plan check. "
-                               "Use the Edit tool for planned files so symbol and layout checks apply.",
-                               feature="unplanned_files")
-    return None
-
-
-def decide_shell(call: dict, command: str) -> dict | None:
-    """A shell command touching a layout repository: guard derived targets, unplanned files, and shell writes to planned files."""
-    from lockstep.aes_bridge import target
-
-    cwd = Path(call.get("cwd") or os.getcwd())
-    root = find_root(cwd)
-    if _guard_is_off(root or _side_root(cwd)):
-        return None
-    if root is None:
-        return _layout_free_shell(call, cwd, command)
-    targets = _shell_write_targets(root, cwd, command)
-    if denied := _shell_derived_refusal(root, targets, call) or _shell_home_refusal(root, targets, call, has_layout=True):
-        return denied
+def _shell_unplanned(call: dict, root: Path, targets: list[str]) -> dict | None:
     if _feature_mode(root, "unplanned_files") != "off":
         if unplanned := [(rel, why) for rel in targets for why in [unplanned_reason(root, rel)] if why]:
             rels = [rel for rel, _ in unplanned]
             reason = f"This command writes {', '.join(rels)} from the shell. {unplanned[0][1]}"
             return _refuse_or_warn(root, rels, {"tool": call.get("tool_name"), "files": rels, "why": "shell_unplanned"},
                                    _with_allowed(root, rels[0], reason), feature="unplanned_files")
+    return None
+
+
+def _shell_planned_outcome(call: dict, root: Path, named: list[tuple[str, str]], targets: list[str]) -> dict | None:
+    written = [r for r, _ in named if r in targets]
+    if written and _feature_mode(root, "unplanned_files") != "off":
+        return _refuse_or_warn(root, written, {"tool": call.get("tool_name"), "files": [r for r, _ in named], "why": "shell_write"},
+                               f"This command writes {', '.join(written)}, a planned file, from the shell, which skips the plan check. "
+                               "Use the Edit tool for planned files so symbol and layout checks apply.",
+                               feature="unplanned_files")
+    return None
+
+
+def decide_shell(call: dict, command: str) -> dict | None:
+    """Guard shell writes: derived targets, unplanned files, planned shell writes, and document_homes (deny beats warn)."""
+    from lockstep.aes_bridge import target
+
+    cwd = Path(call.get("cwd") or os.getcwd())
+    root = find_root(cwd)
+    active = root or _side_root(cwd)
+    if active is None or _guard_is_off(active):
+        return None
+    targets = _shell_write_targets(active, cwd, command)
+    def _homes() -> dict | None:
+        return _first_deny(
+            (lambda r=rel: _home_refusal(active, r, {"tool": call.get("tool_name"), "files": [r], "why": "document_home"},
+                                         has_layout=root is not None, check_ignored=False)) for rel in targets
+        )
+    if root is None:
+        return _first_deny([lambda: _shell_derived_refusal(active, targets, call), _homes])
     named = [(a["locator"]["exact_path"], a["id"]) for a in target(root).get("planned_artifacts") or []
              if a.get("locator", {}).get("exact_path")
              and (a["locator"]["exact_path"] in command or a["locator"]["exact_path"] in targets)]
-    if not named:
-        if targets:
-            log(root, {"tool": call.get("tool_name"), "files": targets, "decision": "pass", "why": "shell_write_unruled"})
-        return None
-    return _shell_planned_outcome(call, root, named, targets)
+    outcome = _first_deny([lambda: _shell_derived_refusal(root, targets, call), lambda: _shell_unplanned(call, root, targets),
+                           lambda: _shell_planned_outcome(call, root, named, targets), _homes])
+    if outcome is None and not named and targets:
+        log(root, {"tool": call.get("tool_name"), "files": targets, "decision": "pass", "why": "shell_write_unruled"})
+    return outcome
 
 
 def _enabled_edit_paths(call: dict) -> Iterator[tuple[Path, Path, Path | None]]:
@@ -471,37 +461,37 @@ def _enabled_edit_paths(call: dict) -> Iterator[tuple[Path, Path, Path | None]]:
             yield path, start, root
 
 
+def _edit_one(call: dict, path: Path, start: Path, root: Path | None) -> dict | None:
+    active = root or _side_root(start)
+    if active is None or not (rel := _rel_in_root(active, path)):
+        return None
+    def _derived() -> dict | None:
+        if _feature_mode(active, "derived_targets") != "off" and (d := _derived_target_reason(active, rel, call, path)):
+            return _derived_outcome(active, d, {"file": rel, "why": "derived_target"})
+        return None
+    if root is None:
+        return _first_deny([_derived, lambda: _home_refusal(active, rel, {"file": rel, "why": "document_home"})])
+    def _symbols() -> dict | None:
+        if (art := artifact_for_path(root, rel)) is not None and _feature_mode(root, "symbols") != "off":
+            if added := _added_symbols(call, root, rel, path):
+                return _refuse_or_warn(root, [rel], {"file": rel, "artifact": art, "why": "symbols"}, " ".join(added), feature="symbols")
+        return None
+    return _first_deny([_derived, lambda: _out_of_place(root, rel), _symbols])
+
+
 def decide(call: dict) -> dict | None:
     if (command := shell_command(call)) is not None:
         return decide_shell(call, command)
-    for path, start, root in _enabled_edit_paths(call):
-        if root is None:
-            if denied := _layout_free_edit(call, start, path):
-                return denied
-            continue
-        rel = path.resolve().relative_to(root.resolve()).as_posix()
-        if precheck := _edit_prechecks(call, root, rel, path) or _out_of_place(root, rel):
-            return precheck
-        if (art := artifact_for_path(root, rel)) is None:
-            continue
-        added = _added_symbols(call, root, rel, path) if _feature_mode(root, "symbols") != "off" else []
-        if added:
-            return _refuse_or_warn(root, [rel], {"file": rel, "artifact": art, "why": "symbols"}, " ".join(added),
-                                   feature="symbols")
-    return None
+    return _first_deny((lambda p=p, s=s, r=r: _edit_one(call, p, s, r)) for p, s, r in _enabled_edit_paths(call))
 
 
 def _out_of_place(root: Path, rel: str) -> dict | None:
     """The answer for a file the plan does not declare, or a document outside every home (warn or refuse); else None."""
-    from lockstep.layout_plan import misplaced_document
-    if _feature_mode(root, "unplanned_files") != "off" and (unplanned := unplanned_reason(root, rel)):
-        return _refuse_or_warn(root, [rel], {"file": rel, "why": "unplanned"}, _with_allowed(root, rel, unplanned),
-                               feature="unplanned_files")
-    if _feature_mode(root, "document_homes") == "off":
+    def _unplanned() -> dict | None:
+        if _feature_mode(root, "unplanned_files") != "off" and (u := unplanned_reason(root, rel)):
+            return _refuse_or_warn(root, [rel], {"file": rel, "why": "unplanned"}, _with_allowed(root, rel, u), feature="unplanned_files")
         return None
-    home = misplaced_document(root, rel) if artifact_for_path(root, rel) is None else None
-    return _refuse_or_warn(root, [rel], {"file": rel, "why": "document_home"}, home,
-                           feature="document_homes") if home and not _ignored(root, rel) else None
+    return _first_deny([_unplanned, lambda: _home_refusal(root, rel, {"file": rel, "why": "document_home"}, has_layout=True)])
 
 
 def _added_symbols(call: dict, root: Path, rel: str, path: Path) -> list[str]:
