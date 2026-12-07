@@ -15,8 +15,7 @@ Start at the [navigational wiki](wiki/index.md) or the [documentation reading or
   project requirements and observed implementation status; navigate the linked sources.
 - [Documentation roles](docs/architecture/DOCUMENTATION.md): normative, research, decisions,
   plans, evidence, generated views, PRDs and wiki navigation.
-- [Feedback and policy](docs/architecture/FEEDBACK_AND_POLICY.md): turn corrections into
-  verified changes and keep rule authority distinct from enforcement machinery.
+- [System boundary](docs/architecture/SYSTEM_BOUNDARY.md): active Lockstep clauses and capabilities owned outside this repository (`code2-workspace`, `company-planning`).
 - [Current state](.project-brain/now.md) and [discussion ledger](wiki/open-questions.md):
   distinguish intended behavior, implementation, dated observations and open gaps.
 
@@ -91,9 +90,9 @@ It writes only what is missing, never overwrites, and prints one line per file (
 - `lefthook.yml`: a `lockstep` `pre-push` command (keeping `pre-commit` fast; migrates an older `init`-generated `pre-commit` command to `pre-push`). Run `lefthook install` once (see [lefthook](https://lefthook.dev/)) so git calls it.
 - `.gitignore`: a `.lockstep/` line, for older logs. The guard logs each decision outside the checkout, to `${XDG_STATE_HOME:-~/.local/state}/lockstep/<repository>/hook-<date>.jsonl`, or to `$LOCKSTEP_LOG_DIR` when set.
 
-After staging your initial files, run `uvx --from git+https://github.com/BrianMills2718/agentic-engineering-system-canonical lockstep check project` once so `generated/wiki/index.md` and `generated/files.md` exist before your first push.
+After staging your initial files, run `uvx --from git+https://github.com/BrianMills2718/agentic-engineering-system-canonical@<verified-sha-or-tag> lockstep check project` once so `generated/wiki/index.md` and `generated/files.md` exist before your first push.
 
-No written file holds an absolute path: the hooks install Lockstep from the git address above on any machine.
+No written file holds an absolute path: `lockstep init` pins generated hook and `lefthook.yml` `uvx --from` commands to an immutable `@<sha-or-tag>` revision (auto-resolved from PEP 610 `direct_url.json` or overridden with `--source`).
 
 To switch a check, edit `lockstep.yaml`:
 

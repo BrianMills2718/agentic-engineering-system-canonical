@@ -31,14 +31,16 @@ processes:
 rules:
   - id: RULE-DERIVED-TARGETS-READONLY
     statement: >-
-      Direct edits to `generated/` files or inside `<!-- lockstep facts: -->` blocks are refused by
-      `lockstep-hook` (honoring `fixed:` globs even under `guard.derived_targets: warn`), warn-mode rules
-      never short-circuit later blocking rules (and queued decision logs stay aligned with the returned
-      outcome), and edits to authored prose outside those blocks remain allowed.
+      Direct edits to `generated/` files, inside `<!-- lockstep facts: -->` blocks, or inside existing
+      `Requirement text (generated):` docstring blocks are refused by `lockstep-hook` (honoring `fixed:`
+      globs even under `guard.derived_targets: warn`), warn-mode rules never short-circuit later blocking
+      rules (and queued decision logs stay aligned with the returned outcome), and edits to authored code
+      or prose outside those blocks remain allowed.
     owner: src/lockstep/hook.py
     checks:
       - tests/lockstep/test_lockstep_hook.py::test_editing_inside_projected_fact_block_is_refused_and_outside_is_allowed
       - tests/lockstep/test_lockstep_hook.py::test_editing_generated_wiki_file_directly_is_refused
+      - tests/lockstep/test_lockstep_hook.py::test_editing_generated_requirement_docstring_block_is_refused
     decisions: []
   - id: RULE-FACTS-ONE-AUTHORITY
     statement: >-

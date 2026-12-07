@@ -34,18 +34,16 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [.importlinter](../.importlinter) | Generated from docs/architecture/*.c4 by `lockstep check arch gen`. |
 | [.markdownlint-cli2.yaml](../.markdownlint-cli2.yaml) | Generated pages stay as written; AGENTS.md keeps its existing formatting. |
 | [.md-file-cap.yaml](../.md-file-cap.yaml) | YAML configuration |
-| [.project-brain/now.md](../.project-brain/now.md) | Lean AES v2 live; Audit & Hardening Slices 1–7 + `/audit` remediation complete (updated 2026-12-07) |
+| [.project-brain/now.md](../.project-brain/now.md) | Lean AES v2 live; reliability, pinning, docstring-sync safety, default-warn intent check & authority cleanup (updated 2026-12-07) |
 | [AGENTS.md](../AGENTS.md) | Agentic Engineering System — Canonical governance |
 | [CLAUDE.md](../CLAUDE.md) | Markdown document |
 | [Makefile](../Makefile) | AES canonical checks. |
 | [README.md](../README.md) | Agentic Engineering System (AES), canonical |
 | [copier.yml](../copier.yml) | Copier template for a code2 repository. |
 | [docs/architecture/DOCUMENTATION.md](../docs/architecture/DOCUMENTATION.md) | How AES separates document authority and lifecycle from the views used to read it |
-| [docs/architecture/ECOSYSTEM.md](../docs/architecture/ECOSYSTEM.md) | Adopted ecosystem consolidation direction, first legacy-source review, evidence limits and next reading sequence |
-| [docs/architecture/FEEDBACK_AND_POLICY.md](../docs/architecture/FEEDBACK_AND_POLICY.md) | The purpose, ownership and evidence limits of AES feedback and policy |
-| [docs/architecture/GOAL.md](../docs/architecture/GOAL.md) | AES helps autonomous coding agents deliver software that stays true to its intent through linked plans, code, evidence, policy and feedback |
+| [docs/architecture/GOAL.md](../docs/architecture/GOAL.md) | AES canonical purpose, Lean AES v2 one-tool scope, and falsifiable thesis |
 | [docs/architecture/LOCKSTEP.md](../docs/architecture/LOCKSTEP.md) | Lockstep plans linked behavioral structure and projects normative intent and observed status between code and documentation |
-| [docs/architecture/SYSTEM_BOUNDARY.md](../docs/architecture/SYSTEM_BOUNDARY.md) | Canonical AES system boundary |
+| [docs/architecture/SYSTEM_BOUNDARY.md](../docs/architecture/SYSTEM_BOUNDARY.md) | Active AES canonical architecture clauses and external ownership boundaries under Lean AES v2 |
 | [docs/architecture/arc42.md](../docs/architecture/arc42.md) | The arc42 section map for AES, each section pointing to the document that owns it |
 | [docs/architecture/lockstep.c4](../docs/architecture/lockstep.c4) | LikeC4 architecture diagram |
 | [docs/decisions/0008-provider-independent-verification-with-transitive-subjects.md](../docs/decisions/0008-provider-independent-verification-with-transitive-subjects.md) | Verification is provider-independent and evidence is reused only while its executed subjects are unchanged |
@@ -67,6 +65,10 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [lockstep.yaml](../lockstep.yaml) | Lockstep governs its own package: every file under src/lockstep/ is a layout row, and the edit hook refuses an unplanned one (openspec lockstep-checks/lockst... |
 | [lychee.toml](../lychee.toml) | Wiki citations link to a line on GitHub (`file.md#L9`); offline, lychee reads that as a missing heading. |
 | [openspec/changes/archive/.gitkeep](../openspec/changes/archive/.gitkeep) | Repository file |
+| [openspec/changes/archive/2026-12-07-canonical-reliability-and-boundary/proposal.md](../openspec/changes/archive/2026-12-07-canonical-reliability-and-boundary/proposal.md) | Change: Canonical reliability, pinning, docstring-sync safety, default-warn intent check, and Lean AES v2 authority cleanup |
+| [openspec/changes/archive/2026-12-07-canonical-reliability-and-boundary/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-07-canonical-reliability-and-boundary/specs/lockstep-checks/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-07-canonical-reliability-and-boundary/specs/lockstep-guard/spec.md](../openspec/changes/archive/2026-12-07-canonical-reliability-and-boundary/specs/lockstep-guard/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-07-canonical-reliability-and-boundary/specs/ship/spec.md](../openspec/changes/archive/2026-12-07-canonical-reliability-and-boundary/specs/ship/spec.md) | Markdown document |
 | [openspec/config.yaml](../openspec/config.yaml) | YAML configuration |
 | [openspec/specs/.gitkeep](../openspec/specs/.gitkeep) | Repository file |
 | [openspec/specs/lockstep-checks/spec.md](../openspec/specs/lockstep-checks/spec.md) | Lockstep validation, traceability, plan format, doc-fact projection, and packaging checks. |

@@ -42,7 +42,7 @@ def test_each_part_mode_comes_from_the_working_tree_settings(tmp_path, monkeypat
     assert rows["arch"]["mode"] == "block"
     assert rows["planning.gate"]["mode"] == "block"
     assert rows["planning.one_page_plans"]["mode"] == "off"
-    assert rows["planning.intent_check"]["mode"] == "off"
+    assert rows["planning.intent_check"]["mode"] == "warn"
     assert rows["guard.mode"]["mode"] == "warn (default)"
     assert rows["rules"]["mode"] == rows["feedback"]["mode"] == "per-repository control unavailable"
     assert "planning.validator" not in rows and "planning.skills" not in rows and "helper-reuse" not in rows

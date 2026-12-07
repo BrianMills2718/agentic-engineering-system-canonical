@@ -10,20 +10,23 @@ Requirement text (generated):
     lockstep-checks/requirement-text-is-written-into-the-implementing-docstring: `lockstep check
         project` SHALL write the concise requirement statement of each requirement a docstring
         implements (handling single, consecutive, comma-continued, and multiple `Implements:` blocks
-        in the same docstring), word for word from `effective_plan(root)` (`openspec/specs/` merged
-        with active changes, respecting removals), in one marked `Requirement text (generated):`
-        block in every repository by default (including `layout:`, `generated_wiki: true`, and
-        `file_index: true` repositories), unless `lockstep.yaml` explicitly sets `project:
-        {docstring_text: false}` (in which case existing `Requirement text (generated):` blocks
-        SHALL be stripped). Removal and line-budget counting of generated blocks SHALL stay strictly
-        bounded to lines indented deeper than the `Requirement text (generated):` header, and a
-        trailing blank line SHALL separate the block from any docstring content immediately
-        following `Implements:` so authored sections (`Args:`, `Returns:`, notes) are never erased
-        across repeated runs. `lockstep check project --check` SHALL fail when a block differs from
-        the spec, writing nothing. `PostToolUse` `lockstep refresh` SHALL also keep implementing
-        `.py` docstrings current when specs or implementing Python files are edited. It SHALL print
-        one `rewrote <path>` line per file it rewrote, preserve unrelated Python source, and remain
-        idempotent.
+        in the same docstring), word for word from accepted specifications in `openspec/specs/`
+        (`read_plan(root)`) only — never from unaccepted draft deltas in `openspec/changes/` — in
+        one marked `Requirement text (generated):` block in every repository by default (including
+        `layout:`, `generated_wiki: true`, and `file_index: true` repositories), unless
+        `lockstep.yaml` explicitly sets `project: {docstring_text: false}` (in which case existing
+        `Requirement text (generated):` blocks SHALL be stripped). Removal and line-budget counting
+        of generated blocks SHALL stay strictly bounded to lines indented deeper than the
+        `Requirement text (generated):` header, and a trailing blank line SHALL separate the block
+        from any docstring content immediately following `Implements:` so authored sections
+        (`Args:`, `Returns:`, notes) are never erased across repeated runs. `lockstep check project
+        --check` SHALL fail when a block differs from the accepted spec, writing nothing,
+        distinguishing stale `.py` requirement docstrings from other generated targets and naming
+        both `lockstep check project` and the `project: {docstring_text: false}` opt-out when `.py`
+        docstrings are stale. `PostToolUse` `lockstep refresh` SHALL also keep implementing `.py`
+        docstrings current when `openspec/specs/`, `lockstep.yaml`, or implementing Python files are
+        edited (ignoring unaccepted `openspec/changes/` drafts). It SHALL print one `rewrote <path>`
+        line per file it rewrote, preserve unrelated Python source, and remain idempotent.
     lockstep-checks/status-flows-back-into-the-plan: `lockstep check project` SHALL write a
         generated status block into each plan that has a `Closes:` line, listing each ID with its
         implementers and tests, and `--check` SHALL fail when the block is stale. A block written by
@@ -76,7 +79,7 @@ import textwrap
 
 from lockstep.doc_projection import ProjectionError, declarations, render, project_facts
 from lockstep.checks.markers import source_dirs
-from lockstep.checks.spec import effective_plan
+from lockstep.checks.spec import read_plan
 from lockstep.checks.status import CLOSES, LINKS_FILE, STATUS_PAGE, Report, links, markdown, plan_files, report
 
 HEADER = "Requirement text (generated):"
@@ -249,8 +252,8 @@ def _source_text(path: Path, text: dict[str, str], root: Path | None = None,
 
 
 def _sync_docstrings(root: Path, only: list[Path] | None = None) -> list[str]:
-    """Sync `Requirement text (generated):` docstring blocks for `only` (or all source `.py` files); return relative paths rewritten."""
-    text = effective_plan(root).text
+    """Sync `Requirement text (generated):` docstring blocks from accepted `openspec/specs/` only; return relative paths rewritten."""
+    text = read_plan(root).text
     write_text = _docstring_text_enabled(root)
     dirs = [d.resolve() for d in source_dirs(root)]
     targets = ([p.resolve() for p in only if p.suffix == ".py" and p.is_file() and any(p.resolve().is_relative_to(d) for d in dirs)]
@@ -269,7 +272,7 @@ def _sync_docstrings(root: Path, only: list[Path] | None = None) -> list[str]:
 
 def _refresh_docstrings(root: Path, edited: set[Path] | None) -> list[str]:
     """Refresh `Requirement text (generated):` docstring blocks affected by `edited` (or all when `edited` is None)."""
-    if not ((root / "openspec" / "specs").is_dir() or (root / "openspec" / "changes").is_dir()):
+    if not (root / "openspec" / "specs").is_dir():
         return []
     if edited is None:
         return _sync_docstrings(root)
@@ -279,7 +282,7 @@ def _refresh_docstrings(root: Path, edited: set[Path] | None) -> list[str]:
             rel = path.relative_to(root).as_posix()
         except ValueError:
             continue
-        if rel.startswith("openspec/") or rel == "lockstep.yaml":
+        if rel.startswith("openspec/specs/") or rel == "lockstep.yaml":
             return _sync_docstrings(root)
         if rel.endswith(".py") and not rel.startswith(("tests/", ".venv/")):
             py_only.append(path)
@@ -301,7 +304,7 @@ def stale_copy(root: Path, path: Path) -> bool:
         return False
     if not any(path.is_relative_to(d.resolve()) for d in source_dirs(root)):
         return False
-    text = effective_plan(root).text
+    text = read_plan(root).text
     try:
         return _source_text(path, text, root) != path.read_text(encoding="utf-8")
     except SyntaxError:
@@ -381,7 +384,7 @@ def _project_once(root: Path, check: bool = False, *, skipped_external: list[str
     from lockstep.layout_plan import has_layout
     from lockstep.layout_wiki import _file_index_enabled, enabled as wiki_enabled
 
-    text = effective_plan(root).text
+    text = read_plan(root).text
     if not text and not has_layout(root) and not wiki_enabled(root) and not _file_index_enabled(root):
         return project_facts(root, check=check, skipped_external=skipped_external)
     page = root / STATUS_PAGE

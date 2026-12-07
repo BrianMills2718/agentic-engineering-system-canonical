@@ -139,9 +139,9 @@ Source: Brian, 2026-11-27 19:05; shell parity in `layout:` repositories fixed af
 
 ### Requirement: Derived projection targets are read-only at edit time
 
-In a repository with `lockstep.yaml` (with or without a `layout:` section), when an agent edit or shell write targets a tracked/non-ignored file under `generated/` or modifies lines inside a `<!-- lockstep facts: <id> -->` ... `<!-- /lockstep facts: <id> -->` block of a file declared as a `target:` in `projections:`, the edit hook SHALL refuse (naming the owning source file and `uv run lockstep refresh` or `uv run lockstep check project`), unless the guard is explicitly turned off (`guard.mode: off` or `PCW_MODE=off`). Editing lines outside every `<!-- lockstep facts: ... -->` block in a mixed Markdown file, editing the owning source file itself, or creating/editing normal `.py` files in a layout-free `lockstep.yaml` repository SHALL NOT be refused by the edit hook.
+In a repository with `lockstep.yaml` (with or without a `layout:` section), when an agent edit or shell write targets a tracked/non-ignored file under `generated/`, modifies lines inside a `<!-- lockstep facts: <id> -->` ... `<!-- /lockstep facts: <id> -->` block of a file declared as a `target:` in `projections:`, or modifies lines inside an existing `Requirement text (generated):` docstring block of a `.py` file (while keeping that symbol in the file), the edit hook SHALL refuse (naming the owning source file or `openspec/specs/` and `uv run lockstep refresh` or `uv run lockstep check project`), unless the guard is explicitly turned off (`guard.mode: off`, `guard.derived_targets: off`, or `PCW_MODE=off`). Editing lines outside every `<!-- lockstep facts: ... -->` block in a mixed Markdown file, editing the owning source file itself, or creating/editing normal `.py` code and authored docstring text outside `Requirement text (generated):` blocks in a layout-free `lockstep.yaml` repository SHALL NOT be refused by the edit hook.
 
-Source: Brian, 2026-12-02 ("you wouldnt be able to edit the current impelemtnation status outside of the code file because that is the soruce of truth"; narrow layout-free PreToolUse guard approved in `/grill-me` and `/goal`).
+Source: Brian, 2026-12-07 ("yeah do it", extending derived-target protection to `Requirement text (generated):` docstring blocks); earlier Brian, 2026-12-02.
 
 #### Scenario: Editing inside a projected fact block is refused naming the source
 
@@ -160,6 +160,12 @@ Source: Brian, 2026-12-02 ("you wouldnt be able to edit the current impelemtnati
 - **GIVEN** a repository with `lockstep.yaml` (with or without `layout:`) and `generated/wiki/core.md`
 - **WHEN** an agent writes or edits `generated/wiki/core.md` (and separately creates or edits a normal `.py` file when `layout:` is absent)
 - **THEN** the hook denies the edit to `generated/wiki/core.md` naming `openspec/specs/` and `lockstep check project`, and allows the normal `.py` edit without blocking
+
+#### Scenario: Editing inside a generated requirement docstring block is refused while normal code edits are allowed
+
+- **GIVEN** a repository with `lockstep.yaml` and a `.py` file holding a `Requirement text (generated):` docstring block
+- **WHEN** an agent edits lines inside the `Requirement text (generated):` block, and separately edits authored code or docstring lines outside that block
+- **THEN** editing inside `Requirement text (generated):` is denied naming `openspec/specs/` and `lockstep check project`, while editing code or authored docstring text outside the block is allowed
 
 ### Requirement: Init installs Lockstep in a repository without overwriting
 
@@ -193,15 +199,15 @@ Source: Brian, 2026-12-06: "i apprve your recommendation" (Policy `lean-commit-h
 
 ### Requirement: Installed files name no machine and read their settings from lockstep.yaml
 
-Files `lockstep init` writes SHALL contain no absolute path and no `/home/`; the hook commands SHALL install Lockstep from a git address with `uvx`. `--owner` SHALL set `owner:` in `lockstep.yaml`, else the owner of the git `origin` remote, else a placeholder. `--human-pattern` SHALL set `sources.human_pattern`, else the checks' own default. The checks SHALL read their modes, `owner` and `sources.human_pattern` from `lockstep.yaml`, so a file copied from one repository works in another.
+Files `lockstep init` writes SHALL contain no absolute path and no `/home/`; the hook commands SHALL install Lockstep from a pinned git address (`@<commit-sha-or-tag>`) with `uvx` by default (resolving the installed package's PEP 610 `direct_url.json` git commit ID when installed from the canonical git repository, else a pinned canonical commit or release tag, with `--source` overriding). `--owner` SHALL set `owner:` in `lockstep.yaml`, else the owner of the git `origin` remote, else a placeholder. `--human-pattern` SHALL set `sources.human_pattern`, else the checks' own default. The checks SHALL read their modes, `owner` and `sources.human_pattern` from `lockstep.yaml`, so a file copied from one repository works in another.
 
-Source: Brian, 2026-11-11: "i approve single tool desing re d4"; proposals/one-planning-tool/DESIGN.md, "Nothing names Brian's machine" and acceptance A5
+Source: Brian, 2026-12-07 ("yeah do it", pinning `lockstep init` default source to an immutable revision); earlier Brian, 2026-11-11.
 
 #### Scenario: No written file holds an absolute path
 
 - **GIVEN** a fresh repository
 - **WHEN** `lockstep init` runs
-- **THEN** no file it wrote contains `/home/`, `~/` or a path starting with `/`
+- **THEN** no file it wrote contains `/home/`, `~/` or a path starting with `/`, and its generated `uvx --from` source pins an `@<ref>` revision
 
 #### Scenario: Owner lands in lockstep.yaml
 
@@ -317,17 +323,15 @@ Source: Brian, 2026-11-20: "the whole thing should be configurable and shareable
 
 ### Requirement: A copy hands an editing agent the requirement text
 
-A repository made from the template SHALL include `.claude/settings.json` and `.codex/hooks.json` whose PreToolUse hooks run `uv run lockstep-hook` (the copy's own locked Lockstep) on file edits and shell commands, without `PCW_MODE=block`, and SHALL git-ignore `docs/links.json`. Its first decision record SHALL carry a `- Governs:` line naming a file the copy has.
+A repository made from the template SHALL include `.claude/settings.json` and `.codex/hooks.json` whose PreToolUse hooks resolve `.venv/bin/lockstep-hook` locally, then the git common dir's `../.venv/bin/lockstep-hook` (so git worktrees reuse the main checkout's locked virtualenv without failing open silently), and otherwise fall back to `uv run --quiet lockstep-hook` (the copy's own locked Lockstep) on file edits and shell commands, without `PCW_MODE=block`, and SHALL git-ignore `docs/links.json`. Its first decision record SHALL carry a `- Governs:` line naming a file the copy has.
 
-Source: Brian, 2026-11-23: "isnt this the whole thing that makes the whle systme work?"; AES docs/architecture/GOAL.md:88; plan https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/ddf7c9e96d4392b021756f16f4fb5c4e5919be86/docs/planning/linked-chain-core-2026-11-23.md
-
-Source: Brian, 2026-11-23: "i approve" (decision -> requirement or code links that the hook hands over, read from lines that already exist); plan https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/ddf7c9e96d4392b021756f16f4fb5c4e5919be86/docs/planning/links-existing-lines-2026-11-23.md
+Source: Brian, 2026-12-07 ("yeah do it", adding git-common-dir `.venv` fallback for worktrees); earlier Brian, 2026-11-23.
 
 #### Scenario: A rendered copy has both hook files
 
 - **GIVEN** the template rendered with its defaults
 - **WHEN** its `.claude/settings.json` and `.codex/hooks.json` are read
-- **THEN** each runs `uv run lockstep-hook` on edits, neither sets `PCW_MODE=block`, and `.gitignore` lists `docs/links.json`
+- **THEN** each resolves `.venv`, git-common-dir `.venv`, and falls back to `uv run --quiet lockstep-hook` on edits, neither sets `PCW_MODE=block`, and `.gitignore` lists `docs/links.json`
 
 #### Scenario: A rendered copy's decision governs a real file
 
@@ -430,13 +434,13 @@ Source: Brian, 2026-12-06: "i apprve all yoru recomemdnaitons" (1A: Antigravity 
 
 ### Requirement: Each edit-guard feature is independently configurable as block, warn, or off
 
-`guard:` in `lockstep.yaml` MUST support independent `block`, `warn`, or `off` settings for `derived_targets`, `unplanned_files`, `document_homes`, and `symbols`, falling back to `guard.mode` (with `derived_targets` defaulting to `block` unless `guard.mode: off`, and invalid values failing closed as `block` and reported by `side_file_problems`). Edit-time `context_handover` prose injection is retired because concise requirement statements are synced directly into implementing `.py` docstrings. A set `PCW_MODE` environment variable (`block`, `warn`, or `off`) MUST override `lockstep.yaml` `guard:` settings, and `fixed:` globs MUST remain blocking under an explicit `guard.<feature>: warn` (only `off` skips `fixed:`). `lockstep status --parts` MUST show configured `guard.*` settings.
+`guard:` in `lockstep.yaml` MUST support independent `block`, `warn`, or `off` settings for `derived_targets`, `unplanned_files`, `document_homes`, and `symbols`, falling back to `guard.mode` (with `derived_targets` defaulting to `block` unless `guard.mode: off`, and invalid values failing closed as `block` and reported by `side_file_problems`). Retired guard keys (`context_handover`, `reads`) set to `off` SHALL be tolerated without error for backward compatibility, while setting a retired guard key to `warn`, `block`, or another active value SHALL be reported by `side_file_problems` naming its retirement. A set `PCW_MODE` environment variable (`block`, `warn`, or `off`) MUST override `lockstep.yaml` `guard:` settings, and `fixed:` globs MUST remain blocking under an explicit `guard.<feature>: warn` (only `off` skips `fixed:`). `lockstep status --parts` MUST show configured `guard.*` settings.
 
-Source: Brian, 2026-12-06 ("i apprve all yoru recomemdnaitons" on 2B: delete redundant PreToolUse `context_handover` prose injection); earlier Brian, 2026-12-04.
+Source: Brian, 2026-12-07 ("yeah do it", adding retired guard-key compatibility while keeping active retired keys explicit); earlier Brian, 2026-12-06.
 
 #### Scenario: Context handover can be switched off while derived target protection blocks
 
-- **WHEN** `guard:` sets `derived_targets: block` and an agent edits an implementing source file or a `generated/` file
+- **WHEN** `guard:` sets `derived_targets: block` (with or without retired `context_handover: off`) and an agent edits an implementing source file or a `generated/` file
 - **THEN** editing the implementing source file injects no requirement text while editing `generated/` is refused
 
 #### Scenario: Derived targets can be set to warn or off independently
@@ -451,8 +455,8 @@ Source: Brian, 2026-12-06 ("i apprve all yoru recomemdnaitons" on 2B: delete red
 
 #### Scenario: Unknown guard sub-key or mode fails closed and is reported
 
-- **WHEN** `guard:` contains an unknown key or an invalid mode value for a guard sub-key
-- **THEN** `side_file_problems` reports the invalid key or value and the hook treats an invalid sub-key mode as `block`
+- **WHEN** `guard:` contains an unknown key, an active retired key (`context_handover: block|warn`, `reads: block|warn`), or an invalid mode value for a guard sub-key (while retired keys set to `off` are accepted silently)
+- **THEN** `side_file_problems` accepts retired keys set to `off`, reports active retired keys, unknown keys, or invalid values, and the hook treats an invalid sub-key mode as `block`
 
 ### Requirement: SessionStart hook provides configurable orientation and stale-checkout warning
 

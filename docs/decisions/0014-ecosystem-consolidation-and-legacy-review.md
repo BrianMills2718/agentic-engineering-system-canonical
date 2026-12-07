@@ -8,7 +8,7 @@ accepted_by: Brian Mills, current conversation approval
 
 # Decision 0014: Consolidate ecosystem discovery through AES and review legacy sources
 
-Governs: docs/architecture/ECOSYSTEM.md
+Governs: docs/architecture/SYSTEM_BOUNDARY.md
 
 ## Source and intent
 
@@ -35,7 +35,7 @@ has happened.
    it does not become a universal code or schema store.
 4. Review legacy sources for their meaning and evidence. Record best ideas,
    limitations, inconsistencies, proposed dispositions and unanswered questions
-   in the [ecosystem review](../architecture/ECOSYSTEM.md). Use the existing
+   in the historical ecosystem review (`docs/architecture/ECOSYSTEM.md`, git `9a1b7b9b5`; active boundary in [SYSTEM_BOUNDARY.md](../architecture/SYSTEM_BOUNDARY.md)). Use the existing
    [question ledger](../planning/open-questions.json) for unresolved work.
 5. Existing use informs migration impact. It does not by itself justify keeping
    a feature; lack of current use does not erase a useful requirement or idea.

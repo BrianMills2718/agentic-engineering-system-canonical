@@ -35,10 +35,10 @@ Requirement text (generated):
         and any other entry covers that one file or a folder of that name.
     lockstep-checks/a-planned-file-without-a-cog-plan-copy-is-judged-by-its-implements-block: In a
         layout repository, a planned file carries `Implements:` pointers (with `Requirement text
-        (generated):` synced by `lockstep check project` and `PostToolUse` `lockstep refresh` unless
-        `project.docstring_text: false`); the edit hook and whole-tree check SHALL allow editing
-        planned files without injecting OpenSpec prose at edit time and without blocking on stale
-        docstring copies during `PreToolUse` edits.
+        (generated):` synced from accepted `openspec/specs/` by `lockstep check project` and
+        `PostToolUse` `lockstep refresh` unless `project.docstring_text: false`); the edit hook and
+        whole-tree check SHALL allow editing planned files without injecting OpenSpec prose at edit
+        time and without blocking on stale docstring copies during `PreToolUse` edits.
     lockstep-checks/every-refusal-in-a-layout-repository-names-a-layout-command: In a layout
         repository, the whole-tree commit check SHALL judge a planned file's docstring the same way
         the edit hook does (allowing pointer-only files). A refusal for an undeclared, removed or

@@ -67,12 +67,14 @@ Requirement text (generated):
         `guard:` in `lockstep.yaml` MUST support independent `block`, `warn`, or `off` settings for
         `derived_targets`, `unplanned_files`, `document_homes`, and `symbols`, falling back to
         `guard.mode` (with `derived_targets` defaulting to `block` unless `guard.mode: off`, and
-        invalid values failing closed as `block` and reported by `side_file_problems`). Edit-time
-        `context_handover` prose injection is retired because concise requirement statements are
-        synced directly into implementing `.py` docstrings. A set `PCW_MODE` environment variable
-        (`block`, `warn`, or `off`) MUST override `lockstep.yaml` `guard:` settings, and `fixed:`
-        globs MUST remain blocking under an explicit `guard.<feature>: warn` (only `off` skips
-        `fixed:`). `lockstep status --parts` MUST show configured `guard.*` settings.
+        invalid values failing closed as `block` and reported by `side_file_problems`). Retired
+        guard keys (`context_handover`, `reads`) set to `off` SHALL be tolerated without error for
+        backward compatibility, while setting a retired guard key to `warn`, `block`, or another
+        active value SHALL be reported by `side_file_problems` naming its retirement. A set
+        `PCW_MODE` environment variable (`block`, `warn`, or `off`) MUST override `lockstep.yaml`
+        `guard:` settings, and `fixed:` globs MUST remain blocking under an explicit
+        `guard.<feature>: warn` (only `off` skips `fixed:`). `lockstep status --parts` MUST show
+        configured `guard.*` settings.
 """
 
 from __future__ import annotations
@@ -91,6 +93,7 @@ from pathlib import Path
 from lockstep.aes_bridge import artifact_for_path, find_root
 from lockstep.shell_targets import shell_write_words, written_paths
 from lockstep.side_file import guard_feature_mode, load_side_file
+from lockstep.symbol_gate import derived_docstring_reason, text_after
 from lockstep.unplanned_files import allowed_listing, unplanned_reason
 
 # Prefixed to the refusal text when the hook only warns (decision D7).
@@ -310,14 +313,17 @@ def _derived_target_reason(root: Path, rel: str, call: dict, path: Path | None =
     Requirement text (generated):
         lockstep-guard/derived-projection-targets-are-read-only-at-edit-time: In a repository with
             `lockstep.yaml` (with or without a `layout:` section), when an agent edit or shell write
-            targets a tracked/non-ignored file under `generated/` or modifies lines inside a `<!--
+            targets a tracked/non-ignored file under `generated/`, modifies lines inside a `<!--
             lockstep facts: <id> -->` ... `<!-- /lockstep facts: <id> -->` block of a file declared
-            as a `target:` in `projections:`, the edit hook SHALL refuse (naming the owning source
-            file and `uv run lockstep refresh` or `uv run lockstep check project`), unless the guard
-            is explicitly turned off (`guard.mode: off` or `PCW_MODE=off`). Editing lines outside
-            every `<!-- lockstep facts: ... -->` block in a mixed Markdown file, editing the owning
-            source file itself, or creating/editing normal `.py` files in a layout-free
-            `lockstep.yaml` repository SHALL NOT be refused by the edit hook.
+            as a `target:` in `projections:`, or modifies lines inside an existing `Requirement text
+            (generated):` docstring block of a `.py` file (while keeping that symbol in the file),
+            the edit hook SHALL refuse (naming the owning source file or `openspec/specs/` and `uv
+            run lockstep refresh` or `uv run lockstep check project`), unless the guard is
+            explicitly turned off (`guard.mode: off`, `guard.derived_targets: off`, or
+            `PCW_MODE=off`). Editing lines outside every `<!-- lockstep facts: ... -->` block in a
+            mixed Markdown file, editing the owning source file itself, or creating/editing normal
+            `.py` code and authored docstring text outside `Requirement text (generated):` blocks in
+            a layout-free `lockstep.yaml` repository SHALL NOT be refused by the edit hook.
     """
     from lockstep.side_file import _read
     try:
@@ -335,12 +341,11 @@ def _derived_target_reason(root: Path, rel: str, call: dict, path: Path | None =
         return (f"{rel} is generated output (never edit by hand). Edit the owning source in `openspec/specs/` or "
                 "`lockstep.yaml`, then run `uv run lockstep check project`.")
     if not rows:
-        return None
+        return None if shell_command(call) is not None else derived_docstring_reason(rel, call, path)
     if path is None or shell_command(call) is not None:
         sources = ", ".join(dict.fromkeys(str(r.get("source")) for r in rows if r.get("source")))
         return (f"{rel} holds projected fact block(s) owned by {sources}. Edit the owning source file instead "
                 "and run `uv run lockstep refresh`.")
-    from lockstep.symbol_gate import text_after
     before = path.read_text(encoding="utf-8", errors="replace") if path.is_file() else ""
     after = text_after(call, path)
     if after is None:

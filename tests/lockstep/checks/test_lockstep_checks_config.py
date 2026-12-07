@@ -109,9 +109,10 @@ def test_the_three_switched_on_checks_are_off_when_absent(repo, capsys):
     assert (cfg.mutation_issue_repo, cfg.mutation_name) == ("Acme/tracker", "Widget")
     _set(repo, "checks:\n  helper-reuse: off\n")
     assert load(repo).mode("trace") == "block"
-    _set(repo, "checks:\n  helper-reuse: block\n")
-    with pytest.raises(ConfigError, match="helper-reuse"):
-        load(repo)
+    for active in ("warn", "block"):
+        _set(repo, f"checks:\n  helper-reuse: {active}\n")
+        with pytest.raises(ConfigError, match="helper-reuse.*retired"):
+            load(repo)
     _set(repo, "mutation:\n  issue_repo: nonsense\n")
     with pytest.raises(ConfigError, match="issue_repo"):
         load(repo)

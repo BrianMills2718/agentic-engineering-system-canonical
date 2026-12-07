@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "uv run --quiet lockstep-hook --client codex",
+            "command": "[ -n \"${CODEX_PROJECT_DIR:-}\" ] && cd \"$CODEX_PROJECT_DIR\"; b=.venv/bin/lockstep-hook; [ -x \"$b\" ] || b=\"$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)/../.venv/bin/lockstep-hook\"; if [ -x \"$b\" ]; then exec \"$b\" --client codex; else exec uv run --quiet lockstep-hook --client codex; fi",
             "timeout": 30
           }
         ]
@@ -18,7 +18,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "uv run --quiet lockstep refresh --client codex",
+            "command": "[ -n \"${CODEX_PROJECT_DIR:-}\" ] && cd \"$CODEX_PROJECT_DIR\"; b=.venv/bin/lockstep; [ -x \"$b\" ] || b=\"$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)/../.venv/bin/lockstep\"; if [ -x \"$b\" ]; then exec \"$b\" refresh --client codex; else exec uv run --quiet lockstep refresh --client codex; fi",
             "timeout": 30
           }
         ]
@@ -29,7 +29,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "if [ -x .venv/bin/lockstep ]; then .venv/bin/lockstep session-start --client codex; elif command -v lockstep >/dev/null 2>&1; then lockstep session-start --client codex; else python3 -c \"import json,pathlib; p=next((q for q in (pathlib.Path('wiki/index.md'), pathlib.Path('generated/wiki/index.md')) if q.is_file()), None); print(json.dumps({'hookSpecificOutput': {'hookEventName': 'SessionStart', 'additionalContext': f'The project wiki index ({p}), handed over at session start:\\n\\n' + p.read_text()}}) if p else '')\"; fi",
+            "command": "[ -n \"${CODEX_PROJECT_DIR:-}\" ] && cd \"$CODEX_PROJECT_DIR\"; b=.venv/bin/lockstep; [ -x \"$b\" ] || b=\"$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)/../.venv/bin/lockstep\"; if [ -x \"$b\" ]; then exec \"$b\" session-start --client codex; elif command -v lockstep >/dev/null 2>&1; then exec lockstep session-start --client codex; else python3 -c \"import json,pathlib; p=next((q for q in (pathlib.Path('wiki/index.md'), pathlib.Path('generated/wiki/index.md')) if q.is_file()), None); print(json.dumps({'hookSpecificOutput': {'hookEventName': 'SessionStart', 'additionalContext': f'The project wiki index ({p}), handed over at session start:\\n\\n' + p.read_text()}}) if p else '')\"; fi",
             "timeout": 10
           }
         ]

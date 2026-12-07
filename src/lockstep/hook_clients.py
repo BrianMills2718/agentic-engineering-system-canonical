@@ -21,12 +21,14 @@ Requirement text (generated):
         `guard:` in `lockstep.yaml` MUST support independent `block`, `warn`, or `off` settings for
         `derived_targets`, `unplanned_files`, `document_homes`, and `symbols`, falling back to
         `guard.mode` (with `derived_targets` defaulting to `block` unless `guard.mode: off`, and
-        invalid values failing closed as `block` and reported by `side_file_problems`). Edit-time
-        `context_handover` prose injection is retired because concise requirement statements are
-        synced directly into implementing `.py` docstrings. A set `PCW_MODE` environment variable
-        (`block`, `warn`, or `off`) MUST override `lockstep.yaml` `guard:` settings, and `fixed:`
-        globs MUST remain blocking under an explicit `guard.<feature>: warn` (only `off` skips
-        `fixed:`). `lockstep status --parts` MUST show configured `guard.*` settings.
+        invalid values failing closed as `block` and reported by `side_file_problems`). Retired
+        guard keys (`context_handover`, `reads`) set to `off` SHALL be tolerated without error for
+        backward compatibility, while setting a retired guard key to `warn`, `block`, or another
+        active value SHALL be reported by `side_file_problems` naming its retirement. A set
+        `PCW_MODE` environment variable (`block`, `warn`, or `off`) MUST override `lockstep.yaml`
+        `guard:` settings, and `fixed:` globs MUST remain blocking under an explicit
+        `guard.<feature>: warn` (only `off` skips `fixed:`). `lockstep status --parts` MUST show
+        configured `guard.*` settings.
 """
 
 from __future__ import annotations

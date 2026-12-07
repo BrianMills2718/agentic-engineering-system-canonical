@@ -218,11 +218,12 @@ def test_a_stale_implements_block_is_refused_until_lockstep_check_project_runs(l
     (lay / "openspec/specs/greeting/spec.md").write_text(SPEC)
     (lay / "src/greeter").mkdir(parents=True)
     (lay / "src/greeter/__init__.py").write_text(EXISTING)
-    change = lay / "openspec/changes/trim-name/specs/greeting"
-    change.mkdir(parents=True)
-    (change / "spec.md").write_text(CHANGED)
-    (lay / "openspec/changes/trim-name/proposal.md").write_text("## Why\n\nTrim names.\n\n## What Changes\n\n- trim\n")
-    sh("git add -A && git commit -q -m change", lay)
+    sh(f"{BIN / 'lockstep'} check project", lay)
+    # Rewording the accepted spec updates synced docstrings on project; editing the file first is still allowed cleanly.
+    (lay / "openspec/specs/greeting/spec.md").write_text(
+        SPEC.replace("`Hello, <name>!`.", "`Hello, <name>!` with the name trimmed.")
+    )
+    sh("git add -A && git commit -q -m accepted-reword", lay)
     out = _edit_existing(lay, monkeypatch, capsys)
     assert out == {}, out
     sh(f"{BIN / 'lockstep'} check project", lay)
