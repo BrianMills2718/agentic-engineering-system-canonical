@@ -116,8 +116,7 @@ def governed(root: Path) -> list[str]:
 
 def layout_problems(root: Path) -> list[str]:
     """Each way the layout fails to be a plan: a row with no purpose, a repeated path, an unknown requirement, a row
-    that leaves out a requirement its own file names in an `Implements:` line, or a document outside every home.
-    """
+    that leaves out a requirement its own file names in an `Implements:` line, or a document outside every home."""
     problems: list[str] = []
     known = read_requirements(root)
     raw = _data(root).get("layout")
@@ -146,8 +145,7 @@ def layout_problems(root: Path) -> list[str]:
 
 def _planned_implementers(root: Path, raw: list) -> list[tuple[str, str, str]]:
     """`Implements:` lines in the planned files only. A file with no row cannot contradict one, and a planned file that
-    does not parse has no readable line; its tests and linters report the syntax, so neither stops the layout check.
-    """
+    does not parse has no readable line; its tests and linters report the syntax, so neither stops the layout check."""
     found = _comment_implementers(root)
     for row in raw:
         path = str(row.get("path") or "").strip() if isinstance(row, dict) else ""

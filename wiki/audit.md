@@ -18,7 +18,7 @@ This page is the single scannable register of everything currently in `agentic-e
 
 ## 1. Repository map at a glance
 
-Measured counts on `main` (post-Audit & Hardening Slices 1–6 + PR `#1227`): **34/40** counted Markdown files (`md-file-cap` limit 40, zero exceptions), **59 production Python files (`57` in `src/lockstep/` + `2` in `scripts/`, `13,205` non-generated lines counted by `ship_sprawl.py`)** vs. the `15,000`-line budget in `lockstep.yaml` (`1,795` lines headroom), **55 test Python files (`51` `test_*.py`)**, **3 OpenSpec capability specs** (`162` requirements, `442` scenarios, `0` accepted trace gaps), and **3 active open GitHub issues** (`#1181`, `#1120`, `#856`, plus `235` `on-hold`).
+Measured counts on `main` (post-Audit & Hardening Slices 1–6 + PR `#1227`): **34/40** counted Markdown files (`md-file-cap` limit 40, zero exceptions), **59 production Python files (`57` in `src/lockstep/` + `2` in `scripts/`, `13,207` non-generated lines counted by `ship_sprawl.py`)** vs. the `15,000`-line budget in `lockstep.yaml` (`1,793` lines headroom), **55 test Python files (`51` `test_*.py`)**, **3 OpenSpec capability specs** (`162` requirements, `442` scenarios, `0` accepted trace gaps), and **3 active open GitHub issues** (`#1181`, `#1120`, `#856`, plus `235` `on-hold`).
 
 | Area | Path(s) | Live status | What it actually does today |
 | --- | --- | --- | --- |
@@ -75,8 +75,8 @@ Measured counts on `main` (post-Audit & Hardening Slices 1–6 + PR `#1227`): **
    - Lean AES v2 now includes opt-in `planning.intent_check` (`off | warn | block`, `src/lockstep/intent_gate.py`, default `warn` on fresh repos) verifying that added/modified OpenSpec proposals record the verbatim ask, explicit `Shortcuts / Left Out`, and an independent cold-read receipt (`ship --record-intent-check`) before merging. End-to-end product verification still requires live target-user contact and delivery evidence (`delivery_gate.py`).
 2. **Thin live dogfood hook signal and unproven value beyond mechanism** (`Q71`, `Q33`, `Decision 0010`)
    - `osint-workbench` passes `lockstep check trace` and `arch check` cleanly; `dodaf`'s `.importlinter` is hand-authored without a `.c4` diagram (running `make layers` directly rather than `lockstep check arch check`). Earlier controlled benchmarks showed low overhead (`+4.5%` cost, `-11.4%` turns on `v3-stress`), not yet an accuracy advantage over plain arms.
-3. **Production code budget (reclaimed via `6A`, `1,795` lines headroom)** (`Q71`)
-   - After retiring unused subsystems (`6A`, PR `#1222`) and excluding generated docstring blocks from line counts (`2B`, PR `#1224`), counted production Python stands at `13,205 / 15,000` lines (`1,795` lines headroom).
+3. **Production code budget (reclaimed via `6A`, `1,793` lines headroom)** (`Q71`)
+   - After retiring unused subsystems (`6A`, PR `#1222`) and excluding generated docstring blocks from line counts (`2B`, PR `#1224`), counted production Python stands at `13,207 / 15,000` lines (`1,793` lines headroom).
 4. **Projection module cohesion (`Q24`, resolved)**
    - Slice 2 (`2B`, PR `#1224`) decoupled docstring requirement sync (`project.docstring_text`, default `true`) from `generated_wiki`/`file_index`; `doc_projection.py`, `layout_wiki.py`, and `checks/project.py` each own a distinct projection role orchestrated through `lockstep check project` and `lockstep refresh`.
 5. **Unproven host/hook parity on Codex (`Q26`, `Q59`)**
@@ -123,7 +123,7 @@ All 8 audit alignment questions (`Q64`–`Q70`, `Q72`) are now resolved and ship
 
 | ID | Topic | Summary |
 | --- | --- | --- |
-| `Q71` | Dogfood telemetry evidence | Prod-line headroom reclaimed (`1,795` lines under `15,000`) and `dodaf`/`osint-workbench` checks verified passing; ongoing live hook telemetry collection remains open. |
+| `Q71` | Dogfood telemetry evidence | Prod-line headroom reclaimed (`1,793` lines under `15,000`) and `dodaf`/`osint-workbench` checks verified passing; ongoing live hook telemetry collection remains open. |
 | `Q25`, `Q31`, `Q32` | End-to-end sync proof, upward edits, behavioral typing | Broader default-session sync proof (`Q25`), OpenSpec upward-edit parity (`Q31`), and behavioral typing assessment (`Q32`). |
 | `Q26`, `Q59` | Codex live hook parity & second-user run | Capture real Codex `apply_patch` payload (`Q26`) and verify Codex second-user run when quota is available (`Q59`). |
 | `Q46`, `Q57`, `Q62`, `Q63` | Smaller check/workflow refinements | N/A-with-reason (`Q46`), Project Meta laptop-only archive check (`Q57`), duplicate session resume (`Q62`), acceptance diff check (`Q63`). |

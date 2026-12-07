@@ -181,15 +181,16 @@ def _escape_doc_text(entry: str, raw: bool, quote: str) -> str:
 
 
 def _project_docstring(lines: list[str], start: int, end: int, text: dict[str, str], raw: bool = False,
-                       *, write_text: bool = True, quote: str = '"""') -> None:
-    """Rewrite (or strip, when write_text is False) the generated block after `Implements:` in one docstring."""
+                       *, write_text: bool = True, quote: str = '"""') -> bool:
+    """Rewrite (or strip, when write_text is False) the generated block after `Implements:` in one docstring; return whether anything changed."""
     ids, stop, indent = _collect_implements(lines, start, end)
     if not ids:
-        return
+        return False
+    old_end = end
     end, stop = _strip_generated_blocks(lines, start, end, stop)
     known = [i for i in ids if i in text] if write_text else []
     if not known:
-        return
+        return end != old_end
     block = ["", indent + HEADER]
     for ident in known:
         safe = _escape_doc_text(f"{ident}: {text[ident]}", raw, quote)
@@ -204,6 +205,7 @@ def _project_docstring(lines: list[str], start: int, end: int, text: dict[str, s
     if stop < end and lines[stop].strip():
         block.append("")
     lines[stop:stop] = block
+    return True
 
 
 def _source_text(path: Path, text: dict[str, str], root: Path | None = None,
@@ -217,6 +219,7 @@ def _source_text(path: Path, text: dict[str, str], root: Path | None = None,
         prefix_flags = token[: len(token) - len(token.lstrip("rRbBuUfF"))]
         raw = "r" in prefix_flags.lower()
         quote = "'''" if token[len(prefix_flags):].startswith("'''") else '"""'
+        orig_span = lines[start:end + 1]
         if value.split("\n", 1)[0].lstrip().startswith("Implements:") and (enabled or HEADER in value):
             raw, quote = False, '"""'  # rewritten below as a plain `"""` literal, its backslashes doubled
             # Decode through the AST, then move opening-line content onto physical
@@ -231,13 +234,14 @@ def _source_text(path: Path, text: dict[str, str], root: Path | None = None,
             replacement = [prefix + '"""', indent + body[0], *body[1:], indent + '"""' + suffix]
             lines[start:end + 1] = replacement
             end = start + len(replacement) - 1
-        elif start < end and ("Implements:" in value or HEADER in value):
+        elif start < end and ((enabled and "Implements:" in value) or HEADER in value):
             before_close = lines[end].encode("utf-8")[:end_column].decode("utf-8")
             if before_close.endswith(quote) and before_close[:-len(quote)].strip():
                 suffix = lines[end].encode("utf-8")[end_column:].decode("utf-8")
                 lines[end:end + 1] = [before_close[:-len(quote)], " " * column + quote + suffix]
                 end += 1
-        _project_docstring(lines, start, end, text, raw, write_text=enabled, quote=quote)
+        if not _project_docstring(lines, start, end, text, raw, write_text=enabled, quote=quote):
+            lines[start:end + 1] = orig_span
     result = "\n".join(lines)
     if result != original:
         ast.parse(result, filename=str(path))

@@ -592,3 +592,17 @@ def test_docstring_text_immediately_after_implements_is_preserved(lay):
     _ast.parse(stripped)
     assert "Requirement text (generated):" not in stripped and "Old." not in stripped
     assert not any(ln == "    " for ln in stripped.splitlines())
+
+    # Opt-out (`project.docstring_text: false`) and prose mentioning `Implements:` must NOT mutate unrelated docstrings.
+    opt_out_closing = 'def k():\n    """Summary.\n\n    Implements: greeting/greet-by-name"""\n    return 4\n'
+    (lay / rel).write_text(opt_out_closing, encoding="utf-8")
+    assert project(lay, check=True) == []
+    assert project(lay) == []
+    assert (lay / rel).read_text(encoding="utf-8") == opt_out_closing
+
+    (lay / "lockstep.yaml").write_text("schema: lockstep.side.v1\n", encoding="utf-8")
+    prose_mention = 'def m():\n    """Line one\n    mentions `Implements:` in prose."""\n    return 5\n'
+    (lay / rel).write_text(prose_mention, encoding="utf-8")
+    assert project(lay, check=True) == []
+    assert project(lay) == []
+    assert (lay / rel).read_text(encoding="utf-8") == prose_mention
