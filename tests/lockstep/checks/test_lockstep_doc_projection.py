@@ -546,3 +546,16 @@ def test_posttooluse_refresh_updates_implementing_docstrings_on_spec_or_code_edi
     assert refresh_cli(['--client', 'claude']) == 0
     assert 'core/do-thing: The tool SHALL do thing v2.' in mod.read_text()
     assert 'v1' not in mod.read_text()
+
+    # With `project.docstring_text: false` and no other projections, editing a .py file is a fast no-op (no trace written).
+    opt_root = tmp_path / 'opt_out'
+    (opt_root / 'openspec/specs/core').mkdir(parents=True)
+    (opt_root / 'openspec/specs/core/spec.md').write_text('### Requirement: Do thing\n\nShall.\n')
+    opt_mod = opt_root / 'src/pkg/mod.py'
+    opt_mod.parent.mkdir(parents=True)
+    opt_mod.write_text('"""Mod.\n\nImplements: core/do-thing\n"""\n')
+    (opt_root / 'lockstep.yaml').write_text('schema: lockstep.side.v1\nproject:\n  docstring_text: false\n')
+    monkeypatch.setattr(sys, 'stdin', io.StringIO(json.dumps({
+        'cwd': str(opt_root), 'tool_name': 'Edit', 'tool_input': {'file_path': str(opt_mod)}})))
+    assert refresh_cli(['--client', 'claude']) == 0
+    assert not (opt_root / '.lockstep').exists()

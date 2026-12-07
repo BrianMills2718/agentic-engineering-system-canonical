@@ -541,3 +541,5 @@ def test_fresh_copier_copy_includes_portable_criteria_list_starter(tmp_path):
     assert _OWNER.search(raw) is None
     assert json.loads(raw) == {"lists": []}
     assert delivery_gate.refusal(out, "", None, lambda _s: None) is None
+    copier_text = (ROOT / "copier.yml").read_text(encoding="utf-8")
+    assert "{% if _copier_operation == 'update' %}docs/REVIEW_BRIEF.md{% endif %}" in copier_text

@@ -23,6 +23,7 @@ _exclude:
   - "{% if _copier_operation == 'update' %}criteria-list.json{% endif %}"
   - "{% if _copier_operation == 'update' %}wiki/index.md{% endif %}"
   - "{% if _copier_operation == 'update' %}docs/decisions/DECISIONS.md{% endif %}"
+  - "{% if _copier_operation == 'update' %}docs/REVIEW_BRIEF.md{% endif %}"
   - "{% if _copier_operation == 'update' %}docs/planning/open-questions.json{% endif %}"
   - "{% if _copier_operation == 'update' %}src/{{ package_name }}/*.py{% endif %}"
 _tasks:

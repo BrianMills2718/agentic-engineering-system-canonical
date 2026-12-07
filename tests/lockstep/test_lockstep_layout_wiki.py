@@ -1,4 +1,4 @@
-"""Prove the layout wiki: navigational capability pages, stale check, no pages without the switch, unplanned exemption, python -m lockstep.wiki."""
+"""Prove the layout wiki: navigational capability pages, stale check, no pages without the switch, and unplanned exemption."""
 
 from pathlib import Path
 import subprocess

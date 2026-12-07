@@ -68,6 +68,7 @@ CHECK_NAMES = ("trace", "arch", "test-first", "sources", "docmeta", "project", "
                "prior-art", "layout", "seams", "maintainability", "mutation")
 # Checks a repository switches on itself: absent from `checks:` means off, not block.
 DEFAULT_OFF = ("layout", "seams", "mutation")
+_RETIRED_CHECKS = frozenset({"helper-reuse"})
 MODES = ("block", "warn", "off")
 SIDE_FILE = "lockstep.yaml"
 # ship's planning gates (lockstep.yaml `planning:`), read by ship from the default branch: docs/planning/next.goal.md.
@@ -179,12 +180,18 @@ def check_modes(data: object) -> dict[str, str]:
         raise ConfigError(f"{SIDE_FILE}: checks must map a check name to block, warn or off")
     # YAML reads a bare `off` as False and a bare `on` as True
     modes = {name: ("off" if mode is False else "block" if mode is True else mode) for name, mode in modes.items()}
+    cleaned: dict[str, str] = {}
     for name, mode in modes.items():
+        if name in _RETIRED_CHECKS:
+            if mode == "off":
+                continue
+            raise ConfigError(f"{SIDE_FILE}: check {name!r} was retired; remove it from checks:")
         if name not in CHECK_NAMES:
             raise ConfigError(f"{SIDE_FILE}: checks names unknown check {name!r}; known: {', '.join(CHECK_NAMES)}")
         if mode not in MODES:
             raise ConfigError(f"{SIDE_FILE}: check {name} is {mode!r}; it must be one of {', '.join(MODES)}")
-    return dict(modes)
+        cleaned[name] = mode
+    return cleaned
 
 
 def check_setting(repo: Path, name: str) -> str:

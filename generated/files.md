@@ -34,7 +34,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [.importlinter](../.importlinter) | Generated from docs/architecture/*.c4 by `lockstep check arch gen`. |
 | [.markdownlint-cli2.yaml](../.markdownlint-cli2.yaml) | Generated pages stay as written; AGENTS.md keeps its existing formatting. |
 | [.md-file-cap.yaml](../.md-file-cap.yaml) | YAML configuration |
-| [.project-brain/now.md](../.project-brain/now.md) | Lean AES v2 live; Audit & Hardening Slices 1–6 complete (updated 2026-12-07) |
+| [.project-brain/now.md](../.project-brain/now.md) | Lean AES v2 live; Audit & Hardening Slices 1–7 + `/audit` remediation complete (updated 2026-12-07) |
 | [AGENTS.md](../AGENTS.md) | Agentic Engineering System — Canonical governance |
 | [CLAUDE.md](../CLAUDE.md) | Markdown document |
 | [Makefile](../Makefile) | AES canonical checks. |
@@ -207,7 +207,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [tests/lockstep/test_lockstep_hook.py](../tests/lockstep/test_lockstep_hook.py) | Behavior 5.1: at edit time the hook warns about an edit to a file the plan does not declare, and refuses it for a file the side file marks fixed (or everywhe... |
 | [tests/lockstep/test_lockstep_init.py](../tests/lockstep/test_lockstep_init.py) | `lockstep init` installs Lockstep in a repository: config, Claude Code and Codex hooks, lefthook. |
 | [tests/lockstep/test_lockstep_layout_plan.py](../tests/lockstep/test_lockstep_layout_plan.py) | Slice 2 of the one-tool design: the plan is OpenSpec plus `layout:` rows in lockstep.yaml, with no .aes/. |
-| [tests/lockstep/test_lockstep_layout_wiki.py](../tests/lockstep/test_lockstep_layout_wiki.py) | Prove the layout wiki: navigational capability pages, stale check, no pages without the switch, unplanned exemption, python -m lockstep.wiki. |
+| [tests/lockstep/test_lockstep_layout_wiki.py](../tests/lockstep/test_lockstep_layout_wiki.py) | Prove the layout wiki: navigational capability pages, stale check, no pages without the switch, and unplanned exemption. |
 | [tests/lockstep/test_lockstep_openspec_text.py](../tests/lockstep/test_lockstep_openspec_text.py) | Tests for reading OpenSpec requirement blocks (`lockstep.openspec_text`). |
 | [tests/lockstep/test_lockstep_package.py](../tests/lockstep/test_lockstep_package.py) | Lockstep installs from AES canonical. |
 | [tests/lockstep/test_lockstep_plan_check.py](../tests/lockstep/test_lockstep_plan_check.py) | `lockstep plan check`: runs Company Planning's validator the way ship does, plus the work-unit DAG. |

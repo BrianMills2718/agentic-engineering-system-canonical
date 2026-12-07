@@ -25,7 +25,7 @@ A repository made from the template SHALL hold tracked, executable `.githooks/pr
 
 Implemented by:
 
-- `copier.yml` — [`copier.yml:40`](../../copier.yml#L40)
+- `copier.yml` — [`copier.yml:41`](../../copier.yml#L41)
 
 - Scenario `a-moved-copy-and-a-worktree-still-run-the-hooks`: tested by `tests/test_template_portable.py::test_a_moved_copy_and_a_worktree_still_run_the_hooks` ([`tests/test_template_portable.py:89`](../../tests/test_template_portable.py#L89))
 
@@ -204,7 +204,7 @@ Implemented by:
 
 - `lockstep.init_repo` — [`src/lockstep/init_repo.py:1`](../../src/lockstep/init_repo.py#L1)
 
-- Scenario `lockstep-init-writes-a-default-max-prod-lines-budget`: tested by `tests/lockstep/test_lockstep_init.py::test_lockstep_init_writes_default_max_prod_lines_budget` ([`tests/lockstep/test_lockstep_init.py:356`](../../tests/lockstep/test_lockstep_init.py#L356))
+- Scenario `lockstep-init-writes-a-default-max-prod-lines-budget`: tested by `tests/lockstep/test_lockstep_init.py::test_lockstep_init_writes_default_max_prod_lines_budget` ([`tests/lockstep/test_lockstep_init.py:357`](../../tests/lockstep/test_lockstep_init.py#L357))
 
 ## fresh copies ship a portable living decisions md with a ruled out table
 
@@ -240,10 +240,10 @@ Implemented by:
 
 - `lockstep.init_repo` — [`src/lockstep/init_repo.py:1`](../../src/lockstep/init_repo.py#L1)
 
-- Scenario `fresh-repository-gets-all-four`: tested by `tests/lockstep/test_lockstep_init.py::test_fresh_repository_gets_all_four` ([`tests/lockstep/test_lockstep_init.py:28`](../../tests/lockstep/test_lockstep_init.py#L28)), `tests/lockstep/test_lockstep_init.py::test_init_counts_brian_source_lines_as_human_by_default_and_takes_a_pattern` ([`tests/lockstep/test_lockstep_init.py:258`](../../tests/lockstep/test_lockstep_init.py#L258))
-- Scenario `a-second-run-changes-nothing`: tested by `tests/lockstep/test_lockstep_init.py::test_a_second_run_changes_nothing` ([`tests/lockstep/test_lockstep_init.py:66`](../../tests/lockstep/test_lockstep_init.py#L66)), `tests/lockstep/test_lockstep_init.py::test_an_existing_lockstep_yaml_is_never_overwritten` ([`tests/lockstep/test_lockstep_init.py:78`](../../tests/lockstep/test_lockstep_init.py#L78))
-- Scenario `existing-settings-keep-their-other-keys`: tested by `tests/lockstep/test_lockstep_init.py::test_existing_settings_keep_their_other_keys` ([`tests/lockstep/test_lockstep_init.py:86`](../../tests/lockstep/test_lockstep_init.py#L86)), `tests/lockstep/test_lockstep_init.py::test_an_existing_lefthook_keeps_its_commands` ([`tests/lockstep/test_lockstep_init.py:105`](../../tests/lockstep/test_lockstep_init.py#L105))
-- Scenario `init-migrates-its-own-old-pre-commit-lockstep-command-to-pre-push`: tested by `tests/lockstep/test_lockstep_init.py::test_init_migrates_old_pre_commit_lockstep_to_pre_push` ([`tests/lockstep/test_lockstep_init.py:136`](../../tests/lockstep/test_lockstep_init.py#L136))
+- Scenario `fresh-repository-gets-all-four`: tested by `tests/lockstep/test_lockstep_init.py::test_fresh_repository_gets_all_four` ([`tests/lockstep/test_lockstep_init.py:28`](../../tests/lockstep/test_lockstep_init.py#L28)), `tests/lockstep/test_lockstep_init.py::test_init_counts_brian_source_lines_as_human_by_default_and_takes_a_pattern` ([`tests/lockstep/test_lockstep_init.py:259`](../../tests/lockstep/test_lockstep_init.py#L259))
+- Scenario `a-second-run-changes-nothing`: tested by `tests/lockstep/test_lockstep_init.py::test_a_second_run_changes_nothing` ([`tests/lockstep/test_lockstep_init.py:67`](../../tests/lockstep/test_lockstep_init.py#L67)), `tests/lockstep/test_lockstep_init.py::test_an_existing_lockstep_yaml_is_never_overwritten` ([`tests/lockstep/test_lockstep_init.py:79`](../../tests/lockstep/test_lockstep_init.py#L79))
+- Scenario `existing-settings-keep-their-other-keys`: tested by `tests/lockstep/test_lockstep_init.py::test_existing_settings_keep_their_other_keys` ([`tests/lockstep/test_lockstep_init.py:87`](../../tests/lockstep/test_lockstep_init.py#L87)), `tests/lockstep/test_lockstep_init.py::test_an_existing_lefthook_keeps_its_commands` ([`tests/lockstep/test_lockstep_init.py:106`](../../tests/lockstep/test_lockstep_init.py#L106))
+- Scenario `init-migrates-its-own-old-pre-commit-lockstep-command-to-pre-push`: tested by `tests/lockstep/test_lockstep_init.py::test_init_migrates_old_pre_commit_lockstep_to_pre_push` ([`tests/lockstep/test_lockstep_init.py:137`](../../tests/lockstep/test_lockstep_init.py#L137))
 
 ## init upgrades its own old hook command only where lockstep yaml sets the guard
 
@@ -255,9 +255,9 @@ Implemented by:
 
 - `lockstep.init_repo` — [`src/lockstep/init_repo.py:1`](../../src/lockstep/init_repo.py#L1)
 
-- Scenario `an-old-hook-command-is-upgraded-where-guard-is-set`: tested by `tests/lockstep/test_lockstep_init.py::test_an_old_hook_command_is_upgraded_where_guard_is_set` ([`tests/lockstep/test_lockstep_init.py:319`](../../tests/lockstep/test_lockstep_init.py#L319))
-- Scenario `an-old-hook-command-stays-where-guard-is-not-set`: tested by `tests/lockstep/test_lockstep_init.py::test_an_old_hook_command_stays_where_guard_is_not_set` ([`tests/lockstep/test_lockstep_init.py:334`](../../tests/lockstep/test_lockstep_init.py#L334))
-- Scenario `a-custom-hook-command-is-left-alone`: tested by `tests/lockstep/test_lockstep_init.py::test_a_custom_hook_command_is_left_alone` ([`tests/lockstep/test_lockstep_init.py:345`](../../tests/lockstep/test_lockstep_init.py#L345))
+- Scenario `an-old-hook-command-is-upgraded-where-guard-is-set`: tested by `tests/lockstep/test_lockstep_init.py::test_an_old_hook_command_is_upgraded_where_guard_is_set` ([`tests/lockstep/test_lockstep_init.py:320`](../../tests/lockstep/test_lockstep_init.py#L320))
+- Scenario `an-old-hook-command-stays-where-guard-is-not-set`: tested by `tests/lockstep/test_lockstep_init.py::test_an_old_hook_command_stays_where_guard_is_not_set` ([`tests/lockstep/test_lockstep_init.py:335`](../../tests/lockstep/test_lockstep_init.py#L335))
+- Scenario `a-custom-hook-command-is-left-alone`: tested by `tests/lockstep/test_lockstep_init.py::test_a_custom_hook_command_is_left_alone` ([`tests/lockstep/test_lockstep_init.py:346`](../../tests/lockstep/test_lockstep_init.py#L346))
 
 ## installed files name no machine and read their settings from lockstep yaml
 
@@ -269,9 +269,9 @@ Implemented by:
 
 - `lockstep.init_repo` — [`src/lockstep/init_repo.py:1`](../../src/lockstep/init_repo.py#L1)
 
-- Scenario `no-written-file-holds-an-absolute-path`: tested by `tests/lockstep/test_lockstep_init.py::test_no_written_file_holds_an_absolute_path` ([`tests/lockstep/test_lockstep_init.py:208`](../../tests/lockstep/test_lockstep_init.py#L208))
-- Scenario `owner-lands-in-lockstep-yaml`: tested by `tests/lockstep/test_lockstep_init.py::test_owner_lands_in_lockstep_yaml` ([`tests/lockstep/test_lockstep_init.py:219`](../../tests/lockstep/test_lockstep_init.py#L219))
-- Scenario `a-lockstep-yaml-copied-to-another-repository-is-read-there`: tested by `tests/lockstep/test_lockstep_init.py::test_a_lockstep_yaml_copied_to_another_repository_is_read_there` ([`tests/lockstep/test_lockstep_init.py:238`](../../tests/lockstep/test_lockstep_init.py#L238))
+- Scenario `no-written-file-holds-an-absolute-path`: tested by `tests/lockstep/test_lockstep_init.py::test_no_written_file_holds_an_absolute_path` ([`tests/lockstep/test_lockstep_init.py:209`](../../tests/lockstep/test_lockstep_init.py#L209))
+- Scenario `owner-lands-in-lockstep-yaml`: tested by `tests/lockstep/test_lockstep_init.py::test_owner_lands_in_lockstep_yaml` ([`tests/lockstep/test_lockstep_init.py:220`](../../tests/lockstep/test_lockstep_init.py#L220))
+- Scenario `a-lockstep-yaml-copied-to-another-repository-is-read-there`: tested by `tests/lockstep/test_lockstep_init.py::test_a_lockstep_yaml_copied_to_another_repository_is_read_there` ([`tests/lockstep/test_lockstep_init.py:239`](../../tests/lockstep/test_lockstep_init.py#L239))
 
 ## make a repository from this repository
 
