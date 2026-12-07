@@ -110,3 +110,18 @@ def test_data_sink_heredoc_body_does_not_flag_mentioned_paths(tmp_path):
     # Python heredoc still conservatively scans body (per #1120 fail-closed rule).
     py_cmd = "python3 - <<'EOF'\nopen('src/core/model.py', 'w').write('x')\nEOF"
     assert tmp_path / "src/core/model.py" in written_paths(py_cmd, tmp_path)
+
+
+def test_process_substitution_and_env_var_write_paths(tmp_path):
+    """Issue #1121: detect writes inside `<(...)` / `>(...)` process substitutions and `os.environ` bindings."""
+    from lockstep.shell_targets import is_readonly_shell, written_paths
+
+    proc_cmd = "python3 - <<'E' <(cp /tmp/x gov/new.md)\nprint('ok')\nE"
+    assert tmp_path / "gov/new.md" in written_paths(proc_cmd, tmp_path)
+    assert not is_readonly_shell("cat <(cp /tmp/x gov/new.md)")
+    assert tmp_path / "gov/out.txt" in written_paths("echo hi >(tee gov/out.txt)", tmp_path)
+
+    env_cmd = "export TARGET=gov/env_written.py; python3 -c \"import os; open(os.environ['TARGET'], 'w').write('x')\""
+    assert tmp_path / "gov/env_written.py" in written_paths(env_cmd, tmp_path)
+    read_env = "export TARGET=gov/read_only.py; python3 -c \"import os; print(open(os.environ['TARGET']).read())\""
+    assert written_paths(read_env, tmp_path) == []

@@ -41,31 +41,86 @@ _REDIRECTION = re.compile(r"\d?(?:>>?|<<?<?)&?-?\s*(?:'[^']*'|\"[^\"]*\"|[^\s;&|
 # Commands that write every file they name, and copies that write only their destination.
 _WRITE_ALL = {"mv", "touch", "truncate"}
 _COPIES = {"cp", "install", "rsync"}
+_ENV_ASSIGN = re.compile(r"^(?:export\s+)?([A-Za-z_]\w*)=(?:'([^']*)'|\"([^\"]*)\"|([^\s;&|]+))")
+_ENV_LOOKUP = re.compile(r"\b(?:os\.)?(?:environ\s*\[\s*|environ\.get\(\s*|getenv\(\s*)['\"]([A-Za-z_]\w*)['\"]")
+
+
+def _skip_quoted_or_escape(text: str, i: int, quote: str) -> tuple[int, str, bool]:
+    """Advance past a quote char, escaped char, or character inside quotes; return `(next_i, quote, consumed)`."""
+    c, n = text[i], len(text)
+    if quote:
+        if c == "\\" and quote == '"' and i + 1 < n:
+            return i + 2, quote, True
+        return i + 1, "" if c == quote else quote, True
+    if c in "'\"":
+        return i + 1, c, True
+    if c == "\\" and i + 1 < n:
+        return i + 2, "", True
+    return i, "", False
+
+
+def _unquoted_positions(text: str) -> list[int]:
+    """Return indices of unquoted, unescaped characters in `text` before any `#` shell comment."""
+    pos, quote, i, n = [], "", 0, len(text)
+    while i < n:
+        i, quote, consumed = _skip_quoted_or_escape(text, i, quote)
+        if consumed:
+            continue
+        if text[i] == "#" and (i == 0 or text[i - 1].isspace()):
+            break
+        pos.append(i)
+        i += 1
+    return pos
+
+
+def _balanced_paren(text: str, start: int) -> int | None:
+    """Return index right after the matching `)` for an opener before `start`, ignoring quotes/escapes."""
+    depth, quote, j, n = 1, "", start, len(text)
+    while j < n and depth > 0:
+        j, quote, consumed = _skip_quoted_or_escape(text, j, quote)
+        if consumed:
+            continue
+        depth += 1 if text[j] == "(" else -1 if text[j] == ")" else 0
+        j += 1
+    return j if depth == 0 else None
+
+
+def _process_substitutions(text: str) -> list[str]:
+    """Return inner command strings from unquoted `<(...)` and `>(...)` process substitutions."""
+    found, skip_until, n = [], 0, len(text)
+    for i in _unquoted_positions(text):
+        if i < skip_until or text[i] not in "<>" or i + 1 >= n or text[i + 1] != "(":
+            continue
+        end = _balanced_paren(text, i + 2)
+        if end is None:
+            break
+        found.append(text[i + 2 : end - 1])
+        skip_until = end
+    return found
+
+
+def _collect_env_assigns(head: str, env_vars: dict[str, str]) -> None:
+    """Record leading literal `VAR=value` or `export VAR=value` assignments from one command head."""
+    rest = head.strip()
+    while rest:
+        m = _ENV_ASSIGN.match(rest)
+        if not m:
+            break
+        val = next(v for v in (m.group(2), m.group(3), m.group(4)) if v is not None)
+        if "$" not in val:
+            env_vars[m.group(1)] = val
+        rest = rest[m.end() :].lstrip()
 
 
 def _unquoted_heredocs(line: str) -> list[str]:
     """Heredoc delimiters opened outside single/double quotes and `#` comments in one command segment."""
-    found, quote, i, n = [], "", 0, len(line)
-    while i < n:
-        c = line[i]
-        if quote:
-            if c == "\\" and quote == '"' and i + 1 < n:
-                i += 2
-                continue
-            if c == quote:
-                quote = ""
-            i += 1
-        elif c in "'\"":
-            quote, i = c, i + 1
-        elif c == "\\" and i + 1 < n:
-            i += 2
-        elif c == "#" and (i == 0 or line[i - 1].isspace()):
-            break
-        elif c == "<" and (m := _HEREDOC.match(line, i)):
+    found, skip_until = [], 0
+    for i in _unquoted_positions(line):
+        if i < skip_until or line[i] != "<":
+            continue
+        if m := _HEREDOC.match(line, i):
             found.append(m.group(2))
-            i = m.end()
-        else:
-            i += 1
+            skip_until = m.end()
     return found
 
 
@@ -277,13 +332,22 @@ def _scans_heredoc_code(head: str, segment: str) -> bool:
 
 
 def _by_segment(command: str) -> list[tuple[str, list[str]]]:
+    """Return `(segment, write_words)` pairs including process substitutions and env-bound write paths."""
     out = []
+    env_vars: dict[str, str] = {}
     for segment in segments(command):
         head = _head(segment)
+        _collect_env_assigns(head, env_vars)
         targets = _redirect_targets(head) + command_writes(segment.split("\n", 1)[0])
+        for inner in _process_substitutions(head):
+            targets += shell_write_words(inner)
         code_text = segment if _scans_heredoc_code(head, segment) else head
         if _CODE_WRITES.search(code_text):
             targets += _code_paths(code_text)
+            for var_name in _ENV_LOOKUP.findall(code_text):
+                val = env_vars.get(var_name, "")
+                if val and ("/" in val or re.fullmatch(r"[\w-]+\.[A-Za-z0-9]+", val)):
+                    targets.append(val)
         out.append((segment, [w for w in dict.fromkeys(targets) if w and not w.startswith("-")]))
     return out
 
@@ -374,7 +438,7 @@ def _is_readonly_words(words: list[str]) -> bool:
 def is_readonly_shell(command: str) -> bool:
     """Conservative fast-path: True only when a Bash command has no writes/substitutions and every segment is read-only."""
     cleaned = _STDERR_REDIR.sub("", command)
-    if any(tok in cleaned for tok in (">", "<<", "`", "$(", "\n")):
+    if any(tok in cleaned for tok in (">", "<<", "<(", "`", "$(", "\n")):
         return False
     segs = _split_shell_segments(cleaned)
     return bool(segs) and all(_is_readonly_words(seg) for seg in (segs or []))
