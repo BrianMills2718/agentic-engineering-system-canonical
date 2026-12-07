@@ -248,6 +248,41 @@ def _visibility(repo: Path) -> str:
     return seen
 
 
+_MSG_SECRET_RE = re.compile(rb"(?:sk-[A-Za-z0-9_-]{12,}|gh[po]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16})")
+
+
+def _has_no_additions(repo: Path, commit: str) -> bool:
+    """True when commit is a non-octopus pure deletion adding zero content, binary, or new files."""
+    if len(_git(repo, *_PLAIN, "show", "-s", "--format=%P", commit).split()) > 2:
+        return False
+    msg = _git(repo, *_PLAIN, "show", "-s", "--format=%B", commit)
+    if _MSG_SECRET_RE.search(msg):
+        return False
+    patch = _git(repo, *_PLAIN, "show", "--format=", "--patch", "--root", "--no-renames", "--no-textconv",
+                 "--no-ext-diff", "--no-color", "--full-index", "--submodule=short", "--diff-merges=remerge", commit)
+    in_hunk = False
+    for line in patch.split(b"\n"):
+        if line.startswith(b"diff --git "):
+            in_hunk = False
+        elif line.startswith(b"@@"):
+            in_hunk = True
+        elif in_hunk and line.startswith(b"+"):
+            return False
+        elif not in_hunk and line.startswith(b"new file mode "):
+            return False
+        elif not in_hunk and line.startswith(b"Binary files ") and not line.endswith(b" and /dev/null differ"):
+            return False
+    return True
+
+
+def _read_status_line(total: int, skipped: int) -> str:
+    if skipped and skipped == total:
+        return f"ship: privacy read: skipped for {skipped} pure-deletion commits"
+    if skipped:
+        return f"ship: privacy read: recorded for {total - skipped} commits, skipped {skipped} pure-deletion commits"
+    return f"ship: privacy read: recorded for all {total} commits"
+
+
 def refusal(repo: Path, head: str, override: str | None, say: Callable[[str], None]) -> str | None:
     """Return why pushing head would publish unread commits, or None; `say` prints and logs one line."""
     unread: list[str] = []
@@ -256,9 +291,10 @@ def refusal(repo: Path, head: str, override: str | None, say: Callable[[str], No
         origin = _origin(repo)
         commits = _new_commits(repo, head)
         read = _read_keys(origin)
-        unread = [c for c in commits if _key(repo, c) not in read]
+        pure_del = {c for c in commits if _key(repo, c) not in read and _has_no_additions(repo, c)}
+        unread = [c for c in commits if _key(repo, c) not in read and c not in pure_del]
         if not unread:
-            say(f"ship: privacy read: recorded for all {len(commits)} commits")
+            say(_read_status_line(len(commits), len(pure_del)))
             return None
         seen = _visibility(repo)
         if seen in _OPEN_TO_FEW:

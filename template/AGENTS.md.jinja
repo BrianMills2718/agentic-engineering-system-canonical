@@ -43,9 +43,9 @@ requirements and decisions.{% if code2_workspace %} Workspace rules: `~/code2/AG
   with a user interface maintains a 15–25 line `## UI Object Model` section in `AGENTS.md` (or
   `docs/UI_MODEL.md`) stating the exact user-facing nouns, the single entry slot for each kind of
   capability, and forbidden chrome patterns (no parallel shortcut bars or silent new top-level tabs).
-  Batch small UI tweaks into one PR; structural UI changes must pass one fast-model (`flash`/Haiku)
-  cold-start screenshot/DOM UX critic per structural batch (copy/CSS-only tweaks exempt) and lock key
-  object-model invariants in automated UI tests before shipping.
+  Batch small UI tweaks into one PR; structural UI changes must pass one fast-model (`flash` on Antigravity /
+  `Sonnet` on Claude Code; never Haiku for a critic) cold-start screenshot/DOM UX critic per structural batch
+  (copy/CSS-only tweaks exempt) and lock key object-model invariants in automated UI tests before shipping.
 - **Holistic review brief (`docs/REVIEW_BRIEF.md`):** any repository with a human-judged deliverable
   maintains one current-state `docs/REVIEW_BRIEF.md` (edited in place, never dated snapshots) holding
   the deliverable summary, domain practitioner bar, methodology, mechanically verified local numbers
