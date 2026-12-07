@@ -460,3 +460,18 @@ def test_init_and_template_install_antigravity_hooks_without_overwriting_others(
                          capture_output=True, text=True, check=True)
     got = json.loads(run.stdout)
     assert index in got["injectSteps"][0]["systemMessage"]["systemMessage"]
+
+
+@pytest.mark.req("lockstep-guard/fresh-copier-copy-includes-portable-criteria-list-json-starter")
+def test_fresh_copier_copy_includes_portable_criteria_list_starter(tmp_path):
+    import json
+
+    from lockstep import delivery_gate
+
+    out = render(tmp_path)
+    cpath = out / "criteria-list.json"
+    assert cpath.is_file()
+    raw = cpath.read_text(encoding="utf-8")
+    assert _OWNER.search(raw) is None
+    assert json.loads(raw) == {"lists": []}
+    assert delivery_gate.refusal(out, "", None, lambda _s: None) is None

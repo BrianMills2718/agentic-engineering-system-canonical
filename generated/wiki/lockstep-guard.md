@@ -40,7 +40,7 @@ A repository made from the template SHALL hold tracked, executable `.githooks/pr
 
 Implemented by:
 
-- `copier.yml` — [`copier.yml:34`](../../copier.yml#L34)
+- `copier.yml` — [`copier.yml:36`](../../copier.yml#L36)
 
 - Scenario `a-moved-copy-and-a-worktree-still-run-the-hooks`: tested by `tests/test_template_portable.py::test_a_moved_copy_and_a_worktree_still_run_the_hooks` ([`tests/test_template_portable.py:89`](../../tests/test_template_portable.py#L89))
 
@@ -380,6 +380,20 @@ Implemented by:
 
 - Scenario `sessionstart-emits-active-specs-baseline-docs-wiki-index-and-stale-checkout-warning-per-client`: tested by `tests/lockstep/test_polyrepo_docmeta_session_start.py::test_sessionstart_emits_orientation_and_stale_checkout_warning_per_client` ([`tests/lockstep/test_polyrepo_docmeta_session_start.py:167`](../../tests/lockstep/test_polyrepo_docmeta_session_start.py#L167))
 - Scenario `lockstep-init-installs-sessionstart-hooks-across-claude-codex-and-antigravity`: tested by `tests/lockstep/test_polyrepo_docmeta_session_start.py::test_lockstep_init_installs_sessionstart_hooks_across_clients` ([`tests/lockstep/test_polyrepo_docmeta_session_start.py:220`](../../tests/lockstep/test_polyrepo_docmeta_session_start.py#L220))
+
+## sessionstart includes red criteria rows and fresh copies start with criteria list json
+
+ID: `lockstep-guard/sessionstart-includes-red-criteria-rows-and-fresh-copies-start-with-criteria-list-json` — Status: **implemented and tested**
+
+When a repository contains `criteria-list.json` at its root, `lockstep session-start` (`build_context`) SHALL append a concise summary of declared criteria counts and up to 12 red (`not built`, `un... ([spec](../../openspec/specs/lockstep-guard/spec.md))
+
+Implemented by:
+
+- `lockstep.session_start` — [`src/lockstep/session_start.py:1`](../../src/lockstep/session_start.py#L1)
+- `copier.yml` — [`copier.yml:19`](../../copier.yml#L19)
+
+- Scenario `sessionstart-appends-red-criteria-rows-for-claude-codex-and-antigravity`: tested by `tests/lockstep/test_polyrepo_docmeta_session_start.py::test_sessionstart_appends_red_criteria_rows_for_all_clients` ([`tests/lockstep/test_polyrepo_docmeta_session_start.py:258`](../../tests/lockstep/test_polyrepo_docmeta_session_start.py#L258))
+- Scenario `fresh-copier-copy-includes-portable-criteria-list-json-starter`: tested by `tests/test_template_portable.py::test_fresh_copier_copy_includes_portable_criteria_list_starter` ([`tests/test_template_portable.py:465`](../../tests/test_template_portable.py#L465))
 
 ## shell commands are judged by the paths they write
 
