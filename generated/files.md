@@ -71,10 +71,6 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [openspec/changes/archive/2026-12-06-fix-ship-fast-lane-and-slot-deadlock/specs/lockstep-guard/spec.md](../openspec/changes/archive/2026-12-06-fix-ship-fast-lane-and-slot-deadlock/specs/lockstep-guard/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-06-fix-ship-fast-lane-and-slot-deadlock/specs/ship/spec.md](../openspec/changes/archive/2026-12-06-fix-ship-fast-lane-and-slot-deadlock/specs/ship/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-06-fix-ship-fast-lane-and-slot-deadlock/tasks.md](../openspec/changes/archive/2026-12-06-fix-ship-fast-lane-and-slot-deadlock/tasks.md) | Markdown document |
-| [openspec/changes/archive/2026-12-06-retire-unused-lockstep-subsystems/proposal.md](../openspec/changes/archive/2026-12-06-retire-unused-lockstep-subsystems/proposal.md) | Retire unused Lockstep subsystems and legacy residue (Slice 1 / 6A) |
-| [openspec/changes/archive/2026-12-06-retire-unused-lockstep-subsystems/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-06-retire-unused-lockstep-subsystems/specs/lockstep-checks/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-06-retire-unused-lockstep-subsystems/specs/lockstep-guard/spec.md](../openspec/changes/archive/2026-12-06-retire-unused-lockstep-subsystems/specs/lockstep-guard/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-06-retire-unused-lockstep-subsystems/tasks.md](../openspec/changes/archive/2026-12-06-retire-unused-lockstep-subsystems/tasks.md) | Tasks |
 | [openspec/config.yaml](../openspec/config.yaml) | YAML configuration |
 | [openspec/specs/.gitkeep](../openspec/specs/.gitkeep) | Repository file |
 | [openspec/specs/lockstep-checks/spec.md](../openspec/specs/lockstep-checks/spec.md) | Lockstep validation, traceability, plan format, doc-fact projection, and packaging checks. |
