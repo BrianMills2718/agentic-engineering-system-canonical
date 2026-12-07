@@ -1,10 +1,11 @@
 # Checked trace for Lean AES v2 / Lockstep system model (prose: ODD.md beside this file).
 # Each rule names one owner file that enforces it, the tests that prove it can fail,
 # and the decision records that say why. Normative text lives in openspec/specs/.
-reviewed_at: 2026-12-06
+reviewed_at: 2026-12-07
 scope: >-
   Lean AES v2 governance loop (`src/lockstep/`): PreToolUse derived-target guard,
-  static declared fact projection, OpenSpec traceability checks, and `ship` merge gating.
+  static declared fact projection, OpenSpec traceability checks, and `ship` merge gating
+  (including criteria-list.json delivery evidence checks).
   The legacy v0.2 `.aes/` engine retired from `main` on 2026-12-05 behind tag `v0.1.0`, and workstation
   ops scripts (`lane_sweep`, `learning_loop`, etc.) moved to `code2-workspace` on 2026-12-06 (`ship`
   resolves `lane-sweep` strictly via `SHIP_LANE_SWEEP` or `PATH`).

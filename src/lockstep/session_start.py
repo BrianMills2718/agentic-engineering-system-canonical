@@ -1,6 +1,7 @@
 """Configurable, shareable SessionStart orientation hook for Claude Code, Codex, and Antigravity CLI.
 
 Implements: lockstep-guard/sessionstart-hook-provides-configurable-orientation-and-stale-checkout-warning
+Implements: lockstep-guard/sessionstart-includes-red-criteria-rows-and-fresh-copies-start-with-criteria-list-json
 """
 from __future__ import annotations
 
@@ -111,6 +112,62 @@ def stale_checkout_warning(root: Path) -> str | None:
     return None
 
 
+def _criteria_status(row: dict[str, object]) -> str:
+    raw = str(row.get("status") or "not built").strip().lower()
+    if raw.startswith("built") or raw == "accepted":
+        return "built"
+    return "partly" if raw in ("partly", "partial", "unproven") else "not_built"
+
+
+def _format_criteria_section(root: Path, item: dict[str, object]) -> str:
+    rows: list[dict[str, object]] = []
+    files_val = item.get("files")
+    if not isinstance(files_val, list):
+        return ""
+    try:
+        for rel in files_val:
+            data = json.loads((root / str(rel)).read_text(encoding="utf-8"))
+            raw_rows = (data.get("entries") or data.get("rows") or []) if isinstance(data, dict) else []
+            rows.extend(r for r in raw_rows if isinstance(r, dict))
+    except (OSError, json.JSONDecodeError, TypeError, ValueError):
+        return ""
+    active = [r for r in rows if "cut" not in r]
+    red = [r for r in active if _criteria_status(r) != "built"]
+    if not red:
+        return ""
+    cut = len(rows) - len(active)
+    counts = {k: sum(_criteria_status(r) == k for r in active) for k in ("built", "partly", "not_built")}
+    cut_s = f", {cut} cut" if cut else ""
+    header = (
+        f"Unmet criteria ({item.get('source') or 'criteria-list.json'}): "
+        f"{counts['built']} built, {counts['partly']} partly, {counts['not_built']} not built{cut_s}."
+    )
+    bullets = [
+        f"- {r.get('id', '?')} [{_criteria_status(r)}]: {str(r.get('criterion') or r.get('what') or '')[:110]}"
+        for r in red[:12]
+    ]
+    if len(red) > 12:
+        bullets.append(f"- ... and {len(red) - 12} more unmet rows")
+    return "\n".join([header, *bullets])
+
+
+def _criteria_red_rows(root: Path) -> str:
+    """Return a concise summary of unmet (`not built`/`unproven`/`partly`) rows from `criteria-list.json`, failing open."""
+    decl_path = root / "criteria-list.json"
+    if not decl_path.is_file():
+        return ""
+    try:
+        decl = json.loads(decl_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return ""
+    if not isinstance(decl, dict):
+        return ""
+    lists = ([decl] if isinstance(decl.get("files"), list) else []) + [
+        x for x in (decl.get("lists") or []) if isinstance(x, dict)
+    ]
+    return "\n\n".join(sec for item in lists if (sec := _format_criteria_section(root, item)))
+
+
 def build_context(root: Path) -> str:
     """Build the short deterministic SessionStart orientation text for `root`, or `''` if disabled/empty."""
     cfg = load_config(root)
@@ -121,6 +178,9 @@ def build_context(root: Path) -> str:
         warn = stale_checkout_warning(root)
         if warn:
             blocks.append(warn)
+    red = _criteria_red_rows(root)
+    if red:
+        blocks.append(red)
     specs = _active_specs(root) if cfg.specs else []
     if specs or cfg.baseline_docs:
         lines = ["Current working baseline (start from these specs/docs; challenge only by naming the baseline and concrete reason):"]

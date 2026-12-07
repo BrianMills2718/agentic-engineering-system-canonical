@@ -82,6 +82,10 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [lockstep.yaml](../lockstep.yaml) | Lockstep governs its own package: every file under src/lockstep/ is a layout row, and the edit hook refuses an unplanned one (openspec lockstep-checks/lockst... |
 | [lychee.toml](../lychee.toml) | Wiki citations link to a line on GitHub (`file.md#L9`); offline, lychee reads that as a missing heading. |
 | [openspec/changes/archive/.gitkeep](../openspec/changes/archive/.gitkeep) | Repository file |
+| [openspec/changes/archive/2026-12-06-add-delivery-gate/proposal.md](../openspec/changes/archive/2026-12-06-add-delivery-gate/proposal.md) | Proposal: Enforce criteria delivery evidence in ship and surface red rows in SessionStart |
+| [openspec/changes/archive/2026-12-06-add-delivery-gate/specs/lockstep-guard/spec.md](../openspec/changes/archive/2026-12-06-add-delivery-gate/specs/lockstep-guard/spec.md) | Spec Delta: lockstep-guard |
+| [openspec/changes/archive/2026-12-06-add-delivery-gate/specs/ship/spec.md](../openspec/changes/archive/2026-12-06-add-delivery-gate/specs/ship/spec.md) | Spec Delta: ship |
+| [openspec/changes/archive/2026-12-06-add-delivery-gate/tasks.md](../openspec/changes/archive/2026-12-06-add-delivery-gate/tasks.md) | Tasks: add-delivery-gate |
 | [openspec/changes/archive/2026-12-06-ship-memory-admission/proposal.md](../openspec/changes/archive/2026-12-06-ship-memory-admission/proposal.md) | Change: Gate ship checks on memory admission and cap pytest xdist auto workers |
 | [openspec/changes/archive/2026-12-06-ship-memory-admission/specs/ship/spec.md](../openspec/changes/archive/2026-12-06-ship-memory-admission/specs/ship/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-06-ship-memory-admission/tasks.md](../openspec/changes/archive/2026-12-06-ship-memory-admission/tasks.md) | Markdown document |
@@ -126,6 +130,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [src/lockstep/checks/trace.py](../src/lockstep/checks/trace.py) | Trace check: every requirement has an implementer, every scenario a test, and no ID is unknown. |
 | [src/lockstep/cli.py](../src/lockstep/cli.py) | Thin `lockstep` CLI dispatcher without top-level imports of legacy `agentic_engineering_system`. |
 | [src/lockstep/decisions.py](../src/lockstep/decisions.py) | Read decision records and what each one governs, from the lines they already carry. |
+| [src/lockstep/delivery_gate.py](../src/lockstep/delivery_gate.py) | Enforce `criteria-list.json` delivery evidence and cold-auditor receipts in `ship`. |
 | [src/lockstep/doc_projection.py](../src/lockstep/doc_projection.py) | Project declared source-local facts into Markdown; never execute source or repository code. |
 | [src/lockstep/external_repo.py](../src/lockstep/external_repo.py) | Generic, shareable sibling-repository resolution and read-only committed-ref reading for projections. |
 | [src/lockstep/hook.py](../src/lockstep/hook.py) | Agent edit hook (Claude Code, Codex, OpenHands, and Antigravity PreToolUse): guard derived targets and warn or refuse unplanned edits. |
@@ -171,6 +176,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [template/CLAUDE.md](../template/CLAUDE.md) | Markdown document |
 | [template/Makefile](../template/Makefile) | Repository file |
 | [template/README.md.jinja](../template/README.md.jinja) | {{ project_name }} |
+| [template/criteria-list.json](../template/criteria-list.json) | JSON data |
 | [template/docs/GOAL.md.jinja](../template/docs/GOAL.md.jinja) | {{ project_name }} goal |
 | [template/docs/GOAL.sources.json](../template/docs/GOAL.sources.json) | JSON data |
 | [template/docs/architecture/arc42.md.jinja](../template/docs/architecture/arc42.md.jinja) | {{ project_name }} architecture |

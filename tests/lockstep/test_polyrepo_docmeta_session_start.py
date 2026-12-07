@@ -253,3 +253,34 @@ def test_lockstep_init_installs_sessionstart_hooks_across_clients(tmp_path: Path
     agy = json.loads(first_agy)
     assert agy["other"]["SessionStart"][0]["command"] == "echo keep"
     assert "lockstep session-start --client antigravity" in agy["lockstep"]["SessionStart"][0]["command"]
+
+
+@pytest.mark.req("lockstep-guard/sessionstart-appends-red-criteria-rows-for-claude-codex-and-antigravity")
+def test_sessionstart_appends_red_criteria_rows_for_all_clients(tmp_path: Path, capsys) -> None:
+    repo = _init_git(tmp_path / "criteria-repo")
+    (repo / "asks.json").write_text(
+        json.dumps({
+            "entries": [
+                {"id": "R1", "criterion": "Fix staccato prose", "status": "not built"},
+                {"id": "R2", "criterion": "Vary mechanism steps", "status": "partly"},
+                {"id": "R3", "criterion": "Uniform cards", "status": "built"},
+                {"id": "R4", "criterion": "Dropped feature", "cut": {"quote": "cut", "date": "2026-12-06"}},
+            ]
+        }),
+        encoding="utf-8",
+    )
+    (repo / "criteria-list.json").write_text(
+        json.dumps({"lists": [{"source": "chat asks", "files": ["asks.json"]}]}),
+        encoding="utf-8",
+    )
+    for client in ("claude", "codex", "antigravity"):
+        assert session_start_cli(["--client", client, "--repo", str(repo)]) == 0
+        payload = json.loads(capsys.readouterr().out)
+        msg = (
+            payload["injectSteps"][0]["systemMessage"]["systemMessage"]
+            if client == "antigravity"
+            else payload["hookSpecificOutput"]["additionalContext"]
+        )
+        assert "1 built, 1 partly, 1 not built, 1 cut" in msg
+        assert "R1" in msg and "R2" in msg
+        assert "R3" not in msg and "R4" not in msg

@@ -33,6 +33,7 @@ Implements: ship/route-gh-by-repository-owner
 Implements: ship/do-not-delete-the-caller-s-live-working-directory
 Implements: ship/ship-prior-art-gate-obeys-checks-prior-art-from-the-default-branch
 Implements: ship/gate-ship-checks-on-memory-admission-and-cap-pytest-xdist-auto-workers
+Implements: ship/enforce-criteria-delivery-evidence-and-report-row-counts-in-ship
 """
 import argparse
 import contextlib
@@ -50,7 +51,7 @@ import time
 from pathlib import Path
 from collections.abc import Callable
 
-from lockstep import privacy_gate
+from lockstep import delivery_gate, privacy_gate
 from lockstep.passed_checks import already_passed, record_pass, state_dir
 from lockstep.plan_run import acceptance_record_refusal, latest_acceptance_record, load_acceptance_record
 from lockstep.ship_fast import FAST_CHECK_SLOTS, check_env, merge_pr_with_retry, push_env, resolve_doc_fast_check, sweep_env, wait_for_memory
@@ -679,11 +680,20 @@ def _run_tree_check(run: Run, repo: Path, head: str, check_cmd: str, recheck: bo
     return None
 
 
-def _pre_check_refusal(run: Run, repo: Path, branch: str) -> str | None:
-    """Run pre-check acceptance, planning, and anti-sprawl gates in order."""
+def _pre_check_refusal(run: Run, repo: Path, branch: str, head: str = "", delivery_override: str | None = None) -> str | None:
+    """Run pre-check acceptance, planning, anti-sprawl, and delivery gates in order."""
     if hidden := accept_refusal(run, repo, branch):
         return f"{hidden}; nothing was pushed"
-    return _check_planning_gates(run, repo) or sprawl_refusal(run, repo)
+    deliv = delivery_gate.refusal(repo, head, delivery_override, run.say) if head else None
+    return _check_planning_gates(run, repo) or sprawl_refusal(run, repo) or (f"{deliv}; nothing was pushed" if deliv else None)
+
+
+def _dispatch_record(args: argparse.Namespace, repo: Path, run: Run) -> int | None:
+    if args.record_privacy_check is not None:
+        return privacy_gate.record_command(repo, args.record_privacy_check, args.by, run.say, run.fail)
+    if args.record_delivery_check is not None:
+        return delivery_gate.record_command(repo, args.record_delivery_check, args.by, run.say, run.fail)
+    return None
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -696,28 +706,21 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--keep-lane", action="store_true", help="after the merge, do not remove this lane (also SHIP_KEEP_LANE=1)")
     parser.add_argument("--sweep-current", action="store_true", help="remove the current lane even when ship is invoked from inside it")
     privacy_gate.add_arguments(parser)
+    delivery_gate.add_arguments(parser)
     args = parser.parse_args(argv)
     repo = Path(git(args.repo, "rev-parse", "--show-toplevel"))
     run = Run(repo)
-    if args.record_privacy_check is not None:
-        return privacy_gate.record_command(repo, args.record_privacy_check, args.by, run.say, run.fail)
+    if (recorded := _dispatch_record(args, repo, run)) is not None: return recorded
     branch = git(repo, "branch", "--show-current")
-    if not branch or branch in ("main", "master"):
-        return run.fail(f"on {branch or 'a detached HEAD'}; ship works from a feature branch")
-    if git(repo, "status", "--porcelain"):
-        return run.fail("the tree has uncommitted changes; commit them first")
-    if behind := privacy_gate.keeping_reads(repo, lambda: catch_up(run, repo, branch), run.say):
-        return run.fail(f"{behind}; nothing was pushed")
+    if not branch or branch in ("main", "master"): return run.fail(f"on {branch or 'a detached HEAD'}; ship works from a feature branch")
+    if git(repo, "status", "--porcelain"): return run.fail("the tree has uncommitted changes; commit them first")
+    if behind := privacy_gate.keeping_reads(repo, lambda: catch_up(run, repo, branch), run.say): return run.fail(f"{behind}; nothing was pushed")
     head = git(repo, "rev-parse", "HEAD")
-    if gate_err := _pre_check_refusal(run, repo, branch):
-        return run.fail(gate_err)
+    if gate_err := _pre_check_refusal(run, repo, branch, head, args.delivery_override): return run.fail(gate_err)
     gh = _gh_for(run, repo)
-    if not (method := choose_method(run, args.method, gh=gh)):
-        return run.fail("no merge method is allowed on this repository; nothing was pushed")
-    if unread := privacy_gate.refusal(repo, head, args.privacy_override, run.say):
-        return run.fail(f"{unread}\nnothing was pushed")
-    if check_err := _run_tree_check(run, repo, head, args.check, args.recheck):
-        return run.fail(check_err)
+    if not (method := choose_method(run, args.method, gh=gh)): return run.fail("no merge method is allowed on this repository; nothing was pushed")
+    if unread := privacy_gate.refusal(repo, head, args.privacy_override, run.say): return run.fail(f"{unread}\nnothing was pushed")
+    if check_err := _run_tree_check(run, repo, head, args.check, args.recheck): return run.fail(check_err)
     status = _merge(run, branch, head, method, gh=gh)
     if status == 0:
         sweep_lanes(run, repo, keep=args.keep_lane or os.environ.get("SHIP_KEEP_LANE") == "1", sweep_current=args.sweep_current)
@@ -750,11 +753,8 @@ def _merge(run: "Run", branch: str, head: str, method: str, gh: str = "gh") -> i
 def sweep_script() -> Path | None:
     """Resolve the lane-sweep executable from SHIP_LANE_SWEEP or PATH (`lane-sweep`)."""
     if env := os.environ.get("SHIP_LANE_SWEEP"):
-        p = Path(env).expanduser()
-        return p.resolve() if p.is_file() else None
-    if found := shutil.which("lane-sweep"):
-        return Path(found).resolve()
-    return None
+        return p.resolve() if (p := Path(env).expanduser()).is_file() else None
+    return Path(found).resolve() if (found := shutil.which("lane-sweep")) else None
 
 
 def sweep_lanes(run: "Run", repo: Path, keep: bool = False, sweep_current: bool = False) -> None:

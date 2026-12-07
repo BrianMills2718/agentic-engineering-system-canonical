@@ -155,6 +155,21 @@ Implemented by:
 - Scenario `running-ship-from-inside-a-lane-keeps-it-and-sweeps-other-lanes`: tested by `tests/test_ship.py::test_running_ship_from_inside_a_lane_keeps_it_and_sweeps_other_lanes` ([`tests/test_ship.py:2474`](../../tests/test_ship.py#L2474))
 - Scenario `sweep-current-removes-the-lane-even-when-invoked-from-inside-it`: tested by `tests/test_ship.py::test_sweep_current_removes_the_lane_even_when_invoked_from_inside_it` ([`tests/test_ship.py:2490`](../../tests/test_ship.py#L2490))
 
+## enforce criteria delivery evidence and report row counts in ship
+
+ID: `ship/enforce-criteria-delivery-evidence-and-report-row-counts-in-ship` — Status: **implemented and tested**
+
+When a repository contains `criteria-list.json` at its root, `ship` SHALL read every declared criteria list (top-level `files` and each entry of `lists`), print one status summary line (`ship: crit... ([spec](../../openspec/specs/ship/spec.md))
+
+Implemented by:
+
+- `lockstep.delivery_gate` — [`src/lockstep/delivery_gate.py:1`](../../src/lockstep/delivery_gate.py#L1)
+- `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
+
+- Scenario `ship-prints-criteria-counts-and-refuses-built-rows-missing-surface-link-or-independent-judge`: tested by `tests/test_ship.py::test_ship_prints_criteria_counts_and_refuses_built_rows_missing_evidence` ([`tests/test_ship.py:2533`](../../tests/test_ship.py#L2533))
+- Scenario `ship-refuses-newly-built-rows-until-a-content-hashed-delivery-check-receipt-is-recorded`: tested by `tests/test_ship.py::test_ship_refuses_newly_built_rows_until_delivery_receipt_recorded` ([`tests/test_ship.py:2547`](../../tests/test_ship.py#L2547))
+- Scenario `repositories-without-criteria-list-json-or-without-built-rows-skip-receipt-enforcement`: tested by `tests/test_ship.py::test_repositories_without_criteria_or_without_built_rows_skip_receipt` ([`tests/test_ship.py:2570`](../../tests/test_ship.py#L2570))
+
 ## enforce max prod lines repository budget before running the check
 
 ID: `ship/enforce-max-prod-lines-repository-budget-before-running-the-check` — Status: **implemented and tested**
@@ -418,7 +433,7 @@ After it has caught up with the default branch and before it runs the check, `sc
 Implemented by:
 
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
-- `lockstep.ship.accept_refusal` — [`src/lockstep/ship.py:334`](../../src/lockstep/ship.py#L334)
+- `lockstep.ship.accept_refusal` — [`src/lockstep/ship.py:335`](../../src/lockstep/ship.py#L335)
 
 - Scenario `a-passing-record-at-head-merges`: tested by `tests/test_ship.py::test_a_passing_hidden_test_record_at_head_merges` ([`tests/test_ship.py:1836`](../../tests/test_ship.py#L1836)), `tests/test_ship.py::test_a_record_made_on_a_detached_head_is_found_by_its_commit` ([`tests/test_ship.py:1890`](../../tests/test_ship.py#L1890))
 - Scenario `a-failing-or-out-of-date-record-is-refused`: tested by `tests/test_ship.py::test_a_failing_or_out_of_date_hidden_test_record_is_refused` ([`tests/test_ship.py:1845`](../../tests/test_ship.py#L1845)), `tests/test_ship.py::test_the_newest_record_counts` ([`tests/test_ship.py:1874`](../../tests/test_ship.py#L1874)), `tests/test_ship.py::test_an_unreadable_record_is_skipped_with_a_warning` ([`tests/test_ship.py:1897`](../../tests/test_ship.py#L1897))
@@ -434,7 +449,7 @@ Before the planning gate and the check, `ship` SHALL run Lockstep's prior-art ch
 Implemented by:
 
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
-- `lockstep.ship.prior_art_refusal` — [`src/lockstep/ship.py:186`](../../src/lockstep/ship.py#L186)
+- `lockstep.ship.prior_art_refusal` — [`src/lockstep/ship.py:187`](../../src/lockstep/ship.py#L187)
 
 - Scenario `a-change-with-no-record-is-refused`: tested by `tests/test_ship.py::test_a_change_with_no_record_is_refused` ([`tests/test_ship.py:1599`](../../tests/test_ship.py#L1599))
 - Scenario `a-change-with-a-record-merges`: tested by `tests/test_ship.py::test_a_change_with_a_record_merges` ([`tests/test_ship.py:1609`](../../tests/test_ship.py#L1609))
@@ -514,7 +529,7 @@ When the rebase in "Rebase a branch that is behind the default branch before che
 Implemented by:
 
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
-- `lockstep.ship.regenerate` — [`src/lockstep/ship.py:515`](../../src/lockstep/ship.py#L515)
+- `lockstep.ship.regenerate` — [`src/lockstep/ship.py:516`](../../src/lockstep/ship.py#L516)
 
 - Scenario `a-conflict-only-in-the-status-page-is-regenerated`: tested by `tests/test_ship.py::test_a_conflict_only_in_the_status_page_is_regenerated` ([`tests/test_ship.py:1974`](../../tests/test_ship.py#L1974)), `tests/test_ship.py::test_a_status_page_conflict_with_another_conflict_still_stops` ([`tests/test_ship.py:1988`](../../tests/test_ship.py#L1988)), `tests/test_ship.py::test_a_commit_that_only_changed_the_status_page_is_dropped_and_regenerated` ([`tests/test_ship.py:2047`](../../tests/test_ship.py#L2047)), `tests/test_ship.py::test_a_regenerate_that_changes_other_files_stops` ([`tests/test_ship.py:2069`](../../tests/test_ship.py#L2069))
 - Scenario `hidden-tests-run-again-after-ship-s-own-rebase`: tested by `tests/test_ship.py::test_hidden_tests_run_again_after_ships_own_rebase` ([`tests/test_ship.py:2014`](../../tests/test_ship.py#L2014)), `tests/test_ship.py::test_a_record_out_of_date_without_a_ship_rebase_is_still_refused` ([`tests/test_ship.py:2038`](../../tests/test_ship.py#L2038)), `tests/test_ship.py::test_a_record_under_another_branch_name_is_found_after_ships_rebase` ([`tests/test_ship.py:2059`](../../tests/test_ship.py#L2059))

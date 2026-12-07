@@ -551,6 +551,7 @@ layout:
   purpose: Configurable, shareable SessionStart orientation hook for Claude Code, Codex, and Antigravity CLI
   implements:
   - lockstep-guard/sessionstart-hook-provides-configurable-orientation-and-stale-checkout-warning
+  - lockstep-guard/sessionstart-includes-red-criteria-rows-and-fresh-copies-start-with-criteria-list-json
   tests:
   - tests/lockstep/test_polyrepo_docmeta_session_start.py
   exports:
@@ -631,6 +632,7 @@ layout:
 - path: src/lockstep/ship.py
   purpose: Run a repository's check and merge its pull request only if the check passed
   implements:
+  - ship/enforce-criteria-delivery-evidence-and-report-row-counts-in-ship
   - ship/install-ship-as-a-command-from-the-public-repository
   - ship/merge-only-the-commit-whose-check-passed
   - ship/rebase-a-branch-that-is-behind-the-default-branch-before-checking-it
@@ -679,6 +681,17 @@ layout:
   - 'record_command(repo: Path, sha: str, by: str | None, say: Callable[[str], None], fail: Callable[[str], int]) -> int'
   - 'keeping_reads(repo: Path, rebase: Callable[[], str | None], say: Callable[[str], None]) -> str | None'
   - 'gh_for_repo(repo: Path, slug: str | None=None) -> str'
+  - 'refusal(repo: Path, head: str, override: str | None, say: Callable[[str], None]) -> str | None'
+  tests:
+  - tests/test_ship.py
+- path: src/lockstep/delivery_gate.py
+  purpose: Enforce criteria-list.json delivery evidence and content-hashed cold-auditor receipts in ship
+  implements:
+  - ship/enforce-criteria-delivery-evidence-and-report-row-counts-in-ship
+  exports:
+  - 'inspect_criteria(repo: Path, ref: str | None=None) -> tuple[dict[str, int], list[str], dict[str, dict[str, Any]], str]'
+  - 'add_arguments(parser: argparse.ArgumentParser) -> None'
+  - 'record_command(repo: Path, sha: str, by: str | None, say: Callable[[str], None], fail: Callable[[str], int]) -> int'
   - 'refusal(repo: Path, head: str, override: str | None, say: Callable[[str], None]) -> str | None'
   tests:
   - tests/test_ship.py

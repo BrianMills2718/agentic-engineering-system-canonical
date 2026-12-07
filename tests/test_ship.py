@@ -2518,3 +2518,63 @@ def test_sweep_current_does_not_claim_removed_when_lane_remains(repo, tmp_path, 
         assert lane.exists()
     finally:
         monkeypatch.chdir(work)
+
+
+def _write_criteria(work: Path, rows: list[dict]) -> None:
+    (work / "docs" / "planning").mkdir(parents=True, exist_ok=True)
+    (work / "docs" / "planning" / "asks.json").write_text(json.dumps({"entries": rows}, indent=2) + "\n")
+    (work / "criteria-list.json").write_text(
+        json.dumps({"lists": [{"source": "chat asks", "files": ["docs/planning/asks.json"]}]}, indent=2) + "\n"
+    )
+    git(work, "add", "criteria-list.json", "docs/planning/asks.json")
+    git(work, "commit", "-q", "-m", "update criteria")
+
+
+@pytest.mark.req("ship/ship-prints-criteria-counts-and-refuses-built-rows-missing-surface-link-or-independent-judge")
+def test_ship_prints_criteria_counts_and_refuses_built_rows_missing_evidence(repo, capsys):
+    work, _, _ = repo
+    _write_criteria(work, [
+        {"id": "R1", "criterion": "uniform cards", "status": "built", "surface_link": "", "judged_by": "self"},
+        {"id": "R2", "criterion": "prose polish", "status": "partly"},
+        {"id": "R3", "criterion": "variable steps", "status": "not built"},
+    ])
+    assert ship.main(["--repo", str(work), "--check", "true"]) == 1
+    out = capsys.readouterr().out
+    assert "ship: criteria 1 built, 1 partly, 1 not built" in out
+    assert "R1" in out and "surface_link" in out and "judged_by" in out
+
+
+@pytest.mark.req("ship/ship-refuses-newly-built-rows-until-a-content-hashed-delivery-check-receipt-is-recorded")
+def test_ship_refuses_newly_built_rows_until_delivery_receipt_recorded(repo, capsys):
+    work, _, _ = repo
+    _write_criteria(work, [
+        {
+            "id": "R1",
+            "criterion": "uniform cards",
+            "status": "built",
+            "surface_link": "https://example.com/report",
+            "judged_by": "delivery-auditor",
+        },
+        {"id": "R2", "criterion": "prose polish", "status": "partly"},
+    ])
+    head = git(work, "rev-parse", "HEAD")
+    assert ship.main(["--repo", str(work), "--check", "true"]) == 1
+    out1 = capsys.readouterr().out
+    assert f"ship --record-delivery-check {head} --by" in out1
+
+    assert ship.main(["--repo", str(work), "--record-delivery-check", head, "--by", "delivery-auditor"]) == 0
+    assert "recorded delivery check" in capsys.readouterr().out
+    assert ship.main(["--repo", str(work), "--check", "true"]) == 0
+
+
+@pytest.mark.req("ship/repositories-without-criteria-list-json-or-without-built-rows-skip-receipt-enforcement")
+def test_repositories_without_criteria_or_without_built_rows_skip_receipt(repo, capsys):
+    work, _, _ = repo
+    _write_criteria(work, [
+        {"id": "R1", "criterion": "still wip", "status": "not built"},
+        {"id": "R2", "criterion": "partial wip", "status": "partly"},
+        {"id": "R3", "criterion": "cut ask", "cut": {"quote": "drop it", "date": "2026-12-06"}},
+    ])
+    assert ship.main(["--repo", str(work), "--check", "true"]) == 0
+    out = capsys.readouterr().out
+    assert "ship: criteria 0 built, 1 partly, 1 not built, 1 cut" in out
