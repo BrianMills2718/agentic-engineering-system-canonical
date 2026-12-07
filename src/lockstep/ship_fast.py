@@ -2,7 +2,8 @@
 
 Implements: ship/run-fast-checks-on-a-separate-lane-for-doc-only-branches,
     ship/retry-transient-base-branch-modified-merge-races,
-    ship/skip-duplicate-pre-push-lockstep-fast-and-pass-pythonpath-to-lane-sweep
+    ship/skip-duplicate-pre-push-lockstep-fast-and-pass-pythonpath-to-lane-sweep,
+    ship/gate-ship-checks-on-memory-admission-and-cap-pytest-xdist-auto-workers
 """
 from __future__ import annotations
 
@@ -10,6 +11,7 @@ import os
 import re
 import subprocess
 import time
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -19,6 +21,9 @@ FAST_CHECK_CMD = "make fast"
 FAST_CHECK_SLOTS = 4
 DEFAULT_MERGE_RETRIES = 2
 DEFAULT_MERGE_RETRY_DELAY = 2.0
+DEFAULT_MIN_MEM_GIB = 2.0
+DEFAULT_MAX_MEM_STALL = 5.0
+DEFAULT_PYTEST_WORKERS = "2"
 _FAST_TARGET_RE = re.compile(r"^fast\s*:", re.MULTILINE)
 _BASE_MODIFIED_MARKER = "Base branch was modified"
 _EXCLUDED_DOC_PREFIXES = ("tests/", "template/")
@@ -109,3 +114,60 @@ def sweep_env(ship_file: Path) -> dict[str, str]:
     if src_dir not in parts:
         parts.insert(0, src_dir)
     return {"PYTHONPATH": os.pathsep.join(parts)}
+
+
+def memory_pressure(
+    meminfo: Path = Path("/proc/meminfo"),
+    psi: Path = Path("/proc/pressure/memory"),
+) -> str | None:
+    """Return a human-readable pressure reason when host RAM or PSI stall exceeds thresholds, else None."""
+    min_gib = float(os.environ.get("SHIP_MIN_MEM_GIB", str(DEFAULT_MIN_MEM_GIB)))
+    if min_gib > 0 and meminfo.is_file():
+        for line in meminfo.read_text(encoding="utf-8").splitlines():
+            if line.startswith("MemAvailable:"):
+                avail_gib = int(line.split()[1]) / (1024.0 * 1024.0)
+                if avail_gib < min_gib:
+                    return f"available memory is {avail_gib:.2f} GiB (need {min_gib:.2f} GiB)"
+                break
+    max_stall = float(os.environ.get("SHIP_MAX_MEM_STALL", str(DEFAULT_MAX_MEM_STALL)))
+    if max_stall > 0 and psi.is_file():
+        for line in psi.read_text(encoding="utf-8").splitlines():
+            if line.startswith("full avg10="):
+                stall = float(line.split()[1].removeprefix("avg10="))
+                if stall >= max_stall:
+                    return f"memory stalls averaged {stall:.2f}% over 10 s (limit {max_stall:.1f}%)"
+                break
+    return None
+
+
+def wait_for_memory(
+    run: Any,
+    wait: float,
+    poll: float,
+    *,
+    pressure_fn: Callable[[], str | None] = memory_pressure,
+) -> str | None:
+    """Wait until memory pressure clears (return None) or return the last pressure reason on timeout."""
+    started, announced = time.monotonic(), False
+    while True:
+        reason = pressure_fn()
+        if reason is None:
+            if announced:
+                run.say(f"ship: memory pressure cleared after {time.monotonic() - started:.0f} s")
+            return None
+        waited = time.monotonic() - started
+        if waited >= wait:
+            return reason
+        if not announced:
+            run.say(f"ship: deferring check under memory pressure ({reason}); waiting up to {wait:.0f} s")
+            announced = True
+        time.sleep(min(poll, max(0.0, wait - waited)))
+
+
+def check_env() -> dict[str, str]:
+    """Return env additions capping pytest-xdist auto workers unless explicitly overridden."""
+    existing = os.environ.get("PYTEST_XDIST_AUTO_NUM_WORKERS", "").strip()
+    if existing:
+        return {"PYTEST_XDIST_AUTO_NUM_WORKERS": existing}
+    workers = os.environ.get("SHIP_PYTEST_WORKERS", DEFAULT_PYTEST_WORKERS).strip() or DEFAULT_PYTEST_WORKERS
+    return {"PYTEST_XDIST_AUTO_NUM_WORKERS": workers}
