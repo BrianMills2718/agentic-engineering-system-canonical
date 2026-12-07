@@ -89,7 +89,7 @@ def _balanced_paren(text: str, start: int) -> int | None:
 
 def _strip_process_substitutions(text: str) -> tuple[str, list[str]]:
     """Return `(text_with_placeholders, inner_commands)` for unquoted `<(...)` and `>(...)` spans."""
-    found, parts, cursor, n = [], [], 0, len(text)
+    found, parts, cursor, n = list[str](), list[str](), 0, len(text)
     for i in _unquoted_positions(text):
         if i < cursor or text[i] not in "<>" or i + 1 >= n or text[i + 1] != "(":
             continue
@@ -399,7 +399,7 @@ def _add_unique(hits: list[Path], paths: list[Path]) -> None:
 
 def _written_paths(command: str, cwd: Path, env_vars: dict[str, str] | None = None) -> list[Path]:
     """Resolve written paths against `cwd`, propagating `cwd` and `env_vars` into process substitutions."""
-    here, hits = cwd, []
+    here, hits = cwd, list[Path]()
     for segment, words, procsubs, env in _segment_entries(command, env_vars):
         moved = _step_cd(segment, here)
         if moved is not None:
