@@ -23,6 +23,17 @@
           }
         ]
       }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if [ -x .venv/bin/lockstep ]; then .venv/bin/lockstep session-start --client codex; else uv run --quiet lockstep session-start --client codex; fi",
+            "timeout": 10
+          }
+        ]
+      }
     ]
   }
 }

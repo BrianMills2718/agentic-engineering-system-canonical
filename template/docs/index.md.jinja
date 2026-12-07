@@ -4,9 +4,10 @@
 
 ## Read in this order
 
-0. Generated wiki: `generated/wiki/index.md` at the repository root (one page per capability: requirements, the code
-   that implements them, their tests; written by `lockstep check project`, committed, never edited by hand).
-1. [Goal](GOAL.md): who this is for and what it changes for them, each part with its source.
+0. Navigational front door: `wiki/index.md` at the repository root, linking the generated capability and
+   pre-code-contract index `generated/wiki/index.md` (written by `lockstep check project`, committed, never edited by
+   hand) and the complete file catalog `generated/files.md`.
+1. [Goal](GOAL.md): 1-page forward-intent contract (outcome, binary done-when checks, and out-of-scope / parked items).
 2. [Architecture](architecture/arc42.md): goals, constraints and approach, in arc42 sections.
 3. [Diagram](architecture/model.c4): components and which may import which.
 4. Requirements, as OpenSpec specs: one page per capability under `specs/` (in the site navigation), all listed with
@@ -20,7 +21,7 @@
 ## The loop
 
 1. Write the behavior as an OpenSpec change: `openspec/changes/<name>/` with a proposal, the scenarios
-   and tasks. The proposal states its size: the line `Plan size: small` or `Plan size: full`.
+   and tasks (when `planning.gate` is enabled, state `Plan size: small` or `Plan size: full`).
 2. Write a failing test for each scenario, marked `@pytest.mark.req("<capability>/<scenario>")`,
    and commit it; the trace check already knows the IDs of a change in progress.
 3. Draw or update the structure in `docs/architecture/model.c4`, then `uv run lockstep check arch gen`.

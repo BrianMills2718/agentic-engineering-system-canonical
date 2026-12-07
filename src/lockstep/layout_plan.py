@@ -40,17 +40,23 @@ Requirement text (generated):
         under no declared home, naming the file and listing the homes. `README.md`, `AGENTS.md` and
         `CLAUDE.md` anywhere (any letter case), files under a hidden folder or a `tests/` folder,
         and a file a layout row names are not reported. A home written without its trailing `/` that
-        names a folder holds that folder. A `lockstep.yaml` without `document_homes:` is not
-        checked.
+        names a folder holds that folder. A `lockstep.yaml` without `document_homes:` is not checked
+        for misplaced documents. In addition, Lockstep SHALL deterministically report as a layout
+        problem any tracked Markdown file under `research/` (excluding `research/raw/`) that
+        declares a normative `### Requirement:` heading or an `Implements:` marker outside fenced
+        code blocks, directing the author to promote accepted requirements into `openspec/specs/`.
 """
 
 from __future__ import annotations
 
 from functools import lru_cache
 from pathlib import Path
+import re
+import subprocess
 
 import yaml
 
+from lockstep.checks.changed import outside_fences
 from lockstep.checks.markers import _comment_implementers, implementers
 from lockstep.openspec_text import read_requirements
 
@@ -133,6 +139,7 @@ def layout_problems(root: Path) -> list[str]:
                                 "active change defines (openspec/specs/<capability>/spec.md)")
     problems += _rows_missing_their_code(root, raw)
     problems += misplaced_documents(root)
+    problems += research_promotion_problems(root)
     return problems
 
 
@@ -166,6 +173,66 @@ def _rows_missing_their_code(root: Path, raw: list) -> list[str]:
 
 
 NOT_DOCUMENTS = ("README.MD", "AGENTS.MD", "CLAUDE.MD")  # instruction and front files live where their tools look
+_NORMATIVE_REQ = re.compile(r"^###\s+Requirement:\s*\S+", re.MULTILINE)
+_IMPLEMENTS_LINE = re.compile(r"^\s*Implements:\s+\S+", re.MULTILINE)
+_STANDARD_HOMES: dict[str, str] = {
+    "wiki/": "Navigational build wiki (progressive-disclosure index and curated guides)",
+    "docs/index.md": "The reading order: the front page of the documentation",
+    "docs/GOAL.md": "What this repository is for (1-page forward-intent contract)",
+    "docs/REVIEW_BRIEF.md": "Self-contained current-state briefing (deliverable, domain bar, methodology, verified evidence, known limits)",
+    "docs/UI_MODEL.md": "UI Object Model contract for frontend repositories (alias alongside human-facing/)",
+    "docs/architecture/": "Design: what the system should be (arc42, LikeC4 or UML diagrams, contracts)",
+    "docs/decisions/": "Decision records: one accepted choice each, with its reason",
+    "docs/model/": "Domain models, semantic spectra, and system model traces",
+    "docs/planning/": "Planning ledgers and open questions",
+    "docs/reference/": "The API reference page built from docstrings",
+    "docs/specs/": "Generated: the documentation site's copy of openspec/specs (make docs-specs); never edit",
+    "openspec/": "Normative requirements (openspec/specs/) and change proposals (openspec/changes/)",
+    "generated/": "Generator output, rebuilt from its inputs; never edit",
+    "research/": "Non-normative research: immutable research/raw/ inputs and synthesis (human promotion required for openspec/specs/)",
+    "proposals/": "Design and architecture proposals before promotion into openspec/",
+    "experiments/": "Bounded scratchpads and empirical experiments",
+    "evidence/": "Retained observations: what a run or check showed, at which commit",
+    "evals/": "Evaluation suites, golden sets, and scoring rubrics",
+    "human-facing/": "Human-facing UX contracts, UI Object Models, and stakeholder briefs",
+    "deployment/": "Deployment topology, environments, and release runbooks",
+    "operations/": "Operational procedures, monitoring, and incident runbooks",
+    "datasets/": "Dataset manifests, schemas, and provenance notes",
+}
+
+
+def standard_document_homes() -> dict[str, str]:
+    """Return a fresh copy of the standard `wiki_methodology` concern-root `document_homes:` mapping."""
+    return dict(_STANDARD_HOMES)
+
+
+def _research_markdown_files(root: Path) -> list[str]:
+    """Tracked (or disk, outside git) Markdown files under `research/` excluding `research/raw/`."""
+    listed = subprocess.run(["git", "-C", str(root), "ls-files", "-z", "--", "research"], capture_output=True, text=True)
+    if listed.returncode == 0:
+        rels = [r for r in listed.stdout.split("\0") if r]
+    elif (root / "research").is_dir():
+        rels = sorted(p.relative_to(root).as_posix() for p in (root / "research").rglob("*") if p.is_file())
+    else:
+        rels = []
+    return [r for r in rels if r.lower().endswith(".md") and not r.startswith("research/raw/")]
+
+
+def research_promotion_problems(root: Path) -> list[str]:
+    """Deterministic promotion-wall check: refuse `### Requirement:` or `Implements:` under non-normative `research/`."""
+    problems: list[str] = []
+    for rel in _research_markdown_files(root):
+        path = root / rel
+        if not path.is_file():
+            continue
+        plain = outside_fences(path.read_text(encoding="utf-8", errors="replace"))
+        found = ([m for m, pat in (("`### Requirement:`", _NORMATIVE_REQ), ("`Implements:`", _IMPLEMENTS_LINE)) if pat.search(plain)])
+        if found:
+            problems.append(
+                f"{rel} sits under non-normative `research/` but declares {' and '.join(found)}: "
+                "promote accepted requirements explicitly into `openspec/specs/` instead of declaring them in `research/`"
+            )
+    return problems
 
 
 def document_homes(root: Path) -> dict[str, str]:
@@ -202,8 +269,6 @@ def misplaced_documents(root: Path) -> list[str]:
     """One layout problem per tracked Markdown file outside every declared document home."""
     if not document_homes(root):
         return []
-    import subprocess
-
     listed = subprocess.run(["git", "-C", str(root), "ls-files", "-z", "--", "*.md", "*.MD"], capture_output=True,
                             text=True)
     if listed.returncode != 0:

@@ -350,21 +350,27 @@ def test_a_default_copy_with_no_remote_passes_make_check(tmp_path):
     assert allowed.returncode == 0, allowed.stdout[-2000:] + allowed.stderr[-2000:]
 
 
-@pytest.mark.req("lockstep-guard/a-fresh-copy-has-the-wiki-and-checks-it", existing=True)
+@pytest.mark.req("lockstep-guard/a-fresh-copy-has-the-wiki-and-checks-it")
 def test_a_fresh_copy_has_the_wiki_and_checks_it(tmp_path):
     out = render(tmp_path)
     assert "generated_wiki: true" in (out / "lockstep.yaml").read_text(encoding="utf-8")
+    assert (out / "wiki/index.md").is_file()
+    wiki_idx = (out / "wiki/index.md").read_text(encoding="utf-8")
+    assert "../generated/wiki/index.md" in wiki_idx and "../docs/GOAL.md" in wiki_idx
     makefile = (out / "Makefile").read_text(encoding="utf-8")
     assert "python -m lockstep.wiki_reach" in makefile and "lockstep check docmeta" in makefile
     for name in ("AGENTS.md", "docs/index.md"):
-        assert "generated/wiki/index.md" in (out / name).read_text(encoding="utf-8")
+        text = (out / name).read_text(encoding="utf-8")
+        assert "wiki/index.md" in text and "generated/wiki/index.md" in text, name
+    assert "pointer-only; never paste spec prose" not in (out / "AGENTS.md").read_text(encoding="utf-8")
 
 
-@pytest.mark.req("lockstep-guard/both-clients-get-the-index-at-session-start", existing=True)
+@pytest.mark.req("lockstep-guard/both-clients-get-the-index-at-session-start")
 def test_both_clients_get_the_index_at_session_start(tmp_path):
     import json
 
     out = render(tmp_path)
+    front_door = (out / "wiki/index.md").read_text(encoding="utf-8")
     wiki = out / "generated/wiki/index.md"  # `make check` writes it; this render skips the copier tasks
     wiki.parent.mkdir(parents=True, exist_ok=True)
     index = "# Wiki\n\n- [greeter](greeter.md): says hello\n"
@@ -375,11 +381,21 @@ def test_both_clients_get_the_index_at_session_start(tmp_path):
         env = {**os.environ, "CLAUDE_PROJECT_DIR": str(out)}
         run = subprocess.run(["bash", "-c", command], cwd=out, env=env, capture_output=True, text=True, check=True)
         got = json.loads(run.stdout)["hookSpecificOutput"]
+        assert got["hookEventName"] == "SessionStart" and front_door in got["additionalContext"], settings
+    # Removing wiki/index.md falls back cleanly to generated/wiki/index.md.
+    (out / "wiki/index.md").unlink()
+    for settings in (".claude/settings.json", ".codex/hooks.json"):
+        groups = json.loads((out / settings).read_text(encoding="utf-8"))["hooks"]["SessionStart"]
+        command = groups[0]["hooks"][0]["command"]
+        env = {**os.environ, "CLAUDE_PROJECT_DIR": str(out)}
+        run = subprocess.run(["bash", "-c", command], cwd=out, env=env, capture_output=True, text=True, check=True)
+        got = json.loads(run.stdout)["hookSpecificOutput"]
         assert got["hookEventName"] == "SessionStart" and index in got["additionalContext"], settings
 
 
-@pytest.mark.req("lockstep-guard/a-fresh-copy-has-its-homes-and-no-misplaced-document", existing=True)
+@pytest.mark.req("lockstep-guard/a-fresh-copy-has-its-homes-and-no-misplaced-document")
 def test_a_fresh_copy_has_its_homes_and_no_misplaced_document(tmp_path):
+    import json
     import yaml
 
     from lockstep.check import check as whole_tree_check
@@ -387,9 +403,16 @@ def test_a_fresh_copy_has_its_homes_and_no_misplaced_document(tmp_path):
 
     out = render(tmp_path)
     homes = yaml.safe_load((out / "lockstep.yaml").read_text(encoding="utf-8"))["document_homes"]
-    assert "research/" in homes and "generated/" in homes and "evidence/" in homes and "docs/UI_MODEL.md" in homes and "docs/REVIEW_BRIEF.md" in homes
+    for root in ("wiki/", "research/", "proposals/", "experiments/", "evidence/", "evals/", "human-facing/",
+                 "deployment/", "operations/", "datasets/", "generated/", "docs/UI_MODEL.md", "docs/REVIEW_BRIEF.md"):
+        assert root in homes, root
     assert ".lockstep/" in (out / ".gitignore").read_text(encoding="utf-8")
-    assert (out / "research").is_dir()
+    assert (out / "research/raw/.gitkeep").is_file() and (out / "research/README.md").is_file()
+    assert not (out / "docs/GOAL.sources.json").exists()
+    goal_md = (out / "docs/GOAL.md").read_text(encoding="utf-8")
+    assert "goal_provenance.py" not in goal_md and "Out of Scope" in goal_md
+    oq = json.loads((out / "docs/planning/open-questions.json").read_text(encoding="utf-8"))
+    assert oq == {"questions": []}
     agents = (out / "AGENTS.md").read_text(encoding="utf-8")
     assert "research/" in agents and "generated/" in agents
     # what the skipped copier tasks would write: the docs site's copy of the specs, generated wiki, and optional UI model
@@ -482,6 +505,7 @@ def test_init_and_template_install_antigravity_hooks_without_overwriting_others(
     cfg = json.loads((out / ".agents/hooks.json").read_text(encoding="utf-8"))["lockstep"]
     assert "--client antigravity" in cfg["PreToolUse"][0]["hooks"][0]["command"]
     assert "--client antigravity" in cfg["PostToolUse"][0]["hooks"][0]["command"]
+    front_door = (out / "wiki/index.md").read_text(encoding="utf-8")
     wiki = out / "generated/wiki/index.md"
     wiki.parent.mkdir(parents=True, exist_ok=True)
     index = "# Wiki\n\n- [core](core.md): core\n"
@@ -490,7 +514,12 @@ def test_init_and_template_install_antigravity_hooks_without_overwriting_others(
     run = subprocess.run(["sh", "-c", cfg["SessionStart"][0]["command"]], cwd=out / ".agents",
                          capture_output=True, text=True, check=True)
     got = json.loads(run.stdout)
-    assert index in got["injectSteps"][0]["systemMessage"]["systemMessage"]
+    assert front_door in got["injectSteps"][0]["systemMessage"]["systemMessage"]
+    (out / "wiki/index.md").unlink()
+    run_fb = subprocess.run(["sh", "-c", cfg["SessionStart"][0]["command"]], cwd=out / ".agents",
+                            capture_output=True, text=True, check=True)
+    got_fb = json.loads(run_fb.stdout)
+    assert index in got_fb["injectSteps"][0]["systemMessage"]["systemMessage"]
 
 
 @pytest.mark.req("lockstep-guard/fresh-copier-copy-includes-portable-criteria-list-json-starter")

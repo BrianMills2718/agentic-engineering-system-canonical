@@ -19,7 +19,7 @@ processes:
     what: "PreToolUse edit hook (`lockstep-hook`) guards derived targets, document homes, and optional layout rules"
     enforces: [RULE-DERIVED-TARGETS-READONLY]
   - id: PROC-PROJECT
-    what: "PostToolUse `lockstep refresh` / `lockstep check project` syncs requirement docstrings, declared source facts, and generated navigation"
+    what: "PostToolUse `lockstep refresh` / `lockstep check project` syncs requirement docstrings, declared source facts, and generated navigation (capabilities + pre-code contracts)"
     enforces: [RULE-FACTS-ONE-AUTHORITY]
   - id: PROC-CHECK
     what: "`lockstep check trace` verifies OpenSpec requirements and scenarios map to code and tests"

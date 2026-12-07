@@ -23,6 +23,17 @@
           }
         ]
       }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && if [ -x .venv/bin/lockstep ]; then .venv/bin/lockstep session-start --client claude; else uv run --quiet lockstep session-start --client claude; fi",
+            "timeout": 10
+          }
+        ]
+      }
     ]
   }
 }

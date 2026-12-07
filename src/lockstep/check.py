@@ -67,7 +67,7 @@ import subprocess
 from pathlib import Path
 
 from lockstep.aes_bridge import artifact_for_path, find_root
-from lockstep.layout_plan import document_homes, layout_problems, misplaced_documents
+from lockstep.layout_plan import document_homes, layout_problems, misplaced_documents, research_promotion_problems
 from lockstep.side_file import SIDE_FILE
 from lockstep.unplanned_files import unplanned_reason
 
@@ -109,11 +109,11 @@ def _added_symbols(root: Path, base: str, rel: str) -> list[str]:
 
 
 def _unadopted_or_document_homes(repo: Path, base: str) -> dict:
-    """Whole-tree document_homes check for a layout-free repo, or the unadopted allow decision."""
-    if not (repo / SIDE_FILE).is_file() or not document_homes(repo):
+    """Whole-tree document_homes and research promotion-wall check for a layout-free repo, or the unadopted allow decision."""
+    if not (repo / SIDE_FILE).is_file() or (not document_homes(repo) and not (repo / "research").is_dir()):
         return {"decision": "allow", "adopted": False, "files": [], "ignored": 0,
                 "summary": "Not a Lockstep layout repository (no `layout:` in lockstep.yaml); nothing checked."}
-    problems = misplaced_documents(repo)
+    problems = misplaced_documents(repo) + research_promotion_problems(repo)
     files = [{"path": SIDE_FILE, "kind": "layout", "blocks": True, "reason": p} for p in problems]
     counts = {k: 0 for k in ("planned", "unplanned", "stale", "symbols", "deleted", "side_file")}
     summary = ("Held: " + " ".join(problems) if problems else

@@ -15,6 +15,7 @@ Implemented by:
 - `lockstep.layout_plan` — [`src/lockstep/layout_plan.py:1`](../../src/lockstep/layout_plan.py#L1)
 
 - Scenario `a-note-outside-every-home-is-reported`: tested by `tests/lockstep/test_lockstep_layout_plan.py::test_a_note_outside_every_home_is_reported` ([`tests/lockstep/test_lockstep_layout_plan.py:360`](../../tests/lockstep/test_lockstep_layout_plan.py#L360))
+- Scenario `normative-requirement-or-implements-markers-under-research-are-reported`: tested by `tests/lockstep/test_lockstep_layout_plan.py::test_normative_markers_under_research_are_reported` ([`tests/lockstep/test_lockstep_layout_plan.py:468`](../../tests/lockstep/test_lockstep_layout_plan.py#L468))
 
 ## a fixed planned file without a plan copy is reported
 
@@ -49,8 +50,8 @@ In a layout repository whose `lockstep.yaml` says `generated_wiki: true` and who
 Implemented by:
 
 - `lockstep.checks.project` — [`src/lockstep/checks/project.py:1`](../../src/lockstep/checks/project.py#L1)
-- `lockstep.checks.project._results_page` — [`src/lockstep/checks/project.py:417`](../../src/lockstep/checks/project.py#L417)
-- `lockstep.layout_wiki.results_page` — [`src/lockstep/layout_wiki.py:321`](../../src/lockstep/layout_wiki.py#L321)
+- `lockstep.checks.project._results_page` — [`src/lockstep/checks/project.py:430`](../../src/lockstep/checks/project.py#L430)
+- `lockstep.layout_wiki.results_page` — [`src/lockstep/layout_wiki.py:365`](../../src/lockstep/layout_wiki.py#L365)
 
 - Scenario `results-at-this-commit-show-on-the-page`: tested by `tests/lockstep/test_lockstep_layout_wiki.py::test_results_at_this_commit_show_on_the_page` ([`tests/lockstep/test_lockstep_layout_wiki.py:209`](../../tests/lockstep/test_lockstep_layout_wiki.py#L209))
 - Scenario `results-from-another-commit-are-not-used`: tested by `tests/lockstep/test_lockstep_layout_wiki.py::test_results_from_another_commit_are_not_used` ([`tests/lockstep/test_lockstep_layout_wiki.py:222`](../../tests/lockstep/test_lockstep_layout_wiki.py#L222))
@@ -65,11 +66,12 @@ In a repository with `lockstep.yaml` whose `lockstep.yaml` says `generated_wiki:
 Implemented by:
 
 - `lockstep.checks.project` — [`src/lockstep/checks/project.py:1`](../../src/lockstep/checks/project.py#L1)
-- `lockstep.checks.project._wiki` — [`src/lockstep/checks/project.py:372`](../../src/lockstep/checks/project.py#L372)
+- `lockstep.checks.project._wiki` — [`src/lockstep/checks/project.py:378`](../../src/lockstep/checks/project.py#L378)
 - `lockstep.layout_wiki` — [`src/lockstep/layout_wiki.py:1`](../../src/lockstep/layout_wiki.py#L1)
 
 - Scenario `a-capability-page-shows-requirement-code-and-tests`: tested by `tests/lockstep/test_lockstep_layout_wiki.py::test_capability_page_shows_requirement_code_and_tests` ([`tests/lockstep/test_lockstep_layout_wiki.py:70`](../../tests/lockstep/test_lockstep_layout_wiki.py#L70)), `tests/lockstep/test_lockstep_layout_wiki.py::test_page_of_a_removed_capability_is_removed` ([`tests/lockstep/test_lockstep_layout_wiki.py:93`](../../tests/lockstep/test_lockstep_layout_wiki.py#L93)), `tests/lockstep/test_lockstep_layout_wiki.py::test_old_page_is_kept_when_writing_fails` ([`tests/lockstep/test_lockstep_layout_wiki.py:138`](../../tests/lockstep/test_lockstep_layout_wiki.py#L138)), `tests/lockstep/test_lockstep_layout_wiki.py::test_capability_named_index_is_refused` ([`tests/lockstep/test_lockstep_layout_wiki.py:154`](../../tests/lockstep/test_lockstep_layout_wiki.py#L154)), `tests/lockstep/test_lockstep_layout_wiki.py::test_wiki_and_file_index_work_without_layout_rows` ([`tests/lockstep/test_lockstep_layout_wiki.py:246`](../../tests/lockstep/test_lockstep_layout_wiki.py#L246))
 - Scenario `a-repository-without-the-switch-gets-no-pages`: tested by `tests/lockstep/test_lockstep_layout_wiki.py::test_repository_without_the_switch_gets_no_pages` ([`tests/lockstep/test_lockstep_layout_wiki.py:87`](../../tests/lockstep/test_lockstep_layout_wiki.py#L87)), `tests/lockstep/test_lockstep_layout_wiki.py::test_switch_that_is_not_a_boolean_is_refused` ([`tests/lockstep/test_lockstep_layout_wiki.py:162`](../../tests/lockstep/test_lockstep_layout_wiki.py#L162))
+- Scenario `generated-wiki-index-links-pre-code-contracts-without-duplicating-prose`: tested by `tests/lockstep/test_lockstep_layout_wiki.py::test_generated_wiki_index_links_pre_code_contracts` ([`tests/lockstep/test_lockstep_layout_wiki.py:274`](../../tests/lockstep/test_lockstep_layout_wiki.py#L274))
 
 ## a layout row lists what its file implements
 
@@ -198,7 +200,7 @@ The changed check SHALL report `no-scenario-changed` and exit 1 when a requireme
 Implemented by:
 
 - `lockstep.checks.changed` — [`src/lockstep/checks/changed.py:1`](../../src/lockstep/checks/changed.py#L1)
-- `lockstep.checks.changed.check` — [`src/lockstep/checks/changed.py:390`](../../src/lockstep/checks/changed.py#L390)
+- `lockstep.checks.changed.check` — [`src/lockstep/checks/changed.py:401`](../../src/lockstep/checks/changed.py#L401)
 
 - Scenario `changed-a-statement-changed-with-no-scenario-changed-fails`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_a_statement_changed_with_no_scenario_changed_fails` ([`tests/lockstep/checks/test_lockstep_check_changed.py:165`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L165))
 - Scenario `changed-a-wording-only-declaration-is-accepted-and-printed`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_a_wording_only_declaration_is_accepted_and_printed` ([`tests/lockstep/checks/test_lockstep_check_changed.py:176`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L176))
@@ -211,7 +213,7 @@ ID: `lockstep-checks/changed-and-test-first-the-base-is-where-the-branch-started
 
 Implemented by:
 
-- `lockstep.checks.changed.compare_with` — [`src/lockstep/checks/changed.py:267`](../../src/lockstep/checks/changed.py#L267)
+- `lockstep.checks.changed.compare_with` — [`src/lockstep/checks/changed.py:270`](../../src/lockstep/checks/changed.py#L270)
 
 - Scenario `changed-a-requirement-added-on-the-base-branch-after-the-branch-started-is-not-listed`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_a_requirement_added_on_the_base_branch_after_the_branch_started_is_not_listed` ([`tests/lockstep/checks/test_lockstep_check_changed.py:229`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L229))
 - Scenario `test-first-a-scenario-reworded-on-the-base-branch-after-the-branch-started-is-not-checked`: tested by `tests/lockstep/checks/test_lockstep_check_test_first.py::test_a_scenario_reworded_on_the_base_branch_after_the_branch_started_is_not_checked` ([`tests/lockstep/checks/test_lockstep_check_test_first.py:240`](../../tests/lockstep/checks/test_lockstep_check_test_first.py#L240))
@@ -252,7 +254,7 @@ The changed check SHALL report a listed requirement as `unplanned` and exit 1 wh
 Implemented by:
 
 - `lockstep.checks.changed` — [`src/lockstep/checks/changed.py:1`](../../src/lockstep/checks/changed.py#L1)
-- `lockstep.checks.changed.change_set` — [`src/lockstep/checks/changed.py:209`](../../src/lockstep/checks/changed.py#L209)
+- `lockstep.checks.changed.change_set` — [`src/lockstep/checks/changed.py:212`](../../src/lockstep/checks/changed.py#L212)
 
 - Scenario `changed-a-spec-edited-with-no-plan-is-unplanned`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_a_spec_edited_with_no_plan_is_unplanned` ([`tests/lockstep/checks/test_lockstep_check_changed.py:132`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L132))
 - Scenario `changed-an-archived-change-in-the-same-change-set-is-its-plan`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_an_archived_change_in_the_same_change_set_is_its_plan` ([`tests/lockstep/checks/test_lockstep_check_changed.py:142`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L142))
@@ -267,16 +269,17 @@ The changed check SHALL read, in each plan that names a listed requirement, ever
 Implemented by:
 
 - `lockstep.checks.changed` — [`src/lockstep/checks/changed.py:1`](../../src/lockstep/checks/changed.py#L1)
-- `lockstep.checks.changed._size` — [`src/lockstep/checks/changed.py:352`](../../src/lockstep/checks/changed.py#L352)
+- `lockstep.checks.changed._size` — [`src/lockstep/checks/changed.py:355`](../../src/lockstep/checks/changed.py#L355)
 
 - Scenario `changed-a-plan-marked-small-passes`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_a_plan_marked_small_passes` ([`tests/lockstep/checks/test_lockstep_check_changed.py:274`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L274))
-- Scenario `changed-a-plan-with-no-size-line-fails`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_a_plan_with_no_size_line_fails` ([`tests/lockstep/checks/test_lockstep_check_changed.py:288`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L288))
-- Scenario `changed-a-size-line-inside-a-code-block-does-not-count`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_a_size_line_inside_a_code_block_does_not_count` ([`tests/lockstep/checks/test_lockstep_check_changed.py:301`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L301))
-- Scenario `changed-a-full-plan-that-names-an-existing-planning-package-passes`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_a_full_plan_that_names_an_existing_planning_package_passes` ([`tests/lockstep/checks/test_lockstep_check_changed.py:309`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L309))
-- Scenario `changed-a-full-plan-with-no-planning-package-line-fails`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_a_full_plan_with_no_planning_package_line_fails` ([`tests/lockstep/checks/test_lockstep_check_changed.py:320`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L320))
-- Scenario `changed-a-full-plan-naming-a-planning-package-that-does-not-exist-fails`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_a_full_plan_naming_a_planning_package_that_does_not_exist_fails` ([`tests/lockstep/checks/test_lockstep_check_changed.py:329`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L329))
-- Scenario `changed-small-in-one-plan-and-full-in-another-counts-as-full`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_small_in_one_plan_and_full_in_another_counts_as_full` ([`tests/lockstep/checks/test_lockstep_check_changed.py:338`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L338))
-- Scenario `changed-an-unplanned-requirement-gets-no-size-finding`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_an_unplanned_requirement_gets_no_size_finding` ([`tests/lockstep/checks/test_lockstep_check_changed.py:351`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L351))
+- Scenario `changed-a-plan-with-no-size-line-passes-when-planning-gate-is-off`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_a_plan_with_no_size_line_passes_when_planning_gate_is_off` ([`tests/lockstep/checks/test_lockstep_check_changed.py:288`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L288))
+- Scenario `changed-a-plan-with-no-size-line-fails`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_a_plan_with_no_size_line_fails` ([`tests/lockstep/checks/test_lockstep_check_changed.py:297`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L297))
+- Scenario `changed-a-size-line-inside-a-code-block-does-not-count`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_a_size_line_inside_a_code_block_does_not_count` ([`tests/lockstep/checks/test_lockstep_check_changed.py:313`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L313))
+- Scenario `changed-a-full-plan-that-names-an-existing-planning-package-passes`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_a_full_plan_that_names_an_existing_planning_package_passes` ([`tests/lockstep/checks/test_lockstep_check_changed.py:323`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L323))
+- Scenario `changed-a-full-plan-with-no-planning-package-line-fails`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_a_full_plan_with_no_planning_package_line_fails` ([`tests/lockstep/checks/test_lockstep_check_changed.py:334`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L334))
+- Scenario `changed-a-full-plan-naming-a-planning-package-that-does-not-exist-fails`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_a_full_plan_naming_a_planning_package_that_does_not_exist_fails` ([`tests/lockstep/checks/test_lockstep_check_changed.py:343`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L343))
+- Scenario `changed-small-in-one-plan-and-full-in-another-counts-as-full`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_small_in_one_plan_and_full_in_another_counts_as_full` ([`tests/lockstep/checks/test_lockstep_check_changed.py:352`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L352))
+- Scenario `changed-an-unplanned-requirement-gets-no-size-finding`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_an_unplanned_requirement_gets_no_size_finding` ([`tests/lockstep/checks/test_lockstep_check_changed.py:365`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L365))
 
 ## changed requirements that differ from the base are listed with their code and tests
 
@@ -287,7 +290,7 @@ ID: `lockstep-checks/changed-requirements-that-differ-from-the-base-are-listed-w
 Implemented by:
 
 - `lockstep.checks.changed` — [`src/lockstep/checks/changed.py:1`](../../src/lockstep/checks/changed.py#L1)
-- `lockstep.checks.changed.check` — [`src/lockstep/checks/changed.py:390`](../../src/lockstep/checks/changed.py#L390)
+- `lockstep.checks.changed.check` — [`src/lockstep/checks/changed.py:401`](../../src/lockstep/checks/changed.py#L401)
 - `lockstep.checks.spec.effective_plan` — [`src/lockstep/checks/spec.py:110`](../../src/lockstep/checks/spec.py#L110)
 
 - Scenario `changed-a-reworded-requirement-is-listed-with-its-implementer-and-tests`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_a_reworded_requirement_is_listed_with_its_implementer_and_tests` ([`tests/lockstep/checks/test_lockstep_check_changed.py:80`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L80)), `tests/lockstep/checks/test_lockstep_check_changed.py::test_the_working_tree_is_not_touched` ([`tests/lockstep/checks/test_lockstep_check_changed.py:220`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L220))
@@ -484,7 +487,7 @@ Implemented by:
 - `lockstep.doc_projection` — [`src/lockstep/doc_projection.py:1`](../../src/lockstep/doc_projection.py#L1)
 
 - Scenario `refresh-only-updates-declared-facts`: tested by `tests/lockstep/checks/test_lockstep_doc_projection.py::test_refresh_only_updates_declared_facts` ([`tests/lockstep/checks/test_lockstep_doc_projection.py:208`](../../tests/lockstep/checks/test_lockstep_doc_projection.py#L208)), `tests/lockstep/checks/test_lockstep_doc_projection.py::test_empty_repository_does_not_invent_coverage` ([`tests/lockstep/checks/test_lockstep_doc_projection.py:255`](../../tests/lockstep/checks/test_lockstep_doc_projection.py#L255)), `tests/lockstep/checks/test_lockstep_doc_projection.py::test_refresh_ignores_unrelated_file_edit` ([`tests/lockstep/checks/test_lockstep_doc_projection.py:263`](../../tests/lockstep/checks/test_lockstep_doc_projection.py#L263))
-- Scenario `installed-post-edit-hook-refreshes-and-precommit-rejects-stale`: tested by `tests/lockstep/checks/test_lockstep_doc_projection.py::test_refresh_records_source_error_without_raw_tool_input` ([`tests/lockstep/checks/test_lockstep_doc_projection.py:221`](../../tests/lockstep/checks/test_lockstep_doc_projection.py#L221)), `tests/lockstep/checks/test_lockstep_doc_projection.py::test_installed_post_edit_hook_refreshes_and_precommit_rejects_stale` ([`tests/lockstep/checks/test_lockstep_doc_projection.py:277`](../../tests/lockstep/checks/test_lockstep_doc_projection.py#L277)), `tests/lockstep/checks/test_lockstep_doc_projection.py::test_refresh_updates_generated_wiki_and_file_index_on_source_edit` ([`tests/lockstep/checks/test_lockstep_doc_projection.py:426`](../../tests/lockstep/checks/test_lockstep_doc_projection.py#L426)), `tests/lockstep/test_lockstep_init.py::test_init_upgrades_recognized_lefthook_command` ([`tests/lockstep/test_lockstep_init.py:102`](../../tests/lockstep/test_lockstep_init.py#L102)), `tests/lockstep/test_lockstep_init.py::test_init_preserves_custom_lefthook_and_does_not_skip_comments` ([`tests/lockstep/test_lockstep_init.py:122`](../../tests/lockstep/test_lockstep_init.py#L122))
+- Scenario `installed-post-edit-hook-refreshes-and-precommit-rejects-stale`: tested by `tests/lockstep/checks/test_lockstep_doc_projection.py::test_refresh_records_source_error_without_raw_tool_input` ([`tests/lockstep/checks/test_lockstep_doc_projection.py:221`](../../tests/lockstep/checks/test_lockstep_doc_projection.py#L221)), `tests/lockstep/checks/test_lockstep_doc_projection.py::test_installed_post_edit_hook_refreshes_and_precommit_rejects_stale` ([`tests/lockstep/checks/test_lockstep_doc_projection.py:277`](../../tests/lockstep/checks/test_lockstep_doc_projection.py#L277)), `tests/lockstep/checks/test_lockstep_doc_projection.py::test_refresh_updates_generated_wiki_and_file_index_on_source_edit` ([`tests/lockstep/checks/test_lockstep_doc_projection.py:426`](../../tests/lockstep/checks/test_lockstep_doc_projection.py#L426)), `tests/lockstep/test_lockstep_init.py::test_init_upgrades_recognized_lefthook_command` ([`tests/lockstep/test_lockstep_init.py:105`](../../tests/lockstep/test_lockstep_init.py#L105)), `tests/lockstep/test_lockstep_init.py::test_init_preserves_custom_lefthook_and_does_not_skip_comments` ([`tests/lockstep/test_lockstep_init.py:125`](../../tests/lockstep/test_lockstep_init.py#L125))
 
 ## instructions a nested file repeats nothing from its parents
 
@@ -738,7 +741,7 @@ ID: `lockstep-checks/project-check-fails-on-stale-or-unreachable-wiki-pages` —
 Implemented by:
 
 - `lockstep.checks.project` — [`src/lockstep/checks/project.py:1`](../../src/lockstep/checks/project.py#L1)
-- `lockstep.checks.project.wiki_problems` — [`src/lockstep/checks/project.py:446`](../../src/lockstep/checks/project.py#L446)
+- `lockstep.checks.project.wiki_problems` — [`src/lockstep/checks/project.py:459`](../../src/lockstep/checks/project.py#L459)
 - `lockstep.layout_wiki` — [`src/lockstep/layout_wiki.py:1`](../../src/lockstep/layout_wiki.py#L1)
 - `lockstep.wiki_reach` — [`src/lockstep/wiki_reach.py:1`](../../src/lockstep/wiki_reach.py#L1)
 

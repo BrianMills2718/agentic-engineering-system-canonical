@@ -285,9 +285,21 @@ def test_a_plan_marked_small_passes(base):
     assert req["size"] == "small"
 
 
+@pytest.mark.req("lockstep-checks/changed-a-plan-with-no-size-line-passes-when-planning-gate-is-off")
+def test_a_plan_with_no_size_line_passes_when_planning_gate_is_off(base):
+    planned(base, "Closes: core/do-the-thing")
+    code, out = changed(base)
+    assert code == 0, out
+    assert "no-plan-size" not in out
+    assert "no_plan_size=0" in last(out)
+
+
 @pytest.mark.req("lockstep-checks/changed-a-plan-with-no-size-line-fails")
 def test_a_plan_with_no_size_line_fails(base):
     planned(base, "Closes: core/do-the-thing")
+    # Default planning.gate: off passes without Plan size; enabling planning.gate enforces it.
+    assert changed(base)[0] == 0
+    write(base, "lockstep.yaml", "planning:\n  gate: block\n")
     code, out = changed(base)
     assert code == 1
     assert "no-plan-size  core/do-the-thing" in out
@@ -301,6 +313,8 @@ def test_a_plan_with_no_size_line_fails(base):
 @pytest.mark.req("lockstep-checks/changed-a-size-line-inside-a-code-block-does-not-count")
 def test_a_size_line_inside_a_code_block_does_not_count(base):
     planned(base, FENCED_SMALL)
+    assert changed(base)[0] == 0
+    write(base, "lockstep.yaml", "planning:\n  gate: warn\n")
     code, out = changed(base)
     assert code == 1
     assert "no-plan-size  core/do-the-thing" in out

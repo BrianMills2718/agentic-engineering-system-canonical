@@ -69,7 +69,8 @@ Requirement text (generated):
         the starter template SHALL install `.agents/hooks.json` under a named `"lockstep"` hook
         entry (running from the repository root via `cd ..` because Antigravity runs commands in
         `.agents/`) while preserving other named hooks, and the template SHALL include a flat
-        `SessionStart` handler returning `injectSteps` for the wiki index.
+        `SessionStart` handler returning `injectSteps` via `lockstep session-start --client
+        antigravity` (falling back to `wiki/index.md`, then `generated/wiki/index.md`).
 
 Current assessment (agent-authored):
     Static source extraction, declared target fan-out, reactive `PostToolUse`

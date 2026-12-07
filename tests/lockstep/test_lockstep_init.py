@@ -10,7 +10,7 @@ import yaml
 from lockstep.checks.config import CHECK_NAMES, DEFAULT_OFF, load
 from lockstep.init_repo import init_repo, owner_from_origin
 
-FILES = ("lockstep.yaml", ".claude/settings.json", ".codex/hooks.json", "lefthook.yml")
+FILES = ("lockstep.yaml", "wiki/index.md", ".claude/settings.json", ".codex/hooks.json", "lefthook.yml")
 
 
 def _git_repo(path: Path, origin: str | None = None) -> Path:
@@ -25,19 +25,22 @@ def _snapshot(root: Path) -> dict[str, bytes]:
     return {p.relative_to(root).as_posix(): p.read_bytes() for p in root.rglob("*") if p.is_file() and ".git/" not in p.as_posix()}
 
 
-@pytest.mark.req("lockstep-guard/fresh-repository-gets-all-four", existing=True)
+@pytest.mark.req("lockstep-guard/fresh-repository-gets-all-four")
 def test_fresh_repository_gets_all_four(tmp_path, capsys):
     root = _git_repo(tmp_path / "r")
     assert init_repo(root, owner="Acme") == 0
     for rel in FILES:
         assert (root / rel).is_file(), rel
     cfg = yaml.safe_load((root / "lockstep.yaml").read_text())
+    assert cfg["generated_wiki"] is True and cfg["file_index"] is True
     assert set(cfg["checks"]) == set(CHECK_NAMES)
     assert {n for n, m in cfg["checks"].items() if m is False} == set(DEFAULT_OFF)
     assert {m for m in cfg["checks"].values() if m is not False} == {"block"}
-    assert cfg["layout"] == [] and "human_pattern" in cfg["sources"]
+    assert "layout" not in cfg and "governed" not in cfg and "human_pattern" in cfg["sources"]
     assert cfg["planning"] == {"gate": False, "one_page_plans": False} or cfg["planning"] == {"gate": "off", "one_page_plans": "off"}
-    assert cfg["guard"] == {"mode": "block"}
+    assert cfg["guard"] == {"mode": "warn", "derived_targets": "block"}
+    assert "wiki/" in cfg["document_homes"] and "research/" in cfg["document_homes"] and "human-facing/" in cfg["document_homes"]
+    assert "generated/wiki/index.md" in (root / "wiki/index.md").read_text()
     for rel in (".claude/settings.json", ".codex/hooks.json"):
         hook = json.loads((root / rel).read_text())["hooks"]["PreToolUse"][0]["hooks"][0]
         assert "lockstep-hook" in hook["command"] and "uvx --from git+https://" in hook["command"]

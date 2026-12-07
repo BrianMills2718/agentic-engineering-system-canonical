@@ -9,17 +9,20 @@ Implements: lockstep-guard/fresh-and-initialized-repositories-start-with-a-defau
 
 Requirement text (generated):
     lockstep-guard/init-installs-lockstep-in-a-repository-without-overwriting: `lockstep init` SHALL
-        write, for each of these that is absent, `lockstep.yaml` (a `checks:` map setting every
-        commit check to `block` except `maintainability`, `helper-reuse` and `mutation`, which it
-        writes as `off` with a comment saying what each does, `owner`, `sources.human_pattern`, a
+        write, for each of these that is absent, `lockstep.yaml` (setting `generated_wiki: true`,
+        `file_index: true`, a `checks:` map setting every commit check to `block` except the opt-in
+        `DEFAULT_OFF` checks `layout`, `seams`, and `mutation` set to `off` with a comment saying
+        what each does, `maintainability.max_prod_lines`, `owner`, `sources.human_pattern`, a
         `planning:` section setting `gate` and `one_page_plans` to `off` with a comment saying what
-        each does, a `guard:` section setting `mode` to `block` with a comment saying what it does,
-        empty `governed` and `layout`), a Claude Code PreToolUse hook in `.claude/settings.json`, a
-        Codex PreToolUse hook in `.codex/hooks.json`, neither setting `PCW_MODE`, and a `lockstep`
-        pre-commit command in `lefthook.yml` (which leaves those three out). It SHALL print one line
-        per file it wrote or skipped, SHALL leave an existing `lockstep.yaml` unchanged, SHALL add
-        its hook to an existing settings or hooks file without removing other keys, and a second run
-        SHALL change nothing.
+        each does, a `guard:` section setting `mode: warn` and `derived_targets: block` with a
+        comment saying what each does, and standard `document_homes:` covering the adopted
+        `wiki_methodology` concern roots without forcing `layout:` rows), `wiki/index.md` as the
+        navigational front door when absent, a Claude Code hook config in `.claude/settings.json`, a
+        Codex hook config in `.codex/hooks.json`, neither setting `PCW_MODE`, Antigravity hooks in
+        `.agents/hooks.json`, a `lockstep` pre-commit command in `lefthook.yml`, and `.lockstep/` in
+        `.gitignore`. It SHALL print one line per file it wrote or skipped, SHALL leave an existing
+        `lockstep.yaml` and `wiki/index.md` unchanged, SHALL add its hooks to existing settings or
+        hooks files without removing other keys, and a second run SHALL change nothing.
     lockstep-guard/installed-files-name-no-machine-and-read-their-settings-from-lockstep-yaml: Files
         `lockstep init` writes SHALL contain no absolute path and no `/home/`; the hook commands
         SHALL install Lockstep from a git address with `uvx`. `--owner` SHALL set `owner:` in
@@ -45,7 +48,8 @@ Requirement text (generated):
         the starter template SHALL install `.agents/hooks.json` under a named `"lockstep"` hook
         entry (running from the repository root via `cd ..` because Antigravity runs commands in
         `.agents/`) while preserving other named hooks, and the template SHALL include a flat
-        `SessionStart` handler returning `injectSteps` for the wiki index.
+        `SessionStart` handler returning `injectSteps` via `lockstep session-start --client
+        antigravity` (falling back to `wiki/index.md`, then `generated/wiki/index.md`).
     lockstep-guard/sessionstart-hook-provides-configurable-orientation-and-stale-checkout-warning:
         `lockstep session-start --client claude|codex|antigravity [--repo PATH]` SHALL emit a short,
         deterministic orientation block formatted for the chosen client
@@ -54,8 +58,9 @@ Requirement text (generated):
         on|off`, `specs: true|false`, `wiki_index: true|false`, `stale_checkout: true|false`,
         `baseline_docs: [...]`, all defaulting to enabled with empty `baseline_docs`). When enabled,
         it SHALL include active `openspec/specs/` capability summaries, any configured
-        `baseline_docs` paths, `generated/wiki/index.md` when present, and a local-only `git
-        rev-list --count HEAD..<upstream>` warning (with no network call) whenever `HEAD` is behind
+        `baseline_docs` paths, `wiki/index.md` when present (falling back to
+        `generated/wiki/index.md` when `wiki/index.md` is absent), and a local-only `git rev-list
+        --count HEAD..<upstream>` warning (with no network call) whenever `HEAD` is behind
         `origin/HEAD` or `origin/main`. When `session_start.mode` is `off` or no context applies, it
         SHALL emit a clean client no-op (`""` or `"{}"`) and exit 0. `lockstep init` SHALL install
         `SessionStart` hooks for Claude Code, Codex, and Antigravity idempotently while preserving
@@ -93,6 +98,7 @@ from ruamel.yaml.error import YAMLError
 
 from lockstep.checks.config import CHECK_NAMES, DEFAULT_OFF
 from lockstep.checks.sources import DEFAULT_HUMAN_PATTERN
+from lockstep.layout_plan import standard_document_homes
 from lockstep.ship_sprawl import default_max_prod_lines
 from lockstep.side_file import guard_mode
 
@@ -113,15 +119,18 @@ def _origin_owner(root: Path) -> str | None:
 
 
 def lockstep_yaml(owner: str, human_pattern: str = DEFAULT_HUMAN_PATTERN, max_prod_lines: int = 3000) -> str:
-    """The text of a fresh `lockstep.yaml`: every check on block except the DEFAULT_OFF checks (off), the owner, the human-source pattern, a default prod-line budget, and an empty plan."""
+    """The text of a fresh `lockstep.yaml`: Lean AES v2 defaults aligned with the Copier starter template."""
     notes = {"layout": "opt-in: planned files, governed folders, exports, and document_homes",
              "seams": "opt-in: component __all__ typed seams and no external imports of package internals",
              "maintainability": "new broad excepts, bare except-pass, complexity, duplicate blocks, file growth",
              "mutation": "nightly mutmut run listing surviving mutants (needs mutmut)"}
     checks = "\n".join(f"  {name}: off  # {notes[name]}; set block or warn to switch on" if name in DEFAULT_OFF
                         else f"  {name}: block" for name in CHECK_NAMES)
+    homes = "\n".join(f'  {home}: "{what}"' for home, what in standard_document_homes().items())
     return f"""# Lockstep's settings (docs: README.md, "Install Lockstep in a repository").
 schema: lockstep.side.v1
+generated_wiki: true
+file_index: true
 
 # Each commit check (`lockstep check <name>`) is block (fail the commit), warn (print and pass) or off (skip).
 checks:
@@ -138,7 +147,7 @@ sources:
   # A `Source:` line starting with this regex counts as a human's word; `Source: inferred by agent (...)` never does.
   human_pattern: "{human_pattern}"
 
-# The planning part: ship's two planning gates, each block, warn (print the plan verdict and merge) or off.
+# The planning part: ship's planning gates, each block, warn (print the plan verdict and merge) or off.
 # ship reads them from the default branch, so a branch cannot change its own gate.
 planning:
   gate: off              # opt-in: Company Planning package (docs/planning/planning-package.json) validator
@@ -147,16 +156,18 @@ planning:
   #   repo: <git address of Company Planning or its mirror>
   #   ref: main
 
-# The edit guard (the agent hook): block refuses an edit to an unplanned governed file, warn lets it through with the
-# refusal text as a warning, and off skips the guard. A valid PCW_MODE overrides the setting for that session.
+# The edit guard (the agent hook): warn allows normal source edits while derived_targets blocks direct edits to generated files.
 guard:
-  mode: block
+  mode: warn
+  derived_targets: block
 
-# Folders where every file must be planned (for example [src/]). Empty means the edit guard checks no folder.
-governed: []
+# Standard concern roots where each kind of Markdown document belongs (`wiki_methodology` 6+9 taxonomy).
+document_homes:
+{homes}
 
-# The plan's files: path, purpose, implements (OpenSpec requirement IDs), tests. `lockstep layout` creates them.
-layout: []
+# Opt-in file-level layout plan (`governed:` folders and `layout:` rows). Uncomment when opting into `checks.layout: block`.
+# governed: []
+# layout: []
 """
 
 
@@ -326,6 +337,24 @@ def _gitignore(path: Path) -> str:
     return "wrote"
 
 
+def _wiki_index(path: Path) -> str:
+    """Create the progressive-disclosure `wiki/index.md` front door when absent. Returns `wrote` or `skipped`."""
+    if path.exists():
+        return "skipped"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        "# Project wiki\n\n"
+        "Progressive-disclosure front door for people and agents working in this repository (Lockstep navigation). "
+        "Follow each link to its owning source.\n\n"
+        "- [Generated capability wiki](../generated/wiki/index.md) — OpenSpec capabilities, pre-code contracts, implementing code, and tagged tests.\n"
+        "- [Complete file catalog](../generated/files.md) — Every tracked file with a one-line file-local summary.\n"
+        "- [Documentation index](../docs/index.md) — Curated reading order for goal, architecture, diagrams, and decisions.\n"
+        "- [Lockstep configuration](../lockstep.yaml) — Active checks, guard modes, and `document_homes:` concern roots.\n",
+        encoding="utf-8",
+    )
+    return "wrote"
+
+
 def init_repo(root: Path, owner: str | None = None, source: str = SOURCE,
               human_pattern: str = DEFAULT_HUMAN_PATTERN) -> int:
     """Install Lockstep in `root`, printing one line per file. Returns 0."""
@@ -338,6 +367,7 @@ def init_repo(root: Path, owner: str | None = None, source: str = SOURCE,
     else:
         config.write_text(lockstep_yaml(owner, human_pattern, max_prod_lines=default_max_prod_lines(root)), encoding="utf-8")
         results.append(("lockstep.yaml", "wrote"))
+    results.append(("wiki/index.md", _wiki_index(root / "wiki/index.md")))
     upgrade = _has_guard(config)
     notes: list[str] = []
     results.append((".claude/settings.json", _install_hooks(root / ".claude/settings.json", source, "claude", upgrade, notes)))

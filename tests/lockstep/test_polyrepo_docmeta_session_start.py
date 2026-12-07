@@ -284,3 +284,23 @@ def test_sessionstart_appends_red_criteria_rows_for_all_clients(tmp_path: Path, 
         assert "1 built, 1 partly, 1 not built, 1 cut" in msg
         assert "R1" in msg and "R2" in msg
         assert "R3" not in msg and "R4" not in msg
+
+
+@pytest.mark.req("lockstep-guard/sessionstart-prefers-wiki-index-md-over-generated-wiki-index-md-when-both-exist")
+def test_sessionstart_prefers_wiki_index_over_generated_wiki_index(tmp_path: Path, capsys) -> None:
+    repo = _init_git(tmp_path / "frontdoor")
+    (repo / "wiki").mkdir()
+    (repo / "wiki" / "index.md").write_text("# Curated Front Door\n\nStart here.\n", encoding="utf-8")
+    (repo / "generated" / "wiki").mkdir(parents=True)
+    (repo / "generated" / "wiki" / "index.md").write_text("# Generated Only\n\nFallback.\n", encoding="utf-8")
+
+    capsys.readouterr()
+    assert session_start_cli(["--client", "claude", "--repo", str(repo)]) == 0
+    ctx = json.loads(capsys.readouterr().out)["hookSpecificOutput"]["additionalContext"]
+    assert "wiki/index.md" in ctx and "# Curated Front Door" in ctx
+    assert "# Generated Only" not in ctx
+
+    (repo / "wiki" / "index.md").unlink()
+    assert session_start_cli(["--client", "claude", "--repo", str(repo)]) == 0
+    fallback = json.loads(capsys.readouterr().out)["hookSpecificOutput"]["additionalContext"]
+    assert "generated/wiki/index.md" in fallback and "# Generated Only" in fallback
