@@ -125,3 +125,23 @@ def test_process_substitution_and_env_var_write_paths(tmp_path):
     assert tmp_path / "gov/env_written.py" in written_paths(env_cmd, tmp_path)
     read_env = "export TARGET=gov/read_only.py; python3 -c \"import os; print(open(os.environ['TARGET']).read())\""
     assert written_paths(read_env, tmp_path) == []
+
+    # Compound process substitutions (`;`, `&&`, `cd`, newline, trailing arg after heredoc opener, nested export)
+    assert written_paths("cat <(echo hi; cp /tmp/x gov/out.txt)", tmp_path) == [tmp_path / "gov/out.txt"]
+    assert written_paths("cat <(true && cp /tmp/x gov/out.txt)", tmp_path) == [tmp_path / "gov/out.txt"]
+    assert written_paths("cat <(cd sub && cp /tmp/x gov/out.txt)", tmp_path) == [tmp_path / "sub/gov/out.txt"]
+    assert written_paths("cat <(echo hi\ncp /tmp/x gov/out.txt)", tmp_path) == [tmp_path / "gov/out.txt"]
+    assert written_paths("cat <(echo \")\"; cp /tmp/x gov/out.txt)", tmp_path) == [tmp_path / "gov/out.txt"]
+    heredoc_compound = "python3 - <<'E' <(echo hi; cp /tmp/x gov/new.md) arg\nprint('ok')\nE"
+    assert written_paths(heredoc_compound, tmp_path) == [tmp_path / "gov/new.md"]
+    procsub_env = "cat <(export TARGET=gov/out.txt; python3 -c \"import os; open(os.environ['TARGET'], 'w').write('x')\")"
+    assert written_paths(procsub_env, tmp_path) == [tmp_path / "gov/out.txt"]
+    assert written_paths("cp a >(cat > gov/dest.txt)", tmp_path) == [tmp_path / "gov/dest.txt"]
+
+    # `env VAR=val`, `declare -x VAR=val`, and shell `$VAR` / `${VAR}` target expansion
+    assert written_paths('export TARGET=gov/out.txt; echo x > "$TARGET"', tmp_path) == [tmp_path / "gov/out.txt"]
+    assert written_paths('export TARGET=gov/out.txt; cp /tmp/x "${TARGET}"', tmp_path) == [tmp_path / "gov/out.txt"]
+    env_wrap = "env TARGET=out.py python3 -c \"import os; open(os.environ['TARGET'], 'w').write('x')\""
+    assert written_paths(env_wrap, tmp_path) == [tmp_path / "out.py"]
+    decl_cmd = "declare -x TARGET=gov/out.py; python3 -c \"import os; open(os.environ['TARGET'], 'w').write('x')\""
+    assert written_paths(decl_cmd, tmp_path) == [tmp_path / "gov/out.py"]
