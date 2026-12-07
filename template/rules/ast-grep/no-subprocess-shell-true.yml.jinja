@@ -1,0 +1,23 @@
+{# Implements: lockstep-guard/fresh-copies-ship-the-piloted-off-the-shelf-verification-stack #}
+id: no-subprocess-shell-true
+language: python
+severity: error
+files:
+  - "src/{{ package_name }}/**/*.py"
+message: >-
+  Passing `shell=True` to a call risks command injection and shell portability bugs.
+  Pass an explicit argv sequence with `shell=False`.
+rule:
+  kind: call
+  has:
+    field: arguments
+    has:
+      kind: keyword_argument
+      all:
+        - has:
+            field: name
+            kind: identifier
+            regex: "^shell$"
+        - has:
+            field: value
+            kind: "true"
