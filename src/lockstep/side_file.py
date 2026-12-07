@@ -11,12 +11,14 @@ Requirement text (generated):
         `guard:` in `lockstep.yaml` MUST support independent `block`, `warn`, or `off` settings for
         `derived_targets`, `unplanned_files`, `document_homes`, and `symbols`, falling back to
         `guard.mode` (with `derived_targets` defaulting to `block` unless `guard.mode: off`, and
-        invalid values failing closed as `block` and reported by `side_file_problems`). Edit-time
-        `context_handover` prose injection is retired because concise requirement statements are
-        synced directly into implementing `.py` docstrings. A set `PCW_MODE` environment variable
-        (`block`, `warn`, or `off`) MUST override `lockstep.yaml` `guard:` settings, and `fixed:`
-        globs MUST remain blocking under an explicit `guard.<feature>: warn` (only `off` skips
-        `fixed:`). `lockstep status --parts` MUST show configured `guard.*` settings.
+        invalid values failing closed as `block` and reported by `side_file_problems`). Retired
+        guard keys (`context_handover`, `reads`) set to `off` SHALL be tolerated without error for
+        backward compatibility, while setting a retired guard key to `warn`, `block`, or another
+        active value SHALL be reported by `side_file_problems` naming its retirement. A set
+        `PCW_MODE` environment variable (`block`, `warn`, or `off`) MUST override `lockstep.yaml`
+        `guard:` settings, and `fixed:` globs MUST remain blocking under an explicit
+        `guard.<feature>: warn` (only `off` skips `fixed:`). `lockstep status --parts` MUST show
+        configured `guard.*` settings.
 
 `guard.mode` sets the edit hook's mode for the whole project; a set `PCW_MODE` environment variable
 wins over it (`guard_mode`; a value other than block, warn or off reads as block). The file is data
@@ -86,6 +88,7 @@ def _read(root: Path, base: str | None = None) -> dict | None:
 GUARD_MODES = ("block", "warn", "off")
 GUARD_FEATURES = ("derived_targets", "unplanned_files", "document_homes", "symbols")
 GUARD_KEYS = ("mode", *GUARD_FEATURES)
+_RETIRED_GUARD_KEYS = frozenset({"context_handover", "reads"})
 
 
 def _normalize_guard_mode(mode: object) -> str | None:
@@ -160,8 +163,13 @@ def _guard_setting_problems(data: dict) -> list[str]:
             mode = guard.get(key)
             if mode is not None and not isinstance(mode, bool) and mode not in GUARD_MODES:
                 problems.append(f"{SIDE_FILE}: guard.{key} is {mode!r}; it must be block, warn or off (the edit hook treats it as block).")
-        problems += [f"{SIDE_FILE}: guard has an unknown key '{k}'; it holds only {', '.join(GUARD_KEYS)}."
-                     for k in sorted(set(guard) - set(GUARD_KEYS), key=str)]
+        for k in sorted(set(guard) - set(GUARD_KEYS), key=str):
+            if k in _RETIRED_GUARD_KEYS:
+                if guard.get(k) in ("off", False):
+                    continue
+                problems.append(f"{SIDE_FILE}: guard.{k} was retired; remove it from guard:.")
+            else:
+                problems.append(f"{SIDE_FILE}: guard has an unknown key '{k}'; it holds only {', '.join(GUARD_KEYS)}.")
     return problems
 
 

@@ -31,11 +31,14 @@ Requirement text (generated):
         removing other keys, and a second run SHALL change nothing.
     lockstep-guard/installed-files-name-no-machine-and-read-their-settings-from-lockstep-yaml: Files
         `lockstep init` writes SHALL contain no absolute path and no `/home/`; the hook commands
-        SHALL install Lockstep from a git address with `uvx`. `--owner` SHALL set `owner:` in
-        `lockstep.yaml`, else the owner of the git `origin` remote, else a placeholder.
-        `--human-pattern` SHALL set `sources.human_pattern`, else the checks' own default. The
-        checks SHALL read their modes, `owner` and `sources.human_pattern` from `lockstep.yaml`, so
-        a file copied from one repository works in another.
+        SHALL install Lockstep from a pinned git address (`@<commit-sha-or-tag>`) with `uvx` by
+        default (resolving the installed package's PEP 610 `direct_url.json` git commit ID when
+        installed from the canonical git repository, else a pinned canonical commit or release tag,
+        with `--source` overriding). `--owner` SHALL set `owner:` in `lockstep.yaml`, else the owner
+        of the git `origin` remote, else a placeholder. `--human-pattern` SHALL set
+        `sources.human_pattern`, else the checks' own default. The checks SHALL read their modes,
+        `owner` and `sources.human_pattern` from `lockstep.yaml`, so a file copied from one
+        repository works in another.
     lockstep-guard/init-upgrades-its-own-old-hook-command-only-where-lockstep-yaml-sets-the-guard:
         When a settings or hooks file holds the edit-guard command an earlier `lockstep init` wrote
         (exactly `PCW_MODE=block uvx --from <source> lockstep-hook`, with its client prefix or
@@ -96,6 +99,7 @@ already has a `guard:` section, so an installed repository never drops from refu
 """
 
 import argparse
+import importlib.metadata
 import json
 from pathlib import Path
 import re
@@ -112,8 +116,38 @@ from lockstep.ship_sprawl import default_max_prod_lines
 from lockstep.side_file import guard_mode
 
 SOURCE = "git+https://github.com/BrianMills2718/agentic-engineering-system-canonical"
+_PINNED_FALLBACK_REF = "v0.2.0"
 OWNER_PLACEHOLDER = "YOUR-GITHUB-OWNER"
 HOOK_NAMES = ("lockstep-hook", "pcw-hook")
+
+
+def _default_source() -> str:
+    """Return an immutable canonical git source (`...@<sha-or-tag>`), never floating `main`."""
+    try:
+        raw = importlib.metadata.distribution("agentic-engineering-system").read_text("direct_url.json")
+    except importlib.metadata.PackageNotFoundError:
+        raw = None
+    if raw:
+        try:
+            info = json.loads(raw)
+        except ValueError:
+            info = {}
+        vcs = info.get("vcs_info") if isinstance(info, dict) else None
+        commit = vcs.get("commit_id") if isinstance(vcs, dict) else None
+        url = info.get("url") if isinstance(info, dict) else None
+        if (isinstance(commit, str) and re.fullmatch(r"[0-9a-f]{40}", commit)
+                and isinstance(url, str) and url.startswith(("https://", "http://"))):
+            base = url.rstrip("/").removesuffix(".git")
+            return f"git+{base}@{commit}"
+    pkg_root = Path(__file__).resolve().parents[2]
+    if (pkg_root / ".git").exists():
+        for ref in ("origin/main", "HEAD"):
+            done = subprocess.run(["git", "-C", str(pkg_root), "rev-parse", "-q", "--verify", f"{ref}^{{commit}}"],
+                                  capture_output=True, text=True)
+            sha = done.stdout.strip()
+            if done.returncode == 0 and re.fullmatch(r"[0-9a-f]{40}", sha):
+                return f"{SOURCE}@{sha}"
+    return f"{SOURCE}@{_PINNED_FALLBACK_REF}"
 
 
 def owner_from_origin(url: str) -> str | None:
@@ -202,8 +236,9 @@ def _upgrade_old_guard(hooks: list, source: str, client: str, upgrade: bool) -> 
 
     Returns `wrote` after a rewrite, `old` when the old command is there but `upgrade` is False, None when it is absent.
     """
-    old, new = _guard_command(source, client, "PCW_MODE=block "), _guard_command(source, client)
-    found = [h for e in hooks for h in e.get("hooks", []) if h.get("command") == old]
+    olds = {_guard_command(source, client, "PCW_MODE=block "), _guard_command(SOURCE, client, "PCW_MODE=block ")}
+    new = _guard_command(source, client)
+    found = [h for e in hooks for h in e.get("hooks", []) if h.get("command") in olds]
     if not found:
         return None
     if not upgrade:
@@ -362,7 +397,11 @@ def _lefthook(path: Path, source: str) -> str:
     freshness = f'uvx --from {source} lockstep check project --check'
     run = f'{old_run} && {freshness}'
     legacy_run = f'{legacy_old} && {freshness}'
-    upgradable = (old_run, legacy_old, legacy_run)
+    unpinned_old = f'for c in "" {names}; do {skip_first}; uvx --from {SOURCE} lockstep check $c || exit 1; done'
+    unpinned_legacy = f'for c in "" {legacy_names}; do {skip_first}; uvx --from {SOURCE} lockstep check $c || exit 1; done'
+    unpinned_fresh = f'uvx --from {SOURCE} lockstep check project --check'
+    upgradable = (old_run, legacy_old, legacy_run, unpinned_old, unpinned_legacy,
+                  f'{unpinned_old} && {unpinned_fresh}', f'{unpinned_legacy} && {unpinned_fresh}')
     yaml, data, commands = _load_lefthook(path)
     changed = _migrate_old_pre_commit(data, (*upgradable, run))
     existing = commands.get("lockstep")
@@ -443,10 +482,11 @@ def _missing_generated_note(root: Path, source: str) -> str | None:
             f"`uvx --from {source} lockstep check project` before your first push")
 
 
-def init_repo(root: Path, owner: str | None = None, source: str = SOURCE,
+def init_repo(root: Path, owner: str | None = None, source: str | None = None,
               human_pattern: str = DEFAULT_HUMAN_PATTERN) -> int:
     """Install Lockstep in `root`, printing one line per file. Returns 0."""
     root = root.resolve()
+    source = source or _default_source()
     owner = owner or _origin_owner(root) or OWNER_PLACEHOLDER
     results: list[tuple[str, str]] = []
     config = root / "lockstep.yaml"
@@ -480,7 +520,7 @@ def init_cli(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(prog="lockstep init", description="install Lockstep in a repository")
     ap.add_argument("--repo", type=Path, default=Path.cwd())
     ap.add_argument("--owner", help="the GitHub owner to write in lockstep.yaml (default: the git origin's owner)")
-    ap.add_argument("--source", default=SOURCE, help="the git address uvx installs Lockstep from")
+    ap.add_argument("--source", default=None, help="the git address uvx installs Lockstep from (default: pinned canonical ref)")
     ap.add_argument("--human-pattern", default=DEFAULT_HUMAN_PATTERN,
                     help="regex a `Source:` line must start with to count as a person's word (default: %(default)s)")
     try:

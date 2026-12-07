@@ -167,11 +167,44 @@ def test_cli_check_exits_1_when_stale(linked, capsys):
     from lockstep.checks.cli import run
 
     assert run(["project", "--repo", str(linked), "--check"]) == 1
-    assert "stale         src/pkg/mod.py" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "stale         src/pkg/mod.py" in out
+    assert "lockstep check project" in out and "docstring_text: false" in out
     assert run(["project", "--repo", str(linked)]) == 0
     assert "rewrote src/pkg/mod.py" in capsys.readouterr().out
     assert run(["project", "--repo", str(linked), "--check"]) == 0
     assert "RESULT project stale=0 no_copy=0 exit=0" in capsys.readouterr().out
+
+
+@pytest.mark.req("lockstep-checks/unaccepted-openspec-change-deltas-do-not-rewrite-source-docstrings")
+def test_unaccepted_openspec_change_deltas_do_not_rewrite_source_docstrings(linked, monkeypatch):
+    import io
+    import json
+    import sys
+    from lockstep.doc_projection import refresh_cli
+
+    project(linked)
+    accepted = (linked / "src/pkg/mod.py").read_text()
+    assert "The tool SHALL do the thing." in accepted
+
+    # Adding an unaccepted draft change delta under openspec/changes/ MUST NOT rewrite source .py docstrings.
+    draft = write(
+        linked,
+        "openspec/changes/draft-reword/specs/core/spec.md",
+        "## MODIFIED Requirements\n\n"
+        "### Requirement: Do the thing\n\n"
+        "The tool SHALL do a draft unaccepted thing.\n\n"
+        "#### Scenario: It works\n\n"
+        "- **THEN** draft ok\n",
+    )
+    assert project(linked, check=True) == []
+    assert project(linked) == []
+    assert (linked / "src/pkg/mod.py").read_text() == accepted
+    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps({
+        "cwd": str(linked), "tool_name": "Edit", "tool_input": {"file_path": str(draft)},
+    })))
+    assert refresh_cli(["--client", "claude"]) == 0
+    assert (linked / "src/pkg/mod.py").read_text() == accepted
 
 
 @pytest.mark.req("lockstep-checks/plan-block-lists-coverage", existing=True)

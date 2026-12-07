@@ -8,7 +8,7 @@ Implements: ship/opt-in-pre-implementation-intent-alignment-check-in-ship
 
 Requirement text (generated):
     ship/opt-in-pre-implementation-intent-alignment-check-in-ship: `ship` SHALL read
-        `planning.intent_check` (`off`, `warn`, or `block`, defaulting to `off` when absent) from
+        `planning.intent_check` (`off`, `warn`, or `block`, defaulting to `warn` when absent) from
         `lockstep.yaml` on the default branch at `origin` (never from the branch being shipped),
         executing zero LLM calls in `make check` or `ship` and running in gate order only after
         earlier planning gates pass. When `planning.intent_check` is `off`, `ship` SHALL skip the

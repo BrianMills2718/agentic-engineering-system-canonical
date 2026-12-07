@@ -14,7 +14,7 @@ Pass or fail at this checkout: `generated/wiki/results.md`, written by `make che
 
 Architecture diagrams, schemas, domain models, UI contracts, and non-normative research synthesis (edit the owning file, never this index; promote accepted `research/` findings into `openspec/specs/`).
 
-- [docs/architecture/GOAL.md](../../docs/architecture/GOAL.md) — AES helps autonomous coding agents deliver software that stays true to its intent through linked plans, code, evidence, policy and feedback
+- [docs/architecture/GOAL.md](../../docs/architecture/GOAL.md) — AES canonical purpose, Lean AES v2 one-tool scope, and falsifiable thesis
 - [docs/architecture/arc42.md](../../docs/architecture/arc42.md) — The arc42 section map for AES, each section pointing to the document that owns it
 - [docs/architecture/lockstep.c4](../../docs/architecture/lockstep.c4) — LikeC4 architecture diagram
 - [docs/model/ODD.md](../../docs/model/ODD.md) — Lean AES v2 / Lockstep system model in prose -- OpenSpec traceability, edit-time guard, fact projection and ship merge gate -- with its checked trace file

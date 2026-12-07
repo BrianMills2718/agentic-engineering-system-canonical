@@ -720,12 +720,76 @@ def test_unplanned_files_and_symbols_off_mid_turn_under_fixed(tmp_path, monkeypa
 def test_unknown_guard_sub_key_or_mode_fails_closed_and_reported(proj, monkeypatch):
     from lockstep.side_file import side_file_problems
     monkeypatch.delenv("PCW_MODE", raising=False)
+    # Retired guard keys set to off are silently accepted for backward compatibility.
+    _update_side(proj, guard={"derived_targets": "block", "context_handover": "off", "reads": False})
+    assert side_file_problems(proj, {}) == []
+    # Active retired guard keys are explicitly reported as retired.
+    _update_side(proj, guard={"context_handover": "warn", "reads": "block"})
+    retired_problems = side_file_problems(proj, {})
+    assert any("guard.context_handover" in p and "retired" in p for p in retired_problems), retired_problems
+    assert any("guard.reads" in p and "retired" in p for p in retired_problems), retired_problems
     _update_side(proj, guard={"unplanned_files": "strict", "bogus_key": "warn"})
     problems = side_file_problems(proj, {})
     assert any("guard.unplanned_files" in p and "strict" in p for p in problems), problems
     assert any("bogus_key" in p for p in problems), problems
     out = hook(proj, "Write", {"file_path": str(proj / "src/greeter/extra.py")})
     assert out["permissionDecision"] == "deny"
+
+
+@pytest.mark.req("lockstep-guard/editing-inside-a-generated-requirement-docstring-block-is-refused-while-normal-code-edits-are-allowed")
+def test_editing_generated_requirement_docstring_block_is_refused(tmp_path, monkeypatch):
+    monkeypatch.delenv("PCW_MODE", raising=False)
+    root = tmp_path / "repo"
+    (root / ".git").mkdir(parents=True)
+    (root / "lockstep.yaml").write_text("schema: lockstep.side.v1\nguard:\n  mode: warn\n  derived_targets: block\n")
+    (root / "src").mkdir()
+    mod = root / "src/mod.py"
+    mod.write_text(
+        '"""Module summary.\n\n'
+        'Implements: core/greet\n\n'
+        'Requirement text (generated):\n'
+        '    core/greet: The app SHALL greet.\n'
+        '"""\n\n'
+        'def greet() -> str:\n'
+        '    """Say hello.\n\n'
+        '    Implements: core/greet\n\n'
+        '    Requirement text (generated):\n'
+        '        core/greet: The app SHALL greet.\n'
+        '    """\n'
+        '    return "hi"\n'
+    )
+    monkeypatch.setenv("LOCKSTEP_LOG_DIR", str(tmp_path / "logs"))
+
+    # Editing inside a Requirement text (generated): block is refused naming openspec/specs/ and lockstep check project.
+    denied = decide({"cwd": str(root), "tool_name": "Edit",
+                     "tool_input": {"file_path": str(mod),
+                                    "old_string": "        core/greet: The app SHALL greet.",
+                                    "new_string": "        core/greet: Hand-edited requirement."}})
+    assert denied is not None and denied["hookSpecificOutput"]["permissionDecision"] == "deny"
+    reason = denied["hookSpecificOutput"]["permissionDecisionReason"]
+    assert "openspec/specs/" in reason and "lockstep check project" in reason
+
+    # Editing normal Python code or authored docstring text outside the generated block is allowed.
+    assert decide({"cwd": str(root), "tool_name": "Edit",
+                   "tool_input": {"file_path": str(mod),
+                                  "old_string": 'return "hi"',
+                                  "new_string": 'return "hello"'}}) is None
+    assert decide({"cwd": str(root), "tool_name": "Edit",
+                   "tool_input": {"file_path": str(mod),
+                                  "old_string": "Say hello.",
+                                  "new_string": "Say hello warmly."}}) is None
+
+    # Deleting the whole function (not hand-editing its generated block) is allowed.
+    assert decide({"cwd": str(root), "tool_name": "Write",
+                   "tool_input": {"file_path": str(mod),
+                                  "content": mod.read_text().split("\ndef greet")[0] + "\n"}}) is None
+
+    # Turning derived_targets off allows editing inside the block.
+    (root / "lockstep.yaml").write_text("schema: lockstep.side.v1\nguard:\n  derived_targets: off\n")
+    assert decide({"cwd": str(root), "tool_name": "Edit",
+                   "tool_input": {"file_path": str(mod),
+                                  "old_string": "        core/greet: The app SHALL greet.",
+                                  "new_string": "        core/greet: Hand-edited requirement."}}) is None
 
 
 @pytest.mark.req("lockstep-guard/derived-targets-can-be-set-to-warn-or-off-independently")

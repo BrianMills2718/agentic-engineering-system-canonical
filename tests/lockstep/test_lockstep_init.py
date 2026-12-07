@@ -215,6 +215,9 @@ def test_no_written_file_holds_an_absolute_path(tmp_path):
         assert "/home/" not in text and "~/" not in text and str(tmp_path) not in text, rel
         for token in text.replace('"', " ").replace("'", " ").split():
             assert not token.startswith("/"), (rel, token)
+    for rel in (".claude/settings.json", ".codex/hooks.json", ".agents/hooks.json", "lefthook.yml"):
+        text = (root / rel).read_text()
+        assert "agentic-engineering-system-canonical@" in text, (rel, text)
 
 
 @pytest.mark.req("lockstep-guard/owner-lands-in-lockstep-yaml", existing=True)
@@ -370,3 +373,29 @@ def test_lockstep_init_writes_default_max_prod_lines_budget(tmp_path, capsys):
     init_repo(large_repo, owner="Acme")
     large_data = yaml.safe_load((large_repo / "lockstep.yaml").read_text())
     assert large_data["maintainability"]["max_prod_lines"] == 4500
+
+
+def test_default_source_resolves_direct_url_commit_id_and_pins(monkeypatch):
+    from lockstep import init_repo as mod
+
+    sha = "a" * 40
+
+    class _FakeDist:
+        def read_text(self, name: str) -> str | None:
+            if name != "direct_url.json":
+                return None
+            return json.dumps({
+                "url": "https://github.com/BrianMills2718/agentic-engineering-system-canonical",
+                "vcs_info": {"vcs": "git", "commit_id": sha},
+            })
+
+    monkeypatch.setattr(mod.importlib.metadata, "distribution", lambda _name: _FakeDist())
+    assert mod._default_source() == f"{mod.SOURCE}@{sha}"
+
+    class _NoVcsDist:
+        def read_text(self, _name: str) -> str | None:
+            return None
+
+    monkeypatch.setattr(mod.importlib.metadata, "distribution", lambda _name: _NoVcsDist())
+    pinned = mod._default_source()
+    assert pinned.startswith(f"{mod.SOURCE}@") and len(pinned.split("@", 1)[1]) >= 4

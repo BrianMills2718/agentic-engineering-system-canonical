@@ -3,7 +3,7 @@ type: Questions
 title: Discussion ledger (projected from open-questions.json)
 description: Navigational index of open and resolved AES questions, projected directly from docs/planning/open-questions.json
 status: current
-last_checked: 2026-12-06
+last_checked: 2026-12-07
 ---
 
 # Questions, recommendations and concerns
@@ -12,7 +12,7 @@ last_checked: 2026-12-06
 - **Owning structured ledger:** [open-questions.json](../docs/planning/open-questions.json) (contains each item's full `question`, `blocks`, `recommendation`, `default`, `evidence`, and `sources`).
 - The table below is projected automatically from `open-questions.json` by `lockstep refresh` / `lockstep check project`; edit the JSON record, not this table.
 
-Key related references: [repository audit](audit.md), [current plan](../docs/planning/next.goal.md), [Decision 0014](../docs/decisions/0014-ecosystem-consolidation-and-legacy-review.md), [ecosystem source review](../docs/architecture/ECOSYSTEM.md), [Lockstep architecture](../docs/architecture/LOCKSTEP.md), and [feedback and policy](../docs/architecture/FEEDBACK_AND_POLICY.md) (operator guide moved to `code2-workspace/scripts/learning_loop/systemd/README.md`).
+Key related references: [repository audit](audit.md), [current plan](../docs/planning/next.goal.md), [Decision 0014](../docs/decisions/0014-ecosystem-consolidation-and-legacy-review.md), [system boundary](../docs/architecture/SYSTEM_BOUNDARY.md), and [Lockstep architecture](../docs/architecture/LOCKSTEP.md) (historical `ECOSYSTEM.md` and `FEEDBACK_AND_POLICY.md` live at git `9a1b7b9b5`, with runtime feedback/ops owned by `code2-workspace`).
 
 <!-- lockstep facts: projection-open-questions -->
 

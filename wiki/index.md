@@ -3,7 +3,7 @@ type: Index
 title: AES canonical wiki
 description: Progressive-disclosure entry point for AES canonical — active Lockstep tool, architecture, audit of inconsistencies/concerns/recommendations, open questions, adopted methodology, and legacy files
 status: current
-last_checked: 2026-12-06
+last_checked: 2026-12-07
 ---
 
 # Agentic Engineering System (AES)
@@ -43,14 +43,12 @@ How that narrow tool reconciles with the broader planning, concern-root, and 3-w
 | What is the Lean AES v2 scope and roadmap? | [Lean AES v2 goal](../docs/planning/next.goal.md) | [docs/planning/next.goal.md](../docs/planning/next.goal.md) |
 | How does the Lean AES v2 governance loop work end to end? | [System model (ODD)](../docs/model/ODD.md) | [ODD.md](../docs/model/ODD.md) and checked [trace.yaml](../docs/model/trace.yaml) |
 | Which documents are normative, research, plans, evidence, generated output, or wiki? | [Document roles](../docs/architecture/DOCUMENTATION.md) | [Authority and lifecycle](../docs/architecture/DOCUMENTATION.md#which-source-owns-what) |
-| What are the detailed normative architecture clauses and package diagram? | [System boundary](../docs/architecture/SYSTEM_BOUNDARY.md) | [SYSTEM_BOUNDARY.md](../docs/architecture/SYSTEM_BOUNDARY.md), [arc42 map](../docs/architecture/arc42.md), [lockstep.c4](../docs/architecture/lockstep.c4) |
-| How should corrections become verified improvements, and where do agent rules live? | [Feedback and policy](../docs/architecture/FEEDBACK_AND_POLICY.md) | [FEEDBACK_AND_POLICY.md](../docs/architecture/FEEDBACK_AND_POLICY.md) (runtime `learning_loop` and rules live in `code2-workspace`) |
-| How do projects discover existing capabilities, and what survived predecessor reviews? | [Ecosystem and legacy review](../docs/architecture/ECOSYSTEM.md) | [Decision 0014](../docs/decisions/0014-ecosystem-consolidation-and-legacy-review.md), [0014-capability-aliases.yaml](../docs/decisions/0014-capability-aliases.yaml) |
+| What are the active architecture clauses, external owners, and package diagram? | [System boundary](../docs/architecture/SYSTEM_BOUNDARY.md) | [SYSTEM_BOUNDARY.md](../docs/architecture/SYSTEM_BOUNDARY.md), [arc42 map](../docs/architecture/arc42.md), [lockstep.c4](../docs/architecture/lockstep.c4) |
 | What is the curated authority reading order? | [Documentation index](../docs/index.md) | [docs/index.md](../docs/index.md) |
 
 ### 3. Retired legacy history (preserved in git / tag `v0.1.0`)
 
-All retired v0.2, PLAN-001, and pre-split legacy files (`docs/greenfield/GETTING_STARTED.md`, `docs/architecture/greenfield-v0.2/*.yaml`, `.agentic/relationships.yaml`, `docs/failure-modes.md`, `docs/rules/legacy-dispositions.yaml`, `docs/architecture/aes.c4`, `docs/architecture/pane/{aes_parts,aes_loop}.txt`) have been removed from `main` (`Q69`) and remain preserved in git history and tag `v0.1.0`.
+All retired v0.2, PLAN-001, and pre-split umbrella files (`docs/greenfield/GETTING_STARTED.md`, `docs/architecture/greenfield-v0.2/*.yaml`, `.agentic/relationships.yaml`, `docs/failure-modes.md`, `docs/rules/legacy-dispositions.yaml`, `docs/architecture/aes.c4`, `docs/architecture/pane/{aes_parts,aes_loop}.txt`, `docs/architecture/ECOSYSTEM.md`, and `docs/architecture/FEEDBACK_AND_POLICY.md`) have been removed from `main` and remain preserved in git history (`9a1b7b9b5` and tag `v0.1.0`).
 
 ## Adopted methodology and owning external sources
 

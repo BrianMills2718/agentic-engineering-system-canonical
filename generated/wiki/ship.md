@@ -87,7 +87,7 @@ ID: `ship/add-on-gates-switch-off-from-the-copier-answers` — Status: **impleme
 
 Implemented by:
 
-- `lockstep.checks.config.copier_answer_on` — [`src/lockstep/checks/config.py:371`](../../src/lockstep/checks/config.py#L371)
+- `lockstep.checks.config.copier_answer_on` — [`src/lockstep/checks/config.py:377`](../../src/lockstep/checks/config.py#L377)
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
 
 - Scenario `the-planning-gate-is-switched-off`: tested by `tests/test_ship.py::test_the_planning_gate_is_switched_off` ([`tests/test_ship.py:1709`](../../tests/test_ship.py#L1709))
@@ -363,16 +363,16 @@ Implemented by:
 
 ID: `ship/opt-in-pre-implementation-intent-alignment-check-in-ship` — Status: **implemented and tested**
 
-`ship` SHALL read `planning.intent_check` (`off`, `warn`, or `block`, defaulting to `off` when absent) from `lockstep.yaml` on the default branch at `origin` (never from the branch being shipped),... ([spec](../../openspec/specs/ship/spec.md))
+`ship` SHALL read `planning.intent_check` (`off`, `warn`, or `block`, defaulting to `warn` when absent) from `lockstep.yaml` on the default branch at `origin` (never from the branch being shipped),... ([spec](../../openspec/specs/ship/spec.md))
 
 Implemented by:
 
 - `lockstep.intent_gate` — [`src/lockstep/intent_gate.py:1`](../../src/lockstep/intent_gate.py#L1)
 
 - Scenario `missing-proposal-sections-or-cold-read-receipt-warns-under-warn-mode-and-refuses-under-block-mode`: tested by `tests/test_intent_gate.py::test_missing_proposal_sections_or_receipt_warn_vs_block` ([`tests/test_intent_gate.py:111`](../../tests/test_intent_gate.py#L111))
-- Scenario `recorded-cold-read-intent-check-passes-merge-and-survives-rebase-until-proposal-changes`: tested by `tests/test_intent_gate.py::test_recorded_intent_check_passes_survives_rebase_and_invalidates_on_edit` ([`tests/test_intent_gate.py:160`](../../tests/test_intent_gate.py#L160))
-- Scenario `self-reviewer-is-refused-and-override-records-the-bypass-reason`: tested by `tests/test_intent_gate.py::test_self_reviewer_refused_and_override_records_reason` ([`tests/test_intent_gate.py:204`](../../tests/test_intent_gate.py#L204))
-- Scenario `off-mode-and-pure-archive-deletion-commits-skip-the-intent-check`: tested by `tests/test_intent_gate.py::test_off_mode_and_pure_archive_deletion_skip_intent_check` ([`tests/test_intent_gate.py:225`](../../tests/test_intent_gate.py#L225))
+- Scenario `recorded-cold-read-intent-check-passes-merge-and-survives-rebase-until-proposal-changes`: tested by `tests/test_intent_gate.py::test_recorded_intent_check_passes_survives_rebase_and_invalidates_on_edit` ([`tests/test_intent_gate.py:171`](../../tests/test_intent_gate.py#L171))
+- Scenario `self-reviewer-is-refused-and-override-records-the-bypass-reason`: tested by `tests/test_intent_gate.py::test_self_reviewer_refused_and_override_records_reason` ([`tests/test_intent_gate.py:215`](../../tests/test_intent_gate.py#L215))
+- Scenario `off-mode-and-pure-archive-deletion-commits-skip-the-intent-check`: tested by `tests/test_intent_gate.py::test_off_mode_and_pure_archive_deletion_skip_intent_check` ([`tests/test_intent_gate.py:236`](../../tests/test_intent_gate.py#L236))
 
 ## planning gates are set in lockstep yaml
 
@@ -382,7 +382,7 @@ ID: `ship/planning-gates-are-set-in-lockstep-yaml` — Status: **implemented and
 
 Implemented by:
 
-- `lockstep.checks.config.planning_modes` — [`src/lockstep/checks/config.py:127`](../../src/lockstep/checks/config.py#L127)
+- `lockstep.checks.config.planning_modes` — [`src/lockstep/checks/config.py:133`](../../src/lockstep/checks/config.py#L133)
 
 - Scenario `off-in-lockstep-yaml-on-the-default-branch-skips-the-gate`: tested by `tests/test_ship.py::test_off_in_lockstep_yaml_on_the_default_branch_skips_the_gate` ([`tests/test_ship.py:1759`](../../tests/test_ship.py#L1759)), `tests/test_ship.py::test_one_page_plans_off_in_lockstep_yaml` ([`tests/test_ship.py:1768`](../../tests/test_ship.py#L1768))
 - Scenario `a-branch-cannot-switch-its-own-planning-gate-off-in-lockstep-yaml`: tested by `tests/test_ship.py::test_a_branch_cannot_switch_its_own_planning_gate_off_in_lockstep_yaml` ([`tests/test_ship.py:1777`](../../tests/test_ship.py#L1777))
@@ -614,7 +614,7 @@ ID: `ship/ship-prior-art-gate-obeys-checks-prior-art-from-the-default-branch` �
 
 Implemented by:
 
-- `lockstep.checks.config.check_setting` — [`src/lockstep/checks/config.py:197`](../../src/lockstep/checks/config.py#L197)
+- `lockstep.checks.config.check_setting` — [`src/lockstep/checks/config.py:203`](../../src/lockstep/checks/config.py#L203)
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
 
 - Scenario `ship-skips-prior-art-when-checks-prior-art-is-off-on-the-default-branch`: tested by `tests/test_ship.py::test_ship_skips_prior_art_when_off_on_default_branch` ([`tests/test_ship.py:1653`](../../tests/test_ship.py#L1653))

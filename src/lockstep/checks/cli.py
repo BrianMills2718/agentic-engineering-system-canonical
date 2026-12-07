@@ -23,11 +23,13 @@ Requirement text (generated):
         instead be `off` when absent (`layout` is `block` when a layout/`document_homes:` plan
         exists and `off` otherwise), and a bare YAML `on` SHALL mean `block`. A failing `block`
         check SHALL exit 1; a failing `warn` check SHALL print a `warning:` line and exit 0; an
-        `off` check SHALL not run, SHALL print `skipped (off)` and exit 0. A value other than those
-        three, or an unknown check name (including retired `helper-reuse`), SHALL exit 2 naming it.
-        The file's `sources.human_pattern` (default `brian`), `owner` (no default) and `likec4`
-        (default `1.60.0`) settings SHALL be read from the same file. `lockstep check` with no name,
-        or only `--repo`, `--base` and `--json`, SHALL keep running the whole-tree plan check.
+        `off` check SHALL not run, SHALL print `skipped (off)` and exit 0. A retired check name
+        (such as `helper-reuse`) set to `off` SHALL be silently ignored for backward compatibility,
+        while setting a retired check name to `warn`, `block`, or any other value, or setting an
+        invalid mode or any unknown check name, SHALL exit 2 naming it. The file's
+        `sources.human_pattern` (default `brian`), `owner` (no default) and `likec4` (default
+        `1.60.0`) settings SHALL be read from the same file. `lockstep check` with no name, or only
+        `--repo`, `--base` and `--json`, SHALL keep running the whole-tree plan check.
     lockstep-checks/changed-count-line-and-exit-status: The changed check SHALL end with the line
         `RESULT changed requirements=<n> unplanned=<n> no_scenario=<n> wording_only=<n> small=<n>
         full=<n> no_plan_size=<n> no_planning_package=<n> exit=<0|1>`, exiting 1 when `unplanned`,
@@ -277,7 +279,21 @@ def _project(root: Path, args: argparse.Namespace, cfg: Config) -> int:
     ext_tag = f" skipped_external={len(skipped_ext)}" if skipped_ext else ""
     if args.check:
         if changed:
-            print("generated blocks are out of date; run: lockstep check project")
+            py_stale = [p for p in changed if p.endswith(".py")]
+            other_stale = [p for p in changed if not p.endswith(".py")]
+            if py_stale and other_stale:
+                print(
+                    f"generated blocks are out of date ({len(py_stale)} Python requirement docstring file(s), "
+                    f"{len(other_stale)} generated wiki/projection file(s)); run: lockstep check project "
+                    "(or set project: {docstring_text: false} in lockstep.yaml to opt out of docstring text)"
+                )
+            elif py_stale:
+                print(
+                    f"generated requirement docstrings are out of date ({len(py_stale)} Python file(s)); "
+                    "run: lockstep check project (or set project: {docstring_text: false} in lockstep.yaml to opt out)"
+                )
+            else:
+                print("generated blocks are out of date; run: lockstep check project")
         failed = bool(changed or missing or refusals)
         print(f"RESULT project stale={len(changed)} no_copy={len(missing)}{ext_tag} exit={int(failed)}")
         return int(failed)
@@ -345,7 +361,7 @@ def _run_parts(repo: Path, *, as_json: bool, md: bool) -> int:
             --parts` SHALL print one row per AES part: each commit check named in `lockstep-checks`'
             check list with its mode (`block`, `warn` or `off`, defaults as the commit checks apply
             them), `planning.gate`, `planning.one_page_plans`, and `planning.intent_check` (default
-            `off`), `planning.validator` only when `lockstep.yaml` sets it, `guard.mode` (`warn
+            `warn`), `planning.validator` only when `lockstep.yaml` sets it, `guard.mode` (`warn
             (default)` when unset) and any explicit `guard.*` feature modes, and `rules` and
             `feedback` as `per-repository control unavailable`. Modes SHALL be read from
             `lockstep.yaml` in the working tree with the same mode normalization as the hook, and

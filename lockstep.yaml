@@ -719,6 +719,7 @@ layout:
   - 'declared_all(text: str) -> set[str] | None'
   - 'added_symbol_problems(root: Path, rel: str, after: str, before: str | None) -> list[str]'
   - 'text_after(call: dict, path: Path) -> str | None'
+  - 'derived_docstring_reason(rel: str, call: dict, path: Path | None) -> str | None'
 - path: src/lockstep/unplanned_files.py
   purpose: Report a file the plan does not declare (behavior 1.1)
   implements:
@@ -773,12 +774,12 @@ projections:
   source: src/lockstep/doc_projection.py
   target: docs/architecture/LOCKSTEP.md
   fields:
-  - docstring
+  - description
 - id: projection-component-wiki
   source: src/lockstep/doc_projection.py
   target: wiki/lockstep.md
   fields:
-  - docstring
+  - description
 - id: projection-open-questions
   source: docs/planning/open-questions.json
   target: wiki/open-questions.md

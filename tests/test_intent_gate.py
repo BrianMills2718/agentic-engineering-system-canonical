@@ -111,7 +111,7 @@ Decision: build directly in local package.
 @pytest.mark.req("ship/missing-proposal-sections-or-cold-read-receipt-warns-under-warn-mode-and-refuses-under-block-mode")
 def test_missing_proposal_sections_or_receipt_warn_vs_block(ship_env, capsys):
     repo, _bare, _state, logs = ship_env
-    _set_default_config(repo, "schema: lockstep.side.v1\nplanning:\n  intent_check: warn\n")
+    # Unset planning.intent_check now defaults to warn (never blocks; prints warning and records warn).
     _git(repo, "checkout", "-q", "-b", "feat/missing-sections")
     prop = repo / "openspec/changes/demo/proposal.md"
     prop.parent.mkdir(parents=True, exist_ok=True)
@@ -119,11 +119,22 @@ def test_missing_proposal_sections_or_receipt_warn_vs_block(ship_env, capsys):
     _git(repo, "add", "-A")
     _git(repo, "commit", "-qm", "add incomplete proposal")
 
-    # Under warn: prints warning, records warn, and merges.
+    # Under default (unset -> warn): prints warning, records warn, and merges.
     assert ship.main(["--repo", str(repo), "--check", "true"]) == 0
     out = capsys.readouterr().out
     assert "ship: warning: intent check:" in out
     assert any(v["gate"] == "intent check" and v["outcome"] == "warn" for v in _verdicts(logs))
+
+    # Explicit warn also warns and merges.
+    _set_default_config(repo, "schema: lockstep.side.v1\nplanning:\n  intent_check: warn\n")
+    _git(repo, "checkout", "-q", "-b", "feat/explicit-warn")
+    prop_w = repo / "openspec/changes/demo-warn/proposal.md"
+    prop_w.parent.mkdir(parents=True, exist_ok=True)
+    prop_w.write_text("## Why\n\nDo another thing.\n", encoding="utf-8")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-qm", "add incomplete proposal under explicit warn")
+    assert ship.main(["--repo", str(repo), "--check", "true"]) == 0
+    assert "ship: warning: intent check:" in capsys.readouterr().out
 
     # Under block: refuses missing sections (and spoofed fenced headings) with nothing pushed, records refuse.
     _set_default_config(repo, "schema: lockstep.side.v1\nplanning:\n  intent_check: block\n")
@@ -225,7 +236,8 @@ def test_self_reviewer_refused_and_override_records_reason(ship_env, capsys):
 @pytest.mark.req("ship/off-mode-and-pure-archive-deletion-commits-skip-the-intent-check")
 def test_off_mode_and_pure_archive_deletion_skip_intent_check(ship_env, capsys):
     repo, _bare, _state, logs = ship_env
-    # Default (no planning.intent_check) -> off
+    # Explicit planning.intent_check: off -> skips and records off.
+    _set_default_config(repo, "schema: lockstep.side.v1\nplanning:\n  intent_check: off\n")
     _git(repo, "checkout", "-q", "-b", "feat/off-branch")
     prop = repo / "openspec/changes/archive/2026-12-06-old/proposal.md"
     prop.parent.mkdir(parents=True, exist_ok=True)

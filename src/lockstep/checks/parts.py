@@ -73,7 +73,7 @@ def parts(repo: Path) -> list[Part]:
             --parts` SHALL print one row per AES part: each commit check named in `lockstep-checks`'
             check list with its mode (`block`, `warn` or `off`, defaults as the commit checks apply
             them), `planning.gate`, `planning.one_page_plans`, and `planning.intent_check` (default
-            `off`), `planning.validator` only when `lockstep.yaml` sets it, `guard.mode` (`warn
+            `warn`), `planning.validator` only when `lockstep.yaml` sets it, `guard.mode` (`warn
             (default)` when unset) and any explicit `guard.*` feature modes, and `rules` and
             `feedback` as `per-repository control unavailable`. Modes SHALL be read from
             `lockstep.yaml` in the working tree with the same mode normalization as the hook, and

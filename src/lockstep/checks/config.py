@@ -13,11 +13,13 @@ Requirement text (generated):
         instead be `off` when absent (`layout` is `block` when a layout/`document_homes:` plan
         exists and `off` otherwise), and a bare YAML `on` SHALL mean `block`. A failing `block`
         check SHALL exit 1; a failing `warn` check SHALL print a `warning:` line and exit 0; an
-        `off` check SHALL not run, SHALL print `skipped (off)` and exit 0. A value other than those
-        three, or an unknown check name (including retired `helper-reuse`), SHALL exit 2 naming it.
-        The file's `sources.human_pattern` (default `brian`), `owner` (no default) and `likec4`
-        (default `1.60.0`) settings SHALL be read from the same file. `lockstep check` with no name,
-        or only `--repo`, `--base` and `--json`, SHALL keep running the whole-tree plan check.
+        `off` check SHALL not run, SHALL print `skipped (off)` and exit 0. A retired check name
+        (such as `helper-reuse`) set to `off` SHALL be silently ignored for backward compatibility,
+        while setting a retired check name to `warn`, `block`, or any other value, or setting an
+        invalid mode or any unknown check name, SHALL exit 2 naming it. The file's
+        `sources.human_pattern` (default `brian`), `owner` (no default) and `likec4` (default
+        `1.60.0`) settings SHALL be read from the same file. `lockstep check` with no name, or only
+        `--repo`, `--base` and `--json`, SHALL keep running the whole-tree plan check.
     lockstep-checks/prior-art-and-layout-checks-obey-lockstep-yaml-modes: `lockstep check prior-art`
         and `lockstep check layout` MUST read their mode (`block`, `warn`, or `off`) from `checks:`
         in `lockstep.yaml` (`prior-art` defaults to `block`; `layout` defaults to `block` when the
@@ -73,9 +75,9 @@ MODES = ("block", "warn", "off")
 SIDE_FILE = "lockstep.yaml"
 # ship's planning gates (lockstep.yaml `planning:`), read by ship from the default branch: docs/planning/next.goal.md.
 PLANNING_KEYS = ("gate", "one_page_plans", "intent_check")
-# Absent means off unless a repository explicitly opts in (Brian, 2026-12-02: lean AES v2 after 1,800-verdict audit).
+# Absent means off for legacy planning gates; intent_check defaults to warn everywhere (Brian, 2026-12-07).
 PLANNING_DEFAULT = "off"
-INTENT_CHECK_DEFAULT = "off"
+INTENT_CHECK_DEFAULT = "warn"
 
 
 class ConfigError(ValueError):
@@ -92,7 +94,11 @@ class Config:
     likec4: str = LIKEC4
     mutation_issue_repo: str | None = None
     mutation_name: str | None = None
-    planning: dict[str, str] = field(default_factory=lambda: dict.fromkeys(PLANNING_KEYS, PLANNING_DEFAULT))
+    planning: dict[str, str] = field(
+        default_factory=lambda: {
+            k: (INTENT_CHECK_DEFAULT if k == "intent_check" else PLANNING_DEFAULT) for k in PLANNING_KEYS
+        }
+    )
     has_layout_plan: bool = False
     max_prod_lines: int | None = None
     docmeta_folders: tuple[str, ...] = ("wiki",)
