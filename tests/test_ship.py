@@ -2280,13 +2280,24 @@ def test_privacy_private_needs_none_and_unreadable_is_refused(repo, monkeypatch)
 
 
 @pytest.mark.req("ship/a-delete-only-commit-needs-a-read-too")
-def test_privacy_delete_only_branch(repo, monkeypatch):
+def test_privacy_delete_only_with_secret_message_still_blocked(repo, monkeypatch):
+    work, remote, _ = unread_public(repo, monkeypatch)
+    git(work, "reset", "-q", "--hard", "main")
+    git(work, "rm", "-q", "a.txt")
+    git(work, "commit", "-q", "-m", "remove a with " + "sk-" + "testtoken1234567890")
+    assert ship.main(["--repo", str(work), "--check", "true"]) == 1
+    assert not pushed(remote)
+
+
+@pytest.mark.req("ship/a-clean-delete-only-commit-auto-passes-without-a-read")
+def test_privacy_delete_only_branch(repo, monkeypatch, capsys):
     work, remote, _ = unread_public(repo, monkeypatch)
     git(work, "reset", "-q", "--hard", "main")
     git(work, "rm", "-q", "a.txt")
     git(work, "commit", "-q", "-m", "remove a")
-    assert ship.main(["--repo", str(work), "--check", "true"]) == 1
-    assert not pushed(remote)
+    assert ship.main(["--repo", str(work), "--check", "true"]) == 0
+    assert "pure-deletion" in capsys.readouterr().out
+    assert pushed(remote)
 
 
 @pytest.mark.req("ship/a-private-repository-needs-no-read-and-an-unreadable-one-is-refused")
