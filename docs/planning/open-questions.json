@@ -1347,6 +1347,28 @@
         "lockstep.yaml:11",
         ".project-brain/now.md"
       ]
+    },
+    {
+      "id": "Q72",
+      "short": "Upstream synthesis wiki vs. navigational wiki boundary",
+      "question": "Navigational wikis (Decision 0013) keep zero-drift routing over editable code and specs once requirements exist, but stakeholder-heavy and research-heavy projects accumulate messy external inputs (discussions, notes, external docs) that silently contradict earlier scope boundaries. Should AES add a Karpathy-style synthesis wiki alongside its navigational wiki, or define it strictly as an opt-in upstream concern module (research/ or inputs/) with a hard human promotion gate into openspec/specs/?",
+      "blocks": "preventing a second wiki layer over code/specs (which would violate Decision 0013 and worsen Q64) while solving upstream input accumulation and contradiction detection for Q66/Q68",
+      "resolves_with": "Brian's design call alongside Q64, Q66, and Q68.",
+      "recommendation": "Do not add a Karpathy-style synthesis wiki over editable code or specs. Keep one unified navigational wiki (wiki/index.md + generated/files.md) downstream of requirements, and treat Karpathy-style raw-to-synthesis + periodic contradiction linting strictly as an opt-in upstream concern module (research/ or inputs/) with a hard promotion wall: nothing becomes a requirement until promoted by explicit human decision.",
+      "default": "AES provides navigational wiki routing only; upstream unstructured input synthesis remains outside AES.",
+      "evidence": "Field recommendations 2026-12-06 (wiki/audit.md Section 6): Decision 0013 rejects separate hand/LLM summaries of editable code/specs; DOCUMENTATION.md already separates non-binding research from normative requirements; Q64 shows two overlapping code-level wikis already cause drift.",
+      "owner": "brian",
+      "status": "open",
+      "touches": [
+        "wiki",
+        "planning",
+        "concern-roots"
+      ],
+      "sources": [
+        "wiki/audit.md",
+        "docs/decisions/0013-truth-lives-where-it-is-edited.md",
+        "docs/architecture/DOCUMENTATION.md:17"
+      ]
     }
   ]
 }

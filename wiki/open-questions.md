@@ -91,5 +91,6 @@ Generated from [docs/planning/open-questions.json](../docs/planning/open-questio
 | Q69 | open | brian | Retire legacy v0.2 files and triage workspace issues |
 | Q70 | open | agent | side_file._TOP bug and lockstep init drift |
 | Q71 | open | agent | Prod-line headroom and thin dogfood telemetry |
+| Q72 | open | brian | Upstream synthesis wiki vs. navigational wiki boundary |
 
 <!-- /lockstep facts: projection-open-questions -->

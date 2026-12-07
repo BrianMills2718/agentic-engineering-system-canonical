@@ -128,6 +128,7 @@ Full structured entries (with question, evidence, recommendation, and default) l
 | `Q66` | Pre-implementation planning layer defaults | Decide which planning artifacts (specs, semantic spectrum, schemas, UML, layout, seams) are default vs. opt-in and linked into `wiki/`. |
 | `Q67` | Concern roots (`REPOSITORY_CONCERN_ROOTS.md`) & `UI Object Model` | Align `template/lockstep.yaml.jinja` `document_homes:` with the 6+9 concern roots (including `human-facing/` and `wiki/`) and resolve the `docs/UI_MODEL.md` conflict. |
 | `Q68` | Intent-alignment check in AES | Decide whether AES includes a pre-implementation intent/contract check or leaves it to workspace rules. |
+| `Q72` | Upstream synthesis wiki vs. navigational wiki | Decide whether Karpathy-style raw-to-synthesis + contradiction linting belongs as an opt-in upstream `research/` module (never over editable code/specs, preserving Decision 0013). |
 | `Q69` | Legacy residue retirement & issue triage | Confirm `git rm` of retired v0.2/pre-Trim-Slice-3 files on `main` and transfer/closure of 14 workspace-ops issues. |
 | `Q2` | Inside Success rollout | Close historical Decision 0011 item 4 (paused v0.2 `aes` CLI rollout) or keep it open. |
 | `Q44`, `Q56` | Project Meta retirement & archived docs | Close archived `project-meta` docs triage (`Q56`) and settle any remaining retirement steps (`Q44`). |
@@ -149,3 +150,25 @@ Full structured entries (with question, evidence, recommendation, and default) l
 | --- | --- | --- |
 | `Q29`, `Q33`, `Q42` | Feedback loop & concern closure | `scripts/learning_loop/` and `concern_issue.py` moved to `code2-workspace` (Trim Slice 2); collector reliability, effect evidence, and verifier-owned closure remain unverified. |
 | `Q35`–`Q41`, `Q57` | Ecosystem discovery & legacy policy inventory | Capability discovery route (`Q36`–`Q38`, `Q41`), legacy review coverage (`Q39`–`Q40`), 263-policy reconciliation (`Q35`), and local-only `project-meta` archive verification (`Q57`). |
+
+---
+
+## 6. Field Recommendations for the AES Canonical Agent (2026-12-06)
+
+*Recorded at Brian's request (`2026-12-06`) from real multi-week project execution to inform design alignment on `Q64`, `Q66`, `Q67`, `Q68`, `Q70`, `Q71`, and `Q72`.*
+
+1. **Keep one navigational wiki over code and specs — do NOT add a Karpathy-style synthesis wiki over editable code (`Q64`, `Q72`, `Decision 0013`):**
+   - A compiled LLM wiki over active code, architecture, or specs directly violates [Decision 0013](../docs/decisions/0013-truth-lives-where-it-is-edited.md) ("truth lives where it is edited"): agents edit code and leave hand/LLM-written wiki prose stale.
+   - `Q64` already shows that even two overlapping layers (`wiki/` vs. `generated/wiki/`) cause bypassed indexes and drift. Unify around one `wiki/index.md` + `generated/files.md` routing layer with zero duplicate prose.
+2. **Place Karpathy-style synthesis strictly upstream as an opt-in concern module (`research/` or `inputs/`) with a hard human promotion wall (`Q66`, `Q67`, `Q72`):**
+   - Navigational wikis and Lockstep solve *downstream* alignment once requirements exist. Stakeholder-heavy or research-heavy projects also face an *upstream* problem: messy, accumulating external inputs (meeting notes, discussions, external docs) that silently contradict earlier scope boundaries over time.
+   - Support an opt-in upstream `research/` (or `inputs/`) concern pattern (`raw/` immutable inputs -> compiled synthesis + periodic contradiction lint against active specs/plans), enforcing [DOCUMENTATION.md](../docs/architecture/DOCUMENTATION.md#which-source-owns-what): findings and informal asks never become requirements by citation alone; only an explicit human decision promotes an item into `openspec/specs/` or the active plan. Route both layers from the single `wiki/index.md` without duplicating either.
+3. **Favor a lightweight, continuously linted scope contract over heavy 10-part planning snapshots (`Q66`):**
+   - Multi-file planning packages go stale rapidly when external inputs keep arriving, causing agents to spin up informal parallel roadmaps in sibling folders instead of maintaining the package.
+   - Make the default pre-implementation planning unit lightweight and easy to keep current in place: a one-page forward-intent contract (outcome, binary done-when checks, explicit `Out of Scope / Parked` boundary) plus `open-questions.json`, backed by periodic contradiction linting against incoming inputs. Reserve full multi-file packages strictly for explicitly coordinated multi-repo releases.
+4. **Close the intent-alignment gap (`Q68`) with a lightweight configurable pre-implementation gate:**
+   - Mechanical checks (`trace`, `arch`, `test-first`, `ship`) pass even when an agent builds the wrong thing or silently drops a core requirement.
+   - Add an opt-in (`off | warn | block`) pre-implementation intent check verifying that non-trivial proposals carry the verbatim ask, a measurable outcome, an explicit `Shortcuts / Left Out` list, and an independent cold-read pass before coding starts.
+5. **Define explicit brownfield and external-owner adoption tiers (`Q67`, `Q70`, `Q71`):**
+   - Full Lockstep retrofits on large brownfield repos or collaborator-owned repositories add high migration drag and merge friction with little near-term payoff.
+   - Fix `side_file.py:_TOP` + `lockstep init` drift (`Q70`) and reclaim `src/lockstep/` line budget (`Q71`) first, then document a clean incremental tier for existing repos (`document_homes:` + `file_index: true` + OpenSpec for new deltas only, with `trace`/`arch`/`test-first` scoped to new folders or `off` for legacy paths) alongside clear opt-out guidance for external-owner repositories and pre-v1 prototypes.
