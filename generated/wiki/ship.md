@@ -87,7 +87,7 @@ ID: `ship/add-on-gates-switch-off-from-the-copier-answers` — Status: **impleme
 
 Implemented by:
 
-- `lockstep.checks.config.copier_answer_on` — [`src/lockstep/checks/config.py:300`](../../src/lockstep/checks/config.py#L300)
+- `lockstep.checks.config.copier_answer_on` — [`src/lockstep/checks/config.py:361`](../../src/lockstep/checks/config.py#L361)
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
 
 - Scenario `the-planning-gate-is-switched-off`: tested by `tests/test_ship.py::test_the_planning_gate_is_switched_off` ([`tests/test_ship.py:1709`](../../tests/test_ship.py#L1709))
@@ -174,7 +174,7 @@ Implemented by:
 
 ID: `ship/enforce-max-prod-lines-repository-budget-before-running-the-check` — Status: **implemented and tested**
 
-When a repository's `lockstep.yaml` defines `maintainability.max_prod_lines` and `checks.maintainability` on the remote default branch is not `off`, `ship` SHALL count tracked Python lines under `s... ([spec](../../openspec/specs/ship/spec.md))
+When a repository's `lockstep.yaml` defines `maintainability.max_prod_lines` and `checks.maintainability` on the remote default branch is not `off`, `ship` SHALL count tracked non-generated Python... ([spec](../../openspec/specs/ship/spec.md))
 
 Implemented by:
 
@@ -186,6 +186,7 @@ Implemented by:
 - Scenario `a-zero-prod-line-branch-on-an-over-budget-repository-passes`: tested by `tests/test_ship_sprawl.py::test_zero_prod_line_branch_on_over_budget_repo_passes` ([`tests/test_ship_sprawl.py:203`](../../tests/test_ship_sprawl.py#L203))
 - Scenario `a-feature-branch-cannot-disable-the-sprawl-gate-via-checks-maintainability`: tested by `tests/test_ship_sprawl.py::test_feature_branch_cannot_disable_sprawl_gate_and_yaml_parser_handles_flow_and_nesting` ([`tests/test_ship_sprawl.py:156`](../../tests/test_ship_sprawl.py#L156))
 - Scenario `a-repository-without-max-prod-lines-skips-the-budget-gate`: tested by `tests/test_ship_sprawl.py::test_repo_without_max_prod_lines_skips_budget` ([`tests/test_ship_sprawl.py:76`](../../tests/test_ship_sprawl.py#L76))
+- Scenario `generated-docstring-requirement-blocks-do-not-count-against-max-prod-lines`: tested by `tests/test_ship_sprawl.py::test_generated_docstring_requirement_blocks_do_not_count_against_max_prod_lines` ([`tests/test_ship_sprawl.py:237`](../../tests/test_ship_sprawl.py#L237))
 
 ## every planning gate run is recorded
 
@@ -334,7 +335,7 @@ ID: `ship/one-driver-runs-a-plan-with-claude-or-codex` — Status: **implemented
 Implemented by:
 
 - `lockstep.plan_run` — [`src/lockstep/plan_run.py:1`](../../src/lockstep/plan_run.py#L1)
-- `lockstep.plan_run.ship_command` — [`src/lockstep/plan_run.py:434`](../../src/lockstep/plan_run.py#L434)
+- `lockstep.plan_run.ship_command` — [`src/lockstep/plan_run.py:476`](../../src/lockstep/plan_run.py#L476)
 
 - Scenario `each-agent-gets-its-own-command`: tested by `tests/lockstep/test_lockstep_plan_run.py::test_agent_commands` ([`tests/lockstep/test_lockstep_plan_run.py:218`](../../tests/lockstep/test_lockstep_plan_run.py#L218))
 - Scenario `the-driver-does-not-merge`: tested by `tests/lockstep/test_lockstep_plan_run.py::test_driver_does_not_merge` ([`tests/lockstep/test_lockstep_plan_run.py:229`](../../tests/lockstep/test_lockstep_plan_run.py#L229))
@@ -366,7 +367,7 @@ ID: `ship/planning-gates-are-set-in-lockstep-yaml` — Status: **implemented and
 
 Implemented by:
 
-- `lockstep.checks.config.planning_modes` — [`src/lockstep/checks/config.py:88`](../../src/lockstep/checks/config.py#L88)
+- `lockstep.checks.config.planning_modes` — [`src/lockstep/checks/config.py:125`](../../src/lockstep/checks/config.py#L125)
 
 - Scenario `off-in-lockstep-yaml-on-the-default-branch-skips-the-gate`: tested by `tests/test_ship.py::test_off_in_lockstep_yaml_on_the_default_branch_skips_the_gate` ([`tests/test_ship.py:1759`](../../tests/test_ship.py#L1759)), `tests/test_ship.py::test_one_page_plans_off_in_lockstep_yaml` ([`tests/test_ship.py:1768`](../../tests/test_ship.py#L1768))
 - Scenario `a-branch-cannot-switch-its-own-planning-gate-off-in-lockstep-yaml`: tested by `tests/test_ship.py::test_a_branch_cannot_switch_its_own_planning_gate_off_in_lockstep_yaml` ([`tests/test_ship.py:1777`](../../tests/test_ship.py#L1777))
@@ -435,7 +436,7 @@ After it has caught up with the default branch and before it runs the check, `sc
 Implemented by:
 
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
-- `lockstep.ship.accept_refusal` — [`src/lockstep/ship.py:335`](../../src/lockstep/ship.py#L335)
+- `lockstep.ship.accept_refusal` — [`src/lockstep/ship.py:604`](../../src/lockstep/ship.py#L604)
 
 - Scenario `a-passing-record-at-head-merges`: tested by `tests/test_ship.py::test_a_passing_hidden_test_record_at_head_merges` ([`tests/test_ship.py:1838`](../../tests/test_ship.py#L1838)), `tests/test_ship.py::test_a_record_made_on_a_detached_head_is_found_by_its_commit` ([`tests/test_ship.py:1892`](../../tests/test_ship.py#L1892))
 - Scenario `a-failing-or-out-of-date-record-is-refused`: tested by `tests/test_ship.py::test_a_failing_or_out_of_date_hidden_test_record_is_refused` ([`tests/test_ship.py:1847`](../../tests/test_ship.py#L1847)), `tests/test_ship.py::test_the_newest_record_counts` ([`tests/test_ship.py:1876`](../../tests/test_ship.py#L1876)), `tests/test_ship.py::test_an_unreadable_record_is_skipped_with_a_warning` ([`tests/test_ship.py:1899`](../../tests/test_ship.py#L1899))
@@ -451,7 +452,7 @@ Before the planning gate and the check, `ship` SHALL run Lockstep's prior-art ch
 Implemented by:
 
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
-- `lockstep.ship.prior_art_refusal` — [`src/lockstep/ship.py:187`](../../src/lockstep/ship.py#L187)
+- `lockstep.ship.prior_art_refusal` — [`src/lockstep/ship.py:442`](../../src/lockstep/ship.py#L442)
 
 - Scenario `a-change-with-no-record-is-refused`: tested by `tests/test_ship.py::test_a_change_with_no_record_is_refused` ([`tests/test_ship.py:1601`](../../tests/test_ship.py#L1601))
 - Scenario `a-change-with-a-record-merges`: tested by `tests/test_ship.py::test_a_change_with_a_record_merges` ([`tests/test_ship.py:1611`](../../tests/test_ship.py#L1611))
@@ -531,7 +532,7 @@ When the rebase in "Rebase a branch that is behind the default branch before che
 Implemented by:
 
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
-- `lockstep.ship.regenerate` — [`src/lockstep/ship.py:516`](../../src/lockstep/ship.py#L516)
+- `lockstep.ship.regenerate` — [`src/lockstep/ship.py:803`](../../src/lockstep/ship.py#L803)
 
 - Scenario `a-conflict-only-in-the-status-page-is-regenerated`: tested by `tests/test_ship.py::test_a_conflict_only_in_the_status_page_is_regenerated` ([`tests/test_ship.py:1976`](../../tests/test_ship.py#L1976)), `tests/test_ship.py::test_a_status_page_conflict_with_another_conflict_still_stops` ([`tests/test_ship.py:1990`](../../tests/test_ship.py#L1990)), `tests/test_ship.py::test_a_commit_that_only_changed_the_status_page_is_dropped_and_regenerated` ([`tests/test_ship.py:2049`](../../tests/test_ship.py#L2049)), `tests/test_ship.py::test_a_regenerate_that_changes_other_files_stops` ([`tests/test_ship.py:2071`](../../tests/test_ship.py#L2071))
 - Scenario `hidden-tests-run-again-after-ship-s-own-rebase`: tested by `tests/test_ship.py::test_hidden_tests_run_again_after_ships_own_rebase` ([`tests/test_ship.py:2016`](../../tests/test_ship.py#L2016)), `tests/test_ship.py::test_a_record_out_of_date_without_a_ship_rebase_is_still_refused` ([`tests/test_ship.py:2040`](../../tests/test_ship.py#L2040)), `tests/test_ship.py::test_a_record_under_another_branch_name_is_found_after_ships_rebase` ([`tests/test_ship.py:2061`](../../tests/test_ship.py#L2061))
@@ -557,7 +558,7 @@ ID: `ship/route-gh-by-repository-owner` — Status: **implemented and tested**
 
 Implemented by:
 
-- `lockstep.privacy_gate.gh_for_repo` — [`src/lockstep/privacy_gate.py:202`](../../src/lockstep/privacy_gate.py#L202)
+- `lockstep.privacy_gate.gh_for_repo` — [`src/lockstep/privacy_gate.py:225`](../../src/lockstep/privacy_gate.py#L225)
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
 
 - Scenario `configured-or-path-owner-wrapper-is-used-instead-of-plain-gh`: tested by `tests/test_ship.py::test_configured_or_path_owner_wrapper_is_used_instead_of_plain_gh` ([`tests/test_ship.py:2435`](../../tests/test_ship.py#L2435))
@@ -598,7 +599,7 @@ ID: `ship/ship-prior-art-gate-obeys-checks-prior-art-from-the-default-branch` �
 
 Implemented by:
 
-- `lockstep.checks.config.check_setting` — [`src/lockstep/checks/config.py:135`](../../src/lockstep/checks/config.py#L135)
+- `lockstep.checks.config.check_setting` — [`src/lockstep/checks/config.py:187`](../../src/lockstep/checks/config.py#L187)
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
 
 - Scenario `ship-skips-prior-art-when-checks-prior-art-is-off-on-the-default-branch`: tested by `tests/test_ship.py::test_ship_skips_prior_art_when_off_on_default_branch` ([`tests/test_ship.py:1653`](../../tests/test_ship.py#L1653))
@@ -653,7 +654,7 @@ ID: `ship/the-project-graph-is-named-in-lockstep-yaml` — Status: **implemented
 Implemented by:
 
 - `lockstep.checks.project_graph.project_graph` — [`src/lockstep/checks/project_graph.py:37`](../../src/lockstep/checks/project_graph.py#L37)
-- `lockstep.checks.project_graph.plan_list_config` — [`src/lockstep/checks/project_graph.py:62`](../../src/lockstep/checks/project_graph.py#L62)
+- `lockstep.checks.project_graph.plan_list_config` — [`src/lockstep/checks/project_graph.py:73`](../../src/lockstep/checks/project_graph.py#L73)
 
 - Scenario `planning-project-graph-on-the-default-branch-names-the-graph`: tested by `tests/lockstep/checks/test_lockstep_check_project_graph.py::test_the_default_branch_setting_names_the_graph` ([`tests/lockstep/checks/test_lockstep_check_project_graph.py:45`](../../tests/lockstep/checks/test_lockstep_check_project_graph.py#L45)), `tests/lockstep/checks/test_lockstep_check_project_graph.py::test_a_branch_cannot_name_its_own_graph` ([`tests/lockstep/checks/test_lockstep_check_project_graph.py:55`](../../tests/lockstep/checks/test_lockstep_check_project_graph.py#L55)), `tests/lockstep/checks/test_lockstep_check_project_graph.py::test_the_planning_modes_accept_the_key` ([`tests/lockstep/checks/test_lockstep_check_project_graph.py:108`](../../tests/lockstep/checks/test_lockstep_check_project_graph.py#L108)), `tests/test_ship.py::test_planning_project_graph_on_the_default_branch_names_the_graph` ([`tests/test_ship.py:2146`](../../tests/test_ship.py#L2146))
 - Scenario `the-environment-wins-over-lockstep-yaml`: tested by `tests/lockstep/checks/test_lockstep_check_project_graph.py::test_the_environment_wins_over_lockstep_yaml` ([`tests/lockstep/checks/test_lockstep_check_project_graph.py:64`](../../tests/lockstep/checks/test_lockstep_check_project_graph.py#L64))

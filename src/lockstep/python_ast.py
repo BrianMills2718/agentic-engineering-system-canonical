@@ -5,6 +5,20 @@ so a module that raises at import time analyzes cleanly.
 
 Implements: lockstep-checks/layout-sync-updates-exports-from-python-ast-without-hand-editing-yaml,
     lockstep-checks/symbol-gate-honors-all-when-present
+
+Requirement text (generated):
+    lockstep-checks/layout-sync-updates-exports-from-python-ast-without-hand-editing-yaml: `lockstep
+        layout sync` MUST read typed public signatures from Python source files via AST (without
+        executing code), default to propose/check mode (reporting drift without modifying
+        `lockstep.yaml`), apply updates atomically with wide YAML formatting (`width=4096`,
+        preserving comments and avoiding trailing-space re-wrapping) only when `--write` is passed,
+        refuse untyped public functions instead of mirroring them, compare normalized signatures via
+        `parse_export`, exit 2 on Python syntax errors, and strip only a leading `./` prefix from
+        `--file` paths.
+    lockstep-checks/symbol-gate-honors-all-when-present: When a planned Python source file declares
+        a static `__all__`, `lockstep.symbol_gate` and `lockstep.unplanned_symbols` MUST treat
+        `__all__` as the file's public surface so internal non-`_` helpers omitted from `__all__`
+        are not flagged as undeclared public exports.
 """
 
 from __future__ import annotations

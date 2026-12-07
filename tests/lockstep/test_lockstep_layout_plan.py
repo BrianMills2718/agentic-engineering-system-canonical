@@ -92,13 +92,14 @@ def test_the_shell_guard_reads_the_layout_too(lay, monkeypatch, capsys):
 @pytest.mark.req("lockstep-checks/a-planned-file-s-edit-hands-over-its-requirement", existing=True)
 def test_the_edit_hook_hands_over_the_openspec_requirement(lay, monkeypatch, capsys):
     _layout(lay)
+    sh(f"{BIN / 'lockstep'} check project", lay)
     sh("git add -A && git commit -q -m laid-out", lay)
     path = lay / "src/greeter/__init__.py"
+    assert "SHALL return `Hello, <name>!`" in path.read_text()
     call = {"hook_event_name": "PreToolUse", "cwd": str(lay), "tool_name": "Edit",
             "tool_input": {"file_path": str(path), "old_string": "    pass", "new_string": "    pass  # body"}}
     out = _hook(call, monkeypatch, capsys)
-    assert "permissionDecision" not in out, out
-    assert "SHALL return `Hello, <name>!`" in out["additionalContext"]
+    assert out == {}, out
 
 
 @pytest.mark.req("lockstep-checks/the-whole-tree-check-reads-the-layout", existing=True)
@@ -205,11 +206,11 @@ def test_a_file_written_before_its_layout_row_can_be_edited(lay, monkeypatch, ca
     (lay / "src/greeter").mkdir(parents=True)
     (lay / "src/greeter/__init__.py").write_text(EXISTING)
     sh(f"{BIN / 'lockstep'} check project", lay)
-    assert "Requirement text (generated)" not in (lay / "src/greeter/__init__.py").read_text()
+    assert "Requirement text (generated):" in (lay / "src/greeter/__init__.py").read_text()
+    assert "SHALL return `Hello, <name>!`" in (lay / "src/greeter/__init__.py").read_text()
     sh("git add -A && git commit -q -m existing", lay)
     out = _edit_existing(lay, monkeypatch, capsys)
-    assert "permissionDecision" not in out, out
-    assert "SHALL return `Hello, <name>!`" in out["additionalContext"]
+    assert out == {}, out
 
 
 @pytest.mark.req("lockstep-checks/a-stale-implements-block-names-the-command-that-fixes-it", existing=True)
@@ -223,8 +224,9 @@ def test_a_stale_implements_block_is_refused_until_lockstep_check_project_runs(l
     (lay / "openspec/changes/trim-name/proposal.md").write_text("## Why\n\nTrim names.\n\n## What Changes\n\n- trim\n")
     sh("git add -A && git commit -q -m change", lay)
     out = _edit_existing(lay, monkeypatch, capsys)
-    assert "permissionDecision" not in out, out
-    assert "with the name trimmed" in out["additionalContext"]
+    assert out == {}, out
+    sh(f"{BIN / 'lockstep'} check project", lay)
+    assert "with the name trimmed" in (lay / "src/greeter/__init__.py").read_text()
 
 
 def _existing_committed(lay: Path) -> None:
@@ -260,18 +262,33 @@ def test_an_undeclared_public_function_points_to_the_layout_row(lay, monkeypatch
     assert "exports:" in reason and "lockstep.yaml" in reason and "aes plan" not in reason, reason
 
 
-@pytest.mark.req("lockstep-checks/a-planned-file-s-plan-copy-follows-a-reworded-requirement", existing=True)
+@pytest.mark.req("lockstep-checks/a-planned-file-s-plan-copy-follows-a-reworded-requirement")
 def test_a_planned_file_s_plan_copy_follows_a_reworded_requirement(lay):
     from lockstep.checks.project import project
     rel = "src/greeter/__init__.py"
+    spec = lay / "openspec/specs/greeting/spec.md"
+    spec.write_text(SPEC + "\n### Requirement: Greet loudly\n\n`greet` SHALL shout when asked.\n\n#### Scenario: Loud\n\n- **THEN** it shouts\n")
     (lay / "src/greeter").mkdir(parents=True)
-    legacy = ('"""Greet.\n\nImplements: greeting/greet-by-name\n\n'
-              'Requirement text (generated):\n    greeting/greet-by-name: old text\n"""\n')
-    (lay / rel).write_text(legacy)
+    # Consecutive Implements: lines (like init_repo.py / session_start.py) must both receive synced text.
+    (lay / rel).write_text('"""Greet.\n\nImplements: greeting/greet-by-name\nImplements: greeting/greet-loudly\n"""\n')
     assert rel in project(lay)
     after = (lay / rel).read_text()
-    assert "Implements: greeting/greet-by-name" in after
-    assert "Requirement text (generated):" not in after
+    assert "Requirement text (generated):" in after
+    assert "greeting/greet-by-name:" in after and "greeting/greet-loudly:" in after
+    assert after.count("Requirement text (generated):") == 1
+    assert rel not in project(lay)
+    # Rewording the spec updates the generated block in place.
+    spec.write_text(spec.read_text().replace("SHALL shout when asked.", "SHALL shout loudly when asked."))
+    assert rel in project(lay, check=True)
+    assert rel in project(lay)
+    assert "SHALL shout loudly when asked." in (lay / rel).read_text()
+    # Explicit opt-out strips the generated block.
+    side = lay / "lockstep.yaml"
+    side.write_text(side.read_text() + "\nproject:\n  docstring_text: false\n")
+    assert rel in project(lay)
+    stripped = (lay / rel).read_text()
+    assert "Implements: greeting/greet-by-name" in stripped
+    assert "Requirement text (generated):" not in stripped
     assert rel not in project(lay)
 
 
@@ -281,6 +298,7 @@ def test_a_fixed_file_with_no_plan_copy_fails_the_check(lay):
     side.write_text(side.read_text().replace("governed: [src/]", 'governed: [src/]\nfixed: ["src/greeter/*"]'))
     (lay / "src/greeter").mkdir(parents=True)
     (lay / "src/greeter/__init__.py").write_text('"""Greet people.\n\nImplements: greeting/greet-by-name\n"""\n\n\ndef greet(name: str) -> str:\n    return f"Hello, {name}!"\n')
+    subprocess.run([str(BIN / "lockstep"), "check", "project"], cwd=lay, check=True, capture_output=True, text=True, env=ENV)
     run = subprocess.run([str(BIN / "lockstep"), "check", "project", "--check"], cwd=lay, capture_output=True, text=True, env=ENV)
     assert run.returncode == 0, run.stdout + run.stderr
     assert "no-copy" not in run.stdout, run.stdout

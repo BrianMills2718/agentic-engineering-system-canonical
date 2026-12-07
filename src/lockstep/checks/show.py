@@ -2,6 +2,10 @@
 
 Implements: lockstep-checks/show-prints-what-a-file-must-keep-true
 
+Requirement text (generated):
+    lockstep-checks/show-prints-what-a-file-must-keep-true: `lockstep show FILE` SHALL print each
+        requirement the file's docstrings implement, with its text, its scenarios and their status.
+
 """
 
 from pathlib import Path

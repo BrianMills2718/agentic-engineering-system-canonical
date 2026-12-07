@@ -273,6 +273,28 @@ def test_max_prod_lines_blocks_growth_over_budget_and_allows_trimming(tmp_path, 
     capsys.readouterr()
 
 
+@pytest.mark.req("lockstep-checks/generated-docstring-requirement-blocks-do-not-consume-line-budgets")
+def test_generated_docstring_requirement_blocks_do_not_consume_line_budgets(tmp_path, capsys):
+    base_big = '"""Big module.\n\nImplements: core/a\n"""\n' + "".join(f"x_{i} = {i}\n" for i in range(498))
+    root = repo(tmp_path, {
+        "src/big.py": base_big,
+        "lockstep.yaml": "checks:\n  maintainability: block\nmaintainability:\n  max_prod_lines: 502\n",
+    })
+    generated = (
+        '"""Big module.\n\nImplements: core/a\n\n'
+        'Requirement text (generated):\n'
+        '    core/a: Line one of generated requirement statement.\n'
+        '        Line two of generated requirement statement.\n'
+        '        Line three of generated requirement statement.\n'
+        '        Line four of generated requirement statement.\n'
+        '"""\n'
+    ) + "".join(f"x_{i} = {i}\n" for i in range(498))
+    (root / "src/big.py").write_text(generated)
+    assert run_check(["maintainability", "--repo", str(root), "--base", "main", "--folders", "src"]) == 0
+    out = capsys.readouterr().out
+    assert "RESULT maintainability new=0" in out, out
+
+
 @pytest.mark.req("lockstep-checks/importing-lockstep-cli-loads-no-legacy-agentic-engineering-system-module")
 def test_importing_lockstep_cli_loads_no_legacy_agentic_engineering_system_module():
     import subprocess

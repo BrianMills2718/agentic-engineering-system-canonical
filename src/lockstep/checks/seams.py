@@ -2,6 +2,22 @@
 
 Implements: lockstep-checks/seams-component-public-interfaces-are-declared-in-python-and-enforced-at-check-time
 
+Requirement text (generated):
+    lockstep-checks/seams-component-public-interfaces-are-declared-in-python-and-enforced-at-check-time:
+        `lockstep check seams` (default `off`, configurable `block`, `warn`, or `off` in
+        `checks.seams`) MUST verify each module or package named in `seams:` in `lockstep.yaml` (or
+        mapped from `.importlinter` when `seams: arch`) statically via Python AST without executing
+        repository code: each seam MUST exist, define a static `__all__` (supporting `=`, `+=`, and
+        `.extend`), define or import every name in `__all__`, type-annotate every exported function
+        (including multi-hop internal re-exports), every exported class's `__init__` parameters and
+        public methods, and every field on exported data-shape classes (`dataclass`, `BaseModel`,
+        `TypedDict`, `NamedTuple`, `Protocol`), and no production source module outside a seam
+        package may import internal submodules, private names not in `__all__`, wildcard imports, or
+        access non-`__all__` attributes on an imported seam alias. Any unparseable production Python
+        file MUST be reported as a `syntax-error` finding (fail closed). Internal modules within the
+        same seam package MUST remain unconstrained. `lockstep seams scaffold` MUST create typed
+        stub `__init__.py` files for missing declared seams without overwriting existing files.
+
 A repository opts in by setting `checks.seams: block` (or `warn`) and `seams:` in `lockstep.yaml`:
 
     checks:

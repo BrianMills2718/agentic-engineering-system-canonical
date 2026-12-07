@@ -3,6 +3,21 @@
 Used by both the edit hook (`lockstep.hook`) and the whole-tree check (`lockstep.check`).
 
 Implements: lockstep-guard/a-refusal-lists-the-files-the-plan-allows, lockstep-checks/the-plan-is-openspec-plus-layout-rows
+
+Requirement text (generated):
+    lockstep-guard/a-refusal-lists-the-files-the-plan-allows: When the edit hook refuses (or warns
+        about) a write to a file the plan does not name, its message SHALL also list the files the
+        plan does allow, read from `lockstep.yaml` `layout:` rows: those in the refused file's
+        folder first, at most 15, then "and N more".
+    lockstep-checks/the-plan-is-openspec-plus-layout-rows: In a repository whose `lockstep.yaml` has
+        a `layout:` list, Lockstep SHALL take the planned files from the `layout:` rows (path,
+        purpose, the OpenSpec requirements it implements, its tests, optionally its typed exports),
+        the governed folders from `governed:`, and the requirement text from OpenSpec. `lockstep
+        layout` SHALL create missing planned Python files with a concise module docstring holding
+        the row's purpose and its `Implements:` pointer line (without `[[[cog` blocks or copied
+        requirement prose), plus stubs for any declared exports, leaving existing files untouched. A
+        `governed:` entry ending in `/` covers every path under it, `.` covers the whole repository,
+        and any other entry covers that one file or a folder of that name.
 """
 
 from __future__ import annotations
@@ -23,6 +38,11 @@ def unplanned_reason(root: Path, rel: str, base: str | None = None) -> str | Non
     """Why `rel` is a file the plan does not declare, with how to declare it; or None.
 
     Implements: lockstep-checks/generated-wiki-pages-need-no-layout-row
+
+    Requirement text (generated):
+        lockstep-checks/generated-wiki-pages-need-no-layout-row: A file under `generated/wiki/`
+            SHALL NOT be reported as unplanned in a layout repository, and the Markdown file cap
+            SHALL NOT count it.
 
     None when the layout plan declares the file, when it is a generated wiki page, or when it is
     outside every governed folder. While the side file cannot be read, every path except

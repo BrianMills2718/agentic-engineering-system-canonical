@@ -1,13 +1,11 @@
-"""Tests for decisions read from their existing `Governs:` and status lines (spec lockstep-guard)."""
+"""Tests for decisions read from their existing `Governs:` and status lines."""
 
 import json
 from pathlib import Path
 
 import pytest
 
-from lockstep.decisions import governing, packet, read
-from lockstep import hook
-from lockstep.hook import decide
+from lockstep.decisions import governing, read
 
 SPEC = """\
 # ship Specification
@@ -100,40 +98,6 @@ def test_decisions_are_read_from_the_lines_they_already_carry(repo):
     order = governing([old, madr, newer], "scripts/ship.py", [REQ])
     assert [d.id for d in order] == ["decision/0001-old", "decision/0002-one-command", "decision/0003-newer"]
     assert [d.id for d in governing([old, madr, newer], "scripts/other.py", [])] == ["decision/0003-newer"]
-
-
-@pytest.mark.req("lockstep-guard/an-edit-to-a-governed-file-gets-its-decisions")
-def test_an_edit_to_a_governed_file_gets_its_decisions(repo):
-    out = decide({"tool_name": "Edit", "tool_input": {"file_path": str(repo / "scripts/ship.py")},
-                  "cwd": str(repo)})["hookSpecificOutput"]
-    context = out["additionalContext"]
-    assert "`ship` SHALL merge only a checked commit." in context  # the requirement text still comes first
-    assert context.index("SHALL merge only") < context.index("Decisions that govern scripts/ship.py")
-    assert "decision/0001-old: Old way to ship (superseded" in context
-    assert "SUPERSEDED by docs/decisions/0003-newer.md" in context
-    assert "Every merge goes through `ship`." in context and "Ship the newer way." in context
-    _, rec = hook._PENDING[-1]  # main() writes queued records to the log
-    assert rec["why"] == "openspec_text" and rec["requirements"] == [REQ]
-    assert rec["decisions"] == ["decision/0001-old", "decision/0002-one-command", "decision/0003-newer"]
-    only = decide({"tool_name": "Edit", "tool_input": {"file_path": str(repo / "scripts/other.py")}, "cwd": str(repo)})
-    assert "Ship the newer way." in only["hookSpecificOutput"]["additionalContext"]  # governed, implements nothing
-    shell = decide({"tool_name": "Bash", "tool_input": {"command": "sed -i 's/1/2/' scripts/other.py"}, "cwd": str(repo)})
-    assert "Ship the newer way." in shell["hookSpecificOutput"]["additionalContext"]
-    write(repo / "free.py", '"""Nothing."""\n')
-    assert decide({"tool_name": "Edit", "tool_input": {"file_path": str(repo / "free.py")}, "cwd": str(repo)}) is None
-
-
-def test_the_hook_text_names_at_most_three_decisions_in_full(repo):
-    for n in range(4, 7):
-        write(repo / f"docs/decisions/000{n}-more.md", f"# More {n}\n\n- Status: accepted\n- Governs: scripts/\n")
-    ids, text = packet(repo, "scripts/ship.py", [REQ])
-    assert len(ids) == 6 and text.count("\ndecision/") == 3
-    assert "Also governed by: decision/0004-more, decision/0005-more, decision/0006-more." in text
-
-
-def test_no_decisions_folder_means_no_decision_text(tmp_path):
-    write(tmp_path / "openspec/specs/ship/spec.md", SPEC)
-    assert packet(tmp_path, "scripts/ship.py", [REQ]) == ([], "")
 
 
 @pytest.mark.req("lockstep-checks/the-link-file-lists-decisions-and-what-they-govern", existing=True)

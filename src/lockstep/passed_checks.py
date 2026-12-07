@@ -1,6 +1,15 @@
 """ship's record of trees whose check passed, one JSON line each in $SHIP_STATE_DIR/passed.jsonl.
 
 Implements: ship/skip-a-check-that-already-passed-on-the-same-tree
+
+Requirement text (generated):
+    ship/skip-a-check-that-already-passed-on-the-same-tree: After the check exits 0 on an unchanged
+        tree, `scripts/ship.py` SHALL append the tree hash (`git rev-parse HEAD^{tree}`), check
+        command, repository, head and time to `~/.local/state/ship/passed.jsonl` (folder overridable
+        by `$SHIP_STATE_DIR`). Before running the check, when an entry has the same tree hash and
+        check command, ship SHALL skip the check and print and log `ship: check skipped: tree <hash>
+        already passed`<cmd>`at <time> (head <sha>)`. `--recheck` SHALL run the check regardless. A
+        failed check SHALL record nothing.
 """
 
 from __future__ import annotations

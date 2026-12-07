@@ -34,6 +34,261 @@ Implements: ship/do-not-delete-the-caller-s-live-working-directory
 Implements: ship/ship-prior-art-gate-obeys-checks-prior-art-from-the-default-branch
 Implements: ship/gate-ship-checks-on-memory-admission-and-cap-pytest-xdist-auto-workers
 Implements: ship/enforce-criteria-delivery-evidence-and-report-row-counts-in-ship
+
+Requirement text (generated):
+    ship/install-ship-as-a-command-from-the-public-repository: The package SHALL install a `ship`
+        command (`lockstep.ship:main`), so `uvx --from
+        git+https://github.com/BrianMills2718/agentic-engineering-system-canonical ship` runs it on
+        any machine with `uv`, `git` and `gh`. The file `scripts/ship.py` SHALL keep working as
+        before, run as a file or imported from `scripts/`, by loading the module in `src/lockstep/`.
+    ship/merge-only-the-commit-whose-check-passed: `scripts/ship.py` SHALL run the repository's
+        check (default `make check`, or `--check`) on a clean tree, and push and merge only when it
+        exits 0. The merge SHALL be pinned to the checked commit (`gh pr merge
+        --match-head-commit`), the pull request merged SHALL be one that is open for the branch (a
+        merged one is never reused), and the run SHALL succeed only when the pull request reads back
+        as MERGED. Every step prints its exit status and time, and the whole run is appended to one
+        log file per day.
+    ship/rebase-a-branch-that-is-behind-the-default-branch-before-checking-it: After refusing a
+        dirty tree and before the gates and the check, `scripts/ship.py` SHALL fetch `origin` and,
+        when the default branch (`origin/HEAD`, else `origin/main`) is not an ancestor of HEAD and
+        the branch is not on the remote, rebase the branch onto the default branch, then check and
+        merge the rebased commit. A repository's `.gitattributes` merge drivers apply to this
+        rebase, so a file marked `merge=union` keeps the lines both sides added. When the rebase
+        stops on a conflict it SHALL abort the rebase, leave the branch at its earlier commit,
+        refuse the merge with nothing pushed, and name the conflicting paths. When the branch is
+        already on the remote, or the fetch fails, it SHALL print and log one line saying it did not
+        rebase and why, and go on.
+    ship/refuse-a-new-repository-with-no-planning-package: Before running the check,
+        `scripts/ship.py` SHALL refuse, with nothing pushed, a repository whose first commit is on
+        or after 2026-11-05 and that has neither `docs/planning/planning-package.json` nor a
+        complete one-page plan (requirement "Check every one-page plan a merge adds or changes"),
+        naming the rule, the one-page plan and the company-planning:planning-compliance skill, and
+        naming what each incomplete one-page plan lacks. A new repository with no package and at
+        least one complete one-page plan committed under `docs/plans/` SHALL proceed: ship SHALL
+        print and log one line naming the page, and SHALL not read the plan list. For this it reads
+        every committed one-page plan, whether or not the merge touches it; a page git does not
+        track does not count. A repository whose first commit is earlier SHALL merge with a printed
+        warning that names the rule and the skill. It applies only when ship merges in that
+        repository; ship SHALL start no agent for it.
+    ship/check-every-one-page-plan-a-merge-adds-or-changes: A one-page plan is a `.md` file
+        committed under `docs/plans/` that carries the line `Plan size: small`. Text inside a fenced
+        code block is a quotation, not the page's own: the marker line, the headings and the read
+        line count only outside code blocks. Before the planning gate and the check run,
+        `scripts/ship.py` SHALL check every one-page plan that the merge (from the merge base with
+        the default branch to HEAD) adds, changes or renames, whatever characters its file name
+        holds; when no merge base is found it SHALL check every committed one-page plan. A one-page
+        plan is complete when it has the five headings `## Goal`, `## How Brian judges it`, `## Cost
+        and time`, `## Scoring fixed beforehand` and `## What already exists`, at most 150 lines,
+        and a line that starts `Independent read: <YYYY-MM-DD>, pass` with a real date; when the
+        page has more than one line that starts `Independent read:`, the last one counts. A page
+        that starts with a byte-order mark or holds bytes that are not UTF-8 SHALL be checked, not
+        skipped. ship SHALL refuse the merge, with nothing pushed, when a page it checked is not
+        complete, naming the page, each thing it lacks and the rule; no exception for a plan repair
+        or an upkeep-only change SHALL let that page merge. For each complete page it SHALL print
+        and log one line naming it. Under this requirement ship SHALL not refuse a merge for a plan
+        page that lacks the line `Plan size: small`, for a one-page plan the merge does not touch,
+        or for one the merge deletes.
+    ship/add-on-gates-switch-off-from-the-copier-answers: `scripts/ship.py` SHALL read the keys
+        `ship_planning_gate` and `ship_one_page_plans` from `.copier-answers.yml` on the default
+        branch at `origin` (never from the branch being shipped, so a branch cannot turn its own
+        gate off), reading each as a top-level `key: value` line. When a key's value is `false` (any
+        letter case), ship SHALL skip that gate (the whole planning gate with its plan-repair and
+        upkeep exceptions, or the one-page-plan check) and print and log `ship: planning gate: off
+        (.copier-answers.yml ship_planning_gate: false)` or `ship: one-page plans: off
+        (.copier-answers.yml ship_one_page_plans: false)`. A missing file, a missing key or any
+        other value SHALL leave the gate on. The prior-art check is core and has no switch.
+    ship/refuse-a-branch-whose-hidden-acceptance-run-failed-or-is-out-of-date: After it has caught
+        up with the default branch and before it runs the check, `scripts/ship.py` SHALL read every
+        readable `summary.json` under
+        `${XDG_STATE_HOME:-~/.local/state}/lockstep-runs/<repository>/` (the main checkout's folder
+        name) whose `branch` is the branch being shipped or whose `head` is a commit reachable from
+        HEAD and not from the default branch; an unreadable one SHALL be skipped with a printed
+        warning. When there is at least one, ship SHALL refuse the merge with nothing pushed, naming
+        `lockstep accept check <change>` as the way to record a new run, unless the newest by run id
+        has `accept.exit` 0, a positive integer `accept.passed`, zero `accept.failed` and
+        `accept.errors`, `uncommitted` 0, and `head` equal to HEAD as it will be merged (so a branch
+        that was rebased must be checked again). With none, ship SHALL print and log `ship: no
+        hidden-test run recorded for this branch` and go on; a run made by another user or under
+        another `XDG_STATE_HOME` is not found, which this message makes visible. Missing or
+        malformed acceptance counts SHALL refuse a matching record, including a record rewritten
+        after ship's own rebase. A legacy record with valid exit, pass, failure and error fields may
+        omit the skipped count.
+    ship/a-plan-repair-is-never-refused: When the planning gate would refuse (no package, or a
+        package the validator rejects), `scripts/ship.py` SHALL still let the branch proceed when
+        every file it changes since its merge base with the default branch is a planning or
+        documentation file (under `docs/`, `wiki/` or `planning/`, or any `*.md`), and SHALL print
+        that it did so. A branch that changes any other file SHALL be refused as before. The
+        exception repairs, never breaks: ship SHALL also run the planning gate on the merge base,
+        and when the base passes it SHALL refuse the branch (the branch would make a compliant
+        package fail; issue #261).
+    ship/an-upkeep-only-change-is-never-refused: When the planning gate would refuse (no package, or
+        a package the validator rejects), `scripts/ship.py` SHALL still let the branch proceed when
+        every file it changes since its merge base with the default branch is upkeep: a planning or
+        documentation file as in "A plan repair is never refused", a lock file (`uv.lock`,
+        `package-lock.json` and the like), or a file whose added lines equal its removed lines once
+        model names (and, in dependency manifests, version numbers) are masked, with at least one
+        name or version really changed. Ship SHALL print that the branch is upkeep only and how many
+        files it changes. A branch that changes any other file, or adds or deletes a file outside
+        the documentation rule, SHALL be refused as before. The classification is the one Company
+        Planning's validator uses for package freshness.
+    ship/refuse-a-merge-whose-openspec-change-lacks-a-prior-art-record: Before the planning gate and
+        the check, `ship` SHALL run Lockstep's prior-art check (`src/lockstep/prior_art.py`, the
+        file beside ship's own module) with `--repo` set to the repository and `--files` set to
+        every file under `openspec/changes/` that the merge (from the merge base with the default
+        branch to HEAD) adds or changes; when no merge base is found it SHALL run it without
+        `--files`. When the merge adds or changes no file under `openspec/changes/` it SHALL run
+        nothing and print and log one line saying so. It SHALL refuse the merge, with nothing
+        pushed, when the check exits 1, showing what the check printed. When the check file is
+        missing it SHALL refuse the merge and say to reinstall `ship`; when the check exits with any
+        status other than 0 or 1 it SHALL refuse the merge, show the exit status and say this is not
+        a verdict on the record. When the check exits 0 it SHALL print and log its summary line.
+    ship/a-record-only-change-is-never-refused: `scripts/ship.py` SHALL treat a file under `cases/`,
+        `results/` or `raw/` as upkeep for "An upkeep-only change is never refused", so a branch
+        that only adds or changes a run's record (its case folder, result files, captured sources)
+        merges without the planning package gate. A branch that also changes any file outside those
+        folders, the documentation rule and the model/lock rule SHALL be refused as before. Ship's
+        printed line SHALL name the record-only folders.
+    ship/refuse-a-planning-package-the-validator-rejects: Before running the check,
+        `scripts/ship.py` SHALL look for `docs/planning/planning-package.json`. When it exists, ship
+        SHALL run Company Planning's `validate_planning_package.py` on it, read from `origin/main`
+        of the company-planning repository (`$SHIP_COMPANY_PLANNING`, default
+        `~/code2/company-planning`, fetched first), and stop with nothing pushed unless the
+        validator exits 0 or fails only for age (below). This holds however old the repository is.
+        When the validator cannot be fetched or run, ship SHALL stop, and SHALL say it could not
+        run, which is not a verdict on the package. ship SHALL run the validator under a fixed
+        interpreter that imports its packages (`jsonschema`, `pydantic`), never under ship's own
+        python, which is a project's venv when a caller such as `uv run scripts/release.py` runs
+        ship: the first of `/usr/bin/python3` and `uv run --no-project --with jsonschema --with
+        pydantic python` that imports both, or the command line in `$SHIP_VALIDATOR_PYTHON`. A
+        validator that dies on an import error SHALL stop ship as "could not run", without the
+        `--no-freshness` rerun. When the validator rejects the package, ship SHALL run it once more
+        with `--no-freshness`; when that run exits 0, the package failed only for its age, so ship
+        SHALL print a warning that names the out-of-date package and proceed.
+    ship/hold-a-new-repository-to-a-deployed-plan: `scripts/ship.py` SHALL treat a repository as new
+        when its earliest first commit (`git log --max-parents=0 --format=%cI`) is dated on or after
+        2026-11-05. A new repository with no planning package and no complete one-page plan SHALL be
+        refused, naming the company-planning:planning-compliance skill. A new repository with a
+        package SHALL also be listed in the plan list: the file `plan_list_path:` names on
+        `origin/main` of the checkout `plan_list_checkout:` names (Requirement:
+        settings-come-from-config; fetched first, a failed fetch leaving the last fetched list),
+        matched on the repository name of its clone URL, so its review page deploys; if it is not
+        listed, ship SHALL refuse and print the exact line to add. When that list cannot be read,
+        ship SHALL refuse and say why. Each refusal names the rule.
+    ship/prepare-a-fresh-worktree-s-environment-before-the-check: Before running the check,
+        `scripts/ship.py` SHALL run `uv sync --all-extras` when the repository top has a `uv.lock`
+        or `pyproject.toml` and the check is a `make` command (the repository's own Makefile check,
+        which the default `make check` is) — even when `.venv` already exists, so an empty or
+        partial `.venv` gets all extras — and `npm ci` when it has a `package-lock.json` and no
+        `node_modules`. A `--check` that is not a `make` command SHALL NOT trigger `uv sync`, and
+        when `.venv` is absent ship SHALL print one line saying it was skipped. Each step that runs
+        SHALL be a logged step, and a nonzero exit SHALL stop the run with nothing pushed and SHALL
+        remove `.venv` or `node_modules` only when that folder did not exist before the step. A
+        present `node_modules` SHALL be left alone.
+    ship/skip-a-check-that-already-passed-on-the-same-tree: After the check exits 0 on an unchanged
+        tree, `scripts/ship.py` SHALL append the tree hash (`git rev-parse HEAD^{tree}`), check
+        command, repository, head and time to `~/.local/state/ship/passed.jsonl` (folder overridable
+        by `$SHIP_STATE_DIR`). Before running the check, when an entry has the same tree hash and
+        check command, ship SHALL skip the check and print and log `ship: check skipped: tree <hash>
+        already passed`<cmd>`at <time> (head <sha>)`. `--recheck` SHALL run the check regardless. A
+        failed check SHALL record nothing.
+    ship/keep-its-own-lane-when-the-caller-still-needs-it: When given `--keep-lane`, or when the
+        environment has `SHIP_KEEP_LANE=1`, `scripts/ship.py` SHALL, after the pull request reads
+        back MERGED, run the configured lane-sweep tool (resolved via `SHIP_LANE_SWEEP` or
+        `lane-sweep` on `PATH`, skipping cleanly when absent) for its repository without removing
+        its own lane (passing `--keep-lane`, which keeps that lane with the reason `kept by
+        --keep-lane`), and SHALL print and log `ship: kept this lane (--keep-lane); the periodic
+        sweep removes it once idle`. The repository's other finished lanes SHALL still be removed.
+        Without the flag, ship SHALL remove its own lane as before.
+    ship/refuse-goals-that-do-not-name-their-sources: When ship extracts Company Planning's
+        validator from company-planning's `origin/main`, `scripts/ship.py` SHALL extract the
+        validator's folder and, when `origin/main` has them,
+        `plugins/company-planning/scripts/goal_provenance.py` and `goal_provenance_prompt.yaml`,
+        each at its path in company-planning, so the validator runs the goal provenance check. When
+        `origin/main` has neither, ship SHALL extract the validator's folder alone, as before. After
+        the validator runs, ship SHALL print and log `ship: goal provenance: <ok|WAIT|FAIL>
+        (required from <date>)` from the validator's goal provenance line, so the date a waiting
+        repository starts being refused is on screen. The validator's exit status still decides the
+        merge.
+    ship/merge-with-a-method-the-repository-allows: Before the check, `scripts/ship.py` SHALL read
+        which merge methods the repository allows (`gh repo view --json
+        mergeCommitAllowed,rebaseMergeAllowed,squashMergeAllowed,viewerDefaultMergeMethod,defaultBranchRef`)
+        and whether its default branch requires linear history (branch protection
+        `required_linear_history` or an active ruleset rule of type `required_linear_history`);
+        linear history rules out `merge`. It SHALL merge with `--method` when that method is
+        allowed, else with the repository's default method when allowed, else with the first allowed
+        of rebase, squash, merge, and SHALL print and log each replacement of `--method`. When no
+        method is allowed it SHALL stop with exit status 1 before the check and push nothing. When
+        the settings cannot be read it SHALL use `--method`, else `merge`, and say the settings were
+        unreadable (a branch that is not protected, or protection that cannot be read without admin
+        rights, is not a refusal).
+    ship/limit-how-many-checks-run-at-once: `scripts/ship.py` SHALL take one of `$SHIP_CHECK_SLOTS`
+        (default 3) machine-wide check slots before it sets up the environment and runs the check,
+        and SHALL hold it until the check ends. A slot is a file lock under
+        `$SHIP_STATE_DIR/check-slots`, so a run that dies frees it. A run that finds every slot
+        taken SHALL print which repositories hold them, wait up to `$SHIP_SLOT_WAIT` seconds
+        (default 1800), and then stop with exit status 1 and nothing pushed. A slot count of 0 SHALL
+        turn the limit off. A run that skips its check because the tree already passed SHALL take no
+        slot.
+    ship/settings-come-from-config: Where the plan list lives SHALL be read when it is needed: from
+        `$SHIP_PERSONAL_VPS` and `$SHIP_PLAN_LIST` when set, else from the top-level
+        `plan_list_checkout:` and `plan_list_path:` keys of `graph-config.yaml` beside the project
+        graph (found as requirement `the-project-graph-is-named-in-lockstep-yaml` says). When either
+        is not named, a new repository with a package SHALL be refused with a message naming both
+        keys; nothing is pushed. No other run reads them.
+    ship/regenerate-a-status-page-conflict-and-rerun-hidden-tests-after-ship-s-own-rebase: When the
+        rebase in "Rebase a branch that is behind the default branch before checking it" stops and
+        every conflicted path is `docs/status.md`, `ship` SHALL take the default branch's copy,
+        continue the rebase (a commit left empty is dropped), run the regenerate command
+        (`SHIP_REGENERATE`, default `uv run lockstep check project`) and commit the page when it
+        changed; when any other path conflicts it SHALL abort as that requirement says. When `ship`
+        itself rebased the branch and the newest hidden-test record passed at the head before that
+        rebase, `ship` SHALL run the hidden tests again (`SHIP_ACCEPT_RERUN`, default `uv run
+        lockstep accept check <change> --run-dir <run folder>`) and judge the rewritten record; a
+        record out of date for any other reason SHALL still be refused.
+    ship/route-gh-by-repository-owner: `ship` and its `privacy_gate` visibility probe SHALL select
+        the `gh` executable for a repository by its `origin` owner instead of hardcoding plain `gh`:
+        use `SHIP_GH` when set, else plain `gh` when `GH_CONFIG_DIR` is explicitly set in the
+        environment, else the `github_accounts:` wrapper configured for the `origin` owner in
+        `graph-config.yaml` when available on `PATH`, else a matching `gh-<owner>` wrapper on `PATH`
+        (case-insensitive, punctuation stripped), else plain `gh`.
+    ship/do-not-delete-the-caller-s-live-working-directory: When `ship` is invoked from a current
+        working directory inside the worktree lane being shipped and neither `--keep-lane` nor
+        `--sweep-current` is set, `ship` SHALL keep that lane via `--keep-lane` (while still
+        sweeping other finished lanes) and SHALL print `cd <main_repo>` and `--sweep-current`
+        guidance so the calling shell is not left in a deleted directory. When `--sweep-current` is
+        explicitly passed, `ship` SHALL remove the current lane and print `cd <main_repo>`.
+    ship/ship-prior-art-gate-obeys-checks-prior-art-from-the-default-branch: `ship` MUST read
+        `checks.prior-art` from `lockstep.yaml` on the default branch at `origin` (defaulting to
+        `block`, tolerating unknown sibling check names written by newer Lockstep versions) and
+        record each run's verdict in `planning-verdicts/` (shown by `lockstep status --parts`):
+        `off` MUST skip the prior-art check, `warn` MUST run it and merge with a warning when a
+        change lacks a valid record (still refusing when the check tool itself cannot run), and
+        `block` MUST refuse merges with missing or invalid prior-art records.
+    ship/gate-ship-checks-on-memory-admission-and-cap-pytest-xdist-auto-workers: Before acquiring a
+        check slot for a non-fast repository check inside `ship`, `ship` SHALL wait while Linux
+        reports memory pressure (`MemAvailable` below `$SHIP_MIN_MEM_GIB`, default `2.0` GiB, or
+        `/proc/pressure/memory` `full avg10` at or above `$SHIP_MAX_MEM_STALL`, default `5.0`
+        percent), polling up to `$SHIP_SLOT_WAIT` seconds and refusing without pushing if pressure
+        does not clear, so processes sleeping on memory pressure never hold a check slot. Setting
+        `SHIP_MIN_MEM_GIB=0` disables the available-memory threshold and `SHIP_MAX_MEM_STALL=0`
+        disables the PSI check; missing `/proc` files are treated as clear. When invoking the
+        repository check command, `ship` SHALL set `PYTEST_XDIST_AUTO_NUM_WORKERS` to
+        `$SHIP_PYTEST_WORKERS` (default `2`) unless `PYTEST_XDIST_AUTO_NUM_WORKERS` is already set
+        in the environment.
+    ship/enforce-criteria-delivery-evidence-and-report-row-counts-in-ship: When a repository
+        contains `criteria-list.json` at its root, `ship` SHALL read every declared criteria list
+        (top-level `files` and each entry of `lists`), print one status summary line (`ship:
+        criteria <built> built, <partly> partly, <not_built> not built[, <cut> cut]`), and SHALL
+        refuse before running the check with nothing pushed if any active (non-`cut`) row whose
+        status starts with `built` lacks a non-empty `surface_link` or lacks an independent
+        `judged_by` (non-empty and not `self`, `builder`, or `author`). When the branch adds or
+        updates any active row to `built` relative to the default branch merge base, `ship` SHALL
+        also require a recorded cold-delivery audit receipt in `$SHIP_STATE_DIR/delivery.jsonl`
+        (default `~/.local/state/ship/delivery.jsonl`) keyed on the SHA-256 of the declared criteria
+        files at `HEAD`, recorded via `ship --record-delivery-check <sha> --by <auditor>` (or
+        bypassed with `--delivery-override <reason>`, which logs the override). Repositories without
+        `criteria-list.json`, or branches with no newly-`built` rows and no unverified `built` rows,
+        SHALL pass without requiring a receipt.
 """
 import argparse
 import contextlib
@@ -192,6 +447,20 @@ def prior_art_refusal(run: Run, repo: Path) -> str | None:
     missing or cannot run is not taken as a pass.
 
     Implements: ship/refuse-a-merge-whose-openspec-change-lacks-a-prior-art-record
+
+    Requirement text (generated):
+        ship/refuse-a-merge-whose-openspec-change-lacks-a-prior-art-record: Before the planning gate
+            and the check, `ship` SHALL run Lockstep's prior-art check (`src/lockstep/prior_art.py`,
+            the file beside ship's own module) with `--repo` set to the repository and `--files` set
+            to every file under `openspec/changes/` that the merge (from the merge base with the
+            default branch to HEAD) adds or changes; when no merge base is found it SHALL run it
+            without `--files`. When the merge adds or changes no file under `openspec/changes/` it
+            SHALL run nothing and print and log one line saying so. It SHALL refuse the merge, with
+            nothing pushed, when the check exits 1, showing what the check printed. When the check
+            file is missing it SHALL refuse the merge and say to reinstall `ship`; when the check
+            exits with any status other than 0 or 1 it SHALL refuse the merge, show the exit status
+            and say this is not a verdict on the record. When the check exits 0 it SHALL print and
+            log its summary line.
     """
     base = merge_base(repo)
     files: list[str] | None = None
@@ -342,6 +611,24 @@ def accept_refusal(run: "Run", repo: Path, branch: str) -> str | None:
     its head equal to HEAD as it will be merged.
 
     Implements: ship/refuse-a-branch-whose-hidden-acceptance-run-failed-or-is-out-of-date
+
+    Requirement text (generated):
+        ship/refuse-a-branch-whose-hidden-acceptance-run-failed-or-is-out-of-date: After it has
+            caught up with the default branch and before it runs the check, `scripts/ship.py` SHALL
+            read every readable `summary.json` under
+            `${XDG_STATE_HOME:-~/.local/state}/lockstep-runs/<repository>/` (the main checkout's
+            folder name) whose `branch` is the branch being shipped or whose `head` is a commit
+            reachable from HEAD and not from the default branch; an unreadable one SHALL be skipped
+            with a printed warning. When there is at least one, ship SHALL refuse the merge with
+            nothing pushed, naming `lockstep accept check <change>` as the way to record a new run,
+            unless the newest by run id has `accept.exit` 0, a positive integer `accept.passed`,
+            zero `accept.failed` and `accept.errors`, `uncommitted` 0, and `head` equal to HEAD as
+            it will be merged (so a branch that was rebased must be checked again). With none, ship
+            SHALL print and log `ship: no hidden-test run recorded for this branch` and go on; a run
+            made by another user or under another `XDG_STATE_HOME` is not found, which this message
+            makes visible. Missing or malformed acceptance counts SHALL refuse a matching record,
+            including a record rewritten after ship's own rebase. A legacy record with valid exit,
+            pass, failure and error fields may omit the skipped count.
     """
     head = git(repo, "rev-parse", "HEAD")
     receipt, unreadable = latest_acceptance_record(repo, branch, merge_base(repo), run.rebased_from)
@@ -517,6 +804,18 @@ def regenerate(run: Run, repo: Path, note: Callable[[str], None]) -> str | None:
     """After a rebase that took the default branch's generated pages, rebuild them and commit any change.
 
     Implements: ship/regenerate-a-status-page-conflict-and-rerun-hidden-tests-after-ship-s-own-rebase
+
+    Requirement text (generated):
+        ship/regenerate-a-status-page-conflict-and-rerun-hidden-tests-after-ship-s-own-rebase: When
+            the rebase in "Rebase a branch that is behind the default branch before checking it"
+            stops and every conflicted path is `docs/status.md`, `ship` SHALL take the default
+            branch's copy, continue the rebase (a commit left empty is dropped), run the regenerate
+            command (`SHIP_REGENERATE`, default `uv run lockstep check project`) and commit the page
+            when it changed; when any other path conflicts it SHALL abort as that requirement says.
+            When `ship` itself rebased the branch and the newest hidden-test record passed at the
+            head before that rebase, `ship` SHALL run the hidden tests again (`SHIP_ACCEPT_RERUN`,
+            default `uv run lockstep accept check <change> --run-dir <run folder>`) and judge the
+            rewritten record; a record out of date for any other reason SHALL still be refused.
     """
     command = os.environ.get("SHIP_REGENERATE") or REGENERATE
     pages = ", ".join(GENERATED)

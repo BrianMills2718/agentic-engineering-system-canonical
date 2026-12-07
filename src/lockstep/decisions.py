@@ -18,8 +18,6 @@ _GOVERNS = re.compile(r"^\s*(?:[-*]\s+)?(?:\*\*)?Governs(?:\*\*)?:\s*(.+?)\s*$")
 _STATUS = re.compile(r"^\s*(?:[-*]\s+)?(?:\*\*)?Status(?:\*\*)?:\s*(.+?)\s*$", re.IGNORECASE)
 _FRONT = re.compile(r"\A---\n(.*?)\n---\n", re.DOTALL)
 _SUPERSEDED_BY = re.compile(r"superseded by\s+(.+)", re.IGNORECASE)
-MAX_HANDED = 3
-MAX_CHARS = 600
 
 
 @dataclass
@@ -111,32 +109,3 @@ def governing(decisions: list[Decision], rel: str, implemented: list[str]) -> li
     folder = [d for d in decisions if d not in direct and d not in by_id
               and any(p.endswith("/") and rel.startswith(p) for p in d.paths)]
     return direct + by_id + folder
-
-
-def packet(root: Path, rel: str, implemented: list[str]) -> tuple[list[str], str]:
-    """What the edit hook hands over about decisions before rel is edited: (decision IDs, text).
-
-    Implements: lockstep-guard/agents-get-the-decisions-that-govern-a-file
-    """
-    from lockstep.checks.spec import read_plan
-
-    root = Path(root)
-    if not (root / "docs" / "decisions").is_dir():
-        return [], ""
-    known: set[str] = set()
-    for plan in (read_plan(root), read_plan(root, changes=True)):
-        known |= set(plan.requirements) | {i.split("/", 1)[0] for i in plan.requirements}
-    found = governing(read(root, known), rel, implemented)
-    if not found:
-        return [], ""
-    blocks = []
-    for d in found[:MAX_HANDED]:
-        state = d.status or "no status line"
-        flag = (f" SUPERSEDED by {d.superseded_by or 'a later decision'}: check this code still follows that "
-                "decision, and move the `Governs:` line to it." if d.superseded else "")
-        statement = d.statement if len(d.statement) <= MAX_CHARS else d.statement[:MAX_CHARS].rstrip() + " ..."
-        blocks.append(f"{d.id}: {d.title} ({state}; {d.file}).{flag}\n{statement}".rstrip())
-    more = [d.id for d in found[MAX_HANDED:]]
-    tail = f"\n\nAlso governed by: {', '.join(more)}." if more else ""
-    header = f"Decisions that govern {rel} (their `Governs:` lines):"
-    return [d.id for d in found], header + "\n\n" + "\n\n".join(blocks) + tail

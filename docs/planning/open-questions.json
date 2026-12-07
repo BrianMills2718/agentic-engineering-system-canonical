@@ -1198,9 +1198,9 @@
       "resolves_with": "Brian's design decision in /grill-me, followed by an OpenSpec change decoupling docstring sync from generated_wiki and configuring PreToolUse context_handover.",
       "recommendation": "Make downward docstring projection (concise normative requirement/contract summary) and PreToolUse context_handover independently configurable (block|warn|off), default to file-local docstring sync rather than edit-time injection if Brian confirms, and specify the exact upward status section format before implementing upward sync.",
       "default": "Layout/wiki/index repos keep pointer-only Implements: docstrings, PreToolUse context_handover stays on (warn), and upward sync stays limited to structural docs/status.md and Closes: plan blocks.",
-      "evidence": "Audit 2026-12-06: src/lockstep/checks/project.py:86,103 forces write_text=False when has_layout/wiki_enabled/_file_index_enabled; src/lockstep/side_file.py:162-163 defaults context_handover to warn; docstring_up.py retired in Trim Slice 3.",
+      "evidence": "Resolved 2026-12-06 (Brian: \"i apprve all yoru recomemdnaitons\" on 2B): enabled downward Requirement text (generated): docstring sync in checks/project.py for all repos by default (opt-out project.docstring_text: false), added PostToolUse refresh docstring sync, excluded generated docstring blocks from both ship_sprawl.py max_prod_lines and checks/maintainability.py line/growth counts, and deleted PreToolUse context_handover prose injection from hook.py and side_file.py. No upward docstring-to-doc sync for now.",
       "owner": "brian",
-      "status": "open",
+      "status": "resolved",
       "touches": [
         "projection",
         "first-docstring",

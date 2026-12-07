@@ -3,6 +3,84 @@
 Implements: ship/refuse-a-new-repository-with-no-planning-package, ship/check-every-one-page-plan-a-merge-adds-or-changes,
     ship/a-plan-repair-is-never-refused, ship/an-upkeep-only-change-is-never-refused, ship/a-record-only-change-is-never-refused,
     ship/hold-a-new-repository-to-a-deployed-plan, ship/validate-the-planning-package-only-when-the-merge-changes-plan-content
+
+Requirement text (generated):
+    ship/refuse-a-new-repository-with-no-planning-package: Before running the check,
+        `scripts/ship.py` SHALL refuse, with nothing pushed, a repository whose first commit is on
+        or after 2026-11-05 and that has neither `docs/planning/planning-package.json` nor a
+        complete one-page plan (requirement "Check every one-page plan a merge adds or changes"),
+        naming the rule, the one-page plan and the company-planning:planning-compliance skill, and
+        naming what each incomplete one-page plan lacks. A new repository with no package and at
+        least one complete one-page plan committed under `docs/plans/` SHALL proceed: ship SHALL
+        print and log one line naming the page, and SHALL not read the plan list. For this it reads
+        every committed one-page plan, whether or not the merge touches it; a page git does not
+        track does not count. A repository whose first commit is earlier SHALL merge with a printed
+        warning that names the rule and the skill. It applies only when ship merges in that
+        repository; ship SHALL start no agent for it.
+    ship/check-every-one-page-plan-a-merge-adds-or-changes: A one-page plan is a `.md` file
+        committed under `docs/plans/` that carries the line `Plan size: small`. Text inside a fenced
+        code block is a quotation, not the page's own: the marker line, the headings and the read
+        line count only outside code blocks. Before the planning gate and the check run,
+        `scripts/ship.py` SHALL check every one-page plan that the merge (from the merge base with
+        the default branch to HEAD) adds, changes or renames, whatever characters its file name
+        holds; when no merge base is found it SHALL check every committed one-page plan. A one-page
+        plan is complete when it has the five headings `## Goal`, `## How Brian judges it`, `## Cost
+        and time`, `## Scoring fixed beforehand` and `## What already exists`, at most 150 lines,
+        and a line that starts `Independent read: <YYYY-MM-DD>, pass` with a real date; when the
+        page has more than one line that starts `Independent read:`, the last one counts. A page
+        that starts with a byte-order mark or holds bytes that are not UTF-8 SHALL be checked, not
+        skipped. ship SHALL refuse the merge, with nothing pushed, when a page it checked is not
+        complete, naming the page, each thing it lacks and the rule; no exception for a plan repair
+        or an upkeep-only change SHALL let that page merge. For each complete page it SHALL print
+        and log one line naming it. Under this requirement ship SHALL not refuse a merge for a plan
+        page that lacks the line `Plan size: small`, for a one-page plan the merge does not touch,
+        or for one the merge deletes.
+    ship/a-plan-repair-is-never-refused: When the planning gate would refuse (no package, or a
+        package the validator rejects), `scripts/ship.py` SHALL still let the branch proceed when
+        every file it changes since its merge base with the default branch is a planning or
+        documentation file (under `docs/`, `wiki/` or `planning/`, or any `*.md`), and SHALL print
+        that it did so. A branch that changes any other file SHALL be refused as before. The
+        exception repairs, never breaks: ship SHALL also run the planning gate on the merge base,
+        and when the base passes it SHALL refuse the branch (the branch would make a compliant
+        package fail; issue #261).
+    ship/an-upkeep-only-change-is-never-refused: When the planning gate would refuse (no package, or
+        a package the validator rejects), `scripts/ship.py` SHALL still let the branch proceed when
+        every file it changes since its merge base with the default branch is upkeep: a planning or
+        documentation file as in "A plan repair is never refused", a lock file (`uv.lock`,
+        `package-lock.json` and the like), or a file whose added lines equal its removed lines once
+        model names (and, in dependency manifests, version numbers) are masked, with at least one
+        name or version really changed. Ship SHALL print that the branch is upkeep only and how many
+        files it changes. A branch that changes any other file, or adds or deletes a file outside
+        the documentation rule, SHALL be refused as before. The classification is the one Company
+        Planning's validator uses for package freshness.
+    ship/a-record-only-change-is-never-refused: `scripts/ship.py` SHALL treat a file under `cases/`,
+        `results/` or `raw/` as upkeep for "An upkeep-only change is never refused", so a branch
+        that only adds or changes a run's record (its case folder, result files, captured sources)
+        merges without the planning package gate. A branch that also changes any file outside those
+        folders, the documentation rule and the model/lock rule SHALL be refused as before. Ship's
+        printed line SHALL name the record-only folders.
+    ship/hold-a-new-repository-to-a-deployed-plan: `scripts/ship.py` SHALL treat a repository as new
+        when its earliest first commit (`git log --max-parents=0 --format=%cI`) is dated on or after
+        2026-11-05. A new repository with no planning package and no complete one-page plan SHALL be
+        refused, naming the company-planning:planning-compliance skill. A new repository with a
+        package SHALL also be listed in the plan list: the file `plan_list_path:` names on
+        `origin/main` of the checkout `plan_list_checkout:` names (Requirement:
+        settings-come-from-config; fetched first, a failed fetch leaving the last fetched list),
+        matched on the repository name of its clone URL, so its review page deploys; if it is not
+        listed, ship SHALL refuse and print the exact line to add. When that list cannot be read,
+        ship SHALL refuse and say why. Each refusal names the rule.
+    ship/validate-the-planning-package-only-when-the-merge-changes-plan-content: Before running the
+        validator, `scripts/ship.py` SHALL ask whether the merge (from the merge base with the
+        default branch to HEAD) changes plan content. Plan content SHALL be what the validator's
+        freshness check counts, read by calling the validator's own `freshness()` with the merge
+        base as the reviewed revision, never a second list in ship; a change to
+        `docs/planning/planning-package.json` itself SHALL also count. When the merge changes no
+        plan content, ship SHALL not run the validator and SHALL print and log one line saying it
+        skipped the validator and why. When it changes plan content, ship SHALL validate as before.
+        When the answer cannot be had (no merge base, a validator without `freshness()`, an error),
+        ship SHALL validate. Checking the merge base for a plan repair SHALL always validate. The
+        new-repository rules SHALL apply as before: a new repository with no package is refused, and
+        one with a package must be on the plan list.
 """
 
 from __future__ import annotations

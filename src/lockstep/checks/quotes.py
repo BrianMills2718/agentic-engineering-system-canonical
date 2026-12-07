@@ -2,6 +2,20 @@
 
 Implements: lockstep-checks/trace-a-marked-quote-matches-its-requirement
 
+Requirement text (generated):
+    lockstep-checks/trace-a-marked-quote-matches-its-requirement: The trace check SHALL read, in
+        every Markdown file tracked by git outside `openspec/`, each passage between `<!-- lockstep
+        quote: <requirement id> -->` and `<!-- /lockstep quote -->`. It SHALL report `stale-quote`
+        and fail when the passage, with runs of whitespace counting as one space, does not appear in
+        the text of that requirement or of one of its scenarios, in `openspec/specs/` or in an
+        active change's spec delta. It SHALL report `unknown` when no spec or active change defines
+        the ID, and `unclosed-quote` when a start marker has no end marker after it in the same
+        file. Each finding SHALL name the file and line of the start marker. A marker inside a code
+        span or a fenced code block is shown as code, not used as a marker, and SHALL be skipped; a
+        passage SHALL be compared with its code words kept. In a folder that is not a git repository
+        it SHALL read every Markdown file outside `openspec/` and folders whose name starts with a
+        dot.
+
 A quote is marked `<!-- lockstep quote: <requirement id> -->passage<!-- /lockstep quote -->`; the
 passage may span lines and sit inside a sentence or a table cell. Raw Markdown is compared with raw
 requirement text, runs of whitespace counting as one space. A passage that is not marked is not read.
@@ -85,6 +99,20 @@ def check(root: Path, plans: list[Plan] | None = None) -> list[Quote]:
     """Find every marked quote in the Markdown files and compare it with its requirement.
 
     Implements: lockstep-checks/trace-a-marked-quote-matches-its-requirement
+
+    Requirement text (generated):
+        lockstep-checks/trace-a-marked-quote-matches-its-requirement: The trace check SHALL read, in
+            every Markdown file tracked by git outside `openspec/`, each passage between `<!--
+            lockstep quote: <requirement id> -->` and `<!-- /lockstep quote -->`. It SHALL report
+            `stale-quote` and fail when the passage, with runs of whitespace counting as one space,
+            does not appear in the text of that requirement or of one of its scenarios, in
+            `openspec/specs/` or in an active change's spec delta. It SHALL report `unknown` when no
+            spec or active change defines the ID, and `unclosed-quote` when a start marker has no
+            end marker after it in the same file. Each finding SHALL name the file and line of the
+            start marker. A marker inside a code span or a fenced code block is shown as code, not
+            used as a marker, and SHALL be skipped; a passage SHALL be compared with its code words
+            kept. In a folder that is not a git repository it SHALL read every Markdown file outside
+            `openspec/` and folders whose name starts with a dot.
 
     Args:
         root: Repository root.

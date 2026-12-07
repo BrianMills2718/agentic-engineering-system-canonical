@@ -71,10 +71,11 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [openspec/changes/archive/2026-12-06-fix-ship-fast-lane-and-slot-deadlock/specs/lockstep-guard/spec.md](../openspec/changes/archive/2026-12-06-fix-ship-fast-lane-and-slot-deadlock/specs/lockstep-guard/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-06-fix-ship-fast-lane-and-slot-deadlock/specs/ship/spec.md](../openspec/changes/archive/2026-12-06-fix-ship-fast-lane-and-slot-deadlock/specs/ship/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-06-fix-ship-fast-lane-and-slot-deadlock/tasks.md](../openspec/changes/archive/2026-12-06-fix-ship-fast-lane-and-slot-deadlock/tasks.md) | Markdown document |
-| [openspec/changes/archive/2026-12-06-retire-unused-lockstep-subsystems/proposal.md](../openspec/changes/archive/2026-12-06-retire-unused-lockstep-subsystems/proposal.md) | Retire unused Lockstep subsystems and legacy residue (Slice 1 / 6A) |
-| [openspec/changes/archive/2026-12-06-retire-unused-lockstep-subsystems/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-06-retire-unused-lockstep-subsystems/specs/lockstep-checks/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-06-retire-unused-lockstep-subsystems/specs/lockstep-guard/spec.md](../openspec/changes/archive/2026-12-06-retire-unused-lockstep-subsystems/specs/lockstep-guard/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-06-retire-unused-lockstep-subsystems/tasks.md](../openspec/changes/archive/2026-12-06-retire-unused-lockstep-subsystems/tasks.md) | Tasks |
+| [openspec/changes/archive/2026-12-07-docstring-sync-replace-injection/proposal.md](../openspec/changes/archive/2026-12-07-docstring-sync-replace-injection/proposal.md) | Sync concise requirement statements into docstrings and retire PreToolUse context handover (Slice 2 / 2B) |
+| [openspec/changes/archive/2026-12-07-docstring-sync-replace-injection/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-07-docstring-sync-replace-injection/specs/lockstep-checks/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-07-docstring-sync-replace-injection/specs/lockstep-guard/spec.md](../openspec/changes/archive/2026-12-07-docstring-sync-replace-injection/specs/lockstep-guard/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-07-docstring-sync-replace-injection/specs/ship/spec.md](../openspec/changes/archive/2026-12-07-docstring-sync-replace-injection/specs/ship/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-07-docstring-sync-replace-injection/tasks.md](../openspec/changes/archive/2026-12-07-docstring-sync-replace-injection/tasks.md) | Tasks |
 | [openspec/config.yaml](../openspec/config.yaml) | YAML configuration |
 | [openspec/specs/.gitkeep](../openspec/specs/.gitkeep) | Repository file |
 | [openspec/specs/lockstep-checks/spec.md](../openspec/specs/lockstep-checks/spec.md) | Lockstep validation, traceability, plan format, doc-fact projection, and packaging checks. |
@@ -120,7 +121,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [src/lockstep/init_repo.py](../src/lockstep/init_repo.py) | `lockstep init [--repo PATH] [--owner NAME] [--source URL]`: install Lockstep in a repository. |
 | [src/lockstep/layout_plan.py](../src/lockstep/layout_plan.py) | The layout plan: OpenSpec says what the code must do, `layout:` rows in lockstep.yaml say which files exist and why. |
 | [src/lockstep/layout_wiki.py](../src/lockstep/layout_wiki.py) | Render the generated wiki of a layout repository (generated/wiki/index.md and one page per capability) from the requirements, implements blocks, test tags an... |
-| [src/lockstep/openspec_text.py](../src/lockstep/openspec_text.py) | Read the OpenSpec requirement a file implements, so the edit hook hands the agent that text instead of the AES plan text (behavior 3.7, issue #54). |
+| [src/lockstep/openspec_text.py](../src/lockstep/openspec_text.py) | Read OpenSpec requirements for `lockstep.layout_plan`. |
 | [src/lockstep/passed_checks.py](../src/lockstep/passed_checks.py) | ship's record of trees whose check passed, one JSON line each in $SHIP_STATE_DIR/passed.jsonl. |
 | [src/lockstep/plan_check.py](../src/lockstep/plan_check.py) | `lockstep plan check [--repo PATH] [--json]`: run Company Planning's validator on the repository's plan. |
 | [src/lockstep/plan_run.py](../src/lockstep/plan_run.py) | Run one OpenSpec plan with hidden acceptance tests and a departure report (spec ship). |
@@ -206,13 +207,13 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [tests/lockstep/test_aes_plans_every_file.py](../tests/lockstep/test_aes_plans_every_file.py) | AES's `lockstep.yaml` governs `src/lockstep/` and projects a file-local catalog to `generated/files.md`. |
 | [tests/lockstep/test_lockstep_aes_bridge.py](../tests/lockstep/test_lockstep_aes_bridge.py) | Tests for layout-based `lockstep.aes_bridge` helpers and committed blob reads. |
 | [tests/lockstep/test_lockstep_check.py](../tests/lockstep/test_lockstep_check.py) | Whole-tree plan check (`lockstep check --repo PATH [--base REF] [--json]`). |
-| [tests/lockstep/test_lockstep_decisions.py](../tests/lockstep/test_lockstep_decisions.py) | Tests for decisions read from their existing `Governs:` and status lines (spec lockstep-guard). |
+| [tests/lockstep/test_lockstep_decisions.py](../tests/lockstep/test_lockstep_decisions.py) | Tests for decisions read from their existing `Governs:` and status lines. |
 | [tests/lockstep/test_lockstep_governs_its_own_package.py](../tests/lockstep/test_lockstep_governs_its_own_package.py) | AES's own `lockstep.yaml` plans every file in the Lockstep package, and its client settings run the edit hook. |
 | [tests/lockstep/test_lockstep_hook.py](../tests/lockstep/test_lockstep_hook.py) | Behavior 5.1: at edit time the hook warns about an edit to a file the plan does not declare, and refuses it for a file the side file marks fixed (or everywhe... |
 | [tests/lockstep/test_lockstep_init.py](../tests/lockstep/test_lockstep_init.py) | `lockstep init` installs Lockstep in a repository: config, Claude Code and Codex hooks, lefthook. |
 | [tests/lockstep/test_lockstep_layout_plan.py](../tests/lockstep/test_lockstep_layout_plan.py) | Slice 2 of the one-tool design: the plan is OpenSpec plus `layout:` rows in lockstep.yaml, with no .aes/. |
 | [tests/lockstep/test_lockstep_layout_wiki.py](../tests/lockstep/test_lockstep_layout_wiki.py) | Prove the layout wiki: navigational capability pages, stale check, no pages without the switch, unplanned exemption, python -m lockstep.wiki. |
-| [tests/lockstep/test_lockstep_openspec_text.py](../tests/lockstep/test_lockstep_openspec_text.py) | Behavior 3.7: in a repository with OpenSpec specs, the text the hook hands the agent before an edit is the OpenSpec requirement the file implements (its `Imp... |
+| [tests/lockstep/test_lockstep_openspec_text.py](../tests/lockstep/test_lockstep_openspec_text.py) | Tests for reading OpenSpec requirement blocks (`lockstep.openspec_text`). |
 | [tests/lockstep/test_lockstep_package.py](../tests/lockstep/test_lockstep_package.py) | Lockstep installs from AES canonical. |
 | [tests/lockstep/test_lockstep_plan_check.py](../tests/lockstep/test_lockstep_plan_check.py) | `lockstep plan check`: runs Company Planning's validator the way ship does, plus the work-unit DAG. |
 | [tests/lockstep/test_lockstep_plan_run.py](../tests/lockstep/test_lockstep_plan_run.py) | Tests for `lockstep accept write`, `accept check`, `run-plan` and the departure report (spec ship). |

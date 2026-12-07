@@ -22,6 +22,41 @@ Exit 0 allow, 1 block, 2 the check could not run. Text output is one line per ch
 file and a final `OUTCOME` line; `--json` prints the same as one object.
 
 Implements: lockstep-checks/the-plan-is-openspec-plus-layout-rows, lockstep-checks/a-planned-file-without-a-cog-plan-copy-is-judged-by-its-implements-block, lockstep-checks/every-refusal-in-a-layout-repository-names-a-layout-command, lockstep-checks/lockstep-installs-from-aes-canonical, lockstep-checks/prior-art-and-layout-checks-obey-lockstep-yaml-modes
+
+Requirement text (generated):
+    lockstep-checks/the-plan-is-openspec-plus-layout-rows: In a repository whose `lockstep.yaml` has
+        a `layout:` list, Lockstep SHALL take the planned files from the `layout:` rows (path,
+        purpose, the OpenSpec requirements it implements, its tests, optionally its typed exports),
+        the governed folders from `governed:`, and the requirement text from OpenSpec. `lockstep
+        layout` SHALL create missing planned Python files with a concise module docstring holding
+        the row's purpose and its `Implements:` pointer line (without `[[[cog` blocks or copied
+        requirement prose), plus stubs for any declared exports, leaving existing files untouched. A
+        `governed:` entry ending in `/` covers every path under it, `.` covers the whole repository,
+        and any other entry covers that one file or a folder of that name.
+    lockstep-checks/a-planned-file-without-a-cog-plan-copy-is-judged-by-its-implements-block: In a
+        layout repository, a planned file carries `Implements:` pointers rather than committed
+        requirement prose; the edit hook and whole-tree check SHALL treat it as current even when a
+        requirement is reworded, and SHALL still hand over the live OpenSpec requirement text at
+        edit time.
+    lockstep-checks/every-refusal-in-a-layout-repository-names-a-layout-command: In a layout
+        repository, the whole-tree commit check SHALL judge a planned file's docstring the same way
+        the edit hook does (allowing pointer-only files). A refusal for an undeclared, removed or
+        retyped public symbol SHALL name the file's layout row `exports:` in lockstep.yaml as where
+        to declare it. Every edit-hook refusal SHALL end by pointing to the layout rows in
+        `lockstep.yaml` and to `uv run lockstep show <file>`, and SHALL NOT point to `python -m
+        lockstep.wiki`.
+    lockstep-checks/lockstep-installs-from-aes-canonical: Installing this repository SHALL provide
+        the Python package `lockstep` and the commands `lockstep` and `lockstep-hook`, which run
+        Lockstep's whole-tree check and its agent edit hook. Running `lockstep --help` or `lockstep
+        -h` SHALL print the available subcommands and exit 0; an unknown subcommand or no arguments
+        SHALL print the same usage to stderr and exit 2.
+    lockstep-checks/prior-art-and-layout-checks-obey-lockstep-yaml-modes: `lockstep check prior-art`
+        and `lockstep check layout` MUST read their mode (`block`, `warn`, or `off`) from `checks:`
+        in `lockstep.yaml` (`prior-art` defaults to `block`; `layout` defaults to `block` when the
+        repository has a `layout:`/`governed:`/`document_homes:` plan and `off` otherwise), and
+        `lockstep check --repo` (whole-tree check) and `lockstep status --parts` MUST use that same
+        effective `layout` mode (`off` skips, `warn` reports without exiting non-zero). Malformed
+        `lockstep.yaml` YAML MUST exit 2 rather than crashing with a traceback.
 """
 
 from __future__ import annotations

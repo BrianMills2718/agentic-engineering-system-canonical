@@ -6,6 +6,18 @@ about, `guard:` settings (`mode` and per-feature overrides), `layout:` rows, `do
 
 Implements: lockstep-guard/each-edit-guard-feature-is-independently-configurable-as-block-warn-or-off
 
+Requirement text (generated):
+    lockstep-guard/each-edit-guard-feature-is-independently-configurable-as-block-warn-or-off:
+        `guard:` in `lockstep.yaml` MUST support independent `block`, `warn`, or `off` settings for
+        `derived_targets`, `unplanned_files`, `document_homes`, and `symbols`, falling back to
+        `guard.mode` (with `derived_targets` defaulting to `block` unless `guard.mode: off`, and
+        invalid values failing closed as `block` and reported by `side_file_problems`). Edit-time
+        `context_handover` prose injection is retired because concise requirement statements are
+        synced directly into implementing `.py` docstrings. A set `PCW_MODE` environment variable
+        (`block`, `warn`, or `off`) MUST override `lockstep.yaml` `guard:` settings, and `fixed:`
+        globs MUST remain blocking under an explicit `guard.<feature>: warn` (only `off` skips
+        `fixed:`). `lockstep status --parts` MUST show configured `guard.*` settings.
+
 `guard.mode` sets the edit hook's mode for the whole project; a set `PCW_MODE` environment variable
 wins over it (`guard_mode`; a value other than block, warn or off reads as block). The file is data
 read with `yaml.safe_load`; nothing in it is executed.
@@ -25,7 +37,7 @@ from lockstep.aes_bridge import committed_text
 SIDE_FILE = "lockstep.yaml"
 SCHEMA = "lockstep.side.v1"
 _TOP = {"schema", "fixed",
-        "checks", "sources", "owner", "likec4", "mutation", "maintainability", "docmeta", "trace",
+        "checks", "sources", "owner", "likec4", "mutation", "maintainability", "docmeta", "trace", "project",
         "planning", "guard", "rules", "feedback", "session_start",
         "layout", "governed", "document_homes", "seams", "projections", "source_base_url",
         "generated_wiki", "file_index"}
@@ -72,7 +84,7 @@ def _read(root: Path, base: str | None = None) -> dict | None:
 
 
 GUARD_MODES = ("block", "warn", "off")
-GUARD_FEATURES = ("derived_targets", "unplanned_files", "document_homes", "symbols", "context_handover")
+GUARD_FEATURES = ("derived_targets", "unplanned_files", "document_homes", "symbols")
 GUARD_KEYS = ("mode", *GUARD_FEATURES)
 
 
@@ -120,8 +132,6 @@ def guard_feature_mode(side: SideFile | None, feature: str, *, env_override: str
         return "off"
     if feature == "derived_targets":
         return "block"
-    if feature == "context_handover":
-        return "warn"
     return base or "warn"
 
 

@@ -6,6 +6,40 @@ Implements: lockstep-checks/trace-every-requirement-has-an-implementer, lockstep
     lockstep-checks/trace-can-flag-untraced-public-source-modules
 
 Implements: lockstep-checks/trace-unknown-ids-fail, lockstep-checks/trace-ids-from-changes-in-progress-are-known, lockstep-checks/trace-a-marked-quote-matches-its-requirement
+
+Requirement text (generated):
+    lockstep-checks/trace-every-requirement-has-an-implementer: The trace check SHALL fail when an
+        OpenSpec requirement has no source module, class or function whose docstring contains a line
+        `Implements: <capability>/<requirement-slug>`.
+    lockstep-checks/trace-every-scenario-has-a-test: The trace check SHALL fail when an OpenSpec
+        scenario has no test decorated with `@pytest.mark.req("<capability>/<scenario-slug>")`.
+    lockstep-checks/trace-unknown-ids-fail: The trace check SHALL fail when a docstring or test
+        marker names an ID that no spec defines.
+    lockstep-checks/trace-ids-from-changes-in-progress-are-known: The trace check SHALL treat
+        requirement and scenario IDs defined in an active change's spec delta
+        (`openspec/changes/<name>/specs/<capability>/spec.md`, archive excluded) as known, and SHALL
+        not require them to be implemented or tested until the change is archived.
+    lockstep-checks/trace-a-marked-quote-matches-its-requirement: The trace check SHALL read, in
+        every Markdown file tracked by git outside `openspec/`, each passage between `<!-- lockstep
+        quote: <requirement id> -->` and `<!-- /lockstep quote -->`. It SHALL report `stale-quote`
+        and fail when the passage, with runs of whitespace counting as one space, does not appear in
+        the text of that requirement or of one of its scenarios, in `openspec/specs/` or in an
+        active change's spec delta. It SHALL report `unknown` when no spec or active change defines
+        the ID, and `unclosed-quote` when a start marker has no end marker after it in the same
+        file. Each finding SHALL name the file and line of the start marker. A marker inside a code
+        span or a fenced code block is shown as code, not used as a marker, and SHALL be skipped; a
+        passage SHALL be compared with its code words kept. In a folder that is not a git repository
+        it SHALL read every Markdown file outside `openspec/` and folders whose name starts with a
+        dot.
+    lockstep-checks/trace-can-flag-untraced-public-source-modules: `lockstep.yaml` MAY declare
+        `trace.untraced_modules` set to `off` (default), `warn`, or `block`, and optional
+        `trace.exclude_modules` glob patterns. When `trace.untraced_modules` is `warn` or `block`,
+        `lockstep check trace` SHALL inspect configured Python source folders for non-private
+        modules (excluding `__init__.py`, `_*.py`, and `trace.exclude_modules` matches) that define
+        at least one public class or function and have zero `Implements:` lines. Under `warn`, it
+        SHALL print each `untraced-module` finding as a warning and still exit 0 when no other trace
+        finding exists; under `block`, any `untraced-module` finding SHALL fail `lockstep check
+        trace` with exit 1.
 """
 
 import ast

@@ -2,6 +2,30 @@
 
 Implements: lockstep-guard/antigravity-cli-hooks-run-lockstep-guard-refresh-and-session-start,
     lockstep-guard/each-edit-guard-feature-is-independently-configurable-as-block-warn-or-off
+
+Requirement text (generated):
+    lockstep-guard/antigravity-cli-hooks-run-lockstep-guard-refresh-and-session-start:
+        `lockstep-hook --client antigravity` and `lockstep refresh --client antigravity` SHALL
+        translate Antigravity's camelCase `toolCall` payloads (`edit_file`, `write_file`,
+        `replace_file_content`, `multi_replace_file_content`, `write_to_file`, `run_command`) into
+        Lockstep's guard and refresh checks, log guard decisions, and emit Antigravity's JSON stdout
+        contract (`{"decision": "allow"|"deny", ...}` for `PreToolUse`, `{}` for `PostToolUse`).
+        Normal edits to implementing source files SHALL allow cleanly without injecting OpenSpec
+        prose at edit time (requirement statements live in synced docstrings). `lockstep init` and
+        the starter template SHALL install `.agents/hooks.json` under a named `"lockstep"` hook
+        entry (running from the repository root via `cd ..` because Antigravity runs commands in
+        `.agents/`) while preserving other named hooks, and the template SHALL include a flat
+        `SessionStart` handler returning `injectSteps` for the wiki index.
+    lockstep-guard/each-edit-guard-feature-is-independently-configurable-as-block-warn-or-off:
+        `guard:` in `lockstep.yaml` MUST support independent `block`, `warn`, or `off` settings for
+        `derived_targets`, `unplanned_files`, `document_homes`, and `symbols`, falling back to
+        `guard.mode` (with `derived_targets` defaulting to `block` unless `guard.mode: off`, and
+        invalid values failing closed as `block` and reported by `side_file_problems`). Edit-time
+        `context_handover` prose injection is retired because concise requirement statements are
+        synced directly into implementing `.py` docstrings. A set `PCW_MODE` environment variable
+        (`block`, `warn`, or `off`) MUST override `lockstep.yaml` `guard:` settings, and `fixed:`
+        globs MUST remain blocking under an explicit `guard.<feature>: warn` (only `off` skips
+        `fixed:`). `lockstep status --parts` MUST show configured `guard.*` settings.
 """
 
 from __future__ import annotations

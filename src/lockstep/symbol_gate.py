@@ -12,6 +12,19 @@ report (`make check`), so an agent is never refused for drift it did not cause.
 
 Implements: lockstep-checks/every-refusal-in-a-layout-repository-names-a-layout-command,
     lockstep-checks/symbol-gate-honors-all-when-present
+
+Requirement text (generated):
+    lockstep-checks/every-refusal-in-a-layout-repository-names-a-layout-command: In a layout
+        repository, the whole-tree commit check SHALL judge a planned file's docstring the same way
+        the edit hook does (allowing pointer-only files). A refusal for an undeclared, removed or
+        retyped public symbol SHALL name the file's layout row `exports:` in lockstep.yaml as where
+        to declare it. Every edit-hook refusal SHALL end by pointing to the layout rows in
+        `lockstep.yaml` and to `uv run lockstep show <file>`, and SHALL NOT point to `python -m
+        lockstep.wiki`.
+    lockstep-checks/symbol-gate-honors-all-when-present: When a planned Python source file declares
+        a static `__all__`, `lockstep.symbol_gate` and `lockstep.unplanned_symbols` MUST treat
+        `__all__` as the file's public surface so internal non-`_` helpers omitted from `__all__`
+        are not flagged as undeclared public exports.
 """
 
 from __future__ import annotations

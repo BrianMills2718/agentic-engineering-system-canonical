@@ -19,6 +19,29 @@ without `.aes/target.yaml` writes its plan as:
 `:` (`artifact_id`), so a docstring's cog block can name it.
 
 Implements: lockstep-checks/a-document-outside-its-home-is-reported
+
+Requirement text (generated):
+    lockstep-checks/the-plan-is-openspec-plus-layout-rows: In a repository whose `lockstep.yaml` has
+        a `layout:` list, Lockstep SHALL take the planned files from the `layout:` rows (path,
+        purpose, the OpenSpec requirements it implements, its tests, optionally its typed exports),
+        the governed folders from `governed:`, and the requirement text from OpenSpec. `lockstep
+        layout` SHALL create missing planned Python files with a concise module docstring holding
+        the row's purpose and its `Implements:` pointer line (without `[[[cog` blocks or copied
+        requirement prose), plus stubs for any declared exports, leaving existing files untouched. A
+        `governed:` entry ending in `/` covers every path under it, `.` covers the whole repository,
+        and any other entry covers that one file or a folder of that name.
+    lockstep-checks/a-layout-row-lists-what-its-file-implements: Lockstep SHALL report, as a layout
+        problem, a layout row whose file names in an `Implements:` line a requirement that the row's
+        `implements` list leaves out, naming the row's path and each missing requirement ID, so that
+        the plan always names every requirement its code says it implements.
+    lockstep-checks/a-document-outside-its-home-is-reported: When `lockstep.yaml` declares
+        `document_homes:` (a mapping from a folder ending in `/`, or a file path, to what belongs
+        there), Lockstep SHALL report, as a layout problem, every tracked Markdown file that sits
+        under no declared home, naming the file and listing the homes. `README.md`, `AGENTS.md` and
+        `CLAUDE.md` anywhere (any letter case), files under a hidden folder or a `tests/` folder,
+        and a file a layout row names are not reported. A home written without its trailing `/` that
+        names a folder holds that folder. A `lockstep.yaml` without `document_homes:` is not
+        checked.
 """
 
 from __future__ import annotations

@@ -5,6 +5,33 @@ Implements: lockstep-checks/arch-diagram-becomes-import-contracts, lockstep-chec
     lockstep-checks/arch-a-diagram-check-that-cannot-run-fails-as-a-tool-failure
 
 Implements: lockstep-checks/arch-a-diagram-check-that-cannot-run-fails-as-a-tool-failure, lockstep-checks/arch-a-likec4-run-ends-without-its-caller
+
+Requirement text (generated):
+    lockstep-checks/arch-diagram-becomes-import-contracts: `lockstep check arch gen` SHALL write one
+        import-linter forbidden contract per diagram element that has `python` metadata, forbidding
+        direct imports of every other mapped element it has no relation to. When LikeC4 reports the
+        diagram invalid, it SHALL stop with LikeC4's errors and write no contracts.
+    lockstep-checks/arch-committed-contracts-match-the-diagram: `lockstep check arch check` SHALL
+        exit 1 when the committed contracts file differs from what the current diagram generates.
+    lockstep-checks/arch-code-imports-match-the-diagram: `lockstep check arch check`, when the
+        committed contracts file matches the diagram, SHALL run the contracts against the code with
+        import-linter and exit 1 when any contract is broken, printing the broken contract and the
+        importing module. When import-linter is not installed it SHALL print that and exit 1; it
+        SHALL NOT pass. When the diagram maps no Python packages there is nothing to check, and it
+        SHALL pass without running import-linter.
+    lockstep-checks/arch-a-diagram-check-that-cannot-run-fails-as-a-tool-failure: `lockstep check
+        arch` SHALL report that LikeC4 could not be run, and SHALL NOT report the diagram invalid,
+        when `npx` is absent or cannot be started, when `npx likec4 validate` exits non-zero without
+        LikeC4 having run, or when the JSON export of an already-validated diagram fails. Whether
+        LikeC4 ran SHALL be decided by running it against no diagram, not by matching words in its
+        output. Each of these SHALL print `RESULT arch-<action> tool_unavailable=1 exit=1` and exit
+        1: a check that did not run must fail, not pass. A diagram LikeC4 read and rejected SHALL
+        still be reported `invalid_diagram=1`.
+    lockstep-checks/arch-a-likec4-run-ends-without-its-caller: `lockstep check arch` SHALL send
+        LikeC4's output to a file, not a pipe, and SHALL limit each LikeC4 run to 600 seconds. A run
+        past the limit SHALL be reported as a tool failure, not as an invalid diagram. Where GNU
+        `timeout` is installed, the limit SHALL stop LikeC4 and the processes it started even after
+        Lockstep has been killed.
 """
 
 import json
@@ -226,6 +253,14 @@ def lint_imports(root: Path) -> tuple[int, str]:
     """Run the committed import contracts against the code's real imports.
 
     Implements: lockstep-checks/arch-code-imports-match-the-diagram
+
+    Requirement text (generated):
+        lockstep-checks/arch-code-imports-match-the-diagram: `lockstep check arch check`, when the
+            committed contracts file matches the diagram, SHALL run the contracts against the code
+            with import-linter and exit 1 when any contract is broken, printing the broken contract
+            and the importing module. When import-linter is not installed it SHALL print that and
+            exit 1; it SHALL NOT pass. When the diagram maps no Python packages there is nothing to
+            check, and it SHALL pass without running import-linter.
 
     Args:
         root: Repository root holding `.importlinter` and the source folders.

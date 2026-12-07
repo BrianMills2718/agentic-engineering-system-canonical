@@ -6,6 +6,45 @@ Implements: lockstep-checks/status-links-each-requirement-to-its-code-and-tests,
 
 
 Implements: lockstep-checks/a-plan-closes-requirement-ids-only-when-they-pass
+
+Requirement text (generated):
+    lockstep-checks/status-links-each-requirement-to-its-code-and-tests: `lockstep status` SHALL
+        list, for each requirement, the symbols whose docstrings implement it with each symbol's
+        `file:line`, and for each scenario, the tests marked with its ID, recomputed from the
+        repository on every run, as a table, as JSON (`--json`) or as the Markdown page (`--md`).
+        `lockstep check project` SHALL write `docs/links.json` in a repository with a `docs/` folder
+        and recognized OpenSpec requirements: a `version` and a list of `nodes`, each with `id`,
+        `type` (`capability`, `requirement`, `scenario`, `test`, `file`, `symbol`, `plan`, `quote`
+        or `decision`), `title`, `file`, `line` and `links` (the IDs of the nodes it points to:
+        capability to its requirements, requirement to its scenarios and implementing symbols,
+        scenario to its tests, symbol and test to their file, plan to the IDs on its `Closes:` line,
+        quote to the ID in its `lockstep quote` marker, decision to the files, folders, requirements
+        and capabilities its `Governs:` line names), and `--check` SHALL not report the file when
+        git ignores it. A `plan` node SHALL be written for each plan in `docs/plans/` and each
+        active or archived OpenSpec change proposal with a `Closes:` line, with `state` `active` or
+        `archived`; a `quote` node, with ID `<file>:<line>`, for each quote marker, with `state`
+        from the trace check; an ID either names that no node has SHALL be listed in its `unknown`
+        field, not in `links`. Each requirement node SHALL carry `source`, the text of its `Source:`
+        line, and `source_kind`, as the sources check classifies it. A `decision` node, with ID
+        `decision/<file stem>`, SHALL be written for each record in `docs/decisions/`, with
+        `status`, `superseded_by`, `source`, `source_kind` and `governs` (every `Governs:` target as
+        written); a path target SHALL also be a `file` node.
+    lockstep-checks/status-reads-test-results-from-this-revision: `lockstep status` SHALL mark a
+        scenario passing, failing or skipped only from a test-result file recorded at the current
+        commit with a clean tree, or recorded on working files whose git tree equals the current
+        commit's tree when nothing is uncommitted now, and SHALL mark it `not run at this revision`
+        otherwise. `make check` SHALL record that git tree in `.code2check/run.json` as `tree`,
+        through `lockstep record-tree`, after its last step that rewrites files and also when a test
+        fails: the tree of the tracked files and the untracked files git does not ignore, as they
+        are on disk, built in a temporary index so that the repository's own index is not changed.
+        `lockstep record-tree` SHALL record nothing and exit 1 when there is no run record from
+        `make check`, or its test-result file is older than that record.
+    lockstep-checks/a-plan-closes-requirement-ids-only-when-they-pass: `lockstep status` SHALL read
+        the `Closes:` line of each plan and OpenSpec change and report each listed ID that is
+        unimplemented, untested or not passing as open for that plan. It SHALL give a requirement or
+        scenario the state `changed, not archived` when an active change's spec delta holds text for
+        it that differs from the spec's (runs of whitespace counting as one space), whatever its
+        tests' results, and SHALL report it as open for a plan that lists it.
 """
 
 import argparse
@@ -121,6 +160,19 @@ def record_tree_cli(argv: list[str]) -> int:
     """`lockstep record-tree`: add the tested tree to the run record `make check` wrote.
 
     Implements: lockstep-checks/status-reads-test-results-from-this-revision
+
+    Requirement text (generated):
+        lockstep-checks/status-reads-test-results-from-this-revision: `lockstep status` SHALL mark a
+            scenario passing, failing or skipped only from a test-result file recorded at the
+            current commit with a clean tree, or recorded on working files whose git tree equals the
+            current commit's tree when nothing is uncommitted now, and SHALL mark it `not run at
+            this revision` otherwise. `make check` SHALL record that git tree in
+            `.code2check/run.json` as `tree`, through `lockstep record-tree`, after its last step
+            that rewrites files and also when a test fails: the tree of the tracked files and the
+            untracked files git does not ignore, as they are on disk, built in a temporary index so
+            that the repository's own index is not changed. `lockstep record-tree` SHALL record
+            nothing and exit 1 when there is no run record from `make check`, or its test-result
+            file is older than that record.
 
     Args:
         argv: `--repo PATH` (default: the current folder).
@@ -299,6 +351,14 @@ def markdown(result: Report) -> str:
 
     Implements: lockstep-checks/the-docs-site-shows-coverage-at-its-commit
 
+    Requirement text (generated):
+        lockstep-checks/the-docs-site-shows-coverage-at-its-commit: `lockstep check project` SHALL
+            write `docs/status.md` in a repository with a `docs/` folder and recognized OpenSpec
+            requirements, listing every requirement and scenario with the state `lockstep status`
+            gives when no test run is recorded, and `--check` SHALL fail when the page is stale,
+            except that when git ignores `docs/status.md` the page is build output and `--check`
+            SHALL not report it.
+
 
     Args:
         result: The report to show.
@@ -359,6 +419,30 @@ def links(result: Report, root: Path | None = None) -> dict:
 
     Implements: lockstep-checks/status-links-each-requirement-to-its-code-and-tests
 
+    Requirement text (generated):
+        lockstep-checks/status-links-each-requirement-to-its-code-and-tests: `lockstep status` SHALL
+            list, for each requirement, the symbols whose docstrings implement it with each symbol's
+            `file:line`, and for each scenario, the tests marked with its ID, recomputed from the
+            repository on every run, as a table, as JSON (`--json`) or as the Markdown page
+            (`--md`). `lockstep check project` SHALL write `docs/links.json` in a repository with a
+            `docs/` folder and recognized OpenSpec requirements: a `version` and a list of `nodes`,
+            each with `id`, `type` (`capability`, `requirement`, `scenario`, `test`, `file`,
+            `symbol`, `plan`, `quote` or `decision`), `title`, `file`, `line` and `links` (the IDs
+            of the nodes it points to: capability to its requirements, requirement to its scenarios
+            and implementing symbols, scenario to its tests, symbol and test to their file, plan to
+            the IDs on its `Closes:` line, quote to the ID in its `lockstep quote` marker, decision
+            to the files, folders, requirements and capabilities its `Governs:` line names), and
+            `--check` SHALL not report the file when git ignores it. A `plan` node SHALL be written
+            for each plan in `docs/plans/` and each active or archived OpenSpec change proposal with
+            a `Closes:` line, with `state` `active` or `archived`; a `quote` node, with ID
+            `<file>:<line>`, for each quote marker, with `state` from the trace check; an ID either
+            names that no node has SHALL be listed in its `unknown` field, not in `links`. Each
+            requirement node SHALL carry `source`, the text of its `Source:` line, and
+            `source_kind`, as the sources check classifies it. A `decision` node, with ID
+            `decision/<file stem>`, SHALL be written for each record in `docs/decisions/`, with
+            `status`, `superseded_by`, `source`, `source_kind` and `governs` (every `Governs:`
+            target as written); a path target SHALL also be a `file` node.
+
     Args:
         result: The report to read the links from.
         root: Repository root; when given, the link lines the repository already writes are read too: plans
@@ -401,6 +485,16 @@ def _layout_nodes(root: Path, node: Callable[..., dict], link: Callable[[dict, s
     """Add a `file` node per `lockstep.yaml` layout row and a `symbol` node per export, each `planned` or `exists`.
 
     Implements: lockstep-checks/links-show-planned-files-and-exports
+
+    Requirement text (generated):
+        lockstep-checks/links-show-planned-files-and-exports: In a repository whose `lockstep.yaml`
+            has `layout:` rows, `docs/links.json` SHALL hold a `file` node for each row's path and a
+            `symbol` node for each declared export, each with `state` `planned` when the file (or,
+            for an export, the top-level function or class of that name in the file) does not exist
+            yet and `exists` when it does. A row's `file` node SHALL link to the requirements the
+            row implements and to its test files; an export's `symbol` node, with ID the file's
+            module path and the export name, SHALL link to the file. An implementer found in a
+            comment line (no Python symbol) SHALL link its requirement to the `file` node directly.
     """
     import ast
 

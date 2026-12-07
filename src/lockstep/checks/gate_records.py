@@ -19,6 +19,16 @@ def record_gate_verdict(log: Path, repo: Path, gate: str, mode: str, outcome: st
     """Append this gate run to <log's folder>/planning-verdicts/<date>.jsonl; a write that fails goes to on_error.
 
     Implements: ship/every-planning-gate-run-is-recorded
+
+    Requirement text (generated):
+        ship/every-planning-gate-run-is-recorded: Each time ship runs one of its two planning gates
+            it SHALL append one JSON line to `planning-verdicts/<YYYY-MM-DD>.jsonl` beside the day's
+            ship log, holding `time`, `repo` (owner/name from origin), `branch`, `head`, `gate`,
+            `mode`, `outcome` (`pass`, `skipped`, `warn`, `refuse`, `unavailable` or `off`),
+            `reason` (the refusal or skip reason, or null) and `log` (the day's ship log). When zero
+            one-page plans are touched or the planning validator is skipped because no plan content
+            changed, `outcome` SHALL be `skipped` rather than `pass`. A record that cannot be
+            written SHALL NOT stop the merge; the day's log SHALL say so.
     """
     def git(*args: str) -> str:
         done = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, errors="replace")

@@ -16,10 +16,10 @@ entities:
   - {id: ENT-CHECK, what: "local check verdict bound to a git tree SHA"}
 processes:
   - id: PROC-GUARD
-    what: "PreToolUse edit hook (`lockstep-hook`) guards derived targets and hands over requirement text"
+    what: "PreToolUse edit hook (`lockstep-hook`) guards derived targets, document homes, and optional layout rules"
     enforces: [RULE-DERIVED-TARGETS-READONLY]
   - id: PROC-PROJECT
-    what: "`lockstep refresh` / `lockstep check project` statically projects declared source facts"
+    what: "PostToolUse `lockstep refresh` / `lockstep check project` syncs requirement docstrings, declared source facts, and generated navigation"
     enforces: [RULE-FACTS-ONE-AUTHORITY]
   - id: PROC-CHECK
     what: "`lockstep check trace` verifies OpenSpec requirements and scenarios map to code and tests"

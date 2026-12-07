@@ -55,39 +55,15 @@ Source: Brian, 2026-11-11, "i approve single tool desing re d4" (proposals/one-p
 
 ### Requirement: Handing over text never approves an edit
 
-When the edit hook lets a call through with only context (requirement text, a plan, a warning), its answer to Claude Code and to Codex SHALL carry that context without a `permissionDecision`, so the agent's own permission settings still decide whether the edit runs; a refusal SHALL keep `permissionDecision: deny` and its reason.
+When the edit hook lets a call through with only a warning (`warn`-mode guard warning for unplanned files, misplaced documents, symbols, or derived targets), its answer to Claude Code and to Codex SHALL carry that warning without a `permissionDecision`, so the agent's own permission settings still decide whether the edit runs; a refusal SHALL keep `permissionDecision: deny` and its reason.
 
-Source: inferred by agent: Claude Code treats a PreToolUse `allow` as approving the call without the user's prompt (probe 2026-11-23: a context-only answer with no decision still reaches the model); the template now installs the hook in every copy (plan https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/ddf7c9e96d4392b021756f16f4fb5c4e5919be86/docs/planning/linked-chain-core-2026-11-23.md).
+Source: Brian, 2026-12-06 ("i apprve all yoru recomemdnaitons" on 2B: edit-time requirement prose handover retired in favor of synced docstrings; warning-only guard messages still omit `permissionDecision`); earlier inferred by agent (2026-11-23).
 
 #### Scenario: A context-only answer carries no decision
 
-- **GIVEN** an edit the hook lets through with requirement text
+- **GIVEN** an edit the hook lets through with a `warn`-mode guard warning
 - **WHEN** the hook answers for Claude Code
 - **THEN** the answer has `additionalContext` and no `permissionDecision`
-
-### Requirement: Agents get requirement text from the shell too
-
-In a repository with OpenSpec specs, the edit hook SHALL answer a shell command that writes a file whose docstrings carry `Implements:` lines with those requirements' text, without a `permissionDecision`, and SHALL log the call as `openspec_text` with the requirement IDs; read-only shell commands (`cat`, `sed -n`, `grep`) and commands writing no implementing or decision-governed file SHALL get no requirement-text handover so read-only sessions do not bloat context.
-
-Source: Brian, 2026-12-04: "i approve all of these" (stopping read-only shell commands from inflating agent context from 154k to 513k tokens).
-
-#### Scenario: A shell command on an implementing file gets its requirement text
-
-- **GIVEN** a file whose docstring says `Implements: ship/<requirement>`
-- **WHEN** the agent writes it with a heredoc (`cat >`), edits it with `sed -i`, or redirects output into it, versus reading it with `cat`, `sed -n`, or `grep`
-- **THEN** the write commands receive that requirement's text and no decision, while the read-only commands receive no requirement text
-
-### Requirement: Agents get the decisions that govern a file
-
-In a repository with OpenSpec specs and a `docs/decisions/` folder, the edit hook SHALL hand an agent that edits a file, or names it in a shell command, each decision record whose `Governs:` line names that file, a folder above it (a target ending in `/` or naming an existing folder), or a requirement or capability the file implements, after any requirement text and without a `permissionDecision`. It SHALL read the record's existing lines only: `Governs:` (or `- Governs:`, comma separated, anchors ignored for paths), `status:` front matter or a `Status:` line, and `superseded_by:` or the text after "superseded by". Each decision SHALL be given as its ID, title, status, file and decision paragraph cut at 600 characters, at most three in full (own path first, then requirement or capability, then folder) and the rest by ID; a superseded decision SHALL be flagged with its successor. The hook SHALL log the decision IDs as `decisions` on the `openspec_text` record. No check SHALL fail on a `Governs:` target that names nothing.
-
-Source: Brian, 2026-11-23: "i approve" (decision -> requirement or code links that the hook hands over, read from lines that already exist); plan https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/ddf7c9e96d4392b021756f16f4fb5c4e5919be86/docs/planning/links-existing-lines-2026-11-23.md
-
-#### Scenario: An edit to a governed file gets its decisions
-
-- **GIVEN** a file implementing a requirement, a superseded decision governing its path, an accepted decision governing the requirement's capability, and a decision governing its folder
-- **WHEN** the agent edits it, edits another file in the folder, or rewrites that file with `sed -i`
-- **THEN** the hook's answer gives the requirement text, then the three decisions in that order with the superseded one flagged, the log record names them under `decisions`, and a file nothing governs and nothing implements gets no answer
 
 ### Requirement: An unplanned file is refused where the plan marks it fixed and warned about elsewhere
 
@@ -461,38 +437,38 @@ the ones a fresh copy uses on day one is inferred by agent.
 
 ### Requirement: Antigravity CLI hooks run lockstep guard, refresh, and session start
 
-`lockstep-hook --client antigravity` and `lockstep refresh --client antigravity` SHALL translate Antigravity's camelCase `toolCall` payloads (`edit_file`, `write_file`, `replace_file_content`, `multi_replace_file_content`, `write_to_file`, `run_command`) into Lockstep's guard and refresh checks, log guard decisions, and emit Antigravity's JSON stdout contract (`{"decision": "allow"|"deny", ...}` for `PreToolUse`, `{}` for `PostToolUse`). `lockstep init` and the starter template SHALL install `.agents/hooks.json` under a named `"lockstep"` hook entry (running from the repository root via `cd ..` because Antigravity runs commands in `.agents/`) while preserving other named hooks, and the template SHALL include a flat `SessionStart` handler returning `injectSteps` for `generated/wiki/index.md`.
+`lockstep-hook --client antigravity` and `lockstep refresh --client antigravity` SHALL translate Antigravity's camelCase `toolCall` payloads (`edit_file`, `write_file`, `replace_file_content`, `multi_replace_file_content`, `write_to_file`, `run_command`) into Lockstep's guard and refresh checks, log guard decisions, and emit Antigravity's JSON stdout contract (`{"decision": "allow"|"deny", ...}` for `PreToolUse`, `{}` for `PostToolUse`). Normal edits to implementing source files SHALL allow cleanly without injecting OpenSpec prose at edit time (requirement statements live in synced docstrings). `lockstep init` and the starter template SHALL install `.agents/hooks.json` under a named `"lockstep"` hook entry (running from the repository root via `cd ..` because Antigravity runs commands in `.agents/`) while preserving other named hooks, and the template SHALL include a flat `SessionStart` handler returning `injectSteps` for the wiki index.
 
-Source: Brian, 2026-12-04: "lets do 1 and investigate 2" (item 1: "Investigate and wire Antigravity CLI hooks in AES (template/ + lockstep init + dodaf/osint-workbench) so real sessions actually log mid-turn hook telemetry").
+Source: Brian, 2026-12-06 ("i apprve all yoru recomemdnaitons" on 2B: remove edit-time requirement prose injection in favor of synced docstrings); earlier Brian, 2026-12-04.
 
 #### Scenario: Antigravity PreToolUse logs and enforces derived targets and requirement handovers
 
 - **GIVEN** a layout-free repository with `generated_wiki: true` and an implementing source file
 - **WHEN** `lockstep-hook --client antigravity` receives Antigravity `toolCall` JSON for editing `generated/wiki/core.md` and for editing the implementing source file
-- **THEN** the `generated/wiki/core.md` edit returns `{"decision": "deny", "reason": ...}`, the source edit returns `{"decision": "allow", "reason": ...}` with the requirement text, and both decisions are logged
+- **THEN** the `generated/wiki/core.md` edit returns `{"decision": "deny", "reason": ...}`, the source edit returns `{"decision": "allow"}` without injecting requirement prose, and both decisions are logged
 
 #### Scenario: Antigravity PostToolUse refreshes generated wiki and prints valid JSON
 
 - **GIVEN** a repository with `generated_wiki: true` and an edited source file
 - **WHEN** `lockstep refresh --client antigravity` receives Antigravity `toolCall` JSON for `edit_file` and for a read-only `run_command`
-- **THEN** stdout is valid JSON `{}` in both cases, `edit_file` refreshes `generated/wiki/`, and the read-only `run_command` skips refresh
+- **THEN** stdout is valid JSON `{}` in both cases, `edit_file` refreshes `generated/wiki/` and implementing docstrings, and the read-only `run_command` skips refresh
 
 #### Scenario: Lockstep init and the starter template install Antigravity hooks without overwriting others
 
 - **GIVEN** a repository with an existing named hook in `.agents/hooks.json` and a rendered Copier template copy
 - **WHEN** `lockstep init` runs twice on the repository and the template copy's `.agents/hooks.json` is read and its `SessionStart` handler runs
-- **THEN** `lockstep init` merges `"lockstep"` into `.agents/hooks.json` preserving the existing hook and is idempotent on the second run, and the template copy's `SessionStart` returns `injectSteps` containing `generated/wiki/index.md`
+- **THEN** `lockstep init` merges `"lockstep"` into `.agents/hooks.json` preserving the existing hook and is idempotent on the second run, and the template copy's `SessionStart` returns `injectSteps` containing the wiki index
 
 ### Requirement: Each edit-guard feature is independently configurable as block, warn, or off
 
-`guard:` in `lockstep.yaml` MUST support independent `block`, `warn`, or `off` settings for `derived_targets`, `unplanned_files`, `document_homes`, `symbols`, and `context_handover`, falling back to `guard.mode` (with `derived_targets` defaulting to `block` unless `guard.mode: off`, `context_handover` defaulting to `warn` unless `guard.mode: off`, and invalid values failing closed as `block` and reported by `side_file_problems`). A set `PCW_MODE` environment variable (`block`, `warn`, or `off`) MUST override `lockstep.yaml` `guard:` settings, and `fixed:` globs MUST remain blocking under an explicit `guard.<feature>: warn` (only `off` skips `fixed:`). `lockstep status --parts` MUST show configured `guard.*` settings.
+`guard:` in `lockstep.yaml` MUST support independent `block`, `warn`, or `off` settings for `derived_targets`, `unplanned_files`, `document_homes`, and `symbols`, falling back to `guard.mode` (with `derived_targets` defaulting to `block` unless `guard.mode: off`, and invalid values failing closed as `block` and reported by `side_file_problems`). Edit-time `context_handover` prose injection is retired because concise requirement statements are synced directly into implementing `.py` docstrings. A set `PCW_MODE` environment variable (`block`, `warn`, or `off`) MUST override `lockstep.yaml` `guard:` settings, and `fixed:` globs MUST remain blocking under an explicit `guard.<feature>: warn` (only `off` skips `fixed:`). `lockstep status --parts` MUST show configured `guard.*` settings.
 
-Source: Brian, 2026-12-04: "i approve all of these" (fixing `PCW_MODE` precedence and `fixed:` consistency under explicit `warn`).
+Source: Brian, 2026-12-06 ("i apprve all yoru recomemdnaitons" on 2B: delete redundant PreToolUse `context_handover` prose injection); earlier Brian, 2026-12-04.
 
 #### Scenario: Context handover can be switched off while derived target protection blocks
 
-- **WHEN** `guard:` sets `context_handover: off` and `derived_targets: block`
-- **THEN** editing an implementing source file injects no requirement text while editing a `generated/` file is still refused
+- **WHEN** `guard:` sets `derived_targets: block` and an agent edits an implementing source file or a `generated/` file
+- **THEN** editing the implementing source file injects no requirement text while editing `generated/` is refused
 
 #### Scenario: Derived targets can be set to warn or off independently
 

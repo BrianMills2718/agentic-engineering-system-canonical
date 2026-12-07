@@ -1,6 +1,17 @@
 """Read the Lockstep layout plan (`lockstep.yaml` + OpenSpec) and committed git blobs.
 
 Implements: lockstep-checks/the-plan-is-openspec-plus-layout-rows
+
+Requirement text (generated):
+    lockstep-checks/the-plan-is-openspec-plus-layout-rows: In a repository whose `lockstep.yaml` has
+        a `layout:` list, Lockstep SHALL take the planned files from the `layout:` rows (path,
+        purpose, the OpenSpec requirements it implements, its tests, optionally its typed exports),
+        the governed folders from `governed:`, and the requirement text from OpenSpec. `lockstep
+        layout` SHALL create missing planned Python files with a concise module docstring holding
+        the row's purpose and its `Implements:` pointer line (without `[[[cog` blocks or copied
+        requirement prose), plus stubs for any declared exports, leaving existing files untouched. A
+        `governed:` entry ending in `/` covers every path under it, `.` covers the whole repository,
+        and any other entry covers that one file or a folder of that name.
 """
 
 from __future__ import annotations

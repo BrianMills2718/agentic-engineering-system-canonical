@@ -2,9 +2,32 @@
 
 Implements: ship/enforce-max-prod-lines-repository-budget-before-running-the-check,
     ship/refuse-newly-added-evaluation-or-benchmark-harnesses-under-src
+
+Requirement text (generated):
+    ship/enforce-max-prod-lines-repository-budget-before-running-the-check: When a repository's
+        `lockstep.yaml` defines `maintainability.max_prod_lines` and `checks.maintainability` on the
+        remote default branch is not `off`, `ship` SHALL count tracked non-generated Python lines
+        (excluding generated `Requirement text (generated):` docstring blocks) under `src/`,
+        `scripts/`, and any top-level flat-layout Python package directory (a top-level directory
+        containing `__init__.py` outside non-production directories such as `tests/` or `docs/`) on
+        `HEAD` against the merge base with the remote default branch before running the repository
+        check. When `head_lines > max_prod_lines` and `head_lines > base_lines`, `ship` SHALL refuse
+        and push nothing (or print a warning and continue when `checks.maintainability` on the
+        default branch is `warn`). A branch that does not increase total lines (`head_lines <=
+        base_lines`) SHALL be allowed even while over budget, and a feature branch SHALL NOT disable
+        the sprawl gate by setting `checks.maintainability: off` locally.
+    ship/refuse-newly-added-evaluation-or-benchmark-harnesses-under-src: Unless
+        `checks.maintainability` on the remote default branch is `off` in `lockstep.yaml`, `ship`
+        SHALL inspect newly added or renamed `.py` files (`--no-renames`) under `src/` and any
+        top-level flat-layout Python package directory relative to the merge base with the remote
+        default branch and SHALL refuse any newly added or renamed module whose stem matches
+        `(?:^|_)(evaluation|benchmark|experiment)(?:_|$)` (or print a warning and continue when
+        `checks.maintainability` is `warn`). Pre-existing matching files on the base commit SHALL
+        NOT be refused.
 """
 from __future__ import annotations
 
+import ast
 import re
 import subprocess
 from pathlib import Path
@@ -120,8 +143,51 @@ def _discover_git_roots(repo: Path, rev: str) -> tuple[tuple[str, ...], tuple[st
     return prod_roots, code_roots
 
 
+_GENERATED_DOCSTRING_HEADER = "Requirement text (generated):"
+
+
+def _generated_lines_in_span(lines: list[str], start: int, end: int) -> set[int]:
+    """Return 0-based line indices of `Requirement text (generated):` blocks inside docstring `[start, end)`."""
+    excluded: set[int] = set()
+    i = start
+    while i < end:
+        if lines[i].strip() == _GENERATED_DOCSTRING_HEADER:
+            if i > start and not lines[i - 1].strip():
+                excluded.add(i - 1)
+            j = i
+            while j < end and lines[j].strip():
+                excluded.add(j)
+                j += 1
+            i = j
+        else:
+            i += 1
+    return excluded
+
+
+def count_prod_lines(text: str) -> int:
+    """Count Python lines excluding generated `Requirement text (generated):` docstring blocks."""
+    if not text:
+        return 0
+    lines = text.splitlines()
+    if _GENERATED_DOCSTRING_HEADER not in text:
+        return len(lines)
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:
+        return len(lines)
+    excluded: set[int] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and node.body:
+            first = node.body[0]
+            if isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant) and isinstance(first.value.value, str):
+                excluded |= _generated_lines_in_span(
+                    lines, first.value.lineno - 1, (first.value.end_lineno or first.value.lineno) - 1
+                )
+    return len(lines) - len(excluded)
+
+
 def _count_tree_prod_lines(repo: Path, rev: str) -> int:
-    """Count total lines of tracked `.py` files under `src/`, flat packages, and `scripts/` at `rev`."""
+    """Count total non-generated lines of tracked `.py` files under `src/`, flat packages, and `scripts/` at `rev`."""
     prod_roots, _ = _discover_git_roots(repo, rev)
     if not prod_roots:
         return 0
@@ -134,12 +200,12 @@ def _count_tree_prod_lines(repo: Path, rev: str) -> int:
             capture_output=True, check=True,
         ).stdout
         if blob:
-            total += blob.count(b"\n") + (0 if blob.endswith(b"\n") else 1)
+            total += count_prod_lines(blob.decode("utf-8", errors="replace"))
     return total
 
 
 def _count_working_prod_lines(repo: Path) -> int:
-    """Count lines of working-tree `.py` files under `src/`, flat packages, and `scripts/`."""
+    """Count non-generated lines of working-tree `.py` files under `src/`, flat packages, and `scripts/`."""
     roots: list[Path] = []
     for name in ("src", "scripts"):
         cand = repo / name
@@ -155,7 +221,7 @@ def _count_working_prod_lines(repo: Path) -> int:
                 continue
             blob = py.read_bytes()
             if blob:
-                total += blob.count(b"\n") + (0 if blob.endswith(b"\n") else 1)
+                total += count_prod_lines(blob.decode("utf-8", errors="replace"))
     return total
 
 

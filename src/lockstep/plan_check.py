@@ -13,6 +13,21 @@ Exit: the validator's status (0 passes, 1 problems; a package failing only fresh
 fetched or run, or exits with another status.
 
 Implements: lockstep-checks/lockstep-plan-check-runs-company-planning-s-validator
+
+Requirement text (generated):
+    lockstep-checks/lockstep-plan-check-runs-company-planning-s-validator: `lockstep plan check`
+        SHALL accept `--repo PATH` (default the current directory) and `--json`. It SHALL run
+        Company Planning's `validate_planning_package.py` on `docs/planning/planning-package.json`
+        under the repository, fetched from origin/main of Company Planning and run by the same
+        function and interpreter choice `ship` uses (so `SHIP_PLANNING_VALIDATOR`,
+        `SHIP_COMPANY_PLANNING` and `SHIP_VALIDATOR_PYTHON` work the same), print the validator's
+        output, and exit with the validator's exit status, except that, as in `ship`, a package that
+        fails only the freshness check (it passes with `--no-freshness`) exits 0 with a warning.
+        When `docs/planning/work-units.json` exists it SHALL also report the work-unit problems and
+        exit 1 when there are any. It SHALL exit 2, saying why, when the repository has no planning
+        package or the validator cannot be fetched or run, or exits with a status other than 0 or 1.
+        With `--json` it SHALL print one object with `ok`, the validator's exit status and output,
+        and the work-unit problems. Lockstep SHALL hold no copy of the validator's checks.
 """
 
 from __future__ import annotations
@@ -91,6 +106,25 @@ def fetch_planning_validator(run: Run) -> tuple[str | None, str | None]:
 
     Implements: lockstep-checks/the-validator-s-source-is-set-in-lockstep-yaml
 
+    Requirement text (generated):
+        lockstep-checks/the-validator-s-source-is-set-in-lockstep-yaml: `ship` and `lockstep plan
+            check` SHALL take Company Planning's validator from the first of:
+            `SHIP_PLANNING_VALIDATOR` (a file, used as given); `SHIP_COMPANY_PLANNING` (a local
+            Company Planning checkout, read at `origin/<ref>`); `planning.validator.repo` in
+            `lockstep.yaml` on the repository's default branch at `origin` (an address git can
+            clone, kept as a bare clone under `$XDG_CACHE_HOME/lockstep/`, default
+            `~/.cache/lockstep/`, in a folder named by a hash of the address, cloned or fetched
+            under a file lock with `GIT_TERMINAL_PROMPT=0`, ssh `BatchMode=yes` and a 300-second
+            timeout, and read at `<ref>`); else `~/code2/company-planning` read at `origin/<ref>`.
+            `planning.validator.ref` SHALL name a branch, `main` when absent. Each run SHALL print
+            and log the line `ship: planning validator: <source>` naming the source that won and
+            why, and SHALL print and log a warning when an environment variable overrides a
+            configured repository. A `planning.validator` that is not a mapping of a text `repo` and
+            an optional text `ref` SHALL refuse with a configuration error naming the setting. A
+            clone or fetch that fails or times out SHALL be reported as the validator not fetchable,
+            naming the address. Credentials SHALL come only from the user's own git setup, never
+            from `lockstep.yaml`.
+
     Raises:
         ConfigError: `planning.validator` in lockstep.yaml is malformed.
     """
@@ -145,6 +179,14 @@ def validator_command(python: list[str], validator: str, repo: Path) -> list[str
     """Build the shared validator command, keeping the schema selected by the operator.
 
     Implements: lockstep-checks/the-validator-can-use-an-installed-graph-schema
+
+    Requirement text (generated):
+        lockstep-checks/the-validator-can-use-an-installed-graph-schema: When the operator sets a
+            nonempty `SHIP_TYPED_GRAPH_SCHEMA`, both `ship` and `lockstep plan check` SHALL pass
+            that local path as the value of the Company Planning validator's `--typed-graph-schema`
+            option for the initial check and any freshness retry. An unset or empty variable SHALL
+            leave the option absent so that the selected validator uses its own default. The
+            validator SHALL continue to judge the graph.
     """
     command = [*python, validator, "--repo", str(repo)]
     schema = os.environ.get("SHIP_TYPED_GRAPH_SCHEMA")

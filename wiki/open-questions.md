@@ -84,7 +84,7 @@ Generated from [docs/planning/open-questions.json](../docs/planning/open-questio
 | Q62 | open | agent | Same session resumed twice |
 | Q63 | open | agent | Acceptance lines read against the diff |
 | Q64 | open | brian | Single wiki/index.md vs generated/wiki/ split |
-| Q65 | open | brian | 3-way sync: docstrings vs PreToolUse injection |
+| Q65 | resolved | brian | 3-way sync: docstrings vs PreToolUse injection |
 | Q66 | open | brian | Pre-implementation planning layer defaults |
 | Q67 | open | brian | Concern roots and UI Object Model vs document_homes |
 | Q68 | open | brian | Intent-alignment gate beyond structural trace |

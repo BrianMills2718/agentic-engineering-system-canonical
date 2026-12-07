@@ -5,6 +5,25 @@ Each new planned Python file gets a concise module docstring holding its purpose
 
 Implements: lockstep-checks/the-plan-is-openspec-plus-layout-rows,
     lockstep-checks/layout-sync-updates-exports-from-python-ast-without-hand-editing-yaml
+
+Requirement text (generated):
+    lockstep-checks/the-plan-is-openspec-plus-layout-rows: In a repository whose `lockstep.yaml` has
+        a `layout:` list, Lockstep SHALL take the planned files from the `layout:` rows (path,
+        purpose, the OpenSpec requirements it implements, its tests, optionally its typed exports),
+        the governed folders from `governed:`, and the requirement text from OpenSpec. `lockstep
+        layout` SHALL create missing planned Python files with a concise module docstring holding
+        the row's purpose and its `Implements:` pointer line (without `[[[cog` blocks or copied
+        requirement prose), plus stubs for any declared exports, leaving existing files untouched. A
+        `governed:` entry ending in `/` covers every path under it, `.` covers the whole repository,
+        and any other entry covers that one file or a folder of that name.
+    lockstep-checks/layout-sync-updates-exports-from-python-ast-without-hand-editing-yaml: `lockstep
+        layout sync` MUST read typed public signatures from Python source files via AST (without
+        executing code), default to propose/check mode (reporting drift without modifying
+        `lockstep.yaml`), apply updates atomically with wide YAML formatting (`width=4096`,
+        preserving comments and avoiding trailing-space re-wrapping) only when `--write` is passed,
+        refuse untyped public functions instead of mirroring them, compare normalized signatures via
+        `parse_export`, exit 2 on Python syntax errors, and strip only a leading `./` prefix from
+        `--file` paths.
 """
 
 from __future__ import annotations
