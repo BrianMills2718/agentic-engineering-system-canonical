@@ -14,7 +14,7 @@
 - **Recent stability, triage, and audit updates (PRs #1161–#1208, 2026-12-06):**
   - Fixed `ship.py` `.venv` resync (`#1018`/`#1084`), `hook._removed_paths` following `cd` (`#1115`), `template/README.md.jinja` links & `.githooks` fail-closed remote fetch (`#1135`, `#1165`), `layout_wiki.py` 65 KB summary truncation (`#1165`), mutation-test survivors (`#1163`, `#1167`), `#1123` replay/record/read-before-write defects (`#1162`, `#1170`), `ship` memory admission & xdist worker cap (PR `#1205`, closed `#1107`), `shell_targets` process-substitution and cross-segment env writes (PR `#1206`, closed `#1121`), closed `#985`, added `UI Object Model` guidance to `template/AGENTS.md.jinja` (PR `#1207`), and added fail-fast `CHECK_TEST_SCOPE=changed` to `Makefile` (PR `#1208`).
   - Organized the navigational wiki (`wiki/index.md`) and published the explicit full-repo audit (`wiki/audit.md` + `docs/planning/open-questions.json` `Q64`–`Q71`) capturing all architectural inconsistencies, code/doc bugs, risks, recommendations, and open questions; repaired 9 broken post-Trim-Slice-3 doc links.
-  - Open GitHub issues: `3` active (`#1181`, `#1120`, `#856` — `#1136` closed as duplicate of `code2-workspace#314`, 13 workspace-consolidation tickets transferred to `code2-workspace#1218`–`#1230`), plus `235` `on-hold`.
+  - Open GitHub issues: `3` active (`#1181`, `#1120`, `#856` — `#1136` closed as duplicate of `code2-workspace#314`, 13 workspace-consolidation tickets transferred to `code2-workspace#1218`–`#1230`), plus `235` `on-hold`. Open `owner: brian` questions in `docs/planning/open-questions.json`: `0` (`Q2`, `Q44`, `Q56`, `Q58` closed 2026-12-07; `BrianMills2718/code2-template` confirmed archived).
 
 ## Boundaries & parked work
 

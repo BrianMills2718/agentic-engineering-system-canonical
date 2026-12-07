@@ -109,13 +109,7 @@ Full structured entries (with question, evidence, recommendation, and default) l
 
 ### Remaining architectural and product decisions (owner: Brian)
 
-All 8 audit alignment questions (`Q64`–`Q70`, `Q72`) are now resolved and shipped (`PR #1222`, `PR #1224`, `PR #1225`, `PR #1226`). Only 4 historical repository/rollout calls remain open for Brian:
-
-| ID | Topic | Summary |
-| --- | --- | --- |
-| `Q2` | Inside Success rollout | Close historical Decision 0011 item 4 (paused v0.2 `aes` CLI rollout) or keep it open. |
-| `Q44`, `Q56` | Project Meta retirement & archived docs | Close archived `project-meta` docs triage (`Q56`) and settle any remaining retirement steps (`Q44`). |
-| `Q58` | `code2-template` archival | Archive superseded `code2-template` and migrate its 6 repos adopt-when-changed. |
+**0 open** (`Q64`–`Q70` and `Q72` shipped in PRs `#1222`–`#1226`, and the 4 historical repository/rollout calls `Q2`, `Q44`, `Q56`, `Q58` were closed on 2026-12-07 per Brian's approval: Decision 0011 item 4 closed, archived `project-meta` retirement/docs triage settled by GitHub archive, and `BrianMills2718/code2-template` confirmed archived with adopt-when-changed migration for its six copies).
 
 ### Remaining verification gaps (owner: agent)
 
