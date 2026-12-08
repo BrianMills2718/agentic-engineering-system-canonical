@@ -97,6 +97,14 @@ def addon_settings() -> AddonSettings:
     )
 
 
+def extra_cache_folders() -> frozenset[str]:
+    """Folder names counted as caches beyond the built-in list: LANE_SWEEP_REBUILDABLE, else `cache_folders`."""
+    raw = os.environ.get("LANE_SWEEP_REBUILDABLE")
+    if raw is None:
+        return frozenset(addon_settings().cache_folders)
+    return frozenset(t.strip(" \"'[]") for t in re.split(r"[,\s]+", raw) if t.strip(" \"'[]"))
+
+
 def default_log_dir(name: str) -> Path:
     """~/code2/.<name>-logs where the ~/code2 workspace exists (its scripts read it), else
     ${XDG_STATE_HOME:-~/.local/state}/<name>/logs, so another machine gets no ~/code2 folder."""

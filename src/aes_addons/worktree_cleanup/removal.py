@@ -5,14 +5,14 @@ Implements: worktree-cleanup/remove-finished-lanes-and-report-the-rest, worktree
 
 from __future__ import annotations
 
-import datetime as dt
 import os
 import re
+import time
 from collections.abc import Callable
 from pathlib import Path
 
 from aes_addons.worktree_cleanup.gitlane import Lane, git, github_slug, repo_is_private
-from aes_addons.worktree_cleanup.settings import addon_settings, owner
+from aes_addons.worktree_cleanup.settings import extra_cache_folders, owner
 from aes_addons.worktree_cleanup.usage import busy
 
 REMOVE_TIMEOUT = 600
@@ -23,8 +23,6 @@ ASIDE_SUFFIX = ".lane-sweep-removing"
 # lane nor is listed in the log. Everything else ignored (.claude/hook_log.jsonl, *.db, *-wal, *-shm, var/,
 # results/, data/, openspec/changes/archive/, site/, all found in real lanes by the 2026-11-19 manual cleanup)
 # is work a removal would destroy.
-
-
 REBUILDABLE = frozenset({".venv", "venv", "node_modules", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache",
                          ".import_linter_cache", ".tox", "dist", "build", ".cache", ".next", "target", ".lockstep",
                          ".code2check", ".work", "mutants"})
@@ -72,7 +70,7 @@ def ignored_entries(lane: Lane, limit: int = IGNORED_KEEP_BYTES) -> tuple[list[s
     -z keeps paths with spaces or non-ASCII characters unquoted, so each one can be measured. A folder holding
     only caches is not listed. A failed `git status` returns ["(git status --ignored failed)"] at limit bytes.
     """
-    caches = REBUILDABLE | frozenset(addon_settings().cache_folders)
+    caches = REBUILDABLE | extra_cache_folders()
     out = git(lane.path, "status", "--porcelain", "-z", "--ignored")
     if out.returncode != 0:
         return ["(git status --ignored failed)"], limit
@@ -225,7 +223,7 @@ def archive_and_remove(repo: Path, lane: Lane, base: str, log: Callable[[str], N
     that ref (and the branch) holding only the commits not on base, verify it, and push the ref when allowed.
     Any failure before the removal leaves the lane as it was and reports failure.
     """
-    day = dt.date.today().strftime("%Y%m%d")
+    day = time.strftime("%Y%m%d")
     held = [r for r in git(repo, "for-each-ref", "--contains", lane.head, "--format=%(refname)", "refs/remotes/").stdout.split()
             if not r.endswith("/HEAD")]
     target = lane.branch or lane.head
