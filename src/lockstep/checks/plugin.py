@@ -35,7 +35,7 @@ def pytest_configure(config: object) -> None:
         "existing=True when the behavior already existed before the scenario was written",
         "skip_ok(reason): this test may skip, for the stated reason; without it Lockstep reports a skip as a failure",
     ):
-        config.addinivalue_line("markers", line)  # type: ignore[attr-defined]
+        config.addinivalue_line("markers", line)  # type: ignore[attr-defined]  # config is typed object; pytest passes Config
 
 
 def _skip_reason(report: pytest.TestReport | pytest.CollectReport) -> str:
