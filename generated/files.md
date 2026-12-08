@@ -79,6 +79,9 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [openspec/changes/archive/2026-12-08-ship-runs-deletion-guards/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-08-ship-runs-deletion-guards/specs/lockstep-checks/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-08-ship-runs-deletion-guards/specs/ship/spec.md](../openspec/changes/archive/2026-12-08-ship-runs-deletion-guards/specs/ship/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-08-ship-runs-deletion-guards/tasks.md](../openspec/changes/archive/2026-12-08-ship-runs-deletion-guards/tasks.md) | Markdown document |
+| [openspec/changes/archive/2026-12-08-skipped-tests-are-not-passes/proposal.md](../openspec/changes/archive/2026-12-08-skipped-tests-are-not-passes/proposal.md) | A skipped test is not a pass |
+| [openspec/changes/archive/2026-12-08-skipped-tests-are-not-passes/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-08-skipped-tests-are-not-passes/specs/lockstep-checks/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-08-skipped-tests-are-not-passes/tasks.md](../openspec/changes/archive/2026-12-08-skipped-tests-are-not-passes/tasks.md) | Markdown document |
 | [openspec/config.yaml](../openspec/config.yaml) | YAML configuration |
 | [openspec/specs/.gitkeep](../openspec/specs/.gitkeep) | Repository file |
 | [openspec/specs/lockstep-checks/spec.md](../openspec/specs/lockstep-checks/spec.md) | Lockstep validation, traceability, plan format, doc-fact projection, and packaging checks. |
@@ -103,7 +106,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [src/lockstep/checks/markers.py](../src/lockstep/checks/markers.py) | Find `Implements:` docstring lines in source and `req` markers in tests, using the Python AST. |
 | [src/lockstep/checks/mutation.py](../src/lockstep/checks/mutation.py) | `lockstep check mutation`: run mutation testing (mutmut) and list the code changes the tests let pass. |
 | [src/lockstep/checks/parts.py](../src/lockstep/checks/parts.py) | Parts report: each AES part's mode from lockstep.yaml and, for ship's planning gates, the newest recorded result. |
-| [src/lockstep/checks/plugin.py](../src/lockstep/checks/plugin.py) | pytest plugin that registers the `req` marker linking a test to an OpenSpec scenario. |
+| [src/lockstep/checks/plugin.py](../src/lockstep/checks/plugin.py) | pytest plugin: registers the `req` marker and never lets a skipped test count as a pass. |
 | [src/lockstep/checks/project.py](../src/lockstep/checks/project.py) | Projection: write each requirement's text into the docstrings that implement it, and each plan's coverage into the plan. |
 | [src/lockstep/checks/project_graph.py](../src/lockstep/checks/project_graph.py) | Where the project graph is: `$PROJECT_GRAPH`, else `planning.project_graph` in `lockstep.yaml` on the default branch at origin, else the old default `~/code2... |
 | [src/lockstep/checks/quotes.py](../src/lockstep/checks/quotes.py) | Marked quotes: passages of requirement text copied into Markdown documents, compared with the specs. |
@@ -209,6 +212,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [tests/lockstep/checks/test_lockstep_check_quotes.py](../tests/lockstep/checks/test_lockstep_check_quotes.py) | Tests for marked quotes of requirement text in Markdown documents, read by the trace check. |
 | [tests/lockstep/checks/test_lockstep_check_seams.py](../tests/lockstep/checks/test_lockstep_check_seams.py) | Tests for uniform check modes (`prior-art`, `layout`, `seams`), Python-native seams, `__all__` symbol gate, and `lockstep layout sync`. |
 | [tests/lockstep/checks/test_lockstep_check_show.py](../tests/lockstep/checks/test_lockstep_check_show.py) | Tests for `lockstep show`. |
+| [tests/lockstep/checks/test_lockstep_check_skips.py](../tests/lockstep/checks/test_lockstep_check_skips.py) | Tests that Lockstep's pytest plugin never lets a skipped test count as a pass, run through a real pytest. |
 | [tests/lockstep/checks/test_lockstep_check_sources.py](../tests/lockstep/checks/test_lockstep_check_sources.py) | Tests for the sources check. |
 | [tests/lockstep/checks/test_lockstep_check_status.py](../tests/lockstep/checks/test_lockstep_check_status.py) | Tests for the status report. |
 | [tests/lockstep/checks/test_lockstep_check_status_page.py](../tests/lockstep/checks/test_lockstep_check_status_page.py) | Tests for the generated docs status page. |

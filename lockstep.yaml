@@ -208,11 +208,17 @@ layout:
   tests:
   - tests/lockstep/checks/test_lockstep_check_trace.py
 - path: src/lockstep/checks/plugin.py
-  purpose: pytest plugin that registers the `req` marker linking a test to an OpenSpec scenario
+  purpose: pytest plugin that registers the `req` marker and reports a skipped test without a reasoned `skip_ok` as failed
   implements:
   - lockstep-checks/the-pytest-plugin-ships-as-a-pytest11-entry-point
+  - lockstep-checks/a-skipped-test-fails-unless-it-says-why-skipping-is-right
   tests:
   - tests/lockstep/checks/test_lockstep_check_plugin.py
+  - tests/lockstep/checks/test_lockstep_check_skips.py
+  exports:
+  - pytest_configure(config: object) -> None
+  - 'pytest_runtest_makereport(item: pytest.Item, call: pytest.CallInfo[None]) -> Generator[None, Any, None]'
+  - 'pytest_make_collect_report(collector: pytest.Collector) -> Generator[None, Any, None]'
 - path: src/lockstep/checks/parts.py
   purpose: '`lockstep status --parts`: each AES part''s mode from lockstep.yaml and the newest planning-gate record'
   implements:

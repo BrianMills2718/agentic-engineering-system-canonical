@@ -36,8 +36,9 @@ class _Config:
 def test_plugin_registers_the_req_marker():
     config = _Config()
     plugin.pytest_configure(config)
-    assert [n for n, _ in config.lines] == ["markers"]
+    assert [n for n, _ in config.lines] == ["markers", "markers"]
     assert config.lines[0][1].startswith("req(id, existing=False)")
+    assert config.lines[1][1].startswith("skip_ok(reason)")
 
 
 @pytest.mark.req("lockstep-checks/the-plugin-registers-the-req-marker", existing=True)

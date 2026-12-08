@@ -111,6 +111,22 @@ Implemented by:
 - Scenario `an-existing-file-with-a-current-implements-block-can-be-edited`: tested by `tests/lockstep/test_lockstep_layout_plan.py::test_a_file_written_before_its_layout_row_can_be_edited` ([`tests/lockstep/test_lockstep_layout_plan.py:203`](../../tests/lockstep/test_lockstep_layout_plan.py#L203))
 - Scenario `a-stale-implements-block-names-the-command-that-fixes-it`: tested by `tests/lockstep/test_lockstep_layout_plan.py::test_a_stale_implements_block_is_refused_until_lockstep_check_project_runs` ([`tests/lockstep/test_lockstep_layout_plan.py:216`](../../tests/lockstep/test_lockstep_layout_plan.py#L216))
 
+## a skipped test fails unless it says why skipping is right
+
+ID: `lockstep-checks/a-skipped-test-fails-unless-it-says-why-skipping-is-right` — Status: **implemented and tested**
+
+Wherever Lockstep is installed, its pytest plugin SHALL report a test that skips (in setup or in the call) as failed, naming the skip reason, unless the test carries `@pytest.mark.skip_ok("<reason>... ([spec](../../openspec/specs/lockstep-checks/spec.md))
+
+Implemented by:
+
+- `lockstep.checks.plugin` — [`src/lockstep/checks/plugin.py:1`](../../src/lockstep/checks/plugin.py#L1)
+
+- Scenario `a-test-that-skips-because-a-tool-is-missing-fails`: tested by `tests/lockstep/checks/test_lockstep_check_skips.py::test_a_test_that_skips_because_a_tool_is_missing_fails` ([`tests/lockstep/checks/test_lockstep_check_skips.py:19`](../../tests/lockstep/checks/test_lockstep_check_skips.py#L19)), `tests/lockstep/checks/test_lockstep_check_skips.py::test_a_skip_marker_without_skip_ok_fails` ([`tests/lockstep/checks/test_lockstep_check_skips.py:31`](../../tests/lockstep/checks/test_lockstep_check_skips.py#L31))
+- Scenario `a-reasoned-skip-ok-skip-stays-a-skip`: tested by `tests/lockstep/checks/test_lockstep_check_skips.py::test_a_reasoned_skip_ok_skip_stays_a_skip` ([`tests/lockstep/checks/test_lockstep_check_skips.py:43`](../../tests/lockstep/checks/test_lockstep_check_skips.py#L43))
+- Scenario `a-skip-ok-with-no-reason-does-not-allow-the-skip`: tested by `tests/lockstep/checks/test_lockstep_check_skips.py::test_a_skip_ok_with_no_reason_does_not_allow_the_skip` ([`tests/lockstep/checks/test_lockstep_check_skips.py:56`](../../tests/lockstep/checks/test_lockstep_check_skips.py#L56))
+- Scenario `a-file-that-skips-at-collection-is-an-error`: tested by `tests/lockstep/checks/test_lockstep_check_skips.py::test_a_file_that_skips_at_collection_is_an_error` ([`tests/lockstep/checks/test_lockstep_check_skips.py:72`](../../tests/lockstep/checks/test_lockstep_check_skips.py#L72))
+- Scenario `an-expected-failure-is-unchanged`: tested by `tests/lockstep/checks/test_lockstep_check_skips.py::test_an_expected_failure_is_unchanged` ([`tests/lockstep/checks/test_lockstep_check_skips.py:86`](../../tests/lockstep/checks/test_lockstep_check_skips.py#L86))
+
 ## aes plans every tracked file
 
 ID: `lockstep-checks/aes-plans-every-tracked-file` — Status: **implemented and tested**
@@ -779,7 +795,7 @@ Implemented by:
 - `lockstep.checks.cli.run_status` — [`src/lockstep/checks/cli.py:366`](../../src/lockstep/checks/cli.py#L366)
 - `lockstep.checks.cli.run_show` — [`src/lockstep/checks/cli.py:454`](../../src/lockstep/checks/cli.py#L454)
 
-- Scenario `the-commands-are-top-level-and-check-modes-apply`: tested by `tests/lockstep/checks/test_lockstep_check_plugin.py::test_top_level_status_and_show_and_check_project` ([`tests/lockstep/checks/test_lockstep_check_plugin.py:58`](../../tests/lockstep/checks/test_lockstep_check_plugin.py#L58)), `tests/lockstep/checks/test_lockstep_check_plugin.py::test_project_mode_from_lockstep_yaml` ([`tests/lockstep/checks/test_lockstep_check_plugin.py:74`](../../tests/lockstep/checks/test_lockstep_check_plugin.py#L74)), `tests/lockstep/checks/test_lockstep_check_plugin.py::test_source_folders_come_from_either_pyproject_table` ([`tests/lockstep/checks/test_lockstep_check_plugin.py:87`](../../tests/lockstep/checks/test_lockstep_check_plugin.py#L87))
+- Scenario `the-commands-are-top-level-and-check-modes-apply`: tested by `tests/lockstep/checks/test_lockstep_check_plugin.py::test_top_level_status_and_show_and_check_project` ([`tests/lockstep/checks/test_lockstep_check_plugin.py:59`](../../tests/lockstep/checks/test_lockstep_check_plugin.py#L59)), `tests/lockstep/checks/test_lockstep_check_plugin.py::test_project_mode_from_lockstep_yaml` ([`tests/lockstep/checks/test_lockstep_check_plugin.py:75`](../../tests/lockstep/checks/test_lockstep_check_plugin.py#L75)), `tests/lockstep/checks/test_lockstep_check_plugin.py::test_source_folders_come_from_either_pyproject_table` ([`tests/lockstep/checks/test_lockstep_check_plugin.py:88`](../../tests/lockstep/checks/test_lockstep_check_plugin.py#L88))
 
 ## project syncs openspec capability index into agents md markers
 
@@ -897,7 +913,7 @@ Implemented by:
 - `lockstep.checks.project` — [`src/lockstep/checks/project.py:1`](../../src/lockstep/checks/project.py#L1)
 
 - Scenario `plan-block-lists-coverage`: tested by `tests/lockstep/checks/test_lockstep_check_project.py::test_plan_block_lists_coverage` ([`tests/lockstep/checks/test_lockstep_check_project.py:128`](../../tests/lockstep/checks/test_lockstep_check_project.py#L128)), `tests/lockstep/checks/test_lockstep_check_project.py::test_plan_block_goes_stale_and_is_rewritten` ([`tests/lockstep/checks/test_lockstep_check_project.py:144`](../../tests/lockstep/checks/test_lockstep_check_project.py#L144)), `tests/lockstep/checks/test_lockstep_check_project.py::test_plan_block_says_what_is_missing` ([`tests/lockstep/checks/test_lockstep_check_project.py:156`](../../tests/lockstep/checks/test_lockstep_check_project.py#L156)), `tests/lockstep/checks/test_lockstep_check_project.py::test_markers_quoted_in_plan_prose_are_left_alone` ([`tests/lockstep/checks/test_lockstep_check_project.py:210`](../../tests/lockstep/checks/test_lockstep_check_project.py#L210))
-- Scenario `a-plan-block-written-by-code2check-is-replaced-not-duplicated`: tested by `tests/lockstep/checks/test_lockstep_check_plugin.py::test_old_code2check_block_is_replaced` ([`tests/lockstep/checks/test_lockstep_check_plugin.py:98`](../../tests/lockstep/checks/test_lockstep_check_plugin.py#L98))
+- Scenario `a-plan-block-written-by-code2check-is-replaced-not-duplicated`: tested by `tests/lockstep/checks/test_lockstep_check_plugin.py::test_old_code2check_block_is_replaced` ([`tests/lockstep/checks/test_lockstep_check_plugin.py:99`](../../tests/lockstep/checks/test_lockstep_check_plugin.py#L99))
 
 ## status links each requirement to its code and tests
 
@@ -1127,7 +1143,7 @@ Implemented by:
 
 - `lockstep.checks.plugin` — [`src/lockstep/checks/plugin.py:1`](../../src/lockstep/checks/plugin.py#L1)
 
-- Scenario `the-plugin-registers-the-req-marker`: tested by `tests/lockstep/checks/test_lockstep_check_plugin.py::test_plugin_registers_the_req_marker` ([`tests/lockstep/checks/test_lockstep_check_plugin.py:35`](../../tests/lockstep/checks/test_lockstep_check_plugin.py#L35)), `tests/lockstep/checks/test_lockstep_check_plugin.py::test_plugin_is_a_pytest11_entry_point` ([`tests/lockstep/checks/test_lockstep_check_plugin.py:43`](../../tests/lockstep/checks/test_lockstep_check_plugin.py#L43)), `tests/lockstep/checks/test_lockstep_check_plugin.py::test_plugin_and_the_ini_marker_can_both_register` ([`tests/lockstep/checks/test_lockstep_check_plugin.py:49`](../../tests/lockstep/checks/test_lockstep_check_plugin.py#L49))
+- Scenario `the-plugin-registers-the-req-marker`: tested by `tests/lockstep/checks/test_lockstep_check_plugin.py::test_plugin_registers_the_req_marker` ([`tests/lockstep/checks/test_lockstep_check_plugin.py:35`](../../tests/lockstep/checks/test_lockstep_check_plugin.py#L35)), `tests/lockstep/checks/test_lockstep_check_plugin.py::test_plugin_is_a_pytest11_entry_point` ([`tests/lockstep/checks/test_lockstep_check_plugin.py:44`](../../tests/lockstep/checks/test_lockstep_check_plugin.py#L44)), `tests/lockstep/checks/test_lockstep_check_plugin.py::test_plugin_and_the_ini_marker_can_both_register` ([`tests/lockstep/checks/test_lockstep_check_plugin.py:50`](../../tests/lockstep/checks/test_lockstep_check_plugin.py#L50))
 
 ## the validator can use an installed graph schema
 

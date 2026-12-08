@@ -169,9 +169,13 @@ def check(root: Path, base: str) -> Result:
             path = case.get("file") or case.get("classname", "").replace(".", "/") + ".py"
             node = f"{path}::{case.get('name')}"
             tags = {child.tag for child in case} - {"system-out", "system-err"}
+            # Lockstep's pytest plugin reports a skip as a failure (an error when it skipped in setup) whose message
+            # says "a skipped test proves nothing"; on the base that is still a skip, never evidence of the old behavior.
+            bad = case.find("failure") if tags == {"failure"} else case.find("error") if tags == {"error"} else None
+            turned = bad is not None and "a skipped test proves nothing" in (bad.get("message") or "")
             if not tags:
                 passed.add(node)
-            elif tags == {"skipped"}:
+            elif tags == {"skipped"} or turned:
                 skipped.add(node.split("[")[0])
             else:
                 failed.add(node.split("[")[0])
