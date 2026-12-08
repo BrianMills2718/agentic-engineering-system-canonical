@@ -30,13 +30,12 @@ def pytest_configure(config: object) -> None:
     Args:
         config: The pytest config object.
     """
-    config.addinivalue_line(  # type: ignore[attr-defined]
-        "markers", 'req(id, existing=False): the OpenSpec scenario this test verifies, as "<capability>/<scenario-slug>"; '
-        "existing=True when the behavior already existed before the scenario was written"
-    )
-    config.addinivalue_line(  # type: ignore[attr-defined]
-        "markers", "skip_ok(reason): this test may skip, for the stated reason; without it Lockstep reports a skip as a failure"
-    )
+    for line in (
+        'req(id, existing=False): the OpenSpec scenario this test verifies, as "<capability>/<scenario-slug>"; '
+        "existing=True when the behavior already existed before the scenario was written",
+        "skip_ok(reason): this test may skip, for the stated reason; without it Lockstep reports a skip as a failure",
+    ):
+        config.addinivalue_line("markers", line)  # type: ignore[attr-defined]
 
 
 def _skip_reason(report: pytest.TestReport | pytest.CollectReport) -> str:
