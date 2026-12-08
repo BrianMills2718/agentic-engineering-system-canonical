@@ -19,9 +19,9 @@ This repository is a protocol-pilot consumer of the standalone architecture in `
 ### Current state (2026-12-06)
 
 Lean AES v2 narrows this repository to one focused tool (`Lockstep + OpenSpec + LikeC4 + ship`; Brian, 2026-12-02,
-`docs/planning/next.goal.md`). Machine-wide agent rules and workstation/ecosystem ops scripts (`lane_sweep`, `hub_page`,
+`docs/planning/next.goal.md`). Machine-wide agent rules and workstation/ecosystem ops scripts (`hub_page`,
 `project_graph_*`, `workspace_map*`, `operator_notify_*`, `learning_loop`, `md_file_cap`, `concern_issue`) live in
-`code2-workspace` (extracted in Trim Slice 2, 2026-12-06). Company Planning gates (`planning.gate`, `one_page_plans`)
+`code2-workspace` (extracted in Trim Slice 2, 2026-12-06); worktree cleanup came back on 2026-12-08 as the first switchable add-on (`src/aes_addons/worktree_cleanup/`, command `aes-worktree-cleanup`, own 2,500-line budget outside core). Company Planning gates (`planning.gate`, `one_page_plans`)
 default to `off` (opt-in), the feedback loop timers are disabled, and the legacy `.aes/`/`cog`/`agentic_engineering_system`/`pcw`
 engine was retired from `main` on 2026-12-05 behind PEP-440 tag `v0.1.0` (`df14b9e04`). Its current state is in `.project-brain/now.md`.
 
@@ -73,6 +73,7 @@ consumers pin it and never fork it. Out of scope: consumer repo behavior. Capabi
 - [lockstep-checks](openspec/specs/lockstep-checks/spec.md) — Lockstep validation, traceability, plan format, doc-fact projection, and packaging checks.
 - [lockstep-guard](openspec/specs/lockstep-guard/spec.md) — Edit-time PreToolUse guard, repository initialization, and Copier starter template.
 - [ship](openspec/specs/ship/spec.md) — Local-check merge gate (`ship`), plan-run orchestration, and prior-art check.
+- [worktree-cleanup](openspec/specs/worktree-cleanup/spec.md) — The worktree-cleanup add-on (`aes-worktree-cleanup`, `src/aes_addons/worktree_cleanup/`) removes finished git worktrees, saves abandoned uncommitted work to...
 <!-- lockstep:specs:end -->
 
 ## Repository shape

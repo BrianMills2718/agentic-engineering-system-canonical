@@ -679,14 +679,18 @@ def test_the_environment_variable_keeps_the_lane_too(repo, tmp_path, monkeypatch
 
 @pytest.mark.req("ship/the-lane-sweep-is-resolved-from-path-or-skips-cleanly-when-absent")
 def test_the_lane_sweep_is_resolved_from_path_or_skips_cleanly_when_absent(tmp_path, monkeypatch):
-    """lane-sweep moved to code2-workspace; ship resolves it via SHIP_LANE_SWEEP/PATH or skips cleanly."""
-    real_sweep = tmp_path / "workspace" / "scripts" / "lane_sweep.py"
+    """The worktree-cleanup add-on: ship resolves it via SHIP_LANE_SWEEP/PATH or skips cleanly."""
+    real_sweep = tmp_path / "aes" / "src" / "aes_addons" / "worktree_cleanup" / "__main__.py"
     real_sweep.parent.mkdir(parents=True)
     real_sweep.write_text("#!/usr/bin/env python3\n")
     real_sweep.chmod(0o755)
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
-    link = bin_dir / "lane-sweep"
+    (bin_dir / "lane-sweep").symlink_to(real_sweep)  # the old name no longer counts
+    monkeypatch.delenv("SHIP_LANE_SWEEP", raising=False)
+    monkeypatch.setenv("PATH", str(bin_dir))
+    assert ship.sweep_script() is None
+    link = bin_dir / "aes-worktree-cleanup"
     link.symlink_to(real_sweep)
     monkeypatch.delenv("SHIP_LANE_SWEEP", raising=False)
     monkeypatch.setenv("PATH", str(bin_dir))
