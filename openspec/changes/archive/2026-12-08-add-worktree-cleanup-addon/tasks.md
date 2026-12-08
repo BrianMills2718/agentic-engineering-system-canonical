@@ -18,7 +18,7 @@
 ## 4. Core
 
 - [x] 4.1 `ship` resolves `aes-worktree-cleanup`
-- [x] 4.2 `maintainability.addons` budgets in `ship_sprawl` and `lockstep check maintainability`; set in AES `lockstep.yaml`
+- [x] 4.2 `maintainability.addons` budgets (landed first as change `add-addon-line-budgets`)
 
 ## 5. Records
 
