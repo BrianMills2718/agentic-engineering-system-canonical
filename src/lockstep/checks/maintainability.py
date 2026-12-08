@@ -48,8 +48,16 @@ Requirement text (generated):
         folders (`src`, `scripts` by default) — excluding `Requirement text (generated):` docstring
         blocks from both `max_prod_lines` and the 500-line per-file growth cap — and report a
         `budget-exceeded` finding whenever the working tree exceeds `max_prod_lines` without
-        reducing the total line count below the merge base. Invalid (non-integer or non-positive)
-        `maintainability.max_prod_lines` values SHALL exit 2 as a configuration error.
+        reducing the total line count below the merge base. When `maintainability.addons: {root:
+        <folder at least two levels deep>, max_prod_lines: <positive int, default 2500>, caps:
+        {<add-on folder name>: <positive int>}}` is set, files under the root's sub-folders SHALL be
+        left out of that sum and each sub-folder SHALL be checked alone against its limit (its
+        `caps` entry, else the add-on `max_prod_lines`) the same way, its finding naming the folder.
+        Invalid (non-integer or non-positive) `maintainability.max_prod_lines` values, and an
+        `addons` value that is not a mapping with a repository-relative `root` at least two levels
+        deep and positive integer limits, SHALL exit 2 as a configuration error. Source of the
+        add-on budgets: Brian, 2026-12-08, harness plan step 1 (add-ons count outside the core
+        budget, each with its own cap, default 2,500 lines).
 """
 from __future__ import annotations
 

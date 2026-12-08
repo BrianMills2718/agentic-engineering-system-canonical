@@ -75,6 +75,12 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [openspec/changes/archive/2026-12-07-fix-ship-gates-and-py311-test/proposal.md](../openspec/changes/archive/2026-12-07-fix-ship-gates-and-py311-test/proposal.md) | Change: Harden delivery_gate accepted status, ship_sprawl default-branch budget, and Python 3.11 test compatibility |
 | [openspec/changes/archive/2026-12-07-fix-ship-gates-and-py311-test/specs/ship/spec.md](../openspec/changes/archive/2026-12-07-fix-ship-gates-and-py311-test/specs/ship/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-07-fix-ship-gates-and-py311-test/tasks.md](../openspec/changes/archive/2026-12-07-fix-ship-gates-and-py311-test/tasks.md) | Markdown document |
+| [openspec/changes/archive/2026-12-08-add-worktree-cleanup-addon/.openspec.yaml](../openspec/changes/archive/2026-12-08-add-worktree-cleanup-addon/.openspec.yaml) | YAML configuration |
+| [openspec/changes/archive/2026-12-08-add-worktree-cleanup-addon/proposal.md](../openspec/changes/archive/2026-12-08-add-worktree-cleanup-addon/proposal.md) | Markdown document |
+| [openspec/changes/archive/2026-12-08-add-worktree-cleanup-addon/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-08-add-worktree-cleanup-addon/specs/lockstep-checks/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-08-add-worktree-cleanup-addon/specs/ship/spec.md](../openspec/changes/archive/2026-12-08-add-worktree-cleanup-addon/specs/ship/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-08-add-worktree-cleanup-addon/specs/worktree-cleanup/spec.md](../openspec/changes/archive/2026-12-08-add-worktree-cleanup-addon/specs/worktree-cleanup/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-08-add-worktree-cleanup-addon/tasks.md](../openspec/changes/archive/2026-12-08-add-worktree-cleanup-addon/tasks.md) | Markdown document |
 | [openspec/changes/archive/2026-12-08-ship-runs-deletion-guards/proposal.md](../openspec/changes/archive/2026-12-08-ship-runs-deletion-guards/proposal.md) | Markdown document |
 | [openspec/changes/archive/2026-12-08-ship-runs-deletion-guards/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-08-ship-runs-deletion-guards/specs/lockstep-checks/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-08-ship-runs-deletion-guards/specs/ship/spec.md](../openspec/changes/archive/2026-12-08-ship-runs-deletion-guards/specs/ship/spec.md) | Markdown document |
@@ -87,9 +93,21 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [openspec/specs/lockstep-checks/spec.md](../openspec/specs/lockstep-checks/spec.md) | Lockstep validation, traceability, plan format, doc-fact projection, and packaging checks. |
 | [openspec/specs/lockstep-guard/spec.md](../openspec/specs/lockstep-guard/spec.md) | Edit-time PreToolUse guard, repository initialization, and Copier starter template. |
 | [openspec/specs/ship/spec.md](../openspec/specs/ship/spec.md) | Local-check merge gate (`ship`), plan-run orchestration, and prior-art check. |
+| [openspec/specs/worktree-cleanup/spec.md](../openspec/specs/worktree-cleanup/spec.md) | The worktree-cleanup add-on (`aes-worktree-cleanup`, `src/aes_addons/worktree_cleanup/`) removes finished git worktrees, saves abandoned uncommitted work to... |
 | [pyproject.toml](../pyproject.toml) | TOML configuration |
 | [scripts/plan_content.py](../scripts/plan_content.py) | Tell another gate whether a pushed commit changes plan content since a base, with ship's own question. |
 | [scripts/ship.py](../scripts/ship.py) | Moved to src/lockstep/ship.py (2026-11-20, so `uvx` can install `ship` from the public repository). |
+| [src/aes_addons/__init__.py](../src/aes_addons/__init__.py) | Switchable AES add-ons: each folder is one add-on with its own settings under `addons:` in the AES settings file. |
+| [src/aes_addons/worktree_cleanup/__init__.py](../src/aes_addons/worktree_cleanup/__init__.py) | Worktree cleanup add-on: removes finished git worktrees, archives idle unmerged ones and rescues abandoned uncommitted work. |
+| [src/aes_addons/worktree_cleanup/__main__.py](../src/aes_addons/worktree_cleanup/__main__.py) | Run the add-on: `python -m aes_addons.worktree_cleanup`, or this file (`~/.local/bin/aes-worktree-cleanup` links here). |
+| [src/aes_addons/worktree_cleanup/gitlane.py](../src/aes_addons/worktree_cleanup/gitlane.py) | Git facts about a repository and its linked worktrees (lanes), and pruning of merged local branches. |
+| [src/aes_addons/worktree_cleanup/primary.py](../src/aes_addons/worktree_cleanup/primary.py) | Fast-forward a repository's primary checkout when it is clean, idle and behind the remote default branch. |
+| [src/aes_addons/worktree_cleanup/removal.py](../src/aes_addons/worktree_cleanup/removal.py) | Removing a lane without losing work: ignored-file checks, the move-aside removal, and archiving unmerged tips. |
+| [src/aes_addons/worktree_cleanup/rescue.py](../src/aes_addons/worktree_cleanup/rescue.py) | Rescue an idle lane's uncommitted work to a pushed `rescue/` branch, then remove the lane. |
+| [src/aes_addons/worktree_cleanup/review.py](../src/aes_addons/worktree_cleanup/review.py) | Hand rescued work to an agent: one comment on the open `Review rescued worktrees` issue. |
+| [src/aes_addons/worktree_cleanup/settings.py](../src/aes_addons/worktree_cleanup/settings.py) | Settings of the worktree-cleanup add-on: the AES settings file, the machine's graph-config, and the log folder. |
+| [src/aes_addons/worktree_cleanup/sweep.py](../src/aes_addons/worktree_cleanup/sweep.py) | Remove finished git worktrees (lanes), rescue abandoned uncommitted work, and report the rest. |
+| [src/aes_addons/worktree_cleanup/usage.py](../src/aes_addons/worktree_cleanup/usage.py) | Detect live processes and systemd user units referencing a git worktree (lane). |
 | [src/lockstep/__init__.py](../src/lockstep/__init__.py) | Lockstep: keep OpenSpec requirements, code `Implements:` pointers, generated navigation, and architecture contracts in step. |
 | [src/lockstep/aes_bridge.py](../src/lockstep/aes_bridge.py) | Read the Lockstep layout plan (`lockstep.yaml` + OpenSpec) and committed git blobs. |
 | [src/lockstep/check.py](../src/lockstep/check.py) | `lockstep check --repo PATH [--base REF] [--json]`: is a whole working tree still on its plan? |
@@ -195,6 +213,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [template/tests/test_core.py.jinja](../template/tests/test_core.py.jinja) | Copier template |
 | [template/wiki/index.md.jinja](../template/wiki/index.md.jinja) | {{ project_name }} wiki |
 | [template/{{_copier_conf.answers_file}}.jinja](../template/%7B%7B_copier_conf.answers_file%7D%7D.jinja) | Copier template |
+| [tests/aes_addons/test_worktree_cleanup.py](../tests/aes_addons/test_worktree_cleanup.py) | Tests for the worktree-cleanup add-on against a throwaway repository, a bare remote and linked worktrees. |
 | [tests/conftest.py](../tests/conftest.py) | Every test runs as on a clean machine: no machine-wide Git config, so no machine-wide hooks. |
 | [tests/lockstep/checks/lockstep_checks_support.py](../tests/lockstep/checks/lockstep_checks_support.py) | Helpers that build small throwaway repositories for the commit checks to run on (from code2check's conftest). |
 | [tests/lockstep/checks/test_lockstep_check_arch.py](../tests/lockstep/checks/test_lockstep_check_arch.py) | Tests for turning the LikeC4 diagram into import-linter contracts. |

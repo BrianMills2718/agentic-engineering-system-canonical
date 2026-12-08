@@ -1,6 +1,23 @@
 """Fast-forward a repository's primary checkout when it is clean, idle and behind the remote default branch.
 
 Implements: worktree-cleanup/fast-forward-primary-checkouts-that-are-clean-and-idle
+
+Requirement text (generated):
+    worktree-cleanup/fast-forward-primary-checkouts-that-are-clean-and-idle: After judging a
+        repository's lanes, `aes-worktree-cleanup` SHALL fast-forward the repository's primary
+        checkout (the main worktree, the parent of `--git-common-dir`) to the remote default branch
+        with `git merge --ff-only`, and only when all hold: the checkout is on the branch that the
+        remote default branch tracks; `git status --porcelain` is empty (ignored files do not
+        count); the local branch is a strict ancestor of the remote default branch after the sweep's
+        fetch; no git command holds the checkout's `index.lock`; and no running process outside the
+        sweep's own ancestors and session has its working directory inside the checkout, not
+        counting processes inside a linked worktree nested in it. It SHALL never reset or rebase the
+        checkout. Each fast-forward SHALL append the checkout, branch, old commit and new commit to
+        the day's log. A checkout that is behind but not moved SHALL be listed with the reason.
+        Without `--apply` it SHALL only list the checkout as fast-forwardable. Repositories with no
+        lanes SHALL be fetched and judged too. A checkout whose root folder is read-only
+        (`canonical_lock.py` locked it while a lane claim is live) SHALL be moved with
+        `canonical_lock.py --sync` (unlock, `git pull --ff-only`, re-lock) instead of `git merge`.
 """
 
 from __future__ import annotations

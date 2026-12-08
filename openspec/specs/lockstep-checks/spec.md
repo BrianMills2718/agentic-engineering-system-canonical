@@ -1881,7 +1881,9 @@ Source: Brian, 2026-12-04: "i approve all of these" (unifying public-symbol defi
 
 ### Requirement: Maintainability enforces an opt-in max_prod_lines repository budget
 
-When `lockstep.yaml` sets `maintainability: {max_prod_lines: <positive int>}` and `checks.maintainability` is enabled (`block` or `warn`), `lockstep check maintainability` SHALL sum the non-generated line counts of all Python files under its checked production folders (`src`, `scripts` by default) — excluding `Requirement text (generated):` docstring blocks from both `max_prod_lines` and the 500-line per-file growth cap — and report a `budget-exceeded` finding whenever the working tree exceeds `max_prod_lines` without reducing the total line count below the merge base. Invalid (non-integer or non-positive) `maintainability.max_prod_lines` values SHALL exit 2 as a configuration error.
+When `lockstep.yaml` sets `maintainability: {max_prod_lines: <positive int>}` and `checks.maintainability` is enabled (`block` or `warn`), `lockstep check maintainability` SHALL sum the non-generated line counts of all Python files under its checked production folders (`src`, `scripts` by default) — excluding `Requirement text (generated):` docstring blocks from both `max_prod_lines` and the 500-line per-file growth cap — and report a `budget-exceeded` finding whenever the working tree exceeds `max_prod_lines` without reducing the total line count below the merge base. When `maintainability.addons: {root: <folder at least two levels deep>, max_prod_lines: <positive int, default 2500>, caps: {<add-on folder name>: <positive int>}}` is set, files under the root's sub-folders SHALL be left out of that sum and each sub-folder SHALL be checked alone against its limit (its `caps` entry, else the add-on `max_prod_lines`) the same way, its finding naming the folder. Invalid (non-integer or non-positive) `maintainability.max_prod_lines` values, and an `addons` value that is not a mapping with a repository-relative `root` at least two levels deep and positive integer limits, SHALL exit 2 as a configuration error.
+
+Source of the add-on budgets: Brian, 2026-12-08, harness plan step 1 (add-ons count outside the core budget, each with its own cap, default 2,500 lines).
 
 Source: Brian, 2026-12-06 ("i apprve all yoru recomemdnaitons" on 2B: exclude generated `Requirement text (generated):` docstring blocks from line budgets); earlier Brian, 2026-12-05 (Policy `anti-sprawl-repo-budgets`).
 
@@ -1894,6 +1896,11 @@ Source: Brian, 2026-12-06 ("i apprve all yoru recomemdnaitons" on 2B: exclude ge
 
 - **WHEN** `lockstep check project` inserts a `Requirement text (generated):` block into a Python module near or above `--max-lines` or `max_prod_lines`
 - **THEN** `lockstep check maintainability` reports zero `file-growth` and zero `budget-exceeded` findings from the generated block
+
+#### Scenario: Add-on folders get their own budget
+
+- **WHEN** `lockstep.yaml` sets `maintainability: {max_prod_lines: 4, addons: {root: src/addons, max_prod_lines: 3}}` on a repository whose base core total is 4 lines
+- **THEN** a branch adding a 3-line add-on under `src/addons/one/` exits 0, and a branch growing it to 4 lines fails with a `budget-exceeded` finding naming `src/addons/one`
 
 ### Requirement: Lockstep CLI entrypoint does not import legacy agentic_engineering_system
 

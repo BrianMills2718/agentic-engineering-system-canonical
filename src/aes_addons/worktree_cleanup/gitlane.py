@@ -1,6 +1,60 @@
 """Git facts about a repository and its linked worktrees (lanes), and pruning of merged local branches.
 
 Implements: worktree-cleanup/remove-finished-lanes-and-report-the-rest, worktree-cleanup/prune-merged-orphan-local-branches
+
+Requirement text (generated):
+    worktree-cleanup/remove-finished-lanes-and-report-the-rest: `aes-worktree-cleanup`
+        (`src/aes_addons/worktree_cleanup/`) SHALL, for every linked worktree of each repository it
+        is given (default: every repository directly under `--root`, default `~/code2`), remove the
+        worktree and delete its local branch only when all hold: the tree has no uncommitted changes
+        (ignored files do not count); its content is on the remote default branch, meaning the
+        branch tip is an ancestor of it, or every file the branch changed has the same content
+        there, or a merged pull request's head on GitHub is exactly the branch tip; no running
+        process outside the sweep's own ancestors and session (the command that launched it) uses
+        the worktree, meaning its working directory, a command-line argument, an open or mapped
+        file, a code search path in its environment (`PYTHONPATH`, `VIRTUAL_ENV` and similar) or an
+        absolute path in a `.pth` file of the Python environment it runs from is inside the
+        worktree; and the worktree has been idle for at least the `idle_minutes` setting (default 30
+        minutes), or 24 hours when the branch has no commits of its own; and its ignored files that
+        are not regenerable caches total under 1 MiB (1048576 bytes), where a cache is anything
+        under a folder named `.venv`, `venv`, `node_modules`, `__pycache__`, `.pytest_cache`,
+        `.mypy_cache`, `.ruff_cache`, `.tox`, `dist`, `build`, `.cache`, `.next`, `target`,
+        `.lockstep`, `.code2check`, `.work` or `mutants` (mutmut's output), or a name in the
+        `cache_folders` setting, or an `.egg-info` folder, at any depth; a size that cannot be read
+        SHALL count as reaching the limit. A lane failing only this check SHALL be kept with the
+        reason `holds ignored non-cache files: <up to 5 paths>`, because `git worktree remove`
+        deletes ignored files even without `--force`; a removed lane's smaller ignored non-cache
+        files SHALL be listed in the day's log. Every other lane SHALL be kept and listed with the
+        reason, except an idle lane whose content is not on the remote default branch, which the
+        requirement "Archive then remove idle unmerged lanes" governs, and a lane with uncommitted
+        changes idle past the rescue limit, which the requirement "Rescue idle uncommitted work to a
+        pushed branch" governs. Only one sweep SHALL run at a time on a machine: a run that finds
+        another holding the lock file `.worktree-cleanup.lock` in the log folder SHALL print that
+        another sweep is running and exit 0, changing nothing. Each removal SHALL append the branch
+        name, its tip and the command that restores the branch to one log file per day. Removal
+        SHALL first move the worktree aside with `git worktree move` to the hidden sibling
+        `.<name>.lane-sweep-removing`, so the lane's own path disappears in one step, and SHALL then
+        run `git worktree remove` without `--force`. When the move fails nothing is changed. When a
+        process uses the moved tree, a folder in it cannot be written, or the removal fails while
+        the moved tree's tracked files are intact, it SHALL be moved back. When the removal fails
+        after deleting files, the remains SHALL stay at the hidden path, the branch SHALL be kept,
+        and the log SHALL name the command that recreates the lane; a later sweep SHALL keep and
+        list such a hidden path. A git command that times out SHALL count as a failed step and SHALL
+        NOT stop the sweep. Without `--apply` it SHALL only report. Worktree records whose folder is
+        gone SHALL be pruned. `ship` SHALL run the sweep for its repository right after the pull
+        request reads back MERGED, passing its own lane as `--merged-lane` so that lane skips only
+        the idle wait; a failed sweep SHALL NOT fail the ship.
+    worktree-cleanup/prune-merged-orphan-local-branches: `aes-worktree-cleanup` SHALL, for every
+        local branch in each swept repository that is not the remote default branch, not checked out
+        in any worktree (including the primary checkout), and not named under `keep/`, delete the
+        branch when `--apply` is set if and only if its content is on the remote default branch
+        (`content_on`) or GitHub reports a merged pull request for that branch whose head commit is
+        exactly the branch tip (checked in one batched `gh pr list --state merged` call per
+        repository when needed). Before deleting each branch, the sweep SHALL log the branch name,
+        its tip, and the `git -C <repo> branch <name> <tip>` restore command to the day's log, and
+        SHALL delete the ref atomically with `git update-ref -d refs/heads/<branch> <tip>`. Without
+        `--apply` it SHALL report each matching branch as removable without deleting it. Branches
+        with unmerged commits, `keep/*` branches, and checked-out branches SHALL be left untouched.
 """
 
 from __future__ import annotations

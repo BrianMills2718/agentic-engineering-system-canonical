@@ -9,6 +9,7 @@ Pass or fail at this checkout: `generated/wiki/results.md`, written by `make che
 - [lockstep-checks](lockstep-checks.md) — Lockstep validation, traceability, plan format, doc-fact projection, and packaging checks.
 - [lockstep-guard](lockstep-guard.md) — Edit-time PreToolUse guard, repository initialization, and Copier starter template.
 - [ship](ship.md) — Local-check merge gate (`ship`), plan-run orchestration, and prior-art check.
+- [worktree-cleanup](worktree-cleanup.md) — The worktree-cleanup add-on (`aes-worktree-cleanup`, `src/aes_addons/worktree_cleanup/`) removes finished git worktrees, saves abandoned uncommitted work to pushed `rescue/` branches before removin...
 
 ## Pre-code contracts
 

@@ -4,6 +4,120 @@ Implements: worktree-cleanup/remove-finished-lanes-and-report-the-rest, worktree
     worktree-cleanup/keep-lanes-that-a-systemd-user-unit-runs-from, worktree-cleanup/keep-locked-worktrees
 Implements: worktree-cleanup/archive-then-remove-idle-unmerged-lanes, worktree-cleanup/count-kept-lanes-per-repository,
     worktree-cleanup/switch-and-tune-the-add-on-from-the-aes-settings-file, worktree-cleanup/sweep-a-repository-reached-through-a-symlink-once
+
+Requirement text (generated):
+    worktree-cleanup/remove-finished-lanes-and-report-the-rest: `aes-worktree-cleanup`
+        (`src/aes_addons/worktree_cleanup/`) SHALL, for every linked worktree of each repository it
+        is given (default: every repository directly under `--root`, default `~/code2`), remove the
+        worktree and delete its local branch only when all hold: the tree has no uncommitted changes
+        (ignored files do not count); its content is on the remote default branch, meaning the
+        branch tip is an ancestor of it, or every file the branch changed has the same content
+        there, or a merged pull request's head on GitHub is exactly the branch tip; no running
+        process outside the sweep's own ancestors and session (the command that launched it) uses
+        the worktree, meaning its working directory, a command-line argument, an open or mapped
+        file, a code search path in its environment (`PYTHONPATH`, `VIRTUAL_ENV` and similar) or an
+        absolute path in a `.pth` file of the Python environment it runs from is inside the
+        worktree; and the worktree has been idle for at least the `idle_minutes` setting (default 30
+        minutes), or 24 hours when the branch has no commits of its own; and its ignored files that
+        are not regenerable caches total under 1 MiB (1048576 bytes), where a cache is anything
+        under a folder named `.venv`, `venv`, `node_modules`, `__pycache__`, `.pytest_cache`,
+        `.mypy_cache`, `.ruff_cache`, `.tox`, `dist`, `build`, `.cache`, `.next`, `target`,
+        `.lockstep`, `.code2check`, `.work` or `mutants` (mutmut's output), or a name in the
+        `cache_folders` setting, or an `.egg-info` folder, at any depth; a size that cannot be read
+        SHALL count as reaching the limit. A lane failing only this check SHALL be kept with the
+        reason `holds ignored non-cache files: <up to 5 paths>`, because `git worktree remove`
+        deletes ignored files even without `--force`; a removed lane's smaller ignored non-cache
+        files SHALL be listed in the day's log. Every other lane SHALL be kept and listed with the
+        reason, except an idle lane whose content is not on the remote default branch, which the
+        requirement "Archive then remove idle unmerged lanes" governs, and a lane with uncommitted
+        changes idle past the rescue limit, which the requirement "Rescue idle uncommitted work to a
+        pushed branch" governs. Only one sweep SHALL run at a time on a machine: a run that finds
+        another holding the lock file `.worktree-cleanup.lock` in the log folder SHALL print that
+        another sweep is running and exit 0, changing nothing. Each removal SHALL append the branch
+        name, its tip and the command that restores the branch to one log file per day. Removal
+        SHALL first move the worktree aside with `git worktree move` to the hidden sibling
+        `.<name>.lane-sweep-removing`, so the lane's own path disappears in one step, and SHALL then
+        run `git worktree remove` without `--force`. When the move fails nothing is changed. When a
+        process uses the moved tree, a folder in it cannot be written, or the removal fails while
+        the moved tree's tracked files are intact, it SHALL be moved back. When the removal fails
+        after deleting files, the remains SHALL stay at the hidden path, the branch SHALL be kept,
+        and the log SHALL name the command that recreates the lane; a later sweep SHALL keep and
+        list such a hidden path. A git command that times out SHALL count as a failed step and SHALL
+        NOT stop the sweep. Without `--apply` it SHALL only report. Worktree records whose folder is
+        gone SHALL be pruned. `ship` SHALL run the sweep for its repository right after the pull
+        request reads back MERGED, passing its own lane as `--merged-lane` so that lane skips only
+        the idle wait; a failed sweep SHALL NOT fail the ship.
+    worktree-cleanup/keep-lanes-git-will-not-remove-without-force: The sweep SHALL keep a lane whose
+        worktree contains a `.gitmodules` file and report it with the reason that git moves and
+        removes such a worktree only with --force, instead of attempting the removal and counting a
+        failure.
+    worktree-cleanup/keep-lanes-that-a-systemd-user-unit-runs-from: `aes-worktree-cleanup` SHALL
+        keep a lane, and report it with the unit's name, when any systemd user unit names a path
+        inside it in a unit file or a drop-in (`<unit>.service.d/*.conf`), on any line (for example
+        `WorkingDirectory`, `ExecStart` or `Environment`), whether or not a process is running from
+        it. It SHALL read every folder systemd loads user units from: `~/.config/systemd/user`, the
+        transient folder `$XDG_RUNTIME_DIR/systemd/transient` (`/run/user/<uid>` when the variable
+        is unset), the runtime `$XDG_RUNTIME_DIR/systemd/user`, `~/.local/share/systemd/user` and
+        `/etc/systemd/user`. A timer's job is no process until the timer fires, and `systemd-run
+        --user --on-calendar` writes its unit only to the transient folder, so reading
+        `~/.config/systemd/user` alone lets the sweep remove a lane that a scheduled run will start
+        from.
+    worktree-cleanup/keep-locked-worktrees: `aes-worktree-cleanup` SHALL keep a worktree that git
+        reports as locked (`git worktree lock`), whatever else is true of it, and SHALL report it as
+        locked, with the lock's reason when one was given. A lock is how a tool marks a worktree
+        that is not a lane, such as a pinned checkout another project's Python environment imports
+        from: with no process running, such a worktree passes every other check and looks like a
+        finished lane.
+    worktree-cleanup/archive-then-remove-idle-unmerged-lanes: `aes-worktree-cleanup` SHALL remove
+        the worktree of a lane whose content is not on the remote default branch when it passes
+        every other check of "Remove finished lanes and report the rest" (clean, ignored non-cache
+        files under 1 MiB, not in use by a process or a systemd user unit, not locked, not passed as
+        `--keep-lane`, no submodules) and has been idle for at least the archive limit: the
+        `rescue_after_hours` add-on setting (default 72 hours), overridden by
+        `$LANE_SWEEP_ARCHIVE_AFTER_HOURS` and then `--archive-after-hours`; 0 or less SHALL turn
+        this off. `--merged-lane` SHALL NOT shorten this wait. Before any move it SHALL preserve the
+        tip: when no remote-tracking branch holds the tip, it SHALL create the local ref
+        `refs/archive/<YYYYMMDD>/<lane folder name>` at the tip with `git update-ref` refusing to
+        overwrite (a name already taken by another commit gets `-<tip>` appended), write a `git
+        bundle` of that ref and the lane's branch holding only the commits not on the remote default
+        branch into the log folder, and run `git bundle verify` on it. A detached lane SHALL get the
+        local ref even when a remote-tracking branch holds its tip. When creating the ref, the
+        bundle or its verification fails, the lane SHALL be kept whole and the sweep SHALL exit 1.
+        The ref SHALL be pushed to origin only when origin's GitHub owner is the `owner:` setting
+        and GitHub, asked through that owner's gh wrapper, reports the repository private; a failed
+        push SHALL be logged and SHALL NOT stop the removal. The removal SHALL then run as in
+        "Remove finished lanes and report the rest", except that the local branch SHALL be kept. The
+        day's log SHALL name the branch, the tip, the bundle and the command `git -C <repo> worktree
+        add <path> <branch, or the archive ref when detached>` that restores the lane, and SHALL
+        list the ignored files the removal deletes, other than rebuildable caches such as `.venv`.
+        Without `--apply` the lane SHALL only be listed as archivable, with no ref and no bundle
+        written.
+    worktree-cleanup/count-kept-lanes-per-repository: After the kept lanes, `aes-worktree-cleanup`
+        SHALL print, and append to the day's log and `last-report.txt`, one line `lanes kept per
+        repository:` naming each repository that keeps at least one lane with its count, largest
+        first, and marking each count over 8 `(more than 8)`, so a repository where lanes pile up is
+        visible in every run.
+    worktree-cleanup/switch-and-tune-the-add-on-from-the-aes-settings-file: `aes-worktree-cleanup`
+        SHALL read its settings from the `addons.worktree-cleanup` mapping of the YAML file named by
+        the `settings:` key of the AES machine config (`$AES_CONFIG`, default
+        `~/.config/aes/config.yaml`; `~` expanded). The keys are `on` (default true; a YAML 1.1
+        reader turns a bare `on:` key into the boolean true, and that key SHALL be read as `on`),
+        `idle_minutes` (default 30), `rescue_after_hours` (default 72), `cache_folders` (extra
+        folder names counted as regenerable caches, default none) and `review_issue_repo`
+        (`<owner>/<name>` of the repository that gets the review issue, default none). A missing
+        machine config, a config with no `settings:` key, a missing settings file, or a settings
+        file with no `addons.worktree-cleanup` mapping SHALL give the defaults, so a machine with no
+        AES configuration sweeps as described here. A settings file that is not valid YAML, or a key
+        with a value of the wrong type, SHALL make the command print the file and key and exit 2
+        without changing anything. With `on: false` the command SHALL print one line saying the
+        add-on is off and exit 0, reading no repository and changing nothing. Command-line flags and
+        the `LANE_SWEEP_*` environment variables SHALL override the file. The settings SHALL be read
+        when the command runs, never at import.
+    worktree-cleanup/sweep-a-repository-reached-through-a-symlink-once: Before sweeping,
+        `aes-worktree-cleanup` SHALL resolve each repository it finds under `--root` to its git
+        common folder and keep only the first, by sorted path, of those that share one, so a
+        repository with a second name made by a symlink is swept once, counted once and never swept
+        by two workers at the same time.
 """
 
 from __future__ import annotations

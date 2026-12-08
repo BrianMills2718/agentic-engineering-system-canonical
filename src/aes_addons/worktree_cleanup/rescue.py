@@ -4,6 +4,47 @@ Nothing here skips a check: the secret scan, the commit hooks and the push hooks
 lane back exactly as it was (every change uncommitted, the original branch checked out).
 
 Implements: worktree-cleanup/rescue-idle-uncommitted-work-to-a-pushed-branch
+
+Requirement text (generated):
+    worktree-cleanup/rescue-idle-uncommitted-work-to-a-pushed-branch: `aes-worktree-cleanup` SHALL
+        rescue a lane that has uncommitted changes (tracked edits or untracked files that are not
+        ignored) when all hold: it passes every other keep check of "Remove finished lanes and
+        report the rest" and "Archive then remove idle unmerged lanes" (ignored non-cache files
+        under 1 MiB, not in use by a process or a systemd user unit, not locked, not passed as
+        `--keep-lane`, no submodules, not at the hidden removal path); no merge, rebase,
+        cherry-pick, revert or bisect is in progress and no path is unmerged; it has been idle for
+        at least the `rescue_after_hours` setting (the archive limit, with the same overrides; 0 or
+        less turns rescue off), where idle counts from the newest of the lane's git metadata times
+        and the modification times of its changed files; `--merged-lane` SHALL NOT shorten this
+        wait; and origin's GitHub owner is the `owner:` setting and GitHub, asked through that
+        owner's gh wrapper, reports the repository private. A dirty idle lane that fails only the
+        last check SHALL be kept with the reason `uncommitted changes; not rescued: origin is not a
+        private repository of the owner`, because a rescue push publishes the work, and SHALL be
+        listed in the next review-issue comment. Every keep check SHALL run before anything is
+        committed. A dirty lane idle less than the limit SHALL be kept with the reason `uncommitted
+        changes`. The rescue SHALL: create the branch `rescue/<lane folder name>-<YYYYMMDD>` at the
+        lane's HEAD (a name that exists locally or on origin gets `-2`, `-3` and so on appended);
+        stage everything with `git add -A`, so ignored files stay out; scan the staged changes with
+        `gitleaks git --staged` (gitleaks missing from `PATH` counts as a refusal, so an unscanned
+        rescue is never pushed); commit with the repository's commit hooks running; push that branch
+        to origin with the push hooks running; and read the branch back with `git ls-remote origin
+        refs/heads/<branch>`. Only when the remote holds exactly the local commit SHALL the lane,
+        now clean and with its tip on a remote branch, be removed as in "Archive then remove idle
+        unmerged lanes" (no second idle wait, but the in-use and move-aside steps still apply), with
+        the rescue branch kept; a removal that then fails SHALL leave the lane on its pushed rescue
+        branch, reported as rescued but kept. Nothing SHALL pass `--no-verify`, `--force` or any
+        other flag that skips a check. When the scan, the commit or the push is refused, or the
+        read-back differs, the lane SHALL be put back (the rescue branch reset to the original
+        commit keeping every file, so all changes are uncommitted and none is staged; the original
+        branch or detached commit checked out again; the local rescue branch then deleted with `git
+        branch -d`), kept with the reason `rescue refused: <step>: <first line of the tool's
+        output>`, and the refusal SHALL be written to the day's log and the review issue. A branch
+        the push or read-back left on origin SHALL be left there and named in the refusal. The
+        put-back rewrites the lane's HEAD and index, so the idle clock starts again and the rescue
+        is next tried after another full limit. A rescue SHALL NOT fail the run. Each rescue SHALL
+        append to the day's log the repository, the branch, the commit, the files it holds and the
+        command `git -C <repo> worktree add <path> <branch>` that brings the lane back. Without
+        `--apply` the lane SHALL only be listed as rescuable, with nothing committed or pushed.
 """
 
 from __future__ import annotations

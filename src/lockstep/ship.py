@@ -195,9 +195,9 @@ Requirement text (generated):
         failed check SHALL record nothing.
     ship/keep-its-own-lane-when-the-caller-still-needs-it: When given `--keep-lane`, or when the
         environment has `SHIP_KEEP_LANE=1`, `scripts/ship.py` SHALL, after the pull request reads
-        back MERGED, run the configured lane-sweep tool (resolved via `SHIP_LANE_SWEEP` or
-        `lane-sweep` on `PATH`, skipping cleanly when absent) for its repository without removing
-        its own lane (passing `--keep-lane`, which keeps that lane with the reason `kept by
+        back MERGED, run the worktree-cleanup add-on (resolved via `SHIP_LANE_SWEEP` or
+        `aes-worktree-cleanup` on `PATH`, skipping cleanly when absent) for its repository without
+        removing its own lane (passing `--keep-lane`, which keeps that lane with the reason `kept by
         --keep-lane`), and SHALL print and log `ship: kept this lane (--keep-lane); the periodic
         sweep removes it once idle`. The repository's other finished lanes SHALL still be removed.
         Without the flag, ship SHALL remove its own lane as before.

@@ -6,6 +6,32 @@ Account wrappers, the owner and the canonical-lock tool stay in `graph-config.ya
 Everything is read when needed, never at import.
 
 Implements: worktree-cleanup/switch-and-tune-the-add-on-from-the-aes-settings-file, worktree-cleanup/settings-come-from-config
+
+Requirement text (generated):
+    worktree-cleanup/switch-and-tune-the-add-on-from-the-aes-settings-file: `aes-worktree-cleanup`
+        SHALL read its settings from the `addons.worktree-cleanup` mapping of the YAML file named by
+        the `settings:` key of the AES machine config (`$AES_CONFIG`, default
+        `~/.config/aes/config.yaml`; `~` expanded). The keys are `on` (default true; a YAML 1.1
+        reader turns a bare `on:` key into the boolean true, and that key SHALL be read as `on`),
+        `idle_minutes` (default 30), `rescue_after_hours` (default 72), `cache_folders` (extra
+        folder names counted as regenerable caches, default none) and `review_issue_repo`
+        (`<owner>/<name>` of the repository that gets the review issue, default none). A missing
+        machine config, a config with no `settings:` key, a missing settings file, or a settings
+        file with no `addons.worktree-cleanup` mapping SHALL give the defaults, so a machine with no
+        AES configuration sweeps as described here. A settings file that is not valid YAML, or a key
+        with a value of the wrong type, SHALL make the command print the file and key and exit 2
+        without changing anything. With `on: false` the command SHALL print one line saying the
+        add-on is off and exit 0, reading no repository and changing nothing. Command-line flags and
+        the `LANE_SWEEP_*` environment variables SHALL override the file. The settings SHALL be read
+        when the command runs, never at import.
+    worktree-cleanup/settings-come-from-config: The gh command that asks GitHub for a merged pull
+        request SHALL be `$LANE_SWEEP_GH` when set, else the wrapper `github_accounts:` in
+        `graph-config.yaml` (beside `$PROJECT_GRAPH`, default
+        `~/code2/aes-config/PROJECT_GRAPH.json`) names for the repository's owner, else the one it
+        names for the top-level `owner:`, else `gh`. The canonical-lock tool SHALL be
+        `$LANE_SWEEP_CANONICAL_LOCK`, else the `canonical_lock:` key; when neither names one, a
+        primary checkout moves with `git merge --ff-only`. Settings SHALL be read when needed, never
+        at import, so a machine without the file still sweeps.
 """
 
 from __future__ import annotations

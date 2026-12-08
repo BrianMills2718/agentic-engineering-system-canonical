@@ -690,6 +690,7 @@ Implemented by:
 
 - Scenario `max-prod-lines-blocks-growth-over-budget-and-allows-trimming`: tested by `tests/lockstep/checks/test_lockstep_check_maintainability.py::test_max_prod_lines_blocks_growth_over_budget_and_allows_trimming` ([`tests/lockstep/checks/test_lockstep_check_maintainability.py:255`](../../tests/lockstep/checks/test_lockstep_check_maintainability.py#L255))
 - Scenario `generated-docstring-requirement-blocks-do-not-consume-line-budgets`: tested by `tests/lockstep/checks/test_lockstep_check_maintainability.py::test_generated_docstring_requirement_blocks_do_not_consume_line_budgets` ([`tests/lockstep/checks/test_lockstep_check_maintainability.py:276`](../../tests/lockstep/checks/test_lockstep_check_maintainability.py#L276))
+- Scenario `add-on-folders-get-their-own-budget`: tested by `tests/lockstep/checks/test_lockstep_check_maintainability.py::test_add_on_folders_get_their_own_budget` ([`tests/lockstep/checks/test_lockstep_check_maintainability.py:310`](../../tests/lockstep/checks/test_lockstep_check_maintainability.py#L310))
 
 ## maintainability only findings the branch adds fail
 
@@ -1155,7 +1156,7 @@ Implemented by:
 
 - `lockstep.plan_check.validator_command` — [`src/lockstep/plan_check.py:178`](../../src/lockstep/plan_check.py#L178)
 
-- Scenario `both-validator-entry-points-use-the-installed-graph-schema`: tested by `tests/test_ship.py::test_installed_graph_schema_reaches_both_validator_runs` ([`tests/test_ship.py:2174`](../../tests/test_ship.py#L2174))
+- Scenario `both-validator-entry-points-use-the-installed-graph-schema`: tested by `tests/test_ship.py::test_installed_graph_schema_reaches_both_validator_runs` ([`tests/test_ship.py:2178`](../../tests/test_ship.py#L2178))
 
 ## the validator s source is set in lockstep yaml
 

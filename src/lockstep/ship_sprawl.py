@@ -19,7 +19,16 @@ Requirement text (generated):
         total lines (`head_lines <= base_lines`) SHALL be allowed even while over budget, and a
         feature branch SHALL NOT disable or raise the sprawl gate by setting
         `checks.maintainability: off` or raising or removing `maintainability.max_prod_lines`
-        locally.
+        locally. When `lockstep.yaml` also sets `maintainability.addons: {root: <folder at least two
+        levels deep, such as src/aes_addons>, max_prod_lines: <positive int, default 2500>, caps:
+        {<add-on folder name>: <positive int>}}` (read like `max_prod_lines`: from the default
+        branch, else `HEAD` at initial adoption), files under that root's sub-folders SHALL NOT
+        count toward `max_prod_lines` (files directly in the root still do); each sub-folder of the
+        root (one add-on) SHALL instead be counted alone and refused the same way when its head
+        count exceeds its limit (its `caps` entry, else the add-on `max_prod_lines`) and its base
+        count, naming the add-on folder. Source of the add-on budgets: Brian, 2026-12-08, harness
+        plan step 1 (`src/aes_addons/` counts outside the core's 15,000-line budget; each add-on
+        folder gets its own cap, default 2,500 production lines, settable).
     ship/refuse-newly-added-evaluation-or-benchmark-harnesses-under-src: Unless
         `checks.maintainability` on the remote default branch is `off` in `lockstep.yaml`, `ship`
         SHALL inspect newly added or renamed `.py` files (`--no-renames`) under `src/` and any

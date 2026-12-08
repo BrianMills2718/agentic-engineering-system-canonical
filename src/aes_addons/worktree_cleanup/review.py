@@ -1,6 +1,23 @@
 """Hand rescued work to an agent: one comment on the open `Review rescued worktrees` issue.
 
 Implements: worktree-cleanup/hand-rescued-work-to-an-agent-for-review
+
+Requirement text (generated):
+    worktree-cleanup/hand-rescued-work-to-an-agent-for-review: After an `--apply` run that rescued
+        at least one lane or had a rescue refused, and when the `review_issue_repo` setting names a
+        repository, `aes-worktree-cleanup` SHALL add one comment to the open issue in that
+        repository titled `Review rescued worktrees` and labelled `owner:agent`, creating that issue
+        with that label when none is open. The comment SHALL list, for each rescued lane, the
+        repository, the branch, the commit, the commit subjects on the branch that are not on the
+        remote default branch, the files the branch changes against that branch, and the restore
+        command, for each refused rescue the lane path and the refusal, and the idle dirty lanes
+        kept because their origin is not a private repository of the owner; it SHALL ask the agent
+        that takes the issue to review each branch and either finish work of real value as a normal
+        pull request, or put it to the person in plain words, or else leave the branch. GitHub SHALL
+        be called through the gh command of "settings-come-from-config" for that repository's owner.
+        When the issue cannot be found, created or commented on, the run SHALL log the failure and
+        exit 1, and SHALL NOT undo any rescue. With no `review_issue_repo` the run SHALL say in its
+        report that no review issue is configured.
 """
 
 from __future__ import annotations
