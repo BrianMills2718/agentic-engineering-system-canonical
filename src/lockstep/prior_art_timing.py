@@ -21,9 +21,9 @@ Requirement text (generated):
     ship/ship-confirms-the-prior-art-record-came-before-the-change-s-code: After Lockstep's
         prior-art check passes, `ship` SHALL refuse the merge (inside the same `checks.prior-art`
         gate, so `warn` warns and `off` skips) when a change in the merge that needs a record had
-        its record first committed later than the first commit in the merge (merge base to HEAD)
-        that touches a code file (as the edit hook defines it). The record is present at a commit
-        when `prior-art.json` exists in the change's folder (unarchived, or archived as
+        its record first committed later than the first non-merge commit in the merge (merge base to
+        HEAD) that touches a code file (as the edit hook defines it). The record is present at a
+        commit when `prior-art.json` exists in the change's folder (unarchived, or archived as
         `openspec/changes/archive/<date>-<name>/`) or its `proposal.md` has a `## Prior art` section
         naming a decision. A record present at the merge base, or first committed in the same commit
         as the first code change, SHALL pass. The refusal SHALL name the change and both commits.
@@ -105,13 +105,18 @@ def _present(repo: Path, commit: str, folders: tuple[str, ...]) -> bool:
 
 
 def _files(repo: Path, commit: str) -> list[str]:
-    out = _git(repo, "diff-tree", "-z", "-m", "--no-commit-id", "-r", "--name-only", commit).stdout
+    out = _git(repo, "diff-tree", "-z", "--no-commit-id", "-r", "--name-only", commit).stdout
     return [p for p in out.split("\0") if p]
 
 
 def order_refusal(repo: Path, base: str) -> str | None:
     """Why a change's record was committed after the merge's first code commit, or None when every record came first."""
-    commits = _git(repo, "rev-list", "--reverse", f"{base}..HEAD").stdout.split() if base else []
+    if not base:
+        return None
+    listed = _git(repo, "rev-list", "--reverse", "--no-merges", f"{base}..HEAD")
+    if listed.returncode != 0:
+        return f"cannot read the branch history from {base[:9]} to check the prior-art record's timing: {listed.stderr.strip()}"
+    commits = listed.stdout.split()
     first_code = next((c for c in commits if any(is_code(p) for p in _files(repo, c))), None)
     if first_code is None:
         return None

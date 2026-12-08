@@ -160,3 +160,20 @@ def test_a_record_already_on_the_default_branch_counts_as_first(project):
     (repo / "openspec/changes/add-x/tasks.md").write_text("- [x] 1.1 done\n")
     commit(repo, "code and tasks")
     assert order_refusal(repo, base) is None
+
+
+@pytest.mark.req("ship/a-record-committed-first-or-with-the-code-merges")
+def test_a_merge_of_the_default_branch_is_not_the_first_code_commit(project):
+    repo = project()
+    git(repo, "checkout", "-q", "-b", "feature")
+    git(repo, "checkout", "-q", "main")
+    (repo / "other.py").write_text("o = 1\n")
+    commit(repo, "main moves on")
+    git(repo, "checkout", "-q", "feature")
+    git(repo, "merge", "-q", "--no-ff", "-m", "merge main", "main")
+    add_change(repo, record=True)
+    commit(repo, "record")
+    (repo / "src").mkdir()
+    (repo / "src" / "a.py").write_text("a = 1\n")
+    commit(repo, "code")
+    assert order_refusal(repo, git(repo, "merge-base", "HEAD", "main")) is None
