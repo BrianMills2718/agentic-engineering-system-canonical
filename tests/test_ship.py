@@ -2764,3 +2764,56 @@ def test_post_check_freshness_preserves_offline_fetch_and_fails_closed_when_orig
     assert "git ls-remote" in out2 and "nothing was pushed" in out2
     assert "push:" not in out2
     assert "pr merge" not in (gh_log.read_text() if gh_log.exists() else "")
+
+
+# The deletion guards at the merge point (2026-12-08 backtest: they ran only as commit hooks).
+CONTRACT = "tests/test_user_contract.py"
+
+
+def contract_on_main(work: Path, remote: Path) -> None:
+    """Put a two-test contract file on main at origin and rebase the feature branch onto it."""
+    git(work, "checkout", "-q", "main")
+    (work / "tests").mkdir(exist_ok=True)
+    (work / CONTRACT).write_text("def test_nav():\n    assert True\n\n\ndef test_header():\n    assert True\n")
+    git(work, "add", "-A")
+    git(work, "commit", "-q", "-m", "contract")
+    git(work, "push", "-q", "origin", "main")
+    git(work, "checkout", "-q", "feature")
+    git(work, "rebase", "-q", "main")
+
+
+@pytest.mark.req("ship/deleting-a-contract-test-is-refused-at-merge")
+def test_deleting_a_contract_test_is_refused_at_merge(repo, tmp_path, capsys):
+    work, remote, _ = repo
+    contract_on_main(work, remote)
+    (work / CONTRACT).write_text("def test_nav():\n    assert True\n")
+    git(work, "commit", "-q", "-am", "drop a contract test")
+    refused_before_the_check(work, remote, tmp_path)
+    out = capsys.readouterr().out
+    assert "contract-lock refused this merge" in out and "test_header" in out
+
+
+@pytest.mark.req("ship/an-approved-contract-change-merges")
+def test_an_approved_contract_change_merges(repo):
+    work, remote, _ = repo
+    contract_on_main(work, remote)
+    (work / CONTRACT).write_text('# CONTRACT-CUT: "drop the header test" (2026-12-08)\ndef test_nav():\n    assert True\n')
+    git(work, "commit", "-q", "-am", "approved cut")
+    assert ship.main(["--repo", str(work), "--check", "true"]) == 0
+    assert on_remote(remote, "feature")
+
+
+@pytest.mark.req("ship/a-repository-without-guarded-files-merges-silently")
+def test_a_repository_without_guarded_files_merges_silently(repo, capsys):
+    work, remote, _ = repo
+    assert ship.main(["--repo", str(work), "--check", "true"]) == 0
+    out = capsys.readouterr().out
+    assert "deletion guards passed" in out and "refused" not in out
+
+
+@pytest.mark.req("ship/no-merge-base-refuses")
+def test_no_merge_base_refuses(repo, tmp_path, monkeypatch, capsys):
+    work, remote, _ = repo
+    monkeypatch.setattr(ship.deletion_guards, "merge_base", lambda _repo: "")
+    refused_before_the_check(work, remote, tmp_path)
+    assert "deletion guards could not run" in capsys.readouterr().out

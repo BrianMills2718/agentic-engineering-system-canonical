@@ -79,6 +79,22 @@ Implemented by:
 - Scenario `a-branch-that-only-adds-a-case-record-merges-without-a-package`: tested by `tests/test_ship.py::test_a_record_only_branch_merges_in_a_repository_with_no_package` ([`tests/test_ship.py:1141`](../../tests/test_ship.py#L1141))
 - Scenario `a-code-change-beside-a-case-record-is-still-refused`: tested by `tests/test_ship.py::test_a_code_change_beside_a_record_is_still_refused` ([`tests/test_ship.py:1150`](../../tests/test_ship.py#L1150))
 
+## a recorded item is not dropped or reworded silently
+
+ID: `ship/a-recorded-item-is-not-dropped-or-reworded-silently` — Status: **implemented and tested**
+
+In declaration mode the check SHALL compare the checked rows with those at the base revision (`HEAD`, or `--base REF`) and exit 1 for a row whose id and words are no longer in any checked list, inc... ([spec](../../openspec/specs/ship/spec.md))
+
+Implemented by:
+
+- `lockstep.criteria_coverage` — [`src/lockstep/criteria_coverage.py:1`](../../src/lockstep/criteria_coverage.py#L1)
+
+- Scenario `a-deleted-or-reworded-row-is-refused`: tested by `tests/lockstep/test_lockstep_criteria_coverage.py::test_deleted_or_reworded_refused` ([`tests/lockstep/test_lockstep_criteria_coverage.py:126`](../../tests/lockstep/test_lockstep_criteria_coverage.py#L126))
+- Scenario `a-reworded-row-with-a-new-quote-passes`: tested by `tests/lockstep/test_lockstep_criteria_coverage.py::test_reworded_with_quote_passes` ([`tests/lockstep/test_lockstep_criteria_coverage.py:137`](../../tests/lockstep/test_lockstep_criteria_coverage.py#L137))
+- Scenario `a-list-whose-rows-were-all-cut-may-be-removed`: tested by `tests/lockstep/test_lockstep_criteria_coverage.py::test_all_cut_list_may_be_removed` ([`tests/lockstep/test_lockstep_criteria_coverage.py:156`](../../tests/lockstep/test_lockstep_criteria_coverage.py#L156))
+- Scenario `turning-coverage-off-is-refused`: tested by `tests/lockstep/test_lockstep_criteria_coverage.py::test_turning_coverage_off_refused` ([`tests/lockstep/test_lockstep_criteria_coverage.py:145`](../../tests/lockstep/test_lockstep_criteria_coverage.py#L145))
+- Scenario `a-base-that-is-not-a-commit-cannot-pass-criteria-coverage`: tested by `tests/lockstep/test_lockstep_criteria_coverage.py::test_a_base_that_is_not_a_commit_cannot_pass` ([`tests/lockstep/test_lockstep_criteria_coverage.py:165`](../../tests/lockstep/test_lockstep_criteria_coverage.py#L165))
+
 ## add on gates switch off from the copier answers
 
 ID: `ship/add-on-gates-switch-off-from-the-copier-answers` — Status: **implemented and tested**
@@ -141,6 +157,36 @@ Implemented by:
 - Scenario `a-format-quoted-in-a-code-block-is-not-a-one-page-plan`: tested by `tests/test_ship.py::test_a_format_quoted_in_a_code_block_is_not_a_one_page_plan` ([`tests/test_ship.py:1474`](../../tests/test_ship.py#L1474))
 - Scenario `a-plan-repair-or-an-upkeep-only-branch-does-not-excuse-an-incomplete-one-page-plan`: tested by `tests/test_ship.py::test_a_plan_repair_does_not_excuse_an_incomplete_one_page_plan` ([`tests/test_ship.py:1387`](../../tests/test_ship.py#L1387)), `tests/test_ship.py::test_an_upkeep_only_branch_does_not_excuse_an_incomplete_one_page_plan` ([`tests/test_ship.py:1399`](../../tests/test_ship.py#L1399))
 - Scenario `with-no-merge-base-every-committed-one-page-plan-is-checked`: tested by `tests/test_ship.py::test_with_no_merge_base_every_committed_one_page_plan_is_checked` ([`tests/test_ship.py:1410`](../../tests/test_ship.py#L1410))
+
+## coverage is opted into for each list
+
+ID: `ship/coverage-is-opted-into-for-each-list` — Status: **implemented and tested**
+
+A project's root `criteria-list.json` SHALL be able to declare more than one list: the list in its top-level keys and each entry of its `lists` array. ([spec](../../openspec/specs/ship/spec.md))
+
+Implemented by:
+
+- `lockstep.criteria_coverage` — [`src/lockstep/criteria_coverage.py:1`](../../src/lockstep/criteria_coverage.py#L1)
+
+- Scenario `no-opted-in-list-is-silent`: tested by `tests/lockstep/test_lockstep_criteria_coverage.py::test_no_opted_in_list_is_silent` ([`tests/lockstep/test_lockstep_criteria_coverage.py:57`](../../tests/lockstep/test_lockstep_criteria_coverage.py#L57))
+- Scenario `a-second-list-is-checked-beside-an-unchecked-one`: tested by `tests/lockstep/test_lockstep_criteria_coverage.py::test_second_list_checked_beside_unchecked_one` ([`tests/lockstep/test_lockstep_criteria_coverage.py:64`](../../tests/lockstep/test_lockstep_criteria_coverage.py#L64))
+- Scenario `a-named-list-file-is-tried-by-hand`: tested by `tests/lockstep/test_lockstep_criteria_coverage.py::test_named_list_file` ([`tests/lockstep/test_lockstep_criteria_coverage.py:74`](../../tests/lockstep/test_lockstep_criteria_coverage.py#L74))
+
+## deleting or weakening a contract test requires dated approval
+
+ID: `ship/deleting-or-weakening-a-contract-test-requires-dated-approval` — Status: **implemented and tested**
+
+Compared against the base revision (`HEAD` or `--base REF`), `lockstep contract-lock` SHALL exit 1, naming the file and test name, whenever an existing contract test file is deleted, an existing `t... ([spec](../../openspec/specs/ship/spec.md))
+
+Implemented by:
+
+- `lockstep.contract_lock` — [`src/lockstep/contract_lock.py:1`](../../src/lockstep/contract_lock.py#L1)
+
+- Scenario `deleting-or-weakening-an-existing-test-is-refused`: tested by `tests/lockstep/test_lockstep_contract_lock.py::test_deleting_or_weakening_existing_test_is_refused` ([`tests/lockstep/test_lockstep_contract_lock.py:90`](../../tests/lockstep/test_lockstep_contract_lock.py#L90))
+- Scenario `skipping-an-existing-contract-test-is-refused`: tested by `tests/lockstep/test_lockstep_contract_lock.py::test_skipping_existing_contract_test_is_refused` ([`tests/lockstep/test_lockstep_contract_lock.py:119`](../../tests/lockstep/test_lockstep_contract_lock.py#L119))
+- Scenario `changing-a-contract-test-with-a-quoted-dated-approval-passes`: tested by `tests/lockstep/test_lockstep_contract_lock.py::test_changing_contract_test_with_approval_passes` ([`tests/lockstep/test_lockstep_contract_lock.py:145`](../../tests/lockstep/test_lockstep_contract_lock.py#L145))
+- Scenario `deleting-a-contract-file-without-a-retirement-record-is-refused`: tested by `tests/lockstep/test_lockstep_contract_lock.py::test_deleting_contract_file_without_retirement_record_refused` ([`tests/lockstep/test_lockstep_contract_lock.py:168`](../../tests/lockstep/test_lockstep_contract_lock.py#L168))
+- Scenario `js-contract-spec-weakening-is-refused-unless-approved`: tested by `tests/lockstep/test_lockstep_contract_lock.py::test_js_contract_spec_weakening_refused_unless_approved` ([`tests/lockstep/test_lockstep_contract_lock.py:192`](../../tests/lockstep/test_lockstep_contract_lock.py#L192))
 
 ## do not delete the caller s live working directory
 
@@ -205,6 +251,21 @@ Implemented by:
 - Scenario `recording-a-ui-critic-receipt-passes-ship-for-that-exact-commit-sha`: tested by `tests/test_ui_critic_gate.py::test_recording_ui_critic_receipt_passes_for_exact_sha_and_rejects_self` ([`tests/test_ui_critic_gate.py:163`](../../tests/test_ui_critic_gate.py#L163))
 - Scenario `a-new-commit-after-recording-invalidates-the-earlier-ui-critic-receipt`: tested by `tests/test_ui_critic_gate.py::test_new_commit_after_recording_invalidates_receipt` ([`tests/test_ui_critic_gate.py:186`](../../tests/test_ui_critic_gate.py#L186))
 - Scenario `explicit-ui-critic-override-logs-the-reason-and-allows-ship-to-proceed`: tested by `tests/test_ui_critic_gate.py::test_ui_critic_override_logs_reason_and_allows_ship` ([`tests/test_ui_critic_gate.py:211`](../../tests/test_ui_critic_gate.py#L211))
+
+## every listed item has a written requirement or an approved cut
+
+ID: `ship/every-listed-item-has-a-written-requirement-or-an-approved-cut` — Status: **implemented and tested**
+
+For each checked list the check SHALL exit 1, naming the file and row id, unless each row has an id unique in its list, its `criterion` words, where they were said (`source` or `said`), and either... ([spec](../../openspec/specs/ship/spec.md))
+
+Implemented by:
+
+- `lockstep.criteria_coverage` — [`src/lockstep/criteria_coverage.py:1`](../../src/lockstep/criteria_coverage.py#L1)
+
+- Scenario `a-covered-row-passes`: tested by `tests/lockstep/test_lockstep_criteria_coverage.py::test_covered_rows_pass` ([`tests/lockstep/test_lockstep_criteria_coverage.py:83`](../../tests/lockstep/test_lockstep_criteria_coverage.py#L83))
+- Scenario `a-requirement-that-does-not-exist-is-refused`: tested by `tests/lockstep/test_lockstep_criteria_coverage.py::test_missing_requirement_refused` ([`tests/lockstep/test_lockstep_criteria_coverage.py:92`](../../tests/lockstep/test_lockstep_criteria_coverage.py#L92))
+- Scenario `a-cut-needs-a-quote-and-a-date`: tested by `tests/lockstep/test_lockstep_criteria_coverage.py::test_cut_needs_quote_and_date` ([`tests/lockstep/test_lockstep_criteria_coverage.py:105`](../../tests/lockstep/test_lockstep_criteria_coverage.py#L105))
+- Scenario `a-row-without-its-words-or-its-place-is-refused`: tested by `tests/lockstep/test_lockstep_criteria_coverage.py::test_row_fields` ([`tests/lockstep/test_lockstep_criteria_coverage.py:115`](../../tests/lockstep/test_lockstep_criteria_coverage.py#L115))
 
 ## every planning gate run is recorded
 
@@ -309,6 +370,20 @@ Implemented by:
 - Scenario `a-slot-that-frees-lets-the-check-run`: tested by `tests/test_ship.py::test_a_slot_that_frees_lets_the_check_run` ([`tests/test_ship.py:1194`](../../tests/test_ship.py#L1194))
 - Scenario `the-slot-is-released-after-the-check`: tested by `tests/test_ship.py::test_the_slot_is_released_after_the_check` ([`tests/test_ship.py:1217`](../../tests/test_ship.py#L1217))
 
+## lock applies only when contract tests exist
+
+ID: `ship/lock-applies-only-when-contract-tests-exist` — Status: **implemented and tested**
+
+`lockstep contract-lock` (`src/lockstep/contract_lock.py`) SHALL inspect user-visible contract test files matching `tests/test_user_contract.py`, `tests/test_user_contract_*.py`, or `tests/user_con... ([spec](../../openspec/specs/ship/spec.md))
+
+Implemented by:
+
+- `lockstep.contract_lock` — [`src/lockstep/contract_lock.py:1`](../../src/lockstep/contract_lock.py#L1)
+
+- Scenario `repository-without-contract-tests-is-silent`: tested by `tests/lockstep/test_lockstep_contract_lock.py::test_repository_without_contract_tests_is_silent` ([`tests/lockstep/test_lockstep_contract_lock.py:41`](../../tests/lockstep/test_lockstep_contract_lock.py#L41))
+- Scenario `adding-a-first-contract-test-file-passes`: tested by `tests/lockstep/test_lockstep_contract_lock.py::test_adding_first_contract_test_file_passes` ([`tests/lockstep/test_lockstep_contract_lock.py:51`](../../tests/lockstep/test_lockstep_contract_lock.py#L51))
+- Scenario `a-base-that-is-not-a-commit-cannot-pass-the-contract-lock`: tested by `tests/lockstep/test_lockstep_contract_lock.py::test_a_base_that_is_not_a_commit_cannot_pass` ([`tests/lockstep/test_lockstep_contract_lock.py:227`](../../tests/lockstep/test_lockstep_contract_lock.py#L227))
+
 ## merge only the commit whose check passed
 
 ID: `ship/merge-only-the-commit-whose-check-passed` — Status: **implemented and tested**
@@ -343,6 +418,18 @@ Implemented by:
 - Scenario `a-repository-that-allows-no-merge-method-stops-before-the-check`: tested by `tests/test_ship.py::test_a_repository_that_allows_no_merge_method_stops_before_the_check` ([`tests/test_ship.py:340`](../../tests/test_ship.py#L340))
 - Scenario `the-merge-settings-are-read-before-the-check`: tested by `tests/test_ship.py::test_the_merge_settings_are_read_before_the_check` ([`tests/test_ship.py:352`](../../tests/test_ship.py#L352))
 - Scenario `settings-that-cannot-be-read-leave-the-method-unchanged`: tested by `tests/test_ship.py::test_settings_that_cannot_be_read_leave_the_method_unchanged` ([`tests/test_ship.py:359`](../../tests/test_ship.py#L359))
+
+## new contract tests and stronger assertions pass
+
+ID: `ship/new-contract-tests-and-stronger-assertions-pass` — Status: **implemented and tested**
+
+When a contract test file already exists at the base revision, `lockstep contract-lock` SHALL allow adding new `test_*` functions (Python) or `test(...)`/`it(...)` cases (JS/TS), adding helper code... ([spec](../../openspec/specs/ship/spec.md))
+
+Implemented by:
+
+- `lockstep.contract_lock` — [`src/lockstep/contract_lock.py:1`](../../src/lockstep/contract_lock.py#L1)
+
+- Scenario `adding-a-new-test-and-appending-an-assertion-both-pass`: tested by `tests/lockstep/test_lockstep_contract_lock.py::test_adding_new_test_and_appending_assertion_passes` ([`tests/lockstep/test_lockstep_contract_lock.py:63`](../../tests/lockstep/test_lockstep_contract_lock.py#L63))
 
 ## one driver runs a plan with claude or codex
 
@@ -654,6 +741,21 @@ Implemented by:
 
 - Scenario `ship-skips-prior-art-when-checks-prior-art-is-off-on-the-default-branch`: tested by `tests/test_ship.py::test_ship_skips_prior_art_when_off_on_default_branch` ([`tests/test_ship.py:1653`](../../tests/test_ship.py#L1653))
 - Scenario `ship-warns-and-merges-when-checks-prior-art-is-warn-and-a-prior-art-record-is-missing`: tested by `tests/test_ship.py::test_ship_warns_and_merges_when_prior_art_is_warn` ([`tests/test_ship.py:1673`](../../tests/test_ship.py#L1673))
+
+## ship runs the deletion guards against the merge base
+
+ID: `ship/ship-runs-the-deletion-guards-against-the-merge-base` — Status: **implemented and tested**
+
+Before the planning gates and the check, `ship` SHALL run the contract lock and criteria coverage in-process with `--repo` the repository and `--base` the commit where the branch left the default b... ([spec](../../openspec/specs/ship/spec.md))
+
+Implemented by:
+
+- `lockstep.deletion_guards` — [`src/lockstep/deletion_guards.py:1`](../../src/lockstep/deletion_guards.py#L1)
+
+- Scenario `deleting-a-contract-test-is-refused-at-merge`: tested by `tests/test_ship.py::test_deleting_a_contract_test_is_refused_at_merge` ([`tests/test_ship.py:2785`](../../tests/test_ship.py#L2785))
+- Scenario `an-approved-contract-change-merges`: tested by `tests/test_ship.py::test_an_approved_contract_change_merges` ([`tests/test_ship.py:2796`](../../tests/test_ship.py#L2796))
+- Scenario `a-repository-without-guarded-files-merges-silently`: tested by `tests/test_ship.py::test_a_repository_without_guarded_files_merges_silently` ([`tests/test_ship.py:2806`](../../tests/test_ship.py#L2806))
+- Scenario `no-merge-base-refuses`: tested by `tests/test_ship.py::test_no_merge_base_refuses` ([`tests/test_ship.py:2814`](../../tests/test_ship.py#L2814))
 
 ## skip a check that already passed on the same tree
 

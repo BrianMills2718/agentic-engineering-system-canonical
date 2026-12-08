@@ -75,6 +75,10 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [openspec/changes/archive/2026-12-07-fix-ship-gates-and-py311-test/proposal.md](../openspec/changes/archive/2026-12-07-fix-ship-gates-and-py311-test/proposal.md) | Change: Harden delivery_gate accepted status, ship_sprawl default-branch budget, and Python 3.11 test compatibility |
 | [openspec/changes/archive/2026-12-07-fix-ship-gates-and-py311-test/specs/ship/spec.md](../openspec/changes/archive/2026-12-07-fix-ship-gates-and-py311-test/specs/ship/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-07-fix-ship-gates-and-py311-test/tasks.md](../openspec/changes/archive/2026-12-07-fix-ship-gates-and-py311-test/tasks.md) | Markdown document |
+| [openspec/changes/archive/2026-12-08-ship-runs-deletion-guards/proposal.md](../openspec/changes/archive/2026-12-08-ship-runs-deletion-guards/proposal.md) | Markdown document |
+| [openspec/changes/archive/2026-12-08-ship-runs-deletion-guards/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-08-ship-runs-deletion-guards/specs/lockstep-checks/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-08-ship-runs-deletion-guards/specs/ship/spec.md](../openspec/changes/archive/2026-12-08-ship-runs-deletion-guards/specs/ship/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-08-ship-runs-deletion-guards/tasks.md](../openspec/changes/archive/2026-12-08-ship-runs-deletion-guards/tasks.md) | Markdown document |
 | [openspec/config.yaml](../openspec/config.yaml) | YAML configuration |
 | [openspec/specs/.gitkeep](../openspec/specs/.gitkeep) | Repository file |
 | [openspec/specs/lockstep-checks/spec.md](../openspec/specs/lockstep-checks/spec.md) | Lockstep validation, traceability, plan format, doc-fact projection, and packaging checks. |
@@ -112,8 +116,11 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [src/lockstep/checks/test_first.py](../src/lockstep/checks/test_first.py) | Test-first check: a test for a scenario new since the base revision must fail on the base source, and a scenario whose text changed needs at least one test t... |
 | [src/lockstep/checks/trace.py](../src/lockstep/checks/trace.py) | Trace check: every requirement has an implementer, every scenario a test, and no ID is unknown. |
 | [src/lockstep/cli.py](../src/lockstep/cli.py) | Thin `lockstep` CLI dispatcher without top-level imports of legacy `agentic_engineering_system`. |
+| [src/lockstep/contract_lock.py](../src/lockstep/contract_lock.py) | Refuse a commit that silently deletes, skips, or weakens a user-visible contract test. |
+| [src/lockstep/criteria_coverage.py](../src/lockstep/criteria_coverage.py) | Refuse a commit when a listed ask has no written requirement behind it and no quoted, dated cut. |
 | [src/lockstep/decisions.py](../src/lockstep/decisions.py) | Read decision records and what each one governs, from the lines they already carry. |
 | [src/lockstep/defaults/core.md](../src/lockstep/defaults/core.md) | Core rules for coding agent sessions |
+| [src/lockstep/deletion_guards.py](../src/lockstep/deletion_guards.py) | Run the contract lock and criteria coverage against the merge base inside `ship`, so a merge cannot drop a contract test or a listed ask. |
 | [src/lockstep/delivery_gate.py](../src/lockstep/delivery_gate.py) | Enforce `criteria-list.json` delivery evidence and cold-auditor receipts in `ship`. |
 | [src/lockstep/doc_projection.py](../src/lockstep/doc_projection.py) | Project declared source-local facts into Markdown; never execute source or repository code. |
 | [src/lockstep/external_repo.py](../src/lockstep/external_repo.py) | Generic, shareable sibling-repository resolution and read-only committed-ref reading for projections. |
@@ -220,6 +227,8 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [tests/lockstep/test_aes_plans_every_file.py](../tests/lockstep/test_aes_plans_every_file.py) | AES's `lockstep.yaml` governs `src/lockstep/` and projects a file-local catalog to `generated/files.md`. |
 | [tests/lockstep/test_lockstep_aes_bridge.py](../tests/lockstep/test_lockstep_aes_bridge.py) | Tests for layout-based `lockstep.aes_bridge` helpers and committed blob reads. |
 | [tests/lockstep/test_lockstep_check.py](../tests/lockstep/test_lockstep_check.py) | Whole-tree plan check (`lockstep check --repo PATH [--base REF] [--json]`). |
+| [tests/lockstep/test_lockstep_contract_lock.py](../tests/lockstep/test_lockstep_contract_lock.py) | Tests for src/lockstep/contract_lock.py: refuse silent deletion or weakening of user-visible contract tests. |
+| [tests/lockstep/test_lockstep_criteria_coverage.py](../tests/lockstep/test_lockstep_criteria_coverage.py) | criteria_coverage: each listed ask has a written requirement or a quoted, dated cut. |
 | [tests/lockstep/test_lockstep_decisions.py](../tests/lockstep/test_lockstep_decisions.py) | Tests for decisions read from their existing `Governs:` and status lines. |
 | [tests/lockstep/test_lockstep_governs_its_own_package.py](../tests/lockstep/test_lockstep_governs_its_own_package.py) | AES's own `lockstep.yaml` plans every file in the Lockstep package, and its client settings run the edit hook. |
 | [tests/lockstep/test_lockstep_hook.py](../tests/lockstep/test_lockstep_hook.py) | Behavior 5.1: at edit time the hook warns about an edit to a file the plan does not declare, and refuses it for a file the side file marks fixed (or everywhe... |

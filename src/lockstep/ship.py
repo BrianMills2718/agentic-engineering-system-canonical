@@ -326,7 +326,7 @@ import time
 from pathlib import Path
 from collections.abc import Callable
 
-from lockstep import delivery_gate, intent_gate, privacy_gate, ui_critic_gate
+from lockstep import deletion_guards, delivery_gate, intent_gate, privacy_gate, ui_critic_gate
 from lockstep.passed_checks import already_passed, record_pass, state_dir
 from lockstep.plan_run import acceptance_record_refusal, latest_acceptance_record, load_acceptance_record
 from lockstep.ship_fast import FAST_CHECK_SLOTS, check_env, default_branch_ref, merge_pr_with_retry, push_env, resolve_doc_fast_check, sweep_env, verify_post_check_freshness, wait_for_memory
@@ -984,6 +984,7 @@ def _pre_check_refusal(run: Run, repo: Path, branch: str, head: str = "", delive
                        intent_override: str | None = None, ui_critic_override: str | None = None) -> str | None:
     """Run pre-check acceptance, planning, intent, anti-sprawl, delivery, and UI critic gates in short-circuiting order."""
     if hidden := accept_refusal(run, repo, branch): return f"{hidden}; nothing was pushed"
+    if dropped := deletion_guards.refusal(repo, run.say): return f"{dropped}\nnothing was pushed"
     if err := _check_planning_gates(run, repo) or (intent_gate.check_gate(run, repo, head, intent_override) if head else None) or sprawl_refusal(run, repo): return err
     if head and (deliv := delivery_gate.refusal(repo, head, delivery_override, run.say)): return f"{deliv}; nothing was pushed"
     return ui_critic_gate.refusal(repo, head, ui_critic_override, run.say) if head else None
