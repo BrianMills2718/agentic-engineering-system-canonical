@@ -121,10 +121,7 @@ def _sprawl_settings(repo: Path, default_ref: str | None = None) -> tuple[str, i
 
 def budget_findings(head: dict[str, int], base: dict[str, int], max_prod_lines: int | None, addons: tuple | None,
                     grow: int = 1) -> list[str]:
-    """`budget-exceeded` lines: core (files outside the add-on root's folders) and each add-on folder against its limit.
-
-    A part is over when its head count exceeds its limit and its base count by at least `grow` lines (0: or equals it).
-    """
+    """`budget-exceeded` lines for core and each add-on folder over its limit that grew by `grow` lines or more."""
     def part(path: str) -> str | None:
         rest = path[len(addons[0]) + 1:] if addons and path.startswith(addons[0] + "/") else ""
         return f"{addons[0]}/{rest.split('/', 1)[0]}" if "/" in rest else None  # type: ignore[index]
