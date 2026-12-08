@@ -982,11 +982,10 @@ def _run_tree_check(run: Run, repo: Path, head: str, check_cmd: str, recheck: bo
 
 def _pre_check_refusal(run: Run, repo: Path, branch: str, head: str = "", delivery_override: str | None = None,
                        intent_override: str | None = None, ui_critic_override: str | None = None) -> str | None:
-    """Run pre-check acceptance, planning, intent, anti-sprawl, delivery, and UI critic gates in short-circuiting order."""
+    """Run pre-check acceptance, planning, intent, anti-sprawl, deletion-guard, delivery, and UI critic gates in short-circuiting order."""
     if hidden := accept_refusal(run, repo, branch): return f"{hidden}; nothing was pushed"
-    if dropped := deletion_guards.refusal(repo, run.say): return f"{dropped}\nnothing was pushed"
     if err := _check_planning_gates(run, repo) or (intent_gate.check_gate(run, repo, head, intent_override) if head else None) or sprawl_refusal(run, repo): return err
-    if head and (deliv := delivery_gate.refusal(repo, head, delivery_override, run.say)): return f"{deliv}; nothing was pushed"
+    if (deliv := deletion_guards.refusal(repo, run.say)) or head and (deliv := delivery_gate.refusal(repo, head, delivery_override, run.say)): return f"{deliv}; nothing was pushed"
     return ui_critic_gate.refusal(repo, head, ui_critic_override, run.say) if head else None
 
 
