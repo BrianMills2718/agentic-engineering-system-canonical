@@ -32,3 +32,17 @@ def test_a_link_with_no_summary_an_unreached_page_and_a_broken_link_are_reported
         "index.md links to gone.md, which the wiki does not have.",
         "index.md links to a.md with no summary beside the link: say what the page holds on the link's own line.",
         "lost.md is not reached from index.md by any chain of links. No chain of links exists."]
+
+
+def test_links_to_other_places_are_skipped_and_do_not_stop_the_scan():
+    # External, mail, anchor-only, non-markdown and out-of-wiki links are not wiki links; each skip
+    # must continue with the next link (on the same line and the following lines), not stop the scan.
+    wiki = {"index.md": "- [W](https://x.example/y.md) [M](mailto:a@b.md) [U](MAILTO:a@b.md) [T](#top) "
+                        "[P](pic.png) [O](../out.md) [A](a.md) a page\n- [B](b.md) b page\n",
+            "a.md": "# A\n", "b.md": "# B\n"}
+    assert reach_problems(wiki) == ["index.md links to MAILTO:a@b.md, which the wiki does not have."]
+
+
+def test_only_the_first_anchor_is_cut_from_a_link():
+    wiki = {"index.md": "- [A](a.md#one) a\n- [B](b.md#one#two) b\n", "a.md": "# A\n", "b.md": "# B\n"}
+    assert reach_problems(wiki) == []
