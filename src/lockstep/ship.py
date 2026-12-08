@@ -326,7 +326,7 @@ import time
 from pathlib import Path
 from collections.abc import Callable
 
-from lockstep import delivery_gate, intent_gate, privacy_gate
+from lockstep import delivery_gate, intent_gate, privacy_gate, ui_critic_gate
 from lockstep.passed_checks import already_passed, record_pass, state_dir
 from lockstep.plan_run import acceptance_record_refusal, latest_acceptance_record, load_acceptance_record
 from lockstep.ship_fast import FAST_CHECK_SLOTS, check_env, default_branch_ref, merge_pr_with_retry, push_env, resolve_doc_fast_check, sweep_env, verify_post_check_freshness, wait_for_memory
@@ -981,17 +981,17 @@ def _run_tree_check(run: Run, repo: Path, head: str, check_cmd: str, recheck: bo
 
 
 def _pre_check_refusal(run: Run, repo: Path, branch: str, head: str = "", delivery_override: str | None = None,
-                       intent_override: str | None = None) -> str | None:
-    """Run pre-check acceptance, planning, intent, anti-sprawl, and delivery gates in short-circuiting order."""
+                       intent_override: str | None = None, ui_critic_override: str | None = None) -> str | None:
+    """Run pre-check acceptance, planning, intent, anti-sprawl, delivery, and UI critic gates in short-circuiting order."""
     if hidden := accept_refusal(run, repo, branch): return f"{hidden}; nothing was pushed"
-    if err := _check_planning_gates(run, repo) or (intent_gate.check_gate(run, repo, head, intent_override) if head else None) or sprawl_refusal(run, repo):
-        return err
-    return f"{deliv}; nothing was pushed" if head and (deliv := delivery_gate.refusal(repo, head, delivery_override, run.say)) else None
+    if err := _check_planning_gates(run, repo) or (intent_gate.check_gate(run, repo, head, intent_override) if head else None) or sprawl_refusal(run, repo): return err
+    if head and (deliv := delivery_gate.refusal(repo, head, delivery_override, run.say)): return f"{deliv}; nothing was pushed"
+    return ui_critic_gate.refusal(repo, head, ui_critic_override, run.say) if head else None
 
 
 def _dispatch_record(args: argparse.Namespace, repo: Path, run: Run) -> int | None:
     for opt, mod in ((args.record_privacy_check, privacy_gate), (args.record_delivery_check, delivery_gate),
-                     (args.record_intent_check, intent_gate)):
+                     (args.record_intent_check, intent_gate), (args.record_ui_critic, ui_critic_gate)):
         if opt is not None: return mod.record_command(repo, opt, args.by, run.say, run.fail)
     return None
 
@@ -999,7 +999,7 @@ def _dispatch_record(args: argparse.Namespace, repo: Path, run: Run) -> int | No
 def _check_and_verify_fresh(run: Run, repo: Path, branch: str, head: str, args: argparse.Namespace) -> tuple[str, str | None]:
     """Run the tree check and retry once if `origin`'s default branch advances while the check runs."""
     def recheck_gates(new_head: str) -> str | None:
-        return (_pre_check_refusal(run, repo, branch, new_head, args.delivery_override, args.intent_override)
+        return (_pre_check_refusal(run, repo, branch, new_head, args.delivery_override, args.intent_override, args.ui_critic_override)
                 or (f"{u}\nnothing was pushed" if (u := privacy_gate.refusal(repo, new_head, args.privacy_override, run.say)) else None))
     return verify_post_check_freshness(
         run, repo, branch, head,
@@ -1018,7 +1018,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--recheck", action="store_true", help="run the check even if this tree already passed it")
     parser.add_argument("--keep-lane", action="store_true", help="after the merge, do not remove this lane (also SHIP_KEEP_LANE=1)")
     parser.add_argument("--sweep-current", action="store_true", help="remove the current lane even when ship is invoked from inside it")
-    privacy_gate.add_arguments(parser); delivery_gate.add_arguments(parser); intent_gate.add_arguments(parser)
+    privacy_gate.add_arguments(parser); delivery_gate.add_arguments(parser); intent_gate.add_arguments(parser); ui_critic_gate.add_arguments(parser)
     args = parser.parse_args(argv)
     repo = Path(git(args.repo, "rev-parse", "--show-toplevel"))
     run = Run(repo)
@@ -1028,7 +1028,7 @@ def main(argv: list[str] | None = None) -> int:
     if git(repo, "status", "--porcelain"): return run.fail("the tree has uncommitted changes; commit them first")
     if behind := privacy_gate.keeping_reads(repo, lambda: catch_up(run, repo, branch), run.say): return run.fail(f"{behind}; nothing was pushed")
     head = git(repo, "rev-parse", "HEAD")
-    if gate_err := _pre_check_refusal(run, repo, branch, head, args.delivery_override, args.intent_override): return run.fail(gate_err)
+    if gate_err := _pre_check_refusal(run, repo, branch, head, args.delivery_override, args.intent_override, args.ui_critic_override): return run.fail(gate_err)
     gh = _gh_for(run, repo)
     if not (method := choose_method(run, args.method, gh=gh)): return run.fail("no merge method is allowed on this repository; nothing was pushed")
     if unread := privacy_gate.refusal(repo, head, args.privacy_override, run.say): return run.fail(f"{unread}\nnothing was pushed")

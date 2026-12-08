@@ -748,6 +748,18 @@ layout:
   - 'check_gate(run: Any, repo: Path, head: str, override: str | None) -> str | None'
   tests:
   - tests/test_intent_gate.py
+- path: src/lockstep/ui_critic_gate.py
+  purpose: SHA-bound Cold-Start UX Critic receipt gate for structural frontend UI changes in ship
+  implements:
+  - ship/enforce-sha-bound-cold-start-ux-critic-receipt-for-structural-ui-changes
+  exports:
+  - 'is_structural_ui_file(path: str) -> bool'
+  - 'changed_ui_files(repo: Path, head: str) -> list[str]'
+  - 'add_arguments(parser: argparse.ArgumentParser) -> None'
+  - 'record_command(repo: Path, sha: str, by: str | None, say: Callable[[str], None], fail: Callable[[str], int]) -> int'
+  - 'refusal(repo: Path, head: str, override: str | None, say: Callable[[str], None]) -> str | None'
+  tests:
+  - tests/test_ui_critic_gate.py
 - path: src/lockstep/side_file.py
   purpose: Read and check Lockstep's side file, `lockstep.yaml` beside the plan (behaviors 1.1, 2.1 and 5.1)
   implements:

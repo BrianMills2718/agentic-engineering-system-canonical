@@ -69,6 +69,9 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [openspec/changes/archive/2026-12-07-add-core-model-and-specs-index/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-07-add-core-model-and-specs-index/specs/lockstep-checks/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-07-add-core-model-and-specs-index/specs/lockstep-guard/spec.md](../openspec/changes/archive/2026-12-07-add-core-model-and-specs-index/specs/lockstep-guard/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-07-add-core-model-and-specs-index/tasks.md](../openspec/changes/archive/2026-12-07-add-core-model-and-specs-index/tasks.md) | Markdown document |
+| [openspec/changes/archive/2026-12-07-add-ship-ui-critic-gate/proposal.md](../openspec/changes/archive/2026-12-07-add-ship-ui-critic-gate/proposal.md) | Change: Enforce SHA-bound Cold-Start UX Critic gate in `ship` for structural UI changes |
+| [openspec/changes/archive/2026-12-07-add-ship-ui-critic-gate/specs/ship/spec.md](../openspec/changes/archive/2026-12-07-add-ship-ui-critic-gate/specs/ship/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-07-add-ship-ui-critic-gate/tasks.md](../openspec/changes/archive/2026-12-07-add-ship-ui-critic-gate/tasks.md) | Tasks |
 | [openspec/changes/archive/2026-12-07-fix-ship-gates-and-py311-test/proposal.md](../openspec/changes/archive/2026-12-07-fix-ship-gates-and-py311-test/proposal.md) | Change: Harden delivery_gate accepted status, ship_sprawl default-branch budget, and Python 3.11 test compatibility |
 | [openspec/changes/archive/2026-12-07-fix-ship-gates-and-py311-test/specs/ship/spec.md](../openspec/changes/archive/2026-12-07-fix-ship-gates-and-py311-test/specs/ship/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-07-fix-ship-gates-and-py311-test/tasks.md](../openspec/changes/archive/2026-12-07-fix-ship-gates-and-py311-test/tasks.md) | Markdown document |
@@ -139,6 +142,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [src/lockstep/symbol_gate.py](../src/lockstep/symbol_gate.py) | Report the public functions and classes, and the declared signatures, that a change to a planned file adds against the plan (behavior 5.5). |
 | [src/lockstep/sync_rules.py](../src/lockstep/sync_rules.py) | Render and drift-check cross-client agent instruction files from user-local config. |
 | [src/lockstep/telemetry.py](../src/lockstep/telemetry.py) | Unified hook lifecycle telemetry writer and cross-repo `lockstep telemetry` summary. |
+| [src/lockstep/ui_critic_gate.py](../src/lockstep/ui_critic_gate.py) | SHA-bound Cold-Start UX Critic receipt gate for structural frontend UI changes in `ship`. |
 | [src/lockstep/unplanned_files.py](../src/lockstep/unplanned_files.py) | Report a file under a governed folder that `lockstep.yaml` `layout:` does not declare. |
 | [src/lockstep/wiki_reach.py](../src/lockstep/wiki_reach.py) | Check every page of a generated wiki is within two links of its front page, each link with a summary. |
 | [src/lockstep/work_units.py](../src/lockstep/work_units.py) | `lockstep plan units [--repo PATH] [--json]`: is the plan's work-unit DAG well formed, and what can start now? |
@@ -243,6 +247,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [tests/test_ship_fast.py](../tests/test_ship_fast.py) | Tests for ship's doc-only fast lane, merge retry, push dedup, and lane-sweep PYTHONPATH. |
 | [tests/test_ship_sprawl.py](../tests/test_ship_sprawl.py) | Tests for ship's stdlib-only anti-sprawl gates (max_prod_lines budget + no eval harnesses in src). |
 | [tests/test_template_portable.py](../tests/test_template_portable.py) | Tests that the template in this repository renders a portable repository (spec lockstep-guard). |
+| [tests/test_ui_critic_gate.py](../tests/test_ui_critic_gate.py) | Tests for SHA-bound Cold-Start UX Critic gate in `ship` (`src/lockstep/ui_critic_gate.py`). |
 | [uv.lock](../uv.lock) | Repository file |
 | [wiki/audit.md](../wiki/audit.md) | Complete current-state map of AES canonical with explicit architectural inconsistencies, code/doc bugs, risks, prioritized recommendations, and open questions |
 | [wiki/index.md](../wiki/index.md) | Progressive-disclosure entry point for AES canonical — active Lockstep tool, architecture, audit of inconsistencies/concerns/recommendations, open questions,... |
