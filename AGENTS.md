@@ -34,7 +34,7 @@ engine was retired from `main` on 2026-12-05 behind PEP-440 tag `v0.1.0` (`df14b
 ## Commands
 
 ```bash
-uv venv .venv && uv pip install -e '.[dev]'
+uv venv .venv && uv pip install -e '.[dev,mutation]'   # every extra: a skipped test fails (Lockstep's pytest plugin)
 make check        # doc facts, pytest (not slow), instructions, trace/copies/format checks, mypy
 make check-full   # check plus the slow end-to-end tests
 ```
