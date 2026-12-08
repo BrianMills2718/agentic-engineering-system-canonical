@@ -6,6 +6,28 @@ and whether a record is decided, come from `prior_art.py`; this module adds only
 
 Implements: lockstep-guard/the-edit-hook-refuses-code-until-the-proposal-records-its-prior-art-search
 Implements: ship/ship-confirms-the-prior-art-record-came-before-the-change-s-code
+
+Requirement text (generated):
+    lockstep-guard/the-edit-hook-refuses-code-until-the-proposal-records-its-prior-art-search: When
+        an agent writes a code file (through the Edit/Write tools or a shell write the hook can
+        parse) in a repository where an unarchived OpenSpec change needs a prior-art record (by the
+        rules of `src/lockstep/prior_art.py`: dated on or after its start date and adding a
+        requirement) and has no decided record, the edit hook SHALL refuse the write when
+        `checks.prior-art` is `block` (the default), let it through with a warning and log
+        `would_block` when it is `warn`, and skip this check when it is `off`. The message SHALL
+        name each change lacking a record and say where to record it. A code file is any file
+        outside `openspec/`, `docs/`, `generated/`, `wiki/` and `.project-brain/` whose suffix is
+        not `.md`, `.txt`, `.rst`, `.json`, `.yaml`, `.yml` or `.toml`; writes to other files SHALL
+        not be checked, so the proposal and its record can be written first.
+    ship/ship-confirms-the-prior-art-record-came-before-the-change-s-code: After Lockstep's
+        prior-art check passes, `ship` SHALL refuse the merge (inside the same `checks.prior-art`
+        gate, so `warn` warns and `off` skips) when a change in the merge that needs a record had
+        its record first committed later than the first commit in the merge (merge base to HEAD)
+        that touches a code file (as the edit hook defines it). The record is present at a commit
+        when `prior-art.json` exists in the change's folder (unarchived, or archived as
+        `openspec/changes/archive/<date>-<name>/`) or its `proposal.md` has a `## Prior art` section
+        naming a decision. A record present at the merge base, or first committed in the same commit
+        as the first code change, SHALL pass. The refusal SHALL name the change and both commits.
 """
 import json
 import re

@@ -401,6 +401,21 @@ Implemented by:
 
 - Scenario `writing-a-note-outside-every-home-is-warned-about`: tested by `tests/lockstep/test_lockstep_layout_plan.py::test_writing_a_note_outside_every_home_is_warned_about` ([`tests/lockstep/test_lockstep_layout_plan.py:404`](../../tests/lockstep/test_lockstep_layout_plan.py#L404))
 
+## the edit hook refuses code until the proposal records its prior art search
+
+ID: `lockstep-guard/the-edit-hook-refuses-code-until-the-proposal-records-its-prior-art-search` — Status: **implemented and tested**
+
+When an agent writes a code file (through the Edit/Write tools or a shell write the hook can parse) in a repository where an unarchived OpenSpec change needs a prior-art record (by the rules of `sr... ([spec](../../openspec/specs/lockstep-guard/spec.md))
+
+Implemented by:
+
+- `lockstep.prior_art_timing` — [`src/lockstep/prior_art_timing.py:1`](../../src/lockstep/prior_art_timing.py#L1)
+
+- Scenario `a-code-write-while-a-change-lacks-its-record-is-refused`: tested by `tests/lockstep/test_lockstep_prior_art_timing.py::test_a_code_write_while_a_change_lacks_its_record_is_refused` ([`tests/lockstep/test_lockstep_prior_art_timing.py:67`](../../tests/lockstep/test_lockstep_prior_art_timing.py#L67)), `tests/lockstep/test_lockstep_prior_art_timing.py::test_a_shell_code_write_is_refused_too` ([`tests/lockstep/test_lockstep_prior_art_timing.py:76`](../../tests/lockstep/test_lockstep_prior_art_timing.py#L76))
+- Scenario `the-proposal-and-its-record-can-be-written-first`: tested by `tests/lockstep/test_lockstep_prior_art_timing.py::test_the_proposal_and_its_record_can_be_written_first` ([`tests/lockstep/test_lockstep_prior_art_timing.py:85`](../../tests/lockstep/test_lockstep_prior_art_timing.py#L85))
+- Scenario `a-decided-record-lets-code-through`: tested by `tests/lockstep/test_lockstep_prior_art_timing.py::test_a_decided_record_lets_code_through` ([`tests/lockstep/test_lockstep_prior_art_timing.py:93`](../../tests/lockstep/test_lockstep_prior_art_timing.py#L93))
+- Scenario `the-prior-art-setting-decides-refuse-warn-or-skip`: tested by `tests/lockstep/test_lockstep_prior_art_timing.py::test_the_prior_art_setting_decides_refuse_warn_or_skip` ([`tests/lockstep/test_lockstep_prior_art_timing.py:103`](../../tests/lockstep/test_lockstep_prior_art_timing.py#L103))
+
 ## updating an older copy adds no layout plan
 
 ID: `lockstep-guard/updating-an-older-copy-adds-no-layout-plan` — Status: **implemented and tested**

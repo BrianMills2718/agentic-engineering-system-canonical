@@ -84,6 +84,11 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [openspec/changes/archive/2026-12-08-add-worktree-cleanup-addon/specs/ship/spec.md](../openspec/changes/archive/2026-12-08-add-worktree-cleanup-addon/specs/ship/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-08-add-worktree-cleanup-addon/specs/worktree-cleanup/spec.md](../openspec/changes/archive/2026-12-08-add-worktree-cleanup-addon/specs/worktree-cleanup/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-08-add-worktree-cleanup-addon/tasks.md](../openspec/changes/archive/2026-12-08-add-worktree-cleanup-addon/tasks.md) | Markdown document |
+| [openspec/changes/archive/2026-12-08-prior-art-at-proposal-time/.openspec.yaml](../openspec/changes/archive/2026-12-08-prior-art-at-proposal-time/.openspec.yaml) | YAML configuration |
+| [openspec/changes/archive/2026-12-08-prior-art-at-proposal-time/proposal.md](../openspec/changes/archive/2026-12-08-prior-art-at-proposal-time/proposal.md) | Markdown document |
+| [openspec/changes/archive/2026-12-08-prior-art-at-proposal-time/specs/lockstep-guard/spec.md](../openspec/changes/archive/2026-12-08-prior-art-at-proposal-time/specs/lockstep-guard/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-08-prior-art-at-proposal-time/specs/ship/spec.md](../openspec/changes/archive/2026-12-08-prior-art-at-proposal-time/specs/ship/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-08-prior-art-at-proposal-time/tasks.md](../openspec/changes/archive/2026-12-08-prior-art-at-proposal-time/tasks.md) | Markdown document |
 | [openspec/changes/archive/2026-12-08-ship-runs-deletion-guards/proposal.md](../openspec/changes/archive/2026-12-08-ship-runs-deletion-guards/proposal.md) | Markdown document |
 | [openspec/changes/archive/2026-12-08-ship-runs-deletion-guards/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-08-ship-runs-deletion-guards/specs/lockstep-checks/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-08-ship-runs-deletion-guards/specs/ship/spec.md](../openspec/changes/archive/2026-12-08-ship-runs-deletion-guards/specs/ship/spec.md) | Markdown document |
@@ -160,6 +165,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [src/lockstep/plan_run.py](../src/lockstep/plan_run.py) | Run one OpenSpec plan with hidden acceptance tests and a departure report (spec ship). |
 | [src/lockstep/prior-art.schema.json](../src/lockstep/prior-art.schema.json) | The record an OpenSpec change that adds a requirement must hold as prior-art.json: what must exist, where the author looked in our own work and outside it, a... |
 | [src/lockstep/prior_art.py](../src/lockstep/prior_art.py) | Refuse an OpenSpec change that adds a requirement but has no decided prior-art record. |
+| [src/lockstep/prior_art_timing.py](../src/lockstep/prior_art_timing.py) | Require the prior-art record before code: the edit hook refuses code writes, and ship checks commit order. |
 | [src/lockstep/privacy_gate.py](../src/lockstep/privacy_gate.py) | Refuse to publish a commit of a public repository that no privacy check read. |
 | [src/lockstep/python_ast.py](../src/lockstep/python_ast.py) | Python AST analysis for Lockstep export declarations and symbol gating. |
 | [src/lockstep/scaffold.py](../src/lockstep/scaffold.py) | `python -m lockstep.scaffold`: create every file the plan declares that does not exist yet and sync exports from AST. |
@@ -266,6 +272,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [tests/lockstep/test_lockstep_plan_check.py](../tests/lockstep/test_lockstep_plan_check.py) | `lockstep plan check`: runs Company Planning's validator the way ship does, plus the work-unit DAG. |
 | [tests/lockstep/test_lockstep_plan_run.py](../tests/lockstep/test_lockstep_plan_run.py) | Tests for `lockstep accept write`, `accept check`, `run-plan` and the departure report (spec ship). |
 | [tests/lockstep/test_lockstep_prior_art.py](../tests/lockstep/test_lockstep_prior_art.py) | Tests for src/lockstep/prior_art.py (ported from code2-workspace tests/test_prior_art_check.py at ec500633) on throwaway repositories. |
+| [tests/lockstep/test_lockstep_prior_art_timing.py](../tests/lockstep/test_lockstep_prior_art_timing.py) | The prior-art record comes before code: the edit hook refuses code writes, and ship checks commit order. |
 | [tests/lockstep/test_lockstep_scaffold.py](../tests/lockstep/test_lockstep_scaffold.py) | Missing planned Python files are scaffolded with pointer-only Implements: docstrings; existing files stay untouched. |
 | [tests/lockstep/test_lockstep_shell_targets.py](../tests/lockstep/test_lockstep_shell_targets.py) | Behavior 5.1 (lockstep-guard): the hook judges a shell command by the paths it writes, found the way code2check's guard finds them (ported from code2-templat... |
 | [tests/lockstep/test_lockstep_symbol_gate.py](../tests/lockstep/test_lockstep_symbol_gate.py) | An added undeclared public symbol or changed declared signature is warned at edit and refused before commit. |

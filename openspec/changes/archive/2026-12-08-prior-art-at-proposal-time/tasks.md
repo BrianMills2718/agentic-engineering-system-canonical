@@ -11,4 +11,4 @@
 
 ## 3. Records
 
-- [ ] 3.1 `lockstep.yaml` layout row; archive the change
+- [x] 3.1 `lockstep.yaml` layout row; archive the change
