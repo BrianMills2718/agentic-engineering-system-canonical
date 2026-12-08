@@ -547,6 +547,47 @@ layout:
   - ship/only-a-change-that-adds-a-requirement-from-the-start-date-needs-a-record
   tests:
   - tests/lockstep/test_lockstep_prior_art.py
+- path: src/lockstep/contract_lock.py
+  purpose: Refuse deleting, skipping, or weakening a user-visible contract test without a quoted, dated approval
+  implements:
+  - ship/lock-applies-only-when-contract-tests-exist
+  - ship/new-contract-tests-and-stronger-assertions-pass
+  - ship/deleting-or-weakening-a-contract-test-requires-dated-approval
+  tests:
+  - tests/lockstep/test_lockstep_contract_lock.py
+  exports:
+  - 'git_env() -> dict[str, str]'
+  - 'git(repo: Path, *args: str) -> str | None'
+  - 'is_contract_path(rel: str) -> bool'
+  - 'valid_approvals(text: str) -> set[tuple[str, str]]'
+  - 'has_new_approval(base_text: str, curr_text: str) -> bool'
+  - 'parse_python_tests(source: str) -> dict[str, tuple[bool, list[str]]]'
+  - 'check_python_file(rel: str, base_text: str, curr_text: str) -> list[str]'
+  - 'parse_js_tests(source: str) -> dict[str, tuple[bool, int]]'
+  - 'check_js_file(rel: str, base_text: str, curr_text: str) -> list[str]'
+  - 'has_retirement_record(repo: Path, rel: str) -> bool'
+  - 'base_contract_files(repo: Path, base_ref: str) -> list[str]'
+  - 'check_repo(repo: Path, base_ref: str=''HEAD'') -> list[str]'
+  - 'main(argv: list[str] | None=None) -> int'
+- path: src/lockstep/criteria_coverage.py
+  purpose: Refuse a listed ask with no written requirement behind it, or dropped without a quoted, dated cut
+  implements:
+  - ship/coverage-is-opted-into-for-each-list
+  - ship/every-listed-item-has-a-written-requirement-or-an-approved-cut
+  - ship/a-recorded-item-is-not-dropped-or-reworded-silently
+  tests:
+  - tests/lockstep/test_lockstep_criteria_coverage.py
+  exports:
+  - 'git_env() -> dict[str, str]'
+  - 'main(argv: list[str] | None=None) -> int'
+- path: src/lockstep/deletion_guards.py
+  purpose: Run the contract lock and criteria coverage against the merge base inside ship
+  implements:
+  - ship/ship-runs-the-deletion-guards-against-the-merge-base
+  exports:
+  - 'refusal(repo: Path, say: Callable[[str], None]) -> str | None'
+  tests:
+  - tests/test_ship.py
 - path: src/lockstep/scaffold.py
   purpose: '`python -m lockstep.scaffold`: create every file the plan declares that does not exist yet and sync exports from AST'
   implements:

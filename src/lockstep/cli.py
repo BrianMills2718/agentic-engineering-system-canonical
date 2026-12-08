@@ -6,7 +6,8 @@ Requirement text (generated):
     lockstep-checks/lockstep-cli-entrypoint-does-not-import-legacy-agentic-engineering-system: The
         `lockstep` console entrypoint (`lockstep.cli:cli`) SHALL dispatch `check`, `refresh`,
         `init`, `layout`, `seams`, `status`, `show`, `plan`, `accept`, `run-plan`, `record-tree`,
-        and `session-start` lazily without top-level importing `agentic_engineering_system`.
+        `session-start`, `contract-lock`, and `criteria-coverage` lazily without top-level importing
+        `agentic_engineering_system`.
 """
 
 from __future__ import annotations
@@ -31,7 +32,9 @@ _CLI_USAGE = (
     "  session-start emit deterministic SessionStart orientation and stale-checkout warning\n"
     "  sync-rules    render or check (`--check`) client instruction files from user config\n"
     "  telemetry     summarize Lockstep hook lifecycle and ship gate telemetry across repos\n"
-    "  record-tree   record the tested git tree for `lockstep status`"
+    "  record-tree   record the tested git tree for `lockstep status`\n"
+    "  contract-lock refuse deleting or weakening a user-visible contract test (`--base REF`)\n"
+    "  criteria-coverage refuse a listed ask with no requirement or dropped without a cut (`--base REF`)"
 )
 
 _SUBCOMMANDS = {
@@ -44,6 +47,8 @@ _SUBCOMMANDS = {
     "record-tree": ("lockstep.checks.status", "record_tree_cli"),
     "status": ("lockstep.checks.cli", "run_status"),
     "show": ("lockstep.checks.cli", "run_show"),
+    "contract-lock": ("lockstep.contract_lock", "main"),
+    "criteria-coverage": ("lockstep.criteria_coverage", "main"),
 }
 
 
