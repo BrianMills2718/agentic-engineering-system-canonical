@@ -27,7 +27,7 @@ governance.
 ## Install and test
 
 - Python 3.11 or newer is required ([pyproject.toml:9](pyproject.toml#L9)).
-- Install with uv: `uv venv .venv && uv pip install -e ".[dev]"` ([pyproject.toml:9](pyproject.toml#L9)).
+- Install with uv: `uv venv .venv && uv pip install -e ".[dev,mutation]"` (all extras: Lockstep fails a test that skips for a missing tool) ([pyproject.toml:9](pyproject.toml#L9)).
 - `make check` runs declared fact freshness, instruction checks, trace/plan-copy/source-order checks, code2 format checks (arch, sources, docmeta, test-first, changed, suppressions, whole-tree, prior-art, md-cap, maintainability, seams), mypy, and pytest without slow tests ([Makefile:39-89](Makefile#L39-L89)).
 - `make check-full` adds the slow end-to-end tests ([Makefile:170-172](Makefile#L170-L172)).
 
