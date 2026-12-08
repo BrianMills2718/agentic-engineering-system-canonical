@@ -190,6 +190,22 @@ Implemented by:
 - Scenario `a-repository-without-max-prod-lines-skips-the-budget-gate`: tested by `tests/test_ship_sprawl.py::test_repo_without_max_prod_lines_skips_budget` ([`tests/test_ship_sprawl.py:76`](../../tests/test_ship_sprawl.py#L76))
 - Scenario `generated-docstring-requirement-blocks-do-not-count-against-max-prod-lines`: tested by `tests/test_ship_sprawl.py::test_generated_docstring_requirement_blocks_do_not_count_against_max_prod_lines` ([`tests/test_ship_sprawl.py:237`](../../tests/test_ship_sprawl.py#L237))
 
+## enforce sha bound cold start ux critic receipt for structural ui changes
+
+ID: `ship/enforce-sha-bound-cold-start-ux-critic-receipt-for-structural-ui-changes` — Status: **implemented and tested**
+
+Before running the repository check, `ship` SHALL inspect files added or modified since the merge base with the default branch (`origin/main..HEAD`, or all tracked files at `HEAD` when no merge bas... ([spec](../../openspec/specs/ship/spec.md))
+
+Implemented by:
+
+- `lockstep.ui_critic_gate` — [`src/lockstep/ui_critic_gate.py:1`](../../src/lockstep/ui_critic_gate.py#L1)
+
+- Scenario `non-ui-test-only-css-only-and-generated-type-diffs-skip-the-ui-critic-gate`: tested by `tests/test_ui_critic_gate.py::test_non_ui_test_css_and_generated_type_diffs_skip_gate` ([`tests/test_ui_critic_gate.py:123`](../../tests/test_ui_critic_gate.py#L123))
+- Scenario `structural-ui-diff-without-a-receipt-blocks-ship-with-an-actionable-message`: tested by `tests/test_ui_critic_gate.py::test_structural_ui_diff_without_receipt_blocks_ship` ([`tests/test_ui_critic_gate.py:148`](../../tests/test_ui_critic_gate.py#L148))
+- Scenario `recording-a-ui-critic-receipt-passes-ship-for-that-exact-commit-sha`: tested by `tests/test_ui_critic_gate.py::test_recording_ui_critic_receipt_passes_for_exact_sha_and_rejects_self` ([`tests/test_ui_critic_gate.py:163`](../../tests/test_ui_critic_gate.py#L163))
+- Scenario `a-new-commit-after-recording-invalidates-the-earlier-ui-critic-receipt`: tested by `tests/test_ui_critic_gate.py::test_new_commit_after_recording_invalidates_receipt` ([`tests/test_ui_critic_gate.py:186`](../../tests/test_ui_critic_gate.py#L186))
+- Scenario `explicit-ui-critic-override-logs-the-reason-and-allows-ship-to-proceed`: tested by `tests/test_ui_critic_gate.py::test_ui_critic_override_logs_reason_and_allows_ship` ([`tests/test_ui_critic_gate.py:211`](../../tests/test_ui_critic_gate.py#L211))
+
 ## every planning gate run is recorded
 
 ID: `ship/every-planning-gate-run-is-recorded` — Status: **implemented and tested**
