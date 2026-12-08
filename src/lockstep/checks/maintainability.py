@@ -66,7 +66,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from lockstep.checks.changed import compare_with, extract
-from lockstep.ship_sprawl import count_prod_lines
+from lockstep.ship_sprawl import budget_findings, count_prod_lines
 
 RUFF = ["uvx", "ruff@0.14.0", "check", "--isolated", "--select", "BLE,S110,S112,C901", "--output-format", "json", "--exit-zero"]
 WINDOW = 6  # code lines in a duplicate window
@@ -243,23 +243,14 @@ def _growth(head: dict, base: dict, renamed: dict, max_lines: int) -> list[str]:
             for path, n in sorted(head.items()) if n > max_lines and n > before.get(path, 0)]
 
 
-def _budget(head: dict[str, int], base: dict[str, int], max_prod_lines: int | None) -> list[str]:
-    if max_prod_lines is None:
-        return []
-    head_lines, base_lines = sum(head.values()), sum(base.values())
-    if head_lines > max_prod_lines and head_lines >= base_lines:
-        return [f"budget-exceeded prod-lines: {head_lines} lines, over max_prod_lines {max_prod_lines} (base {base_lines})"]
-    return []
-
-
 def _compare(root: Path, base: str, folders: list[str], max_lines: int,
-             max_prod_lines: int | None = None) -> tuple[list[str], int, int]:
+             max_prod_lines: int | None = None, addons: tuple | None = None) -> tuple[list[str], int, int]:
     """Return the new findings as printable lines, and the base and head finding totals."""
     b = _base_findings(root, base, folders)
     h = _findings(root, _python_files(root, folders))
     new = _plain(h["plain"], b["plain"]) + _complexity(h["cx"], b["cx"]) + _duplicates_added(h["dup"], b["dup"])
     new += _growth(h["lines"], b["lines"], _renames(root, base), max_lines)
-    new += _budget(h["lines"], b["lines"], max_prod_lines)
+    new += budget_findings(h["lines"], b["lines"], max_prod_lines, addons, grow=0)
     return new, _total(b), _total(h)
 
 
@@ -268,7 +259,7 @@ def _total(found: dict) -> int:
 
 
 def run(root: Path, base_rev: str = "origin/main", folders: tuple[str, ...] = ("src", "scripts"),
-        max_lines: int = 500, max_prod_lines: int | None = None) -> int:
+        max_lines: int = 500, max_prod_lines: int | None = None, addons: tuple | None = None) -> int:
     """Print the new findings and the RESULT line; return 0 (nothing new or no base), 1 (new) or 2 (a tool failed)."""
     root = root.resolve()
     kept = [f for f in folders if f]
@@ -282,7 +273,7 @@ def run(root: Path, base_rev: str = "origin/main", folders: tuple[str, ...] = ("
         print("RESULT maintainability skipped=no-python-change exit=0")
         return 0
     try:
-        new, base_total, head_total = _compare(root, base, kept, max_lines, max_prod_lines)
+        new, base_total, head_total = _compare(root, base, kept, max_lines, max_prod_lines, addons)
     except (_ToolFailed, subprocess.CalledProcessError, OSError) as exc:
         print(f"maintainability: a tool failed: {exc}")
         print("RESULT maintainability tool-failed exit=2")

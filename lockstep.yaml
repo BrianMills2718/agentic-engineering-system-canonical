@@ -8,6 +8,10 @@ checks:
   mutation: block
 maintainability:
   max_prod_lines: 15000
+  # Add-ons (one folder each under the root) count outside the core budget, each against its own limit.
+  addons:
+    root: src/aes_addons
+    max_prod_lines: 2500
 # `lockstep check mutation --issue` (gates-nightly): the issue sits in the workspace repository, titled for AES.
 mutation:
   issue_repo: BrianMills2718/code2-workspace
@@ -316,7 +320,7 @@ layout:
   - lockstep-checks/maintainability-defaults-to-block-with-500-line-file-cap-and-honors-warn-or-off
   - lockstep-checks/maintainability-enforces-an-opt-in-max-prod-lines-repository-budget
   exports:
-  - 'run(root: Path, base_rev: str=''origin/main'', folders: tuple[str, ...]=(''src'', ''scripts''), max_lines: int=500, max_prod_lines: int | None=None) -> int'
+  - 'run(root: Path, base_rev: str=''origin/main'', folders: tuple[str, ...]=(''src'', ''scripts''), max_lines: int=500, max_prod_lines: int | None=None, addons: tuple | None=None) -> int'
   - 'main(argv: list[str] | None=None) -> int'
   tests:
   - tests/lockstep/checks/test_lockstep_check_maintainability.py
@@ -688,6 +692,7 @@ layout:
   tests:
   - tests/test_ship_sprawl.py
   exports:
+  - 'budget_findings(head: dict[str, int], base: dict[str, int], max_prod_lines: int | None, addons: tuple | None, grow: int=1) -> list[str]'
   - 'count_prod_lines(text: str) -> int'
   - 'default_max_prod_lines(repo: Path) -> int'
   - 'sprawl_refusal(run: Any, repo: Path) -> str | None'

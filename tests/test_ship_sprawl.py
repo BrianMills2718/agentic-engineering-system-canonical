@@ -334,3 +334,27 @@ def test_feature_branch_cannot_bypass_max_prod_lines_by_raising_or_removing_it_l
         },
         "deliberately raise max_prod_lines without growing code",
     ) is None
+
+
+@pytest.mark.req("ship/add-on-folders-are-counted-apart-from-the-core-budget")
+def test_add_on_folders_are_counted_apart_from_the_core_budget(tmp_path: Path) -> None:
+    repo = _init_repo(tmp_path, {
+        "lockstep.yaml": ("schema: lockstep.side.v1\nmaintainability:\n  max_prod_lines: 10\n"
+                          "  addons:\n    root: src/addons\n    max_prod_lines: 6\n"),
+        "src/pkg/app.py": "".join(f"a{i} = {i}\n" for i in range(8)),
+    })
+    addon = repo / "src/addons/one/run.py"
+    addon.parent.mkdir(parents=True)
+    addon.write_text("".join(f"b{i} = {i}\n" for i in range(5)), encoding="utf-8")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-m", "add an add-on")
+    assert sprawl_refusal(_FakeRun(), repo) is None
+    addon.write_text("".join(f"b{i} = {i}\n" for i in range(7)), encoding="utf-8")
+    _git(repo, "commit", "-am", "grow the add-on")
+    refused = sprawl_refusal(_FakeRun(), repo)
+    assert refused is not None and "add-on src/addons/one: 7 lines, over max_prod_lines 6" in refused
+    addon.write_text("".join(f"b{i} = {i}\n" for i in range(5)), encoding="utf-8")
+    (repo / "src/pkg/app.py").write_text("".join(f"a{i} = {i}\n" for i in range(11)), encoding="utf-8")
+    _git(repo, "commit", "-am", "grow core instead")
+    refused = sprawl_refusal(_FakeRun(), repo)
+    assert refused is not None and "budget-exceeded prod-lines: 11" in refused and "add-on" not in refused

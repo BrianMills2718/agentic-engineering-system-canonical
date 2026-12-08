@@ -119,6 +119,7 @@ class Config:
     )
     has_layout_plan: bool = False
     max_prod_lines: int | None = None
+    addons: tuple[str, int, dict] | None = None
     docmeta_folders: tuple[str, ...] = ("wiki",)
     docmeta_exclude: tuple[str, ...] = ()
     trace_untraced_modules: str = "off"
@@ -265,16 +266,25 @@ def _has_layout_plan(root: Path, data: dict) -> bool:
 def _max_prod_lines(data: dict) -> int | None:
     """Optional positive integer `maintainability.max_prod_lines` from lockstep.yaml; raises ConfigError if invalid."""
     section = data.get("maintainability")
-    if section is None:
-        return None
-    if not isinstance(section, dict):
+    if section is not None and not isinstance(section, dict):
         raise ConfigError(f"{SIDE_FILE}: maintainability must be a mapping")
-    val = section.get("max_prod_lines")
-    if val is None:
-        return None
-    if isinstance(val, bool) or not isinstance(val, int) or val <= 0:
+    val = (section or {}).get("max_prod_lines")
+    if val is not None and (isinstance(val, bool) or not isinstance(val, int) or val <= 0):
         raise ConfigError(f"{SIDE_FILE}: maintainability.max_prod_lines must be a positive integer")
     return val
+
+
+def _addon_budget(data: dict) -> tuple[str, int, dict] | None:
+    """`maintainability.addons` as (root, default add-on limit, caps by add-on folder), or None; ConfigError if invalid."""
+    addons = (data.get("maintainability") or {}).get("addons")
+    if addons is None:
+        return None
+    root, caps = (addons.get("root"), addons.get("caps", {})) if isinstance(addons, dict) else (None, None)
+    limits = [addons.get("max_prod_lines", 2500), *caps.values()] if isinstance(caps, dict) else [0]
+    if not isinstance(root, str) or Path(root).is_absolute() or ".." in Path(root).parts or len(Path(root).parts) < 2 or not all(
+            isinstance(v, int) and not isinstance(v, bool) and v > 0 for v in limits):
+        raise ConfigError(f"{SIDE_FILE}: maintainability.addons must be {{root: <folder two levels deep>, max_prod_lines: <int > 0>, caps: {{<add-on>: <int > 0>}}}}")
+    return root.rstrip("/"), limits[0], dict(caps or {})
 
 
 def _rel_str_list(value: object, label: str, *, allow_empty: bool = False) -> tuple[str, ...]:
@@ -368,6 +378,7 @@ def load(root: Path) -> Config:
         planning=planning,
         has_layout_plan=_has_layout_plan(root, data),
         max_prod_lines=max_prod_lines,
+        addons=_addon_budget(data),
         docmeta_folders=docmeta_folders,
         docmeta_exclude=docmeta_exclude,
         trace_untraced_modules=trace_untraced,

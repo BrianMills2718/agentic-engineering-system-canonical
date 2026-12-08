@@ -1064,16 +1064,16 @@ def _merge(run: "Run", branch: str, head: str, method: str, gh: str = "gh") -> i
 
 
 def sweep_script() -> Path | None:
-    """Resolve the lane-sweep executable from SHIP_LANE_SWEEP or PATH (`lane-sweep`)."""
+    """Resolve the worktree-cleanup add-on from SHIP_LANE_SWEEP or PATH (`aes-worktree-cleanup`)."""
     if env := os.environ.get("SHIP_LANE_SWEEP"):
         return p.resolve() if (p := Path(env).expanduser()).is_file() else None
-    return Path(found).resolve() if (found := shutil.which("lane-sweep")) else None
+    return Path(found).resolve() if (found := shutil.which("aes-worktree-cleanup")) else None
 
 
 def sweep_lanes(run: "Run", repo: Path, keep: bool = False, sweep_current: bool = False) -> None:
     """Remove finished lanes; keep this one when `keep` or caller cwd is inside it unless `sweep_current`."""
     if not (script := sweep_script()):
-        return run.write("ship: lane sweep skipped (lane-sweep not installed)")
+        return run.write("ship: lane sweep skipped (aes-worktree-cleanup not installed)")
     try:
         lane = Path(git(repo, "rev-parse", "--show-toplevel")).resolve()
         main_repo = Path(git(repo, "rev-parse", "--path-format=absolute", "--git-common-dir")).parent.resolve()
