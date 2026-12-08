@@ -132,16 +132,18 @@ def _sprawl_settings(repo: Path, default_ref: str | None = None) -> tuple[str, i
 def budget_findings(head: dict[str, int], base: dict[str, int], max_prod_lines: int | None, addons: tuple | None,
                     grow: int = 1) -> list[str]:
     """`budget-exceeded` lines for core and each add-on folder over its limit that grew by `grow` lines or more."""
+    root, default, caps = addons if addons else ("", None, {})
+
     def part(path: str) -> str | None:
-        rest = path[len(addons[0]) + 1:] if addons and path.startswith(addons[0] + "/") else ""
-        return f"{addons[0]}/{rest.split('/', 1)[0]}" if "/" in rest else None  # type: ignore[index]
+        rest = path[len(root) + 1:] if root and path.startswith(root + "/") else ""
+        return f"{root}/{rest.split('/', 1)[0]}" if "/" in rest else None
 
     h: dict[str | None, int] = {None: 0}
     b: dict[str | None, int] = {}
     for counts, into in ((head, h), (base, b)):
         for path, n in counts.items():
             into[part(path)] = into.get(part(path), 0) + n
-    limits = {name: (max_prod_lines if name is None else addons[2].get(name.rsplit("/", 1)[1], addons[1])) for name in h}  # type: ignore[index]
+    limits = {name: (max_prod_lines if name is None else caps.get(name.rsplit("/", 1)[1], default)) for name in h}
     return [f"budget-exceeded {'prod-lines' if name is None else 'add-on ' + name}: {h[name]} lines, over max_prod_lines "
             f"{cap} (base {b.get(name, 0)})" for name, cap in limits.items() if cap is not None and h[name] > cap
             and h[name] - b.get(name, 0) >= grow]
