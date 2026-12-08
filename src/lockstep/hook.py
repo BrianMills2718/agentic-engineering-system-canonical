@@ -391,6 +391,16 @@ def _shell_planned_outcome(call: dict, root: Path, named: list[tuple[str, str]],
     return None
 
 
+def _prior_art_step(root: Path, rels: list[str], record: dict) -> dict | None:
+    """Refuse (or warn about) a code write while an unarchived change lacks its prior-art record."""
+    from lockstep.prior_art_timing import edit_refusal
+    if not (found := edit_refusal(root, rels)):
+        return None
+    mode, reason = found
+    log(root, {**record, "why": "prior_art", "decision": "deny" if mode == "block" else "would_block"})
+    return _out("deny", reason) if mode == "block" else _out("allow", None, WARN_PREFIX + reason)
+
+
 def decide_shell(call: dict, command: str) -> dict | None:
     """Guard shell writes: derived targets, unplanned files, planned shell writes, and document_homes (deny beats warn)."""
     from lockstep.aes_bridge import target
@@ -406,13 +416,15 @@ def decide_shell(call: dict, command: str) -> dict | None:
             (lambda r=rel: _home_refusal(active, r, {"tool": call.get("tool_name"), "files": [r], "why": "document_home"},
                                          has_layout=root is not None, check_ignored=False)) for rel in targets
         )
+    def prior() -> dict | None:
+        return _prior_art_step(active, targets, {"tool": call.get("tool_name"), "files": targets})
     if root is None:
-        return _first_deny([lambda: _shell_derived_refusal(active, targets, call), _homes])
+        return _first_deny([lambda: _shell_derived_refusal(active, targets, call), _homes, prior])
     named = [(a["locator"]["exact_path"], a["id"]) for a in target(root).get("planned_artifacts") or []
              if a.get("locator", {}).get("exact_path")
              and (a["locator"]["exact_path"] in command or a["locator"]["exact_path"] in targets)]
     outcome = _first_deny([lambda: _shell_derived_refusal(root, targets, call), lambda: _shell_unplanned(call, root, targets),
-                           lambda: _shell_planned_outcome(call, root, named, targets), _homes])
+                           lambda: _shell_planned_outcome(call, root, named, targets), _homes, prior])
     if outcome is None and not named and targets:
         log(root, {"tool": call.get("tool_name"), "files": targets, "decision": "pass", "why": "shell_write_unruled"})
     return outcome
@@ -437,14 +449,16 @@ def _edit_one(call: dict, path: Path, start: Path, root: Path | None) -> dict | 
         if _feature_mode(active, "derived_targets") != "off" and (d := _derived_target_reason(active, rel, call, path)):
             return _derived_outcome(active, rel, d, {"file": rel, "why": "derived_target"})
         return None
+    def prior() -> dict | None:
+        return _prior_art_step(active, [rel], {"file": rel})
     if root is None:
-        return _first_deny([_derived, lambda: _home_refusal(active, rel, {"file": rel, "why": "document_home"})])
+        return _first_deny([_derived, lambda: _home_refusal(active, rel, {"file": rel, "why": "document_home"}), prior])
     def _symbols() -> dict | None:
         if (art := artifact_for_path(root, rel)) is not None and _feature_mode(root, "symbols") != "off":
             if added := _added_symbols(call, root, rel, path):
                 return _refuse_or_warn(root, [rel], {"file": rel, "artifact": art, "why": "symbols"}, " ".join(added), feature="symbols")
         return None
-    return _first_deny([_derived, lambda: _out_of_place(root, rel), _symbols])
+    return _first_deny([_derived, lambda: _out_of_place(root, rel), _symbols, prior])
 
 
 def decide(call: dict) -> dict | None:

@@ -326,7 +326,7 @@ import time
 from pathlib import Path
 from collections.abc import Callable
 
-from lockstep import deletion_guards, delivery_gate, intent_gate, privacy_gate, ui_critic_gate
+from lockstep import deletion_guards, delivery_gate, intent_gate, prior_art_timing, privacy_gate, ui_critic_gate
 from lockstep.passed_checks import already_passed, record_pass, state_dir
 from lockstep.plan_run import acceptance_record_refusal, latest_acceptance_record, load_acceptance_record
 from lockstep.ship_fast import FAST_CHECK_SLOTS, check_env, default_branch_ref, merge_pr_with_retry, push_env, resolve_doc_fast_check, sweep_env, verify_post_check_freshness, wait_for_memory
@@ -910,7 +910,7 @@ def _check_prior_art_gate(run: Run, repo: Path) -> str | None:
         run.say("ship: prior-art: off (lockstep.yaml checks.prior-art: off)")
         record_gate_verdict(run.log, repo, "prior-art", prior_mode, "off", None, on_error=run.write)
         return None
-    no_record = prior_art_refusal(run, repo)
+    no_record = prior_art_refusal(run, repo) or prior_art_timing.order_refusal(repo, merge_base(repo))
     outcome = ("pass" if not no_record else "unavailable" if isinstance(no_record, _Unavailable)
                else "warn" if prior_mode == "warn" else "refuse")
     if outcome == "warn":

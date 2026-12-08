@@ -598,6 +598,17 @@ layout:
   - 'refusal(repo: Path, say: Callable[[str], None]) -> str | None'
   tests:
   - tests/test_ship.py
+- path: src/lockstep/prior_art_timing.py
+  purpose: Require the prior-art record before code, in the edit hook and in ship's commit-order check
+  implements:
+  - lockstep-guard/the-edit-hook-refuses-code-until-the-proposal-records-its-prior-art-search
+  - ship/ship-confirms-the-prior-art-record-came-before-the-change-s-code
+  exports:
+  - 'is_code(rel: str) -> bool'
+  - 'edit_refusal(root: Path, rels: list[str]) -> tuple[str, str] | None'
+  - 'order_refusal(repo: Path, base: str) -> str | None'
+  tests:
+  - tests/lockstep/test_lockstep_prior_art_timing.py
 - path: src/lockstep/scaffold.py
   purpose: '`python -m lockstep.scaffold`: create every file the plan declares that does not exist yet and sync exports from AST'
   implements:

@@ -1657,6 +1657,23 @@ def test_a_prior_art_check_that_cannot_run_refuses(repo, tmp_path, monkeypatch, 
     assert "exit 2" in out and "not a verdict on the record" in out
 
 
+@pytest.mark.req("ship/a-record-committed-after-the-code-is-refused")
+def test_ship_refuses_a_record_committed_after_the_code(repo, tmp_path, capsys):
+    work, remote, _ = repo
+    (work / "late.py").write_text("x = 1\n")
+    git(work, "add", "-A")
+    git(work, "commit", "-q", "-m", "code first")
+    folder = work / "openspec" / "changes" / "add-late"
+    (folder / "specs" / "cap").mkdir(parents=True)
+    (folder / ".openspec.yaml").write_text("created: 2026-12-08\n")
+    (folder / "proposal.md").write_text("## Prior art\n\nDecision: build. Candidates: none fits our case.\n")
+    (folder / "specs" / "cap" / "spec.md").write_text("## ADDED Requirements\n\n### Requirement: X\n")
+    git(work, "add", "-A")
+    git(work, "commit", "-q", "-m", "record after")
+    refused_before_the_check(work, remote, tmp_path)
+    assert "add-late: its prior-art record was first committed in" in capsys.readouterr().out
+
+
 @pytest.mark.req("ship/ship-skips-prior-art-when-checks-prior-art-is-off-on-the-default-branch")
 def test_ship_skips_prior_art_when_off_on_default_branch(repo, tmp_path, monkeypatch, capsys):
     work, remote, _ = repo
