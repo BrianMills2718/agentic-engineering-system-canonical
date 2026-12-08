@@ -28,9 +28,10 @@ Requirement text (generated):
     ship/skip-duplicate-pre-push-lockstep-fast-and-pass-pythonpath-to-lane-sweep: When `ship` pushes
         a commit whose check just passed, it SHALL set `LEFTHOOK_EXCLUDE` to include
         `lockstep-fast`, `lockstep-full`, `lockstep`, and `lockstep-project` (preserving any
-        existing exclusions and never excluding `secrets-push`). When `ship` invokes `lane_sweep.py`
-        after a merge, it SHALL include the `src/` directory containing `lockstep` on `PYTHONPATH`
-        so `lane_sweep.py` can import `lockstep` modules without `ModuleNotFoundError`.
+        existing exclusions and never excluding `secrets-push`). When `ship` invokes the
+        worktree-cleanup add-on after a merge, it SHALL include the `src/` directory containing
+        `lockstep` on `PYTHONPATH` so the add-on's launcher imports `aes_addons` from the same
+        source tree as `ship` without `ModuleNotFoundError`.
     ship/gate-ship-checks-on-memory-admission-and-cap-pytest-xdist-auto-workers: Before acquiring a
         check slot for a non-fast repository check inside `ship`, `ship` SHALL wait while Linux
         reports memory pressure (`MemAvailable` below `$SHIP_MIN_MEM_GIB`, default `2.0` GiB, or

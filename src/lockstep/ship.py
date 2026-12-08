@@ -195,9 +195,9 @@ Requirement text (generated):
         failed check SHALL record nothing.
     ship/keep-its-own-lane-when-the-caller-still-needs-it: When given `--keep-lane`, or when the
         environment has `SHIP_KEEP_LANE=1`, `scripts/ship.py` SHALL, after the pull request reads
-        back MERGED, run the configured lane-sweep tool (resolved via `SHIP_LANE_SWEEP` or
-        `lane-sweep` on `PATH`, skipping cleanly when absent) for its repository without removing
-        its own lane (passing `--keep-lane`, which keeps that lane with the reason `kept by
+        back MERGED, run the worktree-cleanup add-on (resolved via `SHIP_LANE_SWEEP` or
+        `aes-worktree-cleanup` on `PATH`, skipping cleanly when absent) for its repository without
+        removing its own lane (passing `--keep-lane`, which keeps that lane with the reason `kept by
         --keep-lane`), and SHALL print and log `ship: kept this lane (--keep-lane); the periodic
         sweep removes it once idle`. The repository's other finished lanes SHALL still be removed.
         Without the flag, ship SHALL remove its own lane as before.
@@ -1011,7 +1011,7 @@ def _check_and_verify_fresh(run: Run, repo: Path, branch: str, head: str, args: 
 
 def main(argv: list[str] | None = None) -> int:
     """Ship the current branch of --repo; return 0 only when its pull request is merged."""
-    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser = argparse.ArgumentParser(prog="ship", description=__doc__.split("\n\n")[0])
     parser.add_argument("--repo", type=Path, default=Path.cwd())
     parser.add_argument("--check", default=DEFAULT_CHECK)
     parser.add_argument("--method", choices=sorted(METHODS.values()))
@@ -1064,16 +1064,16 @@ def _merge(run: "Run", branch: str, head: str, method: str, gh: str = "gh") -> i
 
 
 def sweep_script() -> Path | None:
-    """Resolve the lane-sweep executable from SHIP_LANE_SWEEP or PATH (`lane-sweep`)."""
+    """Resolve the worktree-cleanup add-on from SHIP_LANE_SWEEP or PATH (`aes-worktree-cleanup`)."""
     if env := os.environ.get("SHIP_LANE_SWEEP"):
         return p.resolve() if (p := Path(env).expanduser()).is_file() else None
-    return Path(found).resolve() if (found := shutil.which("lane-sweep")) else None
+    return Path(found).resolve() if (found := shutil.which("aes-worktree-cleanup")) else None
 
 
 def sweep_lanes(run: "Run", repo: Path, keep: bool = False, sweep_current: bool = False) -> None:
     """Remove finished lanes; keep this one when `keep` or caller cwd is inside it unless `sweep_current`."""
     if not (script := sweep_script()):
-        return run.write("ship: lane sweep skipped (lane-sweep not installed)")
+        return run.write("ship: lane sweep skipped (aes-worktree-cleanup not installed)")
     try:
         lane = Path(git(repo, "rev-parse", "--show-toplevel")).resolve()
         main_repo = Path(git(repo, "rev-parse", "--path-format=absolute", "--git-common-dir")).parent.resolve()

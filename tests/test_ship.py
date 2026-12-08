@@ -106,6 +106,9 @@ def make_repo(tmp_path: Path, monkeypatch, first_commit: str, *, package: bool) 
     monkeypatch.setenv("FAKE_GH_LOG", str(tmp_path / "gh.log"))
     monkeypatch.setenv("SHIP_LOG_DIR", str(tmp_path / "logs"))
     monkeypatch.setenv("LANE_SWEEP_LOG_DIR", str(tmp_path / "sweep-logs"))
+    # The sweep is this checkout's add-on, never whatever is installed on the machine's PATH.
+    monkeypatch.setenv("SHIP_LANE_SWEEP", str(Path(__file__).resolve().parents[1] / "src" / "aes_addons" / "worktree_cleanup" / "__main__.py"))
+    monkeypatch.setenv("AES_CONFIG", str(tmp_path / "no-config" / "config.yaml"))
     monkeypatch.setenv("SHIP_STATE_DIR", str(tmp_path / "state"))
     monkeypatch.setenv("SHIP_MIN_MEM_GIB", "0")
     monkeypatch.setenv("SHIP_MAX_MEM_STALL", "0")
@@ -679,14 +682,18 @@ def test_the_environment_variable_keeps_the_lane_too(repo, tmp_path, monkeypatch
 
 @pytest.mark.req("ship/the-lane-sweep-is-resolved-from-path-or-skips-cleanly-when-absent")
 def test_the_lane_sweep_is_resolved_from_path_or_skips_cleanly_when_absent(tmp_path, monkeypatch):
-    """lane-sweep moved to code2-workspace; ship resolves it via SHIP_LANE_SWEEP/PATH or skips cleanly."""
-    real_sweep = tmp_path / "workspace" / "scripts" / "lane_sweep.py"
+    """The worktree-cleanup add-on: ship resolves it via SHIP_LANE_SWEEP/PATH or skips cleanly."""
+    real_sweep = tmp_path / "aes" / "src" / "aes_addons" / "worktree_cleanup" / "__main__.py"
     real_sweep.parent.mkdir(parents=True)
     real_sweep.write_text("#!/usr/bin/env python3\n")
     real_sweep.chmod(0o755)
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
-    link = bin_dir / "lane-sweep"
+    (bin_dir / "lane-sweep").symlink_to(real_sweep)  # the old name no longer counts
+    monkeypatch.delenv("SHIP_LANE_SWEEP", raising=False)
+    monkeypatch.setenv("PATH", str(bin_dir))
+    assert ship.sweep_script() is None
+    link = bin_dir / "aes-worktree-cleanup"
     link.symlink_to(real_sweep)
     monkeypatch.delenv("SHIP_LANE_SWEEP", raising=False)
     monkeypatch.setenv("PATH", str(bin_dir))

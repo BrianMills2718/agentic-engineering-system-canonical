@@ -249,7 +249,7 @@ def test_sweep_env_sets_src_pythonpath_for_lane_sweep(monkeypatch: pytest.Monkey
 
     # End-to-end import check verifying PYTHONPATH exposes lockstep from bare python.
     probe = subprocess.run(
-        [sys.executable, "-c", "import lockstep.ship; print('ok')"],
+        [sys.executable, "-c", "import lockstep.ship, aes_addons.worktree_cleanup.sweep; print('ok')"],
         capture_output=True,
         text=True,
         env={**os.environ, **env},
