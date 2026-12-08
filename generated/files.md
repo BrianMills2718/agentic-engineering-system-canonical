@@ -65,34 +65,11 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [lockstep.yaml](../lockstep.yaml) | Lockstep governs its own package: every file under src/lockstep/ is a layout row, and the edit hook refuses an unplanned one (openspec lockstep-checks/lockst... |
 | [lychee.toml](../lychee.toml) | Wiki citations link to a line on GitHub (`file.md#L9`); offline, lychee reads that as a missing heading. |
 | [openspec/changes/archive/.gitkeep](../openspec/changes/archive/.gitkeep) | Repository file |
-| [openspec/changes/archive/2026-12-07-add-core-model-and-specs-index/proposal.md](../openspec/changes/archive/2026-12-07-add-core-model-and-specs-index/proposal.md) | Change: Template Core Model stub, AGENTS.md OpenSpec index sync, and adopt-when-changed Core Model check |
-| [openspec/changes/archive/2026-12-07-add-core-model-and-specs-index/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-07-add-core-model-and-specs-index/specs/lockstep-checks/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-07-add-core-model-and-specs-index/specs/lockstep-guard/spec.md](../openspec/changes/archive/2026-12-07-add-core-model-and-specs-index/specs/lockstep-guard/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-07-add-core-model-and-specs-index/tasks.md](../openspec/changes/archive/2026-12-07-add-core-model-and-specs-index/tasks.md) | Markdown document |
-| [openspec/changes/archive/2026-12-07-add-ship-ui-critic-gate/proposal.md](../openspec/changes/archive/2026-12-07-add-ship-ui-critic-gate/proposal.md) | Change: Enforce SHA-bound Cold-Start UX Critic gate in `ship` for structural UI changes |
-| [openspec/changes/archive/2026-12-07-add-ship-ui-critic-gate/specs/ship/spec.md](../openspec/changes/archive/2026-12-07-add-ship-ui-critic-gate/specs/ship/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-07-add-ship-ui-critic-gate/tasks.md](../openspec/changes/archive/2026-12-07-add-ship-ui-critic-gate/tasks.md) | Tasks |
-| [openspec/changes/archive/2026-12-07-fix-ship-gates-and-py311-test/proposal.md](../openspec/changes/archive/2026-12-07-fix-ship-gates-and-py311-test/proposal.md) | Change: Harden delivery_gate accepted status, ship_sprawl default-branch budget, and Python 3.11 test compatibility |
-| [openspec/changes/archive/2026-12-07-fix-ship-gates-and-py311-test/specs/ship/spec.md](../openspec/changes/archive/2026-12-07-fix-ship-gates-and-py311-test/specs/ship/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-07-fix-ship-gates-and-py311-test/tasks.md](../openspec/changes/archive/2026-12-07-fix-ship-gates-and-py311-test/tasks.md) | Markdown document |
-| [openspec/changes/archive/2026-12-08-add-addon-line-budgets/proposal.md](../openspec/changes/archive/2026-12-08-add-addon-line-budgets/proposal.md) | Markdown document |
-| [openspec/changes/archive/2026-12-08-add-addon-line-budgets/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-08-add-addon-line-budgets/specs/lockstep-checks/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-08-add-addon-line-budgets/specs/ship/spec.md](../openspec/changes/archive/2026-12-08-add-addon-line-budgets/specs/ship/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-08-add-addon-line-budgets/tasks.md](../openspec/changes/archive/2026-12-08-add-addon-line-budgets/tasks.md) | Markdown document |
-| [openspec/changes/archive/2026-12-08-add-worktree-cleanup-addon/.openspec.yaml](../openspec/changes/archive/2026-12-08-add-worktree-cleanup-addon/.openspec.yaml) | YAML configuration |
-| [openspec/changes/archive/2026-12-08-add-worktree-cleanup-addon/proposal.md](../openspec/changes/archive/2026-12-08-add-worktree-cleanup-addon/proposal.md) | Markdown document |
-| [openspec/changes/archive/2026-12-08-add-worktree-cleanup-addon/specs/ship/spec.md](../openspec/changes/archive/2026-12-08-add-worktree-cleanup-addon/specs/ship/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-08-add-worktree-cleanup-addon/specs/worktree-cleanup/spec.md](../openspec/changes/archive/2026-12-08-add-worktree-cleanup-addon/specs/worktree-cleanup/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-08-add-worktree-cleanup-addon/tasks.md](../openspec/changes/archive/2026-12-08-add-worktree-cleanup-addon/tasks.md) | Markdown document |
 | [openspec/changes/archive/2026-12-08-prior-art-at-proposal-time/.openspec.yaml](../openspec/changes/archive/2026-12-08-prior-art-at-proposal-time/.openspec.yaml) | YAML configuration |
 | [openspec/changes/archive/2026-12-08-prior-art-at-proposal-time/proposal.md](../openspec/changes/archive/2026-12-08-prior-art-at-proposal-time/proposal.md) | Markdown document |
 | [openspec/changes/archive/2026-12-08-prior-art-at-proposal-time/specs/lockstep-guard/spec.md](../openspec/changes/archive/2026-12-08-prior-art-at-proposal-time/specs/lockstep-guard/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-08-prior-art-at-proposal-time/specs/ship/spec.md](../openspec/changes/archive/2026-12-08-prior-art-at-proposal-time/specs/ship/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-08-prior-art-at-proposal-time/tasks.md](../openspec/changes/archive/2026-12-08-prior-art-at-proposal-time/tasks.md) | Markdown document |
-| [openspec/changes/archive/2026-12-08-ship-runs-deletion-guards/proposal.md](../openspec/changes/archive/2026-12-08-ship-runs-deletion-guards/proposal.md) | Markdown document |
-| [openspec/changes/archive/2026-12-08-ship-runs-deletion-guards/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-08-ship-runs-deletion-guards/specs/lockstep-checks/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-08-ship-runs-deletion-guards/specs/ship/spec.md](../openspec/changes/archive/2026-12-08-ship-runs-deletion-guards/specs/ship/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-08-ship-runs-deletion-guards/tasks.md](../openspec/changes/archive/2026-12-08-ship-runs-deletion-guards/tasks.md) | Markdown document |
 | [openspec/changes/archive/2026-12-08-skipped-tests-are-not-passes/proposal.md](../openspec/changes/archive/2026-12-08-skipped-tests-are-not-passes/proposal.md) | A skipped test is not a pass |
 | [openspec/changes/archive/2026-12-08-skipped-tests-are-not-passes/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-08-skipped-tests-are-not-passes/specs/lockstep-checks/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-08-skipped-tests-are-not-passes/tasks.md](../openspec/changes/archive/2026-12-08-skipped-tests-are-not-passes/tasks.md) | Markdown document |
