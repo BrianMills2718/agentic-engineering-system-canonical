@@ -31,12 +31,20 @@ and suppressions for now".
 - The edit hook is unchanged: its "requirement text out of date" refusal was already removed (last fired 2026-11-29),
   and its refusal of hand edits to generated files is correct (the fix is to regenerate, which the `PostToolUse`
   refresh does).
-- The detected default check is a floor, not a full check: a repository that needs more declares `ship.check`.
+- The detected default check is a floor, not a full check, and in a repository with no tests and no `package.json`
+  test script it is only `git diff --check` (whitespace errors and conflict markers). That is what agents passed by
+  hand in most of the 104 refused runs; a repository that needs more declares `ship.check`.
+- After a passing check, `ship` commits only generated files (under `generated/`, `docs/status.md`,
+  `docs/links.json`); a check that rewrites source, a lock file or a fixture is still refused. Before the check, the
+  regenerate command (Lockstep itself) may rewrite tracked files such as docstring requirement text, and those are
+  committed.
 - Regeneration only runs where the repository's own check runs `lockstep check project`; other generators (committed
   test outputs, other status pages) are covered only by the commit-what-the-check-wrote path.
 - Consumers get this when their pinned Lockstep moves past this commit.
 
 Plan size: small
+
+Wording-only: ship/merge-only-the-commit-whose-check-passed
 
 ## Prior art
 

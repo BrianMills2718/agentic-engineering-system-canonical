@@ -43,12 +43,13 @@ Requirement text (generated):
         any machine with `uv`, `git` and `gh`. The file `scripts/ship.py` SHALL keep working as
         before, run as a file or imported from `scripts/`, by loading the module in `src/lockstep/`.
     ship/merge-only-the-commit-whose-check-passed: `scripts/ship.py` SHALL run the repository's
-        check (default `make check`, or `--check`) on a clean tree, and push and merge only when it
-        exits 0. The merge SHALL be pinned to the checked commit (`gh pr merge
-        --match-head-commit`), the pull request merged SHALL be one that is open for the branch (a
-        merged one is never reused), and the run SHALL succeed only when the pull request reads back
-        as MERGED. Every step prints its exit status and time, and the whole run is appended to one
-        log file per day.
+        check (`--check`, else the one "Choose a check when the repository has no Makefile check"
+        picks, which is `make check` when the Makefile has a check target) on a clean tree, and push
+        and merge only when it exits 0. The merge SHALL be pinned to the checked commit (`gh pr
+        merge --match-head-commit`), the pull request merged SHALL be one that is open for the
+        branch (a merged one is never reused), and the run SHALL succeed only when the pull request
+        reads back as MERGED. Every step prints its exit status and time, and the whole run is
+        appended to one log file per day.
     ship/rebase-a-branch-that-is-behind-the-default-branch-before-checking-it: After refusing a
         dirty tree and before the gates and the check, `scripts/ship.py` SHALL fetch `origin` and,
         when the default branch (`origin/HEAD`, else `origin/main`) is not an ancestor of HEAD and
@@ -329,7 +330,7 @@ from collections.abc import Callable
 from lockstep import deletion_guards, delivery_gate, intent_gate, privacy_gate, ship_paperwork, ui_critic_gate
 from lockstep.passed_checks import already_passed, record_pass, state_dir
 from lockstep.plan_run import acceptance_record_refusal, latest_acceptance_record, load_acceptance_record
-from lockstep.ship_fast import FAST_CHECK_SLOTS, check_env, default_branch_ref, merge_pr_with_retry, push_env, resolve_doc_fast_check, sweep_env, verify_post_check_freshness, wait_for_memory
+from lockstep.ship_fast import FAST_CHECK_SLOTS, MAX_POST_CHECK_REBASE, check_env, default_branch_ref, merge_pr_with_retry, push_env, resolve_doc_fast_check, sweep_env, verify_post_check_freshness, wait_for_memory
 from lockstep.ship_sprawl import sprawl_refusal
 from lockstep.ship_planning import (
     NEW_FROM, NEW_RULE, PACKAGE, PLANNING_RULE, PLANS_DIR, RECORD_PATHS, SIZE_RULE,
@@ -1003,12 +1004,12 @@ def _check_and_verify_fresh(run: Run, repo: Path, branch: str, head: str, args: 
     def recheck_gates(new_head: str) -> str | None:
         return (_pre_check_refusal(run, repo, branch, new_head, args.delivery_override, args.intent_override, args.ui_critic_override)
                 or (f"{u}\nnothing was pushed" if (u := privacy_gate.refusal(repo, new_head, args.privacy_override, run.say)) else None))
-    def verify(cur: str) -> tuple[str, str | None]:
+    def verify(cur: str, max_rebases: int = MAX_POST_CHECK_REBASE) -> tuple[str, str | None]:
         return verify_post_check_freshness(
             run, repo, branch, cur,
             run_check=lambda c, force: _run_tree_check(run, repo, c, args.check, args.recheck or force),
             catch_up_fn=lambda: privacy_gate.keeping_reads(repo, lambda: catch_up(run, repo, branch), run.say),
-            recheck_gates=recheck_gates, head_fn=lambda: git(repo, "rev-parse", "HEAD"),
+            recheck_gates=recheck_gates, head_fn=lambda: git(repo, "rev-parse", "HEAD"), max_rebases=max_rebases,
         )
     head, err = verify(head)
     if err != ship_paperwork.TREE_CHANGED:
@@ -1018,7 +1019,7 @@ def _check_and_verify_fresh(run: Run, repo: Path, branch: str, head: str, args: 
     head = git(repo, "rev-parse", "HEAD")
     if gate := recheck_gates(head):
         return head, gate
-    head, err = verify(head)
+    head, err = verify(head, max_rebases=0)  # the run's one post-check rebase is not spent again here
     again = "the check changed the tree again after ship committed what it wrote; commit it and ship again; nothing was pushed"
     return head, again if err == ship_paperwork.TREE_CHANGED else err
 

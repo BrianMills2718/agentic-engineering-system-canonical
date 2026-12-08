@@ -8,7 +8,8 @@ Local-check merge gate (`ship`), plan-run orchestration, and prior-art check.
 
 ### Requirement: Merge only the commit whose check passed
 
-`scripts/ship.py` SHALL run the repository's check (default `make check`, or `--check`) on a clean
+`scripts/ship.py` SHALL run the repository's check (`--check`, else the one "Choose a check when the repository has no Makefile check" picks, which is
+`make check` when the Makefile has a check target) on a clean
 tree, and push and merge only when it exits 0. The merge SHALL be pinned to the checked commit
 (`gh pr merge --match-head-commit`), the pull request merged SHALL be one that is open for the
 branch (a merged one is never reused), and the run SHALL succeed only when the pull request reads back
@@ -1808,8 +1809,8 @@ default branch at `origin` (never the branch being shipped); `make check` when t
 `git diff --check <merge base>` (whitespace errors and conflict markers in the merge's changes), then `npm test` when
 `package.json` has a `scripts.test` entry, then the Python tests when a `tests/` folder or a top-level `test_*.py` file
 exists (`uv run pytest -q` when `pyproject.toml` exists, else `uv run --no-project --with pytest python -m pytest -q`).
-It SHALL print and log which check it chose and why, and how to declare one (`ship.check` in `lockstep.yaml`). A
-`--check` given on the command line SHALL be used as given.
+It SHALL print and log which check it chose and why (for the detected default, also how to declare one in `lockstep.yaml`). Whether a `check` target exists SHALL be asked of `make` (`make -q check`, exit 2 meaning no such
+target) when no plain `check:` line is found. A `--check` given on the command line SHALL be used as given.
 
 Source: Brian, 2026-12-08: "i approve all hgih conidence or low singicnae recs", approving the 2026-12-08 gate review
 (aes-config `docs/plans/harness-todo.md`), which found 104 runs in 30 days refused only because the repository had no
@@ -1875,11 +1876,11 @@ docstrings, generated wiki and status pages), each fixed by regenerating and shi
 
 ### Requirement: Commit what the check regenerated and check again
 
-When the check passes and leaves the tree changed (HEAD unchanged), and every change is a modified tracked file or a
-new file under `generated/`, `ship` SHALL commit those files as one commit through the repository's commit hooks, run
+When the check passes and leaves the tree changed (HEAD unchanged), and every change is a generated file (a file
+under `generated/`, new or modified, or a modified `docs/status.md` or `docs/links.json`), `ship` SHALL commit those files as one commit through the repository's commit hooks, run
 the gates that judge a new head again, and run the check once more on the new commit, merging it only when that check
-passes and leaves the tree clean. When any change is something else (a new file outside `generated/`, a deleted
-file), or the check moved HEAD, `ship` SHALL refuse as before, naming the paths, with nothing pushed.
+passes and leaves the tree clean. When any change is something else (a modified source, lock or fixture file, a
+new file outside `generated/`, a deleted file), or the check moved HEAD, `ship` SHALL refuse as before, naming the paths, with nothing pushed.
 
 Source: Brian, 2026-12-08: "i approve all hgih conidence or low singicnae recs", approving the 2026-12-08 gate review,
 which counted 42 refusals in 30 days that said "the check changed the tree", each fixed by committing what the check
@@ -1887,9 +1888,15 @@ wrote and shipping again.
 
 #### Scenario: Files the check rewrote are committed and checked again
 
-- **GIVEN** a check that passes and rewrites a tracked generated file
+- **GIVEN** a check that passes and rewrites the tracked `docs/status.md`
 - **WHEN** ship runs
 - **THEN** it commits the file, runs the check again on the new commit, and merges that commit
+
+#### Scenario: A source file the check rewrote is still refused
+
+- **GIVEN** a check that passes and rewrites a tracked file that is not generated, such as `a.txt` or `uv.lock`
+- **WHEN** ship runs
+- **THEN** it refuses naming the file, and nothing is pushed
 
 #### Scenario: A new file outside generated is still refused
 

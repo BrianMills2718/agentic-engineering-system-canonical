@@ -2876,6 +2876,9 @@ def test_a_makefile_with_no_check_target_is_treated_as_no_makefile(repo):
     assert "no `check:` target" in said.lines[0]
     (work / "Makefile").write_text("lint:\n\ttrue\ncheck: lint\n")
     assert ship_paperwork.resolve_check(_Say(), work, None) == "make check"
+    # A target the plain match misses (`all check:`) is found by asking make.
+    (work / "Makefile").write_text("all check:\n\ttrue\n")
+    assert ship_paperwork.resolve_check(_Say(), work, None) == "make check"
 
 
 @pytest.mark.req("ship/a-declared-check-on-the-default-branch-wins")
@@ -2943,8 +2946,12 @@ def test_a_repository_whose_check_does_not_run_the_project_check_is_left_alone(r
 @pytest.mark.req("ship/files-the-check-rewrote-are-committed-and-checked-again")
 def test_files_the_check_rewrote_are_committed_and_checked_again(repo):
     work, remote, gh_log = repo
+    (work / "docs").mkdir(exist_ok=True)
+    (work / "docs" / "status.md").write_text("old\n")
+    git(work, "add", "docs/status.md")
+    git(work, "commit", "-q", "-m", "status page")
     before = git(work, "rev-parse", "HEAD")
-    assert ship.main(["--repo", str(work), "--check", "printf 'gen\\n' > a.txt"]) == 0
+    assert ship.main(["--repo", str(work), "--check", "printf 'gen\\n' > docs/status.md"]) == 0
     head = git(work, "rev-parse", "HEAD")
     assert head != before and git(work, "log", "-1", "--format=%s") == "Commit files the check regenerated (ship)"
     assert f"--match-head-commit {head}" in gh_log.read_text()
@@ -2956,4 +2963,12 @@ def test_a_new_file_outside_generated_is_still_refused(repo, capsys):
     work, remote, _ = repo
     assert ship.main(["--repo", str(work), "--check", "echo x > notes.txt"]) == 1
     assert "notes.txt" in capsys.readouterr().out
+    assert not on_remote(remote, "feature")
+
+
+@pytest.mark.req("ship/a-source-file-the-check-rewrote-is-still-refused")
+def test_a_source_file_the_check_rewrote_is_still_refused(repo, capsys):
+    work, remote, _ = repo
+    assert ship.main(["--repo", str(work), "--check", "printf 'gen\\n' > a.txt"]) == 1
+    assert "a.txt" in capsys.readouterr().out
     assert not on_remote(remote, "feature")

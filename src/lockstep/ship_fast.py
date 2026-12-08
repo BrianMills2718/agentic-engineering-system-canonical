@@ -330,9 +330,10 @@ def verify_post_check_freshness(
     catch_up_fn: Callable[[], str | None],
     recheck_gates: Callable[[str], str | None],
     head_fn: Callable[[], str],
+    max_rebases: int = MAX_POST_CHECK_REBASE,
 ) -> tuple[str, str | None]:
-    """Run the tree check and retry at most once if `origin`'s default branch advances during the check."""
-    for attempt in range(MAX_POST_CHECK_REBASE + 1):
+    """Run the tree check and retry at most `max_rebases` times if `origin`'s default branch advances during the check."""
+    for attempt in range(max_rebases + 1):
         if check_err := run_check(head, attempt > 0):
             return head, check_err
         status, default, detail = post_check_default_status(repo, head, run.default_tip, run.fetch_ok)
@@ -345,7 +346,7 @@ def verify_post_check_freshness(
             return head, None
         if status == "error":
             return head, f"{detail}; nothing was pushed"
-        if attempt >= MAX_POST_CHECK_REBASE:
+        if attempt >= max_rebases:
             return head, (
                 f"{default} moved again during the re-check (now {detail[:12]}); "
                 f"refusing stale merge after {MAX_POST_CHECK_REBASE} post-check rebase — re-run ship; nothing was pushed"

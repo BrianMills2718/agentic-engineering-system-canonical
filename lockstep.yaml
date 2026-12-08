@@ -731,7 +731,7 @@ layout:
   - 'remote_ref_sha(repo: Path, remote_ref: str) -> str | None'
   - 'is_ancestor(repo: Path, ancestor: str, descendant: str=''HEAD'') -> bool'
   - 'post_check_default_status(repo: Path, head: str, checked_tip: str | None, fetch_ok: bool) -> tuple[str, str, str]'
-  - 'verify_post_check_freshness(run: Any, repo: Path, branch: str, head: str, *, run_check: Callable[[str, bool], str | None], catch_up_fn: Callable[[], str | None], recheck_gates: Callable[[str], str | None], head_fn: Callable[[], str]) -> tuple[str, str | None]'
+  - 'verify_post_check_freshness(run: Any, repo: Path, branch: str, head: str, *, run_check: Callable[[str, bool], str | None], catch_up_fn: Callable[[], str | None], recheck_gates: Callable[[str], str | None], head_fn: Callable[[], str], max_rebases: int=MAX_POST_CHECK_REBASE) -> tuple[str, str | None]'
 - path: src/lockstep/ship.py
   purpose: Run a repository's check and merge its pull request only if the check passed
   implements:
