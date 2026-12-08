@@ -739,8 +739,8 @@ Implemented by:
 
 - `lockstep.prior_art_timing` — [`src/lockstep/prior_art_timing.py:1`](../../src/lockstep/prior_art_timing.py#L1)
 
-- Scenario `a-record-committed-after-the-code-is-refused`: tested by `tests/lockstep/test_lockstep_prior_art_timing.py::test_a_record_committed_after_the_code_is_refused` ([`tests/lockstep/test_lockstep_prior_art_timing.py:117`](../../tests/lockstep/test_lockstep_prior_art_timing.py#L117)), `tests/test_ship.py::test_ship_refuses_a_record_committed_after_the_code` ([`tests/test_ship.py:1660`](../../tests/test_ship.py#L1660))
-- Scenario `a-record-committed-first-or-with-the-code-merges`: tested by `tests/lockstep/test_lockstep_prior_art_timing.py::test_a_record_committed_first_or_with_the_code_merges` ([`tests/lockstep/test_lockstep_prior_art_timing.py:130`](../../tests/lockstep/test_lockstep_prior_art_timing.py#L130))
+- Scenario `a-record-committed-after-the-code-is-refused`: tested by `tests/lockstep/test_lockstep_prior_art_timing.py::test_a_record_committed_after_the_code_is_refused` ([`tests/lockstep/test_lockstep_prior_art_timing.py:120`](../../tests/lockstep/test_lockstep_prior_art_timing.py#L120)), `tests/test_ship.py::test_ship_refuses_a_record_committed_after_the_code` ([`tests/test_ship.py:1660`](../../tests/test_ship.py#L1660))
+- Scenario `a-record-committed-first-or-with-the-code-merges`: tested by `tests/lockstep/test_lockstep_prior_art_timing.py::test_a_record_committed_first_or_with_the_code_merges` ([`tests/lockstep/test_lockstep_prior_art_timing.py:133`](../../tests/lockstep/test_lockstep_prior_art_timing.py#L133)), `tests/lockstep/test_lockstep_prior_art_timing.py::test_a_record_already_on_the_default_branch_counts_as_first` ([`tests/lockstep/test_lockstep_prior_art_timing.py:153`](../../tests/lockstep/test_lockstep_prior_art_timing.py#L153))
 
 ## ship prior art gate obeys checks prior art from the default branch
 

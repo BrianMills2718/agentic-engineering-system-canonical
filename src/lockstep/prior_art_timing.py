@@ -12,13 +12,12 @@ Requirement text (generated):
         an agent writes a code file (through the Edit/Write tools or a shell write the hook can
         parse) in a repository where an unarchived OpenSpec change needs a prior-art record (by the
         rules of `src/lockstep/prior_art.py`: dated on or after its start date and adding a
-        requirement) and has no decided record, the edit hook SHALL refuse the write when
-        `checks.prior-art` is `block` (the default), let it through with a warning and log
-        `would_block` when it is `warn`, and skip this check when it is `off`. The message SHALL
+        requirement) and has no decided record committed at HEAD, the edit hook SHALL refuse the
+        write when `checks.prior-art` is `block` (the default), let it through with a warning and
+        log `would_block` when it is `warn`, and skip this check when it is `off`. The message SHALL
         name each change lacking a record and say where to record it. A code file is any file
-        outside `openspec/`, `docs/`, `generated/`, `wiki/` and `.project-brain/` whose suffix is
-        not `.md`, `.txt`, `.rst`, `.json`, `.yaml`, `.yml` or `.toml`; writes to other files SHALL
-        not be checked, so the proposal and its record can be written first.
+        outside `openspec/` and `generated/` whose suffix is not `.md`, `.txt` or `.rst`; writes to
+        other files SHALL not be checked, so the proposal and its record can be written first.
     ship/ship-confirms-the-prior-art-record-came-before-the-change-s-code: After Lockstep's
         prior-art check passes, `ship` SHALL refuse the merge (inside the same `checks.prior-art`
         gate, so `warn` warns and `off` skips) when a change in the merge that needs a record had
@@ -36,46 +35,56 @@ from pathlib import Path
 
 from lockstep import prior_art
 
-DOC_DIRS = ("openspec/", "docs/", "generated/", "wiki/", ".project-brain/")
-DOC_SUFFIXES = {".md", ".txt", ".rst", ".json", ".yaml", ".yml", ".toml"}
+DOC_DIRS = ("openspec/", "generated/")
+DOC_SUFFIXES = {".md", ".txt", ".rst"}
 CHANGES = "openspec/changes/"
 
 
 def is_code(rel: str) -> bool:
-    """True for a file the record must come before: outside the doc folders and not a doc or data suffix."""
+    """True for a file the record must come before: anything outside `openspec/`/`generated/` that is not prose."""
     return not rel.startswith(DOC_DIRS) and Path(rel).suffix.lower() not in DOC_SUFFIXES
 
 
 def _needs_record(change: Path) -> bool:
+    if not prior_art.adds_requirement(change):
+        return False
     created = prior_art.created_date(change)
-    return (created is None or created >= prior_art.ENFORCED_FROM) and prior_art.adds_requirement(change)
+    return created is None or created >= prior_art.ENFORCED_FROM
 
 
 def _missing(root: Path) -> list[str]:
-    """What is wrong with each unarchived change that needs a record and lacks a decided one."""
-    if not (root / CHANGES).is_dir():
-        return []
+    """What is wrong with each unarchived change that needs a record and lacks a decided, committed one."""
     pending = [c for c in prior_art.changes_in(root, None) if _needs_record(c)]
     if not pending:
         return []
     from jsonschema import Draft202012Validator
     validator = Draft202012Validator(json.loads(prior_art.SCHEMA.read_text(encoding="utf-8")))
-    return [line for change in pending for line in prior_art.problems(change, root, validator)]
+    found: list[str] = []
+    for change in pending:
+        rel = change.relative_to(root).as_posix()
+        found += prior_art.problems(change, root, validator) or (
+            [] if _present(root, "HEAD", (rel,)) else
+            [f"{change.name}: commit the prior-art record before writing code (git add {rel} && git commit), "
+             "so ship sees it came first"])
+    return found
 
 
 def edit_refusal(root: Path, rels: list[str]) -> tuple[str, str] | None:
     """`(mode, reason)` when writing these files is code written before a change's record, else None (also when off)."""
     from lockstep.checks.config import ConfigError, check_setting
-    if not any(is_code(rel) for rel in rels) or not (found := _missing(root)):
+    base = root / CHANGES
+    if not any(is_code(rel) for rel in rels) or not base.is_dir() or not any(
+            d.is_dir() and d.name != "archive" for d in base.iterdir()):
         return None
+    note = ""
     try:
         mode = check_setting(root, "prior-art")
-    except ConfigError:
-        mode = "block"
-    if mode == "off":
+    except ConfigError as exc:
+        mode, note = "block", f" (lockstep.yaml on the default branch is unreadable, so this blocks: {exc})"
+    if mode == "off" or not (found := _missing(root)):
         return None
-    return mode, ("Write the prior-art record before any code (Brian, 2026-12-08: the search for existing tools comes "
-                  "with the proposal, not after the build). " + "; ".join(found))
+    return mode, ("Write and commit the prior-art record before any code (Brian, 2026-12-08: the search for existing "
+                  "tools comes with the proposal, not after the build). " + "; ".join(found) + note)
 
 
 def _git(repo: Path, *args: str) -> subprocess.CompletedProcess:
@@ -88,16 +97,22 @@ def _present(repo: Path, commit: str, folders: tuple[str, ...]) -> bool:
         if _git(repo, "cat-file", "-e", f"{commit}:{folder}/prior-art.json").returncode == 0:
             return True
         text = _git(repo, "show", f"{commit}:{folder}/proposal.md").stdout
-        if (m := prior_art._PRIOR_ART_HEADING.search(text)) and prior_art._DECISION_LINE.search(text[m.end():]):
-            return True
+        if m := prior_art._PRIOR_ART_HEADING.search(text):
+            body = re.split(r"^##\s", text[m.end():], maxsplit=1, flags=re.M)[0]
+            if prior_art._DECISION_LINE.search(body) and not prior_art._UNDECIDED.search(body):
+                return True
     return False
+
+
+def _files(repo: Path, commit: str) -> list[str]:
+    out = _git(repo, "diff-tree", "-z", "-m", "--no-commit-id", "-r", "--name-only", commit).stdout
+    return [p for p in out.split("\0") if p]
 
 
 def order_refusal(repo: Path, base: str) -> str | None:
     """Why a change's record was committed after the merge's first code commit, or None when every record came first."""
     commits = _git(repo, "rev-list", "--reverse", f"{base}..HEAD").stdout.split() if base else []
-    first_code = next((c for c in commits if any(is_code(p) for p in _git(
-        repo, "diff-tree", "--no-commit-id", "-r", "--name-only", c).stdout.splitlines())), None)
+    first_code = next((c for c in commits if any(is_code(p) for p in _files(repo, c))), None)
     if first_code is None:
         return None
     touched = _git(repo, "diff", "--name-only", base, "HEAD", "--", CHANGES).stdout.splitlines()
@@ -111,5 +126,6 @@ def order_refusal(repo: Path, base: str) -> str | None:
         stamp = next((c for c in [base, *commits] if _present(repo, c, candidates)), None)
         if stamp is not None and stamp != base and commits.index(stamp) > commits.index(first_code):
             problems.append(f"{name}: its prior-art record was first committed in {stamp[:9]}, after the first code "
-                            f"commit {first_code[:9]}; commit the record before the code (git rebase) and ship again")
+                            f"commit {first_code[:9]}; squash the branch into one commit "
+                            f"(git reset --soft {base[:9]} && git commit) and ship again")
     return "; ".join(problems) or None

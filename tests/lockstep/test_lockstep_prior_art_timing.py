@@ -59,9 +59,9 @@ def denied(answer: dict | None) -> bool:
 
 
 def test_code_files_are_told_apart_from_records_and_docs():
-    assert is_code("src/app.py") and is_code("tests/test_app.py") and is_code("Makefile")
-    assert not any(is_code(p) for p in ("openspec/changes/x/prior-art.json", "README.md", "docs/a.py",
-                                        "generated/files.md", "lockstep.yaml", "pyproject.toml"))
+    assert all(is_code(p) for p in ("src/app.py", "tests/test_app.py", "Makefile", "pyproject.toml", "config/app.yaml"))
+    assert not any(is_code(p) for p in ("openspec/changes/x/prior-art.json", "README.md", "docs/guide.md",
+                                        "generated/files.md"))
 
 
 @pytest.mark.req("lockstep-guard/a-code-write-while-a-change-lacks-its-record-is-refused")
@@ -94,6 +94,9 @@ def test_the_proposal_and_its_record_can_be_written_first(project):
 def test_a_decided_record_lets_code_through(project):
     repo = project()
     add_change(repo, record=True)
+    answer = write(repo, "src/app.py")
+    assert denied(answer) and "commit the prior-art record" in answer["hookSpecificOutput"]["permissionDecisionReason"]
+    commit(repo, "record")
     assert not denied(write(repo, "src/app.py"))
     add_change(repo, "old-y", record=False)
     (repo / "openspec/changes/old-y/.openspec.yaml").write_text("created: 2026-11-01\n")
@@ -145,3 +148,15 @@ def test_a_record_committed_first_or_with_the_code_merges(project):
     git(repo, "mv", "openspec/changes/add-x", "openspec/changes/archive/2026-12-08-add-x")
     commit(repo, "archive")
     assert order_refusal(repo, base) is None, "an archived change is matched to its earlier unarchived record"
+
+
+@pytest.mark.req("ship/a-record-committed-first-or-with-the-code-merges")
+def test_a_record_already_on_the_default_branch_counts_as_first(project):
+    repo = project()
+    add_change(repo, record=True)
+    base = commit(repo, "record on main")
+    (repo / "src").mkdir()
+    (repo / "src" / "app.py").write_text("x = 1\n")
+    (repo / "openspec/changes/add-x/tasks.md").write_text("- [x] 1.1 done\n")
+    commit(repo, "code and tasks")
+    assert order_refusal(repo, base) is None

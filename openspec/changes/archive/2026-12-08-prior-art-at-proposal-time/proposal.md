@@ -30,9 +30,15 @@ record format."
   per change keeps this narrow.
 - The hook guards Edit/Write tool calls and shell writes it can parse; a write it cannot see (for example a script
   that writes files) is caught only at merge time by ship's ordering check.
-- "Code file" means any file outside `openspec/`, `docs/`, `generated/`, `wiki/`, `.project-brain/` whose suffix is
-  not `.md`, `.txt`, `.rst`, `.json`, `.yaml`, `.yml` or `.toml`. Tests count as code, so the record also comes
-  before test-first tests.
+- "Code file" means any file outside `openspec/` and `generated/` whose suffix is not `.md`, `.txt` or `.rst`.
+  Tests and config (`pyproject.toml`, YAML, JSON) count as code, so the record also comes before test-first tests.
+- The hook requires the record to be committed, not only written, so a branch the hook let through is not refused
+  by ship's commit-order check. Ship's refusal says how to fix a late record without an interactive rebase: squash
+  the branch into one commit (`git reset --soft <merge base>`), which may need a force push if the branch was pushed.
+- Code written before any proposal exists cannot be stopped by the hook (there is no change to check); ship refuses
+  it at merge as before when the change is added later.
+- With no merge base, ship's commit-order check does not run (there is no branch history to order); the record
+  check on the final tree still runs.
 - Ship's ordering check reads the record's presence at each commit (the file exists, or `proposal.md` has a
   `## Prior art` section naming a decision); it does not re-run the schema at each commit. The full schema check
   still runs on the final tree.
