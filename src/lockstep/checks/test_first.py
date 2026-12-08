@@ -150,9 +150,11 @@ def check(root: Path, base: str) -> Result:
         report = old / "report.xml"
         paths = [old / d.relative_to(root) for d in [*source_dirs(root), *test_dirs(root)]]
         env = {**os.environ, "PYTHONPATH": os.pathsep.join(str(p) for p in paths)}
+        # An editable install's .pth would load a package new since base from the current tree: drop its paths.
+        drop = f"import sys, pytest; sys.path[:] = [p for p in sys.path if not p.startswith({str(root.resolve()) + os.sep!r})]"
         try:
             ran = subprocess.run(
-                [sys.executable, "-m", "pytest", "-p", "no:cacheprovider", f"--junitxml={report}", *to_run],
+                [sys.executable, "-c", f"{drop}; sys.exit(pytest.main(sys.argv[1:]))", "-p", "no:cacheprovider", f"--junitxml={report}", *to_run],
                 cwd=old,
                 env=env,
                 capture_output=True,

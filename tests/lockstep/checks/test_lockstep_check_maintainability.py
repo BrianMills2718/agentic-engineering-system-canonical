@@ -305,3 +305,22 @@ def test_importing_lockstep_cli_loads_no_legacy_agentic_engineering_system_modul
         text=True,
     )
     assert proc.returncode == 0, proc.stderr
+
+
+@pytest.mark.req("lockstep-checks/add-on-folders-get-their-own-budget")
+def test_add_on_folders_get_their_own_budget(tmp_path, capsys):
+    config = ("checks:\n  maintainability: block\nmaintainability:\n  max_prod_lines: 4\n"
+              "  addons:\n    root: src/addons\n    max_prod_lines: 3\n")
+    root = repo(tmp_path, {"src/a.py": "a = 1\nb = 2\nc = 3\nd = 4\n", "lockstep.yaml": config})
+    addon = root / "src/addons/one/run.py"
+    addon.parent.mkdir(parents=True)
+    addon.write_text("x = 1\ny = 2\nz = 3\n")
+    args = ["maintainability", "--repo", str(root), "--base", "main", "--folders", "src"]
+    assert run_check(args) == 0
+    capsys.readouterr()
+    addon.write_text("x = 1\ny = 2\nz = 3\nw = 4\n")
+    assert run_check(args) == 1
+    assert "budget-exceeded add-on src/addons/one: 4 lines, over max_prod_lines 3 (base 0)" in capsys.readouterr().out
+    (root / "lockstep.yaml").write_text(config.replace("src/addons", "addons"))  # one level deep: a configuration error
+    assert run_check(args) == 2
+    capsys.readouterr()

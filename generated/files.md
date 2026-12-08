@@ -75,6 +75,10 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [openspec/changes/archive/2026-12-07-fix-ship-gates-and-py311-test/proposal.md](../openspec/changes/archive/2026-12-07-fix-ship-gates-and-py311-test/proposal.md) | Change: Harden delivery_gate accepted status, ship_sprawl default-branch budget, and Python 3.11 test compatibility |
 | [openspec/changes/archive/2026-12-07-fix-ship-gates-and-py311-test/specs/ship/spec.md](../openspec/changes/archive/2026-12-07-fix-ship-gates-and-py311-test/specs/ship/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-07-fix-ship-gates-and-py311-test/tasks.md](../openspec/changes/archive/2026-12-07-fix-ship-gates-and-py311-test/tasks.md) | Markdown document |
+| [openspec/changes/archive/2026-12-08-add-addon-line-budgets/proposal.md](../openspec/changes/archive/2026-12-08-add-addon-line-budgets/proposal.md) | Markdown document |
+| [openspec/changes/archive/2026-12-08-add-addon-line-budgets/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-08-add-addon-line-budgets/specs/lockstep-checks/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-08-add-addon-line-budgets/specs/ship/spec.md](../openspec/changes/archive/2026-12-08-add-addon-line-budgets/specs/ship/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-08-add-addon-line-budgets/tasks.md](../openspec/changes/archive/2026-12-08-add-addon-line-budgets/tasks.md) | Markdown document |
 | [openspec/changes/archive/2026-12-08-ship-runs-deletion-guards/proposal.md](../openspec/changes/archive/2026-12-08-ship-runs-deletion-guards/proposal.md) | Markdown document |
 | [openspec/changes/archive/2026-12-08-ship-runs-deletion-guards/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-08-ship-runs-deletion-guards/specs/lockstep-checks/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-08-ship-runs-deletion-guards/specs/ship/spec.md](../openspec/changes/archive/2026-12-08-ship-runs-deletion-guards/specs/ship/spec.md) | Markdown document |

@@ -19,7 +19,18 @@ Requirement text (generated):
         total lines (`head_lines <= base_lines`) SHALL be allowed even while over budget, and a
         feature branch SHALL NOT disable or raise the sprawl gate by setting
         `checks.maintainability: off` or raising or removing `maintainability.max_prod_lines`
-        locally.
+        locally. When `lockstep.yaml` also sets `maintainability.addons: {root: <folder at least two
+        levels deep, such as src/aes_addons>, max_prod_lines: <positive int, default 2500>, caps:
+        {<add-on folder name>: <positive int>}}` (read from the same `lockstep.yaml` as
+        `max_prod_lines`: the default branch's when it sets either budget, else `HEAD`'s at initial
+        adoption, so a feature branch cannot declare its own add-on folder to move core code out of
+        the core budget), files under that root's sub-folders SHALL NOT count toward
+        `max_prod_lines` (files directly in the root still do); each sub-folder of the root (one
+        add-on) SHALL instead be counted alone and refused the same way when its head count exceeds
+        its limit (its `caps` entry, else the add-on `max_prod_lines`) and its base count, naming
+        the add-on folder. Source of the add-on budgets: Brian, 2026-12-08, harness plan step 1
+        (`src/aes_addons/` counts outside the core's 15,000-line budget; each add-on folder gets its
+        own cap, default 2,500 production lines, settable).
     ship/refuse-newly-added-evaluation-or-benchmark-harnesses-under-src: Unless
         `checks.maintainability` on the remote default branch is `off` in `lockstep.yaml`, `ship`
         SHALL inspect newly added or renamed `.py` files (`--no-renames`) under `src/` and any
@@ -40,7 +51,7 @@ from typing import Any
 import yaml
 
 from lockstep.checks.changed import compare_with
-from lockstep.checks.config import ConfigError, MODES, _max_prod_lines
+from lockstep.checks.config import ConfigError, MODES, _addon_budget, _max_prod_lines
 
 _BANNED_SRC_STEM = re.compile(r"(?:^|_)(evaluation|benchmark|experiment)(?:_|$)")
 _DEFAULT_MAX_PROD_LINES = 3000
@@ -103,26 +114,37 @@ def _maintainability_mode(data: dict[str, Any]) -> str:
 
 def _read_lockstep_at_ref(repo: Path, ref: str) -> str | None:
     """Read ``lockstep.yaml`` from git ref ``ref``, or return None if absent."""
-    done = subprocess.run(
-        ["git", "-C", str(repo), "show", f"{ref}:lockstep.yaml"],
-        capture_output=True, text=True,
-    )
+    done = subprocess.run(["git", "-C", str(repo), "show", f"{ref}:lockstep.yaml"], capture_output=True, text=True)
     return done.stdout if done.returncode == 0 else None
 
 
-def _sprawl_settings(repo: Path, default_ref: str | None = None) -> tuple[str, int | None]:
-    """Return ``(mode, max_prod_lines)`` from default branch (falling back to HEAD when absent on default)."""
+def _sprawl_settings(repo: Path, default_ref: str | None = None) -> tuple[str, int | None, tuple | None]:
+    """Return ``(mode, max_prod_lines, addons)``; both budgets come from one file: default branch, else HEAD."""
     default_text = _read_lockstep_at_ref(repo, default_ref) if default_ref else None
     side = repo / "lockstep.yaml"
     head_text = side.read_text(encoding="utf-8") if side.is_file() else None
-    default_data = _load_yaml_mapping(default_text, "lockstep.yaml") if default_text is not None else None
-    head_data = _load_yaml_mapping(head_text, "lockstep.yaml") if head_text is not None else None
-    mode_data = default_data if default_data is not None else head_data
-    mode = _maintainability_mode(mode_data) if mode_data is not None else "block"
-    default_budget = _max_prod_lines(default_data) if default_data is not None else None
-    head_budget = _max_prod_lines(head_data) if head_data is not None else None
-    budget = default_budget if default_budget is not None else head_budget
-    return mode, budget
+    found = [_load_yaml_mapping(text, "lockstep.yaml") for text in (default_text, head_text) if text is not None]
+    mode = _maintainability_mode(found[0]) if found else "block"
+    src = next((d for d in found if _max_prod_lines(d) is not None or _addon_budget(d) is not None), None)
+    return mode, _max_prod_lines(src) if src else None, _addon_budget(src) if src else None
+
+
+def budget_findings(head: dict[str, int], base: dict[str, int], max_prod_lines: int | None, addons: tuple | None,
+                    grow: int = 1) -> list[str]:
+    """`budget-exceeded` lines for core and each add-on folder over its limit that grew by `grow` lines or more."""
+    def part(path: str) -> str | None:
+        rest = path[len(addons[0]) + 1:] if addons and path.startswith(addons[0] + "/") else ""
+        return f"{addons[0]}/{rest.split('/', 1)[0]}" if "/" in rest else None  # type: ignore[index]
+
+    h: dict[str | None, int] = {None: 0}
+    b: dict[str | None, int] = {}
+    for counts, into in ((head, h), (base, b)):
+        for path, n in counts.items():
+            into[part(path)] = into.get(part(path), 0) + n
+    limits = {name: (max_prod_lines if name is None else addons[2].get(name.rsplit("/", 1)[1], addons[1])) for name in h}  # type: ignore[index]
+    return [f"budget-exceeded {'prod-lines' if name is None else 'add-on ' + name}: {h[name]} lines, over max_prod_lines "
+            f"{cap} (base {b.get(name, 0)})" for name, cap in limits.items() if cap is not None and h[name] > cap
+            and h[name] - b.get(name, 0) >= grow]
 
 
 def _is_flat_package_dir(name: str) -> bool:
@@ -199,34 +221,20 @@ def count_prod_lines(text: str) -> int:
     return len(lines) - len(excluded)
 
 
-def _count_tree_prod_lines(repo: Path, rev: str) -> int:
-    """Count total non-generated lines of tracked `.py` files under `src/`, flat packages, and `scripts/` at `rev`."""
+def _tree_prod_lines(repo: Path, rev: str) -> dict[str, int]:
+    """Non-generated line counts of tracked `.py` files under `src/`, flat packages, and `scripts/` at `rev`, by path."""
     prod_roots, _ = _discover_git_roots(repo, rev)
-    if not prod_roots:
-        return 0
-    listed = _git(repo, "ls-tree", "-r", "--name-only", "-z", rev, "--", *prod_roots).split("\0")
-    py_paths = [p for p in listed if p.endswith(".py")]
-    total = 0
-    for path in py_paths:
-        blob = subprocess.run(
-            ["git", "-C", str(repo), "show", f"{rev}:{path}"],
-            capture_output=True, check=True,
-        ).stdout
-        if blob:
-            total += count_prod_lines(blob.decode("utf-8", errors="replace"))
-    return total
+    listed = _git(repo, "ls-tree", "-r", "--name-only", "-z", rev, "--", *prod_roots).split("\0") if prod_roots else []
+    return {path: count_prod_lines(subprocess.run(["git", "-C", str(repo), "show", f"{rev}:{path}"], capture_output=True,
+                                                  check=True).stdout.decode("utf-8", errors="replace"))
+            for path in listed if path.endswith(".py")}
 
 
 def _count_working_prod_lines(repo: Path) -> int:
     """Count non-generated lines of working-tree `.py` files under `src/`, flat packages, and `scripts/`."""
-    roots: list[Path] = []
-    for name in ("src", "scripts"):
-        cand = repo / name
-        if cand.is_dir():
-            roots.append(cand)
-    for child in sorted(repo.iterdir()):
-        if child.is_dir() and _is_flat_package_dir(child.name) and (child / "__init__.py").is_file():
-            roots.append(child)
+    roots = [repo / name for name in ("src", "scripts") if (repo / name).is_dir()] + [
+        child for child in sorted(repo.iterdir())
+        if child.is_dir() and _is_flat_package_dir(child.name) and (child / "__init__.py").is_file()]
     total = 0
     for root in roots:
         for py in root.rglob("*.py"):
@@ -268,7 +276,7 @@ def sprawl_refusal(run: Any, repo: Path) -> str | None:
         return None
     default_ref, base = resolved
     try:
-        mode, max_prod_lines = _sprawl_settings(repo, default_ref=default_ref)
+        mode, max_prod_lines, addons = _sprawl_settings(repo, default_ref=default_ref)
     except ConfigError as exc:
         return f"{exc}; nothing was pushed"
     if mode == "off":
@@ -283,15 +291,10 @@ def sprawl_refusal(run: Any, repo: Path) -> str | None:
             + ", ".join(banned)
             + " (keep experiments in gitignored scratch/ or a throwaway branch)"
         )
-    if max_prod_lines is not None:
-        base_lines = _count_tree_prod_lines(repo, base)
-        head_lines = _count_tree_prod_lines(repo, "HEAD")
-        if head_lines > max_prod_lines and head_lines > base_lines:
-            problems.append(
-                f"budget-exceeded prod-lines: {head_lines} lines under production code/scripts, "
-                f"over maintainability.max_prod_lines {max_prod_lines} (base {base_lines}); "
-                "delete superseded code in the same PR or raise max_prod_lines on the default branch deliberately"
-            )
+    if max_prod_lines is not None or addons is not None:
+        over = budget_findings(_tree_prod_lines(repo, "HEAD"), _tree_prod_lines(repo, base), max_prod_lines, addons)
+        problems += [f"{line}; delete superseded code in the same PR or raise the limit on the default branch deliberately"
+                     for line in over]
     if not problems:
         return None
     summary = "; ".join(problems)
