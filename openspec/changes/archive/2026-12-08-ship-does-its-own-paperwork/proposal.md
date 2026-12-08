@@ -38,8 +38,15 @@ and suppressions for now".
   `docs/links.json`); a check that rewrites source, a lock file or a fixture is still refused. Before the check, the
   regenerate command (Lockstep itself) may rewrite tracked files such as docstring requirement text, and those are
   committed.
-- Regeneration only runs where the repository's own check runs `lockstep check project`; other generators (committed
-  test outputs, other status pages) are covered only by the commit-what-the-check-wrote path.
+- Regeneration only runs where the repository's Makefile mentions `lockstep check project` (a plain text match).
+- The UI-critic receipt and the hidden-test record are tied to the exact head, like the privacy read: when ship adds
+  a commit for regenerated text, those gates ask for a fresh receipt or run (they fail safe, as a refusal).
+- A declared `ship.check` replaces `make check` too, and a declared or detected check does not take the doc-only fast
+  lane (that lane is only for `make check`).
+- The pre-check regeneration commit is made before the gates; if a gate then refuses, the commit stays on the local
+  branch, unpushed.
+- After a passing check, generator output outside `generated/`, `docs/status.md` and `docs/links.json` is still
+  refused, not committed.
 - Consumers get this when their pinned Lockstep moves past this commit.
 
 Plan size: small

@@ -349,7 +349,7 @@ def verify_post_check_freshness(
         if attempt >= max_rebases:
             return head, (
                 f"{default} moved again during the re-check (now {detail[:12]}); "
-                f"refusing stale merge after {MAX_POST_CHECK_REBASE} post-check rebase — re-run ship; nothing was pushed"
+                f"refusing stale merge after {max_rebases} post-check rebase(s) — re-run ship; nothing was pushed"
             )
         head, err = _apply_post_check_rebase(
             run, repo, branch, default, detail,

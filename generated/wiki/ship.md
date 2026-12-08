@@ -167,7 +167,7 @@ When `--check` is not given, `ship` SHALL use, in this order: the string `ship.c
 Implemented by:
 
 - `lockstep.ship_paperwork` — [`src/lockstep/ship_paperwork.py:1`](../../src/lockstep/ship_paperwork.py#L1)
-- `lockstep.ship_paperwork.resolve_check` — [`src/lockstep/ship_paperwork.py:119`](../../src/lockstep/ship_paperwork.py#L119)
+- `lockstep.ship_paperwork.resolve_check` — [`src/lockstep/ship_paperwork.py:121`](../../src/lockstep/ship_paperwork.py#L121)
 
 - Scenario `a-repository-with-no-makefile-gets-a-detected-check`: tested by `tests/test_ship.py::test_a_repository_with_no_makefile_gets_a_detected_check` ([`tests/test_ship.py:2851`](../../tests/test_ship.py#L2851))
 - Scenario `a-makefile-with-no-check-target-is-treated-as-no-makefile`: tested by `tests/test_ship.py::test_a_makefile_with_no_check_target_is_treated_as_no_makefile` ([`tests/test_ship.py:2869`](../../tests/test_ship.py#L2869))
@@ -183,7 +183,7 @@ When the check passes and leaves the tree changed (HEAD unchanged), and every ch
 Implemented by:
 
 - `lockstep.ship_paperwork` — [`src/lockstep/ship_paperwork.py:1`](../../src/lockstep/ship_paperwork.py#L1)
-- `lockstep.ship_paperwork.commit_check_output` — [`src/lockstep/ship_paperwork.py:229`](../../src/lockstep/ship_paperwork.py#L229)
+- `lockstep.ship_paperwork.commit_check_output` — [`src/lockstep/ship_paperwork.py:231`](../../src/lockstep/ship_paperwork.py#L231)
 
 - Scenario `files-the-check-rewrote-are-committed-and-checked-again`: tested by `tests/test_ship.py::test_files_the_check_rewrote_are_committed_and_checked_again` ([`tests/test_ship.py:2946`](../../tests/test_ship.py#L2946))
 - Scenario `a-source-file-the-check-rewrote-is-still-refused`: tested by `tests/test_ship.py::test_a_source_file_the_check_rewrote_is_still_refused` ([`tests/test_ship.py:2969`](../../tests/test_ship.py#L2969))
@@ -715,7 +715,7 @@ In a repository whose top-level Makefile runs `lockstep check project`, after th
 Implemented by:
 
 - `lockstep.ship_paperwork` — [`src/lockstep/ship_paperwork.py:1`](../../src/lockstep/ship_paperwork.py#L1)
-- `lockstep.ship_paperwork.regenerate_before_check` — [`src/lockstep/ship_paperwork.py:192`](../../src/lockstep/ship_paperwork.py#L192)
+- `lockstep.ship_paperwork.regenerate_before_check` — [`src/lockstep/ship_paperwork.py:194`](../../src/lockstep/ship_paperwork.py#L194)
 
 - Scenario `stale-generated-text-is-regenerated-and-committed`: tested by `tests/test_ship.py::test_stale_generated_text_is_regenerated_and_committed` ([`tests/test_ship.py:2910`](../../tests/test_ship.py#L2910))
 - Scenario `nothing-to-regenerate-adds-no-commit`: tested by `tests/test_ship.py::test_nothing_to_regenerate_adds_no_commit` ([`tests/test_ship.py:2923`](../../tests/test_ship.py#L2923))

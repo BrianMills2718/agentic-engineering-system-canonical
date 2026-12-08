@@ -84,7 +84,9 @@ def _has_check_target(repo: Path, text: str) -> bool:
         asked = subprocess.run(["make", "-q", "check"], cwd=repo, capture_output=True, text=True, timeout=20)
     except (OSError, subprocess.TimeoutExpired):
         return True  # cannot ask make: keep `make check`, which fails loudly when the target is missing
-    return asked.returncode != 2
+    # Exit 2 is any make error; only "no rule to make target" means there is no check target. A broken Makefile keeps
+    # `make check`, which then fails loudly instead of dropping to the detected floor.
+    return not (asked.returncode == 2 and "No rule to make target" in asked.stderr)
 
 
 def _declared_check(repo: Path) -> str | None:
