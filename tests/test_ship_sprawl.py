@@ -268,6 +268,7 @@ def test_feature_branch_cannot_bypass_max_prod_lines_by_raising_or_removing_it_l
             if content is None:
                 target.unlink()
             else:
+                target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_text(content, encoding="utf-8")
         _git(repo, "add", "-A")
         _git(repo, "commit", "-m", msg)
@@ -334,6 +335,23 @@ def test_feature_branch_cannot_bypass_max_prod_lines_by_raising_or_removing_it_l
         },
         "deliberately raise max_prod_lines without growing code",
     ) is None
+
+    # 5. A branch that declares its own add-on folder still has every line counted as core.
+    refused_addon = _case(
+        "addon",
+        {
+            "lockstep.yaml": "schema: lockstep.side.v1\nmaintainability:\n  max_prod_lines: 5\n",
+            "src/pkg/app.py": "a = 1\nb = 2\n",
+        },
+        {
+            "lockstep.yaml": ("schema: lockstep.side.v1\nmaintainability:\n  max_prod_lines: 5\n"
+                              "  addons:\n    root: src/addons\n"),
+            "src/addons/one/run.py": "c = 3\nd = 4\ne = 5\nf = 6\n",
+        },
+        "declare an add-on folder on the branch",
+    )
+    assert refused_addon is not None
+    assert "budget-exceeded prod-lines: 6" in refused_addon
 
 
 @pytest.mark.req("ship/add-on-folders-are-counted-apart-from-the-core-budget")

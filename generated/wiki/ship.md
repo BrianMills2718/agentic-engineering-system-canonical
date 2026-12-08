@@ -235,7 +235,7 @@ Implemented by:
 - Scenario `a-feature-branch-cannot-bypass-max-prod-lines-by-raising-or-removing-it-locally`: tested by `tests/test_ship_sprawl.py::test_feature_branch_cannot_bypass_max_prod_lines_by_raising_or_removing_it_locally` ([`tests/test_ship_sprawl.py:260`](../../tests/test_ship_sprawl.py#L260))
 - Scenario `a-repository-without-max-prod-lines-skips-the-budget-gate`: tested by `tests/test_ship_sprawl.py::test_repo_without_max_prod_lines_skips_budget` ([`tests/test_ship_sprawl.py:76`](../../tests/test_ship_sprawl.py#L76))
 - Scenario `generated-docstring-requirement-blocks-do-not-count-against-max-prod-lines`: tested by `tests/test_ship_sprawl.py::test_generated_docstring_requirement_blocks_do_not_count_against_max_prod_lines` ([`tests/test_ship_sprawl.py:237`](../../tests/test_ship_sprawl.py#L237))
-- Scenario `add-on-folders-are-counted-apart-from-the-core-budget`: tested by `tests/test_ship_sprawl.py::test_add_on_folders_are_counted_apart_from_the_core_budget` ([`tests/test_ship_sprawl.py:339`](../../tests/test_ship_sprawl.py#L339))
+- Scenario `add-on-folders-are-counted-apart-from-the-core-budget`: tested by `tests/test_ship_sprawl.py::test_add_on_folders_are_counted_apart_from_the_core_budget` ([`tests/test_ship_sprawl.py:357`](../../tests/test_ship_sprawl.py#L357))
 
 ## enforce sha bound cold start ux critic receipt for structural ui changes
 

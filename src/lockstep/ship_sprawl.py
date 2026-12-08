@@ -21,14 +21,16 @@ Requirement text (generated):
         `checks.maintainability: off` or raising or removing `maintainability.max_prod_lines`
         locally. When `lockstep.yaml` also sets `maintainability.addons: {root: <folder at least two
         levels deep, such as src/aes_addons>, max_prod_lines: <positive int, default 2500>, caps:
-        {<add-on folder name>: <positive int>}}` (read like `max_prod_lines`: from the default
-        branch, else `HEAD` at initial adoption), files under that root's sub-folders SHALL NOT
-        count toward `max_prod_lines` (files directly in the root still do); each sub-folder of the
-        root (one add-on) SHALL instead be counted alone and refused the same way when its head
-        count exceeds its limit (its `caps` entry, else the add-on `max_prod_lines`) and its base
-        count, naming the add-on folder. Source of the add-on budgets: Brian, 2026-12-08, harness
-        plan step 1 (`src/aes_addons/` counts outside the core's 15,000-line budget; each add-on
-        folder gets its own cap, default 2,500 production lines, settable).
+        {<add-on folder name>: <positive int>}}` (read from the same `lockstep.yaml` as
+        `max_prod_lines`: the default branch's when it sets either budget, else `HEAD`'s at initial
+        adoption, so a feature branch cannot declare its own add-on folder to move core code out of
+        the core budget), files under that root's sub-folders SHALL NOT count toward
+        `max_prod_lines` (files directly in the root still do); each sub-folder of the root (one
+        add-on) SHALL instead be counted alone and refused the same way when its head count exceeds
+        its limit (its `caps` entry, else the add-on `max_prod_lines`) and its base count, naming
+        the add-on folder. Source of the add-on budgets: Brian, 2026-12-08, harness plan step 1
+        (`src/aes_addons/` counts outside the core's 15,000-line budget; each add-on folder gets its
+        own cap, default 2,500 production lines, settable).
     ship/refuse-newly-added-evaluation-or-benchmark-harnesses-under-src: Unless
         `checks.maintainability` on the remote default branch is `off` in `lockstep.yaml`, `ship`
         SHALL inspect newly added or renamed `.py` files (`--no-renames`) under `src/` and any
@@ -117,15 +119,14 @@ def _read_lockstep_at_ref(repo: Path, ref: str) -> str | None:
 
 
 def _sprawl_settings(repo: Path, default_ref: str | None = None) -> tuple[str, int | None, tuple | None]:
-    """Return ``(mode, max_prod_lines, addons)`` from default branch (each falling back to HEAD when absent on default)."""
+    """Return ``(mode, max_prod_lines, addons)``; both budgets come from one file: default branch, else HEAD."""
     default_text = _read_lockstep_at_ref(repo, default_ref) if default_ref else None
     side = repo / "lockstep.yaml"
     head_text = side.read_text(encoding="utf-8") if side.is_file() else None
     found = [_load_yaml_mapping(text, "lockstep.yaml") for text in (default_text, head_text) if text is not None]
     mode = _maintainability_mode(found[0]) if found else "block"
-    budgets = [b for b in [_max_prod_lines(d) for d in found] if b is not None]
-    addons = [a for a in [_addon_budget(d) for d in found] if a is not None]
-    return mode, next(iter(budgets), None), next(iter(addons), None)
+    src = next((d for d in found if _max_prod_lines(d) is not None or _addon_budget(d) is not None), None)
+    return mode, _max_prod_lines(src) if src else None, _addon_budget(src) if src else None
 
 
 def budget_findings(head: dict[str, int], base: dict[str, int], max_prod_lines: int | None, addons: tuple | None,
