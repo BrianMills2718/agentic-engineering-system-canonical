@@ -598,6 +598,18 @@ layout:
   - 'refusal(repo: Path, say: Callable[[str], None]) -> str | None'
   tests:
   - tests/test_ship.py
+- path: src/lockstep/ship_paperwork.py
+  purpose: Ship does the paperwork a refusal used to hand back (choose a check with no Makefile check, regenerate generated text, commit what the check rewrote)
+  implements:
+  - ship/choose-a-check-when-the-repository-has-no-makefile-check
+  - ship/regenerate-generated-text-before-the-check
+  - ship/commit-what-the-check-regenerated-and-check-again
+  exports:
+  - 'resolve_check(run: Any, repo: Path, explicit: str | None) -> str'
+  - 'regenerate_before_check(run: Any, repo: Path) -> str | None'
+  - 'commit_check_output(run: Any, repo: Path) -> str | None'
+  tests:
+  - tests/test_ship.py
 - path: src/lockstep/scaffold.py
   purpose: '`python -m lockstep.scaffold`: create every file the plan declares that does not exist yet and sync exports from AST'
   implements:

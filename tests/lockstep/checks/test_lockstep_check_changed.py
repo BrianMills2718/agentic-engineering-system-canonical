@@ -294,17 +294,18 @@ def test_a_plan_with_no_size_line_passes_when_planning_gate_is_off(base):
     assert "no_plan_size=0" in last(out)
 
 
-@pytest.mark.req("lockstep-checks/changed-a-plan-with-no-size-line-fails")
-def test_a_plan_with_no_size_line_fails(base):
+@pytest.mark.req("lockstep-checks/changed-a-plan-with-no-size-line-is-a-warning-when-the-planning-gate-is-on")
+@pytest.mark.req("lockstep-checks/changed-a-missing-plan-size-is-counted-without-failing")
+def test_a_plan_with_no_size_line_is_a_warning_when_the_planning_gate_is_on(base):
     planned(base, "Closes: core/do-the-thing")
-    # Default planning.gate: off passes without Plan size; enabling planning.gate enforces it.
     assert changed(base)[0] == 0
     write(base, "lockstep.yaml", "planning:\n  gate: block\n")
     code, out = changed(base)
-    assert code == 1
-    assert "no-plan-size  core/do-the-thing" in out
-    assert "openspec/changes/reword/proposal.md" in [l for l in out.splitlines() if l.startswith("no-plan-size")][0]
-    assert "no_plan_size=1" in last(out) and last(out).endswith("exit=1")
+    assert code == 0, out
+    line = [l for l in out.splitlines() if l.startswith("no-plan-size")][0]
+    assert "core/do-the-thing" in line and "warning" in line
+    assert "openspec/changes/reword/proposal.md" in line
+    assert "no_plan_size=1" in last(out) and last(out).endswith("exit=0")
     code, out = changed(base, "--json", stdout_only=True)
     [req] = json.loads(out.split("\nRESULT")[0])["requirements"]
     assert req["size"] is None and "no-plan-size" in req["findings"]
@@ -316,7 +317,7 @@ def test_a_size_line_inside_a_code_block_does_not_count(base):
     assert changed(base)[0] == 0
     write(base, "lockstep.yaml", "planning:\n  gate: warn\n")
     code, out = changed(base)
-    assert code == 1
+    assert code == 0, out
     assert "no-plan-size  core/do-the-thing" in out
 
 

@@ -2824,3 +2824,136 @@ def test_no_merge_base_refuses(repo, tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(ship.deletion_guards, "merge_base", lambda _repo: "")
     refused_before_the_check(work, remote, tmp_path)
     assert "deletion guards could not run" in capsys.readouterr().out
+
+
+# --- ship does its own paperwork (gate review 2026-12-08) ---------------------------------------------------------
+
+class _Say:
+    """A stand-in for ship's Run that keeps what it says."""
+    def __init__(self) -> None:
+        self.lines: list[str] = []
+
+    def say(self, text: str) -> None:
+        self.lines.append(text)
+
+
+def _commit_on_main(work: Path, rel: str, text: str) -> None:
+    """Commit a file on main, push it, and come back to the feature branch."""
+    git(work, "checkout", "-q", "main")
+    (work / rel).write_text(text)
+    git(work, "add", rel)
+    git(work, "commit", "-q", "-m", f"main: {rel}")
+    git(work, "push", "-q", "origin", "main")
+    git(work, "checkout", "-q", "feature")
+    git(work, "rebase", "-q", "main")
+
+
+@pytest.mark.req("ship/a-repository-with-no-makefile-gets-a-detected-check")
+def test_a_repository_with_no_makefile_gets_a_detected_check(repo, capsys):
+    from lockstep import ship_paperwork
+    work, remote, gh_log = repo
+    (work / "pyproject.toml").write_text("[project]\nname = 'x'\n")
+    (work / "tests").mkdir()
+    said = _Say()
+    chosen = ship_paperwork.resolve_check(said, work, None)
+    assert chosen.startswith("git diff --check ") and chosen.endswith(" && uv run pytest -q")
+    assert "no Makefile" in said.lines[0] and "ship.check" in said.lines[0]
+    (work / "pyproject.toml").unlink()
+    (work / "tests").rmdir()
+    # End to end: with nothing to detect but the diff check, ship runs it and merges.
+    assert ship.main(["--repo", str(work)]) == 0
+    assert on_remote(remote, "feature")
+    assert "git diff --check" in capsys.readouterr().out
+
+
+@pytest.mark.req("ship/a-makefile-with-no-check-target-is-treated-as-no-makefile")
+def test_a_makefile_with_no_check_target_is_treated_as_no_makefile(repo):
+    from lockstep import ship_paperwork
+    work, _, _ = repo
+    (work / "Makefile").write_text("lint:\n\ttrue\ncheck_all := 1\n")
+    said = _Say()
+    assert ship_paperwork.resolve_check(said, work, None).startswith("git diff --check ")
+    assert "no `check:` target" in said.lines[0]
+    (work / "Makefile").write_text("lint:\n\ttrue\ncheck: lint\n")
+    assert ship_paperwork.resolve_check(_Say(), work, None) == "make check"
+
+
+@pytest.mark.req("ship/a-declared-check-on-the-default-branch-wins")
+def test_a_declared_check_on_the_default_branch_wins(repo):
+    from lockstep import ship_paperwork
+    work, _, _ = repo
+    _commit_on_main(work, "lockstep.yaml", "ship:\n  check: bash scripts/check_all.sh\n")
+    (work / "lockstep.yaml").write_text("ship:\n  check: 'true'\n")
+    git(work, "commit", "-q", "-am", "branch weakens its check")
+    assert ship_paperwork.resolve_check(_Say(), work, None) == "bash scripts/check_all.sh"
+
+
+@pytest.mark.req("ship/an-explicit-check-is-used-as-given")
+def test_an_explicit_check_is_used_as_given(repo):
+    from lockstep import ship_paperwork
+    work, _, _ = repo
+    (work / "Makefile").write_text("check:\n\ttrue\n")
+    assert ship_paperwork.resolve_check(_Say(), work, "make lint") == "make lint"
+
+
+def _project_check_repo(work: Path) -> None:
+    """A repository whose Makefile check runs `lockstep check project`, and a tracked generated file."""
+    (work / "Makefile").write_text("check:\n\ttrue  # uv run lockstep check project --check\n")
+    (work / "gen.txt").write_text("old\n")
+    git(work, "add", "Makefile", "gen.txt")
+    git(work, "commit", "-q", "-m", "project check")
+
+
+@pytest.mark.req("ship/stale-generated-text-is-regenerated-and-committed")
+def test_stale_generated_text_is_regenerated_and_committed(repo, monkeypatch):
+    work, remote, gh_log = repo
+    _project_check_repo(work)
+    monkeypatch.setenv("SHIP_REGENERATE", "printf 'new\\n' > gen.txt")
+    before = git(work, "rev-parse", "HEAD")
+    assert ship.main(["--repo", str(work)]) == 0
+    head = git(work, "rev-parse", "HEAD")
+    assert head != before and git(work, "log", "-1", "--format=%s") == "Regenerate generated text (ship)"
+    assert (work / "gen.txt").read_text() == "new\n"
+    assert f"--match-head-commit {head}" in gh_log.read_text()
+
+
+@pytest.mark.req("ship/nothing-to-regenerate-adds-no-commit")
+def test_nothing_to_regenerate_adds_no_commit(repo, monkeypatch):
+    work, _, gh_log = repo
+    _project_check_repo(work)
+    monkeypatch.setenv("SHIP_REGENERATE", "true")
+    before = git(work, "rev-parse", "HEAD")
+    assert ship.main(["--repo", str(work)]) == 0
+    assert git(work, "rev-parse", "HEAD") == before
+    assert f"--match-head-commit {before}" in gh_log.read_text()
+
+
+@pytest.mark.req("ship/a-repository-whose-check-does-not-run-the-project-check-is-left-alone")
+def test_a_repository_whose_check_does_not_run_the_project_check_is_left_alone(repo, monkeypatch, tmp_path):
+    work, _, _ = repo
+    (work / "Makefile").write_text("check:\n\ttrue\n")
+    git(work, "add", "Makefile")
+    git(work, "commit", "-q", "-m", "plain check")
+    marker = tmp_path / "regenerated"
+    monkeypatch.setenv("SHIP_REGENERATE", f"touch {marker}")
+    assert ship.main(["--repo", str(work)]) == 0
+    assert not marker.exists()
+
+
+@pytest.mark.req("ship/files-the-check-rewrote-are-committed-and-checked-again")
+def test_files_the_check_rewrote_are_committed_and_checked_again(repo):
+    work, remote, gh_log = repo
+    before = git(work, "rev-parse", "HEAD")
+    assert ship.main(["--repo", str(work), "--check", "printf 'gen\\n' > a.txt"]) == 0
+    head = git(work, "rev-parse", "HEAD")
+    assert head != before and git(work, "log", "-1", "--format=%s") == "Commit files the check regenerated (ship)"
+    assert f"--match-head-commit {head}" in gh_log.read_text()
+    assert on_remote(remote, "feature")
+
+
+@pytest.mark.req("ship/a-new-file-outside-generated-is-still-refused")
+def test_a_new_file_outside_generated_is_still_refused(repo, capsys):
+    work, remote, _ = repo
+    assert ship.main(["--repo", str(work), "--check", "echo x > notes.txt"]) == 1
+    assert "notes.txt" in capsys.readouterr().out
+    assert not on_remote(remote, "feature")

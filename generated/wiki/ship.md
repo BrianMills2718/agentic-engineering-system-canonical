@@ -158,6 +158,36 @@ Implemented by:
 - Scenario `a-plan-repair-or-an-upkeep-only-branch-does-not-excuse-an-incomplete-one-page-plan`: tested by `tests/test_ship.py::test_a_plan_repair_does_not_excuse_an_incomplete_one_page_plan` ([`tests/test_ship.py:1394`](../../tests/test_ship.py#L1394)), `tests/test_ship.py::test_an_upkeep_only_branch_does_not_excuse_an_incomplete_one_page_plan` ([`tests/test_ship.py:1406`](../../tests/test_ship.py#L1406))
 - Scenario `with-no-merge-base-every-committed-one-page-plan-is-checked`: tested by `tests/test_ship.py::test_with_no_merge_base_every_committed_one_page_plan_is_checked` ([`tests/test_ship.py:1417`](../../tests/test_ship.py#L1417))
 
+## choose a check when the repository has no makefile check
+
+ID: `ship/choose-a-check-when-the-repository-has-no-makefile-check` — Status: **implemented and tested**
+
+When `--check` is not given, `ship` SHALL use, in this order: the string `ship.check` in `lockstep.yaml` on the default branch at `origin` (never the branch being shipped); `make check` when the to... ([spec](../../openspec/specs/ship/spec.md))
+
+Implemented by:
+
+- `lockstep.ship_paperwork` — [`src/lockstep/ship_paperwork.py:1`](../../src/lockstep/ship_paperwork.py#L1)
+- `lockstep.ship_paperwork.resolve_check` — [`src/lockstep/ship_paperwork.py:99`](../../src/lockstep/ship_paperwork.py#L99)
+
+- Scenario `a-repository-with-no-makefile-gets-a-detected-check`: tested by `tests/test_ship.py::test_a_repository_with_no_makefile_gets_a_detected_check` ([`tests/test_ship.py:2851`](../../tests/test_ship.py#L2851))
+- Scenario `a-makefile-with-no-check-target-is-treated-as-no-makefile`: tested by `tests/test_ship.py::test_a_makefile_with_no_check_target_is_treated_as_no_makefile` ([`tests/test_ship.py:2869`](../../tests/test_ship.py#L2869))
+- Scenario `a-declared-check-on-the-default-branch-wins`: tested by `tests/test_ship.py::test_a_declared_check_on_the_default_branch_wins` ([`tests/test_ship.py:2881`](../../tests/test_ship.py#L2881))
+- Scenario `an-explicit-check-is-used-as-given`: tested by `tests/test_ship.py::test_an_explicit_check_is_used_as_given` ([`tests/test_ship.py:2891`](../../tests/test_ship.py#L2891))
+
+## commit what the check regenerated and check again
+
+ID: `ship/commit-what-the-check-regenerated-and-check-again` — Status: **implemented and tested**
+
+When the check passes and leaves the tree changed (HEAD unchanged), and every change is a modified tracked file or a new file under `generated/`, `ship` SHALL commit those files as one commit throu... ([spec](../../openspec/specs/ship/spec.md))
+
+Implemented by:
+
+- `lockstep.ship_paperwork` — [`src/lockstep/ship_paperwork.py:1`](../../src/lockstep/ship_paperwork.py#L1)
+- `lockstep.ship_paperwork.commit_check_output` — [`src/lockstep/ship_paperwork.py:192`](../../src/lockstep/ship_paperwork.py#L192)
+
+- Scenario `files-the-check-rewrote-are-committed-and-checked-again`: tested by `tests/test_ship.py::test_files_the_check_rewrote_are_committed_and_checked_again` ([`tests/test_ship.py:2943`](../../tests/test_ship.py#L2943))
+- Scenario `a-new-file-outside-generated-is-still-refused`: tested by `tests/test_ship.py::test_a_new_file_outside_generated_is_still_refused` ([`tests/test_ship.py:2954`](../../tests/test_ship.py#L2954))
+
 ## coverage is opted into for each list
 
 ID: `ship/coverage-is-opted-into-for-each-list` — Status: **implemented and tested**
@@ -674,6 +704,21 @@ Implemented by:
 
 - Scenario `a-conflict-only-in-the-status-page-is-regenerated`: tested by `tests/test_ship.py::test_a_conflict_only_in_the_status_page_is_regenerated` ([`tests/test_ship.py:1983`](../../tests/test_ship.py#L1983)), `tests/test_ship.py::test_a_status_page_conflict_with_another_conflict_still_stops` ([`tests/test_ship.py:1997`](../../tests/test_ship.py#L1997)), `tests/test_ship.py::test_a_commit_that_only_changed_the_status_page_is_dropped_and_regenerated` ([`tests/test_ship.py:2056`](../../tests/test_ship.py#L2056)), `tests/test_ship.py::test_a_regenerate_that_changes_other_files_stops` ([`tests/test_ship.py:2078`](../../tests/test_ship.py#L2078))
 - Scenario `hidden-tests-run-again-after-ship-s-own-rebase`: tested by `tests/test_ship.py::test_hidden_tests_run_again_after_ships_own_rebase` ([`tests/test_ship.py:2023`](../../tests/test_ship.py#L2023)), `tests/test_ship.py::test_a_record_out_of_date_without_a_ship_rebase_is_still_refused` ([`tests/test_ship.py:2047`](../../tests/test_ship.py#L2047)), `tests/test_ship.py::test_a_record_under_another_branch_name_is_found_after_ships_rebase` ([`tests/test_ship.py:2068`](../../tests/test_ship.py#L2068))
+
+## regenerate generated text before the check
+
+ID: `ship/regenerate-generated-text-before-the-check` — Status: **implemented and tested**
+
+In a repository whose top-level Makefile runs `lockstep check project`, after the rebase and before the gates `ship` SHALL run the regenerate command (`SHIP_REGENERATE`, default `uv run lockstep ch... ([spec](../../openspec/specs/ship/spec.md))
+
+Implemented by:
+
+- `lockstep.ship_paperwork` — [`src/lockstep/ship_paperwork.py:1`](../../src/lockstep/ship_paperwork.py#L1)
+- `lockstep.ship_paperwork.regenerate_before_check` — [`src/lockstep/ship_paperwork.py:158`](../../src/lockstep/ship_paperwork.py#L158)
+
+- Scenario `stale-generated-text-is-regenerated-and-committed`: tested by `tests/test_ship.py::test_stale_generated_text_is_regenerated_and_committed` ([`tests/test_ship.py:2907`](../../tests/test_ship.py#L2907))
+- Scenario `nothing-to-regenerate-adds-no-commit`: tested by `tests/test_ship.py::test_nothing_to_regenerate_adds_no_commit` ([`tests/test_ship.py:2920`](../../tests/test_ship.py#L2920))
+- Scenario `a-repository-whose-check-does-not-run-the-project-check-is-left-alone`: tested by `tests/test_ship.py::test_a_repository_whose_check_does_not_run_the_project_check_is_left_alone` ([`tests/test_ship.py:2931`](../../tests/test_ship.py#L2931))
 
 ## retry transient base branch modified merge races
 

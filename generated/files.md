@@ -84,6 +84,10 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [openspec/changes/archive/2026-12-08-add-worktree-cleanup-addon/specs/ship/spec.md](../openspec/changes/archive/2026-12-08-add-worktree-cleanup-addon/specs/ship/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-08-add-worktree-cleanup-addon/specs/worktree-cleanup/spec.md](../openspec/changes/archive/2026-12-08-add-worktree-cleanup-addon/specs/worktree-cleanup/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-08-add-worktree-cleanup-addon/tasks.md](../openspec/changes/archive/2026-12-08-add-worktree-cleanup-addon/tasks.md) | Markdown document |
+| [openspec/changes/archive/2026-12-08-ship-does-its-own-paperwork/proposal.md](../openspec/changes/archive/2026-12-08-ship-does-its-own-paperwork/proposal.md) | Markdown document |
+| [openspec/changes/archive/2026-12-08-ship-does-its-own-paperwork/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-08-ship-does-its-own-paperwork/specs/lockstep-checks/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-08-ship-does-its-own-paperwork/specs/ship/spec.md](../openspec/changes/archive/2026-12-08-ship-does-its-own-paperwork/specs/ship/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-08-ship-does-its-own-paperwork/tasks.md](../openspec/changes/archive/2026-12-08-ship-does-its-own-paperwork/tasks.md) | Markdown document |
 | [openspec/changes/archive/2026-12-08-ship-runs-deletion-guards/proposal.md](../openspec/changes/archive/2026-12-08-ship-runs-deletion-guards/proposal.md) | Markdown document |
 | [openspec/changes/archive/2026-12-08-ship-runs-deletion-guards/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-08-ship-runs-deletion-guards/specs/lockstep-checks/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-08-ship-runs-deletion-guards/specs/ship/spec.md](../openspec/changes/archive/2026-12-08-ship-runs-deletion-guards/specs/ship/spec.md) | Markdown document |
@@ -167,6 +171,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [src/lockstep/shell_targets.py](../src/lockstep/shell_targets.py) | Which paths a shell command writes: the parser the edit hook judges shell commands by (behavior 5.1). |
 | [src/lockstep/ship.py](../src/lockstep/ship.py) | Run a repository's check and merge its pull request only if the check passed. |
 | [src/lockstep/ship_fast.py](../src/lockstep/ship_fast.py) | Stdlib-only speed and resilience helpers for ship: doc-only fast lane, merge retry, push dedup, and sweep PYTHONPATH. |
+| [src/lockstep/ship_paperwork.py](../src/lockstep/ship_paperwork.py) | Ship does the paperwork a refusal used to hand back: it picks a check when there is no Makefile check, regenerates generated text before the check, and commi... |
 | [src/lockstep/ship_planning.py](../src/lockstep/ship_planning.py) | Planning-package, one-page-plan, plan-repair, and upkeep-only gate helpers for `ship`. |
 | [src/lockstep/ship_sprawl.py](../src/lockstep/ship_sprawl.py) | Anti-sprawl merge gates for ship: max_prod_lines budget and no-eval-in-src. |
 | [src/lockstep/side_file.py](../src/lockstep/side_file.py) | Read and check Lockstep's side file, `lockstep.yaml` at the repository root. |

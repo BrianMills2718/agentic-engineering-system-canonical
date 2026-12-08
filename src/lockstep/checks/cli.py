@@ -37,11 +37,11 @@ Requirement text (generated):
     lockstep-checks/changed-count-line-and-exit-status: The changed check SHALL end with the line
         `RESULT changed requirements=<n> unplanned=<n> no_scenario=<n> wording_only=<n> small=<n>
         full=<n> no_plan_size=<n> no_planning_package=<n> exit=<0|1>`, exiting 1 when `unplanned`,
-        `no_scenario`, `no_plan_size` or `no_planning_package` is above zero. `small` and `full`
-        SHALL count the listed requirements of each size. When `<rev>` does not name a commit it
-        SHALL check nothing, print `RESULT changed skipped="base <rev> not found" exit=0` and exit
-        0. `changed` SHALL be a check name in `lockstep.yaml` with the same `block`, `warn` and
-        `off` modes as the other checks.
+        `no_scenario` or `no_planning_package` is above zero; `no_plan_size` counts warnings and
+        SHALL NOT change the exit status. `small` and `full` SHALL count the listed requirements of
+        each size. When `<rev>` does not name a commit it SHALL check nothing, print `RESULT changed
+        skipped="base <rev> not found" exit=0` and exit 0. `changed` SHALL be a check name in
+        `lockstep.yaml` with the same `block`, `warn` and `off` modes as the other checks.
     lockstep-checks/project-status-and-show-are-lockstep-commands: `lockstep check project`,
         `lockstep status` and `lockstep show` SHALL be commands of the one `lockstep` tool;
         `project` SHALL take its mode (block, warn or off) from `lockstep.yaml` like the other
@@ -238,7 +238,7 @@ def _changed(root: Path, args: argparse.Namespace, cfg: Config) -> int:
         msgs = {
             "unplanned": f"unplanned     {item.id}  (no change or plan page added or edited since {args.base} names it)",
             "no-scenario-changed": f"no-scenario-changed  {item.id}  (the statement changed and no scenario under it is new or different; change a scenario and its test, or add `Wording-only: {item.id}` to the plan)",
-            "no-plan-size": f"no-plan-size  {item.id}  (no plan naming it states its size; add the line `Plan size: small` or `Plan size: full` to {', '.join(item.size_files)})",
+            "no-plan-size": f"no-plan-size  {item.id}  (warning, does not fail: no plan naming it states its size; add the line `Plan size: small` or `Plan size: full` to {', '.join(item.size_files)})",
             "no-planning-package": f"no-planning-package  {item.id}  (its plan size is full and {why}; add the line `Planning package: <path>` naming the package file, or state `Plan size: small`)",
         }
         for key, msg in msgs.items():

@@ -326,13 +326,13 @@ import time
 from pathlib import Path
 from collections.abc import Callable
 
-from lockstep import deletion_guards, delivery_gate, intent_gate, privacy_gate, ui_critic_gate
+from lockstep import deletion_guards, delivery_gate, intent_gate, privacy_gate, ship_paperwork, ui_critic_gate
 from lockstep.passed_checks import already_passed, record_pass, state_dir
 from lockstep.plan_run import acceptance_record_refusal, latest_acceptance_record, load_acceptance_record
 from lockstep.ship_fast import FAST_CHECK_SLOTS, check_env, default_branch_ref, merge_pr_with_retry, push_env, resolve_doc_fast_check, sweep_env, verify_post_check_freshness, wait_for_memory
 from lockstep.ship_sprawl import sprawl_refusal
 from lockstep.ship_planning import (
-    DEFAULT_CHECK, NEW_FROM, NEW_RULE, PACKAGE, PLANNING_RULE, PLANS_DIR, RECORD_PATHS, SIZE_RULE,
+    NEW_FROM, NEW_RULE, PACKAGE, PLANNING_RULE, PLANS_DIR, RECORD_PATHS, SIZE_RULE,
     _Skipped, _Unavailable, first_commit_day, incomplete_pages, is_makefile_check as is_makefile_check,
     merge_base, one_page_plan_refusal, one_page_plans, plan_content_unchanged, plan_list_refusal,
     plan_only_change, plan_unchanged_since as plan_unchanged_since, prepare_environment, upkeep_only_change,
@@ -974,8 +974,10 @@ def _run_tree_check(run: Run, repo: Path, head: str, check_cmd: str, recheck: bo
         if tail := "\n".join((check.stdout + check.stderr).rstrip().splitlines()[-15:]):
             print(tail)
         if check.returncode != 0: return "the check failed; nothing was pushed"
-    if git(repo, "status", "--porcelain") or git(repo, "rev-parse", "HEAD") != head:
-        return "the check changed the tree or HEAD; commit what it wrote and ship again"
+    if git(repo, "rev-parse", "HEAD") != head:
+        return "the check changed HEAD; commit what it wrote and ship again"
+    if git(repo, "status", "--porcelain"):
+        return ship_paperwork.TREE_CHANGED
     if not passed: record_pass(repo, tree, check_cmd, head)
     return None
 
@@ -1001,19 +1003,31 @@ def _check_and_verify_fresh(run: Run, repo: Path, branch: str, head: str, args: 
     def recheck_gates(new_head: str) -> str | None:
         return (_pre_check_refusal(run, repo, branch, new_head, args.delivery_override, args.intent_override, args.ui_critic_override)
                 or (f"{u}\nnothing was pushed" if (u := privacy_gate.refusal(repo, new_head, args.privacy_override, run.say)) else None))
-    return verify_post_check_freshness(
-        run, repo, branch, head,
-        run_check=lambda cur, force: _run_tree_check(run, repo, cur, args.check, args.recheck or force),
-        catch_up_fn=lambda: privacy_gate.keeping_reads(repo, lambda: catch_up(run, repo, branch), run.say),
-        recheck_gates=recheck_gates, head_fn=lambda: git(repo, "rev-parse", "HEAD"),
-    )
+    def verify(cur: str) -> tuple[str, str | None]:
+        return verify_post_check_freshness(
+            run, repo, branch, cur,
+            run_check=lambda c, force: _run_tree_check(run, repo, c, args.check, args.recheck or force),
+            catch_up_fn=lambda: privacy_gate.keeping_reads(repo, lambda: catch_up(run, repo, branch), run.say),
+            recheck_gates=recheck_gates, head_fn=lambda: git(repo, "rev-parse", "HEAD"),
+        )
+    head, err = verify(head)
+    if err != ship_paperwork.TREE_CHANGED:
+        return head, err
+    if refused := ship_paperwork.commit_check_output(run, repo):
+        return head, refused
+    head = git(repo, "rev-parse", "HEAD")
+    if gate := recheck_gates(head):
+        return head, gate
+    head, err = verify(head)
+    again = "the check changed the tree again after ship committed what it wrote; commit it and ship again; nothing was pushed"
+    return head, again if err == ship_paperwork.TREE_CHANGED else err
 
 
 def main(argv: list[str] | None = None) -> int:
     """Ship the current branch of --repo; return 0 only when its pull request is merged."""
     parser = argparse.ArgumentParser(prog="ship", description=__doc__.split("\n\n")[0])
     parser.add_argument("--repo", type=Path, default=Path.cwd())
-    parser.add_argument("--check", default=DEFAULT_CHECK)
+    parser.add_argument("--check", default=None, help="default: lockstep.yaml ship.check, else `make check`, else a detected default")
     parser.add_argument("--method", choices=sorted(METHODS.values()))
     parser.add_argument("--recheck", action="store_true", help="run the check even if this tree already passed it")
     parser.add_argument("--keep-lane", action="store_true", help="after the merge, do not remove this lane (also SHIP_KEEP_LANE=1)")
@@ -1027,6 +1041,8 @@ def main(argv: list[str] | None = None) -> int:
     if not branch or branch in ("main", "master"): return run.fail(f"on {branch or 'a detached HEAD'}; ship works from a feature branch")
     if git(repo, "status", "--porcelain"): return run.fail("the tree has uncommitted changes; commit them first")
     if behind := privacy_gate.keeping_reads(repo, lambda: catch_up(run, repo, branch), run.say): return run.fail(f"{behind}; nothing was pushed")
+    args.check = ship_paperwork.resolve_check(run, repo, args.check)
+    if stale := ship_paperwork.regenerate_before_check(run, repo): return run.fail(stale)
     head = git(repo, "rev-parse", "HEAD")
     if gate_err := _pre_check_refusal(run, repo, branch, head, args.delivery_override, args.intent_override, args.ui_critic_override): return run.fail(gate_err)
     gh = _gh_for(run, repo)
