@@ -326,7 +326,7 @@ import time
 from pathlib import Path
 from collections.abc import Callable
 
-from lockstep import deletion_guards, delivery_gate, intent_gate, privacy_gate, ui_critic_gate
+from lockstep import deletion_guards, delivery_gate, intent_gate, privacy_gate, ship_budget, ui_critic_gate
 from lockstep.passed_checks import already_passed, record_pass, state_dir
 from lockstep.plan_run import acceptance_record_refusal, latest_acceptance_record, load_acceptance_record
 from lockstep.ship_fast import FAST_CHECK_SLOTS, check_env, default_branch_ref, merge_pr_with_retry, push_env, resolve_doc_fast_check, sweep_env, verify_post_check_freshness, wait_for_memory
@@ -392,9 +392,10 @@ class Run:
         print(line)
         self.write(line)
 
-    def step(self, name: str, cmd: list[str] | str, *, shell: bool = False, env: dict[str, str] | None = None) -> subprocess.CompletedProcess:
-        """Run one step in the repository, print and log its exit status and time."""
+    def step(self, name: str, cmd: list[str] | str, *, shell: bool = False, env: dict[str, str] | None = None, timed: bool = False) -> subprocess.CompletedProcess:
+        """Run one step in the repository, print and log its exit status and time (`timed`: stamp the output, ship_budget)."""
         started = time.monotonic()
+        if timed: return ship_budget.timed_step(self, name, cmd, env)
         result = subprocess.run(cmd, cwd=self.repo, shell=shell, capture_output=True, text=True,
                                 env={**os.environ, "NO_COLOR": "1", **(env or {})})
         self.say(f"ship: {name}: exit status {result.returncode} ({time.monotonic() - started:.1f} s)")
@@ -967,13 +968,12 @@ def _run_tree_check(run: Run, repo: Path, head: str, check_cmd: str, recheck: bo
             if slot is None:
                 return (f"no check slot came free within {os.environ.get('SHIP_SLOT_WAIT', SLOT_WAIT)} s "
                         f"(SHIP_CHECK_SLOTS={os.environ.get('SHIP_CHECK_SLOTS', CHECK_SLOTS)}); nothing was pushed")
-            if failed := prepare_environment(run, repo, check_cmd):
-                return f"the environment could not be set up: {failed}; nothing was pushed"
+            if failed := prepare_environment(run, repo, check_cmd): return f"the environment could not be set up: {failed}; nothing was pushed"
             # pipefail: a check written as `cmd | tail -1` must fail when cmd fails, not report tail's 0.
-            check = run.step(f"check `{check_cmd}` on {head[:8]}", ["bash", "-o", "pipefail", "-c", check_cmd], env=check_env())
-        if tail := "\n".join((check.stdout + check.stderr).rstrip().splitlines()[-15:]):
-            print(tail)
-        if check.returncode != 0: return "the check failed; nothing was pushed"
+            check = run.step(f"check `{check_cmd}` on {head[:8]}", ["bash", "-o", "pipefail", "-c", check_cmd], env=check_env(), timed=True)
+        if tail := "\n".join((check.stdout + check.stderr).rstrip().splitlines()[-15:]): print(tail)
+        over = ship_budget.report_budget(run, repo)  # reports an overrun even when the check failed
+        if check.returncode != 0 or over: return "the check failed; nothing was pushed" if check.returncode != 0 else over
     if git(repo, "status", "--porcelain") or git(repo, "rev-parse", "HEAD") != head:
         return "the check changed the tree or HEAD; commit what it wrote and ship again"
     if not passed: record_pass(repo, tree, check_cmd, head)
