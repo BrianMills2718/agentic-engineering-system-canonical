@@ -69,6 +69,7 @@ rules:
       `ship` refuses dirty trees, pushes nothing when the repository check fails, and merges only the
       exact commit whose local check passed.
     owner: src/lockstep/ship.py
+    reviewed_at: 6e425dce0
     checks:
       - tests/test_ship.py::test_a_failing_check_pushes_nothing
       - tests/test_ship.py::test_a_passing_check_merges_the_checked_commit
