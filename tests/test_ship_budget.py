@@ -65,6 +65,7 @@ def test_slow_steps_name_the_line_before_each_long_gap() -> None:
 
 
 @pytest.mark.req(REQ)
+@pytest.mark.req("ship/a-slow-check-is-reported-and-names-the-slow-step")
 def test_a_slow_check_over_budget_is_reported_and_names_the_slow_step(tmp_path: Path) -> None:
     repo, head = _repo(tmp_path, "ship:\n  check_budget: {seconds: 1, mode: report}\n")
     run = ship.Run(repo)
@@ -75,6 +76,7 @@ def test_a_slow_check_over_budget_is_reported_and_names_the_slow_step(tmp_path: 
 
 
 @pytest.mark.req(REQ)
+@pytest.mark.req("ship/block-mode-refuses-a-passing-slow-check")
 def test_block_mode_refuses_a_passing_slow_check_and_records_no_pass(tmp_path: Path) -> None:
     repo, head = _repo(tmp_path, "ship:\n  check_budget: {seconds: 1, mode: block}\n")
     err = ship._run_tree_check(ship.Run(repo), repo, head, "sleep 2", recheck=True)
@@ -94,6 +96,7 @@ def test_a_check_within_budget_or_with_budget_off_is_silent(tmp_path: Path) -> N
 
 
 @pytest.mark.req(REQ)
+@pytest.mark.req("ship/a-branch-cannot-loosen-its-own-budget")
 def test_a_branch_cannot_loosen_its_own_budget(tmp_path: Path) -> None:
     repo, _ = _repo(tmp_path, "ship:\n  check_budget: {seconds: 1, mode: block}\n")
     (repo / "lockstep.yaml").write_text("ship:\n  check_budget: {seconds: 999, mode: off}\n", encoding="utf-8")
