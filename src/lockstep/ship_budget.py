@@ -19,6 +19,7 @@ Requirement text (generated):
 """
 from __future__ import annotations
 
+import os
 import subprocess
 import time
 from pathlib import Path
@@ -88,6 +89,14 @@ def run_timed(cmd: list[str] | str, cwd: Path, env: dict[str, str]) -> TimedChec
     return TimedCheck(subprocess.CompletedProcess(cmd, code, output, ""), time.monotonic() - started, stamps)
 
 
+def timed_step(run: Any, name: str, cmd: list[str] | str, env: dict[str, str] | None) -> subprocess.CompletedProcess[str]:
+    """`Run.step` for the repository check: stream and stamp it, say its exit status and time, keep it as `run.last_timed`."""
+    run.last_timed = timed = run_timed(cmd, run.repo, {**os.environ, "NO_COLOR": "1", **(env or {})})
+    run.say(f"ship: {name}: exit status {timed.result.returncode} ({timed.elapsed:.1f} s)")
+    run.write(timed.result.stdout)
+    return timed.result
+
+
 def slow_steps(stamps: list[tuple[float, str]], elapsed: float, top: int = TOP_GAPS) -> list[tuple[float, str]]:
     """The `top` longest silent gaps over MIN_GAP seconds as `(seconds, the line before the gap)`, longest first.
 
@@ -99,11 +108,14 @@ def slow_steps(stamps: list[tuple[float, str]], elapsed: float, top: int = TOP_G
     return sorted((g for g in gaps if g[0] > MIN_GAP), key=lambda g: -g[0])[:top]
 
 
-def report_budget(run: Any, repo: Path, timed: TimedCheck) -> str | None:
+def report_budget(run: Any, repo: Path) -> str | None:
     """Report an overrun of the check's budget; return the refusal when the mode is `block` and the check passed.
 
     A failed check is reported the same way but refused for failing, not for its time. A bad setting refuses.
     """
+    timed: TimedCheck | None = getattr(run, "last_timed", None)
+    if timed is None:  # no timed check this run (a cached pass, or a fake run)
+        return None
     try:
         seconds, mode = budget_setting(repo)
     except ConfigError as exc:

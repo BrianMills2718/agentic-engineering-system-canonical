@@ -691,7 +691,8 @@ layout:
   - 'budget_setting(repo: Path) -> tuple[float, str]'
   - 'run_timed(cmd: list[str] | str, cwd: Path, env: dict[str, str]) -> TimedCheck'
   - 'slow_steps(stamps: list[tuple[float, str]], elapsed: float, top: int=TOP_GAPS) -> list[tuple[float, str]]'
-  - 'report_budget(run: Any, repo: Path, timed: TimedCheck) -> str | None'
+  - 'timed_step(run: Any, name: str, cmd: list[str] | str, env: dict[str, str] | None) -> subprocess.CompletedProcess[str]'
+  - 'report_budget(run: Any, repo: Path) -> str | None'
 - path: src/lockstep/ship_fast.py
   purpose: Stdlib-only speed and resilience helpers for ship (doc-only fast lane, merge retry, push dedup, sweep PYTHONPATH, memory admission)
   implements:
