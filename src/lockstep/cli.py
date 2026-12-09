@@ -30,7 +30,6 @@ _CLI_USAGE = (
     "  show FILE     print the requirements and plan context for one file\n"
     "  refresh       refresh declared source-owned fact projections\n"
     "  session-start emit deterministic SessionStart orientation and stale-checkout warning\n"
-    "  sync-rules    render or check (`--check`) client instruction files from user config\n"
     "  telemetry     summarize Lockstep hook lifecycle and ship gate telemetry across repos\n"
     "  record-tree   record the tested git tree for `lockstep status`\n"
     "  contract-lock refuse deleting or weakening a user-visible contract test (`--base REF`)\n"
@@ -40,7 +39,6 @@ _CLI_USAGE = (
 _SUBCOMMANDS = {
     "refresh": ("lockstep.doc_projection", "refresh_cli"),
     "session-start": ("lockstep.session_start", "session_start_cli"),
-    "sync-rules": ("lockstep.sync_rules", "sync_rules_cli"),
     "telemetry": ("lockstep.telemetry", "telemetry_cli"),
     "init": ("lockstep.init_repo", "init_cli"),
     "plan": ("lockstep.plan_check", "plan_cli"),

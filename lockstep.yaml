@@ -624,25 +624,6 @@ layout:
   - 'build_context(root: Path) -> str'
   - 'format_output(client: str, context: str) -> str'
   - 'session_start_cli(argv: list[str]) -> int'
-- path: src/lockstep/defaults/core.md
-  purpose: Bundled generic public default core rules starter for `lockstep sync-rules`
-  implements: []
-  tests:
-  - tests/lockstep/test_lockstep_sync_rules.py
-- path: src/lockstep/sync_rules.py
-  purpose: Render and drift-check cross-client agent instruction files from user-local config
-  implements:
-  - lockstep-checks/sync-rules-renders-and-checks-client-instruction-files-from-user-config
-  tests:
-  - tests/lockstep/test_lockstep_sync_rules.py
-  exports:
-  - SyncError
-  - SyncConfig
-  - 'load_config(config_path: Path | None=None) -> SyncConfig'
-  - 'expand_includes(path: Path, seen: frozenset[Path] | None=None) -> str'
-  - 'render_rules(cfg: SyncConfig) -> tuple[str, bytes]'
-  - 'sync_rules(cfg: SyncConfig, *, check: bool=False) -> tuple[int, list[str]]'
-  - 'sync_rules_cli(argv: list[str] | None=None) -> int'
 - path: src/lockstep/shell_targets.py
   purpose: 'Which paths a shell command writes: the parser the edit hook judges shell commands by (behavior 5.1)'
   implements:

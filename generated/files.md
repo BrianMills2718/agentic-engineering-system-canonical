@@ -91,6 +91,9 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [openspec/changes/archive/2026-12-08-skipped-tests-are-not-passes/proposal.md](../openspec/changes/archive/2026-12-08-skipped-tests-are-not-passes/proposal.md) | A skipped test is not a pass |
 | [openspec/changes/archive/2026-12-08-skipped-tests-are-not-passes/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-08-skipped-tests-are-not-passes/specs/lockstep-checks/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-08-skipped-tests-are-not-passes/tasks.md](../openspec/changes/archive/2026-12-08-skipped-tests-are-not-passes/tasks.md) | Markdown document |
+| [openspec/changes/archive/2026-12-09-remove-sync-rules/proposal.md](../openspec/changes/archive/2026-12-09-remove-sync-rules/proposal.md) | Remove `lockstep sync-rules` |
+| [openspec/changes/archive/2026-12-09-remove-sync-rules/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-09-remove-sync-rules/specs/lockstep-checks/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-09-remove-sync-rules/tasks.md](../openspec/changes/archive/2026-12-09-remove-sync-rules/tasks.md) | Markdown document |
 | [openspec/config.yaml](../openspec/config.yaml) | YAML configuration |
 | [openspec/specs/.gitkeep](../openspec/specs/.gitkeep) | Repository file |
 | [openspec/specs/lockstep-checks/spec.md](../openspec/specs/lockstep-checks/spec.md) | Lockstep validation, traceability, plan format, doc-fact projection, and packaging checks. |
@@ -143,7 +146,6 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [src/lockstep/contract_lock.py](../src/lockstep/contract_lock.py) | Refuse a commit that silently deletes, skips, or weakens a user-visible contract test. |
 | [src/lockstep/criteria_coverage.py](../src/lockstep/criteria_coverage.py) | Refuse a commit when a listed ask has no written requirement behind it and no quoted, dated cut. |
 | [src/lockstep/decisions.py](../src/lockstep/decisions.py) | Read decision records and what each one governs, from the lines they already carry. |
-| [src/lockstep/defaults/core.md](../src/lockstep/defaults/core.md) | Core rules for coding agent sessions |
 | [src/lockstep/deletion_guards.py](../src/lockstep/deletion_guards.py) | Run the contract lock and criteria coverage against the merge base inside `ship`, so a merge cannot drop a contract test or a listed ask. |
 | [src/lockstep/delivery_gate.py](../src/lockstep/delivery_gate.py) | Enforce `criteria-list.json` delivery evidence and cold-auditor receipts in `ship`. |
 | [src/lockstep/doc_projection.py](../src/lockstep/doc_projection.py) | Project declared source-local facts into Markdown; never execute source or repository code. |
@@ -171,7 +173,6 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [src/lockstep/ship_sprawl.py](../src/lockstep/ship_sprawl.py) | Anti-sprawl merge gates for ship: max_prod_lines budget and no-eval-in-src. |
 | [src/lockstep/side_file.py](../src/lockstep/side_file.py) | Read and check Lockstep's side file, `lockstep.yaml` at the repository root. |
 | [src/lockstep/symbol_gate.py](../src/lockstep/symbol_gate.py) | Report the public functions and classes, and the declared signatures, that a change to a planned file adds against the plan (behavior 5.5). |
-| [src/lockstep/sync_rules.py](../src/lockstep/sync_rules.py) | Render and drift-check cross-client agent instruction files from user-local config. |
 | [src/lockstep/telemetry.py](../src/lockstep/telemetry.py) | Unified hook lifecycle telemetry writer and cross-repo `lockstep telemetry` summary. |
 | [src/lockstep/ui_critic_gate.py](../src/lockstep/ui_critic_gate.py) | SHA-bound Cold-Start UX Critic receipt gate for structural frontend UI changes in `ship`. |
 | [src/lockstep/unplanned_files.py](../src/lockstep/unplanned_files.py) | Report a file under a governed folder that `lockstep.yaml` `layout:` does not declare. |
@@ -269,7 +270,6 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [tests/lockstep/test_lockstep_scaffold.py](../tests/lockstep/test_lockstep_scaffold.py) | Missing planned Python files are scaffolded with pointer-only Implements: docstrings; existing files stay untouched. |
 | [tests/lockstep/test_lockstep_shell_targets.py](../tests/lockstep/test_lockstep_shell_targets.py) | Behavior 5.1 (lockstep-guard): the hook judges a shell command by the paths it writes, found the way code2check's guard finds them (ported from code2-templat... |
 | [tests/lockstep/test_lockstep_symbol_gate.py](../tests/lockstep/test_lockstep_symbol_gate.py) | An added undeclared public symbol or changed declared signature is warned at edit and refused before commit. |
-| [tests/lockstep/test_lockstep_sync_rules.py](../tests/lockstep/test_lockstep_sync_rules.py) | Tests for `lockstep sync-rules` cross-client instruction rendering (spec lockstep-checks). |
 | [tests/lockstep/test_lockstep_telemetry.py](../tests/lockstep/test_lockstep_telemetry.py) | Tests for unified hook lifecycle telemetry and cross-repo `lockstep telemetry` summary. |
 | [tests/lockstep/test_lockstep_unplanned_documents.py](../tests/lockstep/test_lockstep_unplanned_documents.py) | Side-file validation and unplanned governed-file checks. |
 | [tests/lockstep/test_lockstep_unplanned_files.py](../tests/lockstep/test_lockstep_unplanned_files.py) | A file the plan does not declare is reported under governed folders. |
