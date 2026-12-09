@@ -69,7 +69,6 @@ rules:
       `ship` refuses dirty trees, pushes nothing when the repository check fails, and merges only the
       exact commit whose local check passed.
     owner: src/lockstep/ship.py
-    reviewed_at: 6e425dce0
     checks:
       - tests/test_ship.py::test_a_failing_check_pushes_nothing
       - tests/test_ship.py::test_a_passing_check_merges_the_checked_commit
@@ -81,5 +80,5 @@ rules:
       - tests/test_ship_fast.py::test_memory_pressure_wait_runs_before_acquiring_check_slot
       - tests/test_ui_critic_gate.py::test_structural_ui_diff_without_receipt_blocks_ship
       - tests/test_ship.py::test_deleting_a_contract_test_is_refused_at_merge
-    reviewed_at: a281f190a
+    reviewed_at: 34f800bd8
     decisions: [docs/decisions/0008-provider-independent-verification-with-transitive-subjects.md]
