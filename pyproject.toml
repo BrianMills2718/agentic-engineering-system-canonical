@@ -50,7 +50,7 @@ where = ["src"]
 
 # The prior-art record schema and bundled default rules ship inside the lockstep package.
 [tool.setuptools.package-data]
-lockstep = ["*.json", "defaults/*.md"]
+lockstep = ["*.json"]
 
 [tool.setuptools_scm]
 # Only version tags (v1.2.3) set the version (v0.1.0 tagged 2026-12-05); commits after a tag build

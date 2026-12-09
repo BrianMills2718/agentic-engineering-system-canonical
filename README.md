@@ -106,23 +106,6 @@ checks:
 
 `lockstep check <name>` runs one check (`trace`, `arch`, `test-first`, `sources`, `docmeta`, `project`, `instructions`, `changed`, `suppressions`, `prior-art`, `layout`, `seams`, `maintainability`, `mutation`), each configurable as `block`, `warn`, or `off` in `checks:` (`seams` and `mutation` are opt-in/`off` by default; `layout` defaults to `block` when `layout:`/`governed:`/`document_homes:` is present and `off` otherwise; `ship` also reads `checks.prior-art` from the default branch). `lockstep check` with no name judges the whole tree against the plan (also honoring `checks.layout`); `lockstep layout` creates planned pointer-only stubs and `lockstep layout sync` proposes (or with `--write`, atomically updates) `exports:` from typed Python AST signatures. For Python-native upfront interface planning without YAML signatures, run `lockstep seams scaffold` to create stub packages and set `checks.seams: block` (or `warn`) with `seams: [pkg.component]` (or `seams: arch`) so `lockstep check seams` verifies static `__all__`, typed functions/class methods/data-shape fields, and no external imports or non-`__all__` attribute access across seam boundaries while keeping intra-package refactors free. Under `guard:`, every edit-hook behavior (`derived_targets`, `unplanned_files`, `document_homes`, `symbols`) can be set independently to `block`, `warn`, or `off` (falling back to `guard.mode`, with `PCW_MODE` winning over `lockstep.yaml`); concise requirement statements live directly in implementing `.py` docstrings (`Requirement text (generated):`, synced by `lockstep check project` and `PostToolUse` `lockstep refresh`, excluded from line budgets, opt-out via `project: {docstring_text: false}`). Copy a `lockstep.yaml` into another repository and change `owner:` and it works there. Design: `proposals/one-planning-tool/DESIGN.md` (git `b9c9c714c`).
 
-## Sync global client rules
-
-`lockstep sync-rules [--config PATH] [--check]` renders one deterministic instruction document across local coding clients (`~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.gemini/config/AGENTS.md` by default) from `~/.config/aes/config.yaml`, falling back to the bundled generic starter (`src/lockstep/defaults/core.md`) when no config or `rules.core` is configured:
-
-```yaml
-rules:
-  core: /path/to/core.md        # optional; defaults to bundled lockstep/defaults/core.md
-  profile: ~/profile/profile.md # optional; expands standalone relative @file lines (e.g. @identity.yaml)
-  max_bytes: 12000              # default 12000; fails closed (exit 1) when exceeded
-clients:
-  claude: ~/.claude/CLAUDE.md
-  codex: ~/.codex/AGENTS.md
-  antigravity: ~/.gemini/config/AGENTS.md
-```
-
-Use `--check` to fail non-zero with unified diffs on drift without writing; default apply mode writes atomically via same-directory temp file + `os.replace` and backs up overwritten differing files to `<target>.prev`.
-
 ## Lineage
 
 - This repository replaced `Inside-Success/agentic-engineering-system`, archived on 2026-09-26 ([docs/decisions/0011-inside-success-aes-archived-canonical-is-aes.md:44-47](docs/decisions/0011-inside-success-aes-archived-canonical-is-aes.md#L44-L47)).

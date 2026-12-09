@@ -1,0 +1,3 @@
+- [x] Delete `src/lockstep/sync_rules.py`, `src/lockstep/defaults/core.md` and `tests/lockstep/test_lockstep_sync_rules.py`
+- [x] Remove the `sync-rules` command, README section and `lockstep.yaml` entries
+- [x] Retire the requirement from `lockstep-checks`
