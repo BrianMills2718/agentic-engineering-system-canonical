@@ -686,6 +686,7 @@ layout:
   tests:
   - tests/test_ship_budget.py
   exports:
+  - TimedCheck
   - 'parse_budget(data: Any) -> tuple[float, str]'
   - 'budget_setting(repo: Path) -> tuple[float, str]'
   - 'run_timed(cmd: list[str] | str, cwd: Path, env: dict[str, str]) -> TimedCheck'
