@@ -677,7 +677,7 @@ Implemented by:
 
 ## report a merge check that overruns its time budget and name its slow steps
 
-ID: `ship/report-a-merge-check-that-overruns-its-time-budget-and-name-its-slow-steps` — Status: **implemented, a scenario has no test**
+ID: `ship/report-a-merge-check-that-overruns-its-time-budget-and-name-its-slow-steps` — Status: **implemented and tested**
 
 `ship` SHALL time the repository check (the check command only, after any check-slot wait and environment setup) against `ship.check_budget` in `lockstep.yaml` on the remote default branch: `second... ([spec](../../openspec/specs/ship/spec.md))
 
@@ -685,9 +685,9 @@ Implemented by:
 
 - `lockstep.ship_budget` — [`src/lockstep/ship_budget.py:1`](../../src/lockstep/ship_budget.py#L1)
 
-- Scenario `a-slow-check-is-reported-and-names-the-slow-step`: no test
-- Scenario `block-mode-refuses-a-passing-slow-check`: no test
-- Scenario `a-branch-cannot-loosen-its-own-budget`: no test
+- Scenario `a-slow-check-is-reported-and-names-the-slow-step`: tested by `tests/test_ship_budget.py::test_a_slow_check_over_budget_is_reported_and_names_the_slow_step` ([`tests/test_ship_budget.py:68`](../../tests/test_ship_budget.py#L68))
+- Scenario `block-mode-refuses-a-passing-slow-check`: tested by `tests/test_ship_budget.py::test_block_mode_refuses_a_passing_slow_check_and_records_no_pass` ([`tests/test_ship_budget.py:79`](../../tests/test_ship_budget.py#L79))
+- Scenario `a-branch-cannot-loosen-its-own-budget`: tested by `tests/test_ship_budget.py::test_a_branch_cannot_loosen_its_own_budget` ([`tests/test_ship_budget.py:99`](../../tests/test_ship_budget.py#L99))
 
 ## retry transient base branch modified merge races
 
