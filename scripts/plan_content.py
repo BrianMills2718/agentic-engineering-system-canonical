@@ -27,7 +27,7 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from aes_addons.company_planning import gates  # noqa: E402  (the Company Planning add-on, beside this file's src/)
+from aes_addons.company_planning import gates  # noqa: E402  # import after the sys.path insert above
 
 
 def main(argv: list[str] | None = None) -> int:

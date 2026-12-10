@@ -201,7 +201,7 @@ Implemented by:
 
 ## company planning checks are a switchable add on
 
-ID: `ship/company-planning-checks-are-a-switchable-add-on` — Status: **implemented, a scenario has no test**
+ID: `ship/company-planning-checks-are-a-switchable-add-on` — Status: **implemented and tested**
 
 The Company Planning merge checks (the planning-package gate and its validator launch, the new-repository and plan-list rules, the one-page-plan check, and the plan-repair, upkeep-only and record-o... ([spec](../../openspec/specs/ship/spec.md))
 
@@ -210,8 +210,8 @@ Implemented by:
 - `aes_addons.company_planning.gates` — [`src/aes_addons/company_planning/gates.py:1`](../../src/aes_addons/company_planning/gates.py#L1)
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
 
-- Scenario `an-enabled-gate-whose-add-on-is-missing-refuses`: no test
-- Scenario `a-gate-that-is-off-never-loads-the-add-on-s-checks`: no test
+- Scenario `an-enabled-gate-whose-add-on-is-missing-refuses`: tested by `tests/test_ship.py::test_an_enabled_gate_whose_add_on_is_missing_refuses` ([`tests/test_ship.py:1792`](../../tests/test_ship.py#L1792))
+- Scenario `a-gate-that-is-off-never-loads-the-add-on-s-checks`: tested by `tests/test_ship.py::test_a_gate_that_is_off_runs_no_planning_check` ([`tests/test_ship.py:1803`](../../tests/test_ship.py#L1803))
 
 ## coverage is opted into for each list
 

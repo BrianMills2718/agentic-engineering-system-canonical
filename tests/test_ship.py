@@ -1789,7 +1789,7 @@ def test_one_page_plans_off_in_lockstep_yaml(repo, capsys):
     assert "ship: one-page plans: off (lockstep.yaml planning.one_page_plans: off)" in capsys.readouterr().out
 
 
-@pytest.mark.req("ship/company-planning-checks-are-a-switchable-add-on")
+@pytest.mark.req("ship/an-enabled-gate-whose-add-on-is-missing-refuses")
 def test_an_enabled_gate_whose_add_on_is_missing_refuses(new_repo, tmp_path, monkeypatch, capsys):
     """With the add-on not importable, an enabled gate refuses as unavailable instead of passing."""
     work, remote, _ = new_repo
@@ -1800,7 +1800,7 @@ def test_an_enabled_gate_whose_add_on_is_missing_refuses(new_repo, tmp_path, mon
     assert "Company Planning add-on (aes_addons.company_planning) could not be imported" in capsys.readouterr().out
 
 
-@pytest.mark.req("ship/company-planning-checks-are-a-switchable-add-on")
+@pytest.mark.req("ship/a-gate-that-is-off-never-loads-the-add-on-s-checks")
 def test_a_gate_that_is_off_runs_no_planning_check(new_repo, monkeypatch, capsys):
     work, remote, _ = new_repo
     lockstep_on_main(work, "planning:\n  gate: off\n  one_page_plans: off\n")
