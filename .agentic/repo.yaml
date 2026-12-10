@@ -21,7 +21,7 @@ authorities:
 
 planning:
   active_architecture_line: Lean-AES-v2
-  active_goal: docs/planning/next.goal.md
+  active_goal: https://github.com/BrianMills2718/aes-config/blob/main/docs/plans/aes-direction.md  # next.goal.md retired 2026-12-10 (git 786ab0cd6)
   lineage_decision: docs/decisions/0011-inside-success-aes-archived-canonical-is-aes.md
   archived_predecessor: Inside-Success/agentic-engineering-system
 
@@ -45,7 +45,7 @@ durable_documents:
   schema_version: "0.1"
   goal: docs/architecture/GOAL.md
   requirements: {not_applicable: "required behavior is written as OpenSpec specs under openspec/specs/ (Lockstep reads them and projects generated/wiki/); there is no separate requirements file"}
-  system_model: {prose: docs/model/ODD.md, trace: docs/model/trace.yaml}
+  system_model: {not_applicable: "ODD.md and trace.yaml retired 2026-12-10 (git 786ab0cd6); the OpenSpec specs and lockstep.c4 describe the system"}
   decisions: docs/decisions/
   plans: docs/planning/
   glossary: {not_applicable: "terms are defined inline in SYSTEM_BOUNDARY.md and code2-workspace agents/topics/glossary.md; no separate glossary file"}

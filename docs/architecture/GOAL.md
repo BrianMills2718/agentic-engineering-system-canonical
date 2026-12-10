@@ -10,7 +10,7 @@ status: current
 
 **North star (AES extension):** autonomous, effective coding agents. Code, spec, and documentation alignment is a means to that outcome, not the goal itself.
 
-Source: Brian, 2026-11-06 (“the real driver which is autonomous effective coding agents”), narrowed to one focused tool under Lean AES v2 (Brian, 2026-12-02, [docs/planning/next.goal.md](../planning/next.goal.md)).
+Source: Brian, 2026-11-06 (“the real driver which is autonomous effective coding agents”), narrowed to one focused tool under Lean AES v2 (Brian, 2026-12-02; the plan is kept at git `786ab0cd6:docs/planning/next.goal.md`). The current direction (a core plus switchable add-ons, Brian 2026-12-08) is the [AES direction plan](https://github.com/BrianMills2718/aes-config/blob/main/docs/plans/aes-direction.md).
 
 ### Stakeholders
 
@@ -65,7 +65,7 @@ Accepted behavior lives in [openspec/specs/](../../openspec/specs/lockstep-check
 
 ## Non-goals
 
-- This repository does not host machine-wide agent rules, systemd feedback loops, or workstation ops scripts (all owned by `code2-workspace`).
+- Today this repository does not host machine-wide agent rules, systemd feedback loops, or workstation ops scripts (owned by `code2-workspace` and `agent-skills`). This is current state, not a lasting boundary: the [AES direction plan](https://github.com/BrianMills2718/aes-config/blob/main/docs/plans/aes-direction.md) moves harness code into AES as a core plus switchable add-ons (Brian, 2026-12-08).
 - This repository does not resurrect the retired v0.1/v0.2 `.aes/` / `pcw` / `cog` engine (preserved at tag `v0.1.0`) or enforce Company Planning packages by default (`planning.gate: off`).
 - Shared documentation methodology stays owned by [wiki_methodology@0cddc6b1](https://github.com/BrianMills2718/wiki_methodology/tree/0cddc6b1d75a9dbc39019cfa2ce6183aac790cbe).
 - Dated measurements live in [current state](../../.project-brain/now.md) and [audit](../../wiki/audit.md), not here.

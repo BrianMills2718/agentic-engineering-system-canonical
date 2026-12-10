@@ -20,7 +20,7 @@ before building ([SYSTEM_BOUNDARY.md](SYSTEM_BOUNDARY.md), AES-CAP-001 to AES-CA
 
 ## 3. Context and scope
 
-The Lean AES v2 scope (`Lockstep + OpenSpec + LikeC4 + ship`): [next.goal.md](../planning/next.goal.md), [SYSTEM_BOUNDARY.md](SYSTEM_BOUNDARY.md#owned-outside-this-repository), and [lockstep.c4](lockstep.c4) (pre-split 6-part umbrella diagram `aes.c4` and historical `ECOSYSTEM.md` preserved in git history / tag `v0.1.0`).
+The Lean AES v2 scope (`Lockstep + OpenSpec + LikeC4 + ship`; the direction is the [AES direction plan](https://github.com/BrianMills2718/aes-config/blob/main/docs/plans/aes-direction.md)): [SYSTEM_BOUNDARY.md](SYSTEM_BOUNDARY.md#owned-outside-this-repository), and [lockstep.c4](lockstep.c4) (pre-split 6-part umbrella diagram `aes.c4` and historical `ECOSYSTEM.md` preserved in git history / tag `v0.1.0`).
 
 ## 4. Solution strategy
 
@@ -36,7 +36,7 @@ rows in [`lockstep.yaml`](../../lockstep.yaml).
 
 ## 6. Runtime view
 
-How the Lean AES v2 loop works: [ODD.md](../model/ODD.md); machine-wide rules and feedback scripts live in `code2-workspace` (see [SYSTEM_BOUNDARY.md](SYSTEM_BOUNDARY.md#owned-outside-this-repository)).
+How the Lean AES v2 loop works: [LOCKSTEP.md](LOCKSTEP.md) and the [ship spec](../../openspec/specs/ship/spec.md); machine-wide rules and feedback scripts live in `code2-workspace` (see [SYSTEM_BOUNDARY.md](SYSTEM_BOUNDARY.md#owned-outside-this-repository)).
 
 ## 7. Deployment view
 

@@ -34,7 +34,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [.importlinter](../.importlinter) | Generated from docs/architecture/*.c4 by `lockstep check arch gen`. |
 | [.markdownlint-cli2.yaml](../.markdownlint-cli2.yaml) | Generated pages stay as written; AGENTS.md keeps its existing formatting. |
 | [.md-file-cap.yaml](../.md-file-cap.yaml) | YAML configuration |
-| [.project-brain/now.md](../.project-brain/now.md) | Lean AES v2 live; reliability, pinning, docstring-sync safety, default-warn intent check & authority cleanup (updated 2026-12-07) |
+| [.project-brain/now.md](../.project-brain/now.md) | Lean AES v2 live; reliability, pinning, docstring-sync safety, default-warn intent check & authority cleanup (updated 2026-12-10) |
 | [AGENTS.md](../AGENTS.md) | Agentic Engineering System — Canonical governance |
 | [CLAUDE.md](../CLAUDE.md) | Markdown document |
 | [Makefile](../Makefile) | AES canonical checks. |
@@ -48,17 +48,10 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [docs/architecture/lockstep.c4](../docs/architecture/lockstep.c4) | LikeC4 architecture diagram |
 | [docs/decisions/0008-provider-independent-verification-with-transitive-subjects.md](../docs/decisions/0008-provider-independent-verification-with-transitive-subjects.md) | Verification is provider-independent and evidence is reused only while its executed subjects are unchanged |
 | [docs/decisions/0009-modular-product-design-without-parallel-aca-platform.md](../docs/decisions/0009-modular-product-design-without-parallel-aca-platform.md) | Apply modular product design through AES instead of building a parallel platform |
-| [docs/decisions/0010-greenfield-v0.2-accepted.md](../docs/decisions/0010-greenfield-v0.2-accepted.md) | The AES v0.2 greenfield MVP was accepted as realized and replaces the v0.1 line as current |
 | [docs/decisions/0011-inside-success-aes-archived-canonical-is-aes.md](../docs/decisions/0011-inside-success-aes-archived-canonical-is-aes.md) | This repository is the Agentic Engineering System and the Inside Success repository is archived |
-| [docs/decisions/0012-capability-reuse-enforced-at-plan-adoption.md](../docs/decisions/0012-capability-reuse-enforced-at-plan-adoption.md) | Capability reuse is enforced at plan adoption against one shared catalogue |
 | [docs/decisions/0013-truth-lives-where-it-is-edited.md](../docs/decisions/0013-truth-lives-where-it-is-edited.md) | Truth lives where it is edited, so documents are generated or checked from their owning source |
-| [docs/decisions/0014-capability-aliases.yaml](../docs/decisions/0014-capability-aliases.yaml) | Alias table for the ecosystem discovery route (Decision 0014, Q36/Q37). |
-| [docs/decisions/0014-ecosystem-consolidation-and-legacy-review.md](../docs/decisions/0014-ecosystem-consolidation-and-legacy-review.md) | AES owns ecosystem consolidation and a source-backed review of predecessor systems while preserving native capability owners |
 | [docs/decisions/0015-off-the-shelf-documentation-stack.md](../docs/decisions/0015-off-the-shelf-documentation-stack.md) | Decision (moved from code2-template decision 0001) to use off-the-shelf tools (OpenSpec, LikeC4, Zensical, import-linter) for documentation and planning. |
 | [docs/index.md](../docs/index.md) | Reading order for AES intent, component contracts, implementation evidence and historical material |
-| [docs/model/ODD.md](../docs/model/ODD.md) | Lean AES v2 / Lockstep system model in prose -- OpenSpec traceability, edit-time guard, fact projection and ship merge gate -- with its checked trace file |
-| [docs/model/trace.yaml](../docs/model/trace.yaml) | Checked trace for Lean AES v2 / Lockstep system model (prose: ODD.md beside this file). |
-| [docs/planning/next.goal.md](../docs/planning/next.goal.md) | Lean AES v2 goal and current-state plan — 1 focused tool (Lockstep + OpenSpec + LikeC4 + ship), reactive PostToolUse sync, narrow PreToolUse guard, and stand... |
 | [docs/planning/open-questions.json](../docs/planning/open-questions.json) | JSON data |
 | [docs/planning/trace-accepted.txt](../docs/planning/trace-accepted.txt) | Text file |
 | [lefthook.yml](../lefthook.yml) | YAML configuration |

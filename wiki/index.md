@@ -20,7 +20,7 @@ Every section gives a 1–2 sentence summary and links directly to the owning so
 ## What AES is now
 
 AES helps autonomous coding agents deliver software that stays true to its intent.
-Under Lean AES v2 ([docs/planning/next.goal.md](../docs/planning/next.goal.md), 2026-12-02), this repository was narrowed to one focused tool — **Lockstep + OpenSpec + LikeC4 + `ship`** — after Trim Slices 2–3 moved machine-wide agent rules, workstation ops scripts, and `learning_loop` to `code2-workspace` and retired the legacy v0.2 `.aes/` / `agentic_engineering_system` / `pcw` / `cog` engine behind tag `v0.1.0`.
+Under Lean AES v2 (2026-12-02; plan kept at git `786ab0cd6:docs/planning/next.goal.md`; current direction: [AES direction plan](https://github.com/BrianMills2718/aes-config/blob/main/docs/plans/aes-direction.md)), this repository was narrowed to one focused tool — **Lockstep + OpenSpec + LikeC4 + `ship`** — after Trim Slices 2–3 moved machine-wide agent rules, workstation ops scripts, and `learning_loop` to `code2-workspace` and retired the legacy v0.2 `.aes/` / `agentic_engineering_system` / `pcw` / `cog` engine behind tag `v0.1.0`.
 How that narrow tool reconciles with the broader planning, concern-root, and 3-way sync architecture is tracked explicitly in [audit.md](audit.md#2-inconsistencies).
 
 ## What is in this repository
@@ -40,8 +40,8 @@ How that narrow tool reconciles with the broader planning, concern-root, and 3-w
 | Question | Read next | Owning source |
 | --- | --- | --- |
 | What is AES for, and what is its architectural bet? | [Goal and thesis](../docs/architecture/GOAL.md) | [Goal and thesis](../docs/architecture/GOAL.md) |
-| What is the Lean AES v2 scope and roadmap? | [Lean AES v2 goal](../docs/planning/next.goal.md) | [docs/planning/next.goal.md](../docs/planning/next.goal.md) |
-| How does the Lean AES v2 governance loop work end to end? | [System model (ODD)](../docs/model/ODD.md) | [ODD.md](../docs/model/ODD.md) and checked [trace.yaml](../docs/model/trace.yaml) |
+| What is the current AES direction and roadmap? | [AES direction plan](https://github.com/BrianMills2718/aes-config/blob/main/docs/plans/aes-direction.md) | aes-config `docs/plans/aes-direction.md` |
+| How does the Lean AES v2 governance loop work end to end? | [Lockstep contract](../docs/architecture/LOCKSTEP.md) | [LOCKSTEP.md](../docs/architecture/LOCKSTEP.md) and the [ship spec](../openspec/specs/ship/spec.md) |
 | Which documents are normative, research, plans, evidence, generated output, or wiki? | [Document roles](../docs/architecture/DOCUMENTATION.md) | [Authority and lifecycle](../docs/architecture/DOCUMENTATION.md#which-source-owns-what) |
 | What are the active architecture clauses, external owners, and package diagram? | [System boundary](../docs/architecture/SYSTEM_BOUNDARY.md) | [SYSTEM_BOUNDARY.md](../docs/architecture/SYSTEM_BOUNDARY.md), [arc42 map](../docs/architecture/arc42.md), [lockstep.c4](../docs/architecture/lockstep.c4) |
 | What is the curated authority reading order? | [Documentation index](../docs/index.md) | [docs/index.md](../docs/index.md) |
@@ -71,13 +71,10 @@ Pinned external authorities that govern or feed AES:
 
 ## Active decision records
 
-Historical v0.1–v0.2 records 0001–0007 and retired docs remain in git history (`git show 225c56f82:<path>`). Code2-workspace decision 0009 ([0009-aes-and-lockstep-fate.md](https://github.com/BrianMills2718/code2-workspace/blob/b8b523d7ec59f54248dac2d7a780441b787d6921/docs/decisions/0009-aes-and-lockstep-fate.md#L27-L28)) records the separate workspace-level Lockstep fate.
+Historical v0.1–v0.2 records 0001–0007 and retired docs remain in git history (`git show 225c56f82:<path>`); records 0010 (v0.2 engine accepted), 0012 (capability catalogue at plan adoption) and 0014 (AES-owned ecosystem discovery, moved to `code2-workspace` 2026-12-06) were retired 2026-12-10 (`git show 786ab0cd6:<path>`). Code2-workspace decision 0009 ([0009-aes-and-lockstep-fate.md](https://github.com/BrianMills2718/code2-workspace/blob/b8b523d7ec59f54248dac2d7a780441b787d6921/docs/decisions/0009-aes-and-lockstep-fate.md#L27-L28)) records the separate workspace-level Lockstep fate.
 
-- [0008](../docs/decisions/0008-provider-independent-verification-with-transitive-subjects.md): provider-independent verification with transitive subjects (2026-09-18; referenced by `docs/model/trace.yaml`).
-- [0009](../docs/decisions/0009-modular-product-design-without-parallel-aca-platform.md): modular product design without a parallel ACA platform (2026-09-22; AES-CAP-003 to 005 stand; referenced by `docs/model/trace.yaml`).
-- [0010](../docs/decisions/0010-greenfield-v0.2-accepted.md): AES v0.2 greenfield MVP accepted as realized (2026-09-25; historical — its `.aes/` engine retired from `main` to tag `v0.1.0`).
+- [0008](../docs/decisions/0008-provider-independent-verification-with-transitive-subjects.md): provider-independent verification with transitive subjects (2026-09-18).
+- [0009](../docs/decisions/0009-modular-product-design-without-parallel-aca-platform.md): modular product design without a parallel ACA platform (2026-09-22; AES-CAP-003 to 005 stand).
 - [0011](../docs/decisions/0011-inside-success-aes-archived-canonical-is-aes.md): this repository is AES; the Inside Success repository is archived (2026-09-26).
-- [0012](../docs/decisions/0012-capability-reuse-enforced-at-plan-adoption.md): capability reuse checked against one catalogue (2026-10-08; superseded/reconciled by Decision 0014 / `Q36`).
 - [0013](../docs/decisions/0013-truth-lives-where-it-is-edited.md): truth lives where it is edited (2026-10-10).
-- [0014](../docs/decisions/0014-ecosystem-consolidation-and-legacy-review.md): AES-owned ecosystem consolidation and source-backed predecessor review (2026-11-13).
 - [0015](../docs/decisions/0015-off-the-shelf-documentation-stack.md): off-the-shelf documentation stack for the portable template (2026-11-20).

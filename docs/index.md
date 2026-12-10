@@ -10,10 +10,10 @@ Start at the [navigational wiki](../wiki/index.md). This index gives the authori
 reading order:
 
 1. [Repository audit (inconsistencies, concerns, recommendations)](../wiki/audit.md) and [discussion ledger](../wiki/open-questions.md).
-2. [AES purpose and thesis](architecture/GOAL.md) and [Lean AES v2 plan](planning/next.goal.md).
+2. [AES purpose and thesis](architecture/GOAL.md) and the [AES direction plan](https://github.com/BrianMills2718/aes-config/blob/main/docs/plans/aes-direction.md).
 3. [Lockstep contract and behavioral example](architecture/LOCKSTEP.md).
 4. [Documentation roles and source ownership](architecture/DOCUMENTATION.md).
-5. [Current state](../.project-brain/now.md) and [Lean AES v2 system model](model/ODD.md).
+5. [Current state](../.project-brain/now.md).
 6. [Active system boundary & external ownership](architecture/SYSTEM_BOUNDARY.md) and [arc42 map](architecture/arc42.md).
 7. Historical v0.2 and 5-part umbrella material (`aes` CLI, `.aes/` specs, `ECOSYSTEM.md`, `FEEDBACK_AND_POLICY.md`) was retired from `main` and remains in git history (`9a1b7b9b5` and tag `v0.1.0`).
 

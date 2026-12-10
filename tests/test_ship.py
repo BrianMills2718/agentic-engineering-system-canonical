@@ -1752,7 +1752,7 @@ def test_a_branch_cannot_switch_its_own_gate_off(new_repo, tmp_path):
     refused_before_the_check(work, remote, tmp_path)
 
 
-# ---- planning gates set in lockstep.yaml (2026-11-25, docs/planning/next.goal.md slice 1) ------------------
+# ---- planning gates set in lockstep.yaml (2026-11-25, 786ab0cd6:docs/planning/next.goal.md slice 1) ------------------
 
 
 def lockstep_on_main(work: Path, text: str) -> None:
@@ -2151,7 +2151,7 @@ def test_a_skipped_gate_is_recorded_as_skipped(repo, tmp_path, monkeypatch):
     assert by_gate["planning gate"]["outcome"] == "skipped" and by_gate["planning gate"]["reason"]
 
 
-# ---- the project graph named in lockstep.yaml (2026-11-26, docs/planning/next.goal.md parking list) ----------------
+# ---- the project graph named in lockstep.yaml (2026-11-26, 786ab0cd6:docs/planning/next.goal.md parking list) ----------------
 
 
 @pytest.mark.req("ship/planning-project-graph-on-the-default-branch-names-the-graph")

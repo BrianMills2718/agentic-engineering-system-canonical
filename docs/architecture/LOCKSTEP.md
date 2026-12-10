@@ -9,8 +9,8 @@ Status: component architecture and implementation account, checked against sourc
 2026-12-06. This document explains the component; it does not certify every consumer
 or make a new behavior requirement. The normative boundary is
 [SYSTEM_BOUNDARY.md](SYSTEM_BOUNDARY.md), especially AES-SYS-006, AES-CTX-002,
-AES-CTX-004 and AES-POL-002. The current lean AES v2 boundary is in
-[next.goal.md](../planning/next.goal.md); open inconsistencies are tracked in
+AES-CTX-004 and AES-POL-002. The current direction is the
+[AES direction plan](https://github.com/BrianMills2718/aes-config/blob/main/docs/plans/aes-direction.md); open inconsistencies are tracked in
 [wiki/audit.md](../../wiki/audit.md).
 
 ## Why it exists
@@ -104,7 +104,7 @@ turn a gap or an unobserved claim into a pass.
 | Upward normative edits | Draft an intent change where its implementation is understood, then preserve acceptance history | None on `main` (legacy `docstring_up.py` / `change_log.py` retired at tag `v0.1.0`) | No OpenSpec/layout upward-edit path or upward docstring status sync exists (`Q31`, intentionally deferred under `2B`). |
 | Status and evidence up | Show current coverage and revision-bound observations | [Requirement status](../../src/lockstep/checks/status.py), [projection specification](../../openspec/specs/lockstep-checks/spec.md) | No synchronized evidence/status block in docstrings (by design under `2B`). Structural coverage and observed behavior remain distinguishable. Legacy `requirement_status.py` retired at tag `v0.1.0`. |
 | Document upkeep | Declare a fact once beside its source and refresh derived views automatically | [Fact projector](../../src/lockstep/doc_projection.py), [wiki/file index](../../src/lockstep/layout_wiki.py), [hook installer](../../src/lockstep/init_repo.py) | Native `PostToolUse` runs `lockstep refresh` for Claude Code, Codex, and Antigravity CLI, refreshing declared `projections:`, `generated/wiki/`, and `generated/files.md`. It does not accept normative changes or certify arbitrary prose. |
-| One tool | Offer one planning/checking package and configuration | [Lean AES v2 plan](../planning/next.goal.md), [package specification](../../openspec/specs/lockstep-checks/spec.md) | Legacy `aes`/`pcw`/`cog` modules retired from `main` in Trim Slice 3 (tag `v0.1.0`). Company Planning's validator is optional (`planning.gate: off` by default). |
+| One tool | Offer one planning/checking package and configuration | [AES direction plan](https://github.com/BrianMills2718/aes-config/blob/main/docs/plans/aes-direction.md), [package specification](../../openspec/specs/lockstep-checks/spec.md) | Legacy `aes`/`pcw`/`cog` modules retired from `main` in Trim Slice 3 (tag `v0.1.0`). Company Planning's validator is optional (`planning.gate: off` by default). |
 
 ## Evidence and change discipline
 
