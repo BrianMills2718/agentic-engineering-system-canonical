@@ -14,8 +14,9 @@ Requirement text (generated):
         `scripts/`, and any top-level flat-layout Python package directory (a top-level directory
         containing `__init__.py` outside non-production directories such as `tests/` or `docs/`) on
         `HEAD` against the merge base with the remote default branch before running the repository
-        check. `maintainability.max_prod_lines` SHALL be read from the remote default branch when
-        defined there (falling back to `HEAD` when absent on the default branch so initial adoption
+        check. `maintainability.max_prod_lines`, like every other `maintainability` setting, SHALL
+        be read from the remote default branch's `lockstep.yaml` when that file has a
+        `maintainability` section (falling back to `HEAD`'s when it has none, so initial adoption
         applies the new budget). `ship` SHALL print the core total, its base count and its growth on
         every run (also when no `max_prod_lines` is set). When `head_lines > max_prod_lines` and
         `head_lines > base_lines`, `ship` SHALL report the `budget-exceeded` line and continue, and
@@ -29,18 +30,17 @@ Requirement text (generated):
         `maintainability.max_prod_lines` locally. When `lockstep.yaml` also sets
         `maintainability.addons: {root: <folder at least two levels deep, such as src/aes_addons>,
         max_prod_lines: <positive int, default 2500>, caps: {<add-on folder name>: <positive int>}}`
-        (read from the same `lockstep.yaml` as `max_prod_lines`: the default branch's when it sets
-        either budget, else `HEAD`'s at initial adoption, so a feature branch cannot declare its own
-        add-on folder to move core code out of the core budget), files under that root's sub-folders
-        SHALL NOT count toward `max_prod_lines` (files directly in the root still do); each
-        sub-folder of the root (one add-on) SHALL instead be counted alone and reported or refused
-        the same way (by `total_mode`) when its head count exceeds its limit (its `caps` entry, else
-        the add-on `max_prod_lines`) and its base count, naming the add-on folder. Source of the
-        add-on budgets: Brian, 2026-12-08, harness plan step 1 (`src/aes_addons/` counts outside the
-        core's 15,000-line budget; each add-on folder gets its own cap, default 2,500 production
-        lines, settable). Source of report-by-default (`total_mode`): Brian, 2026-12-10, chose
-        "Option B" (the total-size budget stops blocking merges and only reports; `ship` blocks
-        files too big for one read and unused functions instead).
+        (read from the same `lockstep.yaml` as `max_prod_lines`, so a feature branch cannot declare
+        its own add-on folder to move core code out of the core budget), files under that root's
+        sub-folders SHALL NOT count toward `max_prod_lines` (files directly in the root still do);
+        each sub-folder of the root (one add-on) SHALL instead be counted alone and reported or
+        refused the same way (by `total_mode`) when its head count exceeds its limit (its `caps`
+        entry, else the add-on `max_prod_lines`) and its base count, naming the add-on folder.
+        Source of the add-on budgets: Brian, 2026-12-08, harness plan step 1 (`src/aes_addons/`
+        counts outside the core's 15,000-line budget; each add-on folder gets its own cap, default
+        2,500 production lines, settable). Source of report-by-default (`total_mode`): Brian,
+        2026-12-10, chose "Option B" (the total-size budget stops blocking merges and only reports;
+        `ship` blocks files too big for one read and unused functions instead).
     ship/refuse-newly-added-evaluation-or-benchmark-harnesses-under-src: Unless
         `checks.maintainability` on the remote default branch is `off` in `lockstep.yaml`, `ship`
         SHALL inspect newly added or renamed `.py` files (`--no-renames`) under `src/` and any
