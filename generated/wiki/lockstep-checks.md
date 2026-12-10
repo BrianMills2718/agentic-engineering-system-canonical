@@ -624,7 +624,7 @@ Implemented by:
 - `lockstep.cli` — [`src/lockstep/cli.py:1`](../../src/lockstep/cli.py#L1)
 
 - Scenario `the-cli-dispatches-the-deletion-guards`: tested by `tests/lockstep/test_lockstep_contract_lock.py::test_lockstep_cli_runs_the_contract_lock` ([`tests/lockstep/test_lockstep_contract_lock.py:238`](../../tests/lockstep/test_lockstep_contract_lock.py#L238))
-- Scenario `importing-lockstep-cli-loads-no-legacy-agentic-engineering-system-module`: tested by `tests/lockstep/checks/test_lockstep_check_maintainability.py::test_importing_lockstep_cli_loads_no_legacy_agentic_engineering_system_module` ([`tests/lockstep/checks/test_lockstep_check_maintainability.py:298`](../../tests/lockstep/checks/test_lockstep_check_maintainability.py#L298))
+- Scenario `importing-lockstep-cli-loads-no-legacy-agentic-engineering-system-module`: tested by `tests/lockstep/checks/test_lockstep_check_maintainability.py::test_importing_lockstep_cli_loads_no_legacy_agentic_engineering_system_module` ([`tests/lockstep/checks/test_lockstep_check_maintainability.py:305`](../../tests/lockstep/checks/test_lockstep_check_maintainability.py#L305))
 
 ## lockstep governs its own package
 
@@ -690,8 +690,8 @@ Implemented by:
 - `lockstep.checks.maintainability` — [`src/lockstep/checks/maintainability.py:1`](../../src/lockstep/checks/maintainability.py#L1)
 
 - Scenario `max-prod-lines-blocks-growth-over-budget-and-allows-trimming`: tested by `tests/lockstep/checks/test_lockstep_check_maintainability.py::test_max_prod_lines_blocks_growth_over_budget_and_allows_trimming` ([`tests/lockstep/checks/test_lockstep_check_maintainability.py:255`](../../tests/lockstep/checks/test_lockstep_check_maintainability.py#L255))
-- Scenario `generated-docstring-requirement-blocks-do-not-consume-line-budgets`: tested by `tests/lockstep/checks/test_lockstep_check_maintainability.py::test_generated_docstring_requirement_blocks_do_not_consume_line_budgets` ([`tests/lockstep/checks/test_lockstep_check_maintainability.py:276`](../../tests/lockstep/checks/test_lockstep_check_maintainability.py#L276))
-- Scenario `add-on-folders-get-their-own-budget`: tested by `tests/lockstep/checks/test_lockstep_check_maintainability.py::test_add_on_folders_get_their_own_budget` ([`tests/lockstep/checks/test_lockstep_check_maintainability.py:310`](../../tests/lockstep/checks/test_lockstep_check_maintainability.py#L310))
+- Scenario `generated-docstring-requirement-blocks-do-not-consume-line-budgets`: tested by `tests/lockstep/checks/test_lockstep_check_maintainability.py::test_generated_docstring_requirement_blocks_do_not_consume_line_budgets` ([`tests/lockstep/checks/test_lockstep_check_maintainability.py:283`](../../tests/lockstep/checks/test_lockstep_check_maintainability.py#L283))
+- Scenario `add-on-folders-get-their-own-budget`: tested by `tests/lockstep/checks/test_lockstep_check_maintainability.py::test_add_on_folders_get_their_own_budget` ([`tests/lockstep/checks/test_lockstep_check_maintainability.py:317`](../../tests/lockstep/checks/test_lockstep_check_maintainability.py#L317))
 
 ## maintainability only findings the branch adds fail
 

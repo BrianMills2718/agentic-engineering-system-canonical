@@ -48,16 +48,21 @@ Requirement text (generated):
         folders (`src`, `scripts` by default) — excluding `Requirement text (generated):` docstring
         blocks from both `max_prod_lines` and the 500-line per-file growth cap — and report a
         `budget-exceeded` finding whenever the working tree exceeds `max_prod_lines` without
-        reducing the total line count below the merge base. When `maintainability.addons: {root:
-        <folder at least two levels deep>, max_prod_lines: <positive int, default 2500>, caps:
-        {<add-on folder name>: <positive int>}}` is set, files under the root's sub-folders SHALL be
-        left out of that sum and each sub-folder SHALL be checked alone against its limit (its
-        `caps` entry, else the add-on `max_prod_lines`) the same way, its finding naming the folder.
-        Invalid (non-integer or non-positive) `maintainability.max_prod_lines` values, and an
-        `addons` value that is not a mapping with a repository-relative `root` at least two levels
-        deep and positive integer limits, SHALL exit 2 as a configuration error. Source of the
-        add-on budgets: Brian, 2026-12-08, harness plan step 1 (add-ons count outside the core
-        budget, each with its own cap, default 2,500 lines).
+        reducing the total line count below the merge base. That finding SHALL count toward the exit
+        code only when `maintainability.total_mode` is `block`; under `report` (the default) it
+        SHALL be printed prefixed `report:` and SHALL NOT change the exit code. A `total_mode` other
+        than `report` or `block` SHALL exit 2 as a configuration error. When
+        `maintainability.addons: {root: <folder at least two levels deep>, max_prod_lines: <positive
+        int, default 2500>, caps: {<add-on folder name>: <positive int>}}` is set, files under the
+        root's sub-folders SHALL be left out of that sum and each sub-folder SHALL be checked alone
+        against its limit (its `caps` entry, else the add-on `max_prod_lines`) the same way, its
+        finding naming the folder. Invalid (non-integer or non-positive)
+        `maintainability.max_prod_lines` values, and an `addons` value that is not a mapping with a
+        repository-relative `root` at least two levels deep and positive integer limits, SHALL exit
+        2 as a configuration error. Source of `total_mode`: Brian, 2026-12-10, chose "Option B" (the
+        total-size budget stops blocking merges and only reports). Source of the add-on budgets:
+        Brian, 2026-12-08, harness plan step 1 (add-ons count outside the core budget, each with its
+        own cap, default 2,500 lines).
 """
 from __future__ import annotations
 
@@ -252,13 +257,15 @@ def _growth(head: dict, base: dict, renamed: dict, max_lines: int) -> list[str]:
 
 
 def _compare(root: Path, base: str, folders: list[str], max_lines: int,
-             max_prod_lines: int | None = None, addons: tuple | None = None) -> tuple[list[str], int, int]:
-    """Return the new findings as printable lines, and the base and head finding totals."""
+             max_prod_lines: int | None = None, addons: tuple | None = None,
+             total_mode: str = "block") -> tuple[list[str], int, int]:
+    """Return the new findings as printable lines (`report: ` lines never fail), and the base and head finding totals."""
     b = _base_findings(root, base, folders)
     h = _findings(root, _python_files(root, folders))
     new = _plain(h["plain"], b["plain"]) + _complexity(h["cx"], b["cx"]) + _duplicates_added(h["dup"], b["dup"])
     new += _growth(h["lines"], b["lines"], _renames(root, base), max_lines)
-    new += budget_findings(h["lines"], b["lines"], max_prod_lines, addons, grow=0)
+    prefix = "" if total_mode == "block" else "report: "
+    new += [prefix + line for line in budget_findings(h["lines"], b["lines"], max_prod_lines, addons, grow=0)]
     return new, _total(b), _total(h)
 
 
@@ -267,7 +274,8 @@ def _total(found: dict) -> int:
 
 
 def run(root: Path, base_rev: str = "origin/main", folders: tuple[str, ...] = ("src", "scripts"),
-        max_lines: int = 500, max_prod_lines: int | None = None, addons: tuple | None = None) -> int:
+        max_lines: int = 500, max_prod_lines: int | None = None, addons: tuple | None = None,
+        total_mode: str = "block") -> int:
     """Print the new findings and the RESULT line; return 0 (nothing new or no base), 1 (new) or 2 (a tool failed)."""
     root = root.resolve()
     kept = [f for f in folders if f]
@@ -281,13 +289,14 @@ def run(root: Path, base_rev: str = "origin/main", folders: tuple[str, ...] = ("
         print("RESULT maintainability skipped=no-python-change exit=0")
         return 0
     try:
-        new, base_total, head_total = _compare(root, base, kept, max_lines, max_prod_lines, addons)
+        new, base_total, head_total = _compare(root, base, kept, max_lines, max_prod_lines, addons, total_mode)
     except (_ToolFailed, subprocess.CalledProcessError, OSError) as exc:
         print(f"maintainability: a tool failed: {exc}")
         print("RESULT maintainability tool-failed exit=2")
         return 2
     for line in new:
         print(line)
+    new = [line for line in new if not line.startswith("report: ")]
     code = 1 if new else 0
     print(f"RESULT maintainability new={len(new)} base_findings={base_total} head_findings={head_total} exit={code}")
     return code

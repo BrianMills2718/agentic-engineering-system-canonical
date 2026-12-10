@@ -484,7 +484,8 @@ def run_show(argv: list[str]) -> int:
 
 def _maintainability(root: Path, args: argparse.Namespace, cfg: Config) -> int:
     """New maintainability findings since the base; see `lockstep.checks.maintainability`."""
-    return maintainability.run(root, args.base, tuple(args.folders.split(",")), args.max_lines, cfg.max_prod_lines, cfg.addons)
+    return maintainability.run(root, args.base, tuple(args.folders.split(",")), args.max_lines, cfg.max_prod_lines, cfg.addons,
+                            cfg.total_mode)
 
 
 def _mutation(root: Path, args: argparse.Namespace, cfg: Config) -> int:

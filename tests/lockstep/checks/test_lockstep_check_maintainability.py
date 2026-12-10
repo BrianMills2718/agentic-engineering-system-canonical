@@ -260,6 +260,11 @@ def test_max_prod_lines_blocks_growth_over_budget_and_allows_trimming(tmp_path, 
         "lockstep.yaml": "checks:\n  maintainability: block\nmaintainability:\n  max_prod_lines: 4\n",
     })
     (root / "src/a.py").write_text(base_src + "g = 7\n")
+    # Without total_mode the total only reports (Brian, 2026-12-10, "Option B").
+    assert run_check(["maintainability", "--repo", str(root), "--base", "main", "--folders", "src"]) == 0
+    assert "report: budget-exceeded prod-lines: 7 lines" in capsys.readouterr().out
+    (root / "lockstep.yaml").write_text("checks:\n  maintainability: block\nmaintainability:\n  total_mode: block\n"
+                                        "  max_prod_lines: 4\n")
     assert run_check(["maintainability", "--repo", str(root), "--base", "main", "--folders", "src"]) == 1
     out = capsys.readouterr().out
     assert "budget-exceeded prod-lines: 7 lines, over max_prod_lines 4 (base 6)" in out
@@ -269,6 +274,8 @@ def test_max_prod_lines_blocks_growth_over_budget_and_allows_trimming(tmp_path, 
     assert "RESULT maintainability new=0" in capsys.readouterr().out
     # Invalid max_prod_lines exits 2 as a configuration error.
     (root / "lockstep.yaml").write_text("checks:\n  maintainability: block\nmaintainability:\n  max_prod_lines: 0\n")
+    assert run_check(["maintainability", "--repo", str(root), "--base", "main", "--folders", "src"]) == 2
+    (root / "lockstep.yaml").write_text("maintainability:\n  total_mode: sometimes\n")
     assert run_check(["maintainability", "--repo", str(root), "--base", "main", "--folders", "src"]) == 2
     capsys.readouterr()
 
@@ -309,7 +316,7 @@ def test_importing_lockstep_cli_loads_no_legacy_agentic_engineering_system_modul
 
 @pytest.mark.req("lockstep-checks/add-on-folders-get-their-own-budget")
 def test_add_on_folders_get_their_own_budget(tmp_path, capsys):
-    config = ("checks:\n  maintainability: block\nmaintainability:\n  max_prod_lines: 4\n"
+    config = ("checks:\n  maintainability: block\nmaintainability:\n  total_mode: block\n  max_prod_lines: 4\n"
               "  addons:\n    root: src/addons\n    max_prod_lines: 3\n")
     root = repo(tmp_path, {"src/a.py": "a = 1\nb = 2\nc = 3\nd = 4\n", "lockstep.yaml": config})
     addon = root / "src/addons/one/run.py"

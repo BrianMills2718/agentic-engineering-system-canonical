@@ -10,6 +10,13 @@ ship:
   check_budget: {seconds: 120, mode: report}
 maintainability:
   max_prod_lines: 15000
+  # Source: Brian, 2026-12-10, "Option B": the total only reports; ship blocks a file too big for one read and
+  # functions nothing uses. 80000 bytes: the Claude Code read tool's 25,000-token cap at ~4 bytes/token (~100 KB)
+  # minus headroom (worked out, not measured; aes-config docs/plans/aes-direction.md "Size limits come from the tools").
+  total_mode: report
+  max_file_bytes: 80000
+  file_mode: block
+  unused_mode: block
   # Add-ons (one folder each under the root) count outside the core budget, each against its own limit.
   addons:
     root: src/aes_addons
@@ -116,6 +123,7 @@ layout:
   - tests/lockstep/checks/test_lockstep_check_test_first.py
 - path: src/lockstep/checks/cli.py
   purpose: '`lockstep check <name> [options]`: run one commit check and apply its mode from `lockstep.yaml`'
+  size_estimate: 477
   implements:
   - lockstep-checks/each-check-can-be-set-to-block-warn-or-off-in-lockstep-yaml
   - lockstep-checks/changed-count-line-and-exit-status
@@ -134,6 +142,7 @@ layout:
   - tests/lockstep/checks/test_lockstep_checks_config.py
 - path: src/lockstep/checks/config.py
   purpose: Read the commit checks' settings from `lockstep.yaml` at the repository root
+  size_estimate: 380
   implements:
   - lockstep-checks/each-check-can-be-set-to-block-warn-or-off-in-lockstep-yaml
   - lockstep-checks/prior-art-and-layout-checks-obey-lockstep-yaml-modes
@@ -315,12 +324,13 @@ layout:
   - tests/lockstep/checks/test_lockstep_check_suppressions.py
 - path: src/lockstep/checks/maintainability.py
   purpose: 'Maintainability check (off unless switched on): fail on findings a branch adds (blind except, more complex function, more duplicate code, large file that grew), comparing with the merge base; old findings never block'
+  size_estimate: 280
   implements:
   - lockstep-checks/maintainability-only-findings-the-branch-adds-fail
   - lockstep-checks/maintainability-defaults-to-block-with-500-line-file-cap-and-honors-warn-or-off
   - lockstep-checks/maintainability-enforces-an-opt-in-max-prod-lines-repository-budget
   exports:
-  - 'run(root: Path, base_rev: str=''origin/main'', folders: tuple[str, ...]=(''src'', ''scripts''), max_lines: int=500, max_prod_lines: int | None=None, addons: tuple | None=None) -> int'
+  - 'run(root: Path, base_rev: str=''origin/main'', folders: tuple[str, ...]=(''src'', ''scripts''), max_lines: int=500, max_prod_lines: int | None=None, addons: tuple | None=None, total_mode: str=''block'') -> int'
   - 'main(argv: list[str] | None=None) -> int'
   tests:
   - tests/lockstep/checks/test_lockstep_check_maintainability.py
@@ -626,6 +636,7 @@ layout:
   - 'session_start_cli(argv: list[str]) -> int'
 - path: src/lockstep/shell_targets.py
   purpose: 'Which paths a shell command writes: the parser the edit hook judges shell commands by (behavior 5.1)'
+  size_estimate: 462
   implements:
   - lockstep-guard/shell-commands-are-judged-by-the-paths-they-write
   tests:
@@ -633,7 +644,6 @@ layout:
   exports:
   - 'segments(command: str) -> list[str]'
   - 'command_writes(head: str) -> list[str]'
-  - 'shell_write_words(command: str) -> list[str]'
   - 'written_paths(command: str, cwd: Path) -> list[Path]'
   - 'is_readonly_shell(command: str) -> bool'
 - path: src/lockstep/ship_planning.py
@@ -666,10 +676,14 @@ layout:
   tests:
   - tests/test_ship.py
 - path: src/lockstep/ship_sprawl.py
-  purpose: Stdlib-only anti-sprawl merge gates for ship (max_prod_lines budget and no-eval-in-src)
+  purpose: Anti-sprawl merge gates for ship (line budgets reported by default, one-read file size, unused functions, size estimates, no-eval-in-src)
+  size_estimate: 336
   implements:
   - ship/enforce-max-prod-lines-repository-budget-before-running-the-check
   - ship/refuse-newly-added-evaluation-or-benchmark-harnesses-under-src
+  - ship/refuse-a-production-file-too-big-for-one-read
+  - ship/refuse-functions-nothing-uses
+  - ship/report-files-over-their-size-estimate
   tests:
   - tests/test_ship_sprawl.py
   exports:
@@ -677,6 +691,16 @@ layout:
   - 'count_prod_lines(text: str) -> int'
   - 'default_max_prod_lines(repo: Path) -> int'
   - 'sprawl_refusal(run: Any, repo: Path) -> str | None'
+- path: src/lockstep/ship_unused.py
+  purpose: Read a git tree's files in one call and find top-level functions and classes nothing in production names (ship's unused-function gate)
+  size_estimate: 63
+  implements:
+  - ship/refuse-functions-nothing-uses
+  tests:
+  - tests/test_ship_sprawl.py
+  exports:
+  - 'tree_blobs(repo: Path, rev: str, roots: tuple[str, ...]) -> dict[str, bytes]'
+  - 'unused_definitions(blobs: dict[str, bytes], prod: set[str]) -> set[tuple[str, str]]'
 - path: src/lockstep/ship_check_choice.py
   purpose: "Which check ship runs: ship.check from the default branch, else the Makefile check target, else a refusal; a differing --check follows ship.check_override"
   implements:

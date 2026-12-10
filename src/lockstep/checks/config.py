@@ -90,6 +90,7 @@ DEFAULT_OFF = ("layout", "seams", "mutation")
 DEFAULT_WARN = ("core-model",)
 _RETIRED_CHECKS = frozenset({"helper-reuse"})
 MODES = ("block", "warn", "off")
+_SIZE_MODES = ("block", "report", "off")  # maintainability.file_mode / unused_mode (Brian, 2026-12-10, "Option B")
 SIDE_FILE = "lockstep.yaml"
 # ship's planning gates (lockstep.yaml `planning:`), read by ship from the default branch: docs/planning/next.goal.md.
 PLANNING_KEYS = ("gate", "one_page_plans", "intent_check")
@@ -120,6 +121,7 @@ class Config:
     has_layout_plan: bool = False
     max_prod_lines: int | None = None
     addons: tuple[str, int, dict] | None = None
+    total_mode: str = "report"
     docmeta_folders: tuple[str, ...] = ("wiki",)
     docmeta_exclude: tuple[str, ...] = ()
     trace_untraced_modules: str = "off"
@@ -270,6 +272,23 @@ def _max_prod_lines(data: dict) -> int | None:
     return val
 
 
+def _size_settings(data: dict) -> dict:
+    """`maintainability` total_mode, file_mode, unused_mode, max_file_bytes, estimate_ratio; ConfigError if invalid."""
+    sec = data.get("maintainability") or {}
+    out = {"total_mode": sec.get("total_mode", "report"), "file_mode": sec.get("file_mode", "block"),
+           "unused_mode": sec.get("unused_mode", "report"), "max_file_bytes": sec.get("max_file_bytes"),
+           "estimate_ratio": sec.get("estimate_ratio", 1.5)}
+    for key, allowed in (("total_mode", ("report", "block")), ("file_mode", _SIZE_MODES), ("unused_mode", _SIZE_MODES)):
+        if out[key] not in allowed:
+            raise ConfigError(f"{SIDE_FILE}: maintainability.{key} must be one of {allowed}, got {out[key]!r}")
+    fb, ratio = out["max_file_bytes"], out["estimate_ratio"]
+    if fb is not None and (isinstance(fb, bool) or not isinstance(fb, int) or fb <= 0):
+        raise ConfigError(f"{SIDE_FILE}: maintainability.max_file_bytes must be a positive integer")
+    if isinstance(ratio, bool) or not isinstance(ratio, (int, float)) or ratio <= 0:
+        raise ConfigError(f"{SIDE_FILE}: maintainability.estimate_ratio must be a positive number")
+    return out
+
+
 def _addon_budget(data: dict) -> tuple[str, int, dict] | None:
     """`maintainability.addons` as (root, default add-on limit, caps by add-on folder), or None; ConfigError if invalid."""
     addons = (data.get("maintainability") or {}).get("addons")
@@ -375,6 +394,7 @@ def load(root: Path) -> Config:
         has_layout_plan=_has_layout_plan(root, data),
         max_prod_lines=max_prod_lines,
         addons=_addon_budget(data),
+        total_mode=_size_settings(data)["total_mode"],
         docmeta_folders=docmeta_folders,
         docmeta_exclude=docmeta_exclude,
         trace_untraced_modules=trace_untraced,
