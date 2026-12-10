@@ -260,14 +260,14 @@ def test_max_prod_lines_blocks_growth_over_budget_and_allows_trimming(tmp_path, 
         "lockstep.yaml": "checks:\n  maintainability: block\nmaintainability:\n  max_prod_lines: 4\n",
     })
     (root / "src/a.py").write_text(base_src + "g = 7\n")
-    # Without total_mode the total only reports (Brian, 2026-12-10, "Option B").
-    assert run_check(["maintainability", "--repo", str(root), "--base", "main", "--folders", "src"]) == 0
-    assert "report: budget-exceeded prod-lines: 7 lines" in capsys.readouterr().out
-    (root / "lockstep.yaml").write_text("checks:\n  maintainability: block\nmaintainability:\n  total_mode: block\n"
-                                        "  max_prod_lines: 4\n")
+    # Without total_mode the total refuses; `total_mode: report` makes it only report (Brian, 2026-12-10, "Option B").
     assert run_check(["maintainability", "--repo", str(root), "--base", "main", "--folders", "src"]) == 1
     out = capsys.readouterr().out
     assert "budget-exceeded prod-lines: 7 lines, over max_prod_lines 4 (base 6)" in out
+    (root / "lockstep.yaml").write_text("checks:\n  maintainability: block\nmaintainability:\n  total_mode: report\n"
+                                        "  max_prod_lines: 4\n")
+    assert run_check(["maintainability", "--repo", str(root), "--base", "main", "--folders", "src"]) == 0
+    assert "report: budget-exceeded prod-lines: 7 lines" in capsys.readouterr().out
     # Trimming lines toward the budget is allowed even while still above max_prod_lines.
     (root / "src/a.py").write_text("a = 1\nb = 2\nc = 3\nd = 4\ne = 5\n")
     assert run_check(["maintainability", "--repo", str(root), "--base", "main", "--folders", "src"]) == 0
@@ -328,6 +328,13 @@ def test_add_on_folders_get_their_own_budget(tmp_path, capsys):
     addon.write_text("x = 1\ny = 2\nz = 3\nw = 4\n")
     assert run_check(args) == 1
     assert "budget-exceeded add-on src/addons/one: 4 lines, over max_prod_lines 3 (base 0)" in capsys.readouterr().out
+    # The add-on limit has its own mode: it still refuses when the total only reports, until `addons.mode: report`.
+    (root / "lockstep.yaml").write_text(config.replace("total_mode: block", "total_mode: report"))
+    assert run_check(args) == 1
+    capsys.readouterr()
+    (root / "lockstep.yaml").write_text(config.replace("total_mode: block", "total_mode: report") + "    mode: report\n")
+    assert run_check(args) == 0
+    assert "report: budget-exceeded add-on src/addons/one: 4 lines" in capsys.readouterr().out
     (root / "lockstep.yaml").write_text(config.replace("src/addons", "addons"))  # one level deep: a configuration error
     assert run_check(args) == 2
     capsys.readouterr()

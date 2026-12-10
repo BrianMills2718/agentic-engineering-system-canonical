@@ -122,7 +122,8 @@ class Config:
     has_layout_plan: bool = False
     max_prod_lines: int | None = None
     addons: tuple[str, int, dict] | None = None
-    total_mode: str = "report"
+    total_mode: str = "block"
+    addons_mode: str = "block"
     docmeta_folders: tuple[str, ...] = ("wiki",)
     docmeta_exclude: tuple[str, ...] = ()
     trace_untraced_modules: str = "off"
@@ -274,14 +275,18 @@ def _max_prod_lines(data: dict) -> int | None:
 
 
 def _size_settings(data: dict) -> dict:
-    """`maintainability` total_mode, file_mode, unused_mode, max_file_bytes, estimate_ratio; ConfigError if invalid."""
+    """`maintainability` total_mode, addons.mode, file_mode, unused_mode, max_file_bytes, estimate_ratio; ConfigError if invalid."""
     sec = data.get("maintainability") or {}
-    out = {"total_mode": sec.get("total_mode", "report"), "file_mode": sec.get("file_mode", "block"),
+    addons = sec.get("addons") if isinstance(sec.get("addons"), dict) else {}
+    out = {"total_mode": sec.get("total_mode", "block"), "addons_mode": addons.get("mode", "block"),
+           "file_mode": sec.get("file_mode", "block"),
            "unused_mode": sec.get("unused_mode", "report"), "max_file_bytes": sec.get("max_file_bytes"),
            "estimate_ratio": sec.get("estimate_ratio", 1.5)}
-    for key, allowed in (("total_mode", ("report", "block")), ("file_mode", _SIZE_MODES), ("unused_mode", _SIZE_MODES)):
+    for key, allowed in (("total_mode", ("report", "block")), ("addons_mode", ("report", "block")),
+                         ("file_mode", _SIZE_MODES), ("unused_mode", _SIZE_MODES)):
         if out[key] not in allowed:
-            raise ConfigError(f"{SIDE_FILE}: maintainability.{key} must be one of {allowed}, got {out[key]!r}")
+            label = "addons.mode" if key == "addons_mode" else key
+            raise ConfigError(f"{SIDE_FILE}: maintainability.{label} must be one of {allowed}, got {out[key]!r}")
     fb, ratio = out["max_file_bytes"], out["estimate_ratio"]
     if fb is not None and (isinstance(fb, bool) or not isinstance(fb, int) or fb <= 0):
         raise ConfigError(f"{SIDE_FILE}: maintainability.max_file_bytes must be a positive integer")
@@ -396,6 +401,7 @@ def load(root: Path) -> Config:
         max_prod_lines=max_prod_lines,
         addons=_addon_budget(data),
         total_mode=_size_settings(data)["total_mode"],
+        addons_mode=_size_settings(data)["addons_mode"],
         docmeta_folders=docmeta_folders,
         docmeta_exclude=docmeta_exclude,
         trace_untraced_modules=trace_untraced,
