@@ -31,7 +31,8 @@ class Part:
 def verdicts_dir() -> Path:
     """ship's planning-verdicts folder: $SHIP_LOG_DIR, else ~/code2/.ship-logs where ~/code2 exists, else XDG state.
 
-    The same rule as ship.default_log_dir, which lockstep.checks may not import (.importlinter).
+    The same rule as ship_run.default_log_dir (re-exported by lockstep.ship, which lockstep.checks may not import;
+    .importlinter).
     """
     if os.environ.get("SHIP_LOG_DIR"):
         return Path(os.environ["SHIP_LOG_DIR"]) / "planning-verdicts"
