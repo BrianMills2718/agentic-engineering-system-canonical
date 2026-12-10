@@ -104,3 +104,26 @@ def test_a_branch_cannot_loosen_its_own_budget(tmp_path: Path) -> None:
     head = _git(repo, "rev-parse", "HEAD")
     err = ship._run_tree_check(ship.Run(repo), repo, head, "sleep 2", recheck=True)
     assert err is not None and "budget" in err
+
+
+BAD = "ship:\n  check_budget: {seconds: -5, mode: sometimes}\n"
+
+
+@pytest.mark.req("ship/a-malformed-branch-value-is-refused")
+def test_a_malformed_branch_value_is_refused_and_not_treated_as_report_mode(tmp_path: Path) -> None:
+    repo, _ = _repo(tmp_path, "ship:\n  check_budget: {seconds: 60, mode: report}\n")
+    (repo / "lockstep.yaml").write_text(BAD, encoding="utf-8")
+    _git(repo, "commit", "-qam", "bad budget")
+    head = _git(repo, "rev-parse", "HEAD")
+    err = ship._run_tree_check(ship.Run(repo), repo, head, "true", recheck=True)
+    assert err is not None and "ship.check_budget" in err and "positive number" in err and "nothing was pushed" in err
+
+
+@pytest.mark.req("ship/a-malformed-default-branch-value-is-refused-with-its-shape")
+def test_a_malformed_default_branch_value_is_refused_with_its_shape(tmp_path: Path) -> None:
+    repo, _ = _repo(tmp_path, "ship:\n  check_budget: 5\n")
+    (repo / "lockstep.yaml").write_text("ship:\n  check_budget: {seconds: 60, mode: report}\n", encoding="utf-8")
+    _git(repo, "commit", "-qam", "valid branch value")
+    head = _git(repo, "rev-parse", "HEAD")
+    err = ship._run_tree_check(ship.Run(repo), repo, head, "true", recheck=True)
+    assert err is not None and "ship.check_budget" in err and "off, report or block" in err and "not 5" in err

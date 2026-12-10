@@ -1,6 +1,7 @@
 """Time budget for the merge check `ship` runs: stream the check with timestamps, report an overrun, name the slow steps.
 
-Implements: ship/report-a-merge-check-that-overruns-its-time-budget-and-name-its-slow-steps
+Implements: ship/report-a-merge-check-that-overruns-its-time-budget-and-name-its-slow-steps,
+    ship/refuse-a-malformed-check-budget-at-the-merge-that-adds-it
 
 Requirement text (generated):
     ship/report-a-merge-check-that-overruns-its-time-budget-and-name-its-slow-steps: `ship` SHALL
@@ -16,6 +17,12 @@ Requirement text (generated):
         pass SHALL NOT be recorded, so the next `ship` runs the check again. `off` SHALL skip the
         report. A `ship.check_budget` that is not a mapping, has an unknown key, a non-positive
         `seconds` or an unknown `mode` SHALL refuse the merge, naming the setting.
+    ship/refuse-a-malformed-check-budget-at-the-merge-that-adds-it: `ship` SHALL validate the
+        `ship.check_budget` in the branch's own `lockstep.yaml` with the same rules as the default
+        branch's value, and SHALL refuse the merge, with nothing pushed, when the branch's value is
+        malformed; it SHALL NOT fall back to report mode. The refusal SHALL name
+        `ship.check_budget`, the offending key or value, and the expected shape (`seconds` a
+        positive number, `mode` one of `off`, `report`, `block`).
 """
 from __future__ import annotations
 
@@ -55,7 +62,7 @@ def parse_budget(data: Any) -> tuple[float, str]:
     if section is None:
         return DEFAULT_SECONDS, DEFAULT_MODE
     if not isinstance(section, dict) or set(section) - {"seconds", "mode"}:
-        raise ConfigError(f"{SIDE_FILE} ship.check_budget must be a mapping with only `seconds` and `mode`")
+        raise ConfigError(f"{SIDE_FILE} ship.check_budget must be a mapping with only `seconds` (a positive number) and `mode` (off, report or block), not {section!r}")
     seconds, mode = section.get("seconds", DEFAULT_SECONDS), section.get("mode", DEFAULT_MODE)
     if isinstance(seconds, bool) or not isinstance(seconds, (int, float)) or seconds <= 0:
         raise ConfigError(f"{SIDE_FILE} ship.check_budget.seconds must be a positive number, not {seconds!r}")
@@ -113,6 +120,12 @@ def report_budget(run: Any, repo: Path) -> str | None:
 
     A failed check is reported the same way but refused for failing, not for its time. A bad setting refuses.
     """
+    try:  # the branch's own value must be well formed too, so a malformed one is refused at the merge that adds it
+        parse_budget(yaml.safe_load((repo / SIDE_FILE).read_text(encoding="utf-8")))
+    except (ConfigError, yaml.YAMLError) as exc:
+        return f"this branch's {exc}; nothing was pushed"
+    except OSError:
+        pass  # a repository with no lockstep.yaml has no budget to validate
     timed: TimedCheck | None = getattr(run, "last_timed", None)
     if timed is None:  # no timed check this run (a cached pass, or a fake run)
         return None

@@ -683,6 +683,7 @@ layout:
   purpose: "Time budget for ship's merge check (ship.check_budget): timestamped streaming and an overrun report naming the slow steps"
   implements:
   - ship/report-a-merge-check-that-overruns-its-time-budget-and-name-its-slow-steps
+  - ship/refuse-a-malformed-check-budget-at-the-merge-that-adds-it
   tests:
   - tests/test_ship_budget.py
   exports:
