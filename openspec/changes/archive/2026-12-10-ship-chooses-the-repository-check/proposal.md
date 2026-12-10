@@ -23,3 +23,12 @@ Candidates evaluated:
 
 - A branch-protection / required-status-check on GitHub: rejected, the repository's check is local (decision 0008).
 - An environment-variable skip or allow-list of flags: rejected, "enforced" means a committed, configurable refusal.
+
+## Verbatim request
+
+"Build the first part of closing a merge-gate hole in `ship` ... This task is rollout step (a) only, plus logging that step (c) will need." (Brian's agreed build order, 2026-12-09, aes-direction.md open question 6.)
+
+## Shortcuts / Left Out
+
+- Rollout steps (b) (committing `ship.check` in every consumer repository), (c) (replaying past logs) and (d) (flipping the default to `block`) are not done here.
+- The Makefile `check` target is read from the branch's working tree, not the default branch; a branch can still edit what `make check` runs. Only the committed `ship.check` and `ship.check_override` are default-branch-only.

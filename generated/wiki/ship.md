@@ -35,6 +35,21 @@ Implemented by:
 - Scenario `complete-record`: tested by `tests/lockstep/test_lockstep_prior_art.py::test_complete_record` ([`tests/lockstep/test_lockstep_prior_art.py:67`](../../tests/lockstep/test_lockstep_prior_art.py#L67)), `tests/lockstep/test_lockstep_prior_art.py::test_inline_prior_art_in_proposal_passes_and_rejects_placeholder` ([`tests/lockstep/test_lockstep_prior_art.py:75`](../../tests/lockstep/test_lockstep_prior_art.py#L75)), `tests/lockstep/test_lockstep_prior_art.py::test_lockstep_command_runs_the_check` ([`tests/lockstep/test_lockstep_prior_art.py:229`](../../tests/lockstep/test_lockstep_prior_art.py#L229))
 - Scenario `invalid-json`: tested by `tests/lockstep/test_lockstep_prior_art.py::test_invalid_json` ([`tests/lockstep/test_lockstep_prior_art.py:99`](../../tests/lockstep/test_lockstep_prior_art.py#L99))
 
+## a check flag that differs from the repository s check follows ship check override
+
+ID: `ship/a-check-flag-that-differs-from-the-repository-s-check-follows-ship-check-override` — Status: **implemented, a scenario has no test**
+
+When `--check` names a command that differs from the one chosen in "ship chooses the repository's own check" (the committed setting, else `make check`), `ship` SHALL follow `ship.check_override` fr... ([spec](../../openspec/specs/ship/spec.md))
+
+Implemented by:
+
+- `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
+- `lockstep.ship_check_choice` — [`src/lockstep/ship_check_choice.py:1`](../../src/lockstep/ship_check_choice.py#L1)
+
+- Scenario `off-mode-runs-the-flag-silently`: no test
+- Scenario `warn-mode-warns-and-runs-the-flag`: no test
+- Scenario `block-mode-refuses-a-differing-flag`: no test
+
 ## a departure report compares the change with its plan
 
 ID: `ship/a-departure-report-compares-the-change-with-its-plan` — Status: **implemented and tested**
@@ -294,6 +309,19 @@ Implemented by:
 - Scenario `a-warned-gate-is-recorded`: tested by `tests/test_ship.py::test_a_warned_gate_is_recorded` ([`tests/test_ship.py:2118`](../../tests/test_ship.py#L2118))
 - Scenario `refused-passed-and-off-gates-are-recorded`: tested by `tests/test_ship.py::test_refused_passed_and_off_gates_are_recorded` ([`tests/test_ship.py:2129`](../../tests/test_ship.py#L2129))
 - Scenario `a-skipped-gate-is-recorded-as-skipped`: tested by `tests/test_ship.py::test_a_skipped_gate_is_recorded_as_skipped` ([`tests/test_ship.py:2140`](../../tests/test_ship.py#L2140))
+
+## every ship run records which check it used
+
+ID: `ship/every-ship-run-records-which-check-it-used` — Status: **implemented, a scenario has no test**
+
+For every run that reaches the check choice, `ship` SHALL print and log which check it used and where it came from (`committed`, `makefile` or `flag`), and SHALL append one line to `planning-verdic... ([spec](../../openspec/specs/ship/spec.md))
+
+Implemented by:
+
+- `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
+- `lockstep.ship_check_choice` — [`src/lockstep/ship_check_choice.py:1`](../../src/lockstep/ship_check_choice.py#L1)
+
+- Scenario `the-record-names-the-check-and-its-source`: no test
 
 ## gate ship checks on memory admission and cap pytest xdist auto workers
 
@@ -587,7 +615,7 @@ After it has caught up with the default branch and before it runs the check, `sc
 Implemented by:
 
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
-- `lockstep.ship.accept_refusal` — [`src/lockstep/ship.py:616`](../../src/lockstep/ship.py#L616)
+- `lockstep.ship.accept_refusal` — [`src/lockstep/ship.py:643`](../../src/lockstep/ship.py#L643)
 
 - Scenario `a-passing-record-at-head-merges`: tested by `tests/test_ship.py::test_a_passing_hidden_test_record_at_head_merges` ([`tests/test_ship.py:1845`](../../tests/test_ship.py#L1845)), `tests/test_ship.py::test_a_record_made_on_a_detached_head_is_found_by_its_commit` ([`tests/test_ship.py:1899`](../../tests/test_ship.py#L1899))
 - Scenario `a-failing-or-out-of-date-record-is-refused`: tested by `tests/test_ship.py::test_a_failing_or_out_of_date_hidden_test_record_is_refused` ([`tests/test_ship.py:1854`](../../tests/test_ship.py#L1854)), `tests/test_ship.py::test_the_newest_record_counts` ([`tests/test_ship.py:1883`](../../tests/test_ship.py#L1883)), `tests/test_ship.py::test_an_unreadable_record_is_skipped_with_a_warning` ([`tests/test_ship.py:1906`](../../tests/test_ship.py#L1906))
@@ -616,7 +644,7 @@ Before the planning gate and the check, `ship` SHALL run Lockstep's prior-art ch
 Implemented by:
 
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
-- `lockstep.ship.prior_art_refusal` — [`src/lockstep/ship.py:461`](../../src/lockstep/ship.py#L461)
+- `lockstep.ship.prior_art_refusal` — [`src/lockstep/ship.py:488`](../../src/lockstep/ship.py#L488)
 
 - Scenario `a-change-with-no-record-is-refused`: tested by `tests/test_ship.py::test_a_change_with_no_record_is_refused` ([`tests/test_ship.py:1608`](../../tests/test_ship.py#L1608))
 - Scenario `a-change-with-a-record-merges`: tested by `tests/test_ship.py::test_a_change_with_a_record_merges` ([`tests/test_ship.py:1618`](../../tests/test_ship.py#L1618))
@@ -696,7 +724,7 @@ When the rebase in "Rebase a branch that is behind the default branch before che
 Implemented by:
 
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
-- `lockstep.ship.regenerate` — [`src/lockstep/ship.py:803`](../../src/lockstep/ship.py#L803)
+- `lockstep.ship.regenerate` — [`src/lockstep/ship.py:830`](../../src/lockstep/ship.py#L830)
 
 - Scenario `a-conflict-only-in-the-status-page-is-regenerated`: tested by `tests/test_ship.py::test_a_conflict_only_in_the_status_page_is_regenerated` ([`tests/test_ship.py:1983`](../../tests/test_ship.py#L1983)), `tests/test_ship.py::test_a_status_page_conflict_with_another_conflict_still_stops` ([`tests/test_ship.py:1997`](../../tests/test_ship.py#L1997)), `tests/test_ship.py::test_a_commit_that_only_changed_the_status_page_is_dropped_and_regenerated` ([`tests/test_ship.py:2056`](../../tests/test_ship.py#L2056)), `tests/test_ship.py::test_a_regenerate_that_changes_other_files_stops` ([`tests/test_ship.py:2078`](../../tests/test_ship.py#L2078))
 - Scenario `hidden-tests-run-again-after-ship-s-own-rebase`: tested by `tests/test_ship.py::test_hidden_tests_run_again_after_ships_own_rebase` ([`tests/test_ship.py:2023`](../../tests/test_ship.py#L2023)), `tests/test_ship.py::test_a_record_out_of_date_without_a_ship_rebase_is_still_refused` ([`tests/test_ship.py:2047`](../../tests/test_ship.py#L2047)), `tests/test_ship.py::test_a_record_under_another_branch_name_is_found_after_ships_rebase` ([`tests/test_ship.py:2068`](../../tests/test_ship.py#L2068))
@@ -768,6 +796,22 @@ Implemented by:
 
 - Scenario `a-new-repository-with-no-plan-list-named-is-refused`: tested by `tests/test_ship.py::test_a_new_repository_with_no_plan_list_named_is_refused` ([`tests/test_ship.py:1565`](../../tests/test_ship.py#L1565))
 - Scenario `the-plan-list-location-is-read-from-graph-config`: tested by `tests/test_ship.py::test_the_plan_list_location_is_read_from_graph_config` ([`tests/test_ship.py:1577`](../../tests/test_ship.py#L1577))
+
+## ship chooses the repository s own check
+
+ID: `ship/ship-chooses-the-repository-s-own-check` — Status: **implemented, a scenario has no test**
+
+When `--check` is not given, `ship` SHALL run, in this order: `ship.check` (a non-empty text command) from `lockstep.yaml` on the default branch at `origin`, never the branch being shipped; else `m... ([spec](../../openspec/specs/ship/spec.md))
+
+Implemented by:
+
+- `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
+- `lockstep.ship_check_choice` — [`src/lockstep/ship_check_choice.py:1`](../../src/lockstep/ship_check_choice.py#L1)
+
+- Scenario `the-committed-setting-is-used`: no test
+- Scenario `without-a-setting-the-makefile-check-is-used`: no test
+- Scenario `with-neither-ship-refuses`: no test
+- Scenario `a-branch-cannot-choose-its-own-check`: no test
 
 ## ship prior art gate obeys checks prior art from the default branch
 
