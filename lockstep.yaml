@@ -748,6 +748,7 @@ layout:
   - ship/ship-regenerates-stale-generated-pages-before-the-check
   tests:
   - tests/test_ship.py
+  - tests/test_user_contract_ship_regen.py
   exports:
   - 'parse_regenerate_setting(data: Any) -> bool'
   - 'commit_regenerated(run: Any, repo: Path, command: str) -> str | None'
