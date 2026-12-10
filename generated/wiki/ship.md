@@ -130,7 +130,7 @@ ID: `ship/add-on-gates-switch-off-from-the-copier-answers` — Status: **impleme
 
 Implemented by:
 
-- `lockstep.checks.config.copier_answer_on` — [`src/lockstep/checks/config.py:419`](../../src/lockstep/checks/config.py#L419)
+- `lockstep.checks.config.copier_answer_on` — [`src/lockstep/checks/config.py:431`](../../src/lockstep/checks/config.py#L431)
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
 
 - Scenario `the-planning-gate-is-switched-off`: tested by `tests/test_ship.py::test_the_planning_gate_is_switched_off` ([`tests/test_ship.py:1717`](../../tests/test_ship.py#L1717))
@@ -263,7 +263,7 @@ Implemented by:
 - Scenario `a-repository-without-max-prod-lines-skips-the-budget-gate`: tested by `tests/test_ship_sprawl.py::test_repo_without_max_prod_lines_skips_budget` ([`tests/test_ship_sprawl.py:76`](../../tests/test_ship_sprawl.py#L76))
 - Scenario `generated-docstring-requirement-blocks-do-not-count-against-max-prod-lines`: tested by `tests/test_ship_sprawl.py::test_generated_docstring_requirement_blocks_do_not_count_against_max_prod_lines` ([`tests/test_ship_sprawl.py:237`](../../tests/test_ship_sprawl.py#L237))
 - Scenario `add-on-folders-are-counted-apart-from-the-core-budget`: tested by `tests/test_ship_sprawl.py::test_add_on_folders_are_counted_apart_from_the_core_budget` ([`tests/test_ship_sprawl.py:357`](../../tests/test_ship_sprawl.py#L357))
-- Scenario `the-total-budget-only-reports-by-default`: tested by `tests/test_ship_sprawl.py::test_total_budget_only_reports_by_default` ([`tests/test_ship_sprawl.py:397`](../../tests/test_ship_sprawl.py#L397))
+- Scenario `the-total-budget-only-reports-by-default`: tested by `tests/test_ship_sprawl.py::test_total_budget_only_reports_by_default` ([`tests/test_ship_sprawl.py:401`](../../tests/test_ship_sprawl.py#L401))
 
 ## enforce sha bound cold start ux critic receipt for structural ui changes
 
@@ -528,7 +528,7 @@ ID: `ship/planning-gates-are-set-in-lockstep-yaml` — Status: **implemented and
 
 Implemented by:
 
-- `lockstep.checks.config.planning_modes` — [`src/lockstep/checks/config.py:154`](../../src/lockstep/checks/config.py#L154)
+- `lockstep.checks.config.planning_modes` — [`src/lockstep/checks/config.py:156`](../../src/lockstep/checks/config.py#L156)
 
 - Scenario `off-in-lockstep-yaml-on-the-default-branch-skips-the-gate`: tested by `tests/test_ship.py::test_off_in_lockstep_yaml_on_the_default_branch_skips_the_gate` ([`tests/test_ship.py:1767`](../../tests/test_ship.py#L1767)), `tests/test_ship.py::test_one_page_plans_off_in_lockstep_yaml` ([`tests/test_ship.py:1776`](../../tests/test_ship.py#L1776))
 - Scenario `a-branch-cannot-switch-its-own-planning-gate-off-in-lockstep-yaml`: tested by `tests/test_ship.py::test_a_branch_cannot_switch_its_own_planning_gate_off_in_lockstep_yaml` ([`tests/test_ship.py:1785`](../../tests/test_ship.py#L1785))
@@ -685,6 +685,35 @@ Implemented by:
 - Scenario `the-validator-runs-under-an-interpreter-that-has-its-packages`: tested by `tests/test_ship.py::test_the_validator_runs_under_a_fixed_interpreter_not_the_callers` ([`tests/test_ship.py:570`](../../tests/test_ship.py#L570)), `tests/test_ship.py::test_an_interpreter_named_by_the_environment_runs_the_validator` ([`tests/test_ship.py:584`](../../tests/test_ship.py#L584))
 - Scenario `a-validator-that-cannot-run-is-not-reported-as-a-failing-package`: tested by `tests/test_ship.py::test_no_interpreter_with_the_packages_stops_the_merge_as_could_not_run` ([`tests/test_ship.py:595`](../../tests/test_ship.py#L595)), `tests/test_ship.py::test_a_validator_that_fails_to_import_is_not_reported_as_a_failing_package` ([`tests/test_ship.py:608`](../../tests/test_ship.py#L608))
 
+## refuse a production file too big for one read
+
+ID: `ship/refuse-a-production-file-too-big-for-one-read` — Status: **implemented and tested**
+
+When `lockstep.yaml` sets `maintainability.max_file_bytes: <positive int>` (read from the same `lockstep.yaml` as `max_prod_lines`: the default branch's when it has a `maintainability` section, els... ([spec](../../openspec/specs/ship/spec.md))
+
+Implemented by:
+
+- `lockstep.ship_sprawl` — [`src/lockstep/ship_sprawl.py:1`](../../src/lockstep/ship_sprawl.py#L1)
+
+- Scenario `a-branch-growing-a-file-past-max-file-bytes-is-refused`: tested by `tests/test_ship_sprawl.py::test_branch_growing_a_file_past_max_file_bytes_is_refused` ([`tests/test_ship_sprawl.py:417`](../../tests/test_ship_sprawl.py#L417))
+- Scenario `a-file-already-over-max-file-bytes-that-the-branch-did-not-grow-is-only-reported`: tested by `tests/test_ship_sprawl.py::test_file_already_over_max_file_bytes_is_only_reported` ([`tests/test_ship_sprawl.py:431`](../../tests/test_ship_sprawl.py#L431))
+
+## refuse functions nothing uses
+
+ID: `ship/refuse-functions-nothing-uses` — Status: **implemented and tested**
+
+When `maintainability.unused_mode` (read from the same `lockstep.yaml` as `max_prod_lines`; values `block`, `report`, `off`, default `report`) is not `off` and `checks.maintainability` on the defau... ([spec](../../openspec/specs/ship/spec.md))
+
+Implemented by:
+
+- `lockstep.ship_sprawl` — [`src/lockstep/ship_sprawl.py:1`](../../src/lockstep/ship_sprawl.py#L1)
+- `lockstep.ship_unused` — [`src/lockstep/ship_unused.py:1`](../../src/lockstep/ship_unused.py#L1)
+
+- Scenario `a-branch-adding-a-function-nothing-uses-is-refused`: tested by `tests/test_ship_sprawl.py::test_branch_adding_an_unused_function_is_refused` ([`tests/test_ship_sprawl.py:441`](../../tests/test_ship_sprawl.py#L441))
+- Scenario `removing-the-last-caller-of-a-function-is-refused`: tested by `tests/test_ship_sprawl.py::test_removing_the_last_caller_is_refused` ([`tests/test_ship_sprawl.py:457`](../../tests/test_ship_sprawl.py#L457))
+- Scenario `a-function-already-unused-on-the-base-is-only-reported`: tested by `tests/test_ship_sprawl.py::test_function_already_unused_on_base_is_only_reported` ([`tests/test_ship_sprawl.py:465`](../../tests/test_ship_sprawl.py#L465))
+- Scenario `a-feature-branch-cannot-turn-the-new-size-rules-off`: tested by `tests/test_ship_sprawl.py::test_feature_branch_cannot_turn_the_new_size_rules_off` ([`tests/test_ship_sprawl.py:476`](../../tests/test_ship_sprawl.py#L476))
+
 ## refuse goals that do not name their sources
 
 ID: `ship/refuse-goals-that-do-not-name-their-sources` — Status: **implemented and tested**
@@ -740,6 +769,19 @@ Implemented by:
 - Scenario `a-slow-check-is-reported-and-names-the-slow-step`: tested by `tests/test_ship_budget.py::test_a_slow_check_over_budget_is_reported_and_names_the_slow_step` ([`tests/test_ship_budget.py:68`](../../tests/test_ship_budget.py#L68))
 - Scenario `block-mode-refuses-a-passing-slow-check`: tested by `tests/test_ship_budget.py::test_block_mode_refuses_a_passing_slow_check_and_records_no_pass` ([`tests/test_ship_budget.py:79`](../../tests/test_ship_budget.py#L79))
 - Scenario `a-branch-cannot-loosen-its-own-budget`: tested by `tests/test_ship_budget.py::test_a_branch_cannot_loosen_its_own_budget` ([`tests/test_ship_budget.py:99`](../../tests/test_ship_budget.py#L99))
+
+## report files over their size estimate
+
+ID: `ship/report-files-over-their-size-estimate` — Status: **implemented and tested**
+
+A `layout:` row in `lockstep.yaml` MAY carry `size_estimate: <positive int>`, the number of counted production lines the file is expected to hold (a non-positive or non-integer value SHALL be a con... ([spec](../../openspec/specs/ship/spec.md))
+
+Implemented by:
+
+- `lockstep.ship_sprawl` — [`src/lockstep/ship_sprawl.py:1`](../../src/lockstep/ship_sprawl.py#L1)
+
+- Scenario `a-file-over-its-estimate-is-reported-and-the-estimates-are-summed`: tested by `tests/test_ship_sprawl.py::test_file_over_its_estimate_is_reported_and_estimates_summed` ([`tests/test_ship_sprawl.py:487`](../../tests/test_ship_sprawl.py#L487))
+- Scenario `an-estimate-too-big-for-one-read-is-reported-as-plan-a-split`: tested by `tests/test_ship_sprawl.py::test_estimate_too_big_for_one_read_is_reported_as_plan_a_split` ([`tests/test_ship_sprawl.py:501`](../../tests/test_ship_sprawl.py#L501))
 
 ## retry transient base branch modified merge races
 
@@ -818,7 +860,7 @@ ID: `ship/ship-prior-art-gate-obeys-checks-prior-art-from-the-default-branch` �
 
 Implemented by:
 
-- `lockstep.checks.config.check_setting` — [`src/lockstep/checks/config.py:224`](../../src/lockstep/checks/config.py#L224)
+- `lockstep.checks.config.check_setting` — [`src/lockstep/checks/config.py:226`](../../src/lockstep/checks/config.py#L226)
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
 
 - Scenario `ship-skips-prior-art-when-checks-prior-art-is-off-on-the-default-branch`: tested by `tests/test_ship.py::test_ship_skips_prior_art_when_off_on_default_branch` ([`tests/test_ship.py:1660`](../../tests/test_ship.py#L1660))
