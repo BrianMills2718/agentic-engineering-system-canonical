@@ -1,3 +1,0 @@
-- [x] Spec delta: ship regenerates stale generated pages before the check, configurable by `ship.regenerate`
-- [x] Tests first (stale page committed, off setting, bad value refuses, failing command refuses, non-generated failure still stops)
-- [x] The regeneration module and the `ship.py` call before the head is read

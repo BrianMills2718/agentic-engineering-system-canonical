@@ -130,7 +130,7 @@ ID: `ship/add-on-gates-switch-off-from-the-copier-answers` — Status: **impleme
 
 Implemented by:
 
-- `lockstep.checks.config.copier_answer_on` — [`src/lockstep/checks/config.py:411`](../../src/lockstep/checks/config.py#L411)
+- `lockstep.checks.config.copier_answer_on` — [`src/lockstep/checks/config.py:419`](../../src/lockstep/checks/config.py#L419)
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
 
 - Scenario `the-planning-gate-is-switched-off`: tested by `tests/test_ship.py::test_the_planning_gate_is_switched_off` ([`tests/test_ship.py:1717`](../../tests/test_ship.py#L1717))
@@ -263,6 +263,7 @@ Implemented by:
 - Scenario `a-repository-without-max-prod-lines-skips-the-budget-gate`: tested by `tests/test_ship_sprawl.py::test_repo_without_max_prod_lines_skips_budget` ([`tests/test_ship_sprawl.py:76`](../../tests/test_ship_sprawl.py#L76))
 - Scenario `generated-docstring-requirement-blocks-do-not-count-against-max-prod-lines`: tested by `tests/test_ship_sprawl.py::test_generated_docstring_requirement_blocks_do_not_count_against_max_prod_lines` ([`tests/test_ship_sprawl.py:237`](../../tests/test_ship_sprawl.py#L237))
 - Scenario `add-on-folders-are-counted-apart-from-the-core-budget`: tested by `tests/test_ship_sprawl.py::test_add_on_folders_are_counted_apart_from_the_core_budget` ([`tests/test_ship_sprawl.py:357`](../../tests/test_ship_sprawl.py#L357))
+- Scenario `the-total-budget-only-reports-by-default`: tested by `tests/test_ship_sprawl.py::test_total_budget_only_reports_by_default` ([`tests/test_ship_sprawl.py:397`](../../tests/test_ship_sprawl.py#L397))
 
 ## enforce sha bound cold start ux critic receipt for structural ui changes
 

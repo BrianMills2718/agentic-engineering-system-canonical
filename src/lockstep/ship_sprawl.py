@@ -13,24 +13,31 @@ Requirement text (generated):
         `HEAD` against the merge base with the remote default branch before running the repository
         check. `maintainability.max_prod_lines` SHALL be read from the remote default branch when
         defined there (falling back to `HEAD` when absent on the default branch so initial adoption
-        applies the new budget). When `head_lines > max_prod_lines` and `head_lines > base_lines`,
-        `ship` SHALL refuse and push nothing (or print a warning and continue when
-        `checks.maintainability` on the default branch is `warn`). A branch that does not increase
-        total lines (`head_lines <= base_lines`) SHALL be allowed even while over budget, and a
-        feature branch SHALL NOT disable or raise the sprawl gate by setting
-        `checks.maintainability: off` or raising or removing `maintainability.max_prod_lines`
-        locally. When `lockstep.yaml` also sets `maintainability.addons: {root: <folder at least two
-        levels deep, such as src/aes_addons>, max_prod_lines: <positive int, default 2500>, caps:
-        {<add-on folder name>: <positive int>}}` (read from the same `lockstep.yaml` as
-        `max_prod_lines`: the default branch's when it sets either budget, else `HEAD`'s at initial
-        adoption, so a feature branch cannot declare its own add-on folder to move core code out of
-        the core budget), files under that root's sub-folders SHALL NOT count toward
-        `max_prod_lines` (files directly in the root still do); each sub-folder of the root (one
-        add-on) SHALL instead be counted alone and refused the same way when its head count exceeds
-        its limit (its `caps` entry, else the add-on `max_prod_lines`) and its base count, naming
-        the add-on folder. Source of the add-on budgets: Brian, 2026-12-08, harness plan step 1
-        (`src/aes_addons/` counts outside the core's 15,000-line budget; each add-on folder gets its
-        own cap, default 2,500 production lines, settable).
+        applies the new budget). `ship` SHALL print the core total, its base count and its growth on
+        every run (also when no `max_prod_lines` is set). When `head_lines > max_prod_lines` and
+        `head_lines > base_lines`, `ship` SHALL report the `budget-exceeded` line and continue, and
+        SHALL refuse and push nothing only when `maintainability.total_mode` is `block` (values
+        `report` or `block`, default `report`, read from the same `lockstep.yaml` as
+        `max_prod_lines`; any other value is a configuration error); under `block` a
+        `checks.maintainability: warn` on the default branch turns the refusal into a warning. A
+        branch that does not increase total lines (`head_lines <= base_lines`) SHALL be allowed even
+        while over budget, and a feature branch SHALL NOT disable or raise the sprawl gate by
+        setting `checks.maintainability: off` or raising or removing
+        `maintainability.max_prod_lines` locally. When `lockstep.yaml` also sets
+        `maintainability.addons: {root: <folder at least two levels deep, such as src/aes_addons>,
+        max_prod_lines: <positive int, default 2500>, caps: {<add-on folder name>: <positive int>}}`
+        (read from the same `lockstep.yaml` as `max_prod_lines`: the default branch's when it sets
+        either budget, else `HEAD`'s at initial adoption, so a feature branch cannot declare its own
+        add-on folder to move core code out of the core budget), files under that root's sub-folders
+        SHALL NOT count toward `max_prod_lines` (files directly in the root still do); each
+        sub-folder of the root (one add-on) SHALL instead be counted alone and reported or refused
+        the same way (by `total_mode`) when its head count exceeds its limit (its `caps` entry, else
+        the add-on `max_prod_lines`) and its base count, naming the add-on folder. Source of the
+        add-on budgets: Brian, 2026-12-08, harness plan step 1 (`src/aes_addons/` counts outside the
+        core's 15,000-line budget; each add-on folder gets its own cap, default 2,500 production
+        lines, settable). Source of report-by-default (`total_mode`): Brian, 2026-12-10, chose
+        "Option B" (the total-size budget stops blocking merges and only reports; `ship` blocks
+        files too big for one read and unused functions instead).
     ship/refuse-newly-added-evaluation-or-benchmark-harnesses-under-src: Unless
         `checks.maintainability` on the remote default branch is `off` in `lockstep.yaml`, `ship`
         SHALL inspect newly added or renamed `.py` files (`--no-renames`) under `src/` and any
@@ -51,7 +58,7 @@ from typing import Any
 import yaml
 
 from lockstep.checks.changed import compare_with
-from lockstep.checks.config import ConfigError, MODES, _addon_budget, _max_prod_lines
+from lockstep.checks.config import ConfigError, MODES, _addon_budget, _max_prod_lines, _total_mode
 from lockstep.gitio import git as _git
 
 _BANNED_SRC_STEM = re.compile(r"(?:^|_)(evaluation|benchmark|experiment)(?:_|$)")
@@ -115,15 +122,16 @@ def _read_lockstep_at_ref(repo: Path, ref: str) -> str | None:
     return done.stdout if done.returncode == 0 else None
 
 
-def _sprawl_settings(repo: Path, default_ref: str | None = None) -> tuple[str, int | None, tuple | None]:
-    """Return ``(mode, max_prod_lines, addons)``; both budgets come from one file: default branch, else HEAD."""
+def _sprawl_settings(repo: Path, default_ref: str | None = None) -> tuple[str, int | None, tuple | None, str]:
+    """Return ``(mode, max_prod_lines, addons, total_mode)``; budgets come from one file: default branch, else HEAD."""
     default_text = _read_lockstep_at_ref(repo, default_ref) if default_ref else None
     side = repo / "lockstep.yaml"
     head_text = side.read_text(encoding="utf-8") if side.is_file() else None
     found = [_load_yaml_mapping(text, "lockstep.yaml") for text in (default_text, head_text) if text is not None]
     mode = _maintainability_mode(found[0]) if found else "block"
     src = next((d for d in found if _max_prod_lines(d) is not None or _addon_budget(d) is not None), None)
-    return mode, _max_prod_lines(src) if src else None, _addon_budget(src) if src else None
+    return (mode, _max_prod_lines(src) if src else None, _addon_budget(src) if src else None,
+            _total_mode(src) if src else "report")
 
 
 def budget_findings(head: dict[str, int], base: dict[str, int], max_prod_lines: int | None, addons: tuple | None,
@@ -275,7 +283,7 @@ def sprawl_refusal(run: Any, repo: Path) -> str | None:
         return None
     default_ref, base = resolved
     try:
-        mode, max_prod_lines, addons = _sprawl_settings(repo, default_ref=default_ref)
+        mode, max_prod_lines, addons, total_mode = _sprawl_settings(repo, default_ref=default_ref)
     except ConfigError as exc:
         return f"{exc}; nothing was pushed"
     if mode == "off":
@@ -290,10 +298,16 @@ def sprawl_refusal(run: Any, repo: Path) -> str | None:
             + ", ".join(banned)
             + " (keep experiments in gitignored scratch/ or a throwaway branch)"
         )
-    if max_prod_lines is not None or addons is not None:
-        over = budget_findings(_tree_prod_lines(repo, "HEAD"), _tree_prod_lines(repo, base), max_prod_lines, addons)
-        problems += [f"{line}; delete superseded code in the same PR or raise the limit on the default branch deliberately"
-                     for line in over]
+    hl, bl = _tree_prod_lines(repo, "HEAD"), _tree_prod_lines(repo, base)
+    root = f"{addons[0]}/" if addons else None
+    h, b = (sum(n for p, n in c.items() if not (root and p.startswith(root) and "/" in p[len(root):])) for c in (hl, bl))
+    cap = f" of max_prod_lines {max_prod_lines} (total_mode: {total_mode})" if max_prod_lines else ""
+    run.say(f"ship: size: core {h} lines (base {b}, {h - b:+d}){cap}")
+    over = [f"{line}; delete superseded code in the same PR or raise the limit on the default branch deliberately"
+            for line in budget_findings(hl, bl, max_prod_lines, addons)]
+    problems += over if total_mode == "block" else []
+    for line in [] if total_mode == "block" else over:
+        run.say(f"ship: size report: {line}")
     if not problems:
         return None
     summary = "; ".join(problems)
