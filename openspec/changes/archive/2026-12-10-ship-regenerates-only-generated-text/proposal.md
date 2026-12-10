@@ -18,6 +18,11 @@ Source: Brian, 2026-12-10, confirmed the 9 scenarios for #1255(a) ("those look f
 review (https://chatgpt.com/c/6b1a4218-a044-83ea-9131-589b7057974b); Brian, 2026-12-09, "everything should be
 configurable" and turning a check off "is a committed settings change, never an environment-variable skip".
 
+## Verbatim request
+
+"those look fine to me" (Brian, 2026-12-10, confirming the 9 scenarios for #1255(a)); "use it" (Brian, 2026-12-10,
+choosing #1255(a) as the first full run of the AES loop).
+
 ## Prior art
 
 Decision: modify
