@@ -19,28 +19,33 @@ Requirement text (generated):
         `maintainability` section (falling back to `HEAD`'s when it has none, so initial adoption
         applies the new budget). `ship` SHALL print the core total, its base count and its growth on
         every run (also when no `max_prod_lines` is set). When `head_lines > max_prod_lines` and
-        `head_lines > base_lines`, `ship` SHALL report the `budget-exceeded` line and continue, and
-        SHALL refuse and push nothing only when `maintainability.total_mode` is `block` (values
-        `report` or `block`, default `report`, read from the same `lockstep.yaml` as
-        `max_prod_lines`; any other value is a configuration error); under `block` a
-        `checks.maintainability: warn` on the default branch turns the refusal into a warning. A
-        branch that does not increase total lines (`head_lines <= base_lines`) SHALL be allowed even
-        while over budget, and a feature branch SHALL NOT disable or raise the sprawl gate by
-        setting `checks.maintainability: off` or raising or removing
+        `head_lines > base_lines`, `ship` SHALL refuse and push nothing when
+        `maintainability.total_mode` is `block`, and SHALL instead report the `budget-exceeded` line
+        and continue when it is `report` (values `report` or `block`, default `block`, read from the
+        same `lockstep.yaml` as `max_prod_lines`; any other value is a configuration error); under
+        `block` a `checks.maintainability: warn` on the default branch turns the refusal into a
+        warning. A branch that does not increase total lines (`head_lines <= base_lines`) SHALL be
+        allowed even while over budget, and a feature branch SHALL NOT disable or raise the sprawl
+        gate by setting `checks.maintainability: off` or raising or removing
         `maintainability.max_prod_lines` locally. When `lockstep.yaml` also sets
         `maintainability.addons: {root: <folder at least two levels deep, such as src/aes_addons>,
         max_prod_lines: <positive int, default 2500>, caps: {<add-on folder name>: <positive int>}}`
         (read from the same `lockstep.yaml` as `max_prod_lines`, so a feature branch cannot declare
         its own add-on folder to move core code out of the core budget), files under that root's
         sub-folders SHALL NOT count toward `max_prod_lines` (files directly in the root still do);
-        each sub-folder of the root (one add-on) SHALL instead be counted alone and reported or
-        refused the same way (by `total_mode`) when its head count exceeds its limit (its `caps`
-        entry, else the add-on `max_prod_lines`) and its base count, naming the add-on folder.
-        Source of the add-on budgets: Brian, 2026-12-08, harness plan step 1 (`src/aes_addons/`
-        counts outside the core's 15,000-line budget; each add-on folder gets its own cap, default
-        2,500 production lines, settable). Source of report-by-default (`total_mode`): Brian,
-        2026-12-10, chose "Option B" (the total-size budget stops blocking merges and only reports;
-        `ship` blocks files too big for one read and unused functions instead).
+        each sub-folder of the root (one add-on) SHALL instead be counted alone and refused or
+        reported by its own `maintainability.addons.mode` (`block` default, or `report`; any other
+        value is a configuration error), not by `total_mode`, when its head count exceeds its limit
+        (its `caps` entry, else the add-on `max_prod_lines`) and its base count, naming the add-on
+        folder. Source of the add-on budgets: Brian, 2026-12-08, harness plan step 1
+        (`src/aes_addons/` counts outside the core's 15,000-line budget; each add-on folder gets its
+        own cap, default 2,500 production lines, settable). Source of the `block` defaults for
+        `total_mode` and `addons.mode`: Brian, 2026-12-10, "i trust your judgement on the default
+        settings"; his "Option B" made AES's own core total report-only, which AES's `lockstep.yaml`
+        sets explicitly, so no other repository or add-on limit stops refusing without its own
+        committed setting. Source of `total_mode`: Brian, 2026-12-10, chose "Option B" (AES's
+        total-size budget stops blocking merges and only reports; `ship` blocks files too big for
+        one read and unused functions instead).
     ship/refuse-newly-added-evaluation-or-benchmark-harnesses-under-src: Unless
         `checks.maintainability` on the remote default branch is `off` in `lockstep.yaml`, `ship`
         SHALL inspect newly added or renamed `.py` files (`--no-renames`) under `src/` and any
@@ -397,8 +402,10 @@ def sprawl_refusal(run: Any, repo: Path) -> str | None:
     bl = {p: count_prod_lines(before[p].decode("utf-8", errors="replace")) for p in bprod}
     over = [f"{line}; delete superseded code in the same PR or raise the limit on the default branch deliberately"
             for line in budget_findings(hl, bl, s["max_prod_lines"], s["addons"])]
-    reports = [] if s["total_mode"] == "block" else over
-    problems += over if s["total_mode"] == "block" else []
+    refused = [line for line in over  # each limit by its own mode: add-on limits by addons.mode, the core by total_mode
+               if s["addons_mode" if line.startswith("budget-exceeded add-on ") else "total_mode"] == "block"]
+    reports = [line for line in over if line not in refused]
+    problems += refused
     blocking, found = _size_findings(s, head, before, hprod, bprod)
     try:
         estimated, over_estimate = _estimate_findings(repo, base, s, hl)

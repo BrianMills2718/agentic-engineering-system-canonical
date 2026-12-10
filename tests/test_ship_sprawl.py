@@ -398,20 +398,40 @@ _USED_APP = "from pkg.util import helper\n\n\ndef main():\n    return helper()\n
 _PYPROJECT = '[project.scripts]\napp = "pkg.app:main"\n'
 
 
-@pytest.mark.req("ship/the-total-budget-only-reports-by-default")
-def test_total_budget_only_reports_by_default(tmp_path: Path) -> None:
-    repo = _init_repo(tmp_path, {"lockstep.yaml": _side(max_prod_lines=5), "src/pkg/app.py": "a = 1\nb = 2\n"})
-    _commit(repo, {"src/pkg/app.py": "a = 1\nb = 2\nc = 3\nd = 4\ne = 5\nf = 6\n"})
+@pytest.mark.req("ship/the-total-budget-refuses-unless-total-mode-is-report")
+def test_total_budget_refuses_unless_total_mode_is_report(tmp_path: Path) -> None:
+    grown = {"src/pkg/app.py": "a = 1\nb = 2\nc = 3\nd = 4\ne = 5\nf = 6\n"}
+    blocked = _init_repo(tmp_path / "b", {"lockstep.yaml": _side(max_prod_lines=5), "src/pkg/app.py": "a = 1\nb = 2\n"})
+    _commit(blocked, grown)
+    assert "budget-exceeded prod-lines: 6" in (sprawl_refusal(_FakeRun(), blocked) or "")
+    repo = _init_repo(tmp_path, {"lockstep.yaml": _side(max_prod_lines=5, total_mode="report"),
+                                 "src/pkg/app.py": "a = 1\nb = 2\n"})
+    _commit(repo, grown)
     run = _FakeRun()
     assert sprawl_refusal(run, repo) is None
     said = "\n".join(run.lines)
     assert "core 6 lines (base 2, +4)" in said and "budget-exceeded prod-lines: 6" in said, said
-    blocked = _init_repo(tmp_path / "b", {"lockstep.yaml": _side(max_prod_lines=5, total_mode="block"),
-                                          "src/pkg/app.py": "a = 1\nb = 2\n"})
-    _commit(blocked, {"src/pkg/app.py": "a = 1\nb = 2\nc = 3\nd = 4\ne = 5\nf = 6\n"})
-    assert "budget-exceeded prod-lines: 6" in (sprawl_refusal(_FakeRun(), blocked) or "")
     bad = _init_repo(tmp_path / "c", {"lockstep.yaml": _side(max_prod_lines=5, total_mode="sometimes")})
     assert "maintainability.total_mode must be" in (sprawl_refusal(_FakeRun(), bad) or "")
+
+
+@pytest.mark.req("ship/an-add-on-limit-keeps-refusing-when-the-total-only-reports")
+def test_add_on_limit_keeps_refusing_when_the_total_only_reports(tmp_path: Path) -> None:
+    def side(addon_mode: str) -> str:
+        mode = f"    mode: {addon_mode}\n" if addon_mode else ""
+        return (_side(max_prod_lines=100, total_mode="report")
+                + "  addons:\n    root: src/addons\n    max_prod_lines: 6\n" + mode)
+    for addon_mode, refused in (("", True), ("report", False)):
+        repo = _init_repo(tmp_path / (addon_mode or "default"),
+                          {"lockstep.yaml": side(addon_mode), "src/addons/one/run.py": "a = 1\n"})
+        _commit(repo, {"src/addons/one/run.py": "".join(f"v{i} = {i}\n" for i in range(7))})
+        run = _FakeRun()
+        result = sprawl_refusal(run, repo)
+        assert ("budget-exceeded add-on src/addons/one: 7" in (result or "")) is refused, (addon_mode, result)
+        if not refused:
+            assert any("budget-exceeded add-on src/addons/one: 7" in line for line in run.lines), run.lines
+    bad = _init_repo(tmp_path / "bad", {"lockstep.yaml": side("sometimes")})
+    assert "maintainability.addons.mode must be" in (sprawl_refusal(_FakeRun(), bad) or "")
 
 
 @pytest.mark.req("ship/a-feature-branch-cannot-switch-the-total-budget-to-report-only")
