@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))  # AES 
 import ship  # noqa: E402
 from aes_addons.company_planning import gates  # noqa: E402  # the Company Planning add-on, beside src/
 from lockstep import privacy_gate  # noqa: E402  # imported after the scripts path is set
+from lockstep import ship_gates  # noqa: E402  # the prior-art and planning gates moved out of ship.py
 from lockstep.checks import config as _config  # noqa: E402  # imported after the scripts path is set
 
 REAL_PLANNING_DEFAULT = _config.PLANNING_DEFAULT  # read before the autouse fixture below patches it
@@ -130,7 +131,7 @@ def make_repo(tmp_path: Path, monkeypatch, first_commit: str, *, package: bool) 
     script = tmp_path / "fake-lockstep" / "prior_art.py"
     script.parent.mkdir(parents=True)
     script.write_text(FAKE_PRIOR_ART)
-    monkeypatch.setattr(ship, "PRIOR_ART_CHECK", script)
+    monkeypatch.setattr(ship_gates, "PRIOR_ART_CHECK", script)
     monkeypatch.setenv("SHIP_PRIOR_ART_PYTHON", sys.executable)
     monkeypatch.setenv("FAKE_PRIOR_ART_LOG", str(tmp_path / "prior-art.log"))
     return work, remote, tmp_path / "gh.log"
@@ -1649,7 +1650,7 @@ def test_a_merge_that_touches_no_change_runs_nothing(repo, tmp_path, monkeypatch
 def test_a_missing_prior_art_check_refuses(repo, tmp_path, monkeypatch, capsys):
     work, remote, _ = repo
     add_change(work)
-    monkeypatch.setattr(ship, "PRIOR_ART_CHECK", tmp_path / "no-lockstep" / "prior_art.py")
+    monkeypatch.setattr(ship_gates, "PRIOR_ART_CHECK", tmp_path / "no-lockstep" / "prior_art.py")
     refused_before_the_check(work, remote, tmp_path)
     assert "reinstall ship" in capsys.readouterr().out
 
@@ -1975,8 +1976,8 @@ def test_the_old_import_path_is_the_moved_module():
     import lockstep.ship
 
     assert ship is lockstep.ship
-    assert ship.PRIOR_ART_CHECK == Path(lockstep.ship.__file__).resolve().with_name("prior_art.py")
-    assert ship.PRIOR_ART_CHECK.is_file()
+    assert ship_gates.PRIOR_ART_CHECK == Path(lockstep.ship.__file__).resolve().with_name("prior_art.py")
+    assert ship_gates.PRIOR_ART_CHECK.is_file()
 
 
 def test_names_other_repositories_read_from_ship_still_import():

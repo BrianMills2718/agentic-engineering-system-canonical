@@ -777,6 +777,42 @@ layout:
   - 'is_ancestor(repo: Path, ancestor: str, descendant: str=''HEAD'') -> bool'
   - 'post_check_default_status(repo: Path, head: str, checked_tip: str | None, fetch_ok: bool) -> tuple[str, str, str]'
   - 'verify_post_check_freshness(run: Any, repo: Path, branch: str, head: str, *, run_check: Callable[[str, bool], str | None], catch_up_fn: Callable[[], str | None], recheck_gates: Callable[[str], str | None], head_fn: Callable[[], str]) -> tuple[str, str | None]'
+- path: src/lockstep/ship_run.py
+  purpose: "The ship run record (`Run`: prints each step and appends it to the day's log), its log folder, and `git`; a leaf module re-exported by lockstep.ship"
+  exports:
+  - 'default_log_dir(name: str) -> Path'
+  - Run
+  - 'git(repo: Path, *args: str) -> str'
+  tests:
+  - tests/test_ship.py
+- path: src/lockstep/ship_gates.py
+  purpose: "Ship's pre-check gates: the prior-art check, the hidden acceptance run, and the Company Planning gates loaded from the add-on in each gate's mode"
+  implements:
+  - ship/check-every-one-page-plan-a-merge-adds-or-changes
+  - ship/company-planning-checks-are-a-switchable-add-on
+  - ship/add-on-gates-switch-off-from-the-copier-answers
+  - ship/refuse-a-branch-whose-hidden-acceptance-run-failed-or-is-out-of-date
+  - ship/refuse-a-merge-whose-openspec-change-lacks-a-prior-art-record
+  - ship/ship-prior-art-gate-obeys-checks-prior-art-from-the-default-branch
+  - ship/refuse-goals-that-do-not-name-their-sources
+  - ship/settings-come-from-config
+  exports:
+  - 'prior_art_refusal(run: Run, repo: Path) -> str | None'
+  - 'addon_off_line(run: ''Run'', gate: str, key: str) -> None'
+  - 'accept_refusal(run: ''Run'', repo: Path, branch: str) -> str | None'
+  tests:
+  - tests/test_ship.py
+- path: src/lockstep/ship_merge.py
+  purpose: "Ship's merge step: choose a merge method the repository allows, route gh by owner, and push, open, merge and read back the pull request"
+  implements:
+  - ship/merge-with-a-method-the-repository-allows
+  - ship/route-gh-by-repository-owner
+  exports:
+  - 'read_json(result: subprocess.CompletedProcess)'
+  - 'requires_linear_history(run: Run, branch: str, gh: str=''gh'') -> bool'
+  - 'choose_method(run: Run, requested: str | None, gh: str=''gh'') -> str | None'
+  tests:
+  - tests/test_ship.py
 - path: src/lockstep/ship.py
   purpose: Run a repository's check and merge its pull request only if the check passed
   implements:
@@ -784,22 +820,12 @@ layout:
   - ship/install-ship-as-a-command-from-the-public-repository
   - ship/merge-only-the-commit-whose-check-passed
   - ship/rebase-a-branch-that-is-behind-the-default-branch-before-checking-it
-  - ship/check-every-one-page-plan-a-merge-adds-or-changes
-  - ship/company-planning-checks-are-a-switchable-add-on
-  - ship/add-on-gates-switch-off-from-the-copier-answers
-  - ship/refuse-a-branch-whose-hidden-acceptance-run-failed-or-is-out-of-date
-  - ship/refuse-a-merge-whose-openspec-change-lacks-a-prior-art-record
   - ship/prepare-a-fresh-worktree-s-environment-before-the-check
   - ship/skip-a-check-that-already-passed-on-the-same-tree
   - ship/keep-its-own-lane-when-the-caller-still-needs-it
-  - ship/refuse-goals-that-do-not-name-their-sources
-  - ship/merge-with-a-method-the-repository-allows
   - ship/limit-how-many-checks-run-at-once
-  - ship/settings-come-from-config
   - ship/regenerate-a-status-page-conflict-and-rerun-hidden-tests-after-ship-s-own-rebase
-  - ship/route-gh-by-repository-owner
   - ship/do-not-delete-the-caller-s-live-working-directory
-  - ship/ship-prior-art-gate-obeys-checks-prior-art-from-the-default-branch
   - ship/gate-ship-checks-on-memory-admission-and-cap-pytest-xdist-auto-workers
   - ship/rebase-and-recheck-when-the-default-branch-moves-during-the-check
   tests:
