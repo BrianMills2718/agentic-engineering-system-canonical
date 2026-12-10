@@ -20,7 +20,7 @@ Lean AES v2 narrows this repository to one focused tool (`Lockstep + OpenSpec + 
 plan kept at git `786ab0cd6:docs/planning/next.goal.md`). The current direction is a core plus switchable add-ons
 (Brian, 2026-12-08; [AES direction plan](https://github.com/BrianMills2718/aes-config/blob/main/docs/plans/aes-direction.md)). Machine-wide agent rules and workstation/ecosystem ops scripts (`hub_page`,
 `project_graph_*`, `workspace_map*`, `operator_notify_*`, `learning_loop`, `md_file_cap`, `concern_issue`) live in
-`code2-workspace` (extracted in Trim Slice 2, 2026-12-06); worktree cleanup came back on 2026-12-08 as the first switchable add-on (`src/aes_addons/worktree_cleanup/`, command `aes-worktree-cleanup`, own 2,500-line budget outside core). Company Planning gates (`planning.gate`, `one_page_plans`)
+`code2-workspace` (extracted in Trim Slice 2, 2026-12-06); worktree cleanup came back on 2026-12-08 as the first switchable add-on (`src/aes_addons/worktree_cleanup/`, command `aes-worktree-cleanup`, own 2,500-line budget outside core). Company Planning gates (`planning.gate`, `one_page_plans`, the add-on `src/aes_addons/company_planning/` since 2026-12-10)
 default to `off` (opt-in), the feedback loop timers are disabled, and the legacy `.aes/`/`cog`/`agentic_engineering_system`/`pcw`
 engine was retired from `main` on 2026-12-05 behind PEP-440 tag `v0.1.0` (`df14b9e04`). Its current state is in `.project-brain/now.md`.
 

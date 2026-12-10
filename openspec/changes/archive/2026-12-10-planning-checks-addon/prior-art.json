@@ -1,0 +1,29 @@
+{
+  "need": "Move the Company Planning merge checks out of core into a switchable add-on so core fits its size limit, with no change in behavior.",
+  "searched": [
+    {
+      "place": "own",
+      "where": "src/aes_addons/worktree_cleanup/, lockstep.yaml maintainability.addons, src/lockstep/ship_sprawl.py",
+      "query": "how a first add-on is packaged, budgeted and called by ship",
+      "found": "src/aes_addons/<name>/ folders are excluded from the core line total and get their own 2,500-line budget; ship calls worktree-cleanup after a merge."
+    },
+    {
+      "place": "outside",
+      "where": "Python packaging documentation (packaging.python.org, entry points and plugin discovery)",
+      "query": "how an optional component is loaded by a host program",
+      "found": "Entry points or a plain import both work; a plain import of a package in the same distribution needs no extra mechanism."
+    }
+  ],
+  "candidates": [
+    {
+      "name": "aes_addons package pattern (worktree-cleanup)",
+      "url": "https://github.com/BrianMills2718/agentic-engineering-system-canonical/tree/main/src/aes_addons/worktree_cleanup",
+      "covers": "Folder, size budget and switch for an add-on inside the same distribution.",
+      "misses": "worktree-cleanup runs as a separate command; the planning gates need ship's run object, so they are loaded by import.",
+      "verdict": "adopt",
+      "reason": "Same folder and budget; the loader is an import because the gates share ship's log and step runner."
+    }
+  ],
+  "decision": "adopt",
+  "decided": "2026-12-10"
+}

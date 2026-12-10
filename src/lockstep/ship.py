@@ -11,16 +11,11 @@ unless `--recheck`); verify clean tree/HEAD; push, open/merge PR pinned to HEAD,
 Implements: ship/install-ship-as-a-command-from-the-public-repository
 Implements: ship/merge-only-the-commit-whose-check-passed
 Implements: ship/rebase-a-branch-that-is-behind-the-default-branch-before-checking-it
-Implements: ship/refuse-a-new-repository-with-no-planning-package
 Implements: ship/check-every-one-page-plan-a-merge-adds-or-changes
+Implements: ship/company-planning-checks-are-a-switchable-add-on
 Implements: ship/add-on-gates-switch-off-from-the-copier-answers
 Implements: ship/refuse-a-branch-whose-hidden-acceptance-run-failed-or-is-out-of-date
-Implements: ship/a-plan-repair-is-never-refused
-Implements: ship/an-upkeep-only-change-is-never-refused
 Implements: ship/refuse-a-merge-whose-openspec-change-lacks-a-prior-art-record
-Implements: ship/a-record-only-change-is-never-refused
-Implements: ship/refuse-a-planning-package-the-validator-rejects
-Implements: ship/hold-a-new-repository-to-a-deployed-plan
 Implements: ship/prepare-a-fresh-worktree-s-environment-before-the-check
 Implements: ship/skip-a-check-that-already-passed-on-the-same-tree
 Implements: ship/keep-its-own-lane-when-the-caller-still-needs-it
@@ -59,18 +54,6 @@ Requirement text (generated):
         refuse the merge with nothing pushed, and name the conflicting paths. When the branch is
         already on the remote, or the fetch fails, it SHALL print and log one line saying it did not
         rebase and why, and go on.
-    ship/refuse-a-new-repository-with-no-planning-package: Before running the check,
-        `scripts/ship.py` SHALL refuse, with nothing pushed, a repository whose first commit is on
-        or after 2026-11-05 and that has neither `docs/planning/planning-package.json` nor a
-        complete one-page plan (requirement "Check every one-page plan a merge adds or changes"),
-        naming the rule, the one-page plan and the company-planning:planning-compliance skill, and
-        naming what each incomplete one-page plan lacks. A new repository with no package and at
-        least one complete one-page plan committed under `docs/plans/` SHALL proceed: ship SHALL
-        print and log one line naming the page, and SHALL not read the plan list. For this it reads
-        every committed one-page plan, whether or not the merge touches it; a page git does not
-        track does not count. A repository whose first commit is earlier SHALL merge with a printed
-        warning that names the rule and the skill. It applies only when ship merges in that
-        repository; ship SHALL start no agent for it.
     ship/check-every-one-page-plan-a-merge-adds-or-changes: A one-page plan is a `.md` file
         committed under `docs/plans/` that carries the line `Plan size: small`. Text inside a fenced
         code block is a quotation, not the page's own: the marker line, the headings and the read
@@ -89,6 +72,15 @@ Requirement text (generated):
         and log one line naming it. Under this requirement ship SHALL not refuse a merge for a plan
         page that lacks the line `Plan size: small`, for a one-page plan the merge does not touch,
         or for one the merge deletes.
+    ship/company-planning-checks-are-a-switchable-add-on: The Company Planning merge checks (the
+        planning-package gate and its validator launch, the new-repository and plan-list rules, the
+        one-page-plan check, and the plan-repair, upkeep-only and record-only exemptions) SHALL live
+        in the add-on `aes_addons.company_planning`, outside core's line budget. `ship` SHALL load
+        it only to run a gate that `planning.gate` or `planning.one_page_plans` in `lockstep.yaml`
+        (or the copier answers) leaves on; both stay `off` by default and keep their `off`, `warn`
+        and `block` modes. When the add-on cannot be imported, an enabled gate SHALL refuse the
+        merge as unavailable (recorded as `unavailable`), never pass silently. A repository's
+        results with the add-on present SHALL be the same as before the move.
     ship/add-on-gates-switch-off-from-the-copier-answers: `scripts/ship.py` SHALL read the keys
         `ship_planning_gate` and `ship_one_page_plans` from `.copier-answers.yml` on the default
         branch at `origin` (never from the branch being shipped, so a branch cannot turn its own
@@ -115,24 +107,6 @@ Requirement text (generated):
         malformed acceptance counts SHALL refuse a matching record, including a record rewritten
         after ship's own rebase. A legacy record with valid exit, pass, failure and error fields may
         omit the skipped count.
-    ship/a-plan-repair-is-never-refused: When the planning gate would refuse (no package, or a
-        package the validator rejects), `scripts/ship.py` SHALL still let the branch proceed when
-        every file it changes since its merge base with the default branch is a planning or
-        documentation file (under `docs/`, `wiki/` or `planning/`, or any `*.md`), and SHALL print
-        that it did so. A branch that changes any other file SHALL be refused as before. The
-        exception repairs, never breaks: ship SHALL also run the planning gate on the merge base,
-        and when the base passes it SHALL refuse the branch (the branch would make a compliant
-        package fail; issue #261).
-    ship/an-upkeep-only-change-is-never-refused: When the planning gate would refuse (no package, or
-        a package the validator rejects), `scripts/ship.py` SHALL still let the branch proceed when
-        every file it changes since its merge base with the default branch is upkeep: a planning or
-        documentation file as in "A plan repair is never refused", a lock file (`uv.lock`,
-        `package-lock.json` and the like), or a file whose added lines equal its removed lines once
-        model names (and, in dependency manifests, version numbers) are masked, with at least one
-        name or version really changed. Ship SHALL print that the branch is upkeep only and how many
-        files it changes. A branch that changes any other file, or adds or deletes a file outside
-        the documentation rule, SHALL be refused as before. The classification is the one Company
-        Planning's validator uses for package freshness.
     ship/refuse-a-merge-whose-openspec-change-lacks-a-prior-art-record: Before the planning gate and
         the check, `ship` SHALL run Lockstep's prior-art check (`src/lockstep/prior_art.py`, the
         file beside ship's own module) with `--repo` set to the repository and `--files` set to
@@ -144,38 +118,6 @@ Requirement text (generated):
         missing it SHALL refuse the merge and say to reinstall `ship`; when the check exits with any
         status other than 0 or 1 it SHALL refuse the merge, show the exit status and say this is not
         a verdict on the record. When the check exits 0 it SHALL print and log its summary line.
-    ship/a-record-only-change-is-never-refused: `scripts/ship.py` SHALL treat a file under `cases/`,
-        `results/` or `raw/` as upkeep for "An upkeep-only change is never refused", so a branch
-        that only adds or changes a run's record (its case folder, result files, captured sources)
-        merges without the planning package gate. A branch that also changes any file outside those
-        folders, the documentation rule and the model/lock rule SHALL be refused as before. Ship's
-        printed line SHALL name the record-only folders.
-    ship/refuse-a-planning-package-the-validator-rejects: Before running the check,
-        `scripts/ship.py` SHALL look for `docs/planning/planning-package.json`. When it exists, ship
-        SHALL run Company Planning's `validate_planning_package.py` on it, read from `origin/main`
-        of the company-planning repository (`$SHIP_COMPANY_PLANNING`, default
-        `~/code2/company-planning`, fetched first), and stop with nothing pushed unless the
-        validator exits 0 or fails only for age (below). This holds however old the repository is.
-        When the validator cannot be fetched or run, ship SHALL stop, and SHALL say it could not
-        run, which is not a verdict on the package. ship SHALL run the validator under a fixed
-        interpreter that imports its packages (`jsonschema`, `pydantic`), never under ship's own
-        python, which is a project's venv when a caller such as `uv run scripts/release.py` runs
-        ship: the first of `/usr/bin/python3` and `uv run --no-project --with jsonschema --with
-        pydantic python` that imports both, or the command line in `$SHIP_VALIDATOR_PYTHON`. A
-        validator that dies on an import error SHALL stop ship as "could not run", without the
-        `--no-freshness` rerun. When the validator rejects the package, ship SHALL run it once more
-        with `--no-freshness`; when that run exits 0, the package failed only for its age, so ship
-        SHALL print a warning that names the out-of-date package and proceed.
-    ship/hold-a-new-repository-to-a-deployed-plan: `scripts/ship.py` SHALL treat a repository as new
-        when its earliest first commit (`git log --max-parents=0 --format=%cI`) is dated on or after
-        2026-11-05. A new repository with no planning package and no complete one-page plan SHALL be
-        refused, naming the company-planning:planning-compliance skill. A new repository with a
-        package SHALL also be listed in the plan list: the file `plan_list_path:` names on
-        `origin/main` of the checkout `plan_list_checkout:` names (Requirement:
-        settings-come-from-config; fetched first, a failed fetch leaving the last fetched list),
-        matched on the repository name of its clone URL, so its review page deploys; if it is not
-        listed, ship SHALL refuse and print the exact line to add. When that list cannot be read,
-        ship SHALL refuse and say why. Each refusal names the rule.
     ship/prepare-a-fresh-worktree-s-environment-before-the-check: Before running the check,
         `scripts/ship.py` SHALL run `uv sync --all-extras` when the repository top has a `uv.lock`
         or `pyproject.toml` and the check is a `make` command (the repository's own Makefile check,
@@ -320,12 +262,9 @@ import datetime
 import fcntl
 import json
 import os
-import re
 import shutil
-import shlex
 import subprocess
 import sys
-import tempfile
 import time
 from pathlib import Path
 from collections.abc import Callable
@@ -336,10 +275,7 @@ from lockstep.plan_run import acceptance_record_refusal, latest_acceptance_recor
 from lockstep.ship_fast import FAST_CHECK_SLOTS, check_env, default_branch_ref, merge_pr_with_retry, push_env, resolve_doc_fast_check, sweep_env, verify_post_check_freshness, wait_for_memory
 from lockstep.ship_sprawl import sprawl_refusal
 from lockstep.ship_planning import (
-    NEW_FROM, NEW_RULE, PACKAGE, PLANNING_RULE, PLANS_DIR, RECORD_PATHS, SIZE_RULE,
-    _Skipped, _Unavailable, first_commit_day, incomplete_pages, is_makefile_check as is_makefile_check,
-    merge_base, one_page_plan_refusal, one_page_plans, plan_content_unchanged, plan_list_refusal,
-    plan_only_change, plan_unchanged_since as plan_unchanged_since, prepare_environment, upkeep_only_change,
+    _Skipped, _Unavailable, is_makefile_check as is_makefile_check, merge_base, prepare_environment,
 )
 
 METHODS = {"MERGE": "merge", "REBASE": "rebase", "SQUASH": "squash"}
@@ -347,16 +283,6 @@ METHODS = {"MERGE": "merge", "REBASE": "rebase", "SQUASH": "squash"}
 ENABLED_BY = {"merge": "mergeCommitAllowed", "rebase": "rebaseMergeAllowed", "squash": "squashMergeAllowed"}
 FALLBACK_ORDER = ("rebase", "squash", "merge")
 SETTINGS_FIELDS = "defaultBranchRef,viewerDefaultMergeMethod," + ",".join(ENABLED_BY.values())
-VALIDATOR = "plugins/company-planning/skills/planning-compliance/scripts/validate_planning_package.py"
-GOAL_PROVENANCE = ("plugins/company-planning/scripts/goal_provenance.py",
-                   "plugins/company-planning/scripts/goal_provenance_prompt.yaml")
-# Interpreters that may run the validator, best first; each is tried with VALIDATOR_IMPORTS (the validator's
-# third-party imports: jsonschema in initiative_home.py, pydantic in coverage_check.py).
-VALIDATOR_PYTHONS = (["/usr/bin/python3"],
-                     ["uv", "run", "--no-project", "--with", "jsonschema", "--with", "pydantic", "python"])
-VALIDATOR_IMPORTS = "import jsonschema, pydantic"
-IMPORT_ERRORS = ("ModuleNotFoundError:", "ImportError:")   # the exception class that ends a Python traceback
-GOAL_LINE = re.compile(r"^(ok|WAIT|FAIL)\s+goal provenance:.*?\(required from (\d{4}-\d{2}-\d{2})\)", re.M)
 
 
 def default_log_dir(name: str) -> Path:
@@ -415,41 +341,6 @@ class Run:
 def git(repo: Path, *args: str) -> str:
     """Return git's stripped output, raising on failure."""
     return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, check=True).stdout.strip()
-
-
-def validator_python(run: Run) -> list[str] | None:
-    """Return the command that runs the planning validator, or None when no interpreter has its packages.
-
-    Never sys.executable: ship is often called from a project's venv, which lacks the validator's packages
-    (issue 197). $SHIP_VALIDATOR_PYTHON is taken as given; otherwise the first VALIDATOR_PYTHONS candidate whose
-    probe exits 0 wins. The probe runs outside the repository so nothing in it can shadow an import.
-    """
-    named = os.environ.get("SHIP_VALIDATOR_PYTHON")
-    if named:
-        return shlex.split(named)
-    for candidate in VALIDATOR_PYTHONS:
-        try:
-            probe = subprocess.run([*candidate, "-c", VALIDATOR_IMPORTS], cwd=run.log.parent,
-                                   capture_output=True, text=True, timeout=120)
-            status = f"exit status {probe.returncode}"
-            usable = probe.returncode == 0
-            detail = (probe.stdout + probe.stderr).strip().splitlines()[-1:] or [""]
-        except (OSError, subprocess.TimeoutExpired) as error:
-            status, usable, detail = f"could not start ({error})", False, [""]
-        run.write(f"ship: validator interpreter {' '.join(candidate)}: {status} {detail[0]}".rstrip())
-        if usable:
-            return list(candidate)
-    return None
-
-
-def import_failure(result: subprocess.CompletedProcess) -> str | None:
-    """Return the last traceback line when the process died on an import error, else None.
-
-    A Python traceback ends with the exception's class name, so this reads that name, not prose.
-    """
-    lines = result.stderr.strip().splitlines()
-    last = lines[-1] if lines else ""
-    return last if result.returncode != 0 and last.startswith(IMPORT_ERRORS) else None
 
 
 # Lockstep's prior-art check, beside this module (ported from code2-workspace 2026-11-20 so ship needs no private checkout).
@@ -513,77 +404,18 @@ def prior_art_refusal(run: Run, repo: Path) -> str | None:
                         f"on the record. Its output:\n{said}")
 
 
-def _missing_package_refusal(run: Run, repo: Path, first_day: str, new: bool) -> str | None:
-    if new:
-        pages = one_page_plans(repo)
-        complete = [page for page, gaps in pages.items() if not gaps]
-        if complete:
-            run.say(f"ship: new repository (first commit {first_day}) has no planning package; it has a complete "
-                    f"one-page plan ({', '.join(complete)}), which the {SIZE_RULE} accepts for small planned work")
-            return None
-        lacking = f" Its one-page plan is incomplete: {incomplete_pages(pages)}." if pages else ""
-        return (f"{NEW_RULE}: new repository (first commit {first_day}) with no planning package ({PACKAGE}) and no "
-                f"complete one-page plan ({PLANS_DIR}<name>.md; {SIZE_RULE}).{lacking} For small planned work write "
-                "the one-page plan; otherwise build the package with the company-planning:planning-compliance skill")
-    run.say(f"ship: warning: {PLANNING_RULE}: repository (first commit {first_day}) has no planning package "
-            f"({PACKAGE}); not refused. Build it with the company-planning:planning-compliance skill when this "
-            "repository is next planned")
-    return None
+def _company_planning_gate(name: str) -> Callable[..., str | None]:
+    """The named Company Planning check from the add-on (`aes_addons.company_planning.gates`).
 
-
-def _run_planning_validator(run: Run, repo: Path, python: list[str], validator: str) -> str | None:
-    from lockstep.plan_check import validator_command
-    command = validator_command(python, validator, repo)
-    result = run.step("planning package", command)
-    print((result.stdout + result.stderr).rstrip())
-    broken = import_failure(result)
-    if broken:
-        return _Unavailable(f"the planning validator could not run ({broken}). This is not a verdict on the planning "
-                            "package. Set SHIP_VALIDATOR_PYTHON to an interpreter that has the validator's packages")
-    goals = GOAL_LINE.search(result.stdout)
-    if goals:
-        run.say(f"ship: goal provenance: {goals.group(1)} (required from {goals.group(2)})")
-    if result.returncode == 0:
-        return None
-    aged = run.step("planning package without the freshness check", [*command, "--no-freshness"])
-    if aged.returncode == 0:
-        run.say(f"ship: warning: the planning package {PACKAGE} is out of date: its plan content changed "
-                "since its cold review (it passes without that check); not refused. Run the cold review again "
-                "(company-planning:planning-compliance) and record the revision it read")
-        return None
-    return (f"the planning package is not compliant (validator exit {result.returncode}); rebuild it "
-            "with the company-planning:planning-compliance skill, commit, and ship again")
-
-
-def planning_gate(run: Run, repo: Path, *, always_validate: bool = False) -> str | None:
-    """Return why the planning rules stop the merge, or None when it may proceed.
-
-    always_validate runs the validator even when the merge changes no plan content (the merge-base check of a plan repair).
+    The add-on is loaded in-process only when a gate is on. When it cannot be imported the gate refuses as
+    unavailable, never passes silently.
     """
-    first_day = first_commit_day(repo)
-    if first_day is None:
-        return _Unavailable(f"{NEW_RULE}: could not read this repository's first commit")
-    new = first_day >= NEW_FROM
-    if not (repo / PACKAGE).is_file():
-        return _missing_package_refusal(run, repo, first_day, new)
-    if new:
-        refused = plan_list_refusal(run, repo)
-        if refused:
-            return refused
-    from lockstep.plan_check import fetch_planning_validator  # here, not at the top: plan_check imports ship
-    validator, refused = fetch_planning_validator(run)
-    if validator is None:
-        return _Unavailable(refused or "the planning validator could not be fetched")
-    python = validator_python(run)
-    if python is None:
-        return _Unavailable(f"the planning validator could not run: none of {', '.join(' '.join(c) for c in VALIDATOR_PYTHONS)} "
-                            f"imports the validator's packages ({VALIDATOR_IMPORTS}). This is not a verdict on the planning "
-                            "package. Install them for /usr/bin/python3, or set SHIP_VALIDATOR_PYTHON to an interpreter that has them")
-    skipped = None if always_validate else plan_content_unchanged(run, repo, python, validator)
-    if skipped:
-        run.say(f"ship: skipped the planning validator: {skipped}")
-        return _Skipped(skipped)
-    return _run_planning_validator(run, repo, python, validator)
+    try:
+        from aes_addons.company_planning import gates
+    except ImportError as error:
+        reason = f"the Company Planning add-on (aes_addons.company_planning) could not be imported ({error})"
+        return lambda run, repo, *args, **kwargs: _Unavailable(reason)
+    return getattr(gates, name)
 
 
 ANSWERS = ".copier-answers.yml"
@@ -668,27 +500,6 @@ def accept_refusal(run: "Run", repo: Path, branch: str) -> str | None:
         return refusal
     run.say(f"ship: hidden tests passed in run {run_id} at {head[:12]} ({rec['accept']['passed']} passed)")
     return None
-
-
-def base_planning_refusal(run: Run, repo: Path) -> str | None:
-    """Why the planning gate refuses the merge base, or None when the base passes (or cannot be judged).
-
-    The plan-repair exception lets a documentation branch repair a failing package, never make a passing one
-    fail (issue #261: a docs-only branch broke goal provenance and blocked every later ship).
-    """
-    base = merge_base(repo)
-    if not base:
-        return "the merge base could not be found"
-    scratch = tempfile.mkdtemp(prefix="ship-base-")
-    tree = Path(scratch) / "base"
-    added = run.step("check out the merge base", ["git", "-C", str(repo), "worktree", "add", "--detach", str(tree), base])
-    try:
-        if added.returncode:
-            return None
-        return planning_gate(run, tree, always_validate=True)
-    finally:
-        subprocess.run(["git", "-C", str(repo), "worktree", "remove", "--force", str(tree)], capture_output=True)
-        shutil.rmtree(scratch, ignore_errors=True)
 
 
 @contextlib.contextmanager
@@ -882,33 +693,23 @@ def _check_planning_gates(run: Run, repo: Path) -> str | None:
     """Run one-page-plans, prior-art, and planning gates (applying plan-repair and upkeep exemptions)."""
     from lockstep.checks.config import ConfigError
     try:
-        incomplete = _gated(run, repo, "one-page plans", "one_page_plans", "ship_one_page_plans", one_page_plan_refusal)
+        incomplete = _gated(run, repo, "one-page plans", "one_page_plans", "ship_one_page_plans",
+                           _company_planning_gate("one_page_plan_refusal"))
         if incomplete:
             return f"{incomplete}; nothing was pushed"
         if prior_err := _check_prior_art_gate(run, repo):
             return prior_err
-        refused = _gated(run, repo, "planning gate", "gate", "ship_planning_gate", planning_gate)
+        refused = _gated(run, repo, "planning gate", "gate", "ship_planning_gate",
+                         _company_planning_gate("planning_gate"))
     except ConfigError as exc:
         return f"{exc}; nothing was pushed"
     if not refused:
         return None
-    changed = plan_only_change(repo)
-    if changed is not None and base_planning_refusal(run, repo) is None:
-        return (f"{refused}; this branch changes only planning and documentation files, but the merge "
-                "base passes the planning gate, so the branch would make a compliant package fail "
-                "(a plan repair may fix a failing package, never break a passing one); nothing was pushed")
-    if changed is not None:
-        run.say(f"ship: planning gate not met ({refused}), but this branch changes only planning and "
-                f"documentation files ({len(changed)}), so it may merge: a plan must always be able to become "
-                "compliant")
-        return None
-    changed = upkeep_only_change(repo)
-    if changed is None:
+    try:
+        from aes_addons.company_planning import gates
+    except ImportError:
         return f"{refused}; nothing was pushed"
-    run.say(f"ship: planning gate not met ({refused}), but this branch is upkeep only ({len(changed)} files: "
-            "model names, dependency versions, lock files, documentation or record-only folders "
-            f"{', '.join(RECORD_PATHS)}), so it may merge")
-    return None
+    return gates.exempt_refusal(run, repo, refused)
 
 
 def _run_tree_check(run: Run, repo: Path, head: str, check_cmd: str, recheck: bool, committed: bool = False) -> str | None:
