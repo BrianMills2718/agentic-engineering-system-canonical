@@ -14,11 +14,9 @@ Requirement text (generated):
         `ship.regenerate`. The check SHALL still run unchanged, so a failure that regeneration does
         not fix still stops the merge.
 """
-from __future__ import annotations
-
 import subprocess
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 import yaml
 
@@ -28,36 +26,34 @@ from lockstep.checks.config import SIDE_FILE, ConfigError, _on_default_branch
 def parse_regenerate_setting(data: Any) -> bool:
     """True when `ship.regenerate` is `on` (the default); raises ConfigError when it is neither on nor off."""
     ship = data.get("ship") if isinstance(data, dict) else None
-    if ship is not None and not isinstance(ship, dict):
-        raise ConfigError(f"{SIDE_FILE}: ship must be a mapping")
-    value = (ship or {}).get("regenerate", "on")
-    value = "off" if value is False else "on" if value is True else value  # YAML 1.1 reads unquoted on/off as booleans
+    value = ship.get("regenerate", "on") if isinstance(ship, dict) else "on"
+    value = {True: "on", False: "off"}.get(value, value)  # YAML 1.1 reads unquoted on/off as booleans
     if value not in ("on", "off"):
         raise ConfigError(f"{SIDE_FILE}: ship.regenerate must be on or off, not {value!r}")
     return value == "on"
 
 
-def regenerate_stale(run: Any, repo: Path, command: str, say: Callable[[str], None]) -> str | None:
-    """Run `command` on the clean tree and commit what it wrote; return a refusal, or None."""
-    try:
-        text = _on_default_branch(repo, SIDE_FILE)
-        enabled = parse_regenerate_setting(yaml.safe_load(text)) if text else False
-    except (ConfigError, yaml.YAMLError) as exc:
-        return f"{exc} (on the default branch); nothing was pushed"
-    if not enabled:
-        return None
-    result = run.step("regenerate stale generated pages", command, shell=True)
+def commit_regenerated(run: Any, repo: Path, command: str, allowed: tuple[str, ...] | None = None) -> str | None:
+    """Run `command` on the clean tree and commit what it wrote (only `allowed` paths when given); return a refusal, or None."""
+    result = run.step("regenerate the generated pages", command, shell=True)
     if result.returncode != 0:
-        tail = "\n".join((result.stdout + result.stderr).rstrip().splitlines()[-10:])
-        return f"`{command}` failed (exit {result.returncode}); nothing was pushed\n{tail}"
-    listing = subprocess.run(["git", "-C", str(repo), "status", "--porcelain", "-z", "--untracked-files=all"],
-                             capture_output=True, text=True).stdout.split("\0")
-    paths = [entry[3:] for entry in listing if len(entry) > 3]
-    if not paths:
-        return None
-    if run.step("stage the regenerated pages", ["git", "-C", str(repo), "add", "--", *paths]).returncode != 0 or run.step(
-            "commit the regenerated pages", ["git", "-C", str(repo), "commit", "-q", "--no-verify", "-m",
-                                             "Regenerate stale generated pages (ship)"]).returncode != 0:
-        return "the regenerated pages could not be committed; run the regenerate command, commit, then ship again"
-    say(f"ship: regenerated {len(paths)} stale generated file(s) and committed them: {', '.join(paths)}")
+        return f"`{command}` failed (exit {result.returncode}); run it, commit, then ship again\n" + "\n".join((result.stdout + result.stderr).rstrip().splitlines()[-10:])
+    paths = [e[3:] for e in subprocess.run(["git", "-C", str(repo), "status", "--porcelain", "-z", "--untracked-files=all"],
+                                           capture_output=True, text=True).stdout.split("\0") if len(e) > 3]
+    if others := [p for p in paths if allowed is not None and p not in allowed]:
+        return f"`{command}` also changed {', '.join(others)}; review and commit them, then ship again"
+    if paths and (run.step("stage the generated pages", ["git", "-C", str(repo), "add", "--", *paths]).returncode or run.step(
+            "commit the generated pages", ["git", "-C", str(repo), "commit", "-q", "--no-verify", "-m", "Regenerate stale generated pages (ship)"]).returncode):
+        return f"regenerated {', '.join(paths)} but could not commit it; commit it, then ship again"
+    if paths:
+        run.say(f"ship: regenerated {', '.join(paths)} and committed it")
     return None
+
+
+def regenerate_stale(run: Any, repo: Path, command: str) -> str | None:
+    """Before the check: regenerate and commit stale pages unless `ship.regenerate` is off on the default branch."""
+    try:
+        enabled = bool(text := _on_default_branch(repo, SIDE_FILE)) and parse_regenerate_setting(yaml.safe_load(text))
+    except (ConfigError, yaml.YAMLError) as exc:
+        return f"{exc} (on the default branch)"
+    return commit_regenerated(run, repo, command) if enabled else None

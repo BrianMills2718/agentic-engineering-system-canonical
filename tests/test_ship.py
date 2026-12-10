@@ -1662,6 +1662,7 @@ def test_ship_skips_prior_art_when_off_on_default_branch(repo, tmp_path, monkeyp
     work, remote, _ = repo
     git(work, "checkout", "-q", "main")
     (work / "lockstep.yaml").write_text("schema: lockstep.side.v1\nchecks:\n  prior-art: off\n  future-check: block\n")
+    monkeypatch.setenv("SHIP_REGENERATE", "true")
     git(work, "add", "lockstep.yaml")
     git(work, "commit", "-q", "-m", "prior-art off")
     git(work, "push", "-q", "origin", "main")
@@ -2991,7 +2992,7 @@ def test_a_stale_generated_page_is_regenerated_and_committed_before_the_check(re
     assert ship.main(["--repo", str(work), "--check", "test -f generated/files.md"]) == 0
     assert git(work, "show", "HEAD:generated/files.md") == "fresh"
     assert git(work, "status", "--porcelain") == "" and on_remote(remote, "feature")
-    assert "regenerated 1 stale generated file(s)" in capsys.readouterr().out
+    assert "regenerated generated/files.md and committed it" in capsys.readouterr().out
 
 
 @pytest.mark.req("ship/ship-regenerates-stale-generated-pages-before-the-check")
