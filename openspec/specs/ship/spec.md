@@ -797,11 +797,11 @@ then on a hidden-test record made stale by the rebase. Brian, 2026-12-10: no env
 - **WHEN** ship rebases the branch
 - **THEN** it runs the hidden tests again on the rebased commit and merges only when the new record passes
 
-#### Scenario: An accept rerun set only on the shipped branch is ignored
+#### Scenario: Only the default branch's accept rerun command is run
 
-- **GIVEN** a passing hidden-test record, a default branch that moved on, and `ship.accept_rerun` set only in the shipped branch's `lockstep.yaml`
+- **GIVEN** a passing hidden-test record and a default branch that moved on, with `ship.accept_rerun` committed on the default branch, or set only in the shipped branch's `lockstep.yaml`
 - **WHEN** ship rebases the branch
-- **THEN** it runs the default rerun command, not the branch's, and refuses the merge when that leaves the record out of date
+- **THEN** it runs the default branch's command and merges when the rewritten record passes, while a command set only on the shipped branch is not run and the out-of-date record is refused
 
 ### Requirement: Planning gates are set in lockstep.yaml
 

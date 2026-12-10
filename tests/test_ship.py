@@ -2057,15 +2057,19 @@ def test_ship_requires_pass_evidence_before_and_after_rebase(repo, tmp_path, mon
     assert rerun_log.exists() == should_rerun
 
 
-@pytest.mark.req("ship/an-accept-rerun-set-only-on-the-shipped-branch-is-ignored")
-def test_an_accept_rerun_set_only_on_the_shipped_branch_is_ignored(repo, tmp_path, monkeypatch):
+@pytest.mark.req("ship/only-the-default-branch-s-accept-rerun-command-is-run")
+@pytest.mark.parametrize("on_main, merged", [(True, 0), (False, 1)], ids=["default-branch", "shipped-branch-only"])
+def test_only_the_default_branchs_accept_rerun_command_is_run(repo, tmp_path, monkeypatch, on_main, merged):
     work, remote, _ = repo
-    monkeypatch.setattr(ship, "ACCEPT_RERUN", "true")  # the default command: rewrites nothing, so the stale record refuses
-    rerun_log = fake_rerun(tmp_path, work, 0, on_main=False)
+    monkeypatch.setattr(ship, "ACCEPT_RERUN", "true")  # the built-in default: rewrites nothing, so the stale record refuses
+    if not on_main:
+        rerun_log = fake_rerun(tmp_path, work, 0, on_main=False)
     run_record(tmp_path, monkeypatch, work)
     advance_main(work, "other.txt", "other\n")
-    assert ship.main(["--repo", str(work), "--check", "true"]) == 1
-    assert not rerun_log.exists() and not on_remote(remote, "feature")
+    if on_main:
+        rerun_log = fake_rerun(tmp_path, work, 0)
+    assert ship.main(["--repo", str(work), "--check", "true"]) == merged
+    assert rerun_log.exists() == on_main and on_remote(remote, "feature") == on_main
 
 
 @pytest.mark.req("ship/hidden-tests-run-again-after-ship-s-own-rebase")
