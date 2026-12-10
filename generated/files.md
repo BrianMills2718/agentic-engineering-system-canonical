@@ -58,18 +58,6 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [lockstep.yaml](../lockstep.yaml) | Lockstep governs its own package: every file under src/lockstep/ is a layout row, and the edit hook refuses an unplanned one (openspec lockstep-checks/lockst... |
 | [lychee.toml](../lychee.toml) | Wiki citations link to a line on GitHub (`file.md#L9`); offline, lychee reads that as a missing heading. |
 | [openspec/changes/archive/.gitkeep](../openspec/changes/archive/.gitkeep) | Repository file |
-| [openspec/changes/archive/2026-12-10-retire-work-units/proposal.md](../openspec/changes/archive/2026-12-10-retire-work-units/proposal.md) | Retire the work-unit DAG check (`lockstep plan units`) |
-| [openspec/changes/archive/2026-12-10-retire-work-units/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-10-retire-work-units/specs/lockstep-checks/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-10-retire-work-units/tasks.md](../openspec/changes/archive/2026-12-10-retire-work-units/tasks.md) | Tasks |
-| [openspec/changes/archive/2026-12-10-ship-gate-block-and-status/.openspec.yaml](../openspec/changes/archive/2026-12-10-ship-gate-block-and-status/.openspec.yaml) | YAML configuration |
-| [openspec/changes/archive/2026-12-10-ship-gate-block-and-status/prior-art.json](../openspec/changes/archive/2026-12-10-ship-gate-block-and-status/prior-art.json) | JSON data |
-| [openspec/changes/archive/2026-12-10-ship-gate-block-and-status/proposal.md](../openspec/changes/archive/2026-12-10-ship-gate-block-and-status/proposal.md) | Markdown document |
-| [openspec/changes/archive/2026-12-10-ship-gate-block-and-status/specs/ship/spec.md](../openspec/changes/archive/2026-12-10-ship-gate-block-and-status/specs/ship/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-10-ship-gate-block-and-status/tasks.md](../openspec/changes/archive/2026-12-10-ship-gate-block-and-status/tasks.md) | Markdown document |
-| [openspec/changes/archive/2026-12-10-size-limits-refuse-by-default/proposal.md](../openspec/changes/archive/2026-12-10-size-limits-refuse-by-default/proposal.md) | Size limits refuse by default; add-on limits have their own setting |
-| [openspec/changes/archive/2026-12-10-size-limits-refuse-by-default/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-10-size-limits-refuse-by-default/specs/lockstep-checks/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-10-size-limits-refuse-by-default/specs/ship/spec.md](../openspec/changes/archive/2026-12-10-size-limits-refuse-by-default/specs/ship/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-10-size-limits-refuse-by-default/tasks.md](../openspec/changes/archive/2026-12-10-size-limits-refuse-by-default/tasks.md) | Tasks |
 | [openspec/config.yaml](../openspec/config.yaml) | YAML configuration |
 | [openspec/specs/.gitkeep](../openspec/specs/.gitkeep) | Repository file |
 | [openspec/specs/lockstep-checks/spec.md](../openspec/specs/lockstep-checks/spec.md) | Lockstep validation, traceability, plan format, doc-fact projection, and packaging checks. |
