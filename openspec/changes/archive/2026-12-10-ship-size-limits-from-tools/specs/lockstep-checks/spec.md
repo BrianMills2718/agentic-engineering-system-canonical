@@ -1,0 +1,26 @@
+## MODIFIED Requirements
+
+### Requirement: Maintainability enforces an opt-in max_prod_lines repository budget
+
+When `lockstep.yaml` sets `maintainability: {max_prod_lines: <positive int>}` and `checks.maintainability` is enabled (`block` or `warn`), `lockstep check maintainability` SHALL sum the non-generated line counts of all Python files under its checked production folders (`src`, `scripts` by default) — excluding `Requirement text (generated):` docstring blocks from both `max_prod_lines` and the 500-line per-file growth cap — and report a `budget-exceeded` finding whenever the working tree exceeds `max_prod_lines` without reducing the total line count below the merge base. That finding SHALL count toward the exit code only when `maintainability.total_mode` is `block`; under `report` (the default) it SHALL be printed prefixed `report:` and SHALL NOT change the exit code. A `total_mode` other than `report` or `block` SHALL exit 2 as a configuration error. When `maintainability.addons: {root: <folder at least two levels deep>, max_prod_lines: <positive int, default 2500>, caps: {<add-on folder name>: <positive int>}}` is set, files under the root's sub-folders SHALL be left out of that sum and each sub-folder SHALL be checked alone against its limit (its `caps` entry, else the add-on `max_prod_lines`) the same way, its finding naming the folder. Invalid (non-integer or non-positive) `maintainability.max_prod_lines` values, and an `addons` value that is not a mapping with a repository-relative `root` at least two levels deep and positive integer limits, SHALL exit 2 as a configuration error.
+
+Source of `total_mode`: Brian, 2026-12-10, chose "Option B" (the total-size budget stops blocking merges and only reports).
+
+Source of the add-on budgets: Brian, 2026-12-08, harness plan step 1 (add-ons count outside the core budget, each with its own cap, default 2,500 lines).
+
+Source: Brian, 2026-12-06 ("i apprve all yoru recomemdnaitons" on 2B: exclude generated `Requirement text (generated):` docstring blocks from line budgets); earlier Brian, 2026-12-05 (Policy `anti-sprawl-repo-budgets`).
+
+#### Scenario: Max prod lines blocks growth over budget and allows trimming
+
+- **WHEN** `lockstep.yaml` sets `checks: {maintainability: block}` and `maintainability: {max_prod_lines: 4, total_mode: block}` on a repository whose base Python total is 6 lines
+- **THEN** a branch that grows to 7 lines fails with a `budget-exceeded` finding and exit 1, while a branch that trims to 5 lines exits 0; without `total_mode` the growing branch prints `report: budget-exceeded` and exits 0
+
+#### Scenario: Generated docstring requirement blocks do not consume line budgets
+
+- **WHEN** `lockstep check project` inserts a `Requirement text (generated):` block into a Python module near or above `--max-lines` or `max_prod_lines`
+- **THEN** `lockstep check maintainability` reports zero `file-growth` and zero `budget-exceeded` findings from the generated block
+
+#### Scenario: Add-on folders get their own budget
+
+- **WHEN** `lockstep.yaml` sets `maintainability: {max_prod_lines: 4, total_mode: block, addons: {root: src/addons, max_prod_lines: 3}}` on a repository whose base core total is 4 lines
+- **THEN** a branch adding a 3-line add-on under `src/addons/one/` exits 0, and a branch growing it to 4 lines fails with a `budget-exceeded` finding naming `src/addons/one`
