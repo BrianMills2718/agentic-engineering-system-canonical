@@ -193,7 +193,7 @@ def test_a_wording_only_line_in_a_commit_message_is_a_plan(base):
     assert "unplanned     " not in out
 
 
-@pytest.mark.req("lockstep-checks/changed-every-listed-requirement-is-named-by-a-plan-in-the-same-change-set")
+@pytest.mark.req("lockstep-checks/changed-a-spec-edited-with-no-plan-is-unplanned")
 def test_a_commit_message_without_the_line_leaves_the_edit_unplanned(base):
     write(base, "openspec/specs/core/spec.md", SCENARIO_CHANGED.replace("do the thing.", "do the thing better."))
     commit_all(base, "reword")
