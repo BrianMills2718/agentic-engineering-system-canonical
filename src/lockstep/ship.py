@@ -240,13 +240,14 @@ Requirement text (generated):
     ship/regenerate-a-status-page-conflict-and-rerun-hidden-tests-after-ship-s-own-rebase: When the
         rebase in "Rebase a branch that is behind the default branch before checking it" stops and
         every conflicted path is `docs/status.md`, `ship` SHALL take the default branch's copy,
-        continue the rebase (a commit left empty is dropped), run the regenerate command
-        (`SHIP_REGENERATE`, default `uv run lockstep check project`) and commit the page when it
-        changed; when any other path conflicts it SHALL abort as that requirement says. When `ship`
-        itself rebased the branch and the newest hidden-test record passed at the head before that
-        rebase, `ship` SHALL run the hidden tests again (`SHIP_ACCEPT_RERUN`, default `uv run
-        lockstep accept check <change> --run-dir <run folder>`) and judge the rewritten record; a
-        record out of date for any other reason SHALL still be refused.
+        continue the rebase (a commit left empty is dropped), run the regenerate command (`uv run
+        lockstep check project`, fixed in AES code) and commit the page when it changed, under the
+        same generated-text rule as "Ship regenerates stale generated pages before the check"; when
+        any other path conflicts it SHALL abort as that requirement says. When `ship` itself rebased
+        the branch and the newest hidden-test record passed at the head before that rebase, `ship`
+        SHALL run the hidden tests again (`SHIP_ACCEPT_RERUN`, default `uv run lockstep accept check
+        <change> --run-dir <run folder>`) and judge the rewritten record; a record out of date for
+        any other reason SHALL still be refused.
     ship/route-gh-by-repository-owner: `ship` and its `privacy_gate` visibility probe SHALL select
         the `gh` executable for a repository by its `origin` owner instead of hardcoding plain `gh`:
         use `SHIP_GH` when set, else plain `gh` when `GH_CONFIG_DIR` is explicitly set in the
