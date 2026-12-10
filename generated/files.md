@@ -101,6 +101,9 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [openspec/changes/archive/2026-12-10-ship-regenerates-stale-pages/proposal.md](../openspec/changes/archive/2026-12-10-ship-regenerates-stale-pages/proposal.md) | ship regenerates stale generated pages before the check |
 | [openspec/changes/archive/2026-12-10-ship-regenerates-stale-pages/specs/ship/spec.md](../openspec/changes/archive/2026-12-10-ship-regenerates-stale-pages/specs/ship/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-10-ship-regenerates-stale-pages/tasks.md](../openspec/changes/archive/2026-12-10-ship-regenerates-stale-pages/tasks.md) | Markdown document |
+| [openspec/changes/archive/2026-12-10-ship-total-budget-reports/proposal.md](../openspec/changes/archive/2026-12-10-ship-total-budget-reports/proposal.md) | Markdown document |
+| [openspec/changes/archive/2026-12-10-ship-total-budget-reports/specs/ship/spec.md](../openspec/changes/archive/2026-12-10-ship-total-budget-reports/specs/ship/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-10-ship-total-budget-reports/tasks.md](../openspec/changes/archive/2026-12-10-ship-total-budget-reports/tasks.md) | Markdown document |
 | [openspec/changes/archive/2026-12-10-wording-only-in-commit-message/proposal.md](../openspec/changes/archive/2026-12-10-wording-only-in-commit-message/proposal.md) | Markdown document |
 | [openspec/changes/archive/2026-12-10-wording-only-in-commit-message/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-10-wording-only-in-commit-message/specs/lockstep-checks/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-10-wording-only-in-commit-message/tasks.md](../openspec/changes/archive/2026-12-10-wording-only-in-commit-message/tasks.md) | Markdown document |

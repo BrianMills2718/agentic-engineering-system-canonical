@@ -23,7 +23,7 @@ def _git(repo: Path, *args: str) -> None:
 
 def _init_repo(tmp_path: Path, files: dict[str, str]) -> Path:
     repo = tmp_path / "repo"
-    repo.mkdir()
+    repo.mkdir(parents=True)
     _git(repo, "init", "-b", "main")
     _git(repo, "config", "user.email", "test@example.com")
     _git(repo, "config", "user.name", "Test")
@@ -43,7 +43,7 @@ def test_branch_exceeding_max_prod_lines_is_refused(tmp_path: Path) -> None:
     repo = _init_repo(
         tmp_path,
         {
-            "lockstep.yaml": "schema: lockstep.side.v1\nmaintainability:\n  max_prod_lines: 5\n",
+            "lockstep.yaml": "schema: lockstep.side.v1\nmaintainability:\n  total_mode: block\n  max_prod_lines: 5\n",
             "src/pkg/app.py": "a = 1\nb = 2\n",
         },
     )
@@ -62,7 +62,7 @@ def test_branch_shrinking_over_budget_repo_passes(tmp_path: Path) -> None:
     repo = _init_repo(
         tmp_path,
         {
-            "lockstep.yaml": "schema: lockstep.side.v1\nmaintainability:\n  max_prod_lines: 4\n",
+            "lockstep.yaml": "schema: lockstep.side.v1\nmaintainability:\n  total_mode: block\n  max_prod_lines: 4\n",
             "src/pkg/app.py": "a = 1\nb = 2\nc = 3\nd = 4\ne = 5\nf = 6\n",
         },
     )
@@ -120,7 +120,7 @@ def test_flat_layout_package_exceeding_max_prod_lines_is_refused(tmp_path: Path)
     repo = _init_repo(
         tmp_path,
         {
-            "lockstep.yaml": "schema: lockstep.side.v1\nmaintainability:\n  max_prod_lines: 4\n",
+            "lockstep.yaml": "schema: lockstep.side.v1\nmaintainability:\n  total_mode: block\n  max_prod_lines: 4\n",
             "llm_client/__init__.py": "VERSION = '1'\n",
             "llm_client/core.py": "a = 1\n",
         },
@@ -170,11 +170,11 @@ def test_feature_branch_cannot_disable_sprawl_gate_and_yaml_parser_handles_flow_
     repo = _init_repo(
         tmp_path,
         {
-            "lockstep.yaml": "schema: lockstep.side.v1\nchecks:\n  maintainability: block\nmaintainability:\n  max_prod_lines: 5\n",
+            "lockstep.yaml": "schema: lockstep.side.v1\nchecks:\n  maintainability: block\nmaintainability:\n  total_mode: block\n  max_prod_lines: 5\n",
             "src/pkg/app.py": "a = 1\n",
         },
     )
-    (repo / "lockstep.yaml").write_text("schema: lockstep.side.v1\nchecks: {maintainability: off}\nmaintainability:\n  max_prod_lines: 5\n")
+    (repo / "lockstep.yaml").write_text("schema: lockstep.side.v1\nchecks: {maintainability: off}\nmaintainability:\n  total_mode: block\n  max_prod_lines: 5\n")
     (repo / "src/pkg/foo_evaluation.py").write_text("\n".join(f"x{i} = {i}" for i in range(10)) + "\n", encoding="utf-8")
     _git(repo, "add", "-A")
     _git(repo, "commit", "-m", "try to disable sprawl gate on branch")
@@ -205,7 +205,7 @@ def test_zero_prod_line_branch_on_over_budget_repo_passes(tmp_path: Path) -> Non
     repo = _init_repo(
         tmp_path,
         {
-            "lockstep.yaml": "schema: lockstep.side.v1\nmaintainability:\n  max_prod_lines: 3\n",
+            "lockstep.yaml": "schema: lockstep.side.v1\nmaintainability:\n  total_mode: block\n  max_prod_lines: 3\n",
             "src/pkg/app.py": "a = 1\nb = 2\nc = 3\nd = 4\ne = 5\n",
             "README.md": "# Title\n",
         },
@@ -239,7 +239,7 @@ def test_generated_docstring_requirement_blocks_do_not_count_against_max_prod_li
     repo = _init_repo(
         tmp_path,
         {
-            "lockstep.yaml": "schema: lockstep.side.v1\nmaintainability:\n  max_prod_lines: 5\n",
+            "lockstep.yaml": "schema: lockstep.side.v1\nmaintainability:\n  total_mode: block\n  max_prod_lines: 5\n",
             "src/pkg/app.py": '"""App.\n\nImplements: core/do\n"""\na = 1\n',
         },
     )
@@ -278,11 +278,11 @@ def test_feature_branch_cannot_bypass_max_prod_lines_by_raising_or_removing_it_l
     refused_raise = _case(
         "raise",
         {
-            "lockstep.yaml": "schema: lockstep.side.v1\nchecks:\n  maintainability: block\nmaintainability:\n  max_prod_lines: 5\n",
+            "lockstep.yaml": "schema: lockstep.side.v1\nchecks:\n  maintainability: block\nmaintainability:\n  total_mode: block\n  max_prod_lines: 5\n",
             "src/pkg/app.py": "a = 1\nb = 2\n",
         },
         {
-            "lockstep.yaml": "schema: lockstep.side.v1\nchecks:\n  maintainability: block\nmaintainability:\n  max_prod_lines: 999\n",
+            "lockstep.yaml": "schema: lockstep.side.v1\nchecks:\n  maintainability: block\nmaintainability:\n  total_mode: block\n  max_prod_lines: 999\n",
             "src/pkg/app.py": "a = 1\nb = 2\nc = 3\nd = 4\ne = 5\nf = 6\n",
         },
         "try raising max_prod_lines locally",
@@ -295,7 +295,7 @@ def test_feature_branch_cannot_bypass_max_prod_lines_by_raising_or_removing_it_l
     refused_remove = _case(
         "remove",
         {
-            "lockstep.yaml": "schema: lockstep.side.v1\nmaintainability:\n  max_prod_lines: 5\n",
+            "lockstep.yaml": "schema: lockstep.side.v1\nmaintainability:\n  total_mode: block\n  max_prod_lines: 5\n",
             "src/pkg/app.py": "a = 1\nb = 2\n",
         },
         {
@@ -315,7 +315,7 @@ def test_feature_branch_cannot_bypass_max_prod_lines_by_raising_or_removing_it_l
             "src/pkg/app.py": "a = 1\nb = 2\n",
         },
         {
-            "lockstep.yaml": "schema: lockstep.side.v1\nchecks:\n  layout: block\nmaintainability:\n  max_prod_lines: 5\n",
+            "lockstep.yaml": "schema: lockstep.side.v1\nchecks:\n  layout: block\nmaintainability:\n  total_mode: block\n  max_prod_lines: 5\n",
             "src/pkg/app.py": "a = 1\nb = 2\nc = 3\nd = 4\ne = 5\nf = 6\n",
         },
         "adopt max_prod_lines on branch",
@@ -327,11 +327,11 @@ def test_feature_branch_cannot_bypass_max_prod_lines_by_raising_or_removing_it_l
     assert _case(
         "bump",
         {
-            "lockstep.yaml": "schema: lockstep.side.v1\nmaintainability:\n  max_prod_lines: 5\n",
+            "lockstep.yaml": "schema: lockstep.side.v1\nmaintainability:\n  total_mode: block\n  max_prod_lines: 5\n",
             "src/pkg/app.py": "a = 1\nb = 2\nc = 3\nd = 4\ne = 5\nf = 6\n",
         },
         {
-            "lockstep.yaml": "schema: lockstep.side.v1\nmaintainability:\n  max_prod_lines: 10\n",
+            "lockstep.yaml": "schema: lockstep.side.v1\nmaintainability:\n  total_mode: block\n  max_prod_lines: 10\n",
         },
         "deliberately raise max_prod_lines without growing code",
     ) is None
@@ -340,11 +340,11 @@ def test_feature_branch_cannot_bypass_max_prod_lines_by_raising_or_removing_it_l
     refused_addon = _case(
         "addon",
         {
-            "lockstep.yaml": "schema: lockstep.side.v1\nmaintainability:\n  max_prod_lines: 5\n",
+            "lockstep.yaml": "schema: lockstep.side.v1\nmaintainability:\n  total_mode: block\n  max_prod_lines: 5\n",
             "src/pkg/app.py": "a = 1\nb = 2\n",
         },
         {
-            "lockstep.yaml": ("schema: lockstep.side.v1\nmaintainability:\n  max_prod_lines: 5\n"
+            "lockstep.yaml": ("schema: lockstep.side.v1\nmaintainability:\n  total_mode: block\n  max_prod_lines: 5\n"
                               "  addons:\n    root: src/addons\n"),
             "src/addons/one/run.py": "c = 3\nd = 4\ne = 5\nf = 6\n",
         },
@@ -357,7 +357,7 @@ def test_feature_branch_cannot_bypass_max_prod_lines_by_raising_or_removing_it_l
 @pytest.mark.req("ship/add-on-folders-are-counted-apart-from-the-core-budget")
 def test_add_on_folders_are_counted_apart_from_the_core_budget(tmp_path: Path) -> None:
     repo = _init_repo(tmp_path, {
-        "lockstep.yaml": ("schema: lockstep.side.v1\nmaintainability:\n  max_prod_lines: 10\n"
+        "lockstep.yaml": ("schema: lockstep.side.v1\nmaintainability:\n  total_mode: block\n  max_prod_lines: 10\n"
                           "  addons:\n    root: src/addons\n    max_prod_lines: 6\n"),
         "src/pkg/app.py": "".join(f"a{i} = {i}\n" for i in range(8)),
     })
@@ -376,3 +376,35 @@ def test_add_on_folders_are_counted_apart_from_the_core_budget(tmp_path: Path) -
     _git(repo, "commit", "-am", "grow core instead")
     refused = sprawl_refusal(_FakeRun(), repo)
     assert refused is not None and "budget-exceeded prod-lines: 11" in refused and "add-on" not in refused
+
+
+def _commit(repo: Path, files: dict[str, str | None], msg: str = "branch change") -> None:
+    for rel, content in files.items():
+        target = repo / rel
+        if content is None:
+            target.unlink()
+            continue
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(content, encoding="utf-8")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-m", msg)
+
+
+def _side(**settings: object) -> str:
+    return "schema: lockstep.side.v1\nmaintainability:\n" + "".join(f"  {k}: {v}\n" for k, v in settings.items())
+
+
+@pytest.mark.req("ship/the-total-budget-only-reports-by-default")
+def test_total_budget_only_reports_by_default(tmp_path: Path) -> None:
+    repo = _init_repo(tmp_path, {"lockstep.yaml": _side(max_prod_lines=5), "src/pkg/app.py": "a = 1\nb = 2\n"})
+    _commit(repo, {"src/pkg/app.py": "a = 1\nb = 2\nc = 3\nd = 4\ne = 5\nf = 6\n"})
+    run = _FakeRun()
+    assert sprawl_refusal(run, repo) is None
+    said = "\n".join(run.lines)
+    assert "core 6 lines (base 2, +4)" in said and "budget-exceeded prod-lines: 6" in said, said
+    blocked = _init_repo(tmp_path / "b", {"lockstep.yaml": _side(max_prod_lines=5, total_mode="block"),
+                                          "src/pkg/app.py": "a = 1\nb = 2\n"})
+    _commit(blocked, {"src/pkg/app.py": "a = 1\nb = 2\nc = 3\nd = 4\ne = 5\nf = 6\n"})
+    assert "budget-exceeded prod-lines: 6" in (sprawl_refusal(_FakeRun(), blocked) or "")
+    bad = _init_repo(tmp_path / "c", {"lockstep.yaml": _side(max_prod_lines=5, total_mode="sometimes")})
+    assert "maintainability.total_mode must be report or block" in (sprawl_refusal(_FakeRun(), bad) or "")

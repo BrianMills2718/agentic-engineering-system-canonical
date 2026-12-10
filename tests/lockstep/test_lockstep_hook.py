@@ -222,11 +222,12 @@ def test_other_tools_are_ignored():
 
 
 def test_shell_write_detection():
-    from lockstep.shell_targets import shell_write_words
+    from lockstep.shell_targets import written_paths
     f = "src/a.py"
+    cwd = Path("/repo")
 
     def shell_writes(command: str, path: str) -> bool:
-        return path in shell_write_words(command)
+        return cwd / path in written_paths(command, cwd)
     writes = ["python - <<'E'\nopen('src/a.py','w').write(x)\nE", "sed -i 's/a/b/' src/a.py", "echo x > src/a.py",
               "cat >> src/a.py <<EOF", "cp b src/a.py", "printf x | tee src/a.py"]
     reads = ["cat src/a.py", "grep -n greet src/a.py", "sed -n 1,5p src/a.py", "git diff src/a.py",

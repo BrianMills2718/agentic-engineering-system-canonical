@@ -10,6 +10,8 @@ ship:
   check_budget: {seconds: 120, mode: report}
 maintainability:
   max_prod_lines: 15000
+  # The total only reports (Brian, 2026-12-10, "Option B": the total-size budget stops blocking merges).
+  total_mode: report
   # Add-ons (one folder each under the root) count outside the core budget, each against its own limit.
   addons:
     root: src/aes_addons
@@ -646,7 +648,6 @@ layout:
   exports:
   - 'segments(command: str) -> list[str]'
   - 'command_writes(head: str) -> list[str]'
-  - 'shell_write_words(command: str) -> list[str]'
   - 'written_paths(command: str, cwd: Path) -> list[Path]'
   - 'is_readonly_shell(command: str) -> bool'
 - path: src/lockstep/ship_planning.py

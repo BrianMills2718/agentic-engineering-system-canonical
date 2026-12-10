@@ -271,6 +271,14 @@ def _max_prod_lines(data: dict) -> int | None:
     return val
 
 
+def _total_mode(data: dict) -> str:
+    """`maintainability.total_mode`: `report` (default) or `block` (Brian, 2026-12-10, "Option B"); else ConfigError."""
+    mode = (data.get("maintainability") or {}).get("total_mode", "report")
+    if mode not in ("report", "block"):
+        raise ConfigError(f"{SIDE_FILE}: maintainability.total_mode must be report or block, got {mode!r}")
+    return str(mode)
+
+
 def _addon_budget(data: dict) -> tuple[str, int, dict] | None:
     """`maintainability.addons` as (root, default add-on limit, caps by add-on folder), or None; ConfigError if invalid."""
     addons = (data.get("maintainability") or {}).get("addons")

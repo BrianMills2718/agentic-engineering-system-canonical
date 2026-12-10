@@ -5,9 +5,19 @@ The four cases of BrianMills2718/lockstep#111, on the greeter project (planned `
 governed root `src/`), under PCW_MODE=block.
 """
 
+from pathlib import Path
+
 import pytest
 
 from lockstep.hook import decide
+from lockstep.shell_targets import written_paths
+
+_CWD = Path("/repo")
+
+
+def shell_write_words(command: str) -> list[str]:
+    """Written paths of `command`, relative to the folder it runs in (`shell_targets.shell_write_words` was removed)."""
+    return [p.relative_to(_CWD).as_posix() for p in written_paths(command, _CWD)]
 
 NEW = "src/greeter/newfile.py"
 
@@ -69,10 +79,10 @@ def test_writes_of_a_planned_file_are_refused(proj, block, command):
 
 
 def test_a_copy_writes_only_its_destination_and_a_move_both():
-    from lockstep.shell_targets import shell_write_words
-    assert shell_write_words("cp a b") == ["b"]
-    assert shell_write_words("mv a b") == ["a", "b"]
-    assert shell_write_words("python -c \"open('a').read()\"") == []
+    cwd = _CWD
+    assert written_paths("cp a b", cwd) == [cwd / "b"]
+    assert written_paths("mv a b", cwd) == [cwd / "a", cwd / "b"]
+    assert written_paths("python -c \"open('a').read()\"", cwd) == []
 
 
 def test_segments_keep_quoted_separators_and_heredoc_bodies():
@@ -82,14 +92,13 @@ def test_segments_keep_quoted_separators_and_heredoc_bodies():
 
 
 def test_code_that_writes_names_only_its_paths_not_its_keywords():
-    from lockstep.shell_targets import shell_write_words
     assert shell_write_words("python -c \"import os; open('src/a.py','w').write(os.path.join('a','b'))\"") == ["src/a.py"]
     assert shell_write_words("python -c \"open('new.py','w').write('x')\"") == ["new.py"]
 
 
 def test_quoted_or_commented_heredoc_sed_script_and_shell_vars(tmp_path):
     """Issue #1121 quick wins: ignore `<<` in quotes/comments, drop inline `sed -i` script, skip `$VAR` paths."""
-    from lockstep.shell_targets import segments, shell_write_words, written_paths
+    from lockstep.shell_targets import segments
     assert len(segments('echo "a <<EOF"\necho x > src/new.py')) == 2
     assert len(segments("echo hi # <<EOF\necho x > src/new.py")) == 2
     assert written_paths('echo "a <<EOF"\necho x > src/new.py', tmp_path) == [tmp_path / "src/new.py"]

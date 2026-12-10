@@ -329,22 +329,6 @@ def _code_paths(segment: str) -> list[str]:
             if "/" in w or (re.fullmatch(r"[\w-]+\.[A-Za-z0-9]+", w) and re.search(r"['\"]" + re.escape(w) + r"['\"]", segment))]
 
 
-def _shell_write_words(command: str, env_vars: dict[str, str] | None = None) -> list[str]:
-    """Recursively collect written shell words, propagating `env_vars` into process substitutions."""
-    hits: list[str] = []
-    for _, words, procsubs, env in _segment_entries(command, env_vars):
-        hits.extend(words)
-        for inner in procsubs:
-            hits.extend(_shell_write_words(inner, env))
-    return list(dict.fromkeys(hits))
-
-
-def shell_write_words(command: str) -> list[str]:
-    """The words, as written, that `command` writes: redirect and tee targets, what a command writes by what
-    it is, and every path named by code that calls something that writes. Each once, in order."""
-    return _shell_write_words(command)
-
-
 _DATA_HEREDOC_SINKS = frozenset({"cat", "tee", "gh", "git", "echo", "printf"})
 
 
