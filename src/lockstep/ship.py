@@ -277,6 +277,7 @@ from lockstep.ship_sprawl import sprawl_refusal
 from lockstep.ship_planning import (
     _Skipped, _Unavailable, is_makefile_check as is_makefile_check, merge_base, prepare_environment,
     PLANS_DIR as PLANS_DIR, incomplete_pages as incomplete_pages,  # read as ship.* by code2-workspace's planning-gate.sh
+    one_page_plans as one_page_plans,  # imported from lockstep.ship by code2-workspace's repo_verdict.py
 )
 
 METHODS = {"MERGE": "merge", "REBASE": "rebase", "SQUASH": "squash"}

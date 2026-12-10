@@ -1979,6 +1979,12 @@ def test_the_old_import_path_is_the_moved_module():
     assert ship.PRIOR_ART_CHECK.is_file()
 
 
+def test_names_other_repositories_read_from_ship_still_import():
+    # code2-workspace reads these from lockstep.ship: git-hooks/planning-gate.sh and scripts/repo_verdict.py.
+    from lockstep.ship import PLANS_DIR, incomplete_pages, one_page_plans  # noqa: F401  # the import is the test
+    from lockstep.ship_planning import one_page_plan_gaps  # noqa: F401  # planning-gate.sh's fallback
+
+
 def test_log_folders_leave_no_code2_folder_on_another_machine(tmp_path, monkeypatch):
     """A second user's home gets logs under the XDG state folder; Brian's ~/code2 keeps its log folders."""
     monkeypatch.setenv("HOME", str(tmp_path))
