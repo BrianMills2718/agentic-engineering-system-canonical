@@ -21,17 +21,22 @@ Requirement text (generated):
         4. With `standalone_clones` on, such an entry holding a `.git` folder (a full clone, not a
         worktree) SHALL be removed when its status is clean, no process uses it, it has
         remote-tracking branches, no stash, no non-cache ignored files of 1 MiB or more and no
-        unwritable folder. When commits on no remote exist, a git bundle of them SHALL first be
-        written to the log folder and verified; a failed bundle keeps the clone. The log names the
-        restore command. 5. With `generated_files` non-empty (default `uv.lock`, `node_modules`,
-        `__pycache__` and `.vite` paths), a lane whose only uncommitted changes are modified or
-        deleted tracked files matching those patterns SHALL be judged as clean, and `--apply` SHALL
-        restore those files from `HEAD` before removal. Any other change, an untracked file or an
-        added file keeps the lane as uncommitted changes. With `broken_registrations` on, an entry
-        of those folders whose `.git` file names a git folder that does not exist SHALL be moved to
-        the hidden sibling `.<name>.broken-registration`, with the restore command logged; nothing
-        in it is deleted. A stale or launcher lock is cleared only at removal (`git worktree
-        unlock`), and locked again when the removal fails. The final summary line counts each kind.
+        unwritable folder. Before deciding which commits are on a remote it SHALL run `git fetch
+        --prune origin` in the clone, so a remote-tracking ref whose branch was deleted on the
+        remote does not count its commits as pushed; a failed fetch keeps the clone. When commits on
+        no remote exist, a git bundle of them SHALL first be written to the log folder and verified;
+        a failed bundle keeps the clone. The log names the restore command. 5. With
+        `generated_files` non-empty (default `uv.lock`, `node_modules`, `__pycache__` and `.vite`
+        paths), a lane whose only uncommitted changes are modified or deleted tracked files matching
+        those patterns SHALL be judged as clean, and `--apply` SHALL restore those files from `HEAD`
+        before removal. Any other change, an untracked file or an added file keeps the lane as
+        uncommitted changes. With `broken_registrations` on, an entry of those folders whose `.git`
+        file names a git folder that does not exist SHALL be moved to the hidden sibling
+        `.<name>.broken-registration`, with the restore command logged; nothing in it is deleted. A
+        stale or launcher lock is cleared only at removal (`git worktree unlock`), and locked again
+        when the removal fails. Without `--apply` the sweep SHALL list each removable empty folder
+        tree, removable clone (saying when a bundle would be written first) and movable broken
+        registration by path, and SHALL write no bundle. The final summary line counts each kind.
 """
 
 from __future__ import annotations
@@ -114,34 +119,44 @@ def _empty_tree(entry: Path, newer_than: float) -> list[Path] | None:
     return folders[::-1]
 
 
-def _clone_verdict(path: Path, ignore: set[int], log_dir: Path, log: Callable[[str], None]) -> tuple[str | None, Path | None]:
-    """(why a standalone clone must stay or None, the bundle saved for commits on no remote or None)."""
+def _clone_verdict(path: Path, ignore: set[int]) -> tuple[str | None, list[str]]:
+    """(why a standalone clone must stay or None, the commits it holds that are on no remote).
+
+    It first runs `git fetch --prune origin`: a remote-tracking ref left behind after its branch was deleted on the
+    remote would otherwise count that branch's commits as pushed, and the clone would go without a bundle.
+    """
     lane = Lane(path, "", None, False, False)
     changes = _changes(path)
     if changes is None or changes:
-        return "uncommitted changes or unreadable status", None
+        return "uncommitted changes or unreadable status", []
     pid = busy(path, ignore)
     if pid:
-        return f"process {pid} uses it", None
+        return f"process {pid} uses it", []
     if not git(path, "for-each-ref", "refs/remotes").stdout.strip():
-        return "no remote branches", None
+        return "no remote branches", []
     if git(path, "stash", "list").stdout.strip():
-        return "has stashes", None
+        return "has stashes", []
     held = ignored_keep_reason(lane)
     stuck = _unwritable_folder(path)
     if held or stuck:
-        return held or f"{stuck} cannot be written", None
+        return held or f"{stuck} cannot be written", []
+    fetched = git(path, "fetch", "-q", "--prune", "origin", timeout=120, env={**os.environ, "GIT_TERMINAL_PROMPT": "0"})
+    if fetched.returncode != 0:
+        return f"git fetch --prune origin failed, so its remote branches cannot be checked: {fetched.stderr.strip()[:120]}", []
     unpushed = git(path, "rev-list", "--branches", "--tags", "HEAD", "--not", "--remotes")
     if unpushed.returncode != 0:
-        return "git rev-list failed", None
-    if not unpushed.stdout.split():
-        return None, None
+        return "git rev-list failed", []
+    return None, unpushed.stdout.split()
+
+
+def _bundle_clone(path: Path, log_dir: Path, log: Callable[[str], None]) -> Path | None:
+    """Write and verify a bundle of a clone's commits that are on no remote; None when either step fails."""
     bundle = log_dir / f"clone--{path.name}--{time.strftime('%Y%m%d')}.bundle"
     made = git(path, "bundle", "create", "-q", str(bundle), "--branches", "--tags", "HEAD", "--not", "--remotes", timeout=600)
     if made.returncode != 0 or git(path, "bundle", "verify", "-q", str(bundle)).returncode != 0:
-        return "has commits on no remote and the bundle could not be verified", None
-    log(f"  {path}: {len(unpushed.stdout.split())} commits on no remote saved in {bundle}")
-    return None, bundle
+        return None
+    log(f"  {path}: commits on no remote saved in {bundle}")
+    return bundle
 
 
 def _gitdir_missing(entry: Path) -> bool:
@@ -156,12 +171,17 @@ def _gitdir_missing(entry: Path) -> bool:
 
 def _tidy_clone(entry: Path, apply: bool, ignore: set[int], log_dir: Path, log: Callable[[str], None]) -> str:
     """Remove a verified standalone clone (or report it); return the tally key."""
-    why, bundle = _clone_verdict(entry, ignore, log_dir, log)
+    why, unpushed = _clone_verdict(entry, ignore)
     if why:
         log(f"keep standalone clone {entry}: {why}")
         return "clones_kept"
     if not apply:
+        log(f"removable standalone clone {entry}" + (f" ({len(unpushed)} commits on no remote: bundle first)" if unpushed else ""))
         return "clones_removable"
+    bundle = _bundle_clone(entry, log_dir, log) if unpushed else None
+    if unpushed and bundle is None:
+        log(f"keep standalone clone {entry}: has commits on no remote and the bundle could not be verified")
+        return "clones_kept"
     aside = entry.with_name(f".{entry.name}{ASIDE_SUFFIX}")
     origin = git(entry, "remote", "get-url", "origin").stdout.strip()
     log(f"remove standalone clone {entry}; restore: git clone {origin or '<no origin>'} {entry}" + (f" and git fetch {bundle} for the unpushed commits" if bundle else ""))
@@ -177,6 +197,7 @@ def _tidy_clone(entry: Path, apply: bool, ignore: set[int], log_dir: Path, log: 
 def _move_orphan(entry: Path, apply: bool, log: Callable[[str], None]) -> str:
     """Move a folder with a dead worktree record aside (nothing deleted); return the tally key."""
     if not apply:
+        log(f"movable broken registration {entry}: its worktree record is gone")
         return "orphans_movable"
     aside = entry.with_name(f".{entry.name}{BROKEN_SUFFIX}")
     log(f"move aside {entry}: its worktree record is gone; restore: mv {aside} {entry}")
@@ -203,6 +224,8 @@ def _tidy_entry(entry: Path, apply: bool, ignore: set[int], idle_min: float, pol
         for folder in folders:
             folder.rmdir()
         log(f"remove empty folder tree {entry} ({len(folders)} folders)")
+    else:
+        log(f"removable empty folder tree {entry} ({len(folders)} folders)")
     return "empty_removed" if apply else "empty_removable"
 
 
