@@ -1,0 +1,2 @@
+- [x] Read `Wording-only:` lines from `base..HEAD` commit messages in `changed` and `test-first`
+- [x] Add tests

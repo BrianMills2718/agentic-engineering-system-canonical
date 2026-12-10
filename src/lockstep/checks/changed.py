@@ -30,7 +30,8 @@ Requirement text (generated):
         is new or different from the base revision names it. A plan names a requirement when it is
         an OpenSpec change (active, or archived since the base) whose spec delta has a heading for
         that requirement, or a page in `docs/plans/` or an OpenSpec change's `proposal.md` whose
-        `Closes:` or `Wording-only:` line lists the requirement ID.
+        `Closes:` or `Wording-only:` line lists the requirement ID, or a `Wording-only:` line in the
+        message of a commit in `base..HEAD` (a one-line declaration that needs no plan file).
     lockstep-checks/changed-a-changed-statement-needs-a-changed-scenario-or-a-wording-only-declaration:
         The changed check SHALL report `no-scenario-changed` and exit 1 when a requirement's
         statement differs from the base while none of its scenarios is new or different, unless a
@@ -209,7 +210,7 @@ def _change(root: Path, folder: Path) -> ChangePlan:
     return plan
 
 
-def change_set(root: Path, old: Path) -> list[ChangePlan]:
+def change_set(root: Path, old: Path, base: str = "") -> list[ChangePlan]:
     """Return the plans new or different from the base revision.
 
     Implements: lockstep-checks/changed-every-listed-requirement-is-named-by-a-plan-in-the-same-change-set
@@ -220,11 +221,14 @@ def change_set(root: Path, old: Path) -> list[ChangePlan]:
             plan that is new or different from the base revision names it. A plan names a
             requirement when it is an OpenSpec change (active, or archived since the base) whose
             spec delta has a heading for that requirement, or a page in `docs/plans/` or an OpenSpec
-            change's `proposal.md` whose `Closes:` or `Wording-only:` line lists the requirement ID.
+            change's `proposal.md` whose `Closes:` or `Wording-only:` line lists the requirement ID,
+            or a `Wording-only:` line in the message of a commit in `base..HEAD` (a one-line
+            declaration that needs no plan file).
 
     Args:
         root: Repository root (the working tree).
         old: A folder holding the base revision's `openspec/` and `docs/plans/`.
+        base: Commit the branch started from; `Wording-only:` lines in `base..HEAD` commit messages count.
 
     Returns:
         Active change folders absent at base or with any file new or different; archived change
@@ -247,7 +251,20 @@ def change_set(root: Path, old: Path) -> list[ChangePlan]:
             plan = ChangePlan(rel, set(_listed(text, CLOSES)) | set(wording), wording, rel)
             plan.read_size(text)
             plans.append(plan)
+    plans.extend(_commit_plans(root, base))
     return plans
+
+
+def _commit_plans(root: Path, base: str) -> list[ChangePlan]:
+    """Read `Wording-only:` lines from the messages of the commits in base..HEAD as one plan."""
+    if not base:
+        return []
+    found = subprocess.run(["git", "-C", str(root), "log", "--format=%B%x00", f"{base}..HEAD"],
+                           capture_output=True, text=True)
+    ids: list[str] = []
+    for message in found.stdout.split("\0") if found.returncode == 0 else []:
+        ids += _listed(outside_fences(message), WORDING_ONLY)
+    return [ChangePlan("commit message", set(ids), ids, "a commit message in base..HEAD")] if ids else []
 
 
 def wording_only(plans: list[ChangePlan]) -> dict[str, str]:
@@ -449,7 +466,7 @@ def check(root: Path, base: str) -> Result:
         scenario_ids |= {s for d in diffs for s, p in now.parent.items() if p == d[0]}
         needed = sorted({node.split("::")[0] for ident, _, node in markers if ident in scenario_ids})
         extract(root, start, old, needed)
-        plans = change_set(root, old)
+        plans = change_set(root, old, start)
         declared = wording_only(plans)
         links = implementers(root)
         documents = quotes.check(root, [now])
