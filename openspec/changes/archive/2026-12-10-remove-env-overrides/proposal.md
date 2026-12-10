@@ -44,7 +44,7 @@ Source: Brian, 2026-12-10, "i want all fo thee done" (approving the removal of b
 
 ## Prior art
 
-Decision: extend (the existing `guard:` and `ship:` sections of `lockstep.yaml` and the default-branch reader that
+Decision: adopt (the existing `guard:` and `ship:` sections of `lockstep.yaml` and the default-branch reader that
 `ship.check` and `ship.check_budget` already use). See `prior-art.json`.
 
 ## Wording-only scenarios
