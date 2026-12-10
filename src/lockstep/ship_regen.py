@@ -27,7 +27,7 @@ def parse_regenerate_setting(data: Any) -> bool:
     """True when `ship.regenerate` is `on` (the default); raises ConfigError when it is neither on nor off."""
     ship = data.get("ship") if isinstance(data, dict) else None
     value = ship.get("regenerate", "on") if isinstance(ship, dict) else "on"
-    value = {True: "on", False: "off"}.get(value, value)  # YAML 1.1 reads unquoted on/off as booleans
+    value = "on" if value is True else "off" if value is False else value  # YAML 1.1 reads unquoted on/off as booleans
     if value not in ("on", "off"):
         raise ConfigError(f"{SIDE_FILE}: ship.regenerate must be on or off, not {value!r}")
     return value == "on"
