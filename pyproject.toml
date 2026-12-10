@@ -38,6 +38,8 @@ lockstep = "lockstep.cli:cli"
 lockstep-hook = "lockstep.hook:main"
 # The merge command (moved from scripts/ship.py on 2026-11-20 so uvx installs it from the public repository).
 ship = "lockstep.ship:main"
+# Sets the GitHub ruleset that makes a repository's default branch require ship's `ship` commit status.
+ship-ruleset = "lockstep.ship_status:ruleset_main"
 # Add-ons (src/aes_addons/), each switched in the AES settings file under `addons:`.
 aes-worktree-cleanup = "aes_addons.worktree_cleanup.sweep:main"
 
