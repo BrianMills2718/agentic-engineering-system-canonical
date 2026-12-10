@@ -1,0 +1,4 @@
+- [x] Spec delta: ship chooses the repository's check; flag override modes; every run records the check used
+- [x] Tests first (committed setting, makefile fallback, refusal, off/warn/block, branch setting ignored, log record)
+- [x] `ship_check_choice.py`, `record_gate_verdict(extra=...)`, `ship.py` wiring, doc fast lane on the chosen check
+- [x] `ship.check` / `ship.check_override` validation in the side-file check

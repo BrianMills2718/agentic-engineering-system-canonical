@@ -15,7 +15,7 @@ ORIGIN_NAME = re.compile(r"([^/:]+)[/:]([^/:]+?)(?:\.git)?/?$")
 
 
 def record_gate_verdict(log: Path, repo: Path, gate: str, mode: str, outcome: str, reason: str | None, *,
-                        on_error: Callable[[str], None]) -> None:
+                        on_error: Callable[[str], None], extra: dict[str, object] | None = None) -> None:
     """Append this gate run to <log's folder>/planning-verdicts/<date>.jsonl; a write that fails goes to on_error.
 
     Implements: ship/every-planning-gate-run-is-recorded
@@ -37,7 +37,7 @@ def record_gate_verdict(log: Path, repo: Path, gate: str, mode: str, outcome: st
     record = {"time": datetime.datetime.now().isoformat(timespec="seconds"),
               "repo": "/".join(found.groups()) if found else str(repo), "branch": git("rev-parse", "--abbrev-ref", "HEAD"),
               "head": git("rev-parse", "HEAD"), "gate": gate, "mode": mode, "outcome": outcome, "reason": reason,
-              "log": str(log)}
+              "log": str(log), **(extra or {})}  # extra: gate-specific fields (ship's check-choice record)
     folder = log.parent / "planning-verdicts"
     try:
         folder.mkdir(parents=True, exist_ok=True)

@@ -1,3 +1,0 @@
-- [x] Spec delta: refuse a malformed check budget at the merge that adds it
-- [x] Tests with a known-bad branch value and a known-bad default-branch value
-- [x] Validate the branch's own `ship.check_budget` in `report_budget`; the error names the key and shape

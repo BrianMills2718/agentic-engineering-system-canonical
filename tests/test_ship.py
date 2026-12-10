@@ -2824,3 +2824,154 @@ def test_no_merge_base_refuses(repo, tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(ship.deletion_guards, "merge_base", lambda _repo: "")
     refused_before_the_check(work, remote, tmp_path)
     assert "deletion guards could not run" in capsys.readouterr().out
+
+
+# Which check ship runs: the repository's own, from the default branch (rollout step (a), aes-direction.md).
+def committed_check(work: Path, command: str | None, override: str | None = None) -> None:
+    """Put `ship.check` (and `ship.check_override`) into lockstep.yaml on the remote default branch."""
+    lines = ["ship:"] + ([f"  check: {json.dumps(command)}"] if command else []) + ([f"  check_override: {override}"] if override else [])
+    advance_main(work, "lockstep.yaml", "\n".join(lines) + "\n")
+
+
+def check_records(tmp_path: Path) -> list[dict]:
+    files = sorted((tmp_path / "logs" / "planning-verdicts").glob("*.jsonl"))
+    rows = [json.loads(line) for f in files for line in f.read_text().splitlines()]
+    return [r for r in rows if r["gate"] == "check-choice"]
+
+
+@pytest.mark.req("ship/ship-chooses-the-repository-s-own-check")
+def test_the_committed_check_is_used_when_no_flag_is_given(repo, tmp_path, capsys):
+    work, remote, _ = repo
+    marker = tmp_path / "ran"
+    committed_check(work, f"touch {marker}")
+    assert ship.main(["--repo", str(work)]) == 0
+    assert marker.exists() and on_remote(remote, "feature")
+    assert "committed" in capsys.readouterr().out
+
+
+@pytest.mark.req("ship/ship-chooses-the-repository-s-own-check")
+def test_without_a_setting_the_makefile_check_target_is_used(repo, tmp_path):
+    work, remote, _ = repo
+    marker = tmp_path / "ran"
+    (work / "Makefile").write_text(f"check:\n\ttouch {marker}\n")
+    git(work, "add", "-A")
+    git(work, "commit", "-q", "-m", "makefile")
+    assert ship.main(["--repo", str(work)]) == 0
+    assert marker.exists()
+    assert check_records(tmp_path)[0]["check_source"] == "makefile"
+
+
+@pytest.mark.req("ship/ship-chooses-the-repository-s-own-check")
+def test_with_no_setting_and_no_makefile_check_ship_refuses_and_says_how_to_add_one(repo, capsys):
+    work, remote, _ = repo
+    assert ship.main(["--repo", str(work)]) == 1
+    assert not on_remote(remote, "feature")
+    out = capsys.readouterr().out
+    assert "ship:" in out and "check:" in out and "lockstep.yaml" in out
+
+
+@pytest.mark.req("ship/ship-chooses-the-repository-s-own-check")
+def test_a_setting_only_on_the_branch_is_ignored(repo, tmp_path):
+    work, remote, _ = repo
+    marker = tmp_path / "ran"
+    (work / "lockstep.yaml").write_text(f"ship:\n  check: {json.dumps(f'touch {marker}')}\n")
+    git(work, "add", "-A")
+    git(work, "commit", "-q", "-m", "branch sets its own check")
+    assert ship.main(["--repo", str(work)]) == 1
+    assert not marker.exists() and not on_remote(remote, "feature")
+
+
+@pytest.mark.req("ship/ship-chooses-the-repository-s-own-check")
+def test_a_malformed_check_setting_refuses_naming_it(repo, capsys):
+    work, remote, _ = repo
+    advance_main(work, "lockstep.yaml", "ship:\n  check: [make, check]\n")
+    assert ship.main(["--repo", str(work)]) == 1
+    assert "ship.check" in capsys.readouterr().out and not on_remote(remote, "feature")
+
+
+@pytest.mark.req("ship/ship-chooses-the-repository-s-own-check")
+def test_the_doc_only_fast_lane_applies_to_the_committed_check(repo, tmp_path, capsys):
+    work, remote, _ = repo
+    marker = tmp_path / "ran"
+    committed_check(work, f"touch {marker}")
+    git(work, "reset", "-q", "--hard", "main")
+    (work / "notes.md").write_text("doc\n")
+    git(work, "add", "-A")
+    git(work, "commit", "-q", "-m", "doc only")
+    assert ship.main(["--repo", str(work)]) == 0
+    assert marker.exists() and "fast lane" in capsys.readouterr().out
+
+
+@pytest.mark.req("ship/a-check-flag-that-differs-from-the-repository-s-check-follows-ship-check-override")
+def test_a_differing_flag_in_off_mode_runs_silently(repo, tmp_path, capsys):
+    work, remote, _ = repo
+    marker = tmp_path / "flag-ran"
+    committed_check(work, "true", "off")
+    assert ship.main(["--repo", str(work), "--check", f"touch {marker}"]) == 0
+    assert marker.exists() and "warning" not in capsys.readouterr().out
+
+
+@pytest.mark.req("ship/a-check-flag-that-differs-from-the-repository-s-check-follows-ship-check-override")
+def test_a_differing_flag_warns_by_default_and_runs(repo, tmp_path, capsys):
+    work, remote, _ = repo
+    marker = tmp_path / "flag-ran"
+    committed_check(work, "true")
+    assert ship.main(["--repo", str(work), "--check", f"touch {marker}"]) == 0
+    out = capsys.readouterr().out
+    assert marker.exists() and out.count("ship: warning: --check") == 1
+
+
+@pytest.mark.req("ship/a-check-flag-that-differs-from-the-repository-s-check-follows-ship-check-override")
+def test_a_differing_flag_in_block_mode_is_refused_and_does_not_run(repo, tmp_path, capsys):
+    work, remote, _ = repo
+    marker = tmp_path / "flag-ran"
+    committed_check(work, "true", "block")
+    assert ship.main(["--repo", str(work), "--check", f"touch {marker}"]) == 1
+    assert not marker.exists() and not on_remote(remote, "feature")
+    assert "ship.check_override" in capsys.readouterr().out
+    assert check_records(tmp_path)[0]["outcome"] == "refuse"
+
+
+@pytest.mark.req("ship/a-check-flag-that-differs-from-the-repository-s-check-follows-ship-check-override")
+def test_a_flag_equal_to_the_committed_check_is_not_an_override_even_in_block_mode(repo, tmp_path):
+    work, remote, _ = repo
+    committed_check(work, "true", "block")
+    assert ship.main(["--repo", str(work), "--check", "true"]) == 0
+    assert check_records(tmp_path)[0]["flag_overrode_check"] is False
+
+
+@pytest.mark.req("ship/a-check-flag-that-differs-from-the-repository-s-check-follows-ship-check-override")
+def test_a_flag_where_the_repository_has_no_check_is_not_an_override(repo, tmp_path):
+    work, remote, _ = repo
+    assert ship.main(["--repo", str(work), "--check", "true"]) == 0
+    [rec] = check_records(tmp_path)
+    assert rec["check_source"] == "flag" and rec["committed_check"] is None and rec["flag_overrode_check"] is False
+
+
+@pytest.mark.req("ship/a-check-flag-that-differs-from-the-repository-s-check-follows-ship-check-override")
+def test_a_branch_cannot_turn_its_own_override_mode_off(repo, tmp_path):
+    work, remote, _ = repo
+    committed_check(work, "true", "block")
+    (work / "lockstep.yaml").write_text('ship:\n  check: "true"\n  check_override: off\n')
+    git(work, "add", "-A")
+    git(work, "commit", "-q", "-m", "branch loosens block")
+    assert ship.main(["--repo", str(work), "--check", "touch nothing-here"]) == 1
+
+
+@pytest.mark.req("ship/every-ship-run-records-which-check-it-used")
+def test_the_run_records_the_check_its_source_and_whether_a_flag_overrode_it(repo, tmp_path):
+    work, remote, _ = repo
+    committed_check(work, "true")
+    assert ship.main(["--repo", str(work), "--check", "echo other"]) == 0
+    [rec] = check_records(tmp_path)
+    assert (rec["check"], rec["check_source"], rec["committed_check"], rec["flag_overrode_check"]) == ("echo other", "flag", "true", True)
+    assert (rec["mode"], rec["outcome"]) == ("warn", "warn") and rec["repo"] and rec["head"]
+
+
+@pytest.mark.req("ship/every-ship-run-records-which-check-it-used")
+def test_a_committed_check_run_records_source_committed(repo, tmp_path):
+    work, remote, _ = repo
+    committed_check(work, "true")
+    assert ship.main(["--repo", str(work)]) == 0
+    [rec] = check_records(tmp_path)
+    assert (rec["check"], rec["check_source"], rec["flag_overrode_check"], rec["outcome"]) == ("true", "committed", False, "pass")
