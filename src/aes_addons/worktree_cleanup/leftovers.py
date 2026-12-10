@@ -151,7 +151,7 @@ def _gitdir_missing(entry: Path) -> bool:
     except (OSError, UnicodeDecodeError):
         return False
     found = re.match(r"gitdir:\s*(.+)", text)
-    return bool(found) and not Path(found.group(1).strip()).exists()
+    return found is not None and not Path(found.group(1).strip()).exists()
 
 
 def _tidy_clone(entry: Path, apply: bool, ignore: set[int], log_dir: Path, log: Callable[[str], None]) -> str:
