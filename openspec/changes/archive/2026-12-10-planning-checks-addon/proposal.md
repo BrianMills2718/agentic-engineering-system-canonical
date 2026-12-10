@@ -38,6 +38,11 @@ switchable add-ons, Brian, 2026-12-08).
   run's log and step runner, and a subprocess would change the output order the tests check.
 - The `SHIP_PLANNING_VALIDATOR` and `SHIP_COMPANY_PLANNING` environment variables are untouched (out of scope).
 - Splitting `ship.py` into smaller modules is a separate change after this one.
+- With the add-on missing, a refused gate goes straight to a refusal: the plan-repair and upkeep-only exemptions
+  live in the add-on, so they cannot run either. This fails closed and only applies when the add-on cannot be imported.
+- `ship.PLANS_DIR` and `ship.incomplete_pages` stay importable from `lockstep.ship`, because code2-workspace's
+  `git-hooks/planning-gate.sh` reads them; the other moved names (`ship.plan_unchanged_since` and the planning
+  constants) are no longer re-exported. `scripts/plan_content.py` was repointed.
 
 ## Impact
 

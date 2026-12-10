@@ -1809,8 +1809,12 @@ def test_a_gate_that_is_off_runs_no_planning_check(new_repo, monkeypatch, capsys
         raise AssertionError("a planning check ran although both gates are off")
     monkeypatch.setattr(gates, "planning_gate", refuse)
     monkeypatch.setattr(gates, "one_page_plan_refusal", refuse)
+    import aes_addons.company_planning as package
+    monkeypatch.delattr(package, "gates")                                         # an import of the add-on now fails,
+    monkeypatch.setitem(sys.modules, "aes_addons.company_planning.gates", None)   # so loading it would refuse the merge
     assert ship.main(["--repo", str(work), "--check", "true"]) == 0
     out = capsys.readouterr().out
+    assert "could not be imported" not in out
     assert "ship: planning gate: off (lockstep.yaml planning.gate: off)" in out
     assert "ship: one-page plans: off (lockstep.yaml planning.one_page_plans: off)" in out
 

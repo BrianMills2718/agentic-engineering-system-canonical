@@ -276,6 +276,7 @@ from lockstep.ship_fast import FAST_CHECK_SLOTS, check_env, default_branch_ref, 
 from lockstep.ship_sprawl import sprawl_refusal
 from lockstep.ship_planning import (
     _Skipped, _Unavailable, is_makefile_check as is_makefile_check, merge_base, prepare_environment,
+    PLANS_DIR as PLANS_DIR, incomplete_pages as incomplete_pages,  # read as ship.* by code2-workspace's planning-gate.sh
 )
 
 METHODS = {"MERGE": "merge", "REBASE": "rebase", "SQUASH": "squash"}
@@ -407,15 +408,16 @@ def prior_art_refusal(run: Run, repo: Path) -> str | None:
 def _company_planning_gate(name: str) -> Callable[..., str | None]:
     """The named Company Planning check from the add-on (`aes_addons.company_planning.gates`).
 
-    The add-on is loaded in-process only when a gate is on. When it cannot be imported the gate refuses as
+    The add-on is loaded in-process only when an enabled gate runs the check. When it cannot be imported the gate refuses as
     unavailable, never passes silently.
     """
-    try:
-        from aes_addons.company_planning import gates
-    except ImportError as error:
-        reason = f"the Company Planning add-on (aes_addons.company_planning) could not be imported ({error})"
-        return lambda run, repo, *args, **kwargs: _Unavailable(reason)
-    return getattr(gates, name)
+    def check(run: "Run", repo: Path) -> str | None:
+        try:
+            from aes_addons.company_planning import gates
+        except ImportError as error:
+            return _Unavailable(f"the Company Planning add-on (aes_addons.company_planning) could not be imported ({error})")
+        return getattr(gates, name)(run, repo)
+    return check
 
 
 ANSWERS = ".copier-answers.yml"
