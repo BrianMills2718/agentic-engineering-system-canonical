@@ -43,7 +43,6 @@ When `--check` names a command that differs from the one chosen in "ship chooses
 
 Implemented by:
 
-- `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
 - `lockstep.ship_check_choice` — [`src/lockstep/ship_check_choice.py:1`](../../src/lockstep/ship_check_choice.py#L1)
 
 - Scenario `off-mode-runs-the-flag-silently`: tested by `tests/test_ship.py::test_a_differing_flag_in_off_mode_runs_silently` ([`tests/test_ship.py:2905`](../../tests/test_ship.py#L2905))
@@ -318,7 +317,6 @@ For every run that reaches the check choice, `ship` SHALL print and log which ch
 
 Implemented by:
 
-- `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
 - `lockstep.ship_check_choice` — [`src/lockstep/ship_check_choice.py:1`](../../src/lockstep/ship_check_choice.py#L1)
 
 - Scenario `the-record-names-the-check-and-its-source`: tested by `tests/test_ship.py::test_the_run_records_the_check_its_source_and_whether_a_flag_overrode_it` ([`tests/test_ship.py:2961`](../../tests/test_ship.py#L2961)), `tests/test_ship.py::test_a_committed_check_run_records_source_committed` ([`tests/test_ship.py:2971`](../../tests/test_ship.py#L2971))
@@ -615,7 +613,7 @@ After it has caught up with the default branch and before it runs the check, `sc
 Implemented by:
 
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
-- `lockstep.ship.accept_refusal` — [`src/lockstep/ship.py:643`](../../src/lockstep/ship.py#L643)
+- `lockstep.ship.accept_refusal` — [`src/lockstep/ship.py:616`](../../src/lockstep/ship.py#L616)
 
 - Scenario `a-passing-record-at-head-merges`: tested by `tests/test_ship.py::test_a_passing_hidden_test_record_at_head_merges` ([`tests/test_ship.py:1845`](../../tests/test_ship.py#L1845)), `tests/test_ship.py::test_a_record_made_on_a_detached_head_is_found_by_its_commit` ([`tests/test_ship.py:1899`](../../tests/test_ship.py#L1899))
 - Scenario `a-failing-or-out-of-date-record-is-refused`: tested by `tests/test_ship.py::test_a_failing_or_out_of_date_hidden_test_record_is_refused` ([`tests/test_ship.py:1854`](../../tests/test_ship.py#L1854)), `tests/test_ship.py::test_the_newest_record_counts` ([`tests/test_ship.py:1883`](../../tests/test_ship.py#L1883)), `tests/test_ship.py::test_an_unreadable_record_is_skipped_with_a_warning` ([`tests/test_ship.py:1906`](../../tests/test_ship.py#L1906))
@@ -644,7 +642,7 @@ Before the planning gate and the check, `ship` SHALL run Lockstep's prior-art ch
 Implemented by:
 
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
-- `lockstep.ship.prior_art_refusal` — [`src/lockstep/ship.py:488`](../../src/lockstep/ship.py#L488)
+- `lockstep.ship.prior_art_refusal` — [`src/lockstep/ship.py:461`](../../src/lockstep/ship.py#L461)
 
 - Scenario `a-change-with-no-record-is-refused`: tested by `tests/test_ship.py::test_a_change_with_no_record_is_refused` ([`tests/test_ship.py:1608`](../../tests/test_ship.py#L1608))
 - Scenario `a-change-with-a-record-merges`: tested by `tests/test_ship.py::test_a_change_with_a_record_merges` ([`tests/test_ship.py:1618`](../../tests/test_ship.py#L1618))
@@ -724,7 +722,7 @@ When the rebase in "Rebase a branch that is behind the default branch before che
 Implemented by:
 
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
-- `lockstep.ship.regenerate` — [`src/lockstep/ship.py:830`](../../src/lockstep/ship.py#L830)
+- `lockstep.ship.regenerate` — [`src/lockstep/ship.py:803`](../../src/lockstep/ship.py#L803)
 
 - Scenario `a-conflict-only-in-the-status-page-is-regenerated`: tested by `tests/test_ship.py::test_a_conflict_only_in_the_status_page_is_regenerated` ([`tests/test_ship.py:1983`](../../tests/test_ship.py#L1983)), `tests/test_ship.py::test_a_status_page_conflict_with_another_conflict_still_stops` ([`tests/test_ship.py:1997`](../../tests/test_ship.py#L1997)), `tests/test_ship.py::test_a_commit_that_only_changed_the_status_page_is_dropped_and_regenerated` ([`tests/test_ship.py:2056`](../../tests/test_ship.py#L2056)), `tests/test_ship.py::test_a_regenerate_that_changes_other_files_stops` ([`tests/test_ship.py:2078`](../../tests/test_ship.py#L2078))
 - Scenario `hidden-tests-run-again-after-ship-s-own-rebase`: tested by `tests/test_ship.py::test_hidden_tests_run_again_after_ships_own_rebase` ([`tests/test_ship.py:2023`](../../tests/test_ship.py#L2023)), `tests/test_ship.py::test_a_record_out_of_date_without_a_ship_rebase_is_still_refused` ([`tests/test_ship.py:2047`](../../tests/test_ship.py#L2047)), `tests/test_ship.py::test_a_record_under_another_branch_name_is_found_after_ships_rebase` ([`tests/test_ship.py:2068`](../../tests/test_ship.py#L2068))
@@ -805,7 +803,6 @@ When `--check` is not given, `ship` SHALL run, in this order: `ship.check` (a no
 
 Implemented by:
 
-- `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
 - `lockstep.ship_check_choice` — [`src/lockstep/ship_check_choice.py:1`](../../src/lockstep/ship_check_choice.py#L1)
 
 - Scenario `the-committed-setting-is-used`: tested by `tests/test_ship.py::test_the_committed_check_is_used_when_no_flag_is_given` ([`tests/test_ship.py:2842`](../../tests/test_ship.py#L2842)), `tests/test_ship.py::test_a_malformed_check_setting_refuses_naming_it` ([`tests/test_ship.py:2884`](../../tests/test_ship.py#L2884)), `tests/test_ship.py::test_the_doc_only_fast_lane_applies_to_the_committed_check` ([`tests/test_ship.py:2892`](../../tests/test_ship.py#L2892))

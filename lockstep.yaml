@@ -686,10 +686,9 @@ layout:
   tests:
   - tests/test_ship.py
   exports:
-  - CheckChoice
   - 'parse_check_settings(data: Any) -> tuple[str | None, str]'
   - 'has_make_check_target(repo: Path) -> bool'
-  - 'choose_check(run: Any, repo: Path, flag: str | None) -> CheckChoice | str'
+  - 'choose_check(run: Any, repo: Path, args: Any) -> str | None'
 - path: src/lockstep/ship_budget.py
   purpose: "Time budget for ship's merge check (ship.check_budget): timestamped streaming and an overrun report naming the slow steps"
   implements:
@@ -761,9 +760,6 @@ layout:
   - ship/ship-prior-art-gate-obeys-checks-prior-art-from-the-default-branch
   - ship/gate-ship-checks-on-memory-admission-and-cap-pytest-xdist-auto-workers
   - ship/rebase-and-recheck-when-the-default-branch-moves-during-the-check
-  - ship/ship-chooses-the-repository-s-own-check
-  - ship/a-check-flag-that-differs-from-the-repository-s-check-follows-ship-check-override
-  - ship/every-ship-run-records-which-check-it-used
   tests:
   - tests/test_ship.py
 - path: src/lockstep/passed_checks.py

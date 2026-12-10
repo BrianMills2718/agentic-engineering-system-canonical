@@ -33,21 +33,12 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
-from typing import Any, NamedTuple
+from typing import Any
 
 import yaml
 
 from lockstep.checks.config import SIDE_FILE, ConfigError, _on_default_branch
 from lockstep.checks.gate_records import record_gate_verdict
-
-
-class CheckChoice(NamedTuple):
-    """The command ship runs, its source (committed, makefile, flag), the repository's own check, and whether a flag overrode it."""
-
-    cmd: str
-    source: str
-    committed: str | None
-    overrode: bool
 
 
 def parse_check_settings(data: Any) -> tuple[str | None, str]:
@@ -70,8 +61,9 @@ def has_make_check_target(repo: Path) -> bool:
     return makefile.is_file() and bool(re.search(r"^check\s*:", makefile.read_text(encoding="utf-8", errors="replace"), re.MULTILINE))
 
 
-def choose_check(run: Any, repo: Path, flag: str | None) -> CheckChoice | str:
-    """Pick the check, print and record the choice; a string return is the refusal (nothing is pushed)."""
+def choose_check(run: Any, repo: Path, args: Any) -> str | None:
+    """Set `args.check` (and `args.check_committed`) to the check ship runs, print and record it; return a refusal or None."""
+    flag = args.check
     try:  # lockstep.yaml on the default branch at origin, never the branch being shipped
         committed, mode = parse_check_settings(yaml.safe_load(_on_default_branch(repo, SIDE_FILE)))
     except (ConfigError, yaml.YAMLError) as exc:
@@ -79,10 +71,10 @@ def choose_check(run: Any, repo: Path, flag: str | None) -> CheckChoice | str:
     source = "committed" if committed else "makefile" if has_make_check_target(repo) else None
     own = committed or ("make check" if source else None)
     overrode = flag is not None and own is not None and flag != own
-    choice = CheckChoice(flag, "flag", own, overrode) if flag else CheckChoice(own or "", source or "none", own, False)
+    check, check_source = (flag, "flag") if flag else (own, source or "none")
     outcome = "refuse" if (not flag and not own) or (overrode and mode == "block") else mode if overrode else "pass"
     record_gate_verdict(run.log, repo, "check-choice", mode, outcome, None, on_error=run.write, extra={
-        "check": choice.cmd or None, "check_source": choice.source, "committed_check": own, "flag_overrode_check": overrode})
+        "check": check, "check_source": check_source, "committed_check": own, "flag_overrode_check": overrode})
     if not flag and not own:
         return ("this repository has no check to run: no ship.check on its default branch and no Makefile `check` target; add "
                 "`ship: {check: \"<command>\"}` to lockstep.yaml on the default branch (merge that first) or a Makefile "
@@ -93,5 +85,6 @@ def choose_check(run: Any, repo: Path, flag: str | None) -> CheckChoice | str:
                 "there; nothing was pushed")
     if overrode and mode == "warn":
         run.say(f"ship: warning: --check `{flag}` differs from this repository's check `{own}` ({source}); running the flag")
-    run.say(f"ship: check `{choice.cmd}` (from {choice.source}" + (f"; overrides `{own}`" if overrode else "") + ")")
-    return choice
+    run.say(f"ship: check `{check}` (from {check_source}" + (f"; overrides `{own}`" if overrode else "") + ")")
+    args.check, args.check_committed = check, check_source == "committed"
+    return None
