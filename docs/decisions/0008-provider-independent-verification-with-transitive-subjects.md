@@ -12,7 +12,7 @@ supersedes:
 
 # Decision 0008 — Verification is provider-independent and evidence reuse follows the executed subject closure
 
-Governs: RULE-SHIP-CHECKED-COMMIT
+Governs: openspec/specs/ship/spec.md
 
 Source: inferred by agent (front matter accepted_by: "Brian Mills explicit repair approval", 2026-09-18; commit dd171104e; no words of Brian's recorded)
 
