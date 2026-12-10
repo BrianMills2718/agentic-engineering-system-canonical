@@ -19,5 +19,4 @@ Extends the existing `aes-worktree-cleanup` add-on (the same sweep, judge and ve
 
 Decision: modify
 
-Wording-only: worktree-cleanup/keep-locked-worktrees
-Wording-only: worktree-cleanup/switch-and-tune-the-add-on-from-the-aes-settings-file
+Wording-only: worktree-cleanup/keep-locked-worktrees, worktree-cleanup/switch-and-tune-the-add-on-from-the-aes-settings-file
