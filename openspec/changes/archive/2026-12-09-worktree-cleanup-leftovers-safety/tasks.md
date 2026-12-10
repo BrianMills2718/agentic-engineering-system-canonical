@@ -1,3 +1,0 @@
-- [x] Fetch with prune before the clone check; bundle only with --apply
-- [x] List leftovers by path in report-only runs
-- [x] Tests per new scenario
