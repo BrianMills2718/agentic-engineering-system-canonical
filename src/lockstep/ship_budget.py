@@ -1,7 +1,8 @@
 """Time budget for the merge check `ship` runs: stream the check with timestamps, report an overrun, name the slow steps.
 
 Implements: ship/report-a-merge-check-that-overruns-its-time-budget-and-name-its-slow-steps,
-    ship/refuse-a-malformed-check-budget-at-the-merge-that-adds-it
+    ship/refuse-a-malformed-check-budget-at-the-merge-that-adds-it,
+    ship/a-lockstep-yaml-only-change-may-repair-a-malformed-default-branch-check-budget
 
 Requirement text (generated):
     ship/report-a-merge-check-that-overruns-its-time-budget-and-name-its-slow-steps: `ship` SHALL
@@ -23,6 +24,11 @@ Requirement text (generated):
         malformed; it SHALL NOT fall back to report mode. The refusal SHALL name
         `ship.check_budget`, the offending key or value, and the expected shape (`seconds` a
         positive number, `mode` one of `off`, `report`, `block`).
+    ship/a-lockstep-yaml-only-change-may-repair-a-malformed-default-branch-check-budget: When the
+        default branch's `ship.check_budget` is malformed, `ship` SHALL accept a change that touches
+        only `lockstep.yaml` and whose own `ship.check_budget` is valid, SHALL enforce that valid
+        value for that one merge, and SHALL print that the merge is a repair. Any other change SHALL
+        stay refused, and there SHALL be no bypass switch.
 """
 from __future__ import annotations
 
@@ -115,6 +121,14 @@ def slow_steps(stamps: list[tuple[float, str]], elapsed: float, top: int = TOP_G
     return sorted((g for g in gaps if g[0] > MIN_GAP), key=lambda g: -g[0])[:top]
 
 
+def _only_lockstep_yaml_changed(repo: Path) -> bool:
+    """True when this branch differs from the default branch at origin in `lockstep.yaml` and nothing else."""
+    ref = subprocess.run(["git", "-C", str(repo), "symbolic-ref", "-q", "--short", "refs/remotes/origin/HEAD"],
+                         capture_output=True, text=True).stdout.strip() or "origin/main"
+    diff = subprocess.run(["git", "-C", str(repo), "diff", "--name-only", f"{ref}...HEAD"], capture_output=True, text=True)
+    return diff.returncode == 0 and diff.stdout.split() == [SIDE_FILE]
+
+
 def report_budget(run: Any, repo: Path) -> str | None:
     """Report an overrun of the check's budget; return the refusal when the mode is `block` and the check passed.
 
@@ -132,7 +146,11 @@ def report_budget(run: Any, repo: Path) -> str | None:
     try:
         seconds, mode = budget_setting(repo)
     except ConfigError as exc:
-        return f"{exc}; nothing was pushed"
+        if not _only_lockstep_yaml_changed(repo):
+            return f"{exc}; nothing was pushed"
+        run.say(f"ship: repair: the default branch's ship.check_budget is malformed ({exc}); this change touches only {SIDE_FILE} "
+                "and its own value is valid, so that value is enforced for this merge")
+        seconds, mode = parse_budget(yaml.safe_load((repo / SIDE_FILE).read_text(encoding="utf-8")))
     if mode == "off" or timed.elapsed <= seconds:
         return None
     steps = "; ".join(f'{gap:.0f} s after "{line[:100]}"' for gap, line in slow_steps(timed.stamps, timed.elapsed))
