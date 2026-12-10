@@ -12,6 +12,9 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))  # AES tests import src/; ship lives in scripts/
 import ship  # noqa: E402
 from lockstep import privacy_gate  # noqa: E402  # imported after the scripts path is set
+from lockstep.checks import config as _config  # noqa: E402
+
+REAL_PLANNING_DEFAULT = _config.PLANNING_DEFAULT  # read before the autouse fixture below patches it
 
 PLAN_LIST = "apps/plan-repos.conf"   # the plan list's path inside its checkout, in these tests
 
@@ -2104,10 +2107,10 @@ def verdicts() -> list[dict]:
 
 @pytest.mark.req("ship/an-absent-planning-setting-warns")
 def test_an_absent_planning_setting_warns(new_repo, monkeypatch, capsys):
-    import importlib
-    import lockstep.checks.config as config
-    importlib.reload(config)
-    assert config.PLANNING_DEFAULT == "off"
+    # Undo the autouse `block` with monkeypatch, not importlib.reload: a reload makes a second ConfigError class, so
+    # modules that imported the first stop catching configuration errors (test_ship_sprawl failed after this, 2026-12-10).
+    assert REAL_PLANNING_DEFAULT == "off"
+    monkeypatch.setattr(_config, "PLANNING_DEFAULT", REAL_PLANNING_DEFAULT)
     work, remote, _ = new_repo
     assert ship.main(["--repo", str(work), "--check", "true"]) == 0
     assert on_remote(remote, "feature")
