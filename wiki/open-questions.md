@@ -12,7 +12,7 @@ last_checked: 2026-12-07
 - **Owning structured ledger:** [open-questions.json](../docs/planning/open-questions.json) (contains each item's full `question`, `blocks`, `recommendation`, `default`, `evidence`, and `sources`).
 - The table below is projected automatically from `open-questions.json` by `lockstep refresh` / `lockstep check project`; edit the JSON record, not this table.
 
-Key related references: [repository audit](audit.md), [current plan](../docs/planning/next.goal.md), [Decision 0014](../docs/decisions/0014-ecosystem-consolidation-and-legacy-review.md), [system boundary](../docs/architecture/SYSTEM_BOUNDARY.md), and [Lockstep architecture](../docs/architecture/LOCKSTEP.md) (historical `ECOSYSTEM.md` and `FEEDBACK_AND_POLICY.md` live at git `9a1b7b9b5`, with runtime feedback/ops owned by `code2-workspace`).
+Key related references: [repository audit](audit.md), [current plan](https://github.com/BrianMills2718/aes-config/blob/main/docs/plans/aes-direction.md), [system boundary](../docs/architecture/SYSTEM_BOUNDARY.md), and [Lockstep architecture](../docs/architecture/LOCKSTEP.md) (historical `ECOSYSTEM.md` and `FEEDBACK_AND_POLICY.md` live at git `9a1b7b9b5`, with runtime feedback/ops owned by `code2-workspace`).
 
 <!-- lockstep facts: projection-open-questions -->
 

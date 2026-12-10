@@ -1,7 +1,7 @@
 # Agentic Engineering System (AES), canonical
 
 AES helps autonomous coding agents deliver software that stays true to its intent.
-As of lean AES v2 ([docs/planning/next.goal.md](docs/planning/next.goal.md)), this repository focuses
+As of lean AES v2 (direction: [AES direction plan](https://github.com/BrianMills2718/aes-config/blob/main/docs/plans/aes-direction.md)), this repository focuses
 on one tool: **Lockstep + OpenSpec + LikeC4 + `ship`**. Machine-wide agent rules live in `code2-workspace`,
 Company Planning gates default to `off` (opt-in), and the legacy feedback loop is separate from the core tool. Alignment
 between specs, code, tests, and generated views is a means to that goal.

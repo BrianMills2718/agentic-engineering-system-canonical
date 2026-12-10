@@ -20,7 +20,7 @@
         "value-tally",
         "north_star"
       ],
-      "evidence": "Brian answered on 2026-11-11, in his own words: \"to me aes is the whole sysem lockstep is one part. aes include the whole feedback and policy system\" (CLAUDE.md:14, .project-brain/now.md:9); \"ok i didnt mean to approve abandoingn lockstep. ti is actively being developed.\" (code2-workspace decision 0009 amendment 2); \"i approve single tool desing re d4\" (proposals/one-planning-tool/DESIGN.md:5-11); and \"lets keep workgin on the harness\" (~/.claude/history.jsonl, session 483c48d8, 2026-11-11 22:23 UTC). AES is active as the whole system; its next build is the one planning-and-checking tool (docs/planning/next.goal.md). The `aes` command line and `.aes/target.yaml` still retire one repository at a time (decision 0009 (a))."
+      "evidence": "Brian answered on 2026-11-11, in his own words: \"to me aes is the whole sysem lockstep is one part. aes include the whole feedback and policy system\" (CLAUDE.md:14, .project-brain/now.md:9); \"ok i didnt mean to approve abandoingn lockstep. ti is actively being developed.\" (code2-workspace decision 0009 amendment 2); \"i approve single tool desing re d4\" (proposals/one-planning-tool/DESIGN.md:5-11); and \"lets keep workgin on the harness\" (~/.claude/history.jsonl, session 483c48d8, 2026-11-11 22:23 UTC). AES is active as the whole system; its next build is the one planning-and-checking tool (786ab0cd6:docs/planning/next.goal.md). The `aes` command line and `.aes/target.yaml` still retire one repository at a time (decision 0009 (a))."
     },
     {
       "id": "Q2",
@@ -54,11 +54,11 @@
       "owner": "agent",
       "status": "resolved",
       "sources": [
-        "docs/model/trace.yaml:6",
+        "786ab0cd6:docs/model/trace.yaml:6",
         "docs/planning/checks.txt:6"
       ],
       "touches": [],
-      "evidence": "Resolved 2026-11-12: the docstring page and its make target were retired (docs/retired/2026-11-12.md, code2-workspace capabilities row 15); the three rules were re-read after the inert-characterization and required-inputs changes and docs/model/trace.yaml reviewed_at set to 2026-11-12 (70 tests in test_characterize, test_evidence and test_reconcile pass); .agentic/repo.yaml and the decisions' Governs lines no longer cite retired files. durable_docs_check --arc42 now returns findings=0, exit 0 (docs/planning/checks.txt:6-8)."
+      "evidence": "Resolved 2026-11-12: the docstring page and its make target were retired (docs/retired/2026-11-12.md, code2-workspace capabilities row 15); the three rules were re-read after the inert-characterization and required-inputs changes and 786ab0cd6:docs/model/trace.yaml reviewed_at set to 2026-11-12 (70 tests in test_characterize, test_evidence and test_reconcile pass); .agentic/repo.yaml and the decisions' Governs lines no longer cite retired files. durable_docs_check --arc42 now returns findings=0, exit 0 (docs/planning/checks.txt:6-8)."
     },
     {
       "id": "Q4",
@@ -88,7 +88,7 @@
       "sources": [
         "docs/architecture/GOAL.md:45",
         "docs/architecture/GOAL.md:56",
-        "docs/model/ODD.md:55"
+        "786ab0cd6:docs/model/ODD.md:55"
       ],
       "touches": [
         "thesis",
@@ -107,7 +107,7 @@
       "status": "resolved",
       "sources": [
         "docs/retired/2026-11-12.md:17",
-        "docs/decisions/0010-greenfield-v0.2-accepted.md:63",
+        "786ab0cd6:docs/decisions/0010-greenfield-v0.2-accepted.md:63",
         "proposals/one-planning-tool/DESIGN.md:68",
         "wiki/lockstep.md:30"
       ],
@@ -140,7 +140,7 @@
       "short": "No roadmap front door",
       "question": "The navigation check warns 12 times: 10 links point at CLAUDE.md, .project-brain/now.md and decision 0011 line anchors that GitHub's Markdown check does not treat as sections, and no roadmap front door exists although .agentic/repo.yaml names one. Fix the links and add a front door?",
       "blocks": "the navigation check's 12 warnings",
-      "resolves_with": "Prior art settles it: the one-tool plan (docs/planning/next.goal.md) is the current roadmap; link it from wiki/index.md under a Roadmap line, and replace the line-anchor links with plain file links. Open as a work item only: the answer is known, and a check that still fails must point at an open question.",
+      "resolves_with": "Prior art settles it: the one-tool plan (786ab0cd6:docs/planning/next.goal.md) is the current roadmap; link it from wiki/index.md under a Roadmap line, and replace the line-anchor links with plain file links. Open as a work item only: the answer is known, and a check that still fails must point at an open question.",
       "owner": "agent",
       "status": "resolved",
       "sources": [
@@ -175,7 +175,7 @@
       "status": "resolved",
       "sources": [
         "docs/architecture/GOAL.md:13",
-        "docs/model/ODD.md:55",
+        "786ab0cd6:docs/model/ODD.md:55",
         "docs/retired/2026-11-12.md:17"
       ],
       "touches": [
@@ -251,7 +251,7 @@
       "status": "resolved",
       "evidence": "No. The commit rule and `aes commit` were removed on 2026-10-14 (ODD.md line 55), and the planning-compliance skill retires AES commit rules in ~/code2 from 2026-10-13.",
       "sources": [
-        "docs/model/ODD.md:55",
+        "786ab0cd6:docs/model/ODD.md:55",
         ".project-brain/now.md:3"
       ],
       "touches": [
@@ -382,9 +382,9 @@
       "resolves_with": "Resolved by the adopted November 25 feedback plan and its completed dry run; reopen only after the plan's explicit restart conditions are met.",
       "recommendation": "Keep the repair jobs off. Correct duplicate or unrelated proposals and unwanted direct notices, then pass the bounded replay in next.goal.md before enabling them.",
       "default": "The three repair jobs stay off under the November 25 stop rules. Enabled collector/labels schedules do not establish successful runs.",
-      "evidence": "Reconciled 2026-11-26: docs/planning/next.goal.md, Feedback loop (Decision b), records the November 25 dry run and stop reasons. This settles the enable-or-off question, not the effectiveness of the complete learning loop. Read-only November 26 service inspection confirmed the three timers disabled/inactive.",
+      "evidence": "Reconciled 2026-11-26: 786ab0cd6:docs/planning/next.goal.md, Feedback loop (Decision b), records the November 25 dry run and stop reasons. This settles the enable-or-off question, not the effectiveness of the complete learning loop. Read-only November 26 service inspection confirmed the three timers disabled/inactive.",
       "sources": [
-        "docs/planning/next.goal.md",
+        "786ab0cd6:docs/planning/next.goal.md",
         "scripts/learning_loop/systemd/README.md:3"
       ],
       "touches": [
@@ -657,7 +657,7 @@
       "status": "open",
       "recommendation": "Workspace jobs list as the one human entry with stable IDs and source links; a generated machine view adapted from the ecosystem-ops merged view (fixing error-as-empty, omitted catalogue-only entries and bare-name joins); one alias table authored in AES. Not yet demonstrated end to end.",
       "sources": [
-        "docs/decisions/0014-ecosystem-consolidation-and-legacy-review.md",
+        "786ab0cd6:docs/decisions/0014-ecosystem-consolidation-and-legacy-review.md",
         "docs/architecture/ECOSYSTEM.md"
       ],
       "touches": [
@@ -676,14 +676,14 @@
       "status": "open",
       "recommendation": "Preserve IDs/aliases and exact references; never infer substitutability from similar names.",
       "sources": [
-        "docs/decisions/0014-ecosystem-consolidation-and-legacy-review.md",
+        "786ab0cd6:docs/decisions/0014-ecosystem-consolidation-and-legacy-review.md",
         "docs/architecture/ECOSYSTEM.md"
       ],
       "touches": [
         "ecosystem-consolidation",
         "legacy-review"
       ],
-      "evidence": "2026-11-14: docs/decisions/0014-capability-aliases.yaml preserves legacy IDs and ties records only by a shared named provider; tool joins are now project-qualified (unit test: same tool name from two providers is not joined; no existing join was lost on the real registry, 20 of 20)."
+      "evidence": "2026-11-14: 786ab0cd6:docs/decisions/0014-capability-aliases.yaml preserves legacy IDs and ties records only by a shared named provider; tool joins are now project-qualified (unit test: same tool name from two providers is not joined; no existing join was lost on the real registry, 20 of 20)."
     },
     {
       "id": "Q38",
@@ -695,7 +695,7 @@
       "status": "open",
       "recommendation": "Expose source-level unknown/error/stale and keep declared versus observed consumer edges separate.",
       "sources": [
-        "docs/decisions/0014-ecosystem-consolidation-and-legacy-review.md",
+        "786ab0cd6:docs/decisions/0014-ecosystem-consolidation-and-legacy-review.md",
         "docs/architecture/ECOSYSTEM.md"
       ],
       "touches": [
@@ -714,7 +714,7 @@
       "status": "open",
       "recommendation": "Treat each review as bounded; preserve useful requirements and counterevidence, and keep unreviewed source families explicit.",
       "sources": [
-        "docs/decisions/0014-ecosystem-consolidation-and-legacy-review.md",
+        "786ab0cd6:docs/decisions/0014-ecosystem-consolidation-and-legacy-review.md",
         "docs/architecture/ECOSYSTEM.md"
       ],
       "touches": [
@@ -733,7 +733,7 @@
       "status": "open",
       "recommendation": "Keep useful design rationale and current consumers; route old global instructions to the current AES/workspace owners instead of reviving retired regimes.",
       "sources": [
-        "docs/decisions/0014-ecosystem-consolidation-and-legacy-review.md",
+        "786ab0cd6:docs/decisions/0014-ecosystem-consolidation-and-legacy-review.md",
         "docs/architecture/ECOSYSTEM.md"
       ],
       "touches": [
@@ -752,7 +752,7 @@
       "status": "open",
       "recommendation": "Keep contracts at their native owner and make richer composition optional until justified.",
       "sources": [
-        "docs/decisions/0014-ecosystem-consolidation-and-legacy-review.md",
+        "786ab0cd6:docs/decisions/0014-ecosystem-consolidation-and-legacy-review.md",
         "docs/architecture/ECOSYSTEM.md"
       ],
       "touches": [
@@ -771,7 +771,7 @@
       "recommendation": "Adapt stable concern identity, native evidence ownership, explicit disposition, verifier-owned closure on the landed revision and recurrence reopening. Do not create another register. AES receipt validation currently checks marker structure and issue state, not the referenced verification itself; require a negative control that fails on the known-broken revision. Integration and live operation remain unproven. Decision 4 (Brian, 2026-11-16, \"i approve\"): AES owns concern closure; slice 2 of the Project Meta retirement plan moved the loop's concern filing and phone push into this repository (scripts/concern_issue.py, scripts/learning_loop/notify.py). The adapter is a copy of code2-workspace's; a live open, close, reopen, close on one throwaway concern passed (evidence/runs/slice2-live-20261116.json), but the loop scripts have not run end to end and the verifier-owned closure is still unproven.",
       "evidence": "Read Project Meta's accepted 2026-09-14 concern-lifecycle decision, feedback/concern-repair.yaml and scripts/concern_repair_feedback.py at f1e27c906f6c78a6d544bf62a878367640f7d186. The decision records a live attempted repair rejected because its recurrence proof passed on the broken revision; at that decision date, a fully passing landed repair was not yet observed. Compared AES scripts/learning_loop/fix_owner.py, effects.py and problems.py at 268d58e6c1a6e8ecf697396752635ee7d5b1c639: AES validates receipt timestamp/revision/verification fields and issue disposition/state, then counts later reports and can reopen in file mode, but does not itself execute the receipt's referenced verification. Current AES project state records fix-owner and effects jobs disabled. This is source inspection, not a current live run. 2026-11-14 follow-up: key writers mapped across five code paths (no shared key format; registers per repository; closure authority differs by writer). AES concern 783 (key headless-lane-no-tracker-unclosable) verified: receipt revision add1dd5 is the merge of Project Meta PR 2563; its regression test passes there (exit 0), fails on the pre-fix parent 1708b51 (exit 1) and passes at f1e27c9. Limits: one test run by this review, not by a verifier job; the Project Meta five-gate verifier has not been seen to pass live; effects and fix-owner timers are disabled, so recurrence reopening was not exercised. Seventh reading: recommended register is the keyed GitHub issue via workspace concern_issue.py, closure owner the Project Meta verifier (limits: source_signal_green supports only the policy-friction-cluster: prefix; the reviewer sees at most 60,000 characters of diff). verify_repair observed end to end with all five gates passing on the landed code change of PR 2563 (observed 1708b51), in a scratch clone with a synthetic cluster and a session-written report; the same run on the whole PR diff failed at the review gate. Real GitHub reopen observed on a throwaway issue. Not observed: a repair written by the executor, AES effects.py reopen. Timers still disabled (Brian's call). Executor-written repair (2026-11-14): five executor runs on real concern #1883 were refused by the review gate (patch_only); after Project Meta PRs 2797 (retired-claims custody, Codex reviewer crash) and 2798 (earlier refusals' reasons given to the next attempt) the sixth run passed all five gates and landed as PR 2799 (7ec507f); verify_canonical passes on the landed tree and fails on the pre-fix tree. Limits: scratch state root written by this session, focused tests only, issue closure at the next daily audit not observed, one concern and one reviewer model.",
       "sources": [
-        "docs/decisions/0014-ecosystem-consolidation-and-legacy-review.md",
+        "786ab0cd6:docs/decisions/0014-ecosystem-consolidation-and-legacy-review.md",
         "docs/architecture/ECOSYSTEM.md"
       ],
       "touches": [
@@ -1284,7 +1284,7 @@
       ],
       "sources": [
         "wiki/audit.md",
-        "docs/decisions/0010-greenfield-v0.2-accepted.md:161"
+        "786ab0cd6:docs/decisions/0010-greenfield-v0.2-accepted.md:161"
       ]
     },
     {

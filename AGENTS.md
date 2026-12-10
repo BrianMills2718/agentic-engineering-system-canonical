@@ -14,18 +14,17 @@ These pages reconcile existing intent, not a new runtime policy.
 the project stands, update `now.md` in the same pull
 request; `python3 ~/code2/workspace/scripts/hive/brain_fresh.py .` exits 1 when the brain is stale.
 
-This repository is a protocol-pilot consumer of the standalone architecture in `BrianMills2718/wiki_methodology` at revision `0cddc6b1d75a9dbc39019cfa2ce6183aac790cbe`.
-
 ### Current state (2026-12-06)
 
 Lean AES v2 narrows this repository to one focused tool (`Lockstep + OpenSpec + LikeC4 + ship`; Brian, 2026-12-02,
-`docs/planning/next.goal.md`). Machine-wide agent rules and workstation/ecosystem ops scripts (`hub_page`,
+plan kept at git `786ab0cd6:docs/planning/next.goal.md`). The current direction is a core plus switchable add-ons
+(Brian, 2026-12-08; [AES direction plan](https://github.com/BrianMills2718/aes-config/blob/main/docs/plans/aes-direction.md)). Machine-wide agent rules and workstation/ecosystem ops scripts (`hub_page`,
 `project_graph_*`, `workspace_map*`, `operator_notify_*`, `learning_loop`, `md_file_cap`, `concern_issue`) live in
 `code2-workspace` (extracted in Trim Slice 2, 2026-12-06); worktree cleanup came back on 2026-12-08 as the first switchable add-on (`src/aes_addons/worktree_cleanup/`, command `aes-worktree-cleanup`, own 2,500-line budget outside core). Company Planning gates (`planning.gate`, `one_page_plans`)
 default to `off` (opt-in), the feedback loop timers are disabled, and the legacy `.aes/`/`cog`/`agentic_engineering_system`/`pcw`
 engine was retired from `main` on 2026-12-05 behind PEP-440 tag `v0.1.0` (`df14b9e04`). Its current state is in `.project-brain/now.md`.
 
-- Lockstep ships from this repository as package `src/lockstep/`: OpenSpec traceability, LikeC4 `arch` contracts, navigational `generated/wiki/` + file-local `generated/files.md`, reactive `PostToolUse` `lockstep refresh`, narrow `PreToolUse` derived-target guard, configurable cross-repo `projections:`, `session-start`, and `ship` (status in `wiki/lockstep.md` and `docs/planning/next.goal.md`).
+- Lockstep ships from this repository as package `src/lockstep/`: OpenSpec traceability, LikeC4 `arch` contracts, navigational `generated/wiki/` + file-local `generated/files.md`, reactive `PostToolUse` `lockstep refresh`, narrow `PreToolUse` derived-target guard, configurable cross-repo `projections:`, `session-start`, and `ship` (status in `wiki/lockstep.md` and `.project-brain/now.md`).
 - The legacy `aes` / `pcw` / `.aes/target.yaml` / `cog` engine and its 16 bridge modules were removed from `main` in Trim Slice 3 (2026-12-05); all 5 legacy consumers are pinned to older SHAs/wheels or tag `v0.1.0`.
 - Self-adoption declares `doc_projection.py` in `lockstep.yaml`, installs `PostToolUse` refresh and `PreToolUse` guards for Claude Code, Codex, and Antigravity CLI (`.agents/hooks.json`, PR `#1168`), and runs `make check-doc-facts` from local/pre-commit checks.
 - The retired universal AES regime stays retired: its pre-commit refusal was removed on 2026-10-14 (#789), and its own `.aes/` target, the claims and worktree machinery, the old plans and 24 old proposals were retired on 2026-11-12 (record, reasons and restore command: `docs/retired/2026-11-12.md`, git `b9c9c714c`). Merges go through `ship`; work happens in git worktrees (`~/code2/AGENTS.md`).
@@ -84,8 +83,7 @@ The roots declared in `.agentic/repo.yaml` are a pilot contract. If the contract
 
 - `wiki/index.md` — progressive-disclosure navigation only; follow links to native authority.
 - `wiki/audit.md` — explicit register of repository inconsistencies, concerns, recommendations, and grouped open questions.
-- `docs/planning/next.goal.md` — current lean AES v2 boundary and roadmap.
-- `docs/decisions/0010-greenfield-v0.2-accepted.md` — AES v0.2 greenfield MVP accepted as realized (history for this repository, which no longer governs itself with it; v0.2 code and specs live at tag `v0.1.0`).
+- [AES direction plan](https://github.com/BrianMills2718/aes-config/blob/main/docs/plans/aes-direction.md) — current direction and remaining work (aes-config).
 - `.agentic/repo.yaml` — repository protocol and concern roots.
 - `docs/decisions/0009-modular-product-design-without-parallel-aca-platform.md` — AES-local modular-design integration and the stop rule for standalone ACA work.
 - `docs/architecture/SYSTEM_BOUNDARY.md` — AES-specific normative target.

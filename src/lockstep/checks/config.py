@@ -93,7 +93,7 @@ _RETIRED_CHECKS = frozenset({"helper-reuse"})
 MODES = ("block", "warn", "off")
 _SIZE_MODES = ("block", "report", "off")  # maintainability.file_mode / unused_mode (Brian, 2026-12-10, "Option B")
 SIDE_FILE = "lockstep.yaml"
-# ship's planning gates (lockstep.yaml `planning:`), read by ship from the default branch: docs/planning/next.goal.md.
+# ship's planning gates (lockstep.yaml `planning:`), read by ship from the default branch (Lean AES v2 plan, git 786ab0cd6:docs/planning/next.goal.md).
 PLANNING_KEYS = ("gate", "one_page_plans", "intent_check")
 # Absent means off for legacy planning gates; intent_check defaults to warn everywhere (Brian, 2026-12-07).
 PLANNING_DEFAULT = "off"
