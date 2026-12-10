@@ -44,3 +44,6 @@ Candidates evaluated:
 - Blank lines are ignored when comparing a file before and after with its generated blocks removed, because the
   generator adds or removes the blank line around a block. A hand edit that only changes blank lines is not caught.
 - `SHIP_ACCEPT_RERUN` (another environment override) is out of scope.
+
+Wording-only: ship/regenerate-a-status-page-conflict-and-rerun-hidden-tests-after-ship-s-own-rebase
+(only its mention of `SHIP_REGENERATE` is removed; the scenario "An environment variable cannot replace the regenerate command" under ship/ship-regenerates-stale-generated-pages-before-the-check tests that behaviour)
