@@ -71,6 +71,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from lockstep.gitio import default_branch
 from lockstep.ship_planning import DEFAULT_CHECK, merge_base
 
 FAST_CHECK_CMD = "make fast"
@@ -238,11 +239,7 @@ def check_env() -> dict[str, str]:
 
 def default_branch_ref(repo: Path) -> tuple[str, str]:
     """Return `(tracking_ref, remote_head_ref)` for `origin`'s default branch (e.g. `('origin/main', 'refs/heads/main')`)."""
-    head_ref = subprocess.run(
-        ["git", "-C", str(repo), "symbolic-ref", "-q", "--short", "refs/remotes/origin/HEAD"],
-        capture_output=True, text=True,
-    )
-    default = head_ref.stdout.strip() if head_ref.returncode == 0 and head_ref.stdout.strip() else "origin/main"
+    default = default_branch(repo)
     branch = default.removeprefix("origin/")
     return default, f"refs/heads/{branch}"
 

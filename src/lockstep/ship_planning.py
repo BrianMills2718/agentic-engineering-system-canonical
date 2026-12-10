@@ -94,7 +94,9 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-PACKAGE = "docs/planning/planning-package.json"
+from lockstep.gitio import default_branch, git_or_empty as _git_read
+
+PACKAGE ="docs/planning/planning-package.json"
 NEW_FROM = "2026-11-05"   # a first commit on or after this date is a new repository (Brian, 2026-11-04)
 PLANNING_RULE = "planning rule (agents/topics/working-method.md, \"Starting work on a project\")"
 NEW_RULE = "new-repository rule (agents/topics/working-method.md, \"Starting work on a project\")"
@@ -159,16 +161,9 @@ class _Skipped(str):
     """A planning gate that did not run because nothing applicable changed; recorded as `skipped`, not `pass`."""
 
 
-def _git_read(repo: Path, *args: str) -> str:
-    """Return git's stripped stdout, or '' when git exits non-zero."""
-    done = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True)
-    return done.stdout.strip() if done.returncode == 0 else ""
-
-
 def merge_base(repo: Path) -> str:
     """The commit where this branch left the default branch, or "" when git cannot say."""
-    default = _git_read(repo, "symbolic-ref", "-q", "--short", "refs/remotes/origin/HEAD") or "origin/main"
-    return _git_read(repo, "merge-base", "HEAD", default)
+    return _git_read(repo, "merge-base", "HEAD", default_branch(repo))
 
 
 def first_commit_day(repo: Path) -> str | None:

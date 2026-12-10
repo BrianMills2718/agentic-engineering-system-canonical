@@ -74,6 +74,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from lockstep.checks.changed import compare_with, extract
+from lockstep.gitio import git as _git
 from lockstep.ship_sprawl import budget_findings, count_prod_lines
 
 RUFF = ["uvx", "ruff@0.14.0", "check", "--isolated", "--select", "BLE,S110,S112,C901", "--output-format", "json", "--exit-zero"]
@@ -84,10 +85,6 @@ COMPLEX = re.compile(r"^`(?P<name>[^`]+)` is too complex \((?P<n>\d+) > \d+\)$")
 
 class _ToolFailed(RuntimeError):
     pass
-
-
-def _git(root: Path, *args: str) -> str:
-    return subprocess.run(["git", "-C", str(root), *args], check=True, capture_output=True, text=True).stdout
 
 
 def _python_files(root: Path, folders: list[str]) -> list[str]:

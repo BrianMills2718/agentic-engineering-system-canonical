@@ -81,6 +81,7 @@ import yaml
 
 from lockstep.checks.arch import LIKEC4
 from lockstep.checks.sources import DEFAULT_HUMAN_PATTERN
+from lockstep.gitio import default_branch
 
 CHECK_NAMES = ("trace", "arch", "test-first", "sources", "docmeta", "project", "instructions", "changed", "suppressions",
                "prior-art", "layout", "seams", "maintainability", "mutation", "core-model")
@@ -404,8 +405,7 @@ def _on_default_branch(repo: Path, name: str) -> str:
     def read(*args: str) -> str:
         done = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, errors="replace")
         return done.stdout if done.returncode == 0 else ""
-    default = read("symbolic-ref", "-q", "--short", "refs/remotes/origin/HEAD").strip() or "origin/main"
-    return read("show", f"{default}:{name}")
+    return read("show", f"{default_branch(repo)}:{name}")
 
 
 def copier_answer_on(repo: Path, key: str) -> bool:

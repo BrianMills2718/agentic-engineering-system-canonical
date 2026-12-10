@@ -59,11 +59,11 @@ from __future__ import annotations
 import argparse
 import ast
 import datetime
-import os
 from pathlib import Path
 import re
-import subprocess
 import sys
+
+from lockstep.gitio import git_read as git
 
 CONTRACT_PATH_RE = re.compile(
     r"(?:^|/)tests/(?:test_user_contract(?:_[A-Za-z0-9_]+)?\.py|user_contract\.spec\.(?:js|mjs|ts))$"
@@ -74,21 +74,6 @@ APPROVAL_RE = re.compile(
 JS_TEST_START_RE = re.compile(
     r"""(?m)^[ \t]*(test|it)(\.(?:skip|fixme|only))?\s*\(\s*(['"`])(.+?)\3\s*,"""
 )
-
-
-def git_env() -> dict[str, str]:
-    """Return an environment without hook-injected GIT_ variables so `git -C` reads the target repo."""
-    return {
-        k: v
-        for k, v in os.environ.items()
-        if k not in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_PREFIX", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY")
-    }
-
-
-def git(repo: Path, *args: str) -> str | None:
-    """Run a read-only git command in `repo` and return stdout, or None on failure."""
-    proc = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, env=git_env(), check=False)
-    return proc.stdout if proc.returncode == 0 else None
 
 
 def is_contract_path(rel: str) -> bool:

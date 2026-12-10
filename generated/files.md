@@ -161,6 +161,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [src/lockstep/delivery_gate.py](../src/lockstep/delivery_gate.py) | Enforce `criteria-list.json` delivery evidence and cold-auditor receipts in `ship`. |
 | [src/lockstep/doc_projection.py](../src/lockstep/doc_projection.py) | Project declared source-local facts into Markdown; never execute source or repository code. |
 | [src/lockstep/external_repo.py](../src/lockstep/external_repo.py) | Generic, shareable sibling-repository resolution and read-only committed-ref reading for projections. |
+| [src/lockstep/gitio.py](../src/lockstep/gitio.py) | Shared git subprocess helpers: one function per return shape, and the default-branch lookup ship and the checks use. |
 | [src/lockstep/hook.py](../src/lockstep/hook.py) | Agent edit hook (Claude Code, Codex, OpenHands, and Antigravity PreToolUse): guard derived targets and warn or refuse unplanned edits. |
 | [src/lockstep/hook_clients.py](../src/lockstep/hook_clients.py) | Client-specific PreToolUse payload normalization and verdict formatting (Claude, Codex, OpenHands, Antigravity). |
 | [src/lockstep/init_repo.py](../src/lockstep/init_repo.py) | `lockstep init [--repo PATH] [--owner NAME] [--source URL]`: install Lockstep in a repository. |

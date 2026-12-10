@@ -437,6 +437,22 @@ layout:
   - 'resolve_repo(root: Path, slug: str) -> Path | None'
   - 'default_ref(repo: Path) -> str'
   - 'read_external_source(repo: Path, rel_source: str, ref: str | None=None) -> tuple[str, str]'
+- path: src/lockstep/gitio.py
+  purpose: Shared git subprocess helpers and the default-branch lookup used by ship and the checks
+  implements: []
+  tests:
+  - tests/test_ship_sprawl.py
+  - tests/lockstep/test_lockstep_contract_lock.py
+  - tests/lockstep/test_lockstep_criteria_coverage.py
+  - tests/test_intent_gate.py
+  exports:
+  - 'git_env() -> dict[str, str]'
+  - 'git(repo: Path, *args: str) -> str'
+  - 'git_read(repo: Path, *args: str) -> str | None'
+  - 'git_or_empty(repo: Path, *args: str) -> str'
+  - 'git_bytes_or_none(repo: Path, *args: str) -> bytes | None'
+  - 'default_branch(repo: Path) -> str'
+  - 'default_merge_base(repo: Path, head: str) -> str | None'
 - path: src/lockstep/hook.py
   purpose: 'Agent edit hook (Claude Code and Codex PreToolUse): warn about, or refuse, an edit to a file the plan does not declare (behavior 5.1)'
   implements:
@@ -566,8 +582,6 @@ layout:
   tests:
   - tests/lockstep/test_lockstep_contract_lock.py
   exports:
-  - 'git_env() -> dict[str, str]'
-  - 'git(repo: Path, *args: str) -> str | None'
   - 'is_contract_path(rel: str) -> bool'
   - 'valid_approvals(text: str) -> set[tuple[str, str]]'
   - 'has_new_approval(base_text: str, curr_text: str) -> bool'
@@ -588,7 +602,6 @@ layout:
   tests:
   - tests/lockstep/test_lockstep_criteria_coverage.py
   exports:
-  - 'git_env() -> dict[str, str]'
   - 'main(argv: list[str] | None=None) -> int'
 - path: src/lockstep/deletion_guards.py
   purpose: Run the contract lock and criteria coverage against the merge base inside ship

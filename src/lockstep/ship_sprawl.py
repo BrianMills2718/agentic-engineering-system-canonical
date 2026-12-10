@@ -52,6 +52,7 @@ import yaml
 
 from lockstep.checks.changed import compare_with
 from lockstep.checks.config import ConfigError, MODES, _addon_budget, _max_prod_lines
+from lockstep.gitio import git as _git
 
 _BANNED_SRC_STEM = re.compile(r"(?:^|_)(evaluation|benchmark|experiment)(?:_|$)")
 _DEFAULT_MAX_PROD_LINES = 3000
@@ -62,10 +63,6 @@ _NON_PROD_DIRS = frozenset({
     "frontend", "data", "fixtures", "generated", "research", "evidence",
 })
 _SKIP_WALK_PARTS = frozenset({".git", ".venv", "__pycache__", "node_modules", "worktrees"})
-
-
-def _git(repo: Path, *args: str) -> str:
-    return subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True, text=True).stdout
 
 
 def _default_branch_and_base(repo: Path) -> tuple[str, str] | None:

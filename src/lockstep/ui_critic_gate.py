@@ -38,21 +38,16 @@ import argparse
 import datetime
 import json
 import re
-import subprocess
 from collections.abc import Callable
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+from lockstep.gitio import default_merge_base, git_bytes_or_none as _git
 from lockstep.passed_checks import state_dir
 
 _SELF_REVIEWERS = frozenset({"self", "builder", "author", "implementer"})
 _UI_EXTENSIONS = (".tsx", ".jsx", ".vue", ".svelte")
 _SCOPED_JS_TS_PREFIXES = ("ui/src/", "workbench/frontend/src/")
-
-
-def _git(repo: Path, *args: str) -> bytes | None:
-    proc = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, check=False)
-    return proc.stdout if proc.returncode == 0 else None
 
 
 def _origin(repo: Path) -> str:
@@ -62,16 +57,6 @@ def _origin(repo: Path) -> str:
 
 def _records_file() -> Path:
     return state_dir() / "ui_critic.jsonl"
-
-
-def _default_merge_base(repo: Path, head: str) -> str | None:
-    sym = _git(repo, "symbolic-ref", "-q", "--short", "refs/remotes/origin/HEAD")
-    candidates = (sym.decode().strip() if sym else "", "origin/main", "origin/master")
-    for ref in candidates:
-        mb = _git(repo, "merge-base", ref, head) if ref else None
-        if mb:
-            return mb.decode().strip()
-    return None
 
 
 def is_structural_ui_file(path: str) -> bool:
@@ -99,7 +84,7 @@ def is_structural_ui_file(path: str) -> bool:
 
 def changed_ui_files(repo: Path, head: str) -> list[str]:
     """Return sorted repo-relative structural frontend UI files added or modified since the merge base."""
-    base = _default_merge_base(repo, head)
+    base = default_merge_base(repo, head)
     cmd = (
         ("diff", "--name-only", "-z", "--no-renames", "--diff-filter=AM", f"{base}..{head}")
         if base

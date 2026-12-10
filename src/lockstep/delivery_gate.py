@@ -32,18 +32,14 @@ import hashlib
 import json
 import os
 import re
-import subprocess
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from lockstep.gitio import default_merge_base, git_bytes_or_none as _git
+
 DECLARATION = "criteria-list.json"
 _SELF_JUDGES = {"self", "builder", "author", "implementer"}
-
-
-def _git(repo: Path, *args: str) -> bytes | None:
-    done = subprocess.run(["git", "-C", str(repo), *args], capture_output=True)
-    return done.stdout if done.returncode == 0 else None
 
 
 def _origin(repo: Path) -> str:
@@ -151,17 +147,6 @@ def inspect_criteria(repo: Path, ref: str | None = None) -> tuple[dict[str, int]
     return counts, errors, built_rows, digest.hexdigest()
 
 
-def _base_ref(repo: Path, head: str) -> str | None:
-    sym = _git(repo, "symbolic-ref", "-q", "--short", "refs/remotes/origin/HEAD")
-    named = sym.decode().strip() if sym else ""
-    for candidate in (named, "origin/main", "origin/master"):
-        if candidate and _git(repo, "rev-parse", "-q", "--verify", candidate) is not None:
-            mb = _git(repo, "merge-base", candidate, head)
-            if mb:
-                return mb.decode().strip()
-    return None
-
-
 def _recorded_hashes(origin: str) -> set[str]:
     path = _records_file()
     if not path.is_file():
@@ -236,7 +221,7 @@ def refusal(repo: Path, head: str, override: str | None, say: Callable[[str], No
     if counts:
         cut_s = f", {counts['cut']} cut" if counts.get("cut") else ""
         say(f"ship: criteria {counts['built']} built, {counts['partly']} partly, {counts['not_built']} not built{cut_s}")
-    base = _base_ref(repo, head)
+    base = default_merge_base(repo, head)
     _bc, _be, built_base, _bh = inspect_criteria(repo, base) if base else ({}, [], {}, "")
     newly_built = sorted(k for k, v in built_now.items() if built_base.get(k) != v)
     problems = list(errors)
