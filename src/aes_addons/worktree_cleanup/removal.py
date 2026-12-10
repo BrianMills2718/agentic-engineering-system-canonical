@@ -228,7 +228,7 @@ def _log_remove_start(repo: Path, lane: Lane, log) -> None:
             + (" ..." if len(extra) > 20 else ""))
 
 
-def remove(repo: Path, lane: Lane, log: Callable[[str], None], ignore: set[int] | None = None, keep_branch: bool = False) -> bool:
+def _remove(repo: Path, lane: Lane, log: Callable[[str], None], ignore: set[int] | None = None, keep_branch: bool = False) -> bool:
     """Remove the lane's worktree and branch, never leaving a half-deleted tree at the lane's path.
 
     Logs the restore command first, moves the lane aside with `git worktree move` (one rename), checks
@@ -273,6 +273,16 @@ def remove(repo: Path, lane: Lane, log: Callable[[str], None], ignore: set[int] 
             log(f"  branch delete failed: {deleted.stderr.strip()[:200]}")
             return False
     return True
+
+
+def remove(repo: Path, lane: Lane, log: Callable[[str], None], ignore: set[int] | None = None, keep_branch: bool = False) -> bool:
+    """Remove a lane as `_remove` does; a lane whose lock the sweep judged stale is unlocked first and locked again on failure."""
+    if lane.locked:
+        git(repo, "worktree", "unlock", str(lane.path))
+    done = _remove(repo, lane, log, ignore, keep_branch)
+    if lane.locked and not done and lane.path.exists():
+        git(repo, "worktree", "lock", "--reason", lane.lock_reason, str(lane.path))
+    return done
 
 
 def push_archive_ref(repo: Path, ref: str, log: Callable[[str], None]) -> None:

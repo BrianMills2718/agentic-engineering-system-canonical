@@ -116,6 +116,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [src/aes_addons/worktree_cleanup/__init__.py](../src/aes_addons/worktree_cleanup/__init__.py) | Worktree cleanup add-on: removes finished git worktrees, archives idle unmerged ones and rescues abandoned uncommitted work. |
 | [src/aes_addons/worktree_cleanup/__main__.py](../src/aes_addons/worktree_cleanup/__main__.py) | Run the add-on: `python -m aes_addons.worktree_cleanup`, or this file (`~/.local/bin/aes-worktree-cleanup` links here). |
 | [src/aes_addons/worktree_cleanup/gitlane.py](../src/aes_addons/worktree_cleanup/gitlane.py) | Git facts about a repository and its linked worktrees (lanes), and pruning of merged local branches. |
+| [src/aes_addons/worktree_cleanup/leftovers.py](../src/aes_addons/worktree_cleanup/leftovers.py) | Leftovers a sweep can verify as safe: launcher and stale-unit locks, generated-file changes, and loose folders. |
 | [src/aes_addons/worktree_cleanup/primary.py](../src/aes_addons/worktree_cleanup/primary.py) | Fast-forward a repository's primary checkout when it is clean, idle and behind the remote default branch. |
 | [src/aes_addons/worktree_cleanup/removal.py](../src/aes_addons/worktree_cleanup/removal.py) | Removing a lane without losing work: ignored-file checks, the move-aside removal, and archiving unmerged tips. |
 | [src/aes_addons/worktree_cleanup/rescue.py](../src/aes_addons/worktree_cleanup/rescue.py) | Rescue an idle lane's uncommitted work to a pushed `rescue/` branch, then remove the lane. |

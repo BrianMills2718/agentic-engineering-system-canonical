@@ -105,7 +105,7 @@ Implemented by:
 
 ID: `worktree-cleanup/keep-locked-worktrees` — Status: **implemented and tested**
 
-`aes-worktree-cleanup` SHALL keep a worktree that git reports as locked (`git worktree lock`), whatever else is true of it, and SHALL report it as locked, with the lock's reason when one was given. ([spec](../../openspec/specs/worktree-cleanup/spec.md))
+`aes-worktree-cleanup` SHALL keep a worktree that git reports as locked (`git worktree lock`), whatever else is true of it (the exceptions are in "Remove leftovers the sweep can verify as safe"), a... ([spec](../../openspec/specs/worktree-cleanup/spec.md))
 
 Implemented by:
 
@@ -163,6 +163,26 @@ Implemented by:
 - Scenario `ignored-non-cache-files-under-1-mib-do-not-keep-a-lane`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_ignored_non_cache_files_under_1_mib_do_not_keep_a_lane` ([`tests/aes_addons/test_worktree_cleanup.py:848`](../../tests/aes_addons/test_worktree_cleanup.py#L848))
 - Scenario `regenerable-caches-do-not-keep-a-lane`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_regenerable_caches_do_not_keep_a_lane` ([`tests/aes_addons/test_worktree_cleanup.py:861`](../../tests/aes_addons/test_worktree_cleanup.py#L861))
 - Scenario `mutmut-output-and-configured-cache-folders-do-not-keep-a-lane`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_import_linter_cache_and_configured_rebuildable_do_not_keep_a_lane` ([`tests/aes_addons/test_worktree_cleanup.py:891`](../../tests/aes_addons/test_worktree_cleanup.py#L891))
+
+## remove leftovers the sweep can verify as safe
+
+ID: `worktree-cleanup/remove-leftovers-the-sweep-can-verify-as-safe` — Status: **implemented and tested**
+
+`aes-worktree-cleanup` SHALL also clear five kinds of leftover, each switched by a key of `addons.worktree-cleanup` (all on by default; a switch must be `true` or `false`, a list a list of non-empt... ([spec](../../openspec/specs/worktree-cleanup/spec.md))
+
+Implemented by:
+
+- `aes_addons.worktree_cleanup.leftovers` — [`src/aes_addons/worktree_cleanup/leftovers.py:1`](../../src/aes_addons/worktree_cleanup/leftovers.py#L1)
+
+- Scenario `a-clean-launcher-locked-lane-on-a-remote-is-removed`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_a_clean_launcher_locked_lane_on_a_remote_is_removed` ([`tests/aes_addons/test_worktree_cleanup.py:1276`](../../tests/aes_addons/test_worktree_cleanup.py#L1276))
+- Scenario `a-launcher-locked-lane-with-changes-or-unpushed-work-is-kept`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_a_launcher_locked_lane_with_changes_or_unpushed_work_is_kept` ([`tests/aes_addons/test_worktree_cleanup.py:1283`](../../tests/aes_addons/test_worktree_cleanup.py#L1283))
+- Scenario `a-lock-naming-a-missing-unit-is-stale`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_a_lock_naming_a_missing_unit_is_stale_and_an_existing_unit_keeps_the_lane` ([`tests/aes_addons/test_worktree_cleanup.py:1299`](../../tests/aes_addons/test_worktree_cleanup.py#L1299))
+- Scenario `each-leftover-removal-can-be-switched-off`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_each_leftover_removal_can_be_switched_off` ([`tests/aes_addons/test_worktree_cleanup.py:1312`](../../tests/aes_addons/test_worktree_cleanup.py#L1312))
+- Scenario `empty-folder-trees-are-removed-with-rmdir-semantics`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_empty_folder_trees_are_removed_and_folders_with_files_stay` ([`tests/aes_addons/test_worktree_cleanup.py:1325`](../../tests/aes_addons/test_worktree_cleanup.py#L1325))
+- Scenario `a-standalone-clone-with-every-commit-on-a-remote-is-removed`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_a_standalone_clone_with_every_commit_on_a_remote_is_removed` ([`tests/aes_addons/test_worktree_cleanup.py:1349`](../../tests/aes_addons/test_worktree_cleanup.py#L1349))
+- Scenario `a-standalone-clone-with-unpushed-commits-is-bundled-first`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_a_standalone_clone_with_unpushed_commits_is_bundled_first_and_a_dirty_one_is_kept` ([`tests/aes_addons/test_worktree_cleanup.py:1356`](../../tests/aes_addons/test_worktree_cleanup.py#L1356))
+- Scenario `changes-to-generated-files-alone-do-not-keep-a-lane`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_changes_to_generated_files_alone_do_not_keep_a_lane_but_a_real_edit_does` ([`tests/aes_addons/test_worktree_cleanup.py:1369`](../../tests/aes_addons/test_worktree_cleanup.py#L1369))
+- Scenario `a-folder-whose-worktree-record-is-gone-is-moved-aside`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_a_folder_whose_worktree_record_is_gone_is_moved_aside` ([`tests/aes_addons/test_worktree_cleanup.py:1386`](../../tests/aes_addons/test_worktree_cleanup.py#L1386))
 
 ## rescue idle uncommitted work to a pushed branch
 
