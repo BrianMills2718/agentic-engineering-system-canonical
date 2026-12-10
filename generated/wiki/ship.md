@@ -37,7 +37,7 @@ Implemented by:
 
 ## a check flag that differs from the repository s check follows ship check override
 
-ID: `ship/a-check-flag-that-differs-from-the-repository-s-check-follows-ship-check-override` — Status: **implemented, a scenario has no test**
+ID: `ship/a-check-flag-that-differs-from-the-repository-s-check-follows-ship-check-override` — Status: **implemented and tested**
 
 When `--check` names a command that differs from the one chosen in "ship chooses the repository's own check" (the committed setting, else `make check`), `ship` SHALL follow `ship.check_override` fr... ([spec](../../openspec/specs/ship/spec.md))
 
@@ -46,9 +46,9 @@ Implemented by:
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
 - `lockstep.ship_check_choice` — [`src/lockstep/ship_check_choice.py:1`](../../src/lockstep/ship_check_choice.py#L1)
 
-- Scenario `off-mode-runs-the-flag-silently`: no test
-- Scenario `warn-mode-warns-and-runs-the-flag`: no test
-- Scenario `block-mode-refuses-a-differing-flag`: no test
+- Scenario `off-mode-runs-the-flag-silently`: tested by `tests/test_ship.py::test_a_differing_flag_in_off_mode_runs_silently` ([`tests/test_ship.py:2905`](../../tests/test_ship.py#L2905))
+- Scenario `warn-mode-warns-and-runs-the-flag`: tested by `tests/test_ship.py::test_a_differing_flag_warns_by_default_and_runs` ([`tests/test_ship.py:2914`](../../tests/test_ship.py#L2914)), `tests/test_ship.py::test_a_flag_where_the_repository_has_no_check_is_not_an_override` ([`tests/test_ship.py:2943`](../../tests/test_ship.py#L2943))
+- Scenario `block-mode-refuses-a-differing-flag`: tested by `tests/test_ship.py::test_a_differing_flag_in_block_mode_is_refused_and_does_not_run` ([`tests/test_ship.py:2924`](../../tests/test_ship.py#L2924)), `tests/test_ship.py::test_a_flag_equal_to_the_committed_check_is_not_an_override_even_in_block_mode` ([`tests/test_ship.py:2935`](../../tests/test_ship.py#L2935)), `tests/test_ship.py::test_a_branch_cannot_turn_its_own_override_mode_off` ([`tests/test_ship.py:2951`](../../tests/test_ship.py#L2951))
 
 ## a departure report compares the change with its plan
 
@@ -312,7 +312,7 @@ Implemented by:
 
 ## every ship run records which check it used
 
-ID: `ship/every-ship-run-records-which-check-it-used` — Status: **implemented, a scenario has no test**
+ID: `ship/every-ship-run-records-which-check-it-used` — Status: **implemented and tested**
 
 For every run that reaches the check choice, `ship` SHALL print and log which check it used and where it came from (`committed`, `makefile` or `flag`), and SHALL append one line to `planning-verdic... ([spec](../../openspec/specs/ship/spec.md))
 
@@ -321,7 +321,7 @@ Implemented by:
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
 - `lockstep.ship_check_choice` — [`src/lockstep/ship_check_choice.py:1`](../../src/lockstep/ship_check_choice.py#L1)
 
-- Scenario `the-record-names-the-check-and-its-source`: no test
+- Scenario `the-record-names-the-check-and-its-source`: tested by `tests/test_ship.py::test_the_run_records_the_check_its_source_and_whether_a_flag_overrode_it` ([`tests/test_ship.py:2961`](../../tests/test_ship.py#L2961)), `tests/test_ship.py::test_a_committed_check_run_records_source_committed` ([`tests/test_ship.py:2971`](../../tests/test_ship.py#L2971))
 
 ## gate ship checks on memory admission and cap pytest xdist auto workers
 
@@ -799,7 +799,7 @@ Implemented by:
 
 ## ship chooses the repository s own check
 
-ID: `ship/ship-chooses-the-repository-s-own-check` — Status: **implemented, a scenario has no test**
+ID: `ship/ship-chooses-the-repository-s-own-check` — Status: **implemented and tested**
 
 When `--check` is not given, `ship` SHALL run, in this order: `ship.check` (a non-empty text command) from `lockstep.yaml` on the default branch at `origin`, never the branch being shipped; else `m... ([spec](../../openspec/specs/ship/spec.md))
 
@@ -808,10 +808,10 @@ Implemented by:
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
 - `lockstep.ship_check_choice` — [`src/lockstep/ship_check_choice.py:1`](../../src/lockstep/ship_check_choice.py#L1)
 
-- Scenario `the-committed-setting-is-used`: no test
-- Scenario `without-a-setting-the-makefile-check-is-used`: no test
-- Scenario `with-neither-ship-refuses`: no test
-- Scenario `a-branch-cannot-choose-its-own-check`: no test
+- Scenario `the-committed-setting-is-used`: tested by `tests/test_ship.py::test_the_committed_check_is_used_when_no_flag_is_given` ([`tests/test_ship.py:2842`](../../tests/test_ship.py#L2842)), `tests/test_ship.py::test_a_malformed_check_setting_refuses_naming_it` ([`tests/test_ship.py:2884`](../../tests/test_ship.py#L2884)), `tests/test_ship.py::test_the_doc_only_fast_lane_applies_to_the_committed_check` ([`tests/test_ship.py:2892`](../../tests/test_ship.py#L2892))
+- Scenario `without-a-setting-the-makefile-check-is-used`: tested by `tests/test_ship.py::test_without_a_setting_the_makefile_check_target_is_used` ([`tests/test_ship.py:2852`](../../tests/test_ship.py#L2852))
+- Scenario `with-neither-ship-refuses`: tested by `tests/test_ship.py::test_with_no_setting_and_no_makefile_check_ship_refuses_and_says_how_to_add_one` ([`tests/test_ship.py:2864`](../../tests/test_ship.py#L2864))
+- Scenario `a-branch-cannot-choose-its-own-check`: tested by `tests/test_ship.py::test_a_setting_only_on_the_branch_is_ignored` ([`tests/test_ship.py:2873`](../../tests/test_ship.py#L2873))
 
 ## ship prior art gate obeys checks prior art from the default branch
 
