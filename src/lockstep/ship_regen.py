@@ -14,6 +14,7 @@ Requirement text (generated):
         `ship.regenerate`. The check SHALL still run unchanged, so a failure that regeneration does
         not fix still stops the merge.
 """
+import re
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -21,6 +22,7 @@ from typing import Any
 import yaml
 
 from lockstep.checks.config import SIDE_FILE, ConfigError, _on_default_branch
+from lockstep.checks.project import _strip_generated_blocks
 
 
 def parse_regenerate_setting(data: Any) -> bool:
@@ -33,20 +35,53 @@ def parse_regenerate_setting(data: Any) -> bool:
     return value == "on"
 
 
-def commit_regenerated(run: Any, repo: Path, command: str, allowed: tuple[str, ...] | None = None) -> str | None:
-    """Run `command` on the clean tree and commit what it wrote (only `allowed` paths when given); return a refusal, or None."""
+WHOLE = ("generated/", "docs/status.md", "docs/links.json")  # files that are generated output from top to bottom
+MARKED = re.compile(r"<!-- (lockstep facts: [^>]*|(?:lockstep|code2check) status:[^>]*|lockstep:specs:start) -->.*?"
+                    r"<!-- (/lockstep facts: [^>]*|/(?:lockstep|code2check) status|lockstep:specs:end) -->", re.DOTALL)
+
+
+def _hand_text(text: str) -> list[str]:
+    """The non-blank lines outside every marked generated block (docstring, plan status, facts and specs-index blocks)."""
+    lines = MARKED.sub("", text).splitlines()
+    end, _ = _strip_generated_blocks(lines, 0, len(lines), len(lines))
+    return [line for line in lines[:end] if line.strip()]
+
+
+def _outside_generated(repo: Path, paths: list[str]) -> list[str]:
+    """The changed paths whose text outside generated blocks differs from HEAD (a new or deleted file always does)."""
+    def old(p: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(["git", "-C", str(repo), "show", f"HEAD:{p}"], capture_output=True, text=True)
+    return [p for p in paths if not (p.startswith(WHOLE[0]) or p in WHOLE) and (
+        not (repo / p).is_file() or (o := old(p)).returncode or _hand_text(o.stdout) != _hand_text((repo / p).read_text(errors="replace")))]
+
+
+def _put_back(repo: Path, entries: list[str]) -> None:
+    """Restore every tracked file the run changed and remove every untracked file it added (and folders left empty)."""
+    if tracked := [e[3:] for e in entries if not e.startswith("??")]:
+        subprocess.run(["git", "-C", str(repo), "restore", "--source=HEAD", "--staged", "--worktree", "--", *tracked], capture_output=True)
+    for new in (repo / e[3:] for e in entries if e.startswith("??")):
+        new.unlink(missing_ok=True)
+        while (new := new.parent) != repo and not any(new.iterdir()):
+            new.rmdir()
+
+
+def commit_regenerated(run: Any, repo: Path, command: str) -> str | None:
+    """Run `command` on the clean tree; commit what it wrote when that is only generated text, else put the tree back and refuse."""
     result = run.step("regenerate the generated pages", command, shell=True)
-    if result.returncode != 0:
-        return f"`{command}` failed (exit {result.returncode}); run it, commit, then ship again\n" + "\n".join((result.stdout + result.stderr).rstrip().splitlines()[-10:])
-    paths = [e[3:] for e in subprocess.run(["git", "-C", str(repo), "status", "--porcelain", "-z", "--untracked-files=all"],
-                                           capture_output=True, text=True).stdout.split("\0") if len(e) > 3]
-    if others := [p for p in paths if allowed is not None and p not in allowed]:
-        return f"`{command}` also changed {', '.join(others)}; review and commit them, then ship again"
+    entries = [e for e in subprocess.run(["git", "-C", str(repo), "status", "--porcelain", "-z", "--untracked-files=all"],
+                                         capture_output=True, text=True).stdout.split("\0") if len(e) > 3]
+    paths = [e[3:] for e in entries]
+    others = [] if result.returncode else _outside_generated(repo, paths)
+    if result.returncode or others:
+        _put_back(repo, entries)
+        return (f"`{command}` failed (exit {result.returncode}); run it, commit, then ship again\n" + "\n".join((result.stdout + result.stderr).rstrip().splitlines()[-10:])
+                if result.returncode else f"`{command}` changed {', '.join(others)} outside generated text; the tree is put back. Review that change, commit it, then ship again")
     if paths and (run.step("stage the generated pages", ["git", "-C", str(repo), "add", "--", *paths]).returncode or run.step(
             "commit the generated pages", ["git", "-C", str(repo), "commit", "-q", "--no-verify", "-m", "Regenerate stale generated pages (ship)"]).returncode):
         return f"regenerated {', '.join(paths)} but could not commit it; commit it, then ship again"
     if paths:
-        run.say(f"ship: regenerated {', '.join(paths)} and committed it")
+        short = subprocess.run(["git", "-C", str(repo), "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
+        run.say(f"ship: regenerated {', '.join(paths)} and committed it as {short}")
     return None
 
 
