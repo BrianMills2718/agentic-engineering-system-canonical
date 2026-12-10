@@ -277,7 +277,8 @@ def _max_prod_lines(data: dict) -> int | None:
 def _size_settings(data: dict) -> dict:
     """`maintainability` total_mode, addons.mode, file_mode, unused_mode, max_file_bytes, estimate_ratio; ConfigError if invalid."""
     sec = data.get("maintainability") or {}
-    addons = sec.get("addons") if isinstance(sec.get("addons"), dict) else {}
+    raw_addons = sec.get("addons")
+    addons: dict = raw_addons if isinstance(raw_addons, dict) else {}
     out = {"total_mode": sec.get("total_mode", "block"), "addons_mode": addons.get("mode", "block"),
            "file_mode": sec.get("file_mode", "block"),
            "unused_mode": sec.get("unused_mode", "report"), "max_file_bytes": sec.get("max_file_bytes"),
