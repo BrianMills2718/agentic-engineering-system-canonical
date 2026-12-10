@@ -103,6 +103,10 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [openspec/changes/archive/2026-12-09-validate-check-budget/proposal.md](../openspec/changes/archive/2026-12-09-validate-check-budget/proposal.md) | Refuse a malformed check budget where it is added |
 | [openspec/changes/archive/2026-12-09-validate-check-budget/specs/ship/spec.md](../openspec/changes/archive/2026-12-09-validate-check-budget/specs/ship/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-09-validate-check-budget/tasks.md](../openspec/changes/archive/2026-12-09-validate-check-budget/tasks.md) | Markdown document |
+| [openspec/changes/archive/2026-12-09-worktree-cleanup-leftovers/.openspec.yaml](../openspec/changes/archive/2026-12-09-worktree-cleanup-leftovers/.openspec.yaml) | YAML configuration |
+| [openspec/changes/archive/2026-12-09-worktree-cleanup-leftovers/proposal.md](../openspec/changes/archive/2026-12-09-worktree-cleanup-leftovers/proposal.md) | Markdown document |
+| [openspec/changes/archive/2026-12-09-worktree-cleanup-leftovers/specs/worktree-cleanup/spec.md](../openspec/changes/archive/2026-12-09-worktree-cleanup-leftovers/specs/worktree-cleanup/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-09-worktree-cleanup-leftovers/tasks.md](../openspec/changes/archive/2026-12-09-worktree-cleanup-leftovers/tasks.md) | Markdown document |
 | [openspec/config.yaml](../openspec/config.yaml) | YAML configuration |
 | [openspec/specs/.gitkeep](../openspec/specs/.gitkeep) | Repository file |
 | [openspec/specs/lockstep-checks/spec.md](../openspec/specs/lockstep-checks/spec.md) | Lockstep validation, traceability, plan format, doc-fact projection, and packaging checks. |
