@@ -98,6 +98,9 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [openspec/changes/archive/2026-12-10-ship-chooses-the-repository-check/proposal.md](../openspec/changes/archive/2026-12-10-ship-chooses-the-repository-check/proposal.md) | ship chooses the repository's own check |
 | [openspec/changes/archive/2026-12-10-ship-chooses-the-repository-check/specs/ship/spec.md](../openspec/changes/archive/2026-12-10-ship-chooses-the-repository-check/specs/ship/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-10-ship-chooses-the-repository-check/tasks.md](../openspec/changes/archive/2026-12-10-ship-chooses-the-repository-check/tasks.md) | Markdown document |
+| [openspec/changes/archive/2026-12-10-ship-regenerates-stale-pages/proposal.md](../openspec/changes/archive/2026-12-10-ship-regenerates-stale-pages/proposal.md) | ship regenerates stale generated pages before the check |
+| [openspec/changes/archive/2026-12-10-ship-regenerates-stale-pages/specs/ship/spec.md](../openspec/changes/archive/2026-12-10-ship-regenerates-stale-pages/specs/ship/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-10-ship-regenerates-stale-pages/tasks.md](../openspec/changes/archive/2026-12-10-ship-regenerates-stale-pages/tasks.md) | Markdown document |
 | [openspec/changes/archive/2026-12-10-wording-only-in-commit-message/proposal.md](../openspec/changes/archive/2026-12-10-wording-only-in-commit-message/proposal.md) | Markdown document |
 | [openspec/changes/archive/2026-12-10-wording-only-in-commit-message/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-10-wording-only-in-commit-message/specs/lockstep-checks/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-10-wording-only-in-commit-message/tasks.md](../openspec/changes/archive/2026-12-10-wording-only-in-commit-message/tasks.md) | Markdown document |
@@ -180,6 +183,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [src/lockstep/ship_check_choice.py](../src/lockstep/ship_check_choice.py) | Which check `ship` runs: the repository's own, from its default branch, not whatever the merging agent types. |
 | [src/lockstep/ship_fast.py](../src/lockstep/ship_fast.py) | Stdlib-only speed and resilience helpers for ship: doc-only fast lane, merge retry, push dedup, and sweep PYTHONPATH. |
 | [src/lockstep/ship_planning.py](../src/lockstep/ship_planning.py) | Planning-package, one-page-plan, plan-repair, and upkeep-only gate helpers for `ship`. |
+| [src/lockstep/ship_regen.py](../src/lockstep/ship_regen.py) | Regenerate stale generated pages before the check, so stale output never costs a refused run. |
 | [src/lockstep/ship_sprawl.py](../src/lockstep/ship_sprawl.py) | Anti-sprawl merge gates for ship: max_prod_lines budget and no-eval-in-src. |
 | [src/lockstep/side_file.py](../src/lockstep/side_file.py) | Read and check Lockstep's side file, `lockstep.yaml` at the repository root. |
 | [src/lockstep/symbol_gate.py](../src/lockstep/symbol_gate.py) | Report the public functions and classes, and the declared signatures, that a change to a planned file adds against the plan (behavior 5.5). |

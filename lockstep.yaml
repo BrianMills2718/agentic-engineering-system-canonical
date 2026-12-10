@@ -705,6 +705,16 @@ layout:
   - 'slow_steps(stamps: list[tuple[float, str]], elapsed: float, top: int=TOP_GAPS) -> list[tuple[float, str]]'
   - 'timed_step(run: Any, name: str, cmd: list[str] | str, env: dict[str, str] | None) -> subprocess.CompletedProcess[str]'
   - 'report_budget(run: Any, repo: Path) -> str | None'
+- path: src/lockstep/ship_regen.py
+  purpose: "Before the check, regenerate stale generated pages and commit them unless ship.regenerate is off on the default branch"
+  implements:
+  - ship/ship-regenerates-stale-generated-pages-before-the-check
+  tests:
+  - tests/test_ship.py
+  exports:
+  - 'parse_regenerate_setting(data: Any) -> bool'
+  - 'commit_regenerated(run: Any, repo: Path, command: str, allowed: tuple[str, ...] | None=None) -> str | None'
+  - 'regenerate_stale(run: Any, repo: Path, command: str) -> str | None'
 - path: src/lockstep/ship_fast.py
   purpose: Stdlib-only speed and resilience helpers for ship (doc-only fast lane, merge retry, push dedup, sweep PYTHONPATH, memory admission)
   implements:
