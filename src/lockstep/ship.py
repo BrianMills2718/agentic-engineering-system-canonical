@@ -11,22 +11,12 @@ unless `--recheck`); verify clean tree/HEAD; push, open/merge PR pinned to HEAD,
 Implements: ship/install-ship-as-a-command-from-the-public-repository
 Implements: ship/merge-only-the-commit-whose-check-passed
 Implements: ship/rebase-a-branch-that-is-behind-the-default-branch-before-checking-it
-Implements: ship/check-every-one-page-plan-a-merge-adds-or-changes
-Implements: ship/company-planning-checks-are-a-switchable-add-on
-Implements: ship/add-on-gates-switch-off-from-the-copier-answers
-Implements: ship/refuse-a-branch-whose-hidden-acceptance-run-failed-or-is-out-of-date
-Implements: ship/refuse-a-merge-whose-openspec-change-lacks-a-prior-art-record
 Implements: ship/prepare-a-fresh-worktree-s-environment-before-the-check
 Implements: ship/skip-a-check-that-already-passed-on-the-same-tree
 Implements: ship/keep-its-own-lane-when-the-caller-still-needs-it
-Implements: ship/refuse-goals-that-do-not-name-their-sources
-Implements: ship/merge-with-a-method-the-repository-allows
 Implements: ship/limit-how-many-checks-run-at-once
-Implements: ship/settings-come-from-config
 Implements: ship/regenerate-a-status-page-conflict-and-rerun-hidden-tests-after-ship-s-own-rebase
-Implements: ship/route-gh-by-repository-owner
 Implements: ship/do-not-delete-the-caller-s-live-working-directory
-Implements: ship/ship-prior-art-gate-obeys-checks-prior-art-from-the-default-branch
 Implements: ship/gate-ship-checks-on-memory-admission-and-cap-pytest-xdist-auto-workers
 Implements: ship/enforce-criteria-delivery-evidence-and-report-row-counts-in-ship
 Implements: ship/rebase-and-recheck-when-the-default-branch-moves-during-the-check
@@ -54,70 +44,6 @@ Requirement text (generated):
         refuse the merge with nothing pushed, and name the conflicting paths. When the branch is
         already on the remote, or the fetch fails, it SHALL print and log one line saying it did not
         rebase and why, and go on.
-    ship/check-every-one-page-plan-a-merge-adds-or-changes: A one-page plan is a `.md` file
-        committed under `docs/plans/` that carries the line `Plan size: small`. Text inside a fenced
-        code block is a quotation, not the page's own: the marker line, the headings and the read
-        line count only outside code blocks. Before the planning gate and the check run,
-        `scripts/ship.py` SHALL check every one-page plan that the merge (from the merge base with
-        the default branch to HEAD) adds, changes or renames, whatever characters its file name
-        holds; when no merge base is found it SHALL check every committed one-page plan. A one-page
-        plan is complete when it has the five headings `## Goal`, `## How Brian judges it`, `## Cost
-        and time`, `## Scoring fixed beforehand` and `## What already exists`, at most 150 lines,
-        and a line that starts `Independent read: <YYYY-MM-DD>, pass` with a real date; when the
-        page has more than one line that starts `Independent read:`, the last one counts. A page
-        that starts with a byte-order mark or holds bytes that are not UTF-8 SHALL be checked, not
-        skipped. ship SHALL refuse the merge, with nothing pushed, when a page it checked is not
-        complete, naming the page, each thing it lacks and the rule; no exception for a plan repair
-        or an upkeep-only change SHALL let that page merge. For each complete page it SHALL print
-        and log one line naming it. Under this requirement ship SHALL not refuse a merge for a plan
-        page that lacks the line `Plan size: small`, for a one-page plan the merge does not touch,
-        or for one the merge deletes.
-    ship/company-planning-checks-are-a-switchable-add-on: The Company Planning merge checks (the
-        planning-package gate and its validator launch, the new-repository and plan-list rules, the
-        one-page-plan check, and the plan-repair, upkeep-only and record-only exemptions) SHALL live
-        in the add-on `aes_addons.company_planning`, outside core's line budget. `ship` SHALL load
-        it only to run a gate that `planning.gate` or `planning.one_page_plans` in `lockstep.yaml`
-        (or the copier answers) leaves on; both stay `off` by default and keep their `off`, `warn`
-        and `block` modes. When the add-on cannot be imported, an enabled gate SHALL refuse the
-        merge as unavailable (recorded as `unavailable`), never pass silently. A repository's
-        results with the add-on present SHALL be the same as before the move.
-    ship/add-on-gates-switch-off-from-the-copier-answers: `scripts/ship.py` SHALL read the keys
-        `ship_planning_gate` and `ship_one_page_plans` from `.copier-answers.yml` on the default
-        branch at `origin` (never from the branch being shipped, so a branch cannot turn its own
-        gate off), reading each as a top-level `key: value` line. When a key's value is `false` (any
-        letter case), ship SHALL skip that gate (the whole planning gate with its plan-repair and
-        upkeep exceptions, or the one-page-plan check) and print and log `ship: planning gate: off
-        (.copier-answers.yml ship_planning_gate: false)` or `ship: one-page plans: off
-        (.copier-answers.yml ship_one_page_plans: false)`. A missing file, a missing key or any
-        other value SHALL leave the gate on. The prior-art check is governed by `checks.prior-art`
-        in `lockstep.yaml` (defaulting to `block`), not `.copier-answers.yml`.
-    ship/refuse-a-branch-whose-hidden-acceptance-run-failed-or-is-out-of-date: After it has caught
-        up with the default branch and before it runs the check, `scripts/ship.py` SHALL read every
-        readable `summary.json` under
-        `${XDG_STATE_HOME:-~/.local/state}/lockstep-runs/<repository>/` (the main checkout's folder
-        name) whose `branch` is the branch being shipped or whose `head` is a commit reachable from
-        HEAD and not from the default branch; an unreadable one SHALL be skipped with a printed
-        warning. When there is at least one, ship SHALL refuse the merge with nothing pushed, naming
-        `lockstep accept check <change>` as the way to record a new run, unless the newest by run id
-        has `accept.exit` 0, a positive integer `accept.passed`, zero `accept.failed` and
-        `accept.errors`, `uncommitted` 0, and `head` equal to HEAD as it will be merged (so a branch
-        that was rebased must be checked again). With none, ship SHALL print and log `ship: no
-        hidden-test run recorded for this branch` and go on; a run made by another user or under
-        another `XDG_STATE_HOME` is not found, which this message makes visible. Missing or
-        malformed acceptance counts SHALL refuse a matching record, including a record rewritten
-        after ship's own rebase. A legacy record with valid exit, pass, failure and error fields may
-        omit the skipped count.
-    ship/refuse-a-merge-whose-openspec-change-lacks-a-prior-art-record: Before the planning gate and
-        the check, `ship` SHALL run Lockstep's prior-art check (`src/lockstep/prior_art.py`, the
-        file beside ship's own module) with `--repo` set to the repository and `--files` set to
-        every file under `openspec/changes/` that the merge (from the merge base with the default
-        branch to HEAD) adds or changes; when no merge base is found it SHALL run it without
-        `--files`. When the merge adds or changes no file under `openspec/changes/` it SHALL run
-        nothing and print and log one line saying so. It SHALL refuse the merge, with nothing
-        pushed, when the check exits 1, showing what the check printed. When the check file is
-        missing it SHALL refuse the merge and say to reinstall `ship`; when the check exits with any
-        status other than 0 or 1 it SHALL refuse the merge, show the exit status and say this is not
-        a verdict on the record. When the check exits 0 it SHALL print and log its summary line.
     ship/prepare-a-fresh-worktree-s-environment-before-the-check: Before running the check,
         `scripts/ship.py` SHALL run `uv sync --all-extras` when the repository top has a `uv.lock`
         or `pyproject.toml` and the check is a `make` command (the repository's own Makefile check,
@@ -143,28 +69,6 @@ Requirement text (generated):
         --keep-lane`), and SHALL print and log `ship: kept this lane (--keep-lane); the periodic
         sweep removes it once idle`. The repository's other finished lanes SHALL still be removed.
         Without the flag, ship SHALL remove its own lane as before.
-    ship/refuse-goals-that-do-not-name-their-sources: When ship extracts Company Planning's
-        validator from company-planning's `origin/main`, `scripts/ship.py` SHALL extract the
-        validator's folder and, when `origin/main` has them,
-        `plugins/company-planning/scripts/goal_provenance.py` and `goal_provenance_prompt.yaml`,
-        each at its path in company-planning, so the validator runs the goal provenance check. When
-        `origin/main` has neither, ship SHALL extract the validator's folder alone, as before. After
-        the validator runs, ship SHALL print and log `ship: goal provenance: <ok|WAIT|FAIL>
-        (required from <date>)` from the validator's goal provenance line, so the date a waiting
-        repository starts being refused is on screen. The validator's exit status still decides the
-        merge.
-    ship/merge-with-a-method-the-repository-allows: Before the check, `scripts/ship.py` SHALL read
-        which merge methods the repository allows (`gh repo view --json
-        mergeCommitAllowed,rebaseMergeAllowed,squashMergeAllowed,viewerDefaultMergeMethod,defaultBranchRef`)
-        and whether its default branch requires linear history (branch protection
-        `required_linear_history` or an active ruleset rule of type `required_linear_history`);
-        linear history rules out `merge`. It SHALL merge with `--method` when that method is
-        allowed, else with the repository's default method when allowed, else with the first allowed
-        of rebase, squash, merge, and SHALL print and log each replacement of `--method`. When no
-        method is allowed it SHALL stop with exit status 1 before the check and push nothing. When
-        the settings cannot be read it SHALL use `--method`, else `merge`, and say the settings were
-        unreadable (a branch that is not protected, or protection that cannot be read without admin
-        rights, is not a refusal).
     ship/limit-how-many-checks-run-at-once: `scripts/ship.py` SHALL take one of `$SHIP_CHECK_SLOTS`
         (default 3) machine-wide check slots before it sets up the environment and runs the check,
         and SHALL hold it until the check ends. A slot is a file lock under
@@ -173,12 +77,6 @@ Requirement text (generated):
         (default 1800), and then stop with exit status 1 and nothing pushed. A slot count of 0 SHALL
         turn the limit off. A run that skips its check because the tree already passed SHALL take no
         slot.
-    ship/settings-come-from-config: Where the plan list lives SHALL be read when it is needed: from
-        `$SHIP_PERSONAL_VPS` and `$SHIP_PLAN_LIST` when set, else from the top-level
-        `plan_list_checkout:` and `plan_list_path:` keys of `graph-config.yaml` beside the project
-        graph (found as requirement `the-project-graph-is-named-in-lockstep-yaml` says). When either
-        is not named, a new repository with a package SHALL be refused with a message naming both
-        keys; nothing is pushed. No other run reads them.
     ship/regenerate-a-status-page-conflict-and-rerun-hidden-tests-after-ship-s-own-rebase: When the
         rebase in "Rebase a branch that is behind the default branch before checking it" stops and
         every conflicted path is `docs/status.md`, `ship` SHALL take the default branch's copy,
@@ -193,25 +91,12 @@ Requirement text (generated):
         folder>`; no environment variable sets it) and judge the rewritten record; a
         `ship.accept_rerun` that is not a non-empty text SHALL refuse the merge naming the setting;
         a record out of date for any other reason SHALL still be refused.
-    ship/route-gh-by-repository-owner: `ship` and its `privacy_gate` visibility probe SHALL select
-        the `gh` executable for a repository by its `origin` owner instead of hardcoding plain `gh`:
-        use `SHIP_GH` when set, else plain `gh` when `GH_CONFIG_DIR` is explicitly set in the
-        environment, else the `github_accounts:` wrapper configured for the `origin` owner in
-        `graph-config.yaml` when available on `PATH`, else a matching `gh-<owner>` wrapper on `PATH`
-        (case-insensitive, punctuation stripped), else plain `gh`.
     ship/do-not-delete-the-caller-s-live-working-directory: When `ship` is invoked from a current
         working directory inside the worktree lane being shipped and neither `--keep-lane` nor
         `--sweep-current` is set, `ship` SHALL keep that lane via `--keep-lane` (while still
         sweeping other finished lanes) and SHALL print `cd <main_repo>` and `--sweep-current`
         guidance so the calling shell is not left in a deleted directory. When `--sweep-current` is
         explicitly passed, `ship` SHALL remove the current lane and print `cd <main_repo>`.
-    ship/ship-prior-art-gate-obeys-checks-prior-art-from-the-default-branch: `ship` MUST read
-        `checks.prior-art` from `lockstep.yaml` on the default branch at `origin` (defaulting to
-        `block`, tolerating unknown sibling check names written by newer Lockstep versions) and
-        record each run's verdict in `planning-verdicts/` (shown by `lockstep status --parts`):
-        `off` MUST skip the prior-art check, `warn` MUST run it and merge with a warning when a
-        change lacks a valid record (still refusing when the check tool itself cannot run), and
-        `block` MUST refuse merges with missing or invalid prior-art records.
     ship/gate-ship-checks-on-memory-admission-and-cap-pytest-xdist-auto-workers: Before acquiring a
         check slot for a non-fast repository check inside `ship`, `ship` SHALL wait while Linux
         reports memory pressure (`MemAvailable` below `$SHIP_MIN_MEM_GIB`, default `2.0` GiB, or
@@ -258,250 +143,34 @@ Requirement text (generated):
 """
 import argparse
 import contextlib
-import datetime
 import fcntl
-import json
 import os
 import shutil
 import subprocess
 import sys
 import time
 from pathlib import Path
-from collections.abc import Callable
 
 from lockstep import deletion_guards, delivery_gate, intent_gate, privacy_gate, ship_budget, ship_check_choice, ship_regen, ship_status, ui_critic_gate
 from lockstep.passed_checks import already_passed, record_pass, state_dir
-from lockstep.plan_run import acceptance_record_refusal, latest_acceptance_record, load_acceptance_record
-from lockstep.ship_fast import FAST_CHECK_SLOTS, check_env, default_branch_ref, merge_pr_with_retry, push_env, resolve_doc_fast_check, sweep_env, verify_post_check_freshness, wait_for_memory
+from lockstep.ship_fast import FAST_CHECK_SLOTS, check_env, default_branch_ref, resolve_doc_fast_check, sweep_env, verify_post_check_freshness, wait_for_memory
 from lockstep.ship_sprawl import sprawl_refusal
 from lockstep.ship_planning import (
-    _Skipped, _Unavailable, is_makefile_check as is_makefile_check, merge_base, prepare_environment,
+    is_makefile_check as is_makefile_check, prepare_environment,
     PLANS_DIR as PLANS_DIR, incomplete_pages as incomplete_pages,  # read as ship.* by code2-workspace's planning-gate.sh
+    one_page_plans as one_page_plans,  # imported from lockstep.ship by code2-workspace's repo_verdict.py
 )
+from lockstep.ship_gates import _check_planning_gates, accept_refusal
+from lockstep.ship_merge import METHODS, _gh_for, _merge, choose_method
+from lockstep.ship_run import Run as Run, default_log_dir as default_log_dir, git
 
-METHODS = {"MERGE": "merge", "REBASE": "rebase", "SQUASH": "squash"}
-# The repository settings that enable each method, and the order tried when the wanted one is not allowed.
-ENABLED_BY = {"merge": "mergeCommitAllowed", "rebase": "rebaseMergeAllowed", "squash": "squashMergeAllowed"}
-FALLBACK_ORDER = ("rebase", "squash", "merge")
-SETTINGS_FIELDS = "defaultBranchRef,viewerDefaultMergeMethod," + ",".join(ENABLED_BY.values())
-
-
-def default_log_dir(name: str) -> Path:
-    """~/code2/.<name>-logs where the ~/code2 workspace exists (its scripts read it), else
-    ${XDG_STATE_HOME:-~/.local/state}/<name>/logs, so another machine gets no ~/code2 folder."""
-    workspace = Path.home() / "code2"
-    if workspace.is_dir():
-        return workspace / f".{name}-logs"
-    return Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local" / "state") / name / "logs"
-PRIOR_ART_RULE = "prior-art rule (every OpenSpec change that adds a requirement holds an inline `## Prior art` section in proposal.md or a decided prior-art.json)"
 CHECK_SLOTS = 3        # checks that may run at once on this machine (Brian, 2026-11-09: "i approve decision 2 and anything else that makes this more efficent")
 SLOT_WAIT = 1800.0     # seconds a run waits for a slot before it stops
 SLOT_POLL = 2.0        # seconds between looks at the slots
 
 
-class Run:
-    """One ship run: prints each step and appends it, with the check's full output, to the day's log."""
-
-    def __init__(self, repo: Path, log_dir: Path | None = None):
-        """Open the day's log (in log_dir when given, e.g. `lockstep plan check`'s own folder) and record the start."""
-        self.repo = repo
-        self.rebased_from: str | None = None  # the head before ship's own rebase, when it rebased
-        self.fetch_ok: bool = False
-        self.default_tip: str | None = None
-        log_dir = log_dir or Path(os.environ.get("SHIP_LOG_DIR") or default_log_dir("ship"))
-        log_dir.mkdir(parents=True, exist_ok=True)
-        self.log = log_dir / f"{datetime.date.today().isoformat()}.log"
-        self.write(f"\n=== ship {repo} at {datetime.datetime.now().isoformat(timespec='seconds')}")
-
-    def write(self, text: str) -> None:
-        """Append text to the day's log."""
-        with self.log.open("a", encoding="utf-8") as fh:
-            fh.write(text.rstrip("\n") + "\n")
-
-    def say(self, line: str) -> None:
-        """Print one line and append it to the day's log."""
-        print(line)
-        self.write(line)
-
-    def step(self, name: str, cmd: list[str] | str, *, shell: bool = False, env: dict[str, str] | None = None, timed: bool = False) -> subprocess.CompletedProcess:
-        """Run one step in the repository, print and log its exit status and time (`timed`: stamp the output, ship_budget)."""
-        started = time.monotonic()
-        if timed: return ship_budget.timed_step(self, name, cmd, env)
-        result = subprocess.run(cmd, cwd=self.repo, shell=shell, capture_output=True, text=True,
-                                env={**os.environ, "NO_COLOR": "1", **(env or {})})
-        self.say(f"ship: {name}: exit status {result.returncode} ({time.monotonic() - started:.1f} s)")
-        self.write(result.stdout + result.stderr)
-        return result
-
-    def fail(self, message: str) -> int:
-        """Report why the run stopped; exit status 1."""
-        self.say(f"ship: stopped: {message}; exit status 1 (log {self.log})")
-        return 1
-
-
-def git(repo: Path, *args: str) -> str:
-    """Return git's stripped output, raising on failure."""
-    return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, check=True).stdout.strip()
-
-
-# Lockstep's prior-art check, beside this module (ported from code2-workspace 2026-11-20 so ship needs no private checkout).
-PRIOR_ART_CHECK = Path(__file__).resolve().with_name("prior_art.py")
 GENERATED = ("docs/status.md", "docs/links.json")
 REGENERATE = "uv run lockstep check project"             # fixed: no environment override
-PRIOR_ART_PYTHON = ["uv", "run", "--no-project", "--with", "jsonschema", "python"]
-CHANGES_DIR = "openspec/changes/"
-
-
-def prior_art_refusal(run: Run, repo: Path) -> str | None:
-    """Return why the prior-art rule stops the merge, or None when every change the merge touches passes.
-
-    Runs Lockstep's prior-art check (prior_art.py beside this module) on the files under openspec/changes/ that the merge adds or changes
-    (every unarchived change when there is no merge base). Anything other than exit 0 refuses: a check that is
-    missing or cannot run is not taken as a pass.
-
-    Implements: ship/refuse-a-merge-whose-openspec-change-lacks-a-prior-art-record
-
-    Requirement text (generated):
-        ship/refuse-a-merge-whose-openspec-change-lacks-a-prior-art-record: Before the planning gate
-            and the check, `ship` SHALL run Lockstep's prior-art check (`src/lockstep/prior_art.py`,
-            the file beside ship's own module) with `--repo` set to the repository and `--files` set
-            to every file under `openspec/changes/` that the merge (from the merge base with the
-            default branch to HEAD) adds or changes; when no merge base is found it SHALL run it
-            without `--files`. When the merge adds or changes no file under `openspec/changes/` it
-            SHALL run nothing and print and log one line saying so. It SHALL refuse the merge, with
-            nothing pushed, when the check exits 1, showing what the check printed. When the check
-            file is missing it SHALL refuse the merge and say to reinstall `ship`; when the check
-            exits with any status other than 0 or 1 it SHALL refuse the merge, show the exit status
-            and say this is not a verdict on the record. When the check exits 0 it SHALL print and
-            log its summary line.
-    """
-    base = merge_base(repo)
-    files: list[str] | None = None
-    if base:
-        changed = subprocess.run(["git", "-C", str(repo), "diff", "-z", "--name-only", "--diff-filter=d", base, "HEAD",
-                                  "--", CHANGES_DIR], capture_output=True, text=True)
-        if changed.returncode == 0:
-            files = [path for path in changed.stdout.split("\0") if path]
-            if not files:
-                run.say("ship: prior-art check not run: this merge adds or changes no OpenSpec change")
-                return None
-    script = PRIOR_ART_CHECK
-    if not script.is_file():
-        return _Unavailable(f"{PRIOR_ART_RULE}: the prior-art check {script} is missing, so this merge's OpenSpec changes cannot "
-                            "be checked; reinstall ship (uvx --from git+https://github.com/BrianMills2718/agentic-engineering-system-canonical "
-                            "ship, or pull the checkout it runs from) and ship again")
-    python = os.environ.get("SHIP_PRIOR_ART_PYTHON")
-    command = [*(python.split() if python else PRIOR_ART_PYTHON), str(script), "--repo", str(repo)]
-    if files is not None:
-        command += ["--files", *files]
-    result = run.step("prior-art check", command)
-    said = (result.stdout + result.stderr).strip()
-    if result.returncode == 0:
-        run.say(f"ship: {said.splitlines()[-1] if said else 'prior-art check passed'}")
-        return None
-    if result.returncode == 1:
-        return f"{PRIOR_ART_RULE}: an OpenSpec change this merge adds or changes has no decided prior-art record:\n{said}"
-    return _Unavailable(f"{PRIOR_ART_RULE}: the prior-art check could not run (exit {result.returncode}); this is not a verdict "
-                        f"on the record. Its output:\n{said}")
-
-
-def _company_planning_gate(name: str) -> Callable[..., str | None]:
-    """The named Company Planning check from the add-on (`aes_addons.company_planning.gates`).
-
-    The add-on is loaded in-process only when an enabled gate runs the check. When it cannot be imported the gate refuses as
-    unavailable, never passes silently.
-    """
-    def check(run: "Run", repo: Path) -> str | None:
-        try:
-            from aes_addons.company_planning import gates
-        except ImportError as error:
-            return _Unavailable(f"the Company Planning add-on (aes_addons.company_planning) could not be imported ({error})")
-        return getattr(gates, name)(run, repo)
-    return check
-
-
-ANSWERS = ".copier-answers.yml"
-
-
-def addon_off_line(run: "Run", gate: str, key: str) -> None:
-    run.say(f"ship: {gate}: off ({ANSWERS} {key}: false)")
-
-
-def _gated(run: "Run", repo: Path, gate: str, key: str, answers_key: str, check: Callable[["Run", Path], str | None]) -> str | None:
-    """Run and record one planning gate in its mode (lockstep.yaml `planning.<key>`, else the copier answers): its refusal."""
-    from lockstep.checks.config import copier_answer_on, planning_setting
-    from lockstep.checks.gate_records import record_gate_verdict
-    mode, refused, outcome, line = planning_setting(repo, key), None, "off", ""
-    if mode == "off":
-        line = f"ship: {gate}: off (lockstep.yaml planning.{key}: off)"
-    elif not copier_answer_on(repo, answers_key):
-        addon_off_line(run, gate, answers_key)
-        mode = f"off ({ANSWERS} {answers_key})"
-    else:
-        refused = check(run, repo)
-        outcome = ("pass" if not refused else "skipped" if isinstance(refused, _Skipped) else "unavailable"
-                   if isinstance(refused, _Unavailable) else "warn" if mode == "warn" else "refuse")
-        if outcome == "warn":
-            line = f"ship: warning: {gate}: {refused}; not refused (lockstep.yaml planning.{key}: warn)"
-    if line:
-        run.say(line)
-    record_gate_verdict(run.log, repo, gate, mode, outcome, refused, on_error=run.write)
-    return refused if outcome in ("refuse", "unavailable") else None
-
-
-def accept_refusal(run: "Run", repo: Path, branch: str) -> str | None:
-    """Return why the newest hidden-test run recorded for this branch stops the merge, or None.
-
-    Run records are the `summary.json` files `lockstep accept check` writes (spec ship) under
-    ${XDG_STATE_HOME:-~/.local/state}/lockstep-runs/<main checkout folder name>/<run id>/. A record belongs to this
-    branch when its `branch` is this branch's name or its `head` is a commit on this branch (reachable from HEAD,
-    not from the default branch). The newest must show the hidden tests ran and passed, nothing uncommitted, and
-    its head equal to HEAD as it will be merged.
-
-    Implements: ship/refuse-a-branch-whose-hidden-acceptance-run-failed-or-is-out-of-date
-
-    Requirement text (generated):
-        ship/refuse-a-branch-whose-hidden-acceptance-run-failed-or-is-out-of-date: After it has
-            caught up with the default branch and before it runs the check, `scripts/ship.py` SHALL
-            read every readable `summary.json` under
-            `${XDG_STATE_HOME:-~/.local/state}/lockstep-runs/<repository>/` (the main checkout's
-            folder name) whose `branch` is the branch being shipped or whose `head` is a commit
-            reachable from HEAD and not from the default branch; an unreadable one SHALL be skipped
-            with a printed warning. When there is at least one, ship SHALL refuse the merge with
-            nothing pushed, naming `lockstep accept check <change>` as the way to record a new run,
-            unless the newest by run id has `accept.exit` 0, a positive integer `accept.passed`,
-            zero `accept.failed` and `accept.errors`, `uncommitted` 0, and `head` equal to HEAD as
-            it will be merged (so a branch that was rebased must be checked again). With none, ship
-            SHALL print and log `ship: no hidden-test run recorded for this branch` and go on; a run
-            made by another user or under another `XDG_STATE_HOME` is not found, which this message
-            makes visible. Missing or malformed acceptance counts SHALL refuse a matching record,
-            including a record rewritten after ship's own rebase. A legacy record with valid exit,
-            pass, failure and error fields may omit the skipped count.
-    """
-    head = git(repo, "rev-parse", "HEAD")
-    receipt, unreadable = latest_acceptance_record(repo, branch, merge_base(repo), run.rebased_from)
-    for path in unreadable:
-        run.say(f"ship: warning: skipped an unreadable run record {path}")
-    if receipt is None:
-        run.say("ship: no hidden-test run recorded for this branch")
-        return None
-    run_id, rec, run_dir = receipt
-    if (run.rebased_from and run.rebased_from != head
-            and acceptance_record_refusal(run_id, rec, run.rebased_from) is None):
-        # ship's own rebase moved the branch past a passing run: run the hidden tests again on the rebased commit.
-        run.say(f"ship: rebased past run {run_id}; running the hidden tests again at {head[:12]}")
-        command, bad = ship_check_choice.accept_rerun(repo, str(rec.get("change", "")), run_dir)  # lockstep.yaml ship.accept_rerun
-        if bad or command is None: return bad
-        run.step("hidden tests again", command, shell=True)
-        try:
-            rec = load_acceptance_record(run_dir)
-        except (OSError, ValueError):
-            return f"the hidden-test rerun left no readable record in {run_dir}; run `lockstep accept check` in this worktree"
-    refusal = acceptance_record_refusal(run_id, rec, head)
-    if refusal is not None:
-        return refusal
-    run.say(f"ship: hidden tests passed in run {run_id} at {head[:12]} ({rec['accept']['passed']} passed)")
-    return None
 
 
 @contextlib.contextmanager
@@ -548,70 +217,6 @@ def check_slot(run: Run, repo: Path, *, fast: bool = False):
     finally:
         if held is not None:
             held.close()   # closing the file releases the lock
-
-
-def read_json(result: subprocess.CompletedProcess):
-    """Return the JSON a gh step printed, or None when it failed or did not print JSON."""
-    if result.returncode != 0:
-        return None
-    try:
-        return json.loads(result.stdout)
-    except json.JSONDecodeError:
-        return None
-
-
-def _gh_for(run: Run, repo: Path) -> str:
-    """Resolve the owner-routed gh executable for `repo` and log non-default wrappers."""
-    gh = privacy_gate.gh_for_repo(repo)
-    if gh != "gh":
-        run.say(f"ship: gh wrapper: {gh}")
-    return gh
-
-
-def requires_linear_history(run: Run, branch: str, gh: str = "gh") -> bool:
-    """Return whether the branch's protection or an active ruleset requires linear history.
-
-    Unprotected, or protection this login cannot read (404, 403), counts as not required: GitHub enforces
-    the rule at merge time, and a rule that cannot be seen is no reason to refuse before the check.
-    """
-    protection = read_json(run.step(f"read protection of {branch} (exit 1 with a 404 means none)",
-                                    [gh, "api", f"repos/{{owner}}/{{repo}}/branches/{branch}/protection"]))
-    if isinstance(protection, dict) and (protection.get("required_linear_history") or {}).get("enabled"):
-        return True
-    rules = read_json(run.step(f"read rulesets of {branch}",
-                               [gh, "api", f"repos/{{owner}}/{{repo}}/rules/branches/{branch}"]))
-    return isinstance(rules, list) and any(isinstance(r, dict) and r.get("type") == "required_linear_history"
-                                           for r in rules)
-
-
-def choose_method(run: Run, requested: str | None, gh: str = "gh") -> str | None:
-    """Return the merge method to use, or None when the repository allows none (the caller stops the run).
-
-    Read before the check, so a repository that cannot take the merge costs no check. Settings that cannot
-    be read leave the old behaviour (the requested method, else merge) and say so.
-    """
-    info = read_json(run.step("read merge settings", [gh, "repo", "view", "--json", SETTINGS_FIELDS]))
-    if not isinstance(info, dict):
-        method = requested or "merge"
-        run.say(f"ship: merge settings unreadable; using {method} unchecked")
-        return method
-    allowed = [m for m in FALLBACK_ORDER if info.get(ENABLED_BY[m], True)]
-    branch = (info.get("defaultBranchRef") or {}).get("name")
-    why = "the repository's settings disable it"
-    if branch and "merge" in allowed and requires_linear_history(run, branch, gh=gh):
-        allowed.remove("merge")
-        why = f"{branch} requires linear history"
-    if not allowed:
-        return None
-    default = METHODS.get(info.get("viewerDefaultMergeMethod") or "")
-    wanted = requested or default
-    if wanted in allowed:
-        return wanted
-    chosen = allowed[0]
-    if wanted is None:
-        return chosen
-    run.say(f"ship: merge method: {wanted or 'the default'} is not allowed ({why}); using {chosen}")
-    return chosen
 
 
 def _settle_generated_conflicts(run: Run, repo: Path, default: str, rebased: subprocess.CompletedProcess) -> tuple[subprocess.CompletedProcess, bool, list[str]]:
@@ -671,47 +276,6 @@ def catch_up(run: Run, repo: Path, branch: str) -> str | None:
     run.step("abort the rebase", ["git", "-C", str(repo), "rebase", "--abort"])
     return (f"{branch} conflicts with {default} in: {', '.join(conflicts) or 'paths git did not name'}; the branch is unchanged. "
             f"Rebase it onto {default} and resolve these (a log file may take `merge=union` in .gitattributes), then ship again")
-
-
-def _check_prior_art_gate(run: Run, repo: Path) -> str | None:
-    """Run and record the ship `prior-art` gate under `checks.prior-art` from the default branch."""
-    from lockstep.checks.config import check_setting
-    from lockstep.checks.gate_records import record_gate_verdict
-    prior_mode = check_setting(repo, "prior-art")
-    if prior_mode == "off":
-        run.say("ship: prior-art: off (lockstep.yaml checks.prior-art: off)")
-        record_gate_verdict(run.log, repo, "prior-art", prior_mode, "off", None, on_error=run.write)
-        return None
-    no_record = prior_art_refusal(run, repo)
-    outcome = ("pass" if not no_record else "unavailable" if isinstance(no_record, _Unavailable)
-               else "warn" if prior_mode == "warn" else "refuse")
-    if outcome == "warn":
-        run.say(f"ship: warning: prior-art: {no_record}; not refused (lockstep.yaml checks.prior-art: warn)")
-    record_gate_verdict(run.log, repo, "prior-art", prior_mode, outcome, no_record, on_error=run.write)
-    return f"{no_record}\nnothing was pushed" if outcome in ("refuse", "unavailable") else None
-
-
-def _check_planning_gates(run: Run, repo: Path) -> str | None:
-    """Run one-page-plans, prior-art, and planning gates (applying plan-repair and upkeep exemptions)."""
-    from lockstep.checks.config import ConfigError
-    try:
-        incomplete = _gated(run, repo, "one-page plans", "one_page_plans", "ship_one_page_plans",
-                           _company_planning_gate("one_page_plan_refusal"))
-        if incomplete:
-            return f"{incomplete}; nothing was pushed"
-        if prior_err := _check_prior_art_gate(run, repo):
-            return prior_err
-        refused = _gated(run, repo, "planning gate", "gate", "ship_planning_gate",
-                         _company_planning_gate("planning_gate"))
-    except ConfigError as exc:
-        return f"{exc}; nothing was pushed"
-    if not refused:
-        return None
-    try:
-        from aes_addons.company_planning import gates
-    except ImportError:
-        return f"{refused}; nothing was pushed"
-    return gates.exempt_refusal(run, repo, refused)
 
 
 def _run_tree_check(run: Run, repo: Path, head: str, check_cmd: str, recheck: bool, committed: bool = False) -> str | None:
@@ -799,29 +363,6 @@ def main(argv: list[str] | None = None) -> int:
     if status == 0:
         sweep_lanes(run, repo, keep=args.keep_lane or os.environ.get("SHIP_KEEP_LANE") == "1", sweep_current=args.sweep_current)
     return status
-
-
-def _merge(run: "Run", branch: str, head: str, method: str, gh: str = "gh", post: Callable[[str], None] | None = None) -> int:
-    """Push the checked head, open the pull request when there is none, `post` the `ship` status on it, merge it, read it back."""
-    if run.step("push", ["git", "push", "-u", "origin", branch], env=push_env()).returncode != 0:
-        return run.fail("push failed")
-    # Only an open one: `gh pr view <branch>` also returns a merged pull request, and merging that again
-    # exits 0 and reads back MERGED while the new commit never lands (code2-workspace #206, 2026-11-07).
-    view = run.step("find open pull request", [gh, "pr", "list", "--head", branch, "--state", "open", "--json", "number", "-q", ".[0].number"])
-    number = view.stdout.strip() if view.returncode == 0 else ""
-    if not number:
-        created = run.step("open pull request", [gh, "pr", "create", "--fill", "--head", branch])
-        if created.returncode != 0: return run.fail("could not open the pull request")
-        number = created.stdout.strip().rsplit("/", 1)[-1]
-    if post: post(head)  # after the push: GitHub refuses a status on a commit it does not have
-    if merge_pr_with_retry(run, number, method, head, gh=gh).returncode != 0:
-        return run.fail(f"gh pr merge #{number} failed")
-    state = run.step(f"read back #{number}", [gh, "pr", "view", number, "--json", "state,mergeCommit"])
-    data = json.loads(state.stdout or "{}") if state.returncode == 0 else {}
-    if data.get("state") != "MERGED":
-        return run.fail(f"#{number} reads back as {data.get('state', 'unknown')}, not MERGED")
-    run.say(f"ship: merged #{number} as {(data.get('mergeCommit') or {}).get('oid', '?')}; exit status 0")
-    return 0
 
 
 def sweep_script() -> Path | None:

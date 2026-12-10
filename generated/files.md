@@ -58,10 +58,6 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [lockstep.yaml](../lockstep.yaml) | Lockstep governs its own package: every file under src/lockstep/ is a layout row, and the edit hook refuses an unplanned one (openspec lockstep-checks/lockst... |
 | [lychee.toml](../lychee.toml) | Wiki citations link to a line on GitHub (`file.md#L9`); offline, lychee reads that as a missing heading. |
 | [openspec/changes/archive/.gitkeep](../openspec/changes/archive/.gitkeep) | Repository file |
-| [openspec/changes/archive/2026-12-10-planning-checks-addon/prior-art.json](../openspec/changes/archive/2026-12-10-planning-checks-addon/prior-art.json) | JSON data |
-| [openspec/changes/archive/2026-12-10-planning-checks-addon/proposal.md](../openspec/changes/archive/2026-12-10-planning-checks-addon/proposal.md) | Markdown document |
-| [openspec/changes/archive/2026-12-10-planning-checks-addon/specs/ship/spec.md](../openspec/changes/archive/2026-12-10-planning-checks-addon/specs/ship/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-10-planning-checks-addon/tasks.md](../openspec/changes/archive/2026-12-10-planning-checks-addon/tasks.md) | Markdown document |
 | [openspec/config.yaml](../openspec/config.yaml) | YAML configuration |
 | [openspec/specs/.gitkeep](../openspec/specs/.gitkeep) | Repository file |
 | [openspec/specs/lockstep-checks/spec.md](../openspec/specs/lockstep-checks/spec.md) | Lockstep validation, traceability, plan format, doc-fact projection, and packaging checks. |
@@ -144,8 +140,11 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [src/lockstep/ship_budget.py](../src/lockstep/ship_budget.py) | Time budget for the merge check `ship` runs: stream the check with timestamps, report an overrun, name the slow steps. |
 | [src/lockstep/ship_check_choice.py](../src/lockstep/ship_check_choice.py) | Which check `ship` runs: the repository's own, from its default branch, not whatever the merging agent types. |
 | [src/lockstep/ship_fast.py](../src/lockstep/ship_fast.py) | Stdlib-only speed and resilience helpers for ship: doc-only fast lane, merge retry, push dedup, and sweep PYTHONPATH. |
+| [src/lockstep/ship_gates.py](../src/lockstep/ship_gates.py) | Ship's pre-check gates: the prior-art check, the hidden acceptance run, and the Company Planning gates loaded from the add-on (`aes_addons.company_planning`)... |
+| [src/lockstep/ship_merge.py](../src/lockstep/ship_merge.py) | Ship's merge step: choose a merge method the repository allows, route `gh` by owner, and push, open, merge and read back the pull request pinned to the check... |
 | [src/lockstep/ship_planning.py](../src/lockstep/ship_planning.py) | Shared planning helpers for `ship`: default check, environment, merge base, one-page-plan reading. |
 | [src/lockstep/ship_regen.py](../src/lockstep/ship_regen.py) | Regenerate stale generated pages before the check, so stale output never costs a refused run. |
+| [src/lockstep/ship_run.py](../src/lockstep/ship_run.py) | The ship run record (`Run`: prints each step and appends it to the day's log), its log folder, and `git`. |
 | [src/lockstep/ship_sprawl.py](../src/lockstep/ship_sprawl.py) | Anti-sprawl merge gates for ship: line budgets (report by default), one-read file size, unused functions, size estimates and no-eval-in-src. |
 | [src/lockstep/ship_status.py](../src/lockstep/ship_status.py) | The `ship` commit status on the checked head, and `ship-ruleset`, which makes a repository's default branch require it. |
 | [src/lockstep/ship_unused.py](../src/lockstep/ship_unused.py) | Unused-function gate helpers for ship: read a tree's files at once and find definitions nothing names. |
