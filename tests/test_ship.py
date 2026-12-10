@@ -12,7 +12,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))  # AES tests import src/; ship lives in scripts/
 import ship  # noqa: E402
 from lockstep import privacy_gate  # noqa: E402  # imported after the scripts path is set
-from lockstep.checks import config as _config  # noqa: E402
+from lockstep.checks import config as _config  # noqa: E402  # imported after the scripts path is set
 
 REAL_PLANNING_DEFAULT = _config.PLANNING_DEFAULT  # read before the autouse fixture below patches it
 
