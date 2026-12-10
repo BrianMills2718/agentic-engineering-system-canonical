@@ -4,7 +4,8 @@ and upkeep exemptions. `ship` loads this module only when a repository's `lockst
 Implements: ship/refuse-a-new-repository-with-no-planning-package, ship/check-every-one-page-plan-a-merge-adds-or-changes,
     ship/a-plan-repair-is-never-refused, ship/an-upkeep-only-change-is-never-refused, ship/a-record-only-change-is-never-refused,
     ship/hold-a-new-repository-to-a-deployed-plan, ship/validate-the-planning-package-only-when-the-merge-changes-plan-content,
-    ship/refuse-a-planning-package-the-validator-rejects, ship/company-planning-checks-are-a-switchable-add-on
+    ship/refuse-a-planning-package-the-validator-rejects, ship/company-planning-checks-are-a-switchable-add-on,
+    ship/refuse-goals-that-do-not-name-their-sources, ship/settings-come-from-config
 
 Requirement text (generated):
     ship/refuse-a-new-repository-with-no-planning-package: Before running the check,
@@ -108,6 +109,22 @@ Requirement text (generated):
         and `block` modes. When the add-on cannot be imported, an enabled gate SHALL refuse the
         merge as unavailable (recorded as `unavailable`), never pass silently. A repository's
         results with the add-on present SHALL be the same as before the move.
+    ship/refuse-goals-that-do-not-name-their-sources: When ship extracts Company Planning's
+        validator from company-planning's `origin/main`, `scripts/ship.py` SHALL extract the
+        validator's folder and, when `origin/main` has them,
+        `plugins/company-planning/scripts/goal_provenance.py` and `goal_provenance_prompt.yaml`,
+        each at its path in company-planning, so the validator runs the goal provenance check. When
+        `origin/main` has neither, ship SHALL extract the validator's folder alone, as before. After
+        the validator runs, ship SHALL print and log `ship: goal provenance: <ok|WAIT|FAIL>
+        (required from <date>)` from the validator's goal provenance line, so the date a waiting
+        repository starts being refused is on screen. The validator's exit status still decides the
+        merge.
+    ship/settings-come-from-config: Where the plan list lives SHALL be read when it is needed: from
+        `$SHIP_PERSONAL_VPS` and `$SHIP_PLAN_LIST` when set, else from the top-level
+        `plan_list_checkout:` and `plan_list_path:` keys of `graph-config.yaml` beside the project
+        graph (found as requirement `the-project-graph-is-named-in-lockstep-yaml` says). When either
+        is not named, a new repository with a package SHALL be refused with a message naming both
+        keys; nothing is pushed. No other run reads them.
 """
 
 from __future__ import annotations

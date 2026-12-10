@@ -5,8 +5,6 @@ Implements: ship/check-every-one-page-plan-a-merge-adds-or-changes
 Implements: ship/company-planning-checks-are-a-switchable-add-on
 Implements: ship/add-on-gates-switch-off-from-the-copier-answers
 Implements: ship/ship-prior-art-gate-obeys-checks-prior-art-from-the-default-branch
-Implements: ship/refuse-goals-that-do-not-name-their-sources
-Implements: ship/settings-come-from-config
 
 Requirement text (generated):
     ship/check-every-one-page-plan-a-merge-adds-or-changes: A one-page plan is a `.md` file
@@ -53,22 +51,6 @@ Requirement text (generated):
         `off` MUST skip the prior-art check, `warn` MUST run it and merge with a warning when a
         change lacks a valid record (still refusing when the check tool itself cannot run), and
         `block` MUST refuse merges with missing or invalid prior-art records.
-    ship/refuse-goals-that-do-not-name-their-sources: When ship extracts Company Planning's
-        validator from company-planning's `origin/main`, `scripts/ship.py` SHALL extract the
-        validator's folder and, when `origin/main` has them,
-        `plugins/company-planning/scripts/goal_provenance.py` and `goal_provenance_prompt.yaml`,
-        each at its path in company-planning, so the validator runs the goal provenance check. When
-        `origin/main` has neither, ship SHALL extract the validator's folder alone, as before. After
-        the validator runs, ship SHALL print and log `ship: goal provenance: <ok|WAIT|FAIL>
-        (required from <date>)` from the validator's goal provenance line, so the date a waiting
-        repository starts being refused is on screen. The validator's exit status still decides the
-        merge.
-    ship/settings-come-from-config: Where the plan list lives SHALL be read when it is needed: from
-        `$SHIP_PERSONAL_VPS` and `$SHIP_PLAN_LIST` when set, else from the top-level
-        `plan_list_checkout:` and `plan_list_path:` keys of `graph-config.yaml` beside the project
-        graph (found as requirement `the-project-graph-is-named-in-lockstep-yaml` says). When either
-        is not named, a new repository with a package SHALL be refused with a message naming both
-        keys; nothing is pushed. No other run reads them.
 """
 import os
 import subprocess

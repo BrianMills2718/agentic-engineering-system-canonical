@@ -644,7 +644,7 @@ After it has caught up with the default branch and before it runs the check, `sc
 
 Implemented by:
 
-- `lockstep.ship_gates.accept_refusal` — [`src/lockstep/ship_gates.py:187`](../../src/lockstep/ship_gates.py#L187)
+- `lockstep.ship_gates.accept_refusal` — [`src/lockstep/ship_gates.py:169`](../../src/lockstep/ship_gates.py#L169)
 
 - Scenario `a-passing-record-at-head-merges`: tested by `tests/test_ship.py::test_a_passing_hidden_test_record_at_head_merges` ([`tests/test_ship.py:1884`](../../tests/test_ship.py#L1884)), `tests/test_ship.py::test_a_record_made_on_a_detached_head_is_found_by_its_commit` ([`tests/test_ship.py:1938`](../../tests/test_ship.py#L1938))
 - Scenario `a-failing-or-out-of-date-record-is-refused`: tested by `tests/test_ship.py::test_a_failing_or_out_of_date_hidden_test_record_is_refused` ([`tests/test_ship.py:1893`](../../tests/test_ship.py#L1893)), `tests/test_ship.py::test_the_newest_record_counts` ([`tests/test_ship.py:1922`](../../tests/test_ship.py#L1922)), `tests/test_ship.py::test_an_unreadable_record_is_skipped_with_a_warning` ([`tests/test_ship.py:1945`](../../tests/test_ship.py#L1945))
@@ -672,7 +672,7 @@ Before the planning gate and the check, `ship` SHALL run Lockstep's prior-art ch
 
 Implemented by:
 
-- `lockstep.ship_gates.prior_art_refusal` — [`src/lockstep/ship_gates.py:90`](../../src/lockstep/ship_gates.py#L90)
+- `lockstep.ship_gates.prior_art_refusal` — [`src/lockstep/ship_gates.py:72`](../../src/lockstep/ship_gates.py#L72)
 
 - Scenario `a-change-with-no-record-is-refused`: tested by `tests/test_ship.py::test_a_change_with_no_record_is_refused` ([`tests/test_ship.py:1616`](../../tests/test_ship.py#L1616))
 - Scenario `a-change-with-a-record-merges`: tested by `tests/test_ship.py::test_a_change_with_a_record_merges` ([`tests/test_ship.py:1626`](../../tests/test_ship.py#L1626))
@@ -750,7 +750,7 @@ When ship extracts Company Planning's validator from company-planning's `origin/
 
 Implemented by:
 
-- `lockstep.ship_gates` — [`src/lockstep/ship_gates.py:1`](../../src/lockstep/ship_gates.py#L1)
+- `aes_addons.company_planning.gates` — [`src/aes_addons/company_planning/gates.py:1`](../../src/aes_addons/company_planning/gates.py#L1)
 
 - Scenario `the-goal-provenance-check-is-extracted-beside-the-validator`: tested by `tests/test_ship.py::test_the_goal_provenance_check_is_extracted_beside_the_validator` ([`tests/test_ship.py:1077`](../../tests/test_ship.py#L1077))
 - Scenario `a-goal-provenance-failure-refuses-the-merge`: tested by `tests/test_ship.py::test_a_goal_provenance_failure_refuses_the_merge` ([`tests/test_ship.py:1087`](../../tests/test_ship.py#L1087))
@@ -861,7 +861,7 @@ Where the plan list lives SHALL be read when it is needed: from `$SHIP_PERSONAL_
 
 Implemented by:
 
-- `lockstep.ship_gates` — [`src/lockstep/ship_gates.py:1`](../../src/lockstep/ship_gates.py#L1)
+- `aes_addons.company_planning.gates` — [`src/aes_addons/company_planning/gates.py:1`](../../src/aes_addons/company_planning/gates.py#L1)
 
 - Scenario `a-new-repository-with-no-plan-list-named-is-refused`: tested by `tests/test_ship.py::test_a_new_repository_with_no_plan_list_named_is_refused` ([`tests/test_ship.py:1573`](../../tests/test_ship.py#L1573))
 - Scenario `the-plan-list-location-is-read-from-graph-config`: tested by `tests/test_ship.py::test_the_plan_list_location_is_read_from_graph_config` ([`tests/test_ship.py:1585`](../../tests/test_ship.py#L1585))

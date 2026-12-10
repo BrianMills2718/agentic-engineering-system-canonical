@@ -794,8 +794,6 @@ layout:
   - ship/refuse-a-branch-whose-hidden-acceptance-run-failed-or-is-out-of-date
   - ship/refuse-a-merge-whose-openspec-change-lacks-a-prior-art-record
   - ship/ship-prior-art-gate-obeys-checks-prior-art-from-the-default-branch
-  - ship/refuse-goals-that-do-not-name-their-sources
-  - ship/settings-come-from-config
   exports:
   - 'prior_art_refusal(run: Run, repo: Path) -> str | None'
   - 'addon_off_line(run: ''Run'', gate: str, key: str) -> None'
