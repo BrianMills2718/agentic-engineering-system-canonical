@@ -58,6 +58,9 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [lockstep.yaml](../lockstep.yaml) | Lockstep governs its own package: every file under src/lockstep/ is a layout row, and the edit hook refuses an unplanned one (openspec lockstep-checks/lockst... |
 | [lychee.toml](../lychee.toml) | Wiki citations link to a line on GitHub (`file.md#L9`); offline, lychee reads that as a missing heading. |
 | [openspec/changes/archive/.gitkeep](../openspec/changes/archive/.gitkeep) | Repository file |
+| [openspec/changes/archive/2026-12-10-retire-work-units/proposal.md](../openspec/changes/archive/2026-12-10-retire-work-units/proposal.md) | Retire the work-unit DAG check (`lockstep plan units`) |
+| [openspec/changes/archive/2026-12-10-retire-work-units/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-10-retire-work-units/specs/lockstep-checks/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-10-retire-work-units/tasks.md](../openspec/changes/archive/2026-12-10-retire-work-units/tasks.md) | Tasks |
 | [openspec/changes/archive/2026-12-10-size-limits-refuse-by-default/proposal.md](../openspec/changes/archive/2026-12-10-size-limits-refuse-by-default/proposal.md) | Size limits refuse by default; add-on limits have their own setting |
 | [openspec/changes/archive/2026-12-10-size-limits-refuse-by-default/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-10-size-limits-refuse-by-default/specs/lockstep-checks/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-10-size-limits-refuse-by-default/specs/ship/spec.md](../openspec/changes/archive/2026-12-10-size-limits-refuse-by-default/specs/ship/spec.md) | Markdown document |
@@ -151,7 +154,6 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [src/lockstep/ui_critic_gate.py](../src/lockstep/ui_critic_gate.py) | SHA-bound Cold-Start UX Critic receipt gate for structural frontend UI changes in `ship`. |
 | [src/lockstep/unplanned_files.py](../src/lockstep/unplanned_files.py) | Report a file under a governed folder that `lockstep.yaml` `layout:` does not declare. |
 | [src/lockstep/wiki_reach.py](../src/lockstep/wiki_reach.py) | Check every page of a generated wiki is within two links of its front page, each link with a summary. |
-| [src/lockstep/work_units.py](../src/lockstep/work_units.py) | `lockstep plan units [--repo PATH] [--json]`: is the plan's work-unit DAG well formed, and what can start now? |
 | [template/.agents/hooks.json](../template/.agents/hooks.json) | JSON data |
 | [template/.claude/settings.json](../template/.claude/settings.json) | JSON data |
 | [template/.codex/hooks.json](../template/.codex/hooks.json) | JSON data |
@@ -238,7 +240,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [tests/lockstep/test_lockstep_layout_wiki.py](../tests/lockstep/test_lockstep_layout_wiki.py) | Prove the layout wiki: navigational capability pages, stale check, no pages without the switch, and unplanned exemption. |
 | [tests/lockstep/test_lockstep_openspec_text.py](../tests/lockstep/test_lockstep_openspec_text.py) | Tests for reading OpenSpec requirement blocks (`lockstep.openspec_text`). |
 | [tests/lockstep/test_lockstep_package.py](../tests/lockstep/test_lockstep_package.py) | Lockstep installs from AES canonical. |
-| [tests/lockstep/test_lockstep_plan_check.py](../tests/lockstep/test_lockstep_plan_check.py) | `lockstep plan check`: runs Company Planning's validator the way ship does, plus the work-unit DAG. |
+| [tests/lockstep/test_lockstep_plan_check.py](../tests/lockstep/test_lockstep_plan_check.py) | `lockstep plan check`: runs Company Planning's validator the way ship does; `lockstep plan units` is retired. |
 | [tests/lockstep/test_lockstep_plan_run.py](../tests/lockstep/test_lockstep_plan_run.py) | Tests for `lockstep accept write`, `accept check`, `run-plan` and the departure report (spec ship). |
 | [tests/lockstep/test_lockstep_prior_art.py](../tests/lockstep/test_lockstep_prior_art.py) | Tests for src/lockstep/prior_art.py (ported from code2-workspace tests/test_prior_art_check.py at ec500633) on throwaway repositories. |
 | [tests/lockstep/test_lockstep_scaffold.py](../tests/lockstep/test_lockstep_scaffold.py) | Missing planned Python files are scaffolded with pointer-only Implements: docstrings; existing files stay untouched. |
@@ -248,7 +250,6 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [tests/lockstep/test_lockstep_unplanned_documents.py](../tests/lockstep/test_lockstep_unplanned_documents.py) | Side-file validation and unplanned governed-file checks. |
 | [tests/lockstep/test_lockstep_unplanned_files.py](../tests/lockstep/test_lockstep_unplanned_files.py) | A file the plan does not declare is reported under governed folders. |
 | [tests/lockstep/test_lockstep_wiki_reach.py](../tests/lockstep/test_lockstep_wiki_reach.py) | Every page of a generated wiki is within two links of its front page, each link with a summary. |
-| [tests/lockstep/test_lockstep_work_units.py](../tests/lockstep/test_lockstep_work_units.py) | `lockstep plan units`: the work-unit DAG (spec lockstep-checks/work-units-form-a-checked-dag). |
 | [tests/lockstep/test_polyrepo_docmeta_session_start.py](../tests/lockstep/test_polyrepo_docmeta_session_start.py) | Tests for configurable cross-repo projections, docmeta folders, untraced modules, and SessionStart. |
 | [tests/test_check_trace_gate.py](../tests/test_check_trace_gate.py) | `make check-trace` fails when the trace findings and the accepted list differ in either direction. |
 | [tests/test_intent_gate.py](../tests/test_intent_gate.py) | Tests for opt-in pre-implementation intent-alignment check in `ship` (`src/lockstep/intent_gate.py`). |

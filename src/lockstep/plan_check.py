@@ -6,28 +6,28 @@ command runs the same validator, fetched and started by the same functions (`fet
 port of two of the validator's checks (the acceptance file and requirement coverage) and a copy of its citation-anchor
 code; they were removed so the rules live in one place (`openspec/specs/lockstep-checks/spec.md`).
 
-The work-unit DAG (`docs/planning/work-units.json`, `lockstep plan units`) is Lockstep's own check and is added here.
+The work-unit DAG check (`lockstep plan units`, `docs/planning/work-units.json`) was retired on 2026-12-10: no
+repository had the file. `lockstep plan units` now exits 2 saying so; the code is at git `786ab0cd6`.
 
 Exit: the validator's status (0 passes, 1 problems; a package failing only freshness passes with a warning, as in
-`ship`), 1 also when the work units have problems, 2 when there is no planning package or the validator cannot be
-fetched or run, or exits with another status.
+`ship`), 2 when there is no planning package or the validator cannot be fetched or run, or exits with another status.
 
-Implements: lockstep-checks/lockstep-plan-check-runs-company-planning-s-validator
+Implements: lockstep-checks/lockstep-plan-check-runs-only-company-planning-s-validator
 
 Requirement text (generated):
-    lockstep-checks/lockstep-plan-check-runs-company-planning-s-validator: `lockstep plan check`
-        SHALL accept `--repo PATH` (default the current directory) and `--json`. It SHALL run
+    lockstep-checks/lockstep-plan-check-runs-only-company-planning-s-validator: `lockstep plan
+        check` SHALL accept `--repo PATH` (default the current directory) and `--json`. It SHALL run
         Company Planning's `validate_planning_package.py` on `docs/planning/planning-package.json`
         under the repository, fetched from origin/main of Company Planning and run by the same
         function and interpreter choice `ship` uses (so `SHIP_PLANNING_VALIDATOR`,
         `SHIP_COMPANY_PLANNING` and `SHIP_VALIDATOR_PYTHON` work the same), print the validator's
         output, and exit with the validator's exit status, except that, as in `ship`, a package that
-        fails only the freshness check (it passes with `--no-freshness`) exits 0 with a warning.
-        When `docs/planning/work-units.json` exists it SHALL also report the work-unit problems and
-        exit 1 when there are any. It SHALL exit 2, saying why, when the repository has no planning
-        package or the validator cannot be fetched or run, or exits with a status other than 0 or 1.
-        With `--json` it SHALL print one object with `ok`, the validator's exit status and output,
-        and the work-unit problems. Lockstep SHALL hold no copy of the validator's checks.
+        fails only the freshness check (it passes with `--no-freshness`) exits 0 with a warning. It
+        SHALL exit 2, saying why, when the repository has no planning package or the validator
+        cannot be fetched or run, or exits with a status other than 0 or 1. With `--json` it SHALL
+        print one object with `ok` and the validator's exit status and output. `lockstep plan units`
+        (the work-unit check, retired 2026-12-10) SHALL exit 2 saying it was retired and naming the
+        commit that holds it. Lockstep SHALL hold no copy of the validator's checks.
 """
 
 from __future__ import annotations
@@ -40,29 +40,14 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from lockstep.ship import Run
 
 PACKAGE = "docs/planning/planning-package.json"
-UNITS = "docs/planning/work-units.json"
-
-
-class Unreadable(Exception):
-    """The file cannot be checked at all (exit 2)."""
-
-
-def _load(path: Path) -> Any:
-    """Read a JSON file, raising Unreadable when it is missing or is not JSON."""
-    try:
-        return json.loads(path.read_text(encoding="utf-8"))
-    except FileNotFoundError as exc:
-        raise Unreadable(f"{path}: not found") from exc
-    except (OSError, UnicodeDecodeError) as exc:
-        raise Unreadable(f"{path}: cannot read ({exc})") from exc
-    except json.JSONDecodeError as exc:
-        raise Unreadable(f"{path}: not JSON ({exc})") from exc
+UNITS_RETIRED = ("lockstep plan units was retired on 2026-12-10 (no repository had docs/planning/work-units.json); "
+                 "the code is at git 786ab0cd6:src/lockstep/work_units.py")
 
 
 def _say(run: Run, line: str) -> None:
@@ -247,26 +232,13 @@ def run_validator(repo: Path) -> tuple[int, str]:
     return result.returncode, output
 
 
-def unit_problems(repo: Path) -> list[str]:
-    """The work-unit DAG problems when the repository has a work-units file, else none."""
-    units_file = repo / UNITS
-    if not units_file.is_file():
-        return []
-    from lockstep.work_units import analyse
-    try:
-        return [f"work units: {p}" for p in analyse(_load(units_file))["problems"]]
-    except Unreadable as exc:
-        return [f"work units: {exc}"]
-
-
 def plan_cli(argv: list[str]) -> int:
-    """`lockstep plan <command>`: `check` (the validator plus work units) or `units` (the work-unit DAG)."""
+    """`lockstep plan check`: run the validator. `lockstep plan units` was retired and exits 2 saying so."""
     if argv and argv[0] == "units":
-        from lockstep.work_units import units_cli
-        return units_cli(argv[1:])
+        print(UNITS_RETIRED, file=sys.stderr)
+        return 2
     if not argv or argv[0] != "check":
-        print("usage: lockstep plan check [--repo PATH] [--json] | lockstep plan units [--repo PATH] [--json]",
-              file=sys.stderr)
+        print("usage: lockstep plan check [--repo PATH] [--json]", file=sys.stderr)
         return 2
     parser = argparse.ArgumentParser(prog="lockstep plan check", description=__doc__.split("\n\n")[0])
     parser.add_argument("--repo", type=Path, default=Path("."), help="the repository (default: the current directory)")
@@ -274,14 +246,9 @@ def plan_cli(argv: list[str]) -> int:
     args = parser.parse_args(argv[1:])
     repo: Path = args.repo.resolve()
     status, output = run_validator(repo)
-    units = unit_problems(repo)
-    final = status if status else (1 if units else 0)
     if args.json:
-        print(json.dumps({"ok": final == 0, "validator": {"exit": status, "output": output}, "work_units": units},
-                         indent=2))
+        print(json.dumps({"ok": status == 0, "validator": {"exit": status, "output": output}}, indent=2))
     else:
         print(output)
-        for p in units:
-            print(f"  {p}")
-        print(f"OUTCOME {'ok' if final == 0 else 'fail'}: validator exit {status}, {len(units)} work-unit problems")
-    return final
+        print(f"OUTCOME {'ok' if status == 0 else 'fail'}: validator exit {status}")
+    return status

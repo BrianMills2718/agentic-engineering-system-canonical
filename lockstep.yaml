@@ -530,15 +530,13 @@ layout:
 - path: src/lockstep/plan_check.py
   purpose: '`lockstep plan check [--repo PATH] [--json]`: run Company Planning''s validator on the repository''s plan'
   implements:
-  - lockstep-checks/lockstep-plan-check-runs-company-planning-s-validator
+  - lockstep-checks/lockstep-plan-check-runs-only-company-planning-s-validator
   - lockstep-checks/the-validator-s-source-is-set-in-lockstep-yaml
   - lockstep-checks/the-validator-can-use-an-installed-graph-schema
   exports:
-  - Unreadable
   - 'fetch_planning_validator(run: Run) -> tuple[str | None, str | None]'
   - 'validator_command(python: list[str], validator: str, repo: Path) -> list[str]'
   - 'run_validator(repo: Path) -> tuple[int, str]'
-  - 'unit_problems(repo: Path) -> list[str]'
   - 'plan_cli(argv: list[str]) -> int'
   tests:
   - tests/lockstep/test_lockstep_plan_check.py
@@ -920,12 +918,6 @@ layout:
   - lockstep-checks/project-check-fails-on-stale-or-unreachable-wiki-pages
   tests:
   - tests/lockstep/test_lockstep_wiki_reach.py
-- path: src/lockstep/work_units.py
-  purpose: '`lockstep plan units [--repo PATH] [--json]`: is the plan''s work-unit DAG well formed, and what can start now?'
-  implements:
-  - lockstep-checks/work-units-form-a-checked-dag
-  tests:
-  - tests/lockstep/test_lockstep_work_units.py
 - path: src/lockstep/layout_wiki.py
   purpose: Render the generated wiki of a layout repository (generated/wiki/index.md and one page per capability) from the requirements, Implements blocks, test tags and layout rows Lockstep already reads
   implements:

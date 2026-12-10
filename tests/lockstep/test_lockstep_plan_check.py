@@ -1,4 +1,4 @@
-"""`lockstep plan check`: runs Company Planning's validator the way ship does, plus the work-unit DAG.
+"""`lockstep plan check`: runs Company Planning's validator the way ship does; `lockstep plan units` is retired.
 
 The validator is replaced by a stand-in script through SHIP_PLANNING_VALIDATOR, the override ship's own tests use.
 """
@@ -78,20 +78,17 @@ def test_a_repository_with_no_planning_package_cannot_be_checked(repo, monkeypat
     assert "no planning package" in capsys.readouterr().out
 
 
-@pytest.mark.req("lockstep-checks/work-unit-problems-are-added", existing=True)
-def test_work_unit_problems_are_added(repo, monkeypatch, capsys):
-    monkeypatch.setenv("FAKE_EXIT", "0")
-    (repo / "docs/planning/work-units.json").write_text(json.dumps({"record_type": "work_units", "units": [
-        {"id": "A", "title": "a", "depends_on": ["Z"], "touches": ["x.py"], "status": "planned"}]}), encoding="utf-8")
-    assert plan_cli(["check", "--repo", str(repo)]) == 1
-    assert "work units: A: depends_on names Z" in capsys.readouterr().out
+@pytest.mark.req("lockstep-checks/the-retired-work-unit-command-says-so")
+def test_the_retired_work_unit_command_says_so(repo, capsys):
+    assert plan_cli(["units", "--repo", str(repo)]) == 2
+    assert "lockstep plan units was retired" in capsys.readouterr().err
 
 
 def test_json_output_is_one_object(repo, monkeypatch, capsys):
     monkeypatch.setenv("FAKE_EXIT", "1")
     assert plan_cli(["check", "--repo", str(repo), "--json"]) == 1
     data = json.loads(capsys.readouterr().out)
-    assert data["ok"] is False and data["validator"]["exit"] == 1 and data["work_units"] == []
+    assert data["ok"] is False and data["validator"]["exit"] == 1 and "work_units" not in data
 
 
 def test_a_missing_validator_cannot_check(repo, monkeypatch, capsys, tmp_path):
