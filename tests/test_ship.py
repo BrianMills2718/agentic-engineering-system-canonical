@@ -2984,7 +2984,7 @@ def regen_setting(work: Path, value: str | None) -> None:
     advance_main(work, "lockstep.yaml", "ship:\n  check: \"true\"\n" + (f"  regenerate: {value}\n" if value else ""))
 
 
-@pytest.mark.req("ship/ship-regenerates-stale-generated-pages-before-the-check")
+@pytest.mark.req("ship/a-stale-generated-page-is-regenerated-and-committed")
 def test_a_stale_generated_page_is_regenerated_and_committed_before_the_check(repo, monkeypatch, capsys):
     work, remote, _ = repo
     regen_setting(work, None)
@@ -2995,7 +2995,7 @@ def test_a_stale_generated_page_is_regenerated_and_committed_before_the_check(re
     assert "regenerated generated/files.md and committed it" in capsys.readouterr().out
 
 
-@pytest.mark.req("ship/ship-regenerates-stale-generated-pages-before-the-check")
+@pytest.mark.req("ship/the-setting-off-leaves-stale-pages-to-the-check")
 @pytest.mark.parametrize("value", ["off", "false"])
 def test_regenerate_off_leaves_stale_pages_to_the_check(repo, monkeypatch, tmp_path, value):
     work, remote, _ = repo
@@ -3006,7 +3006,7 @@ def test_regenerate_off_leaves_stale_pages_to_the_check(repo, monkeypatch, tmp_p
     assert not marker.exists()
 
 
-@pytest.mark.req("ship/ship-regenerates-stale-generated-pages-before-the-check")
+@pytest.mark.req("ship/a-failing-regenerate-command-refuses")
 def test_a_failing_regenerate_command_refuses_with_its_output(repo, monkeypatch, capsys):
     work, remote, _ = repo
     regen_setting(work, "on")
@@ -3016,7 +3016,7 @@ def test_a_failing_regenerate_command_refuses_with_its_output(repo, monkeypatch,
     assert "exit 3" in out and "generator-broke" in out and not on_remote(remote, "feature")
 
 
-@pytest.mark.req("ship/ship-regenerates-stale-generated-pages-before-the-check")
+@pytest.mark.req("ship/a-non-generated-failure-still-stops-the-merge")
 def test_a_non_generated_failure_still_stops_the_merge(repo, monkeypatch):
     work, remote, _ = repo
     regen_setting(work, None)
@@ -3025,7 +3025,7 @@ def test_a_non_generated_failure_still_stops_the_merge(repo, monkeypatch):
     assert not on_remote(remote, "feature")
 
 
-@pytest.mark.req("ship/ship-regenerates-stale-generated-pages-before-the-check")
+@pytest.mark.req("ship/a-malformed-setting-refuses")
 def test_a_malformed_regenerate_setting_refuses_naming_it(repo, monkeypatch, capsys):
     work, remote, _ = repo
     regen_setting(work, "maybe")
@@ -3034,7 +3034,7 @@ def test_a_malformed_regenerate_setting_refuses_naming_it(repo, monkeypatch, cap
     assert "ship.regenerate" in capsys.readouterr().out and not on_remote(remote, "feature")
 
 
-@pytest.mark.req("ship/ship-regenerates-stale-generated-pages-before-the-check")
+@pytest.mark.req("ship/a-stale-generated-page-is-regenerated-and-committed")
 def test_a_repository_without_lockstep_yaml_on_the_default_branch_is_untouched(repo, monkeypatch, tmp_path):
     work, remote, _ = repo
     marker = tmp_path / "regen-ran"
