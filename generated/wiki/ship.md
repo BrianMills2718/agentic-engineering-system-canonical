@@ -131,7 +131,7 @@ ID: `ship/add-on-gates-switch-off-from-the-copier-answers` — Status: **impleme
 
 Implemented by:
 
-- `lockstep.checks.config.copier_answer_on` — [`src/lockstep/checks/config.py:415`](../../src/lockstep/checks/config.py#L415)
+- `lockstep.checks.config.copier_answer_on` — [`src/lockstep/checks/config.py:411`](../../src/lockstep/checks/config.py#L411)
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
 
 - Scenario `the-planning-gate-is-switched-off`: tested by `tests/test_ship.py::test_the_planning_gate_is_switched_off` ([`tests/test_ship.py:1716`](../../tests/test_ship.py#L1716))
@@ -529,7 +529,7 @@ ID: `ship/planning-gates-are-set-in-lockstep-yaml` — Status: **implemented and
 
 Implemented by:
 
-- `lockstep.checks.config.planning_modes` — [`src/lockstep/checks/config.py:157`](../../src/lockstep/checks/config.py#L157)
+- `lockstep.checks.config.planning_modes` — [`src/lockstep/checks/config.py:153`](../../src/lockstep/checks/config.py#L153)
 
 - Scenario `off-in-lockstep-yaml-on-the-default-branch-skips-the-gate`: tested by `tests/test_ship.py::test_off_in_lockstep_yaml_on_the_default_branch_skips_the_gate` ([`tests/test_ship.py:1766`](../../tests/test_ship.py#L1766)), `tests/test_ship.py::test_one_page_plans_off_in_lockstep_yaml` ([`tests/test_ship.py:1775`](../../tests/test_ship.py#L1775))
 - Scenario `a-branch-cannot-switch-its-own-planning-gate-off-in-lockstep-yaml`: tested by `tests/test_ship.py::test_a_branch_cannot_switch_its_own_planning_gate_off_in_lockstep_yaml` ([`tests/test_ship.py:1784`](../../tests/test_ship.py#L1784))
@@ -821,7 +821,7 @@ ID: `ship/ship-prior-art-gate-obeys-checks-prior-art-from-the-default-branch` �
 
 Implemented by:
 
-- `lockstep.checks.config.check_setting` — [`src/lockstep/checks/config.py:227`](../../src/lockstep/checks/config.py#L227)
+- `lockstep.checks.config.check_setting` — [`src/lockstep/checks/config.py:223`](../../src/lockstep/checks/config.py#L223)
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
 
 - Scenario `ship-skips-prior-art-when-checks-prior-art-is-off-on-the-default-branch`: tested by `tests/test_ship.py::test_ship_skips_prior_art_when_off_on_default_branch` ([`tests/test_ship.py:1660`](../../tests/test_ship.py#L1660))

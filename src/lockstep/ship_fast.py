@@ -121,11 +121,7 @@ def _is_doc_only_path(rel_path: str) -> bool:
 
 
 def resolve_doc_fast_check(run: Any, repo: Path, check_cmd: str, committed: bool = False) -> tuple[str, bool]:
-    """Return `(effective_check_cmd, use_fast_slot)` routing doc-only branches to the fast lane (and `make fast` when present).
-
-    The fast slot applies to `make check` and, when `committed`, to the repository's own committed check; only
-    `make check` is swapped for `make fast`. Any other command never takes the fast lane.
-    """
+    """Return `(cmd, use_fast_slot)`: doc-only branches running `make check` (swapped for `make fast`) or the `committed` check use the fast lane."""
     if (check_cmd != DEFAULT_CHECK and not committed) or os.environ.get("SHIP_DOC_FAST", "1") == "0":
         return check_cmd, False
     changed = _changed_files_from_base(repo)

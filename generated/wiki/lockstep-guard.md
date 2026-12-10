@@ -171,7 +171,7 @@ In a repository with `lockstep.yaml` (with or without a `layout:` section), when
 
 Implemented by:
 
-- `lockstep.hook._derived_target_reason` — [`src/lockstep/hook.py:272`](../../src/lockstep/hook.py#L272)
+- `lockstep.hook._derived_target_reason` — [`src/lockstep/hook.py:268`](../../src/lockstep/hook.py#L268)
 
 - Scenario `editing-inside-a-projected-fact-block-is-refused-naming-the-source`: tested by `tests/lockstep/test_lockstep_hook.py::test_editing_inside_projected_fact_block_is_refused_and_outside_is_allowed` ([`tests/lockstep/test_lockstep_hook.py:463`](../../tests/lockstep/test_lockstep_hook.py#L463))
 - Scenario `editing-prose-outside-a-projected-fact-block-is-allowed`: tested by `tests/lockstep/test_lockstep_hook.py::test_editing_inside_projected_fact_block_is_refused_and_outside_is_allowed` ([`tests/lockstep/test_lockstep_hook.py:464`](../../tests/lockstep/test_lockstep_hook.py#L464))

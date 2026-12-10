@@ -62,7 +62,6 @@ layout:
   - tests/lockstep/test_lockstep_aes_bridge.py
   exports:
   - 'find_root(start: Path) -> Path | None'
-  - 'plan_name(root: Path) -> str'
   - 'context(root: Path, subject: str) -> dict'
   - 'target(root: Path) -> dict'
   - 'governed_roots(root: Path) -> list[str]'
@@ -267,7 +266,6 @@ layout:
   - tests/lockstep/test_lockstep_layout_plan.py
   - tests/lockstep/test_lockstep_layout_wiki.py
   exports:
-  - 'stale_copy(root: Path, path: Path) -> bool'
   - 'missing_copies(root: Path) -> list[str]'
   - 'project(root: Path, check: bool=False, *, skipped_external: list[str] | None=None) -> list[str]'
   - 'wiki_problems(root: Path) -> list[str]'
@@ -911,7 +909,6 @@ layout:
   - 'render_signature(args: ast.arguments, returns: ast.expr | None) -> str'
   - 'parse_export(entry: str) -> tuple[str, str | None]'
   - 'analyze(path: str, source: str, modules: dict[str, str]) -> PythonFacts'
-  - 'import_closure(start: str, facts: dict[str, PythonFacts]) -> list[str]'
 projections:
 - id: projection-component-assessment
   source: src/lockstep/doc_projection.py

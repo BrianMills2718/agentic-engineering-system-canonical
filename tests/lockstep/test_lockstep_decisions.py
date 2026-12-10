@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from lockstep.decisions import governing, read
+from lockstep.decisions import read
 
 SPEC = """\
 # ship Specification
@@ -95,9 +95,6 @@ def test_decisions_are_read_from_the_lines_they_already_carry(repo):
     assert old.statement == "Ship the old way." and old.source_kind == "brian"
     assert madr.status == "accepted" and not madr.superseded and madr.ids == ["ship"] and madr.paths == []
     assert newer.paths == ["scripts/", "docs/notes.md"] and newer.source_kind == "inferred"
-    order = governing([old, madr, newer], "scripts/ship.py", [REQ])
-    assert [d.id for d in order] == ["decision/0001-old", "decision/0002-one-command", "decision/0003-newer"]
-    assert [d.id for d in governing([old, madr, newer], "scripts/other.py", [])] == ["decision/0003-newer"]
 
 
 @pytest.mark.req("lockstep-checks/the-link-file-lists-decisions-and-what-they-govern", existing=True)

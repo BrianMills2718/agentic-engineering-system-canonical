@@ -325,28 +325,6 @@ def _refresh_docstrings(root: Path, edited: set[Path] | None) -> list[str]:
     return (_sync_docstrings(root, only=py_only) if py_only else []) + agents_rewritten
 
 
-def stale_copy(root: Path, path: Path) -> bool:
-    """Say whether a source file's generated requirement text differs from what `project` would write.
-
-    Args:
-        root: Repository root.
-        path: The file, absolute.
-
-    Returns:
-        True for an existing Python file under a source folder whose generated block is stale or missing.
-    """
-    root, path = root.resolve(), path.resolve()
-    if path.suffix != ".py" or not path.is_file():
-        return False
-    if not any(path.is_relative_to(d.resolve()) for d in source_dirs(root)):
-        return False
-    text = read_plan(root).text
-    try:
-        return _source_text(path, text, root) != path.read_text(encoding="utf-8")
-    except SyntaxError:
-        return False
-
-
 def _coverage(ident: str, status: Report) -> str:
     """Return one plan block line: the ID's implementers and tests, from the status report."""
     if ident in status.requirements:

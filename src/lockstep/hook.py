@@ -110,10 +110,6 @@ SHELL_TOOLS = {"Bash", "shell", "local_shell", "exec_command",
 # OpenHands' file tool: {"command": "view"|"create"|"str_replace"|"insert"|"undo_edit", "path": ...}.
 FILE_EDITOR = "file_editor"
 PATCH_PATH = re.compile(r"^\*\*\* (?:(?:Update|Add|Delete) File|Move to): (.+)$", re.M)
-REDIRECT = re.compile(r"(?:^|\s)\d?>>?(?!&)\s*([^\s;&|]+)")
-TEE = re.compile(r"\btee\s+(?:-a\s+)?([^\s;&|]+)")
-IN_PLACE = re.compile(r"\bsed\s+-i|\bperl\s+-[a-z]*i|\bmv\b|\bcp\b|\brm\b|\btruncate\b|\btouch\b|"
-                      r"\bpython3?\s+-(?:\s|$|c)|\bpython3?\s+-\s*<<|open\(|write_text|\.write\(")
 
 
 def shell_writes(command: str, path: str) -> bool:

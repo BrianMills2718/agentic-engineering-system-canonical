@@ -194,17 +194,6 @@ def _planning_setting_problems(data: dict) -> list[str]:
     return []
 
 
-def _ship_check_problems(data: dict) -> list[str]:
-    """Report an invalid `ship.check` or `ship.check_override` (other `ship:` keys are read elsewhere)."""
-    from lockstep.checks.config import ConfigError
-    from lockstep.ship_check_choice import parse_check_settings
-    try:
-        parse_check_settings(data)
-    except ConfigError as exc:
-        return [f"{exc}."]
-    return []
-
-
 def side_file_problems(root: Path, plan: dict) -> list[str]:
     """Everything wrong with the side file, one plain line each; empty when it is sound or absent."""
     try:
@@ -226,5 +215,9 @@ def side_file_problems(root: Path, plan: dict) -> list[str]:
     if proto is not None and not isinstance(proto, bool):
         problems.append(f"{SIDE_FILE}: prototype_exempt must be true or false, not {proto!r}.")
     problems.extend(_planning_setting_problems(data))
-    problems.extend(_ship_check_problems(data))
+    from lockstep.ship_check_choice import ConfigError, parse_check_settings  # ship.check / ship.check_override
+    try:
+        parse_check_settings(data)
+    except ConfigError as exc:
+        problems.append(f"{exc}.")
     return problems

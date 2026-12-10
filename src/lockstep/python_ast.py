@@ -170,17 +170,3 @@ def analyze(path: str, source: str, modules: dict[str, str]) -> PythonFacts:
         symbols=_public_symbols(tree),
         imports=_imports(tree, path, module, modules),
     )
-
-
-def import_closure(start: str, facts: dict[str, PythonFacts]) -> list[str]:
-    """Every governed path reachable from `start` through import edges, `start` excluded."""
-    if start not in facts:
-        raise KeyError(start)
-    seen: set[str] = set()
-    stack = [start]
-    while stack:
-        for dep in facts[stack.pop()].imports:
-            if dep not in seen and dep != start:
-                seen.add(dep)
-                stack.append(dep)
-    return sorted(seen)

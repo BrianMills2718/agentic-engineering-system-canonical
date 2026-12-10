@@ -138,10 +138,6 @@ class Config:
             return "warn"
         return "block"
 
-    def explicit_mode(self, name: str) -> str | None:
-        """Return the mode explicitly set in `checks:` for `name`, or None when omitted."""
-        return self.modes.get(name)
-
 
 def _mutation_settings(data: dict) -> tuple[str | None, object]:
     """(mutation.issue_repo, mutation.name) from lockstep.yaml's `mutation:` mapping; raises ConfigError when malformed."""
