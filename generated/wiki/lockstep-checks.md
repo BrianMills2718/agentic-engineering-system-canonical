@@ -216,7 +216,7 @@ The changed check SHALL report `no-scenario-changed` and exit 1 when a requireme
 Implemented by:
 
 - `lockstep.checks.changed` — [`src/lockstep/checks/changed.py:1`](../../src/lockstep/checks/changed.py#L1)
-- `lockstep.checks.changed.check` — [`src/lockstep/checks/changed.py:401`](../../src/lockstep/checks/changed.py#L401)
+- `lockstep.checks.changed.check` — [`src/lockstep/checks/changed.py:418`](../../src/lockstep/checks/changed.py#L418)
 
 - Scenario `changed-a-statement-changed-with-no-scenario-changed-fails`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_a_statement_changed_with_no_scenario_changed_fails` ([`tests/lockstep/checks/test_lockstep_check_changed.py:165`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L165))
 - Scenario `changed-a-wording-only-declaration-is-accepted-and-printed`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_a_wording_only_declaration_is_accepted_and_printed` ([`tests/lockstep/checks/test_lockstep_check_changed.py:176`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L176))
@@ -229,9 +229,9 @@ ID: `lockstep-checks/changed-and-test-first-the-base-is-where-the-branch-started
 
 Implemented by:
 
-- `lockstep.checks.changed.compare_with` — [`src/lockstep/checks/changed.py:270`](../../src/lockstep/checks/changed.py#L270)
+- `lockstep.checks.changed.compare_with` — [`src/lockstep/checks/changed.py:287`](../../src/lockstep/checks/changed.py#L287)
 
-- Scenario `changed-a-requirement-added-on-the-base-branch-after-the-branch-started-is-not-listed`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_a_requirement_added_on_the_base_branch_after_the_branch_started_is_not_listed` ([`tests/lockstep/checks/test_lockstep_check_changed.py:229`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L229))
+- Scenario `changed-a-requirement-added-on-the-base-branch-after-the-branch-started-is-not-listed`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_a_requirement_added_on_the_base_branch_after_the_branch_started_is_not_listed` ([`tests/lockstep/checks/test_lockstep_check_changed.py:248`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L248))
 - Scenario `test-first-a-scenario-reworded-on-the-base-branch-after-the-branch-started-is-not-checked`: tested by `tests/lockstep/checks/test_lockstep_check_test_first.py::test_a_scenario_reworded_on_the_base_branch_after_the_branch_started_is_not_checked` ([`tests/lockstep/checks/test_lockstep_check_test_first.py:240`](../../tests/lockstep/checks/test_lockstep_check_test_first.py#L240))
 
 ## changed count line and exit status
@@ -245,9 +245,9 @@ Implemented by:
 - `lockstep.checks.changed` — [`src/lockstep/checks/changed.py:1`](../../src/lockstep/checks/changed.py#L1)
 - `lockstep.checks.cli` — [`src/lockstep/checks/cli.py:1`](../../src/lockstep/checks/cli.py#L1)
 
-- Scenario `changed-nothing-changed-gives-a-zero-count-and-exit-0`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_nothing_changed_gives_a_zero_count_and_exit_0` ([`tests/lockstep/checks/test_lockstep_check_changed.py:186`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L186))
-- Scenario `changed-a-missing-base-is-reported-not-crashed`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_a_missing_base_is_reported_not_crashed` ([`tests/lockstep/checks/test_lockstep_check_changed.py:194`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L194)), `tests/lockstep/checks/test_lockstep_check_changed.py::test_the_lockstep_entry_point_routes_changed_to_the_commit_check` ([`tests/lockstep/checks/test_lockstep_check_changed.py:211`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L211))
-- Scenario `changed-mode-off-skips-the-check`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_mode_off_skips_the_check` ([`tests/lockstep/checks/test_lockstep_check_changed.py:202`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L202))
+- Scenario `changed-nothing-changed-gives-a-zero-count-and-exit-0`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_nothing_changed_gives_a_zero_count_and_exit_0` ([`tests/lockstep/checks/test_lockstep_check_changed.py:205`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L205))
+- Scenario `changed-a-missing-base-is-reported-not-crashed`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_a_missing_base_is_reported_not_crashed` ([`tests/lockstep/checks/test_lockstep_check_changed.py:213`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L213)), `tests/lockstep/checks/test_lockstep_check_changed.py::test_the_lockstep_entry_point_routes_changed_to_the_commit_check` ([`tests/lockstep/checks/test_lockstep_check_changed.py:230`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L230))
+- Scenario `changed-mode-off-skips-the-check`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_mode_off_skips_the_check` ([`tests/lockstep/checks/test_lockstep_check_changed.py:221`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L221))
 
 ## changed documents that quote a listed requirement are listed with it
 
@@ -259,7 +259,7 @@ Implemented by:
 
 - `lockstep.checks.changed` — [`src/lockstep/checks/changed.py:1`](../../src/lockstep/checks/changed.py#L1)
 
-- Scenario `changed-a-document-quoting-a-changed-requirement-is-listed-as-stale`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_a_document_quoting_a_changed_requirement_is_listed_as_stale` ([`tests/lockstep/checks/test_lockstep_check_changed.py:250`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L250))
+- Scenario `changed-a-document-quoting-a-changed-requirement-is-listed-as-stale`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_a_document_quoting_a_changed_requirement_is_listed_as_stale` ([`tests/lockstep/checks/test_lockstep_check_changed.py:269`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L269))
 
 ## changed every listed requirement is named by a plan in the same change set
 
@@ -270,11 +270,12 @@ The changed check SHALL report a listed requirement as `unplanned` and exit 1 wh
 Implemented by:
 
 - `lockstep.checks.changed` — [`src/lockstep/checks/changed.py:1`](../../src/lockstep/checks/changed.py#L1)
-- `lockstep.checks.changed.change_set` — [`src/lockstep/checks/changed.py:212`](../../src/lockstep/checks/changed.py#L212)
+- `lockstep.checks.changed.change_set` — [`src/lockstep/checks/changed.py:213`](../../src/lockstep/checks/changed.py#L213)
 
 - Scenario `changed-a-spec-edited-with-no-plan-is-unplanned`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_a_spec_edited_with_no_plan_is_unplanned` ([`tests/lockstep/checks/test_lockstep_check_changed.py:132`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L132))
 - Scenario `changed-an-archived-change-in-the-same-change-set-is-its-plan`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_an_archived_change_in_the_same_change_set_is_its_plan` ([`tests/lockstep/checks/test_lockstep_check_changed.py:142`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L142))
 - Scenario `changed-a-plan-page-that-was-not-touched-does-not-count`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_a_plan_page_that_was_not_touched_does_not_count` ([`tests/lockstep/checks/test_lockstep_check_changed.py:153`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L153))
+- Scenario `changed-a-wording-only-line-in-a-commit-message-is-a-plan`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_a_wording_only_line_in_a_commit_message_is_a_plan` ([`tests/lockstep/checks/test_lockstep_check_changed.py:186`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L186))
 
 ## changed every plan that names a listed requirement states its size
 
@@ -285,17 +286,17 @@ The changed check SHALL read, in each plan that names a listed requirement, ever
 Implemented by:
 
 - `lockstep.checks.changed` — [`src/lockstep/checks/changed.py:1`](../../src/lockstep/checks/changed.py#L1)
-- `lockstep.checks.changed._size` — [`src/lockstep/checks/changed.py:355`](../../src/lockstep/checks/changed.py#L355)
+- `lockstep.checks.changed._size` — [`src/lockstep/checks/changed.py:372`](../../src/lockstep/checks/changed.py#L372)
 
-- Scenario `changed-a-plan-marked-small-passes`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_a_plan_marked_small_passes` ([`tests/lockstep/checks/test_lockstep_check_changed.py:274`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L274))
-- Scenario `changed-a-plan-with-no-size-line-passes-when-planning-gate-is-off`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_a_plan_with_no_size_line_passes_when_planning_gate_is_off` ([`tests/lockstep/checks/test_lockstep_check_changed.py:288`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L288))
-- Scenario `changed-a-plan-with-no-size-line-fails`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_a_plan_with_no_size_line_fails` ([`tests/lockstep/checks/test_lockstep_check_changed.py:297`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L297))
-- Scenario `changed-a-size-line-inside-a-code-block-does-not-count`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_a_size_line_inside_a_code_block_does_not_count` ([`tests/lockstep/checks/test_lockstep_check_changed.py:313`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L313))
-- Scenario `changed-a-full-plan-that-names-an-existing-planning-package-passes`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_a_full_plan_that_names_an_existing_planning_package_passes` ([`tests/lockstep/checks/test_lockstep_check_changed.py:323`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L323))
-- Scenario `changed-a-full-plan-with-no-planning-package-line-fails`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_a_full_plan_with_no_planning_package_line_fails` ([`tests/lockstep/checks/test_lockstep_check_changed.py:334`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L334))
-- Scenario `changed-a-full-plan-naming-a-planning-package-that-does-not-exist-fails`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_a_full_plan_naming_a_planning_package_that_does_not_exist_fails` ([`tests/lockstep/checks/test_lockstep_check_changed.py:343`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L343))
-- Scenario `changed-small-in-one-plan-and-full-in-another-counts-as-full`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_small_in_one_plan_and_full_in_another_counts_as_full` ([`tests/lockstep/checks/test_lockstep_check_changed.py:352`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L352))
-- Scenario `changed-an-unplanned-requirement-gets-no-size-finding`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_an_unplanned_requirement_gets_no_size_finding` ([`tests/lockstep/checks/test_lockstep_check_changed.py:365`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L365))
+- Scenario `changed-a-plan-marked-small-passes`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_a_plan_marked_small_passes` ([`tests/lockstep/checks/test_lockstep_check_changed.py:293`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L293))
+- Scenario `changed-a-plan-with-no-size-line-passes-when-planning-gate-is-off`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_a_plan_with_no_size_line_passes_when_planning_gate_is_off` ([`tests/lockstep/checks/test_lockstep_check_changed.py:307`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L307))
+- Scenario `changed-a-plan-with-no-size-line-fails`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_a_plan_with_no_size_line_fails` ([`tests/lockstep/checks/test_lockstep_check_changed.py:316`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L316))
+- Scenario `changed-a-size-line-inside-a-code-block-does-not-count`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_a_size_line_inside_a_code_block_does_not_count` ([`tests/lockstep/checks/test_lockstep_check_changed.py:332`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L332))
+- Scenario `changed-a-full-plan-that-names-an-existing-planning-package-passes`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_a_full_plan_that_names_an_existing_planning_package_passes` ([`tests/lockstep/checks/test_lockstep_check_changed.py:342`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L342))
+- Scenario `changed-a-full-plan-with-no-planning-package-line-fails`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_a_full_plan_with_no_planning_package_line_fails` ([`tests/lockstep/checks/test_lockstep_check_changed.py:353`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L353))
+- Scenario `changed-a-full-plan-naming-a-planning-package-that-does-not-exist-fails`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_a_full_plan_naming_a_planning_package_that_does_not_exist_fails` ([`tests/lockstep/checks/test_lockstep_check_changed.py:362`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L362))
+- Scenario `changed-small-in-one-plan-and-full-in-another-counts-as-full`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_small_in_one_plan_and_full_in_another_counts_as_full` ([`tests/lockstep/checks/test_lockstep_check_changed.py:371`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L371))
+- Scenario `changed-an-unplanned-requirement-gets-no-size-finding`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_an_unplanned_requirement_gets_no_size_finding` ([`tests/lockstep/checks/test_lockstep_check_changed.py:384`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L384))
 
 ## changed requirements that differ from the base are listed with their code and tests
 
@@ -306,10 +307,10 @@ ID: `lockstep-checks/changed-requirements-that-differ-from-the-base-are-listed-w
 Implemented by:
 
 - `lockstep.checks.changed` — [`src/lockstep/checks/changed.py:1`](../../src/lockstep/checks/changed.py#L1)
-- `lockstep.checks.changed.check` — [`src/lockstep/checks/changed.py:401`](../../src/lockstep/checks/changed.py#L401)
+- `lockstep.checks.changed.check` — [`src/lockstep/checks/changed.py:418`](../../src/lockstep/checks/changed.py#L418)
 - `lockstep.checks.spec.effective_plan` — [`src/lockstep/checks/spec.py:111`](../../src/lockstep/checks/spec.py#L111)
 
-- Scenario `changed-a-reworded-requirement-is-listed-with-its-implementer-and-tests`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_a_reworded_requirement_is_listed_with_its_implementer_and_tests` ([`tests/lockstep/checks/test_lockstep_check_changed.py:80`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L80)), `tests/lockstep/checks/test_lockstep_check_changed.py::test_the_working_tree_is_not_touched` ([`tests/lockstep/checks/test_lockstep_check_changed.py:220`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L220))
+- Scenario `changed-a-reworded-requirement-is-listed-with-its-implementer-and-tests`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_a_reworded_requirement_is_listed_with_its_implementer_and_tests` ([`tests/lockstep/checks/test_lockstep_check_changed.py:80`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L80)), `tests/lockstep/checks/test_lockstep_check_changed.py::test_the_working_tree_is_not_touched` ([`tests/lockstep/checks/test_lockstep_check_changed.py:239`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L239))
 - Scenario `changed-re-wrapped-text-is-not-a-change`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_re_wrapped_text_is_not_a_change` ([`tests/lockstep/checks/test_lockstep_check_changed.py:96`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L96))
 - Scenario `changed-a-changed-scenario-marks-its-requirement-changed`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_a_changed_scenario_marks_its_requirement_changed` ([`tests/lockstep/checks/test_lockstep_check_changed.py:104`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L104))
 - Scenario `changed-text-in-an-active-change-counts-before-it-is-archived`: tested by `tests/lockstep/checks/test_lockstep_check_changed.py::test_text_in_an_active_change_counts_before_it_is_archived` ([`tests/lockstep/checks/test_lockstep_check_changed.py:113`](../../tests/lockstep/checks/test_lockstep_check_changed.py#L113))

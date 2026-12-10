@@ -107,6 +107,9 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [openspec/changes/archive/2026-12-09-worktree-cleanup-leftovers-safety/proposal.md](../openspec/changes/archive/2026-12-09-worktree-cleanup-leftovers-safety/proposal.md) | Markdown document |
 | [openspec/changes/archive/2026-12-09-worktree-cleanup-leftovers-safety/specs/worktree-cleanup/spec.md](../openspec/changes/archive/2026-12-09-worktree-cleanup-leftovers-safety/specs/worktree-cleanup/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-09-worktree-cleanup-leftovers-safety/tasks.md](../openspec/changes/archive/2026-12-09-worktree-cleanup-leftovers-safety/tasks.md) | Markdown document |
+| [openspec/changes/archive/2026-12-10-wording-only-in-commit-message/proposal.md](../openspec/changes/archive/2026-12-10-wording-only-in-commit-message/proposal.md) | Markdown document |
+| [openspec/changes/archive/2026-12-10-wording-only-in-commit-message/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-10-wording-only-in-commit-message/specs/lockstep-checks/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-10-wording-only-in-commit-message/tasks.md](../openspec/changes/archive/2026-12-10-wording-only-in-commit-message/tasks.md) | Markdown document |
 | [openspec/config.yaml](../openspec/config.yaml) | YAML configuration |
 | [openspec/specs/.gitkeep](../openspec/specs/.gitkeep) | Repository file |
 | [openspec/specs/lockstep-checks/spec.md](../openspec/specs/lockstep-checks/spec.md) | Lockstep validation, traceability, plan format, doc-fact projection, and packaging checks. |

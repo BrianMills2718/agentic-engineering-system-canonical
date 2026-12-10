@@ -183,6 +183,25 @@ def test_a_wording_only_declaration_is_accepted_and_printed(base):
     assert last(out) == "RESULT changed requirements=1 unplanned=0 no_scenario=0 wording_only=1 small=1 full=0 no_plan_size=0 no_planning_package=0 exit=0"
 
 
+@pytest.mark.req("lockstep-checks/changed-a-wording-only-line-in-a-commit-message-is-a-plan")
+def test_a_wording_only_line_in_a_commit_message_is_a_plan(base):
+    write(base, "openspec/specs/core/spec.md", SCENARIO_CHANGED.replace("do the thing.", "do the thing better."))
+    commit_all(base, "reword\n\nWording-only: core/do-the-thing")
+    code, out = changed(base, base="HEAD~1")
+    assert code == 0, out
+    assert "wording-only  core/do-the-thing  (a commit message in base..HEAD)" in out
+    assert "unplanned     " not in out
+
+
+@pytest.mark.req("lockstep-checks/changed-every-listed-requirement-is-named-by-a-plan-in-the-same-change-set")
+def test_a_commit_message_without_the_line_leaves_the_edit_unplanned(base):
+    write(base, "openspec/specs/core/spec.md", SCENARIO_CHANGED.replace("do the thing.", "do the thing better."))
+    commit_all(base, "reword")
+    code, out = changed(base, base="HEAD~1")
+    assert "unplanned     core/do-the-thing" in out
+    assert code == 1
+
+
 @pytest.mark.req("lockstep-checks/changed-nothing-changed-gives-a-zero-count-and-exit-0")
 def test_nothing_changed_gives_a_zero_count_and_exit_0(base):
     write(base, "README.md", "unrelated\n")

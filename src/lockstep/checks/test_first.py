@@ -96,18 +96,19 @@ def _scenarios(root: Path) -> set[str]:
     return set(read_plan(root).scenarios) | set(read_plan(root, changes=True).scenarios)
 
 
-def _changed_scenarios(root: Path, old: Path) -> list[str]:
+def _changed_scenarios(root: Path, old: Path, start: str = "") -> list[str]:
     """Scenario IDs both revisions' effective plans define with different text, minus those declared wording-only.
 
     Args:
         root: Repository root at the current revision.
         old: The base revision's files.
+        start: Commit the branch started from; its `Wording-only:` commit-message lines count.
 
     Returns:
         The IDs, sorted.
     """
     now, before = effective_plan(root), effective_plan(old)
-    declared = wording_only(change_set(root, old))
+    declared = wording_only(change_set(root, old, start))
     return sorted(
         s for s in set(now.scenario_text) & set(before.scenario_text)
         if normal(now.scenario_text[s]) != normal(before.scenario_text[s])
@@ -135,7 +136,7 @@ def check(root: Path, base: str) -> Result:
         new_ids = _scenarios(root) - _scenarios(old)
         nodes = sorted({node for ident, _, node in req_markers(root, existing=False) if ident in new_ids})
         exempt = sorted({node for ident, _, node in req_markers(root, existing=True) if ident in new_ids})
-        changed = _changed_scenarios(root, old)
+        changed = _changed_scenarios(root, old, start)
         changed_tests = {sid: sorted({node for ident, _, node in req_markers(root) if ident == sid}) for sid in changed}
         result = Result(checked=nodes, existing=exempt, changed=changed)
         result.no_failing_test = [sid for sid, tests in changed_tests.items() if not tests]
