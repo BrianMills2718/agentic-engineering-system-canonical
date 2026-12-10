@@ -50,7 +50,7 @@ In a layout repository whose `lockstep.yaml` says `generated_wiki: true` and who
 Implemented by:
 
 - `lockstep.checks.project` — [`src/lockstep/checks/project.py:1`](../../src/lockstep/checks/project.py#L1)
-- `lockstep.checks.project._results_page` — [`src/lockstep/checks/project.py:516`](../../src/lockstep/checks/project.py#L516)
+- `lockstep.checks.project._results_page` — [`src/lockstep/checks/project.py:494`](../../src/lockstep/checks/project.py#L494)
 - `lockstep.layout_wiki.results_page` — [`src/lockstep/layout_wiki.py:365`](../../src/lockstep/layout_wiki.py#L365)
 
 - Scenario `results-at-this-commit-show-on-the-page`: tested by `tests/lockstep/test_lockstep_layout_wiki.py::test_results_at_this_commit_show_on_the_page` ([`tests/lockstep/test_lockstep_layout_wiki.py:209`](../../tests/lockstep/test_lockstep_layout_wiki.py#L209))
@@ -66,7 +66,7 @@ In a repository with `lockstep.yaml` whose `lockstep.yaml` says `generated_wiki:
 Implemented by:
 
 - `lockstep.checks.project` — [`src/lockstep/checks/project.py:1`](../../src/lockstep/checks/project.py#L1)
-- `lockstep.checks.project._wiki` — [`src/lockstep/checks/project.py:464`](../../src/lockstep/checks/project.py#L464)
+- `lockstep.checks.project._wiki` — [`src/lockstep/checks/project.py:442`](../../src/lockstep/checks/project.py#L442)
 - `lockstep.layout_wiki` — [`src/lockstep/layout_wiki.py:1`](../../src/lockstep/layout_wiki.py#L1)
 
 - Scenario `a-capability-page-shows-requirement-code-and-tests`: tested by `tests/lockstep/test_lockstep_layout_wiki.py::test_capability_page_shows_requirement_code_and_tests` ([`tests/lockstep/test_lockstep_layout_wiki.py:70`](../../tests/lockstep/test_lockstep_layout_wiki.py#L70)), `tests/lockstep/test_lockstep_layout_wiki.py::test_page_of_a_removed_capability_is_removed` ([`tests/lockstep/test_lockstep_layout_wiki.py:93`](../../tests/lockstep/test_lockstep_layout_wiki.py#L93)), `tests/lockstep/test_lockstep_layout_wiki.py::test_old_page_is_kept_when_writing_fails` ([`tests/lockstep/test_lockstep_layout_wiki.py:138`](../../tests/lockstep/test_lockstep_layout_wiki.py#L138)), `tests/lockstep/test_lockstep_layout_wiki.py::test_capability_named_index_is_refused` ([`tests/lockstep/test_lockstep_layout_wiki.py:154`](../../tests/lockstep/test_lockstep_layout_wiki.py#L154)), `tests/lockstep/test_lockstep_layout_wiki.py::test_wiki_and_file_index_work_without_layout_rows` ([`tests/lockstep/test_lockstep_layout_wiki.py:246`](../../tests/lockstep/test_lockstep_layout_wiki.py#L246))
@@ -778,7 +778,7 @@ ID: `lockstep-checks/project-check-fails-on-stale-or-unreachable-wiki-pages` —
 Implemented by:
 
 - `lockstep.checks.project` — [`src/lockstep/checks/project.py:1`](../../src/lockstep/checks/project.py#L1)
-- `lockstep.checks.project.wiki_problems` — [`src/lockstep/checks/project.py:545`](../../src/lockstep/checks/project.py#L545)
+- `lockstep.checks.project.wiki_problems` — [`src/lockstep/checks/project.py:523`](../../src/lockstep/checks/project.py#L523)
 - `lockstep.layout_wiki` — [`src/lockstep/layout_wiki.py:1`](../../src/lockstep/layout_wiki.py#L1)
 - `lockstep.wiki_reach` — [`src/lockstep/wiki_reach.py:1`](../../src/lockstep/wiki_reach.py#L1)
 
@@ -931,7 +931,7 @@ Implemented by:
 - Scenario `status-lists-implementers-and-tests`: tested by `tests/lockstep/checks/test_lockstep_check_status.py::test_status_lists_implementers_and_tests` ([`tests/lockstep/checks/test_lockstep_check_status.py:73`](../../tests/lockstep/checks/test_lockstep_check_status.py#L73)), `tests/lockstep/checks/test_lockstep_check_status.py::test_unlinked_items_say_so` ([`tests/lockstep/checks/test_lockstep_check_status.py:83`](../../tests/lockstep/checks/test_lockstep_check_status.py#L83)), `tests/lockstep/checks/test_lockstep_check_status.py::test_requirements_of_a_change_in_progress_are_listed` ([`tests/lockstep/checks/test_lockstep_check_status.py:248`](../../tests/lockstep/checks/test_lockstep_check_status.py#L248)), `tests/lockstep/checks/test_lockstep_check_status.py::test_cli_prints_table_json_and_result_line` ([`tests/lockstep/checks/test_lockstep_check_status.py:257`](../../tests/lockstep/checks/test_lockstep_check_status.py#L257))
 - Scenario `the-link-file-lists-the-whole-chain`: tested by `tests/lockstep/checks/test_lockstep_check_links.py::test_the_link_file_lists_the_whole_chain` ([`tests/lockstep/checks/test_lockstep_check_links.py:31`](../../tests/lockstep/checks/test_lockstep_check_links.py#L31))
 - Scenario `the-link-file-reads-plans-sources-and-quotes`: tested by `tests/lockstep/checks/test_lockstep_check_links.py::test_the_link_file_reads_plans_sources_and_quotes` ([`tests/lockstep/checks/test_lockstep_check_links.py:84`](../../tests/lockstep/checks/test_lockstep_check_links.py#L84))
-- Scenario `the-link-file-lists-decisions-and-what-they-govern`: tested by `tests/lockstep/test_lockstep_decisions.py::test_the_link_file_lists_decisions_and_what_they_govern` ([`tests/lockstep/test_lockstep_decisions.py:103`](../../tests/lockstep/test_lockstep_decisions.py#L103))
+- Scenario `the-link-file-lists-decisions-and-what-they-govern`: tested by `tests/lockstep/test_lockstep_decisions.py::test_the_link_file_lists_decisions_and_what_they_govern` ([`tests/lockstep/test_lockstep_decisions.py:100`](../../tests/lockstep/test_lockstep_decisions.py#L100))
 
 ## status lists each part with its mode and last gate result
 

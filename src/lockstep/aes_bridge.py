@@ -16,12 +16,10 @@ Requirement text (generated):
 
 from __future__ import annotations
 
-import argparse
 import subprocess
-import sys
 from pathlib import Path
 
-from lockstep.layout_plan import SIDE_FILE, SOURCE, governed, has_layout, layout_context, target_from_layout
+from lockstep.layout_plan import SIDE_FILE, governed, has_layout, layout_context, target_from_layout
 
 
 def find_root(start: Path) -> Path | None:
@@ -31,11 +29,6 @@ def find_root(start: Path) -> Path | None:
         if has_layout(candidate):
             return candidate
     return None
-
-
-def plan_name(root: Path) -> str:
-    """Where this repository's plan is written, for messages."""
-    return SOURCE
 
 
 def context(root: Path, subject: str) -> dict:
@@ -86,17 +79,6 @@ def committed_text(root: Path, ref: str, relpath: str) -> str | None:
     if shown.returncode != 0:
         raise RuntimeError(f"git show {ref}:{relpath} failed: {shown.stderr.strip()[:300]}")
     return shown.stdout
-
-
-def _cli_root(prog: str, doc: str | None, argv: list[str] | None = None) -> Path | None:
-    """Parse `--root DIR` for a Lockstep CLI and return its project root, printing to stderr if missing."""
-    ap = argparse.ArgumentParser(prog=prog, description=(doc or "").splitlines()[0] if doc else "")
-    ap.add_argument("--root", type=Path, default=Path.cwd())
-    args = ap.parse_args(argv)
-    root = find_root(args.root)
-    if root is None:
-        print(f"no lockstep.yaml layout at or above {args.root}", file=sys.stderr)
-    return root
 
 
 def _governed_at(root: Path, base: str | None = None) -> list[str]:

@@ -98,14 +98,3 @@ def read(root: Path, known_ids: set[str] | None = None, human_pattern: str = DEF
                 decision.ids.append(target)
         found.append(decision)
     return found
-
-
-def governing(decisions: list[Decision], rel: str, implemented: list[str]) -> list[Decision]:
-    """The decisions that govern file rel, most direct first: by its own path, then through a requirement or
-    capability it implements, then through a folder above it."""
-    caps = {i.split("/", 1)[0] for i in implemented}
-    direct = [d for d in decisions if rel in d.paths]
-    by_id = [d for d in decisions if d not in direct and any(i in implemented or i in caps for i in d.ids)]
-    folder = [d for d in decisions if d not in direct and d not in by_id
-              and any(p.endswith("/") and rel.startswith(p) for p in d.paths)]
-    return direct + by_id + folder

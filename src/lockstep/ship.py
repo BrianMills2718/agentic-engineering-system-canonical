@@ -326,13 +326,13 @@ import time
 from pathlib import Path
 from collections.abc import Callable
 
-from lockstep import deletion_guards, delivery_gate, intent_gate, privacy_gate, ship_budget, ui_critic_gate
+from lockstep import deletion_guards, delivery_gate, intent_gate, privacy_gate, ship_budget, ship_check_choice, ui_critic_gate
 from lockstep.passed_checks import already_passed, record_pass, state_dir
 from lockstep.plan_run import acceptance_record_refusal, latest_acceptance_record, load_acceptance_record
 from lockstep.ship_fast import FAST_CHECK_SLOTS, check_env, default_branch_ref, merge_pr_with_retry, push_env, resolve_doc_fast_check, sweep_env, verify_post_check_freshness, wait_for_memory
 from lockstep.ship_sprawl import sprawl_refusal
 from lockstep.ship_planning import (
-    DEFAULT_CHECK, NEW_FROM, NEW_RULE, PACKAGE, PLANNING_RULE, PLANS_DIR, RECORD_PATHS, SIZE_RULE,
+    NEW_FROM, NEW_RULE, PACKAGE, PLANNING_RULE, PLANS_DIR, RECORD_PATHS, SIZE_RULE,
     _Skipped, _Unavailable, first_commit_day, incomplete_pages, is_makefile_check as is_makefile_check,
     merge_base, one_page_plan_refusal, one_page_plans, plan_content_unchanged, plan_list_refusal,
     plan_only_change, plan_unchanged_since as plan_unchanged_since, prepare_environment, upkeep_only_change,
@@ -953,9 +953,9 @@ def _check_planning_gates(run: Run, repo: Path) -> str | None:
     return None
 
 
-def _run_tree_check(run: Run, repo: Path, head: str, check_cmd: str, recheck: bool) -> str | None:
+def _run_tree_check(run: Run, repo: Path, head: str, check_cmd: str, recheck: bool, committed: bool = False) -> str | None:
     """Run (or reuse cached pass for) `check_cmd` on `head`'s tree; return failure message or None."""
-    check_cmd, fast_lane = resolve_doc_fast_check(run, repo, check_cmd)
+    check_cmd, fast_lane = resolve_doc_fast_check(run, repo, check_cmd, committed)
     tree = git(repo, "rev-parse", "HEAD^{tree}")
     passed = None if recheck else already_passed(tree, check_cmd)
     if passed:
@@ -1003,7 +1003,7 @@ def _check_and_verify_fresh(run: Run, repo: Path, branch: str, head: str, args: 
                 or (f"{u}\nnothing was pushed" if (u := privacy_gate.refusal(repo, new_head, args.privacy_override, run.say)) else None))
     return verify_post_check_freshness(
         run, repo, branch, head,
-        run_check=lambda cur, force: _run_tree_check(run, repo, cur, args.check, args.recheck or force),
+        run_check=lambda cur, force: _run_tree_check(run, repo, cur, args.check, args.recheck or force, args.check_committed),
         catch_up_fn=lambda: privacy_gate.keeping_reads(repo, lambda: catch_up(run, repo, branch), run.say),
         recheck_gates=recheck_gates, head_fn=lambda: git(repo, "rev-parse", "HEAD"),
     )
@@ -1013,7 +1013,7 @@ def main(argv: list[str] | None = None) -> int:
     """Ship the current branch of --repo; return 0 only when its pull request is merged."""
     parser = argparse.ArgumentParser(prog="ship", description=__doc__.split("\n\n")[0])
     parser.add_argument("--repo", type=Path, default=Path.cwd())
-    parser.add_argument("--check", default=DEFAULT_CHECK)
+    parser.add_argument("--check", default=None, help="check command; without it ship runs the repository's own (ship.check in lockstep.yaml, else make check)")
     parser.add_argument("--method", choices=sorted(METHODS.values()))
     parser.add_argument("--recheck", action="store_true", help="run the check even if this tree already passed it")
     parser.add_argument("--keep-lane", action="store_true", help="after the merge, do not remove this lane (also SHIP_KEEP_LANE=1)")
@@ -1028,7 +1028,7 @@ def main(argv: list[str] | None = None) -> int:
     if git(repo, "status", "--porcelain"): return run.fail("the tree has uncommitted changes; commit them first")
     if behind := privacy_gate.keeping_reads(repo, lambda: catch_up(run, repo, branch), run.say): return run.fail(f"{behind}; nothing was pushed")
     head = git(repo, "rev-parse", "HEAD")
-    if gate_err := _pre_check_refusal(run, repo, branch, head, args.delivery_override, args.intent_override, args.ui_critic_override): return run.fail(gate_err)
+    if gate_err := ship_check_choice.choose_check(run, repo, args) or _pre_check_refusal(run, repo, branch, head, args.delivery_override, args.intent_override, args.ui_critic_override): return run.fail(gate_err)
     gh = _gh_for(run, repo)
     if not (method := choose_method(run, args.method, gh=gh)): return run.fail("no merge method is allowed on this repository; nothing was pushed")
     if unread := privacy_gate.refusal(repo, head, args.privacy_override, run.say): return run.fail(f"{unread}\nnothing was pushed")

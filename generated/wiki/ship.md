@@ -35,6 +35,20 @@ Implemented by:
 - Scenario `complete-record`: tested by `tests/lockstep/test_lockstep_prior_art.py::test_complete_record` ([`tests/lockstep/test_lockstep_prior_art.py:67`](../../tests/lockstep/test_lockstep_prior_art.py#L67)), `tests/lockstep/test_lockstep_prior_art.py::test_inline_prior_art_in_proposal_passes_and_rejects_placeholder` ([`tests/lockstep/test_lockstep_prior_art.py:75`](../../tests/lockstep/test_lockstep_prior_art.py#L75)), `tests/lockstep/test_lockstep_prior_art.py::test_lockstep_command_runs_the_check` ([`tests/lockstep/test_lockstep_prior_art.py:229`](../../tests/lockstep/test_lockstep_prior_art.py#L229))
 - Scenario `invalid-json`: tested by `tests/lockstep/test_lockstep_prior_art.py::test_invalid_json` ([`tests/lockstep/test_lockstep_prior_art.py:99`](../../tests/lockstep/test_lockstep_prior_art.py#L99))
 
+## a check flag that differs from the repository s check follows ship check override
+
+ID: `ship/a-check-flag-that-differs-from-the-repository-s-check-follows-ship-check-override` — Status: **implemented and tested**
+
+When `--check` names a command that differs from the one chosen in "ship chooses the repository's own check" (the committed setting, else `make check`), `ship` SHALL follow `ship.check_override` fr... ([spec](../../openspec/specs/ship/spec.md))
+
+Implemented by:
+
+- `lockstep.ship_check_choice` — [`src/lockstep/ship_check_choice.py:1`](../../src/lockstep/ship_check_choice.py#L1)
+
+- Scenario `off-mode-runs-the-flag-silently`: tested by `tests/test_ship.py::test_a_differing_flag_in_off_mode_runs_silently` ([`tests/test_ship.py:2905`](../../tests/test_ship.py#L2905))
+- Scenario `warn-mode-warns-and-runs-the-flag`: tested by `tests/test_ship.py::test_a_differing_flag_warns_by_default_and_runs` ([`tests/test_ship.py:2914`](../../tests/test_ship.py#L2914)), `tests/test_ship.py::test_a_flag_where_the_repository_has_no_check_is_not_an_override` ([`tests/test_ship.py:2943`](../../tests/test_ship.py#L2943))
+- Scenario `block-mode-refuses-a-differing-flag`: tested by `tests/test_ship.py::test_a_differing_flag_in_block_mode_is_refused_and_does_not_run` ([`tests/test_ship.py:2924`](../../tests/test_ship.py#L2924)), `tests/test_ship.py::test_a_flag_equal_to_the_committed_check_is_not_an_override_even_in_block_mode` ([`tests/test_ship.py:2935`](../../tests/test_ship.py#L2935)), `tests/test_ship.py::test_a_branch_cannot_turn_its_own_override_mode_off` ([`tests/test_ship.py:2951`](../../tests/test_ship.py#L2951))
+
 ## a departure report compares the change with its plan
 
 ID: `ship/a-departure-report-compares-the-change-with-its-plan` — Status: **implemented and tested**
@@ -116,7 +130,7 @@ ID: `ship/add-on-gates-switch-off-from-the-copier-answers` — Status: **impleme
 
 Implemented by:
 
-- `lockstep.checks.config.copier_answer_on` — [`src/lockstep/checks/config.py:415`](../../src/lockstep/checks/config.py#L415)
+- `lockstep.checks.config.copier_answer_on` — [`src/lockstep/checks/config.py:411`](../../src/lockstep/checks/config.py#L411)
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
 
 - Scenario `the-planning-gate-is-switched-off`: tested by `tests/test_ship.py::test_the_planning_gate_is_switched_off` ([`tests/test_ship.py:1716`](../../tests/test_ship.py#L1716))
@@ -294,6 +308,18 @@ Implemented by:
 - Scenario `a-warned-gate-is-recorded`: tested by `tests/test_ship.py::test_a_warned_gate_is_recorded` ([`tests/test_ship.py:2118`](../../tests/test_ship.py#L2118))
 - Scenario `refused-passed-and-off-gates-are-recorded`: tested by `tests/test_ship.py::test_refused_passed_and_off_gates_are_recorded` ([`tests/test_ship.py:2129`](../../tests/test_ship.py#L2129))
 - Scenario `a-skipped-gate-is-recorded-as-skipped`: tested by `tests/test_ship.py::test_a_skipped_gate_is_recorded_as_skipped` ([`tests/test_ship.py:2140`](../../tests/test_ship.py#L2140))
+
+## every ship run records which check it used
+
+ID: `ship/every-ship-run-records-which-check-it-used` — Status: **implemented and tested**
+
+For every run that reaches the check choice, `ship` SHALL print and log which check it used and where it came from (`committed`, `makefile` or `flag`), and SHALL append one line to `planning-verdic... ([spec](../../openspec/specs/ship/spec.md))
+
+Implemented by:
+
+- `lockstep.ship_check_choice` — [`src/lockstep/ship_check_choice.py:1`](../../src/lockstep/ship_check_choice.py#L1)
+
+- Scenario `the-record-names-the-check-and-its-source`: tested by `tests/test_ship.py::test_the_run_records_the_check_its_source_and_whether_a_flag_overrode_it` ([`tests/test_ship.py:2961`](../../tests/test_ship.py#L2961)), `tests/test_ship.py::test_a_committed_check_run_records_source_committed` ([`tests/test_ship.py:2971`](../../tests/test_ship.py#L2971))
 
 ## gate ship checks on memory admission and cap pytest xdist auto workers
 
@@ -501,7 +527,7 @@ ID: `ship/planning-gates-are-set-in-lockstep-yaml` — Status: **implemented and
 
 Implemented by:
 
-- `lockstep.checks.config.planning_modes` — [`src/lockstep/checks/config.py:157`](../../src/lockstep/checks/config.py#L157)
+- `lockstep.checks.config.planning_modes` — [`src/lockstep/checks/config.py:153`](../../src/lockstep/checks/config.py#L153)
 
 - Scenario `off-in-lockstep-yaml-on-the-default-branch-skips-the-gate`: tested by `tests/test_ship.py::test_off_in_lockstep_yaml_on_the_default_branch_skips_the_gate` ([`tests/test_ship.py:1766`](../../tests/test_ship.py#L1766)), `tests/test_ship.py::test_one_page_plans_off_in_lockstep_yaml` ([`tests/test_ship.py:1775`](../../tests/test_ship.py#L1775))
 - Scenario `a-branch-cannot-switch-its-own-planning-gate-off-in-lockstep-yaml`: tested by `tests/test_ship.py::test_a_branch_cannot_switch_its_own_planning_gate_off_in_lockstep_yaml` ([`tests/test_ship.py:1784`](../../tests/test_ship.py#L1784))
@@ -769,6 +795,21 @@ Implemented by:
 - Scenario `a-new-repository-with-no-plan-list-named-is-refused`: tested by `tests/test_ship.py::test_a_new_repository_with_no_plan_list_named_is_refused` ([`tests/test_ship.py:1565`](../../tests/test_ship.py#L1565))
 - Scenario `the-plan-list-location-is-read-from-graph-config`: tested by `tests/test_ship.py::test_the_plan_list_location_is_read_from_graph_config` ([`tests/test_ship.py:1577`](../../tests/test_ship.py#L1577))
 
+## ship chooses the repository s own check
+
+ID: `ship/ship-chooses-the-repository-s-own-check` — Status: **implemented and tested**
+
+When `--check` is not given, `ship` SHALL run, in this order: `ship.check` (a non-empty text command) from `lockstep.yaml` on the default branch at `origin`, never the branch being shipped; else `m... ([spec](../../openspec/specs/ship/spec.md))
+
+Implemented by:
+
+- `lockstep.ship_check_choice` — [`src/lockstep/ship_check_choice.py:1`](../../src/lockstep/ship_check_choice.py#L1)
+
+- Scenario `the-committed-setting-is-used`: tested by `tests/test_ship.py::test_the_committed_check_is_used_when_no_flag_is_given` ([`tests/test_ship.py:2842`](../../tests/test_ship.py#L2842)), `tests/test_ship.py::test_a_malformed_check_setting_refuses_naming_it` ([`tests/test_ship.py:2884`](../../tests/test_ship.py#L2884)), `tests/test_ship.py::test_the_doc_only_fast_lane_applies_to_the_committed_check` ([`tests/test_ship.py:2892`](../../tests/test_ship.py#L2892))
+- Scenario `without-a-setting-the-makefile-check-is-used`: tested by `tests/test_ship.py::test_without_a_setting_the_makefile_check_target_is_used` ([`tests/test_ship.py:2852`](../../tests/test_ship.py#L2852))
+- Scenario `with-neither-ship-refuses`: tested by `tests/test_ship.py::test_with_no_setting_and_no_makefile_check_ship_refuses_and_says_how_to_add_one` ([`tests/test_ship.py:2864`](../../tests/test_ship.py#L2864))
+- Scenario `a-branch-cannot-choose-its-own-check`: tested by `tests/test_ship.py::test_a_setting_only_on_the_branch_is_ignored` ([`tests/test_ship.py:2873`](../../tests/test_ship.py#L2873))
+
 ## ship prior art gate obeys checks prior art from the default branch
 
 ID: `ship/ship-prior-art-gate-obeys-checks-prior-art-from-the-default-branch` — Status: **implemented and tested**
@@ -777,7 +818,7 @@ ID: `ship/ship-prior-art-gate-obeys-checks-prior-art-from-the-default-branch` �
 
 Implemented by:
 
-- `lockstep.checks.config.check_setting` — [`src/lockstep/checks/config.py:227`](../../src/lockstep/checks/config.py#L227)
+- `lockstep.checks.config.check_setting` — [`src/lockstep/checks/config.py:223`](../../src/lockstep/checks/config.py#L223)
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
 
 - Scenario `ship-skips-prior-art-when-checks-prior-art-is-off-on-the-default-branch`: tested by `tests/test_ship.py::test_ship_skips_prior_art_when_off_on_default_branch` ([`tests/test_ship.py:1660`](../../tests/test_ship.py#L1660))

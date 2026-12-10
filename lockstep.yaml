@@ -62,7 +62,6 @@ layout:
   - tests/lockstep/test_lockstep_aes_bridge.py
   exports:
   - 'find_root(start: Path) -> Path | None'
-  - 'plan_name(root: Path) -> str'
   - 'context(root: Path, subject: str) -> dict'
   - 'target(root: Path) -> dict'
   - 'governed_roots(root: Path) -> list[str]'
@@ -179,7 +178,7 @@ layout:
   implements:
   - ship/every-planning-gate-run-is-recorded
   exports:
-  - 'record_gate_verdict(log: Path, repo: Path, gate: str, mode: str, outcome: str, reason: str | None, *, on_error: Callable[[str], None]) -> None'
+  - 'record_gate_verdict(log: Path, repo: Path, gate: str, mode: str, outcome: str, reason: str | None, *, on_error: Callable[[str], None], extra: dict[str, object] | None=None) -> None'
   tests:
   - tests/test_ship.py
 - path: src/lockstep/checks/docmeta.py
@@ -267,7 +266,6 @@ layout:
   - tests/lockstep/test_lockstep_layout_plan.py
   - tests/lockstep/test_lockstep_layout_wiki.py
   exports:
-  - 'stale_copy(root: Path, path: Path) -> bool'
   - 'missing_copies(root: Path) -> list[str]'
   - 'project(root: Path, check: bool=False, *, skipped_external: list[str] | None=None) -> list[str]'
   - 'wiki_problems(root: Path) -> list[str]'
@@ -679,6 +677,18 @@ layout:
   - 'count_prod_lines(text: str) -> int'
   - 'default_max_prod_lines(repo: Path) -> int'
   - 'sprawl_refusal(run: Any, repo: Path) -> str | None'
+- path: src/lockstep/ship_check_choice.py
+  purpose: "Which check ship runs: ship.check from the default branch, else the Makefile check target, else a refusal; a differing --check follows ship.check_override"
+  implements:
+  - ship/ship-chooses-the-repository-s-own-check
+  - ship/a-check-flag-that-differs-from-the-repository-s-check-follows-ship-check-override
+  - ship/every-ship-run-records-which-check-it-used
+  tests:
+  - tests/test_ship.py
+  exports:
+  - 'parse_check_settings(data: Any) -> tuple[str | None, str]'
+  - 'has_make_check_target(repo: Path) -> bool'
+  - 'choose_check(run: Any, repo: Path, args: Any) -> str | None'
 - path: src/lockstep/ship_budget.py
   purpose: "Time budget for ship's merge check (ship.check_budget): timestamped streaming and an overrun report naming the slow steps"
   implements:
@@ -707,7 +717,7 @@ layout:
   - tests/test_ship_fast.py
   - tests/test_ship.py
   exports:
-  - 'resolve_doc_fast_check(run: Any, repo: Path, check_cmd: str) -> tuple[str, bool]'
+  - 'resolve_doc_fast_check(run: Any, repo: Path, check_cmd: str, committed: bool=False) -> tuple[str, bool]'
   - 'merge_pr_with_retry(run: Any, number: str, method: str, head: str, gh: str=''gh'') -> subprocess.CompletedProcess[str]'
   - 'push_env() -> dict[str, str]'
   - 'sweep_env(ship_file: Path) -> dict[str, str]'
@@ -897,7 +907,6 @@ layout:
   - 'render_signature(args: ast.arguments, returns: ast.expr | None) -> str'
   - 'parse_export(entry: str) -> tuple[str, str | None]'
   - 'analyze(path: str, source: str, modules: dict[str, str]) -> PythonFacts'
-  - 'import_closure(start: str, facts: dict[str, PythonFacts]) -> list[str]'
 projections:
 - id: projection-component-assessment
   source: src/lockstep/doc_projection.py

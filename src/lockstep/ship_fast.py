@@ -120,14 +120,14 @@ def _is_doc_only_path(rel_path: str) -> bool:
     return rel_path.endswith(_DOC_ONLY_SUFFIXES) and not rel_path.startswith(_EXCLUDED_DOC_PREFIXES)
 
 
-def resolve_doc_fast_check(run: Any, repo: Path, check_cmd: str) -> tuple[str, bool]:
-    """Return `(effective_check_cmd, use_fast_slot)` routing doc-only branches to the fast lane (and `make fast` when present)."""
-    if check_cmd != DEFAULT_CHECK or os.environ.get("SHIP_DOC_FAST", "1") == "0":
+def resolve_doc_fast_check(run: Any, repo: Path, check_cmd: str, committed: bool = False) -> tuple[str, bool]:
+    """Return `(cmd, use_fast_slot)`: doc-only branches running `make check` (swapped for `make fast`) or the `committed` check use the fast lane."""
+    if (check_cmd != DEFAULT_CHECK and not committed) or os.environ.get("SHIP_DOC_FAST", "1") == "0":
         return check_cmd, False
     changed = _changed_files_from_base(repo)
     if not changed or not all(_is_doc_only_path(path) for path in changed):
         return check_cmd, False
-    if _has_fast_target(repo):
+    if check_cmd == DEFAULT_CHECK and _has_fast_target(repo):
         run.say(f"ship: doc-only change ({len(changed)} files); using `{FAST_CHECK_CMD}` on fast lane")
         return FAST_CHECK_CMD, True
     run.say(f"ship: doc-only change ({len(changed)} files); using `{check_cmd}` on fast lane")

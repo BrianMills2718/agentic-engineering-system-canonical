@@ -1,3 +1,0 @@
-- [x] Spec delta: a lockstep.yaml-only change repairs a malformed default-branch budget
-- [x] Tests: repair accepted, other change still refused
-- [x] `report_budget` uses the branch's valid value for that one merge and says it is a repair

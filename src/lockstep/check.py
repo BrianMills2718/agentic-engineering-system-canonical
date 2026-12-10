@@ -93,11 +93,6 @@ def changed_files(repo: Path, base: str = "HEAD") -> list[tuple[str, bool]]:
     return sorted(seen.items())
 
 
-def docstring_mismatch(root: Path, rel: str) -> str | None:
-    """Layout repositories carry pointer-only `Implements:` lines without committed spec prose."""
-    return None
-
-
 def _added_symbols(root: Path, base: str, rel: str) -> list[str]:
     """The undeclared public symbols and changed declared signatures this change adds to `rel`."""
     from lockstep.symbol_gate import added_symbol_problems

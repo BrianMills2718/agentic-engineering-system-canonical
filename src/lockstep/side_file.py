@@ -215,4 +215,9 @@ def side_file_problems(root: Path, plan: dict) -> list[str]:
     if proto is not None and not isinstance(proto, bool):
         problems.append(f"{SIDE_FILE}: prototype_exempt must be true or false, not {proto!r}.")
     problems.extend(_planning_setting_problems(data))
+    from lockstep.ship_check_choice import ConfigError, parse_check_settings  # ship.check / ship.check_override
+    try:
+        parse_check_settings(data)
+    except ConfigError as exc:
+        problems.append(f"{exc}.")
     return problems

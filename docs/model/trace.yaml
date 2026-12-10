@@ -38,7 +38,7 @@ rules:
       rules (and queued decision logs stay aligned with the returned outcome), and edits to authored code
       or prose outside those blocks remain allowed.
     owner: src/lockstep/hook.py
-    reviewed_at: 75e3d86d1
+    reviewed_at: 05e640560
     checks:
       - tests/lockstep/test_lockstep_hook.py::test_editing_inside_projected_fact_block_is_refused_and_outside_is_allowed
       - tests/lockstep/test_lockstep_hook.py::test_editing_generated_wiki_file_directly_is_refused
@@ -80,5 +80,5 @@ rules:
       - tests/test_ship_fast.py::test_memory_pressure_wait_runs_before_acquiring_check_slot
       - tests/test_ui_critic_gate.py::test_structural_ui_diff_without_receipt_blocks_ship
       - tests/test_ship.py::test_deleting_a_contract_test_is_refused_at_merge
-    reviewed_at: dbeccdd02
+    reviewed_at: 2c7a3e887
     decisions: [docs/decisions/0008-provider-independent-verification-with-transitive-subjects.md]

@@ -91,22 +91,13 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [openspec/changes/archive/2026-12-08-skipped-tests-are-not-passes/proposal.md](../openspec/changes/archive/2026-12-08-skipped-tests-are-not-passes/proposal.md) | A skipped test is not a pass |
 | [openspec/changes/archive/2026-12-08-skipped-tests-are-not-passes/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-08-skipped-tests-are-not-passes/specs/lockstep-checks/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-08-skipped-tests-are-not-passes/tasks.md](../openspec/changes/archive/2026-12-08-skipped-tests-are-not-passes/tasks.md) | Markdown document |
-| [openspec/changes/archive/2026-12-09-check-time-budget/proposal.md](../openspec/changes/archive/2026-12-09-check-time-budget/proposal.md) | Markdown document |
-| [openspec/changes/archive/2026-12-09-check-time-budget/specs/ship/spec.md](../openspec/changes/archive/2026-12-09-check-time-budget/specs/ship/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-09-check-time-budget/tasks.md](../openspec/changes/archive/2026-12-09-check-time-budget/tasks.md) | Markdown document |
-| [openspec/changes/archive/2026-12-09-remove-sync-rules/proposal.md](../openspec/changes/archive/2026-12-09-remove-sync-rules/proposal.md) | Remove `lockstep sync-rules` |
-| [openspec/changes/archive/2026-12-09-remove-sync-rules/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-09-remove-sync-rules/specs/lockstep-checks/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-09-remove-sync-rules/tasks.md](../openspec/changes/archive/2026-12-09-remove-sync-rules/tasks.md) | Markdown document |
-| [openspec/changes/archive/2026-12-09-repair-malformed-check-budget/proposal.md](../openspec/changes/archive/2026-12-09-repair-malformed-check-budget/proposal.md) | Let a lockstep.yaml-only change repair a malformed default-branch budget |
-| [openspec/changes/archive/2026-12-09-repair-malformed-check-budget/specs/ship/spec.md](../openspec/changes/archive/2026-12-09-repair-malformed-check-budget/specs/ship/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-09-repair-malformed-check-budget/tasks.md](../openspec/changes/archive/2026-12-09-repair-malformed-check-budget/tasks.md) | Markdown document |
-| [openspec/changes/archive/2026-12-09-validate-check-budget/proposal.md](../openspec/changes/archive/2026-12-09-validate-check-budget/proposal.md) | Refuse a malformed check budget where it is added |
-| [openspec/changes/archive/2026-12-09-validate-check-budget/specs/ship/spec.md](../openspec/changes/archive/2026-12-09-validate-check-budget/specs/ship/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-09-validate-check-budget/tasks.md](../openspec/changes/archive/2026-12-09-validate-check-budget/tasks.md) | Markdown document |
 | [openspec/changes/archive/2026-12-09-worktree-cleanup-leftovers-safety/.openspec.yaml](../openspec/changes/archive/2026-12-09-worktree-cleanup-leftovers-safety/.openspec.yaml) | YAML configuration |
 | [openspec/changes/archive/2026-12-09-worktree-cleanup-leftovers-safety/proposal.md](../openspec/changes/archive/2026-12-09-worktree-cleanup-leftovers-safety/proposal.md) | Markdown document |
 | [openspec/changes/archive/2026-12-09-worktree-cleanup-leftovers-safety/specs/worktree-cleanup/spec.md](../openspec/changes/archive/2026-12-09-worktree-cleanup-leftovers-safety/specs/worktree-cleanup/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-09-worktree-cleanup-leftovers-safety/tasks.md](../openspec/changes/archive/2026-12-09-worktree-cleanup-leftovers-safety/tasks.md) | Markdown document |
+| [openspec/changes/archive/2026-12-10-ship-chooses-the-repository-check/proposal.md](../openspec/changes/archive/2026-12-10-ship-chooses-the-repository-check/proposal.md) | ship chooses the repository's own check |
+| [openspec/changes/archive/2026-12-10-ship-chooses-the-repository-check/specs/ship/spec.md](../openspec/changes/archive/2026-12-10-ship-chooses-the-repository-check/specs/ship/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-10-ship-chooses-the-repository-check/tasks.md](../openspec/changes/archive/2026-12-10-ship-chooses-the-repository-check/tasks.md) | Markdown document |
 | [openspec/changes/archive/2026-12-10-wording-only-in-commit-message/proposal.md](../openspec/changes/archive/2026-12-10-wording-only-in-commit-message/proposal.md) | Markdown document |
 | [openspec/changes/archive/2026-12-10-wording-only-in-commit-message/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-10-wording-only-in-commit-message/specs/lockstep-checks/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-10-wording-only-in-commit-message/tasks.md](../openspec/changes/archive/2026-12-10-wording-only-in-commit-message/tasks.md) | Markdown document |
@@ -186,6 +177,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [src/lockstep/shell_targets.py](../src/lockstep/shell_targets.py) | Which paths a shell command writes: the parser the edit hook judges shell commands by (behavior 5.1). |
 | [src/lockstep/ship.py](../src/lockstep/ship.py) | Run a repository's check and merge its pull request only if the check passed. |
 | [src/lockstep/ship_budget.py](../src/lockstep/ship_budget.py) | Time budget for the merge check `ship` runs: stream the check with timestamps, report an overrun, name the slow steps. |
+| [src/lockstep/ship_check_choice.py](../src/lockstep/ship_check_choice.py) | Which check `ship` runs: the repository's own, from its default branch, not whatever the merging agent types. |
 | [src/lockstep/ship_fast.py](../src/lockstep/ship_fast.py) | Stdlib-only speed and resilience helpers for ship: doc-only fast lane, merge retry, push dedup, and sweep PYTHONPATH. |
 | [src/lockstep/ship_planning.py](../src/lockstep/ship_planning.py) | Planning-package, one-page-plan, plan-repair, and upkeep-only gate helpers for `ship`. |
 | [src/lockstep/ship_sprawl.py](../src/lockstep/ship_sprawl.py) | Anti-sprawl merge gates for ship: max_prod_lines budget and no-eval-in-src. |
