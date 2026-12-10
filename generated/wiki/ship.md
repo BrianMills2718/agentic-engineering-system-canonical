@@ -581,6 +581,19 @@ Implemented by:
 - Scenario `no-record-goes-on`: tested by `tests/test_ship.py::test_no_hidden_test_record_goes_on` ([`tests/test_ship.py:1891`](../../tests/test_ship.py#L1891))
 - Scenario `a-successful-exit-without-a-passing-count-is-refused`: tested by `tests/test_ship.py::test_ship_requires_positive_pass_evidence` ([`tests/test_ship.py:1868`](../../tests/test_ship.py#L1868)), `tests/test_ship.py::test_ship_requires_pass_evidence_before_and_after_rebase` ([`tests/test_ship.py:2036`](../../tests/test_ship.py#L2036))
 
+## refuse a malformed check budget at the merge that adds it
+
+ID: `ship/refuse-a-malformed-check-budget-at-the-merge-that-adds-it` — Status: **implemented and tested**
+
+`ship` SHALL validate the `ship.check_budget` in the branch's own `lockstep.yaml` with the same rules as the default branch's value, and SHALL refuse the merge, with nothing pushed, when the branch... ([spec](../../openspec/specs/ship/spec.md))
+
+Implemented by:
+
+- `lockstep.ship_budget` — [`src/lockstep/ship_budget.py:1`](../../src/lockstep/ship_budget.py#L1)
+
+- Scenario `a-malformed-branch-value-is-refused`: tested by `tests/test_ship_budget.py::test_a_malformed_branch_value_is_refused_and_not_treated_as_report_mode` ([`tests/test_ship_budget.py:112`](../../tests/test_ship_budget.py#L112))
+- Scenario `a-malformed-default-branch-value-is-refused-with-its-shape`: tested by `tests/test_ship_budget.py::test_a_malformed_default_branch_value_is_refused_with_its_shape` ([`tests/test_ship_budget.py:122`](../../tests/test_ship_budget.py#L122))
+
 ## refuse a merge whose openspec change lacks a prior art record
 
 ID: `ship/refuse-a-merge-whose-openspec-change-lacks-a-prior-art-record` — Status: **implemented and tested**
