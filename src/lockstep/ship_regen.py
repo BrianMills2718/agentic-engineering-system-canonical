@@ -5,15 +5,24 @@ Implements: ship/ship-regenerates-stale-generated-pages-before-the-check
 Requirement text (generated):
     ship/ship-regenerates-stale-generated-pages-before-the-check: Before the check, when
         `lockstep.yaml` exists on the default branch at `origin` and `ship.regenerate` is not `off`
-        (`on` is the default), `ship` SHALL run the regenerate command (`SHIP_REGENERATE`, default
-        `uv run lockstep check project`) on the clean tree and, when it exits 0 and changed files,
-        SHALL commit exactly those files in one commit before the privacy read, the gates and the
-        check see the head. A regenerate command that exits non-zero SHALL be refused with the tail
-        of its output and nothing pushed. The setting SHALL be read from the default branch, never
-        the branch being shipped; a value other than `on` or `off` SHALL refuse the merge naming
+        (`on` is the default), `ship` SHALL run the regenerate command (`uv run lockstep check
+        project`, fixed in AES code with no environment override) on the clean tree. When it exits 0
+        and changed only generated text, `ship` SHALL commit exactly those files in one commit
+        before the privacy read, the gates and the check see the head, and SHALL print the paths and
+        the commit's short ID. Generated text is a whole file under `generated/`, `docs/status.md`
+        or `docs/links.json`, or a marked generated block inside another file: a `Requirement text
+        (generated):` docstring block, a `<!-- lockstep status -->` (or older `code2check status`)
+        block, a `<!-- lockstep facts: ID -->` block, or the `<!-- lockstep:specs:start -->` block.
+        A file whose text outside those blocks differs after the run, ignoring blank lines, and any
+        other new or deleted file SHALL be refused naming the files. A regenerate command that exits
+        non-zero SHALL be refused with the tail of its output. After either refusal `ship` SHALL put
+        back every tracked file the run changed and remove every untracked file it added, commit
+        nothing and push nothing. The setting SHALL be read from the default branch, never the
+        branch being shipped; a value other than `on` or `off` SHALL refuse the merge naming
         `ship.regenerate`. The check SHALL still run unchanged, so a failure that regeneration does
         not fix still stops the merge.
 """
+import re
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -21,6 +30,7 @@ from typing import Any
 import yaml
 
 from lockstep.checks.config import SIDE_FILE, ConfigError, _on_default_branch
+from lockstep.checks.project import _strip_generated_blocks
 
 
 def parse_regenerate_setting(data: Any) -> bool:
@@ -33,20 +43,37 @@ def parse_regenerate_setting(data: Any) -> bool:
     return value == "on"
 
 
-def commit_regenerated(run: Any, repo: Path, command: str, allowed: tuple[str, ...] | None = None) -> str | None:
-    """Run `command` on the clean tree and commit what it wrote (only `allowed` paths when given); return a refusal, or None."""
-    result = run.step("regenerate the generated pages", command, shell=True)
-    if result.returncode != 0:
-        return f"`{command}` failed (exit {result.returncode}); run it, commit, then ship again\n" + "\n".join((result.stdout + result.stderr).rstrip().splitlines()[-10:])
-    paths = [e[3:] for e in subprocess.run(["git", "-C", str(repo), "status", "--porcelain", "-z", "--untracked-files=all"],
-                                           capture_output=True, text=True).stdout.split("\0") if len(e) > 3]
-    if others := [p for p in paths if allowed is not None and p not in allowed]:
-        return f"`{command}` also changed {', '.join(others)}; review and commit them, then ship again"
+WHOLE = ("generated/", "docs/status.md", "docs/links.json")  # files that are generated output from top to bottom
+MARKED = re.compile(r"<!-- (lockstep facts: [^>]*|(?:lockstep|code2check) status:[^>]*|lockstep:specs:start) -->.*?<!-- (/lockstep facts: [^>]*|/(?:lockstep|code2check) status|lockstep:specs:end) -->", re.DOTALL)
+
+
+def _hand_text(text: str) -> list[str]:
+    """The non-blank lines outside every marked generated block (docstring, plan status, facts and specs-index blocks)."""
+    lines = MARKED.sub("", text).splitlines()
+    return [line for line in lines[:_strip_generated_blocks(lines, 0, len(lines), len(lines))[0]] if line.strip()]
+
+
+def commit_regenerated(run: Any, repo: Path, command: str) -> str | None:
+    """Run `command` on the clean tree; commit what it wrote when that is only generated text, else put the tree back and refuse."""
+    result, git = run.step("regenerate the generated pages", command, shell=True), ["git", "-C", str(repo)]
+    entries = [e for e in subprocess.run([*git, "status", "--porcelain", "-z", "--untracked-files=all"], capture_output=True, text=True).stdout.split("\0") if len(e) > 3]
+    paths = [e[3:] for e in entries]
+    others = [] if result.returncode else [p for p in paths if not (p.startswith(WHOLE[0]) or p in WHOLE) and (not (repo / p).is_file() or (
+        o := subprocess.run([*git, "show", f"HEAD:{p}"], capture_output=True, text=True)).returncode or _hand_text(o.stdout) != _hand_text((repo / p).read_text(errors="replace")))]
+    if result.returncode or others:  # put back every tracked file the run changed; remove every file it added and folders left empty
+        subprocess.run([*git, "restore", "--source=HEAD", "--staged", "--worktree", "--", *[e[3:] for e in entries if not e.startswith("??")]], capture_output=True)
+        for new in (repo / e[3:] for e in entries if e.startswith("??")):
+            new.unlink(missing_ok=True)
+            while (new := new.parent) != repo and not any(new.iterdir()):
+                new.rmdir()
+        return (f"`{command}` failed (exit {result.returncode}); run it, commit, then ship again\n" + "\n".join((result.stdout + result.stderr).rstrip().splitlines()[-10:])
+                if result.returncode else f"`{command}` changed {', '.join(others)} outside generated text; the tree is put back. Review that change, commit it, then ship again")
     if paths and (run.step("stage the generated pages", ["git", "-C", str(repo), "add", "--", *paths]).returncode or run.step(
             "commit the generated pages", ["git", "-C", str(repo), "commit", "-q", "--no-verify", "-m", "Regenerate stale generated pages (ship)"]).returncode):
         return f"regenerated {', '.join(paths)} but could not commit it; commit it, then ship again"
     if paths:
-        run.say(f"ship: regenerated {', '.join(paths)} and committed it")
+        short = subprocess.run(["git", "-C", str(repo), "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
+        run.say(f"ship: regenerated {', '.join(paths)} and committed it as {short}")
     return None
 
 

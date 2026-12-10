@@ -45,9 +45,9 @@ Implemented by:
 
 - `lockstep.ship_check_choice` — [`src/lockstep/ship_check_choice.py:1`](../../src/lockstep/ship_check_choice.py#L1)
 
-- Scenario `off-mode-runs-the-flag-silently`: tested by `tests/test_ship.py::test_a_differing_flag_in_off_mode_runs_silently` ([`tests/test_ship.py:2906`](../../tests/test_ship.py#L2906))
-- Scenario `warn-mode-warns-and-runs-the-flag`: tested by `tests/test_ship.py::test_a_differing_flag_warns_by_default_and_runs` ([`tests/test_ship.py:2915`](../../tests/test_ship.py#L2915)), `tests/test_ship.py::test_a_flag_where_the_repository_has_no_check_is_not_an_override` ([`tests/test_ship.py:2944`](../../tests/test_ship.py#L2944))
-- Scenario `block-mode-refuses-a-differing-flag`: tested by `tests/test_ship.py::test_a_differing_flag_in_block_mode_is_refused_and_does_not_run` ([`tests/test_ship.py:2925`](../../tests/test_ship.py#L2925)), `tests/test_ship.py::test_a_flag_equal_to_the_committed_check_is_not_an_override_even_in_block_mode` ([`tests/test_ship.py:2936`](../../tests/test_ship.py#L2936)), `tests/test_ship.py::test_a_branch_cannot_turn_its_own_override_mode_off` ([`tests/test_ship.py:2952`](../../tests/test_ship.py#L2952))
+- Scenario `off-mode-runs-the-flag-silently`: tested by `tests/test_ship.py::test_a_differing_flag_in_off_mode_runs_silently` ([`tests/test_ship.py:2909`](../../tests/test_ship.py#L2909))
+- Scenario `warn-mode-warns-and-runs-the-flag`: tested by `tests/test_ship.py::test_a_differing_flag_warns_by_default_and_runs` ([`tests/test_ship.py:2918`](../../tests/test_ship.py#L2918)), `tests/test_ship.py::test_a_flag_where_the_repository_has_no_check_is_not_an_override` ([`tests/test_ship.py:2947`](../../tests/test_ship.py#L2947))
+- Scenario `block-mode-refuses-a-differing-flag`: tested by `tests/test_ship.py::test_a_differing_flag_in_block_mode_is_refused_and_does_not_run` ([`tests/test_ship.py:2928`](../../tests/test_ship.py#L2928)), `tests/test_ship.py::test_a_flag_equal_to_the_committed_check_is_not_an_override_even_in_block_mode` ([`tests/test_ship.py:2939`](../../tests/test_ship.py#L2939)), `tests/test_ship.py::test_a_branch_cannot_turn_its_own_override_mode_off` ([`tests/test_ship.py:2955`](../../tests/test_ship.py#L2955))
 
 ## a departure report compares the change with its plan
 
@@ -89,8 +89,8 @@ Implemented by:
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
 - `lockstep.ship_planning` — [`src/lockstep/ship_planning.py:1`](../../src/lockstep/ship_planning.py#L1)
 
-- Scenario `a-plan-repair-merges-while-the-package-fails`: tested by `tests/test_ship.py::test_a_branch_that_only_repairs_the_plan_merges_while_the_package_fails` ([`tests/test_ship.py:880`](../../tests/test_ship.py#L880)), `tests/test_ship.py::test_a_plan_repair_still_validates_the_merge_base` ([`tests/test_ship.py:1011`](../../tests/test_ship.py#L1011))
-- Scenario `a-plan-repair-never-breaks-a-passing-package`: tested by `tests/test_ship.py::test_a_docs_branch_cannot_make_a_passing_package_fail` ([`tests/test_ship.py:894`](../../tests/test_ship.py#L894))
+- Scenario `a-plan-repair-merges-while-the-package-fails`: tested by `tests/test_ship.py::test_a_branch_that_only_repairs_the_plan_merges_while_the_package_fails` ([`tests/test_ship.py:883`](../../tests/test_ship.py#L883)), `tests/test_ship.py::test_a_plan_repair_still_validates_the_merge_base` ([`tests/test_ship.py:1014`](../../tests/test_ship.py#L1014))
+- Scenario `a-plan-repair-never-breaks-a-passing-package`: tested by `tests/test_ship.py::test_a_docs_branch_cannot_make_a_passing_package_fail` ([`tests/test_ship.py:897`](../../tests/test_ship.py#L897))
 
 ## a record only change is never refused
 
@@ -103,8 +103,8 @@ Implemented by:
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
 - `lockstep.ship_planning` — [`src/lockstep/ship_planning.py:1`](../../src/lockstep/ship_planning.py#L1)
 
-- Scenario `a-branch-that-only-adds-a-case-record-merges-without-a-package`: tested by `tests/test_ship.py::test_a_record_only_branch_merges_in_a_repository_with_no_package` ([`tests/test_ship.py:1148`](../../tests/test_ship.py#L1148))
-- Scenario `a-code-change-beside-a-case-record-is-still-refused`: tested by `tests/test_ship.py::test_a_code_change_beside_a_record_is_still_refused` ([`tests/test_ship.py:1157`](../../tests/test_ship.py#L1157))
+- Scenario `a-branch-that-only-adds-a-case-record-merges-without-a-package`: tested by `tests/test_ship.py::test_a_record_only_branch_merges_in_a_repository_with_no_package` ([`tests/test_ship.py:1151`](../../tests/test_ship.py#L1151))
+- Scenario `a-code-change-beside-a-case-record-is-still-refused`: tested by `tests/test_ship.py::test_a_code_change_beside_a_record_is_still_refused` ([`tests/test_ship.py:1160`](../../tests/test_ship.py#L1160))
 
 ## a recorded item is not dropped or reworded silently
 
@@ -133,9 +133,9 @@ Implemented by:
 - `lockstep.checks.config.copier_answer_on` — [`src/lockstep/checks/config.py:431`](../../src/lockstep/checks/config.py#L431)
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
 
-- Scenario `the-planning-gate-is-switched-off`: tested by `tests/test_ship.py::test_the_planning_gate_is_switched_off` ([`tests/test_ship.py:1717`](../../tests/test_ship.py#L1717))
-- Scenario `the-one-page-plan-check-is-switched-off`: tested by `tests/test_ship.py::test_the_one_page_plan_check_is_switched_off` ([`tests/test_ship.py:1726`](../../tests/test_ship.py#L1726))
-- Scenario `no-answers-file-keeps-every-gate-on`: tested by `tests/test_ship.py::test_no_answers_file_keeps_every_gate_on` ([`tests/test_ship.py:1736`](../../tests/test_ship.py#L1736)), `tests/test_ship.py::test_a_branch_cannot_switch_its_own_gate_off` ([`tests/test_ship.py:1742`](../../tests/test_ship.py#L1742))
+- Scenario `the-planning-gate-is-switched-off`: tested by `tests/test_ship.py::test_the_planning_gate_is_switched_off` ([`tests/test_ship.py:1720`](../../tests/test_ship.py#L1720))
+- Scenario `the-one-page-plan-check-is-switched-off`: tested by `tests/test_ship.py::test_the_one_page_plan_check_is_switched_off` ([`tests/test_ship.py:1729`](../../tests/test_ship.py#L1729))
+- Scenario `no-answers-file-keeps-every-gate-on`: tested by `tests/test_ship.py::test_no_answers_file_keeps_every_gate_on` ([`tests/test_ship.py:1739`](../../tests/test_ship.py#L1739)), `tests/test_ship.py::test_a_branch_cannot_switch_its_own_gate_off` ([`tests/test_ship.py:1745`](../../tests/test_ship.py#L1745))
 
 ## an upkeep only change is never refused
 
@@ -148,8 +148,8 @@ Implemented by:
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
 - `lockstep.ship_planning` — [`src/lockstep/ship_planning.py:1`](../../src/lockstep/ship_planning.py#L1)
 
-- Scenario `an-upkeep-only-branch-merges-without-a-package`: tested by `tests/test_ship.py::test_an_upkeep_only_branch_merges_in_a_repository_with_no_package` ([`tests/test_ship.py:1114`](../../tests/test_ship.py#L1114))
-- Scenario `a-behavior-change-beside-a-model-update-is-still-refused`: tested by `tests/test_ship.py::test_a_behavior_change_beside_a_model_update_is_still_refused` ([`tests/test_ship.py:1123`](../../tests/test_ship.py#L1123))
+- Scenario `an-upkeep-only-branch-merges-without-a-package`: tested by `tests/test_ship.py::test_an_upkeep_only_branch_merges_in_a_repository_with_no_package` ([`tests/test_ship.py:1117`](../../tests/test_ship.py#L1117))
+- Scenario `a-behavior-change-beside-a-model-update-is-still-refused`: tested by `tests/test_ship.py::test_a_behavior_change_beside_a_model_update_is_still_refused` ([`tests/test_ship.py:1126`](../../tests/test_ship.py#L1126))
 
 ## answer the plan content question for the push hook
 
@@ -161,7 +161,7 @@ Implemented by:
 
 - `plan_content` — [`scripts/plan_content.py:1`](../../scripts/plan_content.py#L1)
 
-- Scenario `the-push-hook-asks-the-same-question`: tested by `tests/test_ship.py::test_the_push_hook_asks_the_same_question` ([`tests/test_ship.py:1241`](../../tests/test_ship.py#L1241)), `tests/test_ship.py::test_the_push_hook_question_takes_relative_paths` ([`tests/test_ship.py:1260`](../../tests/test_ship.py#L1260))
+- Scenario `the-push-hook-asks-the-same-question`: tested by `tests/test_ship.py::test_the_push_hook_asks_the_same_question` ([`tests/test_ship.py:1244`](../../tests/test_ship.py#L1244)), `tests/test_ship.py::test_the_push_hook_question_takes_relative_paths` ([`tests/test_ship.py:1263`](../../tests/test_ship.py#L1263))
 
 ## check every one page plan a merge adds or changes
 
@@ -174,16 +174,16 @@ Implemented by:
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
 - `lockstep.ship_planning` — [`src/lockstep/ship_planning.py:1`](../../src/lockstep/ship_planning.py#L1)
 
-- Scenario `a-complete-one-page-plan-merges`: tested by `tests/test_ship.py::test_a_complete_one_page_plan_merges` ([`tests/test_ship.py:1354`](../../tests/test_ship.py#L1354))
-- Scenario `a-one-page-plan-missing-a-part-is-refused`: tested by `tests/test_ship.py::test_a_one_page_plan_missing_a_part_is_refused` ([`tests/test_ship.py:1366`](../../tests/test_ship.py#L1366)), `tests/test_ship.py::test_a_renamed_one_page_plan_is_checked_under_its_new_name` ([`tests/test_ship.py:1384`](../../tests/test_ship.py#L1384))
-- Scenario `a-one-page-plan-over-150-lines-is-refused`: tested by `tests/test_ship.py::test_a_one_page_plan_over_150_lines_is_refused` ([`tests/test_ship.py:1428`](../../tests/test_ship.py#L1428)), `tests/test_ship.py::test_a_one_page_plan_of_exactly_150_lines_merges` ([`tests/test_ship.py:1438`](../../tests/test_ship.py#L1438))
-- Scenario `a-one-page-plan-with-no-passing-independent-read-is-refused`: tested by `tests/test_ship.py::test_a_one_page_plan_with_no_passing_independent_read_is_refused` ([`tests/test_ship.py:1449`](../../tests/test_ship.py#L1449))
-- Scenario `a-plan-page-that-does-not-call-itself-small-is-not-checked`: tested by `tests/test_ship.py::test_a_plan_page_that_does_not_call_itself_small_is_not_checked` ([`tests/test_ship.py:1468`](../../tests/test_ship.py#L1468))
-- Scenario `a-one-page-plan-the-merge-does-not-touch-is-not-checked`: tested by `tests/test_ship.py::test_a_one_page_plan_the_merge_does_not_touch_is_not_checked` ([`tests/test_ship.py:1507`](../../tests/test_ship.py#L1507))
-- Scenario `a-one-page-plan-the-merge-deletes-is-not-checked`: tested by `tests/test_ship.py::test_a_one_page_plan_the_merge_deletes_is_not_checked` ([`tests/test_ship.py:1493`](../../tests/test_ship.py#L1493))
-- Scenario `a-format-quoted-in-a-code-block-is-not-a-one-page-plan`: tested by `tests/test_ship.py::test_a_format_quoted_in_a_code_block_is_not_a_one_page_plan` ([`tests/test_ship.py:1481`](../../tests/test_ship.py#L1481))
-- Scenario `a-plan-repair-or-an-upkeep-only-branch-does-not-excuse-an-incomplete-one-page-plan`: tested by `tests/test_ship.py::test_a_plan_repair_does_not_excuse_an_incomplete_one_page_plan` ([`tests/test_ship.py:1394`](../../tests/test_ship.py#L1394)), `tests/test_ship.py::test_an_upkeep_only_branch_does_not_excuse_an_incomplete_one_page_plan` ([`tests/test_ship.py:1406`](../../tests/test_ship.py#L1406))
-- Scenario `with-no-merge-base-every-committed-one-page-plan-is-checked`: tested by `tests/test_ship.py::test_with_no_merge_base_every_committed_one_page_plan_is_checked` ([`tests/test_ship.py:1417`](../../tests/test_ship.py#L1417))
+- Scenario `a-complete-one-page-plan-merges`: tested by `tests/test_ship.py::test_a_complete_one_page_plan_merges` ([`tests/test_ship.py:1357`](../../tests/test_ship.py#L1357))
+- Scenario `a-one-page-plan-missing-a-part-is-refused`: tested by `tests/test_ship.py::test_a_one_page_plan_missing_a_part_is_refused` ([`tests/test_ship.py:1369`](../../tests/test_ship.py#L1369)), `tests/test_ship.py::test_a_renamed_one_page_plan_is_checked_under_its_new_name` ([`tests/test_ship.py:1387`](../../tests/test_ship.py#L1387))
+- Scenario `a-one-page-plan-over-150-lines-is-refused`: tested by `tests/test_ship.py::test_a_one_page_plan_over_150_lines_is_refused` ([`tests/test_ship.py:1431`](../../tests/test_ship.py#L1431)), `tests/test_ship.py::test_a_one_page_plan_of_exactly_150_lines_merges` ([`tests/test_ship.py:1441`](../../tests/test_ship.py#L1441))
+- Scenario `a-one-page-plan-with-no-passing-independent-read-is-refused`: tested by `tests/test_ship.py::test_a_one_page_plan_with_no_passing_independent_read_is_refused` ([`tests/test_ship.py:1452`](../../tests/test_ship.py#L1452))
+- Scenario `a-plan-page-that-does-not-call-itself-small-is-not-checked`: tested by `tests/test_ship.py::test_a_plan_page_that_does_not_call_itself_small_is_not_checked` ([`tests/test_ship.py:1471`](../../tests/test_ship.py#L1471))
+- Scenario `a-one-page-plan-the-merge-does-not-touch-is-not-checked`: tested by `tests/test_ship.py::test_a_one_page_plan_the_merge_does_not_touch_is_not_checked` ([`tests/test_ship.py:1510`](../../tests/test_ship.py#L1510))
+- Scenario `a-one-page-plan-the-merge-deletes-is-not-checked`: tested by `tests/test_ship.py::test_a_one_page_plan_the_merge_deletes_is_not_checked` ([`tests/test_ship.py:1496`](../../tests/test_ship.py#L1496))
+- Scenario `a-format-quoted-in-a-code-block-is-not-a-one-page-plan`: tested by `tests/test_ship.py::test_a_format_quoted_in_a_code_block_is_not_a_one_page_plan` ([`tests/test_ship.py:1484`](../../tests/test_ship.py#L1484))
+- Scenario `a-plan-repair-or-an-upkeep-only-branch-does-not-excuse-an-incomplete-one-page-plan`: tested by `tests/test_ship.py::test_a_plan_repair_does_not_excuse_an_incomplete_one_page_plan` ([`tests/test_ship.py:1397`](../../tests/test_ship.py#L1397)), `tests/test_ship.py::test_an_upkeep_only_branch_does_not_excuse_an_incomplete_one_page_plan` ([`tests/test_ship.py:1409`](../../tests/test_ship.py#L1409))
+- Scenario `with-no-merge-base-every-committed-one-page-plan-is-checked`: tested by `tests/test_ship.py::test_with_no_merge_base_every_committed_one_page_plan_is_checked` ([`tests/test_ship.py:1420`](../../tests/test_ship.py#L1420))
 
 ## coverage is opted into for each list
 
@@ -225,8 +225,8 @@ Implemented by:
 
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
 
-- Scenario `running-ship-from-inside-a-lane-keeps-it-and-sweeps-other-lanes`: tested by `tests/test_ship.py::test_running_ship_from_inside_a_lane_keeps_it_and_sweeps_other_lanes` ([`tests/test_ship.py:2495`](../../tests/test_ship.py#L2495))
-- Scenario `sweep-current-removes-the-lane-even-when-invoked-from-inside-it`: tested by `tests/test_ship.py::test_sweep_current_removes_the_lane_even_when_invoked_from_inside_it` ([`tests/test_ship.py:2511`](../../tests/test_ship.py#L2511))
+- Scenario `running-ship-from-inside-a-lane-keeps-it-and-sweeps-other-lanes`: tested by `tests/test_ship.py::test_running_ship_from_inside_a_lane_keeps_it_and_sweeps_other_lanes` ([`tests/test_ship.py:2498`](../../tests/test_ship.py#L2498))
+- Scenario `sweep-current-removes-the-lane-even-when-invoked-from-inside-it`: tested by `tests/test_ship.py::test_sweep_current_removes_the_lane_even_when_invoked_from_inside_it` ([`tests/test_ship.py:2514`](../../tests/test_ship.py#L2514))
 
 ## enforce criteria delivery evidence and report row counts in ship
 
@@ -239,10 +239,10 @@ Implemented by:
 - `lockstep.delivery_gate` — [`src/lockstep/delivery_gate.py:1`](../../src/lockstep/delivery_gate.py#L1)
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
 
-- Scenario `ship-prints-criteria-counts-and-refuses-built-rows-missing-surface-link-or-independent-judge`: tested by `tests/test_ship.py::test_ship_prints_criteria_counts_and_refuses_built_rows_missing_evidence` ([`tests/test_ship.py:2554`](../../tests/test_ship.py#L2554))
-- Scenario `ship-refuses-newly-built-rows-until-a-content-hashed-delivery-check-receipt-is-recorded`: tested by `tests/test_ship.py::test_ship_refuses_newly_built_rows_until_delivery_receipt_recorded` ([`tests/test_ship.py:2568`](../../tests/test_ship.py#L2568))
-- Scenario `accepted-status-rows-require-the-same-delivery-evidence-and-receipt-as-built-rows`: tested by `tests/test_ship.py::test_ship_refuses_accepted_rows_missing_evidence_or_receipt` ([`tests/test_ship.py:2604`](../../tests/test_ship.py#L2604))
-- Scenario `repositories-without-criteria-list-json-or-without-built-rows-skip-receipt-enforcement`: tested by `tests/test_ship.py::test_repositories_without_criteria_or_without_built_rows_skip_receipt` ([`tests/test_ship.py:2591`](../../tests/test_ship.py#L2591))
+- Scenario `ship-prints-criteria-counts-and-refuses-built-rows-missing-surface-link-or-independent-judge`: tested by `tests/test_ship.py::test_ship_prints_criteria_counts_and_refuses_built_rows_missing_evidence` ([`tests/test_ship.py:2557`](../../tests/test_ship.py#L2557))
+- Scenario `ship-refuses-newly-built-rows-until-a-content-hashed-delivery-check-receipt-is-recorded`: tested by `tests/test_ship.py::test_ship_refuses_newly_built_rows_until_delivery_receipt_recorded` ([`tests/test_ship.py:2571`](../../tests/test_ship.py#L2571))
+- Scenario `accepted-status-rows-require-the-same-delivery-evidence-and-receipt-as-built-rows`: tested by `tests/test_ship.py::test_ship_refuses_accepted_rows_missing_evidence_or_receipt` ([`tests/test_ship.py:2607`](../../tests/test_ship.py#L2607))
+- Scenario `repositories-without-criteria-list-json-or-without-built-rows-skip-receipt-enforcement`: tested by `tests/test_ship.py::test_repositories_without_criteria_or_without_built_rows_skip_receipt` ([`tests/test_ship.py:2594`](../../tests/test_ship.py#L2594))
 
 ## enforce max prod lines repository budget before running the check
 
@@ -307,9 +307,9 @@ Implemented by:
 
 - `lockstep.checks.gate_records.record_gate_verdict` — [`src/lockstep/checks/gate_records.py:17`](../../src/lockstep/checks/gate_records.py#L17)
 
-- Scenario `a-warned-gate-is-recorded`: tested by `tests/test_ship.py::test_a_warned_gate_is_recorded` ([`tests/test_ship.py:2119`](../../tests/test_ship.py#L2119))
-- Scenario `refused-passed-and-off-gates-are-recorded`: tested by `tests/test_ship.py::test_refused_passed_and_off_gates_are_recorded` ([`tests/test_ship.py:2130`](../../tests/test_ship.py#L2130))
-- Scenario `a-skipped-gate-is-recorded-as-skipped`: tested by `tests/test_ship.py::test_a_skipped_gate_is_recorded_as_skipped` ([`tests/test_ship.py:2141`](../../tests/test_ship.py#L2141))
+- Scenario `a-warned-gate-is-recorded`: tested by `tests/test_ship.py::test_a_warned_gate_is_recorded` ([`tests/test_ship.py:2122`](../../tests/test_ship.py#L2122))
+- Scenario `refused-passed-and-off-gates-are-recorded`: tested by `tests/test_ship.py::test_refused_passed_and_off_gates_are_recorded` ([`tests/test_ship.py:2133`](../../tests/test_ship.py#L2133))
+- Scenario `a-skipped-gate-is-recorded-as-skipped`: tested by `tests/test_ship.py::test_a_skipped_gate_is_recorded_as_skipped` ([`tests/test_ship.py:2144`](../../tests/test_ship.py#L2144))
 
 ## every ship run records which check it used
 
@@ -321,7 +321,7 @@ Implemented by:
 
 - `lockstep.ship_check_choice` — [`src/lockstep/ship_check_choice.py:1`](../../src/lockstep/ship_check_choice.py#L1)
 
-- Scenario `the-record-names-the-check-and-its-source`: tested by `tests/test_ship.py::test_the_run_records_the_check_its_source_and_whether_a_flag_overrode_it` ([`tests/test_ship.py:2962`](../../tests/test_ship.py#L2962)), `tests/test_ship.py::test_a_committed_check_run_records_source_committed` ([`tests/test_ship.py:2972`](../../tests/test_ship.py#L2972))
+- Scenario `the-record-names-the-check-and-its-source`: tested by `tests/test_ship.py::test_the_run_records_the_check_its_source_and_whether_a_flag_overrode_it` ([`tests/test_ship.py:2965`](../../tests/test_ship.py#L2965)), `tests/test_ship.py::test_a_committed_check_run_records_source_committed` ([`tests/test_ship.py:2975`](../../tests/test_ship.py#L2975))
 
 ## gate ship checks on memory admission and cap pytest xdist auto workers
 
@@ -366,10 +366,10 @@ Implemented by:
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
 - `lockstep.ship_planning` — [`src/lockstep/ship_planning.py:1`](../../src/lockstep/ship_planning.py#L1)
 
-- Scenario `a-new-repository-with-no-package-is-refused`: tested by `tests/test_ship.py::test_a_new_repository_with_no_package_is_refused` ([`tests/test_ship.py:466`](../../tests/test_ship.py#L466))
-- Scenario `a-new-repository-whose-package-is-not-on-the-plan-list-is-refused`: tested by `tests/test_ship.py::test_a_new_repository_whose_package_is_not_on_the_plan_list_is_refused` ([`tests/test_ship.py:477`](../../tests/test_ship.py#L477))
-- Scenario `a-new-repository-with-a-package-on-the-plan-list-proceeds`: tested by `tests/test_ship.py::test_a_new_repository_with_a_package_on_the_plan_list_proceeds` ([`tests/test_ship.py:490`](../../tests/test_ship.py#L490)), `tests/test_ship.py::test_a_new_repository_on_the_plan_list_must_still_pass_the_validator` ([`tests/test_ship.py:500`](../../tests/test_ship.py#L500))
-- Scenario `an-unreadable-plan-list-refuses`: tested by `tests/test_ship.py::test_an_unreadable_plan_list_refuses` ([`tests/test_ship.py:509`](../../tests/test_ship.py#L509))
+- Scenario `a-new-repository-with-no-package-is-refused`: tested by `tests/test_ship.py::test_a_new_repository_with_no_package_is_refused` ([`tests/test_ship.py:469`](../../tests/test_ship.py#L469))
+- Scenario `a-new-repository-whose-package-is-not-on-the-plan-list-is-refused`: tested by `tests/test_ship.py::test_a_new_repository_whose_package_is_not_on_the_plan_list_is_refused` ([`tests/test_ship.py:480`](../../tests/test_ship.py#L480))
+- Scenario `a-new-repository-with-a-package-on-the-plan-list-proceeds`: tested by `tests/test_ship.py::test_a_new_repository_with_a_package_on_the_plan_list_proceeds` ([`tests/test_ship.py:493`](../../tests/test_ship.py#L493)), `tests/test_ship.py::test_a_new_repository_on_the_plan_list_must_still_pass_the_validator` ([`tests/test_ship.py:503`](../../tests/test_ship.py#L503))
+- Scenario `an-unreadable-plan-list-refuses`: tested by `tests/test_ship.py::test_an_unreadable_plan_list_refuses` ([`tests/test_ship.py:512`](../../tests/test_ship.py#L512))
 
 ## install ship as a command from the public repository
 
@@ -381,8 +381,8 @@ Implemented by:
 
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
 
-- Scenario `the-command-and-the-old-file-both-run`: tested by `tests/test_ship.py::test_the_command_and_the_old_file_both_run` ([`tests/test_ship.py:1924`](../../tests/test_ship.py#L1924))
-- Scenario `the-old-import-path-is-the-moved-module`: tested by `tests/test_ship.py::test_the_old_import_path_is_the_moved_module` ([`tests/test_ship.py:1936`](../../tests/test_ship.py#L1936))
+- Scenario `the-command-and-the-old-file-both-run`: tested by `tests/test_ship.py::test_the_command_and_the_old_file_both_run` ([`tests/test_ship.py:1927`](../../tests/test_ship.py#L1927))
+- Scenario `the-old-import-path-is-the-moved-module`: tested by `tests/test_ship.py::test_the_old_import_path_is_the_moved_module` ([`tests/test_ship.py:1939`](../../tests/test_ship.py#L1939))
 
 ## keep its own lane when the caller still needs it
 
@@ -394,9 +394,9 @@ Implemented by:
 
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
 
-- Scenario `keep-lane-leaves-this-lane-and-sweeps-the-others`: tested by `tests/test_ship.py::test_keep_lane_leaves_this_lane_and_sweeps_the_others` ([`tests/test_ship.py:656`](../../tests/test_ship.py#L656))
-- Scenario `the-lane-sweep-is-resolved-from-path-or-skips-cleanly-when-absent`: tested by `tests/test_ship.py::test_the_lane_sweep_is_resolved_from_path_or_skips_cleanly_when_absent` ([`tests/test_ship.py:683`](../../tests/test_ship.py#L683))
-- Scenario `the-environment-variable-keeps-the-lane-too`: tested by `tests/test_ship.py::test_the_environment_variable_keeps_the_lane_too` ([`tests/test_ship.py:672`](../../tests/test_ship.py#L672))
+- Scenario `keep-lane-leaves-this-lane-and-sweeps-the-others`: tested by `tests/test_ship.py::test_keep_lane_leaves_this_lane_and_sweeps_the_others` ([`tests/test_ship.py:659`](../../tests/test_ship.py#L659))
+- Scenario `the-lane-sweep-is-resolved-from-path-or-skips-cleanly-when-absent`: tested by `tests/test_ship.py::test_the_lane_sweep_is_resolved_from_path_or_skips_cleanly_when_absent` ([`tests/test_ship.py:686`](../../tests/test_ship.py#L686))
+- Scenario `the-environment-variable-keeps-the-lane-too`: tested by `tests/test_ship.py::test_the_environment_variable_keeps_the_lane_too` ([`tests/test_ship.py:675`](../../tests/test_ship.py#L675))
 
 ## limit how many checks run at once
 
@@ -408,9 +408,9 @@ Implemented by:
 
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
 
-- Scenario `every-slot-taken-and-none-freed-stops-the-run-with-nothing-pushed`: tested by `tests/test_ship.py::test_every_slot_taken_and_none_freed_stops_the_run_with_nothing_pushed` ([`tests/test_ship.py:1182`](../../tests/test_ship.py#L1182))
-- Scenario `a-slot-that-frees-lets-the-check-run`: tested by `tests/test_ship.py::test_a_slot_that_frees_lets_the_check_run` ([`tests/test_ship.py:1201`](../../tests/test_ship.py#L1201))
-- Scenario `the-slot-is-released-after-the-check`: tested by `tests/test_ship.py::test_the_slot_is_released_after_the_check` ([`tests/test_ship.py:1224`](../../tests/test_ship.py#L1224))
+- Scenario `every-slot-taken-and-none-freed-stops-the-run-with-nothing-pushed`: tested by `tests/test_ship.py::test_every_slot_taken_and_none_freed_stops_the_run_with_nothing_pushed` ([`tests/test_ship.py:1185`](../../tests/test_ship.py#L1185))
+- Scenario `a-slot-that-frees-lets-the-check-run`: tested by `tests/test_ship.py::test_a_slot_that_frees_lets_the_check_run` ([`tests/test_ship.py:1204`](../../tests/test_ship.py#L1204))
+- Scenario `the-slot-is-released-after-the-check`: tested by `tests/test_ship.py::test_the_slot_is_released_after_the_check` ([`tests/test_ship.py:1227`](../../tests/test_ship.py#L1227))
 
 ## lock applies only when contract tests exist
 
@@ -436,11 +436,11 @@ Implemented by:
 
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
 
-- Scenario `a-failing-check-pushes-nothing`: tested by `tests/test_ship.py::test_a_failing_check_pushes_nothing` ([`tests/test_ship.py:163`](../../tests/test_ship.py#L163)), `tests/test_ship.py::test_a_check_that_fails_inside_a_pipe_pushes_nothing` ([`tests/test_ship.py:170`](../../tests/test_ship.py#L170))
-- Scenario `a-dirty-tree-is-refused-before-the-check`: tested by `tests/test_ship.py::test_a_dirty_tree_is_refused_before_the_check` ([`tests/test_ship.py:178`](../../tests/test_ship.py#L178))
-- Scenario `a-passing-check-merges-the-checked-commit`: tested by `tests/test_ship.py::test_a_passing_check_merges_the_checked_commit` ([`tests/test_ship.py:188`](../../tests/test_ship.py#L188))
-- Scenario `a-merge-that-does-not-read-back-as-merged-fails`: tested by `tests/test_ship.py::test_a_merge_that_does_not_read_back_as_merged_fails` ([`tests/test_ship.py:279`](../../tests/test_ship.py#L279))
-- Scenario `a-branch-whose-earlier-pull-request-merged-gets-a-new-pull-request`: tested by `tests/test_ship.py::test_a_branch_whose_earlier_pull_request_merged_gets_a_new_pull_request` ([`tests/test_ship.py:200`](../../tests/test_ship.py#L200))
+- Scenario `a-failing-check-pushes-nothing`: tested by `tests/test_ship.py::test_a_failing_check_pushes_nothing` ([`tests/test_ship.py:166`](../../tests/test_ship.py#L166)), `tests/test_ship.py::test_a_check_that_fails_inside_a_pipe_pushes_nothing` ([`tests/test_ship.py:173`](../../tests/test_ship.py#L173))
+- Scenario `a-dirty-tree-is-refused-before-the-check`: tested by `tests/test_ship.py::test_a_dirty_tree_is_refused_before_the_check` ([`tests/test_ship.py:181`](../../tests/test_ship.py#L181))
+- Scenario `a-passing-check-merges-the-checked-commit`: tested by `tests/test_ship.py::test_a_passing_check_merges_the_checked_commit` ([`tests/test_ship.py:191`](../../tests/test_ship.py#L191))
+- Scenario `a-merge-that-does-not-read-back-as-merged-fails`: tested by `tests/test_ship.py::test_a_merge_that_does_not_read_back_as_merged_fails` ([`tests/test_ship.py:282`](../../tests/test_ship.py#L282))
+- Scenario `a-branch-whose-earlier-pull-request-merged-gets-a-new-pull-request`: tested by `tests/test_ship.py::test_a_branch_whose_earlier_pull_request_merged_gets_a_new_pull_request` ([`tests/test_ship.py:203`](../../tests/test_ship.py#L203))
 
 ## merge with a method the repository allows
 
@@ -452,14 +452,14 @@ Implemented by:
 
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
 
-- Scenario `a-repository-that-requires-linear-history-is-merged-by-rebase`: tested by `tests/test_ship.py::test_a_repository_that_requires_linear_history_is_merged_by_rebase` ([`tests/test_ship.py:291`](../../tests/test_ship.py#L291))
-- Scenario `a-merge-method-that-the-repository-does-not-allow-is-replaced-before-the-check`: tested by `tests/test_ship.py::test_a_merge_method_that_the_repository_does_not_allow_is_replaced` ([`tests/test_ship.py:301`](../../tests/test_ship.py#L301))
-- Scenario `an-allowed-method-that-was-asked-for-is-used`: tested by `tests/test_ship.py::test_an_allowed_method_that_was_asked_for_is_used` ([`tests/test_ship.py:311`](../../tests/test_ship.py#L311))
-- Scenario `a-ruleset-that-requires-linear-history-is-honored-too`: tested by `tests/test_ship.py::test_a_ruleset_that_requires_linear_history_is_honored_too` ([`tests/test_ship.py:318`](../../tests/test_ship.py#L318))
-- Scenario `a-repository-that-disables-a-method-falls-back-to-the-allowed-ones`: tested by `tests/test_ship.py::test_a_repository_that_disables_a_method_falls_back_to_the_allowed_ones` ([`tests/test_ship.py:326`](../../tests/test_ship.py#L326)), `tests/test_ship.py::test_the_repository_default_is_used_when_it_is_allowed` ([`tests/test_ship.py:334`](../../tests/test_ship.py#L334))
-- Scenario `a-repository-that-allows-no-merge-method-stops-before-the-check`: tested by `tests/test_ship.py::test_a_repository_that_allows_no_merge_method_stops_before_the_check` ([`tests/test_ship.py:343`](../../tests/test_ship.py#L343))
-- Scenario `the-merge-settings-are-read-before-the-check`: tested by `tests/test_ship.py::test_the_merge_settings_are_read_before_the_check` ([`tests/test_ship.py:355`](../../tests/test_ship.py#L355))
-- Scenario `settings-that-cannot-be-read-leave-the-method-unchanged`: tested by `tests/test_ship.py::test_settings_that_cannot_be_read_leave_the_method_unchanged` ([`tests/test_ship.py:362`](../../tests/test_ship.py#L362))
+- Scenario `a-repository-that-requires-linear-history-is-merged-by-rebase`: tested by `tests/test_ship.py::test_a_repository_that_requires_linear_history_is_merged_by_rebase` ([`tests/test_ship.py:294`](../../tests/test_ship.py#L294))
+- Scenario `a-merge-method-that-the-repository-does-not-allow-is-replaced-before-the-check`: tested by `tests/test_ship.py::test_a_merge_method_that_the_repository_does_not_allow_is_replaced` ([`tests/test_ship.py:304`](../../tests/test_ship.py#L304))
+- Scenario `an-allowed-method-that-was-asked-for-is-used`: tested by `tests/test_ship.py::test_an_allowed_method_that_was_asked_for_is_used` ([`tests/test_ship.py:314`](../../tests/test_ship.py#L314))
+- Scenario `a-ruleset-that-requires-linear-history-is-honored-too`: tested by `tests/test_ship.py::test_a_ruleset_that_requires_linear_history_is_honored_too` ([`tests/test_ship.py:321`](../../tests/test_ship.py#L321))
+- Scenario `a-repository-that-disables-a-method-falls-back-to-the-allowed-ones`: tested by `tests/test_ship.py::test_a_repository_that_disables_a_method_falls_back_to_the_allowed_ones` ([`tests/test_ship.py:329`](../../tests/test_ship.py#L329)), `tests/test_ship.py::test_the_repository_default_is_used_when_it_is_allowed` ([`tests/test_ship.py:337`](../../tests/test_ship.py#L337))
+- Scenario `a-repository-that-allows-no-merge-method-stops-before-the-check`: tested by `tests/test_ship.py::test_a_repository_that_allows_no_merge_method_stops_before_the_check` ([`tests/test_ship.py:346`](../../tests/test_ship.py#L346))
+- Scenario `the-merge-settings-are-read-before-the-check`: tested by `tests/test_ship.py::test_the_merge_settings_are_read_before_the_check` ([`tests/test_ship.py:358`](../../tests/test_ship.py#L358))
+- Scenario `settings-that-cannot-be-read-leave-the-method-unchanged`: tested by `tests/test_ship.py::test_settings_that_cannot_be_read_leave_the_method_unchanged` ([`tests/test_ship.py:365`](../../tests/test_ship.py#L365))
 
 ## new contract tests and stronger assertions pass
 
@@ -531,12 +531,12 @@ Implemented by:
 
 - `lockstep.checks.config.planning_modes` — [`src/lockstep/checks/config.py:156`](../../src/lockstep/checks/config.py#L156)
 
-- Scenario `off-in-lockstep-yaml-on-the-default-branch-skips-the-gate`: tested by `tests/test_ship.py::test_off_in_lockstep_yaml_on_the_default_branch_skips_the_gate` ([`tests/test_ship.py:1767`](../../tests/test_ship.py#L1767)), `tests/test_ship.py::test_one_page_plans_off_in_lockstep_yaml` ([`tests/test_ship.py:1776`](../../tests/test_ship.py#L1776))
-- Scenario `a-branch-cannot-switch-its-own-planning-gate-off-in-lockstep-yaml`: tested by `tests/test_ship.py::test_a_branch_cannot_switch_its_own_planning_gate_off_in_lockstep_yaml` ([`tests/test_ship.py:1785`](../../tests/test_ship.py#L1785))
-- Scenario `warn-passes-a-plan-verdict`: tested by `tests/test_ship.py::test_warn_passes_a_missing_package` ([`tests/test_ship.py:1794`](../../tests/test_ship.py#L1794)), `tests/test_ship.py::test_warn_passes_a_validator_rejection` ([`tests/test_ship.py:1803`](../../tests/test_ship.py#L1803))
-- Scenario `warn-still-refuses-a-validator-that-cannot-be-fetched`: tested by `tests/test_ship.py::test_warn_still_refuses_a_validator_that_cannot_be_fetched` ([`tests/test_ship.py:1814`](../../tests/test_ship.py#L1814))
-- Scenario `a-bad-planning-mode-refuses`: tested by `tests/test_ship.py::test_a_bad_planning_mode_refuses` ([`tests/test_ship.py:1827`](../../tests/test_ship.py#L1827)), `tests/test_ship.py::test_non_text_planning_keys_refuse_instead_of_crashing` ([`tests/test_ship.py:2088`](../../tests/test_ship.py#L2088))
-- Scenario `an-absent-planning-setting-warns`: tested by `tests/test_ship.py::test_an_absent_planning_setting_warns` ([`tests/test_ship.py:2105`](../../tests/test_ship.py#L2105))
+- Scenario `off-in-lockstep-yaml-on-the-default-branch-skips-the-gate`: tested by `tests/test_ship.py::test_off_in_lockstep_yaml_on_the_default_branch_skips_the_gate` ([`tests/test_ship.py:1770`](../../tests/test_ship.py#L1770)), `tests/test_ship.py::test_one_page_plans_off_in_lockstep_yaml` ([`tests/test_ship.py:1779`](../../tests/test_ship.py#L1779))
+- Scenario `a-branch-cannot-switch-its-own-planning-gate-off-in-lockstep-yaml`: tested by `tests/test_ship.py::test_a_branch_cannot_switch_its_own_planning_gate_off_in_lockstep_yaml` ([`tests/test_ship.py:1788`](../../tests/test_ship.py#L1788))
+- Scenario `warn-passes-a-plan-verdict`: tested by `tests/test_ship.py::test_warn_passes_a_missing_package` ([`tests/test_ship.py:1797`](../../tests/test_ship.py#L1797)), `tests/test_ship.py::test_warn_passes_a_validator_rejection` ([`tests/test_ship.py:1806`](../../tests/test_ship.py#L1806))
+- Scenario `warn-still-refuses-a-validator-that-cannot-be-fetched`: tested by `tests/test_ship.py::test_warn_still_refuses_a_validator_that_cannot_be_fetched` ([`tests/test_ship.py:1817`](../../tests/test_ship.py#L1817))
+- Scenario `a-bad-planning-mode-refuses`: tested by `tests/test_ship.py::test_a_bad_planning_mode_refuses` ([`tests/test_ship.py:1830`](../../tests/test_ship.py#L1830)), `tests/test_ship.py::test_non_text_planning_keys_refuse_instead_of_crashing` ([`tests/test_ship.py:2091`](../../tests/test_ship.py#L2091))
+- Scenario `an-absent-planning-setting-warns`: tested by `tests/test_ship.py::test_an_absent_planning_setting_warns` ([`tests/test_ship.py:2108`](../../tests/test_ship.py#L2108))
 
 ## prepare a fresh worktree s environment before the check
 
@@ -548,11 +548,11 @@ Implemented by:
 
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
 
-- Scenario `a-fresh-worktree-gets-its-environment-before-the-check`: tested by `tests/test_ship.py::test_a_fresh_worktree_gets_its_environment_before_the_check` ([`tests/test_ship.py:746`](../../tests/test_ship.py#L746))
-- Scenario `a-failing-environment-setup-pushes-nothing`: tested by `tests/test_ship.py::test_a_failing_environment_setup_pushes_nothing` ([`tests/test_ship.py:763`](../../tests/test_ship.py#L763))
-- Scenario `a-failing-environment-setup-leaves-no-empty-folder`: tested by `tests/test_ship.py::test_a_failing_environment_setup_leaves_no_empty_folder` ([`tests/test_ship.py:776`](../../tests/test_ship.py#L776))
-- Scenario `a-custom-check-does-not-sync-the-python-environment`: tested by `tests/test_ship.py::test_a_custom_check_does_not_sync_the_python_environment` ([`tests/test_ship.py:804`](../../tests/test_ship.py#L804)), `tests/test_ship.py::test_only_a_make_command_is_a_makefile_check` ([`tests/test_ship.py:817`](../../tests/test_ship.py#L817))
-- Scenario `a-makefile-check-resyncs-an-existing-virtual-environment-and-keeps-it-on-failure`: tested by `tests/test_ship.py::test_makefile_check_resyncs_existing_venv_and_preserves_it_on_failure` ([`tests/test_ship.py:787`](../../tests/test_ship.py#L787))
+- Scenario `a-fresh-worktree-gets-its-environment-before-the-check`: tested by `tests/test_ship.py::test_a_fresh_worktree_gets_its_environment_before_the_check` ([`tests/test_ship.py:749`](../../tests/test_ship.py#L749))
+- Scenario `a-failing-environment-setup-pushes-nothing`: tested by `tests/test_ship.py::test_a_failing_environment_setup_pushes_nothing` ([`tests/test_ship.py:766`](../../tests/test_ship.py#L766))
+- Scenario `a-failing-environment-setup-leaves-no-empty-folder`: tested by `tests/test_ship.py::test_a_failing_environment_setup_leaves_no_empty_folder` ([`tests/test_ship.py:779`](../../tests/test_ship.py#L779))
+- Scenario `a-custom-check-does-not-sync-the-python-environment`: tested by `tests/test_ship.py::test_a_custom_check_does_not_sync_the_python_environment` ([`tests/test_ship.py:807`](../../tests/test_ship.py#L807)), `tests/test_ship.py::test_only_a_make_command_is_a_makefile_check` ([`tests/test_ship.py:820`](../../tests/test_ship.py#L820))
+- Scenario `a-makefile-check-resyncs-an-existing-virtual-environment-and-keeps-it-on-failure`: tested by `tests/test_ship.py::test_makefile_check_resyncs_existing_venv_and_preserves_it_on_failure` ([`tests/test_ship.py:790`](../../tests/test_ship.py#L790))
 
 ## publish only commits a privacy check read
 
@@ -564,15 +564,15 @@ Implemented by:
 
 - `lockstep.privacy_gate` — [`src/lockstep/privacy_gate.py:1`](../../src/lockstep/privacy_gate.py#L1)
 
-- Scenario `an-unread-commit-on-a-public-repository-pushes-nothing`: tested by `tests/test_ship.py::test_privacy_unread_public_refused` ([`tests/test_ship.py:2229`](../../tests/test_ship.py#L2229))
-- Scenario `a-recorded-read-merges-and-still-counts-after-a-rebase`: tested by `tests/test_ship.py::test_privacy_recorded_read_survives_ships_rebase` ([`tests/test_ship.py:2238`](../../tests/test_ship.py#L2238)), `tests/test_ship.py::test_privacy_diff_settings_do_not_cancel_a_read` ([`tests/test_ship.py:2356`](../../tests/test_ship.py#L2356)), `tests/test_ship.py::test_privacy_record_of_an_empty_sha_ships_nothing` ([`tests/test_ship.py:2385`](../../tests/test_ship.py#L2385)), `tests/test_ship.py::test_privacy_signature_display_does_not_cancel_a_read` ([`tests/test_ship.py:2430`](../../tests/test_ship.py#L2430))
-- Scenario `a-commit-added-after-the-read-is-refused`: tested by `tests/test_ship.py::test_privacy_commit_after_the_read` ([`tests/test_ship.py:2252`](../../tests/test_ship.py#L2252)), `tests/test_ship.py::test_privacy_changed_commit_is_unread` ([`tests/test_ship.py:2265`](../../tests/test_ship.py#L2265)), `tests/test_ship.py::test_privacy_octopus_merge_content_is_unread` ([`tests/test_ship.py:2325`](../../tests/test_ship.py#L2325)), `tests/test_ship.py::test_privacy_root_commit_content_counts_without_showroot` ([`tests/test_ship.py:2344`](../../tests/test_ship.py#L2344))
-- Scenario `a-private-repository-needs-no-read-and-an-unreadable-one-is-refused`: tested by `tests/test_ship.py::test_privacy_private_needs_none_and_unreadable_is_refused` ([`tests/test_ship.py:2282`](../../tests/test_ship.py#L2282)), `tests/test_ship.py::test_privacy_push_address_is_the_one_asked_about` ([`tests/test_ship.py:2313`](../../tests/test_ship.py#L2313))
-- Scenario `a-delete-only-commit-needs-a-read-too`: tested by `tests/test_ship.py::test_privacy_delete_only_with_secret_message_still_blocked` ([`tests/test_ship.py:2292`](../../tests/test_ship.py#L2292))
-- Scenario `a-clean-delete-only-commit-auto-passes-without-a-read`: tested by `tests/test_ship.py::test_privacy_delete_only_branch` ([`tests/test_ship.py:2302`](../../tests/test_ship.py#L2302))
-- Scenario `a-read-follows-ship-s-own-rebase-of-a-status-page`: tested by `tests/test_ship.py::test_privacy_read_and_status_page_rebase` ([`tests/test_ship.py:2364`](../../tests/test_ship.py#L2364)), `tests/test_ship.py::test_privacy_read_kept_when_regenerating_fails` ([`tests/test_ship.py:2420`](../../tests/test_ship.py#L2420))
-- Scenario `a-commit-the-default-branch-lost-is-not-carried-over-as-read`: tested by `tests/test_ship.py::test_privacy_commit_the_default_branch_lost_is_unread` ([`tests/test_ship.py:2400`](../../tests/test_ship.py#L2400))
-- Scenario `an-override-ships-and-is-recorded`: tested by `tests/test_ship.py::test_privacy_missing_default_branch_and_unlistable_commits` ([`tests/test_ship.py:2375`](../../tests/test_ship.py#L2375)), `tests/test_ship.py::test_privacy_override` ([`tests/test_ship.py:2392`](../../tests/test_ship.py#L2392))
+- Scenario `an-unread-commit-on-a-public-repository-pushes-nothing`: tested by `tests/test_ship.py::test_privacy_unread_public_refused` ([`tests/test_ship.py:2232`](../../tests/test_ship.py#L2232))
+- Scenario `a-recorded-read-merges-and-still-counts-after-a-rebase`: tested by `tests/test_ship.py::test_privacy_recorded_read_survives_ships_rebase` ([`tests/test_ship.py:2241`](../../tests/test_ship.py#L2241)), `tests/test_ship.py::test_privacy_diff_settings_do_not_cancel_a_read` ([`tests/test_ship.py:2359`](../../tests/test_ship.py#L2359)), `tests/test_ship.py::test_privacy_record_of_an_empty_sha_ships_nothing` ([`tests/test_ship.py:2388`](../../tests/test_ship.py#L2388)), `tests/test_ship.py::test_privacy_signature_display_does_not_cancel_a_read` ([`tests/test_ship.py:2433`](../../tests/test_ship.py#L2433))
+- Scenario `a-commit-added-after-the-read-is-refused`: tested by `tests/test_ship.py::test_privacy_commit_after_the_read` ([`tests/test_ship.py:2255`](../../tests/test_ship.py#L2255)), `tests/test_ship.py::test_privacy_changed_commit_is_unread` ([`tests/test_ship.py:2268`](../../tests/test_ship.py#L2268)), `tests/test_ship.py::test_privacy_octopus_merge_content_is_unread` ([`tests/test_ship.py:2328`](../../tests/test_ship.py#L2328)), `tests/test_ship.py::test_privacy_root_commit_content_counts_without_showroot` ([`tests/test_ship.py:2347`](../../tests/test_ship.py#L2347))
+- Scenario `a-private-repository-needs-no-read-and-an-unreadable-one-is-refused`: tested by `tests/test_ship.py::test_privacy_private_needs_none_and_unreadable_is_refused` ([`tests/test_ship.py:2285`](../../tests/test_ship.py#L2285)), `tests/test_ship.py::test_privacy_push_address_is_the_one_asked_about` ([`tests/test_ship.py:2316`](../../tests/test_ship.py#L2316))
+- Scenario `a-delete-only-commit-needs-a-read-too`: tested by `tests/test_ship.py::test_privacy_delete_only_with_secret_message_still_blocked` ([`tests/test_ship.py:2295`](../../tests/test_ship.py#L2295))
+- Scenario `a-clean-delete-only-commit-auto-passes-without-a-read`: tested by `tests/test_ship.py::test_privacy_delete_only_branch` ([`tests/test_ship.py:2305`](../../tests/test_ship.py#L2305))
+- Scenario `a-read-follows-ship-s-own-rebase-of-a-status-page`: tested by `tests/test_ship.py::test_privacy_read_and_status_page_rebase` ([`tests/test_ship.py:2367`](../../tests/test_ship.py#L2367)), `tests/test_ship.py::test_privacy_read_kept_when_regenerating_fails` ([`tests/test_ship.py:2423`](../../tests/test_ship.py#L2423))
+- Scenario `a-commit-the-default-branch-lost-is-not-carried-over-as-read`: tested by `tests/test_ship.py::test_privacy_commit_the_default_branch_lost_is_unread` ([`tests/test_ship.py:2403`](../../tests/test_ship.py#L2403))
+- Scenario `an-override-ships-and-is-recorded`: tested by `tests/test_ship.py::test_privacy_missing_default_branch_and_unlistable_commits` ([`tests/test_ship.py:2378`](../../tests/test_ship.py#L2378)), `tests/test_ship.py::test_privacy_override` ([`tests/test_ship.py:2395`](../../tests/test_ship.py#L2395))
 
 ## rebase a branch that is behind the default branch before checking it
 
@@ -584,10 +584,10 @@ Implemented by:
 
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
 
-- Scenario `a-branch-behind-the-default-branch-is-rebased-and-merged`: tested by `tests/test_ship.py::test_a_branch_behind_the_default_branch_is_rebased_and_merged` ([`tests/test_ship.py:222`](../../tests/test_ship.py#L222))
-- Scenario `two-top-entries-in-a-union-log-both-survive`: tested by `tests/test_ship.py::test_two_top_entries_in_a_union_log_both_survive` ([`tests/test_ship.py:233`](../../tests/test_ship.py#L233))
-- Scenario `a-conflicting-rebase-pushes-nothing`: tested by `tests/test_ship.py::test_a_conflicting_rebase_pushes_nothing` ([`tests/test_ship.py:255`](../../tests/test_ship.py#L255))
-- Scenario `a-branch-already-on-the-remote-is-not-rebased`: tested by `tests/test_ship.py::test_a_branch_already_on_the_remote_is_not_rebased` ([`tests/test_ship.py:268`](../../tests/test_ship.py#L268))
+- Scenario `a-branch-behind-the-default-branch-is-rebased-and-merged`: tested by `tests/test_ship.py::test_a_branch_behind_the_default_branch_is_rebased_and_merged` ([`tests/test_ship.py:225`](../../tests/test_ship.py#L225))
+- Scenario `two-top-entries-in-a-union-log-both-survive`: tested by `tests/test_ship.py::test_two_top_entries_in_a_union_log_both_survive` ([`tests/test_ship.py:236`](../../tests/test_ship.py#L236))
+- Scenario `a-conflicting-rebase-pushes-nothing`: tested by `tests/test_ship.py::test_a_conflicting_rebase_pushes_nothing` ([`tests/test_ship.py:258`](../../tests/test_ship.py#L258))
+- Scenario `a-branch-already-on-the-remote-is-not-rebased`: tested by `tests/test_ship.py::test_a_branch_already_on_the_remote_is_not_rebased` ([`tests/test_ship.py:271`](../../tests/test_ship.py#L271))
 
 ## rebase and recheck when the default branch moves during the check
 
@@ -600,11 +600,11 @@ Implemented by:
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
 - `lockstep.ship_fast` — [`src/lockstep/ship_fast.py:1`](../../src/lockstep/ship_fast.py#L1)
 
-- Scenario `remote-default-unchanged-during-check-merges-after-one-check`: tested by `tests/test_ship.py::test_remote_default_unchanged_during_check_merges_after_one_check` ([`tests/test_ship.py:2677`](../../tests/test_ship.py#L2677))
-- Scenario `remote-default-advancing-during-check-triggers-one-rebase-and-recheck-before-merge`: tested by `tests/test_ship.py::test_remote_default_advancing_during_check_rebases_and_rechecks_before_merge` ([`tests/test_ship.py:2690`](../../tests/test_ship.py#L2690))
-- Scenario `conflicting-default-branch-advance-during-check-aborts-rebase-and-refuses-merge`: tested by `tests/test_ship.py::test_conflicting_default_branch_advance_during_check_aborts_and_refuses` ([`tests/test_ship.py:2709`](../../tests/test_ship.py#L2709))
-- Scenario `remote-default-advancing-again-after-the-retry-refuses-merge-with-nothing-pushed`: tested by `tests/test_ship.py::test_remote_default_advancing_again_after_retry_refuses_with_nothing_pushed` ([`tests/test_ship.py:2725`](../../tests/test_ship.py#L2725))
-- Scenario `pushed-branch-whose-default-branch-advances-during-check-refuses-merge-with-nothing-pushed`: tested by `tests/test_ship.py::test_pushed_branch_whose_default_advances_during_check_refuses_stale_merge` ([`tests/test_ship.py:2739`](../../tests/test_ship.py#L2739))
+- Scenario `remote-default-unchanged-during-check-merges-after-one-check`: tested by `tests/test_ship.py::test_remote_default_unchanged_during_check_merges_after_one_check` ([`tests/test_ship.py:2680`](../../tests/test_ship.py#L2680))
+- Scenario `remote-default-advancing-during-check-triggers-one-rebase-and-recheck-before-merge`: tested by `tests/test_ship.py::test_remote_default_advancing_during_check_rebases_and_rechecks_before_merge` ([`tests/test_ship.py:2693`](../../tests/test_ship.py#L2693))
+- Scenario `conflicting-default-branch-advance-during-check-aborts-rebase-and-refuses-merge`: tested by `tests/test_ship.py::test_conflicting_default_branch_advance_during_check_aborts_and_refuses` ([`tests/test_ship.py:2712`](../../tests/test_ship.py#L2712))
+- Scenario `remote-default-advancing-again-after-the-retry-refuses-merge-with-nothing-pushed`: tested by `tests/test_ship.py::test_remote_default_advancing_again_after_retry_refuses_with_nothing_pushed` ([`tests/test_ship.py:2728`](../../tests/test_ship.py#L2728))
+- Scenario `pushed-branch-whose-default-branch-advances-during-check-refuses-merge-with-nothing-pushed`: tested by `tests/test_ship.py::test_pushed_branch_whose_default_advances_during_check_refuses_stale_merge` ([`tests/test_ship.py:2742`](../../tests/test_ship.py#L2742))
 
 ## refuse a branch whose hidden acceptance run failed or is out of date
 
@@ -615,12 +615,12 @@ After it has caught up with the default branch and before it runs the check, `sc
 Implemented by:
 
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
-- `lockstep.ship.accept_refusal` — [`src/lockstep/ship.py:615`](../../src/lockstep/ship.py#L615)
+- `lockstep.ship.accept_refusal` — [`src/lockstep/ship.py:616`](../../src/lockstep/ship.py#L616)
 
-- Scenario `a-passing-record-at-head-merges`: tested by `tests/test_ship.py::test_a_passing_hidden_test_record_at_head_merges` ([`tests/test_ship.py:1846`](../../tests/test_ship.py#L1846)), `tests/test_ship.py::test_a_record_made_on_a_detached_head_is_found_by_its_commit` ([`tests/test_ship.py:1900`](../../tests/test_ship.py#L1900))
-- Scenario `a-failing-or-out-of-date-record-is-refused`: tested by `tests/test_ship.py::test_a_failing_or_out_of_date_hidden_test_record_is_refused` ([`tests/test_ship.py:1855`](../../tests/test_ship.py#L1855)), `tests/test_ship.py::test_the_newest_record_counts` ([`tests/test_ship.py:1884`](../../tests/test_ship.py#L1884)), `tests/test_ship.py::test_an_unreadable_record_is_skipped_with_a_warning` ([`tests/test_ship.py:1907`](../../tests/test_ship.py#L1907))
-- Scenario `no-record-goes-on`: tested by `tests/test_ship.py::test_no_hidden_test_record_goes_on` ([`tests/test_ship.py:1892`](../../tests/test_ship.py#L1892))
-- Scenario `a-successful-exit-without-a-passing-count-is-refused`: tested by `tests/test_ship.py::test_ship_requires_positive_pass_evidence` ([`tests/test_ship.py:1869`](../../tests/test_ship.py#L1869)), `tests/test_ship.py::test_ship_requires_pass_evidence_before_and_after_rebase` ([`tests/test_ship.py:2037`](../../tests/test_ship.py#L2037))
+- Scenario `a-passing-record-at-head-merges`: tested by `tests/test_ship.py::test_a_passing_hidden_test_record_at_head_merges` ([`tests/test_ship.py:1849`](../../tests/test_ship.py#L1849)), `tests/test_ship.py::test_a_record_made_on_a_detached_head_is_found_by_its_commit` ([`tests/test_ship.py:1903`](../../tests/test_ship.py#L1903))
+- Scenario `a-failing-or-out-of-date-record-is-refused`: tested by `tests/test_ship.py::test_a_failing_or_out_of_date_hidden_test_record_is_refused` ([`tests/test_ship.py:1858`](../../tests/test_ship.py#L1858)), `tests/test_ship.py::test_the_newest_record_counts` ([`tests/test_ship.py:1887`](../../tests/test_ship.py#L1887)), `tests/test_ship.py::test_an_unreadable_record_is_skipped_with_a_warning` ([`tests/test_ship.py:1910`](../../tests/test_ship.py#L1910))
+- Scenario `no-record-goes-on`: tested by `tests/test_ship.py::test_no_hidden_test_record_goes_on` ([`tests/test_ship.py:1895`](../../tests/test_ship.py#L1895))
+- Scenario `a-successful-exit-without-a-passing-count-is-refused`: tested by `tests/test_ship.py::test_ship_requires_positive_pass_evidence` ([`tests/test_ship.py:1872`](../../tests/test_ship.py#L1872)), `tests/test_ship.py::test_ship_requires_pass_evidence_before_and_after_rebase` ([`tests/test_ship.py:2040`](../../tests/test_ship.py#L2040))
 
 ## refuse a malformed check budget at the merge that adds it
 
@@ -644,13 +644,13 @@ Before the planning gate and the check, `ship` SHALL run Lockstep's prior-art ch
 Implemented by:
 
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
-- `lockstep.ship.prior_art_refusal` — [`src/lockstep/ship.py:460`](../../src/lockstep/ship.py#L460)
+- `lockstep.ship.prior_art_refusal` — [`src/lockstep/ship.py:461`](../../src/lockstep/ship.py#L461)
 
-- Scenario `a-change-with-no-record-is-refused`: tested by `tests/test_ship.py::test_a_change_with_no_record_is_refused` ([`tests/test_ship.py:1608`](../../tests/test_ship.py#L1608))
-- Scenario `a-change-with-a-record-merges`: tested by `tests/test_ship.py::test_a_change_with_a_record_merges` ([`tests/test_ship.py:1618`](../../tests/test_ship.py#L1618))
-- Scenario `a-merge-that-touches-no-change-runs-nothing`: tested by `tests/test_ship.py::test_a_merge_that_touches_no_change_runs_nothing` ([`tests/test_ship.py:1632`](../../tests/test_ship.py#L1632))
-- Scenario `a-missing-prior-art-check-refuses`: tested by `tests/test_ship.py::test_a_missing_prior_art_check_refuses` ([`tests/test_ship.py:1641`](../../tests/test_ship.py#L1641))
-- Scenario `a-prior-art-check-that-cannot-run-refuses`: tested by `tests/test_ship.py::test_a_prior_art_check_that_cannot_run_refuses` ([`tests/test_ship.py:1650`](../../tests/test_ship.py#L1650))
+- Scenario `a-change-with-no-record-is-refused`: tested by `tests/test_ship.py::test_a_change_with_no_record_is_refused` ([`tests/test_ship.py:1611`](../../tests/test_ship.py#L1611))
+- Scenario `a-change-with-a-record-merges`: tested by `tests/test_ship.py::test_a_change_with_a_record_merges` ([`tests/test_ship.py:1621`](../../tests/test_ship.py#L1621))
+- Scenario `a-merge-that-touches-no-change-runs-nothing`: tested by `tests/test_ship.py::test_a_merge_that_touches_no_change_runs_nothing` ([`tests/test_ship.py:1635`](../../tests/test_ship.py#L1635))
+- Scenario `a-missing-prior-art-check-refuses`: tested by `tests/test_ship.py::test_a_missing_prior_art_check_refuses` ([`tests/test_ship.py:1644`](../../tests/test_ship.py#L1644))
+- Scenario `a-prior-art-check-that-cannot-run-refuses`: tested by `tests/test_ship.py::test_a_prior_art_check_that_cannot_run_refuses` ([`tests/test_ship.py:1653`](../../tests/test_ship.py#L1653))
 
 ## refuse a new repository with no planning package
 
@@ -663,11 +663,11 @@ Implemented by:
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
 - `lockstep.ship_planning` — [`src/lockstep/ship_planning.py:1`](../../src/lockstep/ship_planning.py#L1)
 
-- Scenario `an-older-repository-with-no-package-merges-with-a-warning`: tested by `tests/test_ship.py::test_an_older_repository_with_no_package_merges_with_a_warning` ([`tests/test_ship.py:441`](../../tests/test_ship.py#L441))
-- Scenario `an-older-repository-with-a-passing-package-merges`: tested by `tests/test_ship.py::test_an_older_repository_with_a_passing_package_merges` ([`tests/test_ship.py:458`](../../tests/test_ship.py#L458))
-- Scenario `a-new-repository-with-a-one-page-plan-and-no-package-merges`: tested by `tests/test_ship.py::test_a_new_repository_with_a_one_page_plan_and_no_package_merges` ([`tests/test_ship.py:1519`](../../tests/test_ship.py#L1519)), `tests/test_ship.py::test_a_new_repository_keeps_merging_on_a_one_page_plan_already_on_main` ([`tests/test_ship.py:1531`](../../tests/test_ship.py#L1531))
-- Scenario `a-new-repository-whose-only-one-page-plan-is-incomplete-is-refused`: tested by `tests/test_ship.py::test_a_new_repository_whose_only_one_page_plan_is_incomplete_is_refused` ([`tests/test_ship.py:1540`](../../tests/test_ship.py#L1540))
-- Scenario `an-uncommitted-one-page-plan-does-not-stand-in-for-the-package`: tested by `tests/test_ship.py::test_an_uncommitted_one_page_plan_does_not_stand_in_for_the_package` ([`tests/test_ship.py:1550`](../../tests/test_ship.py#L1550))
+- Scenario `an-older-repository-with-no-package-merges-with-a-warning`: tested by `tests/test_ship.py::test_an_older_repository_with_no_package_merges_with_a_warning` ([`tests/test_ship.py:444`](../../tests/test_ship.py#L444))
+- Scenario `an-older-repository-with-a-passing-package-merges`: tested by `tests/test_ship.py::test_an_older_repository_with_a_passing_package_merges` ([`tests/test_ship.py:461`](../../tests/test_ship.py#L461))
+- Scenario `a-new-repository-with-a-one-page-plan-and-no-package-merges`: tested by `tests/test_ship.py::test_a_new_repository_with_a_one_page_plan_and_no_package_merges` ([`tests/test_ship.py:1522`](../../tests/test_ship.py#L1522)), `tests/test_ship.py::test_a_new_repository_keeps_merging_on_a_one_page_plan_already_on_main` ([`tests/test_ship.py:1534`](../../tests/test_ship.py#L1534))
+- Scenario `a-new-repository-whose-only-one-page-plan-is-incomplete-is-refused`: tested by `tests/test_ship.py::test_a_new_repository_whose_only_one_page_plan_is_incomplete_is_refused` ([`tests/test_ship.py:1543`](../../tests/test_ship.py#L1543))
+- Scenario `an-uncommitted-one-page-plan-does-not-stand-in-for-the-package`: tested by `tests/test_ship.py::test_an_uncommitted_one_page_plan_does_not_stand_in_for_the_package` ([`tests/test_ship.py:1553`](../../tests/test_ship.py#L1553))
 
 ## refuse a planning package the validator rejects
 
@@ -679,12 +679,12 @@ Implemented by:
 
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
 
-- Scenario `a-failing-planning-package-pushes-nothing`: tested by `tests/test_ship.py::test_a_failing_planning_package_pushes_nothing` ([`tests/test_ship.py:396`](../../tests/test_ship.py#L396)), `tests/test_ship.py::test_a_code_change_beside_a_plan_repair_is_still_refused` ([`tests/test_ship.py:914`](../../tests/test_ship.py#L914))
-- Scenario `a-compliant-planning-package-lets-the-merge-proceed`: tested by `tests/test_ship.py::test_a_compliant_planning_package_lets_the_merge_proceed` ([`tests/test_ship.py:416`](../../tests/test_ship.py#L416)), `tests/test_ship.py::test_an_older_repository_with_a_package_needs_no_plan_list` ([`tests/test_ship.py:520`](../../tests/test_ship.py#L520))
-- Scenario `a-validator-that-cannot-run-stops-the-merge`: tested by `tests/test_ship.py::test_a_validator_that_cannot_run_stops_the_merge` ([`tests/test_ship.py:529`](../../tests/test_ship.py#L529)), `tests/test_ship.py::test_an_unreachable_company_planning_stops_the_merge` ([`tests/test_ship.py:538`](../../tests/test_ship.py#L538))
-- Scenario `a-package-that-is-only-out-of-date-warns-and-proceeds`: tested by `tests/test_ship.py::test_a_package_that_is_only_out_of_date_warns_and_proceeds` ([`tests/test_ship.py:406`](../../tests/test_ship.py#L406))
-- Scenario `the-validator-runs-under-an-interpreter-that-has-its-packages`: tested by `tests/test_ship.py::test_the_validator_runs_under_a_fixed_interpreter_not_the_callers` ([`tests/test_ship.py:570`](../../tests/test_ship.py#L570)), `tests/test_ship.py::test_an_interpreter_named_by_the_environment_runs_the_validator` ([`tests/test_ship.py:584`](../../tests/test_ship.py#L584))
-- Scenario `a-validator-that-cannot-run-is-not-reported-as-a-failing-package`: tested by `tests/test_ship.py::test_no_interpreter_with_the_packages_stops_the_merge_as_could_not_run` ([`tests/test_ship.py:595`](../../tests/test_ship.py#L595)), `tests/test_ship.py::test_a_validator_that_fails_to_import_is_not_reported_as_a_failing_package` ([`tests/test_ship.py:608`](../../tests/test_ship.py#L608))
+- Scenario `a-failing-planning-package-pushes-nothing`: tested by `tests/test_ship.py::test_a_failing_planning_package_pushes_nothing` ([`tests/test_ship.py:399`](../../tests/test_ship.py#L399)), `tests/test_ship.py::test_a_code_change_beside_a_plan_repair_is_still_refused` ([`tests/test_ship.py:917`](../../tests/test_ship.py#L917))
+- Scenario `a-compliant-planning-package-lets-the-merge-proceed`: tested by `tests/test_ship.py::test_a_compliant_planning_package_lets_the_merge_proceed` ([`tests/test_ship.py:419`](../../tests/test_ship.py#L419)), `tests/test_ship.py::test_an_older_repository_with_a_package_needs_no_plan_list` ([`tests/test_ship.py:523`](../../tests/test_ship.py#L523))
+- Scenario `a-validator-that-cannot-run-stops-the-merge`: tested by `tests/test_ship.py::test_a_validator_that_cannot_run_stops_the_merge` ([`tests/test_ship.py:532`](../../tests/test_ship.py#L532)), `tests/test_ship.py::test_an_unreachable_company_planning_stops_the_merge` ([`tests/test_ship.py:541`](../../tests/test_ship.py#L541))
+- Scenario `a-package-that-is-only-out-of-date-warns-and-proceeds`: tested by `tests/test_ship.py::test_a_package_that_is_only_out_of_date_warns_and_proceeds` ([`tests/test_ship.py:409`](../../tests/test_ship.py#L409))
+- Scenario `the-validator-runs-under-an-interpreter-that-has-its-packages`: tested by `tests/test_ship.py::test_the_validator_runs_under_a_fixed_interpreter_not_the_callers` ([`tests/test_ship.py:573`](../../tests/test_ship.py#L573)), `tests/test_ship.py::test_an_interpreter_named_by_the_environment_runs_the_validator` ([`tests/test_ship.py:587`](../../tests/test_ship.py#L587))
+- Scenario `a-validator-that-cannot-run-is-not-reported-as-a-failing-package`: tested by `tests/test_ship.py::test_no_interpreter_with_the_packages_stops_the_merge_as_could_not_run` ([`tests/test_ship.py:598`](../../tests/test_ship.py#L598)), `tests/test_ship.py::test_a_validator_that_fails_to_import_is_not_reported_as_a_failing_package` ([`tests/test_ship.py:611`](../../tests/test_ship.py#L611))
 
 ## refuse a production file too big for one read
 
@@ -725,9 +725,9 @@ Implemented by:
 
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
 
-- Scenario `the-goal-provenance-check-is-extracted-beside-the-validator`: tested by `tests/test_ship.py::test_the_goal_provenance_check_is_extracted_beside_the_validator` ([`tests/test_ship.py:1069`](../../tests/test_ship.py#L1069))
-- Scenario `a-goal-provenance-failure-refuses-the-merge`: tested by `tests/test_ship.py::test_a_goal_provenance_failure_refuses_the_merge` ([`tests/test_ship.py:1079`](../../tests/test_ship.py#L1079))
-- Scenario `an-older-company-planning-without-the-check-still-validates`: tested by `tests/test_ship.py::test_an_older_company_planning_without_the_check_still_validates` ([`tests/test_ship.py:1088`](../../tests/test_ship.py#L1088))
+- Scenario `the-goal-provenance-check-is-extracted-beside-the-validator`: tested by `tests/test_ship.py::test_the_goal_provenance_check_is_extracted_beside_the_validator` ([`tests/test_ship.py:1072`](../../tests/test_ship.py#L1072))
+- Scenario `a-goal-provenance-failure-refuses-the-merge`: tested by `tests/test_ship.py::test_a_goal_provenance_failure_refuses_the_merge` ([`tests/test_ship.py:1082`](../../tests/test_ship.py#L1082))
+- Scenario `an-older-company-planning-without-the-check-still-validates`: tested by `tests/test_ship.py::test_an_older_company_planning_without_the_check_still_validates` ([`tests/test_ship.py:1091`](../../tests/test_ship.py#L1091))
 
 ## refuse newly added evaluation or benchmark harnesses under src
 
@@ -754,8 +754,8 @@ Implemented by:
 
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
 
-- Scenario `a-conflict-only-in-the-status-page-is-regenerated`: tested by `tests/test_ship.py::test_a_conflict_only_in_the_status_page_is_regenerated` ([`tests/test_ship.py:1984`](../../tests/test_ship.py#L1984)), `tests/test_ship.py::test_a_status_page_conflict_with_another_conflict_still_stops` ([`tests/test_ship.py:1998`](../../tests/test_ship.py#L1998)), `tests/test_ship.py::test_a_commit_that_only_changed_the_status_page_is_dropped_and_regenerated` ([`tests/test_ship.py:2057`](../../tests/test_ship.py#L2057)), `tests/test_ship.py::test_a_regenerate_that_changes_other_files_stops` ([`tests/test_ship.py:2079`](../../tests/test_ship.py#L2079))
-- Scenario `hidden-tests-run-again-after-ship-s-own-rebase`: tested by `tests/test_ship.py::test_hidden_tests_run_again_after_ships_own_rebase` ([`tests/test_ship.py:2024`](../../tests/test_ship.py#L2024)), `tests/test_ship.py::test_a_record_out_of_date_without_a_ship_rebase_is_still_refused` ([`tests/test_ship.py:2048`](../../tests/test_ship.py#L2048)), `tests/test_ship.py::test_a_record_under_another_branch_name_is_found_after_ships_rebase` ([`tests/test_ship.py:2069`](../../tests/test_ship.py#L2069))
+- Scenario `a-conflict-only-in-the-status-page-is-regenerated`: tested by `tests/test_ship.py::test_a_conflict_only_in_the_status_page_is_regenerated` ([`tests/test_ship.py:1987`](../../tests/test_ship.py#L1987)), `tests/test_ship.py::test_a_status_page_conflict_with_another_conflict_still_stops` ([`tests/test_ship.py:2001`](../../tests/test_ship.py#L2001)), `tests/test_ship.py::test_a_commit_that_only_changed_the_status_page_is_dropped_and_regenerated` ([`tests/test_ship.py:2060`](../../tests/test_ship.py#L2060)), `tests/test_ship.py::test_a_regenerate_that_changes_other_files_stops` ([`tests/test_ship.py:2082`](../../tests/test_ship.py#L2082))
+- Scenario `hidden-tests-run-again-after-ship-s-own-rebase`: tested by `tests/test_ship.py::test_hidden_tests_run_again_after_ships_own_rebase` ([`tests/test_ship.py:2027`](../../tests/test_ship.py#L2027)), `tests/test_ship.py::test_a_record_out_of_date_without_a_ship_rebase_is_still_refused` ([`tests/test_ship.py:2051`](../../tests/test_ship.py#L2051)), `tests/test_ship.py::test_a_record_under_another_branch_name_is_found_after_ships_rebase` ([`tests/test_ship.py:2072`](../../tests/test_ship.py#L2072))
 
 ## report a merge check that overruns its time budget and name its slow steps
 
@@ -808,8 +808,8 @@ Implemented by:
 - `lockstep.privacy_gate.gh_for_repo` — [`src/lockstep/privacy_gate.py:225`](../../src/lockstep/privacy_gate.py#L225)
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
 
-- Scenario `configured-or-path-owner-wrapper-is-used-instead-of-plain-gh`: tested by `tests/test_ship.py::test_configured_or_path_owner_wrapper_is_used_instead_of_plain_gh` ([`tests/test_ship.py:2443`](../../tests/test_ship.py#L2443))
-- Scenario `explicit-gh-config-dir-keeps-plain-gh`: tested by `tests/test_ship.py::test_explicit_gh_config_dir_keeps_plain_gh` ([`tests/test_ship.py:2479`](../../tests/test_ship.py#L2479))
+- Scenario `configured-or-path-owner-wrapper-is-used-instead-of-plain-gh`: tested by `tests/test_ship.py::test_configured_or_path_owner_wrapper_is_used_instead_of_plain_gh` ([`tests/test_ship.py:2446`](../../tests/test_ship.py#L2446))
+- Scenario `explicit-gh-config-dir-keeps-plain-gh`: tested by `tests/test_ship.py::test_explicit_gh_config_dir_keeps_plain_gh` ([`tests/test_ship.py:2482`](../../tests/test_ship.py#L2482))
 
 ## run fast checks on a separate lane for doc only branches
 
@@ -835,8 +835,8 @@ Implemented by:
 
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
 
-- Scenario `a-new-repository-with-no-plan-list-named-is-refused`: tested by `tests/test_ship.py::test_a_new_repository_with_no_plan_list_named_is_refused` ([`tests/test_ship.py:1565`](../../tests/test_ship.py#L1565))
-- Scenario `the-plan-list-location-is-read-from-graph-config`: tested by `tests/test_ship.py::test_the_plan_list_location_is_read_from_graph_config` ([`tests/test_ship.py:1577`](../../tests/test_ship.py#L1577))
+- Scenario `a-new-repository-with-no-plan-list-named-is-refused`: tested by `tests/test_ship.py::test_a_new_repository_with_no_plan_list_named_is_refused` ([`tests/test_ship.py:1568`](../../tests/test_ship.py#L1568))
+- Scenario `the-plan-list-location-is-read-from-graph-config`: tested by `tests/test_ship.py::test_the_plan_list_location_is_read_from_graph_config` ([`tests/test_ship.py:1580`](../../tests/test_ship.py#L1580))
 
 ## ship chooses the repository s own check
 
@@ -848,10 +848,10 @@ Implemented by:
 
 - `lockstep.ship_check_choice` — [`src/lockstep/ship_check_choice.py:1`](../../src/lockstep/ship_check_choice.py#L1)
 
-- Scenario `the-committed-setting-is-used`: tested by `tests/test_ship.py::test_the_committed_check_is_used_when_no_flag_is_given` ([`tests/test_ship.py:2843`](../../tests/test_ship.py#L2843)), `tests/test_ship.py::test_a_malformed_check_setting_refuses_naming_it` ([`tests/test_ship.py:2885`](../../tests/test_ship.py#L2885)), `tests/test_ship.py::test_the_doc_only_fast_lane_applies_to_the_committed_check` ([`tests/test_ship.py:2893`](../../tests/test_ship.py#L2893))
-- Scenario `without-a-setting-the-makefile-check-is-used`: tested by `tests/test_ship.py::test_without_a_setting_the_makefile_check_target_is_used` ([`tests/test_ship.py:2853`](../../tests/test_ship.py#L2853))
-- Scenario `with-neither-ship-refuses`: tested by `tests/test_ship.py::test_with_no_setting_and_no_makefile_check_ship_refuses_and_says_how_to_add_one` ([`tests/test_ship.py:2865`](../../tests/test_ship.py#L2865))
-- Scenario `a-branch-cannot-choose-its-own-check`: tested by `tests/test_ship.py::test_a_setting_only_on_the_branch_is_ignored` ([`tests/test_ship.py:2874`](../../tests/test_ship.py#L2874))
+- Scenario `the-committed-setting-is-used`: tested by `tests/test_ship.py::test_the_committed_check_is_used_when_no_flag_is_given` ([`tests/test_ship.py:2846`](../../tests/test_ship.py#L2846)), `tests/test_ship.py::test_a_malformed_check_setting_refuses_naming_it` ([`tests/test_ship.py:2888`](../../tests/test_ship.py#L2888)), `tests/test_ship.py::test_the_doc_only_fast_lane_applies_to_the_committed_check` ([`tests/test_ship.py:2896`](../../tests/test_ship.py#L2896))
+- Scenario `without-a-setting-the-makefile-check-is-used`: tested by `tests/test_ship.py::test_without_a_setting_the_makefile_check_target_is_used` ([`tests/test_ship.py:2856`](../../tests/test_ship.py#L2856))
+- Scenario `with-neither-ship-refuses`: tested by `tests/test_ship.py::test_with_no_setting_and_no_makefile_check_ship_refuses_and_says_how_to_add_one` ([`tests/test_ship.py:2868`](../../tests/test_ship.py#L2868))
+- Scenario `a-branch-cannot-choose-its-own-check`: tested by `tests/test_ship.py::test_a_setting_only_on_the_branch_is_ignored` ([`tests/test_ship.py:2877`](../../tests/test_ship.py#L2877))
 
 ## ship prior art gate obeys checks prior art from the default branch
 
@@ -864,24 +864,30 @@ Implemented by:
 - `lockstep.checks.config.check_setting` — [`src/lockstep/checks/config.py:226`](../../src/lockstep/checks/config.py#L226)
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
 
-- Scenario `ship-skips-prior-art-when-checks-prior-art-is-off-on-the-default-branch`: tested by `tests/test_ship.py::test_ship_skips_prior_art_when_off_on_default_branch` ([`tests/test_ship.py:1660`](../../tests/test_ship.py#L1660))
-- Scenario `ship-warns-and-merges-when-checks-prior-art-is-warn-and-a-prior-art-record-is-missing`: tested by `tests/test_ship.py::test_ship_warns_and_merges_when_prior_art_is_warn` ([`tests/test_ship.py:1681`](../../tests/test_ship.py#L1681))
+- Scenario `ship-skips-prior-art-when-checks-prior-art-is-off-on-the-default-branch`: tested by `tests/test_ship.py::test_ship_skips_prior_art_when_off_on_default_branch` ([`tests/test_ship.py:1663`](../../tests/test_ship.py#L1663))
+- Scenario `ship-warns-and-merges-when-checks-prior-art-is-warn-and-a-prior-art-record-is-missing`: tested by `tests/test_ship.py::test_ship_warns_and_merges_when_prior_art_is_warn` ([`tests/test_ship.py:1684`](../../tests/test_ship.py#L1684))
 
 ## ship regenerates stale generated pages before the check
 
 ID: `ship/ship-regenerates-stale-generated-pages-before-the-check` — Status: **implemented and tested**
 
-Before the check, when `lockstep.yaml` exists on the default branch at `origin` and `ship.regenerate` is not `off` (`on` is the default), `ship` SHALL run the regenerate command (`SHIP_REGENERATE`,... ([spec](../../openspec/specs/ship/spec.md))
+Before the check, when `lockstep.yaml` exists on the default branch at `origin` and `ship.regenerate` is not `off` (`on` is the default), `ship` SHALL run the regenerate command (`uv run lockstep c... ([spec](../../openspec/specs/ship/spec.md))
 
 Implemented by:
 
 - `lockstep.ship_regen` — [`src/lockstep/ship_regen.py:1`](../../src/lockstep/ship_regen.py#L1)
 
-- Scenario `a-stale-generated-page-is-regenerated-and-committed`: tested by `tests/test_ship.py::test_a_stale_generated_page_is_regenerated_and_committed_before_the_check` ([`tests/test_ship.py:2987`](../../tests/test_ship.py#L2987)), `tests/test_ship.py::test_a_repository_without_lockstep_yaml_on_the_default_branch_is_untouched` ([`tests/test_ship.py:3037`](../../tests/test_ship.py#L3037))
-- Scenario `the-setting-off-leaves-stale-pages-to-the-check`: tested by `tests/test_ship.py::test_regenerate_off_leaves_stale_pages_to_the_check` ([`tests/test_ship.py:2998`](../../tests/test_ship.py#L2998))
-- Scenario `a-failing-regenerate-command-refuses`: tested by `tests/test_ship.py::test_a_failing_regenerate_command_refuses_with_its_output` ([`tests/test_ship.py:3009`](../../tests/test_ship.py#L3009))
-- Scenario `a-non-generated-failure-still-stops-the-merge`: tested by `tests/test_ship.py::test_a_non_generated_failure_still_stops_the_merge` ([`tests/test_ship.py:3019`](../../tests/test_ship.py#L3019))
-- Scenario `a-malformed-setting-refuses`: tested by `tests/test_ship.py::test_a_malformed_regenerate_setting_refuses_naming_it` ([`tests/test_ship.py:3028`](../../tests/test_ship.py#L3028))
+- Scenario `a-stale-generated-page-is-regenerated-and-committed`: tested by `tests/test_ship.py::test_a_stale_generated_page_is_regenerated_and_committed_before_the_check` ([`tests/test_ship.py:2990`](../../tests/test_ship.py#L2990)), `tests/test_ship.py::test_a_repository_without_lockstep_yaml_on_the_default_branch_is_untouched` ([`tests/test_ship.py:3041`](../../tests/test_ship.py#L3041))
+- Scenario `the-setting-off-leaves-stale-pages-to-the-check`: tested by `tests/test_ship.py::test_regenerate_off_leaves_stale_pages_to_the_check` ([`tests/test_ship.py:3002`](../../tests/test_ship.py#L3002))
+- Scenario `a-failing-regenerate-command-refuses`: tested by `tests/test_ship.py::test_a_failing_regenerate_command_refuses_with_its_output` ([`tests/test_ship.py:3013`](../../tests/test_ship.py#L3013))
+- Scenario `a-non-generated-failure-still-stops-the-merge`: tested by `tests/test_ship.py::test_a_non_generated_failure_still_stops_the_merge` ([`tests/test_ship.py:3023`](../../tests/test_ship.py#L3023))
+- Scenario `a-malformed-setting-refuses`: tested by `tests/test_ship.py::test_a_malformed_regenerate_setting_refuses_naming_it` ([`tests/test_ship.py:3032`](../../tests/test_ship.py#L3032))
+- Scenario `a-regenerate-command-that-fails-partway-leaves-the-tree-as-it-was`: tested by `tests/test_user_contract_ship_regen.py::test_a_regenerate_command_that_fails_partway_leaves_the_tree_as_it_was` ([`tests/test_user_contract_ship_regen.py:44`](../../tests/test_user_contract_ship_regen.py#L44))
+- Scenario `a-write-outside-generated-text-refuses-and-is-put-back`: tested by `tests/test_user_contract_ship_regen.py::test_a_write_outside_generated_text_refuses_and_is_put_back` ([`tests/test_user_contract_ship_regen.py:55`](../../tests/test_user_contract_ship_regen.py#L55))
+- Scenario `a-hand-written-line-changed-next-to-a-generated-block-refuses`: tested by `tests/test_user_contract_ship_regen.py::test_a_hand_written_line_changed_next_to_a_generated_block_refuses` ([`tests/test_user_contract_ship_regen.py:67`](../../tests/test_user_contract_ship_regen.py#L67))
+- Scenario `changes-only-inside-marked-blocks-are-committed`: tested by `tests/test_user_contract_ship_regen.py::test_changes_only_inside_marked_blocks_are_committed` ([`tests/test_user_contract_ship_regen.py:79`](../../tests/test_user_contract_ship_regen.py#L79))
+- Scenario `the-real-generator-s-output-counts-as-generated-text`: tested by `tests/test_user_contract_ship_regen.py::test_the_real_generator_s_output_counts_as_generated_text` ([`tests/test_user_contract_ship_regen.py:95`](../../tests/test_user_contract_ship_regen.py#L95))
+- Scenario `an-environment-variable-cannot-replace-the-regenerate-command`: tested by `tests/test_user_contract_ship_regen.py::test_an_environment_variable_cannot_replace_the_regenerate_command` ([`tests/test_user_contract_ship_regen.py:112`](../../tests/test_user_contract_ship_regen.py#L112))
 
 ## ship runs the deletion guards against the merge base
 
@@ -893,10 +899,10 @@ Implemented by:
 
 - `lockstep.deletion_guards` — [`src/lockstep/deletion_guards.py:1`](../../src/lockstep/deletion_guards.py#L1)
 
-- Scenario `deleting-a-contract-test-is-refused-at-merge`: tested by `tests/test_ship.py::test_deleting_a_contract_test_is_refused_at_merge` ([`tests/test_ship.py:2793`](../../tests/test_ship.py#L2793))
-- Scenario `an-approved-contract-change-merges`: tested by `tests/test_ship.py::test_an_approved_contract_change_merges` ([`tests/test_ship.py:2804`](../../tests/test_ship.py#L2804))
-- Scenario `a-repository-without-guarded-files-merges-silently`: tested by `tests/test_ship.py::test_a_repository_without_guarded_files_merges_silently` ([`tests/test_ship.py:2814`](../../tests/test_ship.py#L2814))
-- Scenario `no-merge-base-refuses`: tested by `tests/test_ship.py::test_no_merge_base_refuses` ([`tests/test_ship.py:2822`](../../tests/test_ship.py#L2822))
+- Scenario `deleting-a-contract-test-is-refused-at-merge`: tested by `tests/test_ship.py::test_deleting_a_contract_test_is_refused_at_merge` ([`tests/test_ship.py:2796`](../../tests/test_ship.py#L2796))
+- Scenario `an-approved-contract-change-merges`: tested by `tests/test_ship.py::test_an_approved_contract_change_merges` ([`tests/test_ship.py:2807`](../../tests/test_ship.py#L2807))
+- Scenario `a-repository-without-guarded-files-merges-silently`: tested by `tests/test_ship.py::test_a_repository_without_guarded_files_merges_silently` ([`tests/test_ship.py:2817`](../../tests/test_ship.py#L2817))
+- Scenario `no-merge-base-refuses`: tested by `tests/test_ship.py::test_no_merge_base_refuses` ([`tests/test_ship.py:2825`](../../tests/test_ship.py#L2825))
 
 ## skip a check that already passed on the same tree
 
@@ -909,9 +915,9 @@ Implemented by:
 - `lockstep.passed_checks` — [`src/lockstep/passed_checks.py:1`](../../src/lockstep/passed_checks.py#L1)
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
 
-- Scenario `a-tree-that-already-passed-skips-the-check`: tested by `tests/test_ship.py::test_a_tree_that_already_passed_skips_the_check` ([`tests/test_ship.py:835`](../../tests/test_ship.py#L835))
-- Scenario `recheck-runs-the-check-again`: tested by `tests/test_ship.py::test_recheck_runs_the_check_again` ([`tests/test_ship.py:858`](../../tests/test_ship.py#L858))
-- Scenario `a-different-check-command-or-a-failed-check-is-not-skipped`: tested by `tests/test_ship.py::test_a_different_check_command_or_a_failed_check_is_not_skipped` ([`tests/test_ship.py:867`](../../tests/test_ship.py#L867))
+- Scenario `a-tree-that-already-passed-skips-the-check`: tested by `tests/test_ship.py::test_a_tree_that_already_passed_skips_the_check` ([`tests/test_ship.py:838`](../../tests/test_ship.py#L838))
+- Scenario `recheck-runs-the-check-again`: tested by `tests/test_ship.py::test_recheck_runs_the_check_again` ([`tests/test_ship.py:861`](../../tests/test_ship.py#L861))
+- Scenario `a-different-check-command-or-a-failed-check-is-not-skipped`: tested by `tests/test_ship.py::test_a_different_check_command_or_a_failed_check_is_not_skipped` ([`tests/test_ship.py:870`](../../tests/test_ship.py#L870))
 
 ## skip duplicate pre push lockstep fast and pass pythonpath to lane sweep
 
@@ -949,10 +955,10 @@ Implemented by:
 - `lockstep.checks.project_graph.project_graph` — [`src/lockstep/checks/project_graph.py:37`](../../src/lockstep/checks/project_graph.py#L37)
 - `lockstep.checks.project_graph.plan_list_config` — [`src/lockstep/checks/project_graph.py:73`](../../src/lockstep/checks/project_graph.py#L73)
 
-- Scenario `planning-project-graph-on-the-default-branch-names-the-graph`: tested by `tests/lockstep/checks/test_lockstep_check_project_graph.py::test_the_default_branch_setting_names_the_graph` ([`tests/lockstep/checks/test_lockstep_check_project_graph.py:45`](../../tests/lockstep/checks/test_lockstep_check_project_graph.py#L45)), `tests/lockstep/checks/test_lockstep_check_project_graph.py::test_a_branch_cannot_name_its_own_graph` ([`tests/lockstep/checks/test_lockstep_check_project_graph.py:55`](../../tests/lockstep/checks/test_lockstep_check_project_graph.py#L55)), `tests/lockstep/checks/test_lockstep_check_project_graph.py::test_the_planning_modes_accept_the_key` ([`tests/lockstep/checks/test_lockstep_check_project_graph.py:108`](../../tests/lockstep/checks/test_lockstep_check_project_graph.py#L108)), `tests/test_ship.py::test_planning_project_graph_on_the_default_branch_names_the_graph` ([`tests/test_ship.py:2154`](../../tests/test_ship.py#L2154))
+- Scenario `planning-project-graph-on-the-default-branch-names-the-graph`: tested by `tests/lockstep/checks/test_lockstep_check_project_graph.py::test_the_default_branch_setting_names_the_graph` ([`tests/lockstep/checks/test_lockstep_check_project_graph.py:45`](../../tests/lockstep/checks/test_lockstep_check_project_graph.py#L45)), `tests/lockstep/checks/test_lockstep_check_project_graph.py::test_a_branch_cannot_name_its_own_graph` ([`tests/lockstep/checks/test_lockstep_check_project_graph.py:55`](../../tests/lockstep/checks/test_lockstep_check_project_graph.py#L55)), `tests/lockstep/checks/test_lockstep_check_project_graph.py::test_the_planning_modes_accept_the_key` ([`tests/lockstep/checks/test_lockstep_check_project_graph.py:108`](../../tests/lockstep/checks/test_lockstep_check_project_graph.py#L108)), `tests/test_ship.py::test_planning_project_graph_on_the_default_branch_names_the_graph` ([`tests/test_ship.py:2157`](../../tests/test_ship.py#L2157))
 - Scenario `the-environment-wins-over-lockstep-yaml`: tested by `tests/lockstep/checks/test_lockstep_check_project_graph.py::test_the_environment_wins_over_lockstep_yaml` ([`tests/lockstep/checks/test_lockstep_check_project_graph.py:64`](../../tests/lockstep/checks/test_lockstep_check_project_graph.py#L64))
 - Scenario `with-neither-the-old-default-is-used`: tested by `tests/lockstep/checks/test_lockstep_check_project_graph.py::test_with_neither_the_old_default_is_used` ([`tests/lockstep/checks/test_lockstep_check_project_graph.py:71`](../../tests/lockstep/checks/test_lockstep_check_project_graph.py#L71))
-- Scenario `an-unusable-planning-project-graph-is-refused`: tested by `tests/lockstep/checks/test_lockstep_check_project_graph.py::test_an_unusable_value_is_refused` ([`tests/lockstep/checks/test_lockstep_check_project_graph.py:80`](../../tests/lockstep/checks/test_lockstep_check_project_graph.py#L80)), `tests/lockstep/checks/test_lockstep_check_project_graph.py::test_the_side_file_check_names_an_unusable_value` ([`tests/lockstep/checks/test_lockstep_check_project_graph.py:97`](../../tests/lockstep/checks/test_lockstep_check_project_graph.py#L97)), `tests/test_ship.py::test_an_unusable_planning_project_graph_is_refused` ([`tests/test_ship.py:2171`](../../tests/test_ship.py#L2171))
+- Scenario `an-unusable-planning-project-graph-is-refused`: tested by `tests/lockstep/checks/test_lockstep_check_project_graph.py::test_an_unusable_value_is_refused` ([`tests/lockstep/checks/test_lockstep_check_project_graph.py:80`](../../tests/lockstep/checks/test_lockstep_check_project_graph.py#L80)), `tests/lockstep/checks/test_lockstep_check_project_graph.py::test_the_side_file_check_names_an_unusable_value` ([`tests/lockstep/checks/test_lockstep_check_project_graph.py:97`](../../tests/lockstep/checks/test_lockstep_check_project_graph.py#L97)), `tests/test_ship.py::test_an_unusable_planning_project_graph_is_refused` ([`tests/test_ship.py:2174`](../../tests/test_ship.py#L2174))
 
 ## validate the planning package only when the merge changes plan content
 
@@ -964,6 +970,6 @@ Implemented by:
 
 - `lockstep.ship_planning` — [`src/lockstep/ship_planning.py:1`](../../src/lockstep/ship_planning.py#L1)
 
-- Scenario `a-code-only-merge-skips-the-validator`: tested by `tests/test_ship.py::test_a_code_only_merge_skips_the_validator` ([`tests/test_ship.py:954`](../../tests/test_ship.py#L954))
-- Scenario `a-plan-change-is-validated`: tested by `tests/test_ship.py::test_a_plan_change_is_validated` ([`tests/test_ship.py:966`](../../tests/test_ship.py#L966)), `tests/test_ship.py::test_a_plan_change_that_passes_merges` ([`tests/test_ship.py:979`](../../tests/test_ship.py#L979)), `tests/test_ship.py::test_a_change_to_the_package_itself_is_validated` ([`tests/test_ship.py:991`](../../tests/test_ship.py#L991))
-- Scenario `a-validator-without-the-freshness-entry-point-validates-every-merge`: tested by `tests/test_ship.py::test_a_validator_without_the_freshness_entry_point_validates_every_merge` ([`tests/test_ship.py:1002`](../../tests/test_ship.py#L1002))
+- Scenario `a-code-only-merge-skips-the-validator`: tested by `tests/test_ship.py::test_a_code_only_merge_skips_the_validator` ([`tests/test_ship.py:957`](../../tests/test_ship.py#L957))
+- Scenario `a-plan-change-is-validated`: tested by `tests/test_ship.py::test_a_plan_change_is_validated` ([`tests/test_ship.py:969`](../../tests/test_ship.py#L969)), `tests/test_ship.py::test_a_plan_change_that_passes_merges` ([`tests/test_ship.py:982`](../../tests/test_ship.py#L982)), `tests/test_ship.py::test_a_change_to_the_package_itself_is_validated` ([`tests/test_ship.py:994`](../../tests/test_ship.py#L994))
+- Scenario `a-validator-without-the-freshness-entry-point-validates-every-merge`: tested by `tests/test_ship.py::test_a_validator_without_the_freshness_entry_point_validates_every_merge` ([`tests/test_ship.py:1005`](../../tests/test_ship.py#L1005))

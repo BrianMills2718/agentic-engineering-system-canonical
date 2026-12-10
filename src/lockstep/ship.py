@@ -240,13 +240,14 @@ Requirement text (generated):
     ship/regenerate-a-status-page-conflict-and-rerun-hidden-tests-after-ship-s-own-rebase: When the
         rebase in "Rebase a branch that is behind the default branch before checking it" stops and
         every conflicted path is `docs/status.md`, `ship` SHALL take the default branch's copy,
-        continue the rebase (a commit left empty is dropped), run the regenerate command
-        (`SHIP_REGENERATE`, default `uv run lockstep check project`) and commit the page when it
-        changed; when any other path conflicts it SHALL abort as that requirement says. When `ship`
-        itself rebased the branch and the newest hidden-test record passed at the head before that
-        rebase, `ship` SHALL run the hidden tests again (`SHIP_ACCEPT_RERUN`, default `uv run
-        lockstep accept check <change> --run-dir <run folder>`) and judge the rewritten record; a
-        record out of date for any other reason SHALL still be refused.
+        continue the rebase (a commit left empty is dropped), run the regenerate command (`uv run
+        lockstep check project`, fixed in AES code) and commit the page when it changed, under the
+        same generated-text rule as "Ship regenerates stale generated pages before the check"; when
+        any other path conflicts it SHALL abort as that requirement says. When `ship` itself rebased
+        the branch and the newest hidden-test record passed at the head before that rebase, `ship`
+        SHALL run the hidden tests again (`SHIP_ACCEPT_RERUN`, default `uv run lockstep accept check
+        <change> --run-dir <run folder>`) and judge the rewritten record; a record out of date for
+        any other reason SHALL still be refused.
     ship/route-gh-by-repository-owner: `ship` and its `privacy_gate` visibility probe SHALL select
         the `gh` executable for a repository by its `origin` owner instead of hardcoding plain `gh`:
         use `SHIP_GH` when set, else plain `gh` when `GH_CONFIG_DIR` is explicitly set in the
@@ -451,7 +452,7 @@ def import_failure(result: subprocess.CompletedProcess) -> str | None:
 # Lockstep's prior-art check, beside this module (ported from code2-workspace 2026-11-20 so ship needs no private checkout).
 PRIOR_ART_CHECK = Path(__file__).resolve().with_name("prior_art.py")
 GENERATED = ("docs/status.md", "docs/links.json")
-REGENERATE = "uv run lockstep check project"             # override: SHIP_REGENERATE
+REGENERATE = "uv run lockstep check project"             # fixed: no environment override
 ACCEPT_RERUN = "uv run lockstep accept check {change} --run-dir {run_dir}"  # override: SHIP_ACCEPT_RERUN
 PRIOR_ART_PYTHON = ["uv", "run", "--no-project", "--with", "jsonschema", "python"]
 CHANGES_DIR = "openspec/changes/"
@@ -852,7 +853,7 @@ def catch_up(run: Run, repo: Path, branch: str) -> str | None:
     if rebased.returncode == 0:
         run.rebased_from = before
         note(f"rebased onto {default} ({git(repo, 'rev-parse', '--short', default)})")
-        return ship_regen.commit_regenerated(run, repo, os.environ.get("SHIP_REGENERATE") or REGENERATE, allowed=GENERATED) if settled else None
+        return ship_regen.commit_regenerated(run, repo, REGENERATE) if settled else None
     run.step("abort the rebase", ["git", "-C", str(repo), "rebase", "--abort"])
     return (f"{branch} conflicts with {default} in: {', '.join(conflicts) or 'paths git did not name'}; the branch is unchanged. "
             f"Rebase it onto {default} and resolve these (a log file may take `merge=union` in .gitattributes), then ship again")
@@ -982,7 +983,7 @@ def main(argv: list[str] | None = None) -> int:
     branch = git(repo, "branch", "--show-current")
     if not branch or branch in ("main", "master"): return run.fail(f"on {branch or 'a detached HEAD'}; ship works from a feature branch")
     if git(repo, "status", "--porcelain"): return run.fail("the tree has uncommitted changes; commit them first")
-    if behind := privacy_gate.keeping_reads(repo, lambda: catch_up(run, repo, branch) or ship_regen.regenerate_stale(run, repo, os.environ.get("SHIP_REGENERATE") or REGENERATE), run.say): return run.fail(f"{behind}; nothing was pushed")
+    if behind := privacy_gate.keeping_reads(repo, lambda: catch_up(run, repo, branch) or ship_regen.regenerate_stale(run, repo, REGENERATE), run.say): return run.fail(f"{behind}; nothing was pushed")
     head = git(repo, "rev-parse", "HEAD")
     if gate_err := ship_check_choice.choose_check(run, repo, args) or _pre_check_refusal(run, repo, branch, head, args.delivery_override, args.intent_override, args.ui_critic_override): return run.fail(gate_err)
     gh = _gh_for(run, repo)

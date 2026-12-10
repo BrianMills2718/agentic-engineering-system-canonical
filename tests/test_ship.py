@@ -12,6 +12,9 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))  # AES tests import src/; ship lives in scripts/
 import ship  # noqa: E402
 from lockstep import privacy_gate  # noqa: E402  # imported after the scripts path is set
+from lockstep.checks import config as _config  # noqa: E402  # imported after the scripts path is set
+
+REAL_PLANNING_DEFAULT = _config.PLANNING_DEFAULT  # read before the autouse fixture below patches it
 
 PLAN_LIST = "apps/plan-repos.conf"   # the plan list's path inside its checkout, in these tests
 
@@ -1662,7 +1665,7 @@ def test_ship_skips_prior_art_when_off_on_default_branch(repo, tmp_path, monkeyp
     work, remote, _ = repo
     git(work, "checkout", "-q", "main")
     (work / "lockstep.yaml").write_text("schema: lockstep.side.v1\nchecks:\n  prior-art: off\n  future-check: block\n")
-    monkeypatch.setenv("SHIP_REGENERATE", "true")
+    monkeypatch.setattr(ship, "REGENERATE", "true")
     git(work, "add", "lockstep.yaml")
     git(work, "commit", "-q", "-m", "prior-art off")
     git(work, "push", "-q", "origin", "main")
@@ -1984,7 +1987,7 @@ def status_conflict(work: Path, *, also: str | None = None) -> None:
 @pytest.mark.req("ship/a-conflict-only-in-the-status-page-is-regenerated")
 def test_a_conflict_only_in_the_status_page_is_regenerated(repo, monkeypatch, capsys):
     work, remote, _ = repo
-    monkeypatch.setenv("SHIP_REGENERATE", FAKE_REGENERATE)
+    monkeypatch.setattr(ship, "REGENERATE", FAKE_REGENERATE)
     monkeypatch.setenv("GIT_EDITOR", "false")
     status_conflict(work)
     assert ship.main(["--repo", str(work), "--check", "true"]) == 0
@@ -1998,7 +2001,7 @@ def test_a_conflict_only_in_the_status_page_is_regenerated(repo, monkeypatch, ca
 @pytest.mark.req("ship/a-conflict-only-in-the-status-page-is-regenerated")
 def test_a_status_page_conflict_with_another_conflict_still_stops(repo, monkeypatch, capsys):
     work, remote, _ = repo
-    monkeypatch.setenv("SHIP_REGENERATE", FAKE_REGENERATE)
+    monkeypatch.setattr(ship, "REGENERATE", FAKE_REGENERATE)
     status_conflict(work, also="other.txt")
     before = git(work, "rev-parse", "HEAD")
     assert ship.main(["--repo", str(work), "--check", "true"]) == 1
@@ -2057,7 +2060,7 @@ def test_a_record_out_of_date_without_a_ship_rebase_is_still_refused(repo, tmp_p
 @pytest.mark.req("ship/a-conflict-only-in-the-status-page-is-regenerated")
 def test_a_commit_that_only_changed_the_status_page_is_dropped_and_regenerated(repo, monkeypatch):
     work, remote, _ = repo
-    monkeypatch.setenv("SHIP_REGENERATE", FAKE_REGENERATE)
+    monkeypatch.setattr(ship, "REGENERATE", FAKE_REGENERATE)
     status_conflict(work)
     (work / "docs" / "status.md").write_text("mine again\n")
     git(work, "commit", "-q", "-am", "status only")
@@ -2079,7 +2082,7 @@ def test_a_record_under_another_branch_name_is_found_after_ships_rebase(repo, tm
 @pytest.mark.req("ship/a-conflict-only-in-the-status-page-is-regenerated")
 def test_a_regenerate_that_changes_other_files_stops(repo, monkeypatch, capsys):
     work, remote, _ = repo
-    monkeypatch.setenv("SHIP_REGENERATE", FAKE_REGENERATE + " && echo x > stray.txt")
+    monkeypatch.setattr(ship, "REGENERATE", FAKE_REGENERATE + " && echo x > stray.txt")
     status_conflict(work)
     assert ship.main(["--repo", str(work), "--check", "true"]) == 1
     assert "stray.txt" in capsys.readouterr().out and not on_remote(remote, "feature")
@@ -2104,10 +2107,10 @@ def verdicts() -> list[dict]:
 
 @pytest.mark.req("ship/an-absent-planning-setting-warns")
 def test_an_absent_planning_setting_warns(new_repo, monkeypatch, capsys):
-    import importlib
-    import lockstep.checks.config as config
-    importlib.reload(config)
-    assert config.PLANNING_DEFAULT == "off"
+    # Undo the autouse `block` with monkeypatch, not importlib.reload: a reload makes a second ConfigError class, so
+    # modules that imported the first stop catching configuration errors (test_ship_sprawl failed after this, 2026-12-10).
+    assert REAL_PLANNING_DEFAULT == "off"
+    monkeypatch.setattr(_config, "PLANNING_DEFAULT", REAL_PLANNING_DEFAULT)
     work, remote, _ = new_repo
     assert ship.main(["--repo", str(work), "--check", "true"]) == 0
     assert on_remote(remote, "feature")
@@ -2365,7 +2368,7 @@ def test_privacy_diff_settings_do_not_cancel_a_read(repo, monkeypatch):
 @pytest.mark.parametrize("read, status", [(True, 0), (False, 1)])
 def test_privacy_read_and_status_page_rebase(repo, monkeypatch, read, status):
     work, _, _ = unread_public(repo, monkeypatch)
-    monkeypatch.setenv("SHIP_REGENERATE", FAKE_REGENERATE)
+    monkeypatch.setattr(ship, "REGENERATE", FAKE_REGENERATE)
     status_conflict(work)
     if read:
         assert read_at_head(work) == 0
@@ -2422,7 +2425,7 @@ def test_privacy_read_kept_when_regenerating_fails(repo, monkeypatch):
     work, _, _ = unread_public(repo, monkeypatch)
     status_conflict(work)
     assert read_at_head(work) == 0
-    monkeypatch.setenv("SHIP_REGENERATE", "false")
+    monkeypatch.setattr(ship, "REGENERATE", "false")
     assert ship.main(["--repo", str(work), "--check", "true", "--keep-lane"]) == 1
     assert refused(work) is None
 
@@ -2988,11 +2991,12 @@ def regen_setting(work: Path, value: str | None) -> None:
 def test_a_stale_generated_page_is_regenerated_and_committed_before_the_check(repo, monkeypatch, capsys):
     work, remote, _ = repo
     regen_setting(work, None)
-    monkeypatch.setenv("SHIP_REGENERATE", "mkdir -p generated && printf 'fresh\\n' > generated/files.md")
+    monkeypatch.setattr(ship, "REGENERATE", "mkdir -p generated && printf 'fresh\\n' > generated/files.md")
     assert ship.main(["--repo", str(work), "--check", "test -f generated/files.md"]) == 0
     assert git(work, "show", "HEAD:generated/files.md") == "fresh"
     assert git(work, "status", "--porcelain") == "" and on_remote(remote, "feature")
-    assert "regenerated generated/files.md and committed it" in capsys.readouterr().out
+    regen = git(work, "log", "-1", "--format=%h", "--grep=Regenerate stale generated pages")
+    assert f"regenerated generated/files.md and committed it as {regen}" in capsys.readouterr().out
 
 
 @pytest.mark.req("ship/the-setting-off-leaves-stale-pages-to-the-check")
@@ -3001,7 +3005,7 @@ def test_regenerate_off_leaves_stale_pages_to_the_check(repo, monkeypatch, tmp_p
     work, remote, _ = repo
     regen_setting(work, value)
     marker = tmp_path / "regen-ran"
-    monkeypatch.setenv("SHIP_REGENERATE", f"touch {marker}")
+    monkeypatch.setattr(ship, "REGENERATE", f"touch {marker}")
     assert ship.main(["--repo", str(work), "--check", "true"]) == 0
     assert not marker.exists()
 
@@ -3010,7 +3014,7 @@ def test_regenerate_off_leaves_stale_pages_to_the_check(repo, monkeypatch, tmp_p
 def test_a_failing_regenerate_command_refuses_with_its_output(repo, monkeypatch, capsys):
     work, remote, _ = repo
     regen_setting(work, "on")
-    monkeypatch.setenv("SHIP_REGENERATE", "echo generator-broke >&2; exit 3")
+    monkeypatch.setattr(ship, "REGENERATE", "echo generator-broke >&2; exit 3")
     assert ship.main(["--repo", str(work), "--check", "true"]) == 1
     out = capsys.readouterr().out
     assert "exit 3" in out and "generator-broke" in out and not on_remote(remote, "feature")
@@ -3020,7 +3024,7 @@ def test_a_failing_regenerate_command_refuses_with_its_output(repo, monkeypatch,
 def test_a_non_generated_failure_still_stops_the_merge(repo, monkeypatch):
     work, remote, _ = repo
     regen_setting(work, None)
-    monkeypatch.setenv("SHIP_REGENERATE", "true")
+    monkeypatch.setattr(ship, "REGENERATE", "true")
     assert ship.main(["--repo", str(work), "--check", "exit 1"]) == 1
     assert not on_remote(remote, "feature")
 
@@ -3029,7 +3033,7 @@ def test_a_non_generated_failure_still_stops_the_merge(repo, monkeypatch):
 def test_a_malformed_regenerate_setting_refuses_naming_it(repo, monkeypatch, capsys):
     work, remote, _ = repo
     regen_setting(work, "maybe")
-    monkeypatch.setenv("SHIP_REGENERATE", "true")
+    monkeypatch.setattr(ship, "REGENERATE", "true")
     assert ship.main(["--repo", str(work), "--check", "true"]) == 1
     assert "ship.regenerate" in capsys.readouterr().out and not on_remote(remote, "feature")
 
@@ -3038,6 +3042,7 @@ def test_a_malformed_regenerate_setting_refuses_naming_it(repo, monkeypatch, cap
 def test_a_repository_without_lockstep_yaml_on_the_default_branch_is_untouched(repo, monkeypatch, tmp_path):
     work, remote, _ = repo
     marker = tmp_path / "regen-ran"
-    monkeypatch.setenv("SHIP_REGENERATE", f"touch {marker}")
+    monkeypatch.setattr(ship, "REGENERATE", f"touch {marker}")
     assert ship.main(["--repo", str(work), "--check", "true"]) == 0
     assert not marker.exists()
+
