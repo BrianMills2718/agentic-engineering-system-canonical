@@ -72,7 +72,7 @@ def test_dry_run_prints_visibility_and_request_and_sends_nothing(gh, capsys):
     assert writes(gh) == []
 
 
-@pytest.mark.req("ship/a-command-sets-the-ship-ruleset-on-a-repository")
+@pytest.mark.req("ship/remove-deletes-the-ship-ruleset")
 def test_remove_deletes_the_ship_ruleset(gh, monkeypatch):
     monkeypatch.setenv("FAKE_RULESETS", json.dumps([{"id": 42, "name": "ship"}]))
     assert ship_status.ruleset_main(["--repo", "o/r", "--remove"]) == 0
@@ -80,7 +80,7 @@ def test_remove_deletes_the_ship_ruleset(gh, monkeypatch):
     assert call["args"][:4] == ["api", "repos/o/r/rulesets/42", "--method", "DELETE"]
 
 
-@pytest.mark.req("ship/a-command-sets-the-ship-ruleset-on-a-repository")
+@pytest.mark.req("ship/remove-deletes-the-ship-ruleset")
 def test_remove_with_no_ruleset_does_nothing(gh):
     assert ship_status.ruleset_main(["--repo", "o/r", "--remove"]) == 0
     assert writes(gh) == []

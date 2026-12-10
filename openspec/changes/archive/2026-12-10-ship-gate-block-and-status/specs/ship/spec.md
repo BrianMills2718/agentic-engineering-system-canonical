@@ -157,3 +157,9 @@ Source: Brian, 2026-12-09, open question 1 ("on b yes"); Brian, 2026-12-10 ("i w
 - **GIVEN** any repository
 - **WHEN** `ship-ruleset --repo o/r --dry-run` runs
 - **THEN** it prints the visibility and the request and sends no write
+
+#### Scenario: Remove deletes the ship ruleset
+
+- **GIVEN** a repository with or without a `ship` ruleset
+- **WHEN** `ship-ruleset --repo o/r --remove` runs
+- **THEN** it deletes the `ship` ruleset when one exists and sends no write when none does

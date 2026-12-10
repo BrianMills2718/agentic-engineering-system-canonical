@@ -63,6 +63,7 @@ Implemented by:
 - Scenario `a-repository-without-the-ruleset-gets-one`: tested by `tests/test_ship_status.py::test_a_repository_without_the_ruleset_gets_one` ([`tests/test_ship_status.py:46`](../../tests/test_ship_status.py#L46))
 - Scenario `running-it-again-updates-rather-than-duplicates`: tested by `tests/test_ship_status.py::test_running_it_again_updates_the_existing_ruleset` ([`tests/test_ship_status.py:59`](../../tests/test_ship_status.py#L59))
 - Scenario `dry-run-sends-nothing`: tested by `tests/test_ship_status.py::test_dry_run_prints_visibility_and_request_and_sends_nothing` ([`tests/test_ship_status.py:67`](../../tests/test_ship_status.py#L67))
+- Scenario `remove-deletes-the-ship-ruleset`: tested by `tests/test_ship_status.py::test_remove_deletes_the_ship_ruleset` ([`tests/test_ship_status.py:75`](../../tests/test_ship_status.py#L75)), `tests/test_ship_status.py::test_remove_with_no_ruleset_does_nothing` ([`tests/test_ship_status.py:83`](../../tests/test_ship_status.py#L83))
 
 ## a departure report compares the change with its plan
 
