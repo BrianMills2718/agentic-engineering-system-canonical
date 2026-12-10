@@ -130,7 +130,7 @@ ID: `ship/add-on-gates-switch-off-from-the-copier-answers` — Status: **impleme
 
 Implemented by:
 
-- `lockstep.checks.config.copier_answer_on` — [`src/lockstep/checks/config.py:437`](../../src/lockstep/checks/config.py#L437)
+- `lockstep.checks.config.copier_answer_on` — [`src/lockstep/checks/config.py:438`](../../src/lockstep/checks/config.py#L438)
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
 
 - Scenario `the-planning-gate-is-switched-off`: tested by `tests/test_ship.py::test_the_planning_gate_is_switched_off` ([`tests/test_ship.py:1720`](../../tests/test_ship.py#L1720))
