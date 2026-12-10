@@ -472,7 +472,7 @@ layout:
   - lockstep-guard/the-edit-guard-logs-outside-the-checkout
   - lockstep-checks/lockstep-installs-from-aes-canonical
   - lockstep-guard/a-refusal-lists-the-files-the-plan-allows
-  - lockstep-guard/an-unplanned-file-is-refused-where-the-plan-marks-it-fixed-and-warned-about-elsewhere
+  - lockstep-guard/only-lockstep-yaml-sets-whether-an-unplanned-file-is-refused-or-warned-about
   - lockstep-guard/antigravity-cli-hooks-run-lockstep-guard-refresh-and-session-start
   - lockstep-guard/each-edit-guard-feature-is-independently-configurable-as-block-warn-or-off
   tests:
@@ -889,7 +889,7 @@ layout:
   - SideFile
   - 'guard_mode(data: dict) -> str | None'
   - 'guard_modes(data: dict) -> dict[str, str]'
-  - 'guard_feature_mode(side: SideFile | None, feature: str, *, env_override: str='''') -> str'
+  - 'guard_feature_mode(side: SideFile | None, feature: str) -> str'
   - 'load_side_file(root: Path, base: str | None=None) -> SideFile | None'
   - 'side_file_problems(root: Path, plan: dict) -> list[str]'
   tests:

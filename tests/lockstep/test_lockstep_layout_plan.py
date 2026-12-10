@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from lockstep_support import ENV, REPO, sh
+from lockstep_support import ENV, REPO, set_guard_mode, sh
 
 from lockstep import hook
 from lockstep.aes_bridge import artifact_for_path, find_root, governed_roots, target
@@ -36,7 +36,7 @@ def _layout(proj: Path) -> str:
 
 def _hook(call: dict, monkeypatch, capsys) -> dict:
     import io
-    monkeypatch.setenv("PCW_MODE", "block")
+    set_guard_mode(Path(call.get("cwd") or Path(call["tool_input"]["file_path"]).parent), "block")
     monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(call)))
     monkeypatch.setattr(sys, "argv", ["lockstep-hook"])
     assert hook.main() == 0
@@ -393,7 +393,7 @@ def test_a_home_written_without_its_slash_still_holds_its_folder(lay):
 
 def _warn_hook(call: dict, monkeypatch, capsys) -> dict:
     import io
-    monkeypatch.setenv("PCW_MODE", "warn")
+    set_guard_mode(Path(call["cwd"]), "warn")
     monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(call)))
     monkeypatch.setattr(sys, "argv", ["lockstep-hook"])
     assert hook.main() == 0
@@ -432,6 +432,7 @@ def test_writing_a_note_outside_every_home_is_warned_about(lay, monkeypatch, cap
 @pytest.mark.req("lockstep-checks/an-unplanned-file-is-refused-against-the-layout", existing=True)
 def test_one_hook_run_parses_the_plan_file_once_with_the_fast_loader(lay, monkeypatch, capsys):
     # A 167 KB lockstep.yaml took 1.8 s per pure-Python parse; 17 parses made the hook outlast its caller's timeout.
+    set_guard_mode(lay, "block")  # set before reading the text, so _hook's own (identical) rewrite keeps it
     plan_text = (lay / "lockstep.yaml").read_text(encoding="utf-8")
     real, loaders = yaml.load, []
 

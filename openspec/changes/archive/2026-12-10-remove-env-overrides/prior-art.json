@@ -1,0 +1,11 @@
+{
+  "need": "Remove the PCW_MODE and SHIP_ACCEPT_RERUN environment overrides so only committed lockstep.yaml settings decide the edit-guard mode and the hidden-test rerun command.",
+  "searched": [
+    {"place": "own", "where": "src/lockstep/side_file.py, src/lockstep/hook.py, src/lockstep/ship_check_choice.py, src/lockstep/ship_budget.py, src/lockstep/checks/config.py", "query": "guard.mode, guard_feature_mode, _on_default_branch, ship.check", "found": "guard.mode and guard.<feature> already exist in lockstep.yaml; ship.check and ship.check_budget are already read from the default branch with _on_default_branch."}
+  ],
+  "candidates": [
+    {"name": "Existing lockstep.yaml guard: and ship: sections", "url": "https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/main/src/lockstep/side_file.py", "covers": "Committed per-repository settings for the guard mode and ship commands, read from the default branch for ship.", "misses": "Nothing needed here.", "verdict": "adopt", "reason": "Removing the overrides leaves the existing committed settings as the only source; one new key under ship: follows ship.check."}
+  ],
+  "decision": "extend",
+  "decided": "2026-12-10"
+}

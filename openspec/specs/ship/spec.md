@@ -776,12 +776,14 @@ dropped), run the regenerate command (`uv run lockstep check project`, fixed in 
 when it changed, under the same generated-text rule as "Ship regenerates stale generated pages before the check";
 when any other path conflicts it SHALL abort as that requirement says. When `ship` itself rebased
 the branch and the newest hidden-test record passed at the head before that rebase, `ship` SHALL run the hidden tests
-again (`SHIP_ACCEPT_RERUN`, default `uv run lockstep accept check <change> --run-dir <run folder>`) and judge the
-rewritten record; a record out of date for any other reason SHALL still be refused.
+again (the command in `ship.accept_rerun` from `lockstep.yaml` on the default branch at `origin`, never the branch
+being shipped, with `{change}` and `{run_dir}` filled in; default `uv run lockstep accept check <change> --run-dir
+<run folder>`; no environment variable sets it) and judge the rewritten record; a `ship.accept_rerun` that is not a
+non-empty text SHALL refuse the merge naming the setting; a record out of date for any other reason SHALL still be refused.
 
 Source: Brian, 2026-11-20: "the whole thing should be configurable and shareable/protable"; inferred by agent from the
 2026-11-21 milestone run, where two plans merged one after the other each stopped on a `docs/status.md` conflict and
-then on a hidden-test record made stale by the rebase. Brian, 2026-12-10: no environment-variable override of the regenerate command.
+then on a hidden-test record made stale by the rebase. Brian, 2026-12-10: no environment-variable override of the regenerate command; Brian, 2026-12-10 ("i want all fo thee done"): every check is configured in committed settings, never by an environment variable.
 
 #### Scenario: A conflict only in the status page is regenerated
 
@@ -794,6 +796,12 @@ then on a hidden-test record made stale by the rebase. Brian, 2026-12-10: no env
 - **GIVEN** a passing hidden-test record at the branch head and a default branch that moved on
 - **WHEN** ship rebases the branch
 - **THEN** it runs the hidden tests again on the rebased commit and merges only when the new record passes
+
+#### Scenario: An accept rerun set only on the shipped branch is ignored
+
+- **GIVEN** a passing hidden-test record, a default branch that moved on, and `ship.accept_rerun` set only in the shipped branch's `lockstep.yaml`
+- **WHEN** ship rebases the branch
+- **THEN** it runs the default rerun command, not the branch's, and refuses the merge when that leaves the record out of date
 
 ### Requirement: Planning gates are set in lockstep.yaml
 

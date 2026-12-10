@@ -245,9 +245,12 @@ Requirement text (generated):
         same generated-text rule as "Ship regenerates stale generated pages before the check"; when
         any other path conflicts it SHALL abort as that requirement says. When `ship` itself rebased
         the branch and the newest hidden-test record passed at the head before that rebase, `ship`
-        SHALL run the hidden tests again (`SHIP_ACCEPT_RERUN`, default `uv run lockstep accept check
-        <change> --run-dir <run folder>`) and judge the rewritten record; a record out of date for
-        any other reason SHALL still be refused.
+        SHALL run the hidden tests again (the command in `ship.accept_rerun` from `lockstep.yaml` on
+        the default branch at `origin`, never the branch being shipped, with `{change}` and
+        `{run_dir}` filled in; default `uv run lockstep accept check <change> --run-dir <run
+        folder>`; no environment variable sets it) and judge the rewritten record; a
+        `ship.accept_rerun` that is not a non-empty text SHALL refuse the merge naming the setting;
+        a record out of date for any other reason SHALL still be refused.
     ship/route-gh-by-repository-owner: `ship` and its `privacy_gate` visibility probe SHALL select
         the `gh` executable for a repository by its `origin` owner instead of hardcoding plain `gh`:
         use `SHIP_GH` when set, else plain `gh` when `GH_CONFIG_DIR` is explicitly set in the
@@ -453,7 +456,25 @@ def import_failure(result: subprocess.CompletedProcess) -> str | None:
 PRIOR_ART_CHECK = Path(__file__).resolve().with_name("prior_art.py")
 GENERATED = ("docs/status.md", "docs/links.json")
 REGENERATE = "uv run lockstep check project"             # fixed: no environment override
-ACCEPT_RERUN = "uv run lockstep accept check {change} --run-dir {run_dir}"  # override: SHIP_ACCEPT_RERUN
+ACCEPT_RERUN = "uv run lockstep accept check {change} --run-dir {run_dir}"  # else lockstep.yaml ship.accept_rerun
+
+
+def _accept_rerun(repo: Path) -> str:
+    """`ship.accept_rerun` from lockstep.yaml on the default branch (never the shipped branch), else ACCEPT_RERUN.
+
+    Raises ValueError (naming the setting) when that file is not YAML or the setting is not a non-empty text.
+    """
+    import yaml
+    from lockstep.checks.config import SIDE_FILE, _on_default_branch
+    try:
+        data = yaml.safe_load(_on_default_branch(repo, SIDE_FILE))
+    except yaml.YAMLError as exc:
+        raise ValueError(f"{SIDE_FILE} on the default branch is not YAML ({exc})") from exc
+    section = data.get("ship") if isinstance(data, dict) else None
+    cmd = section.get("accept_rerun") if isinstance(section, dict) else None
+    if cmd is not None and (not isinstance(cmd, str) or not cmd.strip()):
+        raise ValueError(f"{SIDE_FILE} ship.accept_rerun on the default branch must be a non-empty command text, not {cmd!r}")
+    return cmd.strip() if cmd else ACCEPT_RERUN
 PRIOR_ART_PYTHON = ["uv", "run", "--no-project", "--with", "jsonschema", "python"]
 CHANGES_DIR = "openspec/changes/"
 
@@ -654,8 +675,11 @@ def accept_refusal(run: "Run", repo: Path, branch: str) -> str | None:
             and acceptance_record_refusal(run_id, rec, run.rebased_from) is None):
         # ship's own rebase moved the branch past a passing run: run the hidden tests again on the rebased commit.
         run.say(f"ship: rebased past run {run_id}; running the hidden tests again at {head[:12]}")
-        command = ((os.environ.get("SHIP_ACCEPT_RERUN") or ACCEPT_RERUN)
-                   .replace("{change}", shlex.quote(str(rec.get("change", ""))))
+        try:
+            rerun = _accept_rerun(repo)
+        except ValueError as exc:
+            return f"{exc}; nothing was pushed"
+        command = (rerun.replace("{change}", shlex.quote(str(rec.get("change", ""))))
                    .replace("{run_dir}", shlex.quote(str(run_dir))))
         run.step("hidden tests again", command, shell=True)
         try:

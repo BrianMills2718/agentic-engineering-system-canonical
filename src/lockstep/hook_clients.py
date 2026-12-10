@@ -24,11 +24,11 @@ Requirement text (generated):
         invalid values failing closed as `block` and reported by `side_file_problems`). Retired
         guard keys (`context_handover`, `reads`) set to `off` SHALL be tolerated without error for
         backward compatibility, while setting a retired guard key to `warn`, `block`, or another
-        active value SHALL be reported by `side_file_problems` naming its retirement. A set
-        `PCW_MODE` environment variable (`block`, `warn`, or `off`) MUST override `lockstep.yaml`
-        `guard:` settings, and `fixed:` globs MUST remain blocking under an explicit
-        `guard.<feature>: warn` (only `off` skips `fixed:`). `lockstep status --parts` MUST show
-        configured `guard.*` settings.
+        active value SHALL be reported by `side_file_problems` naming its retirement. No environment
+        variable (including the retired `PCW_MODE`) SHALL override `lockstep.yaml` `guard:`
+        settings, and `fixed:` globs MUST remain blocking under an explicit `guard.<feature>: warn`
+        (only `off` skips `fixed:`). `lockstep status --parts` MUST show configured `guard.*`
+        settings.
 """
 
 from __future__ import annotations

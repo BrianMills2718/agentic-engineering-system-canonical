@@ -2,12 +2,14 @@
 code2check's guard finds them (ported from code2-template `src/code2check/guard.py` at 6ce00a9).
 
 The four cases of BrianMills2718/lockstep#111, on the greeter project (planned `src/greeter/__init__.py`,
-governed root `src/`), under PCW_MODE=block.
+governed root `src/`), under `guard: {mode: block}` in lockstep.yaml.
 """
 
 from pathlib import Path
 
 import pytest
+
+from lockstep_support import set_guard_mode
 
 from lockstep.hook import decide
 from lockstep.shell_targets import written_paths
@@ -28,8 +30,8 @@ def verdict(proj, command: str) -> str:
 
 
 @pytest.fixture
-def block(monkeypatch):
-    monkeypatch.setenv("PCW_MODE", "block")
+def block(proj):
+    set_guard_mode(proj, "block")
 
 
 @pytest.mark.req("lockstep-guard/a-heredoc-creating-an-unplanned-file-is-refused")

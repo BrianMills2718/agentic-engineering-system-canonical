@@ -6,6 +6,8 @@ import sys
 
 import pytest
 
+from lockstep_support import set_guard_mode
+
 from lockstep import hook
 from lockstep.check import check
 from lockstep.symbol_gate import added_symbol_problems, text_after
@@ -84,9 +86,8 @@ NEW = "\n\ndef wave(name: str) -> str:\n    return name\n"
 
 @pytest.mark.parametrize("mode", ["warn", "block"])
 def test_the_edit_hook_warns_by_default_and_refuses_under_block_mode(proj, mode, monkeypatch, capsys):
-    monkeypatch.delenv("PCW_MODE", raising=False)
     if mode == "block":
-        monkeypatch.setenv("PCW_MODE", "block")
+        set_guard_mode(proj, "block")
     out = _run_hook(_edit_call(proj, NEW), monkeypatch, capsys)
     if mode == "block":
         assert out["permissionDecision"] == "deny" and "wave(name: str) -> str" in out["permissionDecisionReason"]
@@ -111,7 +112,7 @@ def test_lockstep_check_allows_a_change_that_adds_only_a_private_function(proj):
 
 
 def test_the_edit_hook_refuses_removing_a_declared_function_before_any_commit(proj, monkeypatch):
-    monkeypatch.setenv("PCW_MODE", "block")
+    set_guard_mode(proj, "block")
     text = (proj / REL).read_text()
     call = {"tool_name": "Edit", "cwd": str(proj),
             "tool_input": {"file_path": str(proj / REL), "old_string": 'def greet(name: str) -> str:\n    return f"Hello, {name}!"\n', "new_string": ""}}
