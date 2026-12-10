@@ -652,9 +652,9 @@ Implemented by:
 - Scenario `the-check-runs-from-an-install`: tested by `tests/lockstep/test_lockstep_package.py::test_the_lockstep_command_runs_the_check` ([`tests/lockstep/test_lockstep_package.py:15`](../../tests/lockstep/test_lockstep_package.py#L15))
 - Scenario `lockstep-help-lists-subcommands`: tested by `tests/lockstep/test_lockstep_check.py::test_lockstep_help_lists_subcommands` ([`tests/lockstep/test_lockstep_check.py:98`](../../tests/lockstep/test_lockstep_check.py#L98))
 
-## lockstep plan check runs company planning s validator
+## lockstep plan check runs only company planning s validator
 
-ID: `lockstep-checks/lockstep-plan-check-runs-company-planning-s-validator` — Status: **implemented and tested**
+ID: `lockstep-checks/lockstep-plan-check-runs-only-company-planning-s-validator` — Status: **implemented and tested**
 
 `lockstep plan check` SHALL accept `--repo PATH` (default the current directory) and `--json`. ([spec](../../openspec/specs/lockstep-checks/spec.md))
 
@@ -665,7 +665,7 @@ Implemented by:
 - Scenario `the-validator-s-verdict-is-the-command-s-verdict`: tested by `tests/lockstep/test_lockstep_plan_check.py::test_the_validators_verdict_is_the_commands_verdict` ([`tests/lockstep/test_lockstep_plan_check.py:31`](../../tests/lockstep/test_lockstep_plan_check.py#L31))
 - Scenario `a-package-out-of-date-only-by-freshness-passes-with-a-warning`: tested by `tests/lockstep/test_lockstep_plan_check.py::test_a_package_out_of_date_only_by_freshness_passes_with_a_warning` ([`tests/lockstep/test_lockstep_plan_check.py:40`](../../tests/lockstep/test_lockstep_plan_check.py#L40))
 - Scenario `a-repository-with-no-planning-package-cannot-be-checked`: tested by `tests/lockstep/test_lockstep_plan_check.py::test_a_repository_with_no_planning_package_cannot_be_checked` ([`tests/lockstep/test_lockstep_plan_check.py:73`](../../tests/lockstep/test_lockstep_plan_check.py#L73))
-- Scenario `work-unit-problems-are-added`: tested by `tests/lockstep/test_lockstep_plan_check.py::test_work_unit_problems_are_added` ([`tests/lockstep/test_lockstep_plan_check.py:81`](../../tests/lockstep/test_lockstep_plan_check.py#L81))
+- Scenario `the-retired-work-unit-command-says-so`: tested by `tests/lockstep/test_lockstep_plan_check.py::test_the_retired_work_unit_command_says_so` ([`tests/lockstep/test_lockstep_plan_check.py:81`](../../tests/lockstep/test_lockstep_plan_check.py#L81))
 
 ## maintainability defaults to block with 500 line file cap and honors warn or off
 
@@ -1139,7 +1139,7 @@ When the operator sets a nonempty `SHIP_TYPED_GRAPH_SCHEMA`, both `ship` and `lo
 
 Implemented by:
 
-- `lockstep.plan_check.validator_command` — [`src/lockstep/plan_check.py:178`](../../src/lockstep/plan_check.py#L178)
+- `lockstep.plan_check.validator_command` — [`src/lockstep/plan_check.py:163`](../../src/lockstep/plan_check.py#L163)
 
 - Scenario `both-validator-entry-points-use-the-installed-graph-schema`: tested by `tests/test_ship.py::test_installed_graph_schema_reaches_both_validator_runs` ([`tests/test_ship.py:2185`](../../tests/test_ship.py#L2185))
 
@@ -1151,13 +1151,13 @@ ID: `lockstep-checks/the-validator-s-source-is-set-in-lockstep-yaml` — Status:
 
 Implemented by:
 
-- `lockstep.plan_check.fetch_planning_validator` — [`src/lockstep/plan_check.py:99`](../../src/lockstep/plan_check.py#L99)
+- `lockstep.plan_check.fetch_planning_validator` — [`src/lockstep/plan_check.py:84`](../../src/lockstep/plan_check.py#L84)
 
-- Scenario `a-configured-repository-is-the-source`: tested by `tests/lockstep/test_lockstep_plan_check.py::test_a_configured_repository_is_the_source` ([`tests/lockstep/test_lockstep_plan_check.py:151`](../../tests/lockstep/test_lockstep_plan_check.py#L151)), `tests/lockstep/test_lockstep_plan_check.py::test_two_first_uses_share_one_validator_cache` ([`tests/lockstep/test_lockstep_plan_check.py:198`](../../tests/lockstep/test_lockstep_plan_check.py#L198))
-- Scenario `an-environment-variable-overrides-a-configured-repository-with-a-warning`: tested by `tests/lockstep/test_lockstep_plan_check.py::test_an_environment_variable_overrides_a_configured_repository_with_a_warning` ([`tests/lockstep/test_lockstep_plan_check.py:161`](../../tests/lockstep/test_lockstep_plan_check.py#L161))
-- Scenario `the-ref-picks-the-branch`: tested by `tests/lockstep/test_lockstep_plan_check.py::test_the_ref_picks_the_branch` ([`tests/lockstep/test_lockstep_plan_check.py:175`](../../tests/lockstep/test_lockstep_plan_check.py#L175))
-- Scenario `an-unreachable-configured-repository-cannot-be-fetched`: tested by `tests/lockstep/test_lockstep_plan_check.py::test_an_unreachable_configured_repository_cannot_be_fetched` ([`tests/lockstep/test_lockstep_plan_check.py:183`](../../tests/lockstep/test_lockstep_plan_check.py#L183))
-- Scenario `a-bad-validator-setting-is-a-configuration-error`: tested by `tests/lockstep/test_lockstep_plan_check.py::test_a_bad_validator_setting_is_a_configuration_error` ([`tests/lockstep/test_lockstep_plan_check.py:191`](../../tests/lockstep/test_lockstep_plan_check.py#L191))
+- Scenario `a-configured-repository-is-the-source`: tested by `tests/lockstep/test_lockstep_plan_check.py::test_a_configured_repository_is_the_source` ([`tests/lockstep/test_lockstep_plan_check.py:148`](../../tests/lockstep/test_lockstep_plan_check.py#L148)), `tests/lockstep/test_lockstep_plan_check.py::test_two_first_uses_share_one_validator_cache` ([`tests/lockstep/test_lockstep_plan_check.py:195`](../../tests/lockstep/test_lockstep_plan_check.py#L195))
+- Scenario `an-environment-variable-overrides-a-configured-repository-with-a-warning`: tested by `tests/lockstep/test_lockstep_plan_check.py::test_an_environment_variable_overrides_a_configured_repository_with_a_warning` ([`tests/lockstep/test_lockstep_plan_check.py:158`](../../tests/lockstep/test_lockstep_plan_check.py#L158))
+- Scenario `the-ref-picks-the-branch`: tested by `tests/lockstep/test_lockstep_plan_check.py::test_the_ref_picks_the_branch` ([`tests/lockstep/test_lockstep_plan_check.py:172`](../../tests/lockstep/test_lockstep_plan_check.py#L172))
+- Scenario `an-unreachable-configured-repository-cannot-be-fetched`: tested by `tests/lockstep/test_lockstep_plan_check.py::test_an_unreachable_configured_repository_cannot_be_fetched` ([`tests/lockstep/test_lockstep_plan_check.py:180`](../../tests/lockstep/test_lockstep_plan_check.py#L180))
+- Scenario `a-bad-validator-setting-is-a-configuration-error`: tested by `tests/lockstep/test_lockstep_plan_check.py::test_a_bad_validator_setting_is_a_configuration_error` ([`tests/lockstep/test_lockstep_plan_check.py:188`](../../tests/lockstep/test_lockstep_plan_check.py#L188))
 
 ## trace a marked quote matches its requirement
 
@@ -1281,19 +1281,3 @@ Implemented by:
 - `lockstep.checks.trace` — [`src/lockstep/checks/trace.py:1`](../../src/lockstep/checks/trace.py#L1)
 
 - Scenario `trace-stale-marker-fails`: tested by `tests/lockstep/checks/test_lockstep_check_trace.py::test_stale_marker_fails` ([`tests/lockstep/checks/test_lockstep_check_trace.py:65`](../../tests/lockstep/checks/test_lockstep_check_trace.py#L65))
-
-## work units form a checked dag
-
-ID: `lockstep-checks/work-units-form-a-checked-dag` — Status: **implemented and tested**
-
-`lockstep plan units` SHALL read `docs/planning/work-units.json` (record type `work_units`, a list `units`) and exit 1, naming each problem, unless: each unit has a unique `id`, a `title`, a `depen... ([spec](../../openspec/specs/lockstep-checks/spec.md))
-
-Implemented by:
-
-- `lockstep.work_units` — [`src/lockstep/work_units.py:1`](../../src/lockstep/work_units.py#L1)
-
-- Scenario `independent-units-are-both-ready`: tested by `tests/lockstep/test_lockstep_work_units.py::test_independent_units_are_both_ready` ([`tests/lockstep/test_lockstep_work_units.py:21`](../../tests/lockstep/test_lockstep_work_units.py#L21))
-- Scenario `a-cycle-fails`: tested by `tests/lockstep/test_lockstep_work_units.py::test_cycle_fails` ([`tests/lockstep/test_lockstep_work_units.py:27`](../../tests/lockstep/test_lockstep_work_units.py#L27))
-- Scenario `a-dependency-on-a-missing-unit-fails`: tested by `tests/lockstep/test_lockstep_work_units.py::test_missing_dependency_fails` ([`tests/lockstep/test_lockstep_work_units.py:33`](../../tests/lockstep/test_lockstep_work_units.py#L33))
-- Scenario `independent-units-touching-one-file-are-flagged`: tested by `tests/lockstep/test_lockstep_work_units.py::test_independent_units_touching_one_file_conflict_but_dependent_ones_do_not` ([`tests/lockstep/test_lockstep_work_units.py:39`](../../tests/lockstep/test_lockstep_work_units.py#L39))
-- Scenario `a-merged-unit-needs-evidence`: tested by `tests/lockstep/test_lockstep_work_units.py::test_merged_needs_evidence_and_unlocks_dependents` ([`tests/lockstep/test_lockstep_work_units.py:47`](../../tests/lockstep/test_lockstep_work_units.py#L47))
