@@ -14,14 +14,14 @@ Requirement text (generated):
         invalid values failing closed as `block` and reported by `side_file_problems`). Retired
         guard keys (`context_handover`, `reads`) set to `off` SHALL be tolerated without error for
         backward compatibility, while setting a retired guard key to `warn`, `block`, or another
-        active value SHALL be reported by `side_file_problems` naming its retirement. A set
-        `PCW_MODE` environment variable (`block`, `warn`, or `off`) MUST override `lockstep.yaml`
-        `guard:` settings, and `fixed:` globs MUST remain blocking under an explicit
-        `guard.<feature>: warn` (only `off` skips `fixed:`). `lockstep status --parts` MUST show
-        configured `guard.*` settings.
+        active value SHALL be reported by `side_file_problems` naming its retirement. No environment
+        variable (including the retired `PCW_MODE`) SHALL override `lockstep.yaml` `guard:`
+        settings, and `fixed:` globs MUST remain blocking under an explicit `guard.<feature>: warn`
+        (only `off` skips `fixed:`). `lockstep status --parts` MUST show configured `guard.*`
+        settings.
 
-`guard.mode` sets the edit hook's mode for the whole project; a set `PCW_MODE` environment variable
-wins over it (`guard_mode`; a value other than block, warn or off reads as block). The file is data
+`guard.mode` sets the edit hook's mode for the whole project; only this file decides it, never an
+environment variable (`guard_mode`; a value other than block, warn or off reads as block). The file is data
 read with `yaml.safe_load`; nothing in it is executed.
 """
 
@@ -123,10 +123,8 @@ def guard_modes(data: dict) -> dict[str, str]:
     return out
 
 
-def guard_feature_mode(side: SideFile | None, feature: str, *, env_override: str = "") -> str:
-    """Effective `block`, `warn`, or `off` mode for one edit-guard feature; `PCW_MODE` wins over `lockstep.yaml`."""
-    if env_override:
-        return env_override if env_override in GUARD_MODES else "block"
+def guard_feature_mode(side: SideFile | None, feature: str) -> str:
+    """Effective `block`, `warn`, or `off` mode for one edit-guard feature, from `lockstep.yaml` alone."""
     explicit = dict(side.guard_features).get(feature) if side is not None else None
     if explicit is not None:
         return explicit

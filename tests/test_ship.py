@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 import pytest
+import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))  # AES tests import src/; ship lives in scripts/
 import ship  # noqa: E402
@@ -2012,8 +2013,8 @@ def test_a_status_page_conflict_with_another_conflict_still_stops(repo, monkeypa
     assert not (work / ".git" / "rebase-merge").exists() and not on_remote(remote, "feature")
 
 
-def fake_rerun(tmp_path: Path, monkeypatch, exit_status: int, *, passed: int = 2) -> Path:
-    """A rerun command that rewrites the run record at the current HEAD with the given hidden-test exit."""
+def fake_rerun(tmp_path: Path, work: Path, exit_status: int, *, passed: int = 2, on_main: bool = True) -> Path:
+    """A committed `ship.accept_rerun` command that rewrites the run record at the current HEAD with the given hidden-test exit."""
     script = tmp_path / "fake_rerun.py"
     script.write_text(
         "import json, subprocess, sys\n"
@@ -2022,7 +2023,13 @@ def fake_rerun(tmp_path: Path, monkeypatch, exit_status: int, *, passed: int = 2
         "rec['head'] = subprocess.run(['git', 'rev-parse', 'HEAD'], capture_output=True, text=True).stdout.strip()\n"
         f"rec['accept'] = {{'exit': {exit_status}, 'passed': {passed}, 'failed': {exit_status}, 'errors': 0}}\n"
         "json.dump(rec, open(p, 'w')); open(run_dir + '/rerun.log', 'w').write(' '.join(sys.argv[1:]))\n")
-    monkeypatch.setenv("SHIP_ACCEPT_RERUN", f"{sys.executable} {script} {{change}} --run-dir {{run_dir}}")
+    command = f"{sys.executable} {script} {{change}} --run-dir {{run_dir}}"
+    if on_main:  # the committed setting ship reads: lockstep.yaml ship.accept_rerun on the default branch
+        advance_main(work, "lockstep.yaml", yaml.safe_dump({"ship": {"accept_rerun": command}}))
+    else:  # set only on the branch being shipped, which ship must ignore
+        (work / "lockstep.yaml").write_text(yaml.safe_dump({"ship": {"accept_rerun": command}}))
+        git(work, "add", "lockstep.yaml")
+        git(work, "commit", "-q", "-m", "branch sets accept_rerun")
     return tmp_path / "xdg" / "lockstep-runs" / "work" / "20261120T000000Z-0001" / "rerun.log"
 
 
@@ -2032,7 +2039,7 @@ def test_hidden_tests_run_again_after_ships_own_rebase(repo, tmp_path, monkeypat
     work, remote, _ = repo
     run_record(tmp_path, monkeypatch, work)  # passing, at the branch head before the rebase
     advance_main(work, "other.txt", "other\n")
-    rerun_log = fake_rerun(tmp_path, monkeypatch, exit_status)
+    rerun_log = fake_rerun(tmp_path, work, exit_status)
     assert ship.main(["--repo", str(work), "--check", "true"]) == merged
     assert rerun_log.read_text().startswith("add-x --run-dir ")
     assert on_remote(remote, "feature") == (merged == 0)
@@ -2045,16 +2052,39 @@ def test_ship_requires_pass_evidence_before_and_after_rebase(repo, tmp_path, mon
     work, remote, _ = repo
     run_record(tmp_path, monkeypatch, work, accept={"exit": 0, "passed": passed, "failed": 0, "errors": 0})
     advance_main(work, "other.txt", "other\n")
-    rerun_log = fake_rerun(tmp_path, monkeypatch, 0, passed=0)
+    rerun_log = fake_rerun(tmp_path, work, 0, passed=0)
     refused_before_the_check(work, remote, tmp_path)
     assert rerun_log.exists() == should_rerun
+
+
+@pytest.mark.req("ship/only-the-default-branch-s-accept-rerun-command-is-run")
+def test_the_default_branchs_accept_rerun_command_is_run(repo, tmp_path, monkeypatch):
+    work, remote, _ = repo
+    monkeypatch.setattr(ship.ship_check_choice, "ACCEPT_RERUN", "true")  # the built-in default: rewrites nothing, so the stale record refuses
+    run_record(tmp_path, monkeypatch, work)
+    advance_main(work, "other.txt", "other\n")
+    rerun_log = fake_rerun(tmp_path, work, 0)  # committed on the default branch
+    assert ship.main(["--repo", str(work), "--check", "true"]) == 0
+    assert rerun_log.exists() and on_remote(remote, "feature")
+
+
+# existing=True: no earlier ship read a branch's lockstep.yaml for this command either.
+@pytest.mark.req("ship/only-the-default-branch-s-accept-rerun-command-is-run", existing=True)
+def test_an_accept_rerun_set_only_on_the_shipped_branch_is_not_run(repo, tmp_path, monkeypatch):
+    work, remote, _ = repo
+    monkeypatch.setattr(ship.ship_check_choice, "ACCEPT_RERUN", "true")
+    rerun_log = fake_rerun(tmp_path, work, 0, on_main=False)
+    run_record(tmp_path, monkeypatch, work)
+    advance_main(work, "other.txt", "other\n")
+    assert ship.main(["--repo", str(work), "--check", "true"]) == 1
+    assert not rerun_log.exists() and not on_remote(remote, "feature")
 
 
 @pytest.mark.req("ship/hidden-tests-run-again-after-ship-s-own-rebase")
 def test_a_record_out_of_date_without_a_ship_rebase_is_still_refused(repo, tmp_path, monkeypatch):
     work, remote, _ = repo
     run_record(tmp_path, monkeypatch, work, head="0" * 40)
-    rerun_log = fake_rerun(tmp_path, monkeypatch, 0)
+    rerun_log = fake_rerun(tmp_path, work, 0)
     refused_before_the_check(work, remote, tmp_path)
     assert not rerun_log.exists()
 
@@ -2076,7 +2106,7 @@ def test_a_record_under_another_branch_name_is_found_after_ships_rebase(repo, tm
     work, remote, _ = repo
     run_record(tmp_path, monkeypatch, work, branch="HEAD")  # recorded on a detached head at the branch tip
     advance_main(work, "other.txt", "other\n")
-    rerun_log = fake_rerun(tmp_path, monkeypatch, 1)
+    rerun_log = fake_rerun(tmp_path, work, 1)
     assert ship.main(["--repo", str(work), "--check", "true"]) == 1
     assert rerun_log.exists() and not on_remote(remote, "feature")
 

@@ -19,6 +19,15 @@ ENV = {**os.environ, "PATH": f"{BIN}{os.pathsep}{os.environ['PATH']}", "PYTHONDO
        "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid"}
 
 
+def set_guard_mode(start: Path, mode: str) -> None:
+    """Set `guard.mode` in the nearest lockstep.yaml at or above `start` (the only place the edit-guard mode comes from)."""
+    import yaml
+    side = next(d / "lockstep.yaml" for d in [Path(start), *Path(start).parents] if (d / "lockstep.yaml").is_file())
+    data = yaml.load(side.read_text(), Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader)) or {}
+    data["guard"] = {**(data.get("guard") or {}), "mode": mode}
+    side.write_text(yaml.safe_dump(data, sort_keys=False))
+
+
 def sh(cmd: str, cwd: Path) -> str:
     p = subprocess.run(cmd, shell=True, cwd=cwd, env=ENV, capture_output=True, text=True)
     assert p.returncode == 0, f"{cmd}: {p.stdout}{p.stderr}"

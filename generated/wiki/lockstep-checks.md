@@ -15,7 +15,7 @@ Implemented by:
 - `lockstep.layout_plan` — [`src/lockstep/layout_plan.py:1`](../../src/lockstep/layout_plan.py#L1)
 
 - Scenario `a-note-outside-every-home-is-reported`: tested by `tests/lockstep/test_lockstep_layout_plan.py::test_a_note_outside_every_home_is_reported` ([`tests/lockstep/test_lockstep_layout_plan.py:361`](../../tests/lockstep/test_lockstep_layout_plan.py#L361))
-- Scenario `normative-requirement-or-implements-markers-under-research-are-reported`: tested by `tests/lockstep/test_lockstep_layout_plan.py::test_normative_markers_under_research_are_reported` ([`tests/lockstep/test_lockstep_layout_plan.py:475`](../../tests/lockstep/test_lockstep_layout_plan.py#L475))
+- Scenario `normative-requirement-or-implements-markers-under-research-are-reported`: tested by `tests/lockstep/test_lockstep_layout_plan.py::test_normative_markers_under_research_are_reported` ([`tests/lockstep/test_lockstep_layout_plan.py:476`](../../tests/lockstep/test_lockstep_layout_plan.py#L476))
 
 ## a fixed planned file without a plan copy is reported
 
@@ -83,7 +83,7 @@ Implemented by:
 
 - `lockstep.layout_plan` — [`src/lockstep/layout_plan.py:1`](../../src/lockstep/layout_plan.py#L1)
 
-- Scenario `a-row-that-leaves-out-its-file-s-requirement-is-reported`: tested by `tests/lockstep/test_lockstep_layout_plan.py::test_a_row_that_leaves_out_its_files_requirement_is_reported` ([`tests/lockstep/test_lockstep_layout_plan.py:128`](../../tests/lockstep/test_lockstep_layout_plan.py#L128)), `tests/lockstep/test_lockstep_layout_plan.py::test_a_python_file_that_does_not_parse_does_not_stop_the_layout_check` ([`tests/lockstep/test_lockstep_layout_plan.py:453`](../../tests/lockstep/test_lockstep_layout_plan.py#L453)), `tests/lockstep/test_lockstep_layout_plan.py::test_a_valid_file_with_a_byte_order_mark_or_declared_encoding_is_still_read` ([`tests/lockstep/test_lockstep_layout_plan.py:462`](../../tests/lockstep/test_lockstep_layout_plan.py#L462))
+- Scenario `a-row-that-leaves-out-its-file-s-requirement-is-reported`: tested by `tests/lockstep/test_lockstep_layout_plan.py::test_a_row_that_leaves_out_its_files_requirement_is_reported` ([`tests/lockstep/test_lockstep_layout_plan.py:128`](../../tests/lockstep/test_lockstep_layout_plan.py#L128)), `tests/lockstep/test_lockstep_layout_plan.py::test_a_python_file_that_does_not_parse_does_not_stop_the_layout_check` ([`tests/lockstep/test_lockstep_layout_plan.py:454`](../../tests/lockstep/test_lockstep_layout_plan.py#L454)), `tests/lockstep/test_lockstep_layout_plan.py::test_a_valid_file_with_a_byte_order_mark_or_declared_encoding_is_still_read` ([`tests/lockstep/test_lockstep_layout_plan.py:463`](../../tests/lockstep/test_lockstep_layout_plan.py#L463))
 
 ## a plan closes requirement ids only when they pass
 
@@ -846,7 +846,7 @@ Implemented by:
 - Scenario `unaccepted-openspec-change-deltas-do-not-rewrite-source-docstrings`: tested by `tests/lockstep/checks/test_lockstep_check_project.py::test_unaccepted_openspec_change_deltas_do_not_rewrite_source_docstrings` ([`tests/lockstep/checks/test_lockstep_check_project.py:179`](../../tests/lockstep/checks/test_lockstep_check_project.py#L179))
 - Scenario `a-planned-file-s-plan-copy-follows-a-reworded-requirement`: tested by `tests/lockstep/test_lockstep_layout_plan.py::test_a_planned_file_s_plan_copy_follows_a_reworded_requirement` ([`tests/lockstep/test_lockstep_layout_plan.py:266`](../../tests/lockstep/test_lockstep_layout_plan.py#L266))
 - Scenario `posttooluse-refresh-updates-implementing-docstrings-on-spec-or-code-edits`: tested by `tests/lockstep/checks/test_lockstep_doc_projection.py::test_posttooluse_refresh_updates_implementing_docstrings_on_spec_or_code_edits` ([`tests/lockstep/checks/test_lockstep_doc_projection.py:523`](../../tests/lockstep/checks/test_lockstep_doc_projection.py#L523))
-- Scenario `docstring-text-immediately-after-implements-is-preserved-across-repeated-runs`: tested by `tests/lockstep/test_lockstep_layout_plan.py::test_docstring_text_immediately_after_implements_is_preserved` ([`tests/lockstep/test_lockstep_layout_plan.py:521`](../../tests/lockstep/test_lockstep_layout_plan.py#L521))
+- Scenario `docstring-text-immediately-after-implements-is-preserved-across-repeated-runs`: tested by `tests/lockstep/test_lockstep_layout_plan.py::test_docstring_text_immediately_after_implements_is_preserved` ([`tests/lockstep/test_lockstep_layout_plan.py:522`](../../tests/lockstep/test_lockstep_layout_plan.py#L522))
 
 ## seams component public interfaces are declared in python and enforced at check time
 
@@ -1141,7 +1141,7 @@ Implemented by:
 
 - `lockstep.plan_check.validator_command` — [`src/lockstep/plan_check.py:163`](../../src/lockstep/plan_check.py#L163)
 
-- Scenario `both-validator-entry-points-use-the-installed-graph-schema`: tested by `tests/test_ship.py::test_installed_graph_schema_reaches_both_validator_runs` ([`tests/test_ship.py:2187`](../../tests/test_ship.py#L2187))
+- Scenario `both-validator-entry-points-use-the-installed-graph-schema`: tested by `tests/test_ship.py::test_installed_graph_schema_reaches_both_validator_runs` ([`tests/test_ship.py:2217`](../../tests/test_ship.py#L2217))
 
 ## the validator s source is set in lockstep yaml
 

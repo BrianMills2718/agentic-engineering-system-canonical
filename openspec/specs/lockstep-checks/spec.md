@@ -1240,7 +1240,7 @@ Source: Brian, 2026-11-11 ("i approve single tool desing re d4"); pointer-only l
 #### Scenario: An unplanned file is refused against the layout
 
 - **GIVEN** `governed: [src/]` and no row for `src/greeter/extra.py`
-- **WHEN** an agent writes that file under `PCW_MODE=block`
+- **WHEN** an agent writes that file under `guard: {mode: block}`
 - **THEN** the edit hook refuses it and names `lockstep.yaml` as where the file must be planned
 
 #### Scenario: A planned file's edit hands over its requirement
@@ -1276,13 +1276,13 @@ Source: Brian, 2026-12-07 ("yeah do it", syncing generated docstring text from a
 #### Scenario: An existing file with a current Implements block can be edited
 
 - **GIVEN** a planned file in a layout repository holding an `Implements:` pointer and no cog block
-- **WHEN** an agent edits it under `PCW_MODE=block`
+- **WHEN** an agent edits it under `guard: {mode: block}`
 - **THEN** the edit is allowed cleanly without injecting edit-time requirement prose
 
 #### Scenario: A stale Implements block names the command that fixes it
 
 - **GIVEN** that planned file and an accepted spec update in `openspec/specs/` that rewords its requirement
-- **WHEN** an agent edits it under `PCW_MODE=block` and `lockstep check project` runs
+- **WHEN** an agent edits it under `guard: {mode: block}` and `lockstep check project` runs
 - **THEN** the edit is allowed cleanly and `lockstep check project` updates the file's synced `Requirement text (generated):` block
 
 ### Requirement: Every refusal in a layout repository names a layout command
@@ -1300,7 +1300,7 @@ Source: Brian, 2026-11-20; updated 2026-12-02 ("ok i approve all your reocmmenda
 #### Scenario: An undeclared public symbol names the layout exports
 
 - **GIVEN** a planned layout file
-- **WHEN** an agent's edit adds a public function its layout row does not export, under `PCW_MODE=block`
+- **WHEN** an agent's edit adds a public function its layout row does not export, under `guard: {mode: block}`
 - **THEN** the edit is refused naming the row's `exports:` in lockstep.yaml and not `aes plan`
 
 #### Scenario: A refusal points to lockstep show, not the wiki

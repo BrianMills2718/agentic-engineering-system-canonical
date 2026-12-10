@@ -5,11 +5,11 @@ Reads the tool call on stdin. Refuses (or warns under `guard.mode: warn`) on: di
 misplaced documents (`document_homes:`), shell writes to unplanned/planned files (`lockstep.shell_targets`),
 or undeclared public symbols (`lockstep.symbol_gate`). Concise requirement statements live in synced `.py`
 docstrings (`lockstep check project` / `PostToolUse` `lockstep refresh`), so normal edits receive no prose
-injection at edit time. Guard mode order: `PCW_MODE`, then `guard.mode` / `guard.<feature>` in `lockstep.yaml`,
-then defaults (`derived_targets` blocks, others warn unless matched by `fixed:` globs). Appends every decision
+injection at edit time. Guard mode order: `guard.<feature>`, then `guard.mode` in `lockstep.yaml` (no environment
+variable overrides it), then defaults (`derived_targets` blocks, others warn unless matched by `fixed:` globs). Appends every decision
 to `hook-<date>.jsonl` outside the checkout (`log_dir()`); `--would-block [--days 14]` summarizes would-block counts.
 
-Implements: lockstep-guard/the-edit-hook-names-the-home-of-a-misplaced-document, lockstep-guard/handing-over-text-never-approves-an-edit, lockstep-guard/the-edit-guard-logs-outside-the-checkout, lockstep-checks/lockstep-installs-from-aes-canonical, lockstep-guard/a-refusal-lists-the-files-the-plan-allows, lockstep-guard/an-unplanned-file-is-refused-where-the-plan-marks-it-fixed-and-warned-about-elsewhere, lockstep-guard/antigravity-cli-hooks-run-lockstep-guard-refresh-and-session-start, lockstep-guard/each-edit-guard-feature-is-independently-configurable-as-block-warn-or-off
+Implements: lockstep-guard/the-edit-hook-names-the-home-of-a-misplaced-document, lockstep-guard/handing-over-text-never-approves-an-edit, lockstep-guard/the-edit-guard-logs-outside-the-checkout, lockstep-checks/lockstep-installs-from-aes-canonical, lockstep-guard/a-refusal-lists-the-files-the-plan-allows, lockstep-guard/only-lockstep-yaml-sets-whether-an-unplanned-file-is-refused-or-warned-about, lockstep-guard/antigravity-cli-hooks-run-lockstep-guard-refresh-and-session-start, lockstep-guard/each-edit-guard-feature-is-independently-configurable-as-block-warn-or-off
 
 Requirement text (generated):
     lockstep-guard/the-edit-hook-names-the-home-of-a-misplaced-document: When `lockstep.yaml`
@@ -39,17 +39,17 @@ Requirement text (generated):
         about) a write to a file the plan does not name, its message SHALL also list the files the
         plan does allow, read from `lockstep.yaml` `layout:` rows: those in the refused file's
         folder first, at most 15, then "and N more".
-    lockstep-guard/an-unplanned-file-is-refused-where-the-plan-marks-it-fixed-and-warned-about-elsewhere:
-        The edit hook SHALL refuse a write to a file under a governed folder that no `layout:` row
-        names when the guard mode is `block`, or when it is `warn` and the file matches a `fixed:`
-        glob. In other `warn` cases it SHALL allow the write with warning context and log
-        `would_block`. In `off` it SHALL skip edit and shell guard checks, including fixed-file
-        checks. The guard mode SHALL come from nonblank `PCW_MODE`, then `guard.mode` in
-        `lockstep.yaml`, then `warn`. Each accepts `block`, `warn` or `off`; bare YAML `true` means
-        block and `false` means off. The hook SHALL use block on invalid input and name invalid
-        `PCW_MODE`. The side-file check SHALL name an invalid `guard.mode`. In a fresh template copy
-        (where `layout:` is opt-in and absent by default), the edit hook SHALL refuse direct writes
-        to `generated/` and allow normal `.py` files without blocking mid-turn.
+    lockstep-guard/only-lockstep-yaml-sets-whether-an-unplanned-file-is-refused-or-warned-about: The
+        edit hook SHALL refuse a write to a file under a governed folder that no `layout:` row names
+        when the guard mode is `block`, or when it is `warn` and the file matches a `fixed:` glob.
+        In other `warn` cases it SHALL allow the write with warning context and log `would_block`.
+        In `off` it SHALL skip edit and shell guard checks, including fixed-file checks. The guard
+        mode SHALL come only from `guard.mode` in `lockstep.yaml`, then `warn`; no environment
+        variable (including the retired `PCW_MODE`) SHALL change it. Each accepts `block`, `warn` or
+        `off`; bare YAML `true` means block and `false` means off. The hook SHALL use block on
+        invalid input. The side-file check SHALL name an invalid `guard.mode`. In a fresh template
+        copy (where `layout:` is opt-in and absent by default), the edit hook SHALL refuse direct
+        writes to `generated/` and allow normal `.py` files without blocking mid-turn.
     lockstep-guard/antigravity-cli-hooks-run-lockstep-guard-refresh-and-session-start:
         `lockstep-hook --client antigravity` and `lockstep refresh --client antigravity` SHALL
         translate Antigravity's camelCase `toolCall` payloads (`edit_file`, `write_file`,
@@ -70,11 +70,11 @@ Requirement text (generated):
         invalid values failing closed as `block` and reported by `side_file_problems`). Retired
         guard keys (`context_handover`, `reads`) set to `off` SHALL be tolerated without error for
         backward compatibility, while setting a retired guard key to `warn`, `block`, or another
-        active value SHALL be reported by `side_file_problems` naming its retirement. A set
-        `PCW_MODE` environment variable (`block`, `warn`, or `off`) MUST override `lockstep.yaml`
-        `guard:` settings, and `fixed:` globs MUST remain blocking under an explicit
-        `guard.<feature>: warn` (only `off` skips `fixed:`). `lockstep status --parts` MUST show
-        configured `guard.*` settings.
+        active value SHALL be reported by `side_file_problems` naming its retirement. No environment
+        variable (including the retired `PCW_MODE`) SHALL override `lockstep.yaml` `guard:`
+        settings, and `fixed:` globs MUST remain blocking under an explicit `guard.<feature>: warn`
+        (only `off` skips `fixed:`). `lockstep status --parts` MUST show configured `guard.*`
+        settings.
 """
 
 from __future__ import annotations
@@ -152,18 +152,9 @@ def _write_log(root: Path, record: dict) -> None:
     append_event(root, {"tool_use_id": _CALL_ID, "event": "pre_tool", **record}, stderr_prefix="lockstep-hook")
 
 
-def _guard_override() -> str:
-    return os.environ.get("PCW_MODE", "").strip().lower()
-
-
 def _guard_is_off(root: Path | None) -> bool:
-    override = _guard_override()
-    if override:
-        return override == "off"
-    if root is None:
-        return False
     try:
-        side = load_side_file(root)
+        side = load_side_file(root) if root is not None else None
     except ValueError:
         return False
     if side is None or side.guard_mode != "off":
@@ -172,14 +163,11 @@ def _guard_is_off(root: Path | None) -> bool:
 
 
 def _feature_mode(root: Path | None, feature: str) -> str:
-    env = _guard_override()
-    if root is None:
-        return guard_feature_mode(None, feature, env_override=env)
+    """The feature's mode from lockstep.yaml alone (no environment variable overrides it); unreadable reads as block."""
     try:
-        side = load_side_file(root)
+        return guard_feature_mode(load_side_file(root) if root is not None else None, feature)
     except ValueError:
         return "block"
-    return guard_feature_mode(side, feature, env_override=env)
 
 
 def _fixed_blocks(side, rel: str) -> bool:
@@ -187,21 +175,15 @@ def _fixed_blocks(side, rel: str) -> bool:
 
 
 def blocks(root: Path, rel: str, *, feature: str | None = None) -> bool:
-    """True when the guard refuses an edit to `rel` rather than warning or skipping."""
-    env = _guard_override()
-    if env not in ("", "block", "warn", "off"):
-        print(f"lockstep-hook: invalid PCW_MODE {env!r}; expected block, warn or off; using block", file=sys.stderr)
-        return True
-    if env == "off":
-        return False
+    """True when the guard refuses an edit to `rel` rather than warning or skipping (lockstep.yaml alone decides)."""
     try:
         side = load_side_file(root)
     except ValueError:
         return True
     if feature is not None:
-        fmode = guard_feature_mode(side, feature, env_override=env)
+        fmode = guard_feature_mode(side, feature)
         return fmode == "block" if fmode != "warn" else _fixed_blocks(side, rel)
-    mode = env or (side.guard_mode if side is not None else None)
+    mode = side.guard_mode if side is not None else None
     return mode == "block" or (mode != "off" and _fixed_blocks(side, rel))
 
 
@@ -273,11 +255,11 @@ def _derived_target_reason(root: Path, rel: str, call: dict, path: Path | None =
             (generated):` docstring block of a `.py` file (while keeping that symbol in the file),
             the edit hook SHALL refuse (naming the owning source file or `openspec/specs/` and `uv
             run lockstep refresh` or `uv run lockstep check project`), unless the guard is
-            explicitly turned off (`guard.mode: off`, `guard.derived_targets: off`, or
-            `PCW_MODE=off`). Editing lines outside every `<!-- lockstep facts: ... -->` block in a
-            mixed Markdown file, editing the owning source file itself, or creating/editing normal
-            `.py` code and authored docstring text outside `Requirement text (generated):` blocks in
-            a layout-free `lockstep.yaml` repository SHALL NOT be refused by the edit hook.
+            explicitly turned off (`guard.mode: off` or `guard.derived_targets: off`). Editing lines
+            outside every `<!-- lockstep facts: ... -->` block in a mixed Markdown file, editing the
+            owning source file itself, or creating/editing normal `.py` code and authored docstring
+            text outside `Requirement text (generated):` blocks in a layout-free `lockstep.yaml`
+            repository SHALL NOT be refused by the edit hook.
     """
     from lockstep.side_file import _read
     try:
@@ -322,7 +304,7 @@ def _side_root(start: Path) -> Path | None:
 
 
 def _derived_outcome(root: Path, rel: str, reason: str, record: dict) -> dict | None:
-    """Apply `guard.derived_targets` (honoring `fixed:` globs and invalid-`PCW_MODE` warnings)."""
+    """Apply `guard.derived_targets` (honoring `fixed:` globs)."""
     if _feature_mode(root, "derived_targets") == "off":
         return None
     blocking = blocks(root, rel, feature="derived_targets")

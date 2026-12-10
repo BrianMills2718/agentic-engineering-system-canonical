@@ -1,5 +1,5 @@
 """Behavior 5.1: at edit time the hook warns about an edit to a file the plan does not declare,
-and refuses it for a file the side file marks fixed (or everywhere under PCW_MODE=block).
+and refuses it for a file the side file marks fixed (or everywhere under `guard: {mode: block}`).
 
 Also the hook's path extraction for Claude Code, Codex and OpenHands payloads, and the
 would-block count (`pcw-hook --would-block`).
@@ -82,13 +82,6 @@ def test_openhands_native_cli_reads_warnings_fixed_denials(proj, tmp_path):
     assert denied["decision"] == "deny" and "skips the plan check" in denied["reason"]
 
 
-@pytest.fixture(autouse=True)
-def _default_mode(monkeypatch):
-    """Each test starts in the default mode (warn) unless it sets PCW_MODE itself."""
-    monkeypatch.delenv("PCW_MODE", raising=False)
-    monkeypatch.delenv("PCW_BLOCK_STALE", raising=False)
-
-
 def hook(proj, tool: str, tool_input: dict) -> dict:
     return decide({"tool_name": tool, "tool_input": tool_input, "cwd": str(proj)})["hookSpecificOutput"]
 
@@ -112,6 +105,12 @@ def fix(proj, *globs: str) -> None:
     _update_side(proj, fixed=list(globs))
 
 
+def guard(proj, mode: str) -> None:
+    """Set `guard.mode` in the project's lockstep.yaml, the only place the guard mode comes from."""
+    parsed = yaml.safe_load(f"mode: {mode}")
+    _update_side(proj, guard=parsed)
+
+
 @pytest.mark.req("lockstep-guard/a-governed-file-outside-every-fixed-glob-is-warned-about", existing=True)
 def test_by_default_an_undeclared_governed_file_is_warned_about_and_logged_as_would_block(proj, monkeypatch, capsys):
     out = run_hook(proj, "Write", {"file_path": str(proj / "src/greeter/extra.py")}, monkeypatch, capsys)
@@ -132,7 +131,7 @@ def test_a_file_the_side_file_marks_fixed_is_still_refused(proj, monkeypatch, ca
 
 
 def test_block_mode_refuses_an_edit_to_an_undeclared_governed_file(proj, monkeypatch):
-    monkeypatch.setenv("PCW_MODE", "block")
+    guard(proj, "block")
     out = hook(proj, "Write", {"file_path": str(proj / "src/greeter/extra.py")})
     assert out["permissionDecision"] == "deny" and "is not in the plan" in out["permissionDecisionReason"]
 
@@ -153,7 +152,7 @@ def test_shell_write_creating_an_unplanned_governed_file_is_refused_like_an_edit
     assert "src/greeter/zz_new.py" in out["additionalContext"] and "is not in the plan" in out["additionalContext"]
     rec = log_lines(proj)[-1]
     assert rec["decision"] == "would_block" and rec["why"] == "shell_unplanned" and rec["files"] == ["src/greeter/zz_new.py"]
-    monkeypatch.setenv("PCW_MODE", "block")
+    guard(proj, "block")
     for command in ["echo x > src/greeter/zz_new.py", "cd src/greeter && echo x > zz_new.py",
                     "cd /tmp && echo x > " + str(proj / "src/greeter/zz_new.py"),
                     "printf x | tee -a src/greeter/zz_new.py", "touch src/greeter/zz_new.py",
@@ -166,13 +165,13 @@ def test_shell_write_creating_an_unplanned_governed_file_is_refused_like_an_edit
 
 
 def test_shell_write_to_a_planned_file_after_cd_is_caught(proj, monkeypatch):
-    monkeypatch.setenv("PCW_MODE", "block")
+    guard(proj, "block")
     out = hook(proj, "Bash", {"command": "cd src/greeter && echo x >> __init__.py"})
     assert out["permissionDecision"] == "deny" and "skips the plan check" in out["permissionDecisionReason"]
 
 
 def test_shell_commands_that_write_no_governed_file_pass(proj, monkeypatch, capsys):
-    monkeypatch.setenv("PCW_MODE", "block")
+    guard(proj, "block")
     for command in ["ls src/greeter > /tmp/x.txt 2>&1", "python -m pytest tests -q 2>&1 | tail -3",
                     "cat src/greeter/__init__.py | grep greet", "echo 'a > src/greeter/q.py'",
                     "git commit -m 'rm src/greeter/q.py'",
@@ -259,7 +258,7 @@ def test_a_refusal_or_warning_points_at_layout_and_lockstep_show(proj, monkeypat
     """Q20: an agent that is stopped is told where to look next."""
     out = hook(proj, "Write", {"file_path": str(proj / "src/greeter/extra.py")})
     assert out["permissionDecision"] == "allow" and "uv run lockstep show" in out["additionalContext"]
-    monkeypatch.setenv("PCW_MODE", "block")
+    guard(proj, "block")
     out = hook(proj, "Bash", {"command": "echo x > src/greeter/extra.py"})
     assert out["permissionDecision"] == "deny" and "uv run lockstep show" in out["permissionDecisionReason"]
 
@@ -357,7 +356,7 @@ def test_lockstep_log_dir_overrides_the_folder(proj, tmp_path, monkeypatch, caps
 
 @pytest.mark.req("lockstep-guard/a-refusal-lists-the-files-the-plan-allows")
 def test_a_refusal_lists_the_files_the_plan_does_allow(proj, monkeypatch):
-    monkeypatch.setenv("PCW_MODE", "block")
+    guard(proj, "block")
     edit = hook(proj, "Write", {"file_path": str(proj / "src/greeter/extra.py")})
     shell = hook(proj, "Bash", {"command": "echo x > src/greeter/extra.py"})
     for out in (edit, shell):
@@ -368,21 +367,15 @@ def test_a_refusal_lists_the_files_the_plan_does_allow(proj, monkeypatch):
 
 @pytest.mark.req("lockstep-guard/a-refusal-lists-the-files-the-plan-allows")
 def test_the_list_is_capped_and_puts_the_same_folder_first(tmp_path, monkeypatch):
-    monkeypatch.setenv("PCW_MODE", "block")
     rows = "".join(f"  - path: {p}\n    purpose: x\n" for p in
                    [*(f"docs/a{i}.py" for i in range(20)), "src/pkg/near.py"])
-    (tmp_path / "lockstep.yaml").write_text(f"schema: lockstep.side.v1\ngoverned: [src/, docs/]\nlayout:\n{rows}")
+    (tmp_path / "lockstep.yaml").write_text(f"schema: lockstep.side.v1\nguard: {{mode: block}}\ngoverned: [src/, docs/]\nlayout:\n{rows}")
     subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
     out = hook(tmp_path, "Write", {"file_path": str(tmp_path / "src/pkg/extra.py")})
     reason = out["permissionDecisionReason"]
     listed = reason.split("The plan does allow these files")[1]
     assert "src/pkg/near.py" in listed.splitlines()[1]  # first: it shares the refused file's folder
     assert "and 6 more" in listed and listed.count("docs/a") == 14
-
-
-def guard(proj, mode: str) -> None:
-    parsed = yaml.safe_load(f"mode: {mode}")
-    _update_side(proj, guard=parsed)
 
 
 @pytest.mark.req("lockstep-guard/guard-mode-block-refuses-an-unplanned-governed-file")
@@ -399,18 +392,21 @@ def test_guard_mode_in_lockstep_yaml_sets_refuse_or_warn(proj, monkeypatch, caps
         assert log_lines(proj)[-1]["decision"] == "would_block"
 
 
-@pytest.mark.req("lockstep-guard/pcw-mode-overrides-guard-mode")
-def test_a_set_pcw_mode_wins_over_guard_mode(proj, monkeypatch):
+@pytest.mark.req("lockstep-guard/an-environment-variable-does-not-change-the-guard-mode")
+@pytest.mark.parametrize("env", ["off", "warn", "block", "strict"])
+def test_a_set_pcw_mode_no_longer_changes_the_guard_mode(proj, monkeypatch, capsys, env):
+    """Only lockstep.yaml sets the mode: `guard.mode: block` still refuses and `warn` still only warns, whatever PCW_MODE says."""
     unplanned = {"file_path": str(proj / "src/greeter/extra.py")}
+    monkeypatch.setenv("PCW_MODE", env)
     guard(proj, "block")
-    monkeypatch.setenv("PCW_MODE", "warn")
     out = hook(proj, "Write", unplanned)
-    assert out["permissionDecision"] == "allow" and out["additionalContext"].startswith(WARN_PREFIX)
+    assert out["permissionDecision"] == "deny" and "is not in the plan" in out["permissionDecisionReason"], env
+    shell = hook(proj, "Bash", {"command": "echo x > src/greeter/extra.py"})
+    assert shell["permissionDecision"] == "deny", env
     guard(proj, "warn")
-    monkeypatch.setenv("PCW_MODE", "block")
-    assert hook(proj, "Write", unplanned)["permissionDecision"] == "deny"
-    monkeypatch.setenv("PCW_MODE", "")  # set but empty: guard.mode decides
-    assert hook(proj, "Write", unplanned)["permissionDecision"] == "allow"
+    out = hook(proj, "Write", unplanned)
+    assert out["permissionDecision"] == "allow" and out["additionalContext"].startswith(WARN_PREFIX), env
+    assert "PCW_MODE" not in capsys.readouterr().err
 
 
 @pytest.mark.req("lockstep-guard/an-unknown-guard-mode-refuses-and-is-reported")
@@ -427,7 +423,6 @@ def test_an_unknown_guard_mode_refuses_and_is_reported(proj):
 @pytest.mark.req("lockstep-guard/off-skips-a-fixed-file-edit-and-shell-write")
 @pytest.mark.parametrize("mode", ["off", '"off"', "false"])
 def test_off_skips_a_fixed_file_edit_and_shell_write(proj, monkeypatch, mode):
-    monkeypatch.delenv("PCW_MODE", raising=False)
     guard(proj, mode)
     with (proj / "lockstep.yaml").open("a") as fh:
         fh.write("fixed: [src/**]\n")
@@ -436,15 +431,6 @@ def test_off_skips_a_fixed_file_edit_and_shell_write(proj, monkeypatch, mode):
     assert decide({**edit, "cwd": str(proj)}) is None
     assert decide({**shell, "cwd": str(proj)}) is None
     assert not list(log_dir(proj).glob("hook-*.jsonl"))
-
-
-@pytest.mark.req("lockstep-guard/invalid-environment-mode-fails-closed")
-def test_invalid_environment_mode_fails_closed(proj, monkeypatch, capsys):
-    guard(proj, "warn")
-    monkeypatch.setenv("PCW_MODE", "strict")
-    out = hook(proj, "Write", {"file_path": str(proj / "src/greeter/extra.py")})
-    assert out["permissionDecision"] == "deny"
-    assert "invalid PCW_MODE" in capsys.readouterr().err
 
 
 def _proj_repo(tmp_path: Path) -> Path:
@@ -468,7 +454,6 @@ def _proj_repo(tmp_path: Path) -> Path:
 @pytest.mark.req("lockstep-guard/editing-prose-outside-a-projected-fact-block-is-allowed")
 def test_editing_inside_projected_fact_block_is_refused_and_outside_is_allowed(tmp_path, monkeypatch):
     root = _proj_repo(tmp_path)
-    monkeypatch.setenv("PCW_MODE", "block")
     out = hook(root, "Edit", {"file_path": str(root / "docs/page.md"),
                               "old_string": "old fact", "new_string": "hand edited"})
     assert out["permissionDecision"] == "deny"
@@ -483,7 +468,6 @@ def test_editing_inside_projected_fact_block_is_refused_and_outside_is_allowed(t
 @pytest.mark.req("lockstep-guard/editing-a-generated-wiki-file-directly-is-refused")
 def test_editing_generated_wiki_file_directly_is_refused(tmp_path, monkeypatch):
     root = _proj_repo(tmp_path)
-    monkeypatch.setenv("PCW_MODE", "block")
     out = hook(root, "Edit", {"file_path": str(root / "generated/wiki/core.md"),
                               "old_string": "# core", "new_string": "# hacked"})
     assert out["permissionDecision"] == "deny"
@@ -499,7 +483,6 @@ def test_layout_free_repo_blocks_generated_edits_and_allows_normal_python_edits(
     (root / "lockstep.yaml").write_text("schema: lockstep.side.v1\ngenerated_wiki: true\nfile_index: true\n")
     (root / "generated" / "wiki" / "core.md").write_text("# core\n")
     subprocess.run(["git", "init", "-q", str(root)], check=True)
-    monkeypatch.delenv("PCW_MODE", raising=False)
     denied = hook(root, "Edit", {"file_path": str(root / "generated/wiki/core.md"),
                                  "old_string": "# core", "new_string": "# hacked"})
     assert denied["permissionDecision"] == "deny"
@@ -531,7 +514,6 @@ def test_layout_free_guard_regressions(tmp_path, monkeypatch):
         "schema: lockstep.side.v1\ngenerated_wiki: true\ndocument_homes:\n  openspec/: specs\n  generated/: gen\n"
     )
     subprocess.run(["git", "init", "-q", str(root)], check=True)
-    monkeypatch.delenv("PCW_MODE", raising=False)
     log_folder = tmp_path / "logs"
     monkeypatch.setenv("LOCKSTEP_LOG_DIR", str(log_folder))
 
@@ -613,7 +595,6 @@ def test_antigravity_pretooluse_logs_and_enforces_derived_targets_and_requiremen
 
 @pytest.mark.req("lockstep-guard/context-handover-can-be-switched-off-while-derived-target-protection-blocks")
 def test_context_handover_off_while_derived_targets_blocks(tmp_path, monkeypatch):
-    monkeypatch.delenv("PCW_MODE", raising=False)
     root = tmp_path / "repo"
     (root / ".git").mkdir(parents=True)
     (root / "lockstep.yaml").write_text(
@@ -642,7 +623,6 @@ def test_context_handover_off_while_derived_targets_blocks(tmp_path, monkeypatch
 
 @pytest.mark.req("lockstep-guard/derived-targets-can-be-set-to-warn-or-off-independently")
 def test_derived_targets_warn_and_off_independently(tmp_path, monkeypatch):
-    monkeypatch.delenv("PCW_MODE", raising=False)
     root = tmp_path / "repo"
     (root / ".git").mkdir(parents=True)
     (root / "generated/wiki").mkdir(parents=True)
@@ -662,7 +642,6 @@ def test_derived_targets_warn_and_off_independently(tmp_path, monkeypatch):
 
 @pytest.mark.req("lockstep-guard/unplanned-files-and-symbols-can-be-switched-off-mid-turn-independently-of-layout")
 def test_unplanned_files_and_symbols_off_mid_turn_under_fixed(tmp_path, monkeypatch):
-    monkeypatch.delenv("PCW_MODE", raising=False)
     root = tmp_path / "repo"
     (root / ".git").mkdir(parents=True)
     (root / "src").mkdir(parents=True)
@@ -684,17 +663,14 @@ def test_unplanned_files_and_symbols_off_mid_turn_under_fixed(tmp_path, monkeypa
                                   "old_string": "return 1\n",
                                   "new_string": "return 1\n\ndef extra() -> int:\n    return 2\n"}}) is None
 
-    # PCW_MODE=block overrides committed guard.symbols: off and guard.unplanned_files: off.
+    # PCW_MODE=block in the environment no longer overrides committed guard.symbols: off / guard.unplanned_files: off.
     monkeypatch.setenv("PCW_MODE", "block")
-    blocked_unplanned = decide({"cwd": str(root), "tool_name": "Write",
-                                "tool_input": {"file_path": str(root / "src/extra.py"), "content": "x = 1\n"}})
-    assert blocked_unplanned is not None and blocked_unplanned["hookSpecificOutput"]["permissionDecision"] == "deny"
-    blocked_sym = decide({"cwd": str(root), "tool_name": "Edit",
-                          "tool_input": {"file_path": str(root / "src/mod.py"),
-                                         "old_string": "return 1\n",
-                                         "new_string": "return 1\n\ndef extra() -> int:\n    return 2\n"}})
-    assert blocked_sym is not None and blocked_sym["hookSpecificOutput"]["permissionDecision"] == "deny"
-    monkeypatch.delenv("PCW_MODE", raising=False)
+    assert decide({"cwd": str(root), "tool_name": "Write",
+                   "tool_input": {"file_path": str(root / "src/extra.py"), "content": "x = 1\n"}}) is None
+    assert decide({"cwd": str(root), "tool_name": "Edit",
+                   "tool_input": {"file_path": str(root / "src/mod.py"),
+                                  "old_string": "return 1\n",
+                                  "new_string": "return 1\n\ndef extra() -> int:\n    return 2\n"}}) is None
 
     # Explicit guard.unplanned_files: warn still blocks fixed: globs; read-only shell commands inject nothing in layout repos.
     (root / "lockstep.yaml").write_text(
@@ -723,7 +699,6 @@ def test_unplanned_files_and_symbols_off_mid_turn_under_fixed(tmp_path, monkeypa
 @pytest.mark.req("lockstep-guard/unknown-guard-sub-key-or-mode-fails-closed-and-is-reported")
 def test_unknown_guard_sub_key_or_mode_fails_closed_and_reported(proj, monkeypatch):
     from lockstep.side_file import side_file_problems
-    monkeypatch.delenv("PCW_MODE", raising=False)
     # Retired guard keys set to off are silently accepted for backward compatibility.
     _update_side(proj, guard={"derived_targets": "block", "context_handover": "off", "reads": False})
     assert side_file_problems(proj, {}) == []
@@ -742,7 +717,6 @@ def test_unknown_guard_sub_key_or_mode_fails_closed_and_reported(proj, monkeypat
 
 @pytest.mark.req("lockstep-guard/editing-inside-a-generated-requirement-docstring-block-is-refused-while-normal-code-edits-are-allowed")
 def test_editing_generated_requirement_docstring_block_is_refused(tmp_path, monkeypatch):
-    monkeypatch.delenv("PCW_MODE", raising=False)
     root = tmp_path / "repo"
     (root / ".git").mkdir(parents=True)
     (root / "lockstep.yaml").write_text("schema: lockstep.side.v1\nguard:\n  mode: warn\n  derived_targets: block\n")
@@ -797,11 +771,11 @@ def test_editing_generated_requirement_docstring_block_is_refused(tmp_path, monk
 
 
 @pytest.mark.req("lockstep-guard/derived-targets-can-be-set-to-warn-or-off-independently")
-def test_pcw_mode_warn_applies_to_derived_targets(tmp_path, monkeypatch):
-    (tmp_path / "lockstep.yaml").write_text("schema: lockstep.side.v1\ngenerated_wiki: true\n")
+def test_guard_warn_applies_to_derived_targets(tmp_path, monkeypatch):
+    (tmp_path / "lockstep.yaml").write_text(
+        "schema: lockstep.side.v1\ngenerated_wiki: true\nguard: {mode: warn, derived_targets: warn}\n")
     (tmp_path / "generated/wiki").mkdir(parents=True)
     (tmp_path / "generated/wiki/index.md").write_text("# Index\n")
-    monkeypatch.setenv("PCW_MODE", "warn")
     out = decide({"cwd": str(tmp_path), "tool_name": "Write",
                   "tool_input": {"file_path": str(tmp_path / "generated/wiki/index.md"), "content": "x"}})
     assert out is not None and out["hookSpecificOutput"]["permissionDecision"] == "allow"
@@ -811,7 +785,6 @@ def test_pcw_mode_warn_applies_to_derived_targets(tmp_path, monkeypatch):
 @pytest.mark.req("lockstep-guard/antigravity-pretooluse-logs-and-enforces-derived-targets-and-requirement-handovers")
 def test_antigravity_normalization_preserves_content_and_ignores_dot_agents_cwd(tmp_path, monkeypatch):
     from lockstep.hook import _normalize_antigravity
-    monkeypatch.delenv("PCW_MODE", raising=False)
     (tmp_path / "lockstep.yaml").write_text(
         "schema: lockstep.side.v1\ngenerated_wiki: true\n"
         "projections:\n  - id: p1\n    source: src/a.py\n    target: README.md\n"
@@ -859,7 +832,6 @@ def test_antigravity_normalization_preserves_content_and_ignores_dot_agents_cwd(
 
 
 def test_warn_document_home_does_not_bypass_block_unplanned_or_fixed(tmp_path, monkeypatch):
-    monkeypatch.delenv("PCW_MODE", raising=False)
     (tmp_path / "openspec/specs/core").mkdir(parents=True)
     (tmp_path / "openspec/specs/core/spec.md").write_text("# core\n\n### Requirement: Keep\n\nKeep.\n", encoding="utf-8")
     (tmp_path / "src").mkdir()
@@ -914,7 +886,7 @@ def test_warn_document_home_does_not_bypass_block_unplanned_or_fixed(tmp_path, m
     assert [r["decision"] for _, r in _hook._PENDING] == ["prior", "deny"]
     _hook._PENDING.clear()
 
-    # 4) fixed: globs stay blocking under guard.derived_targets: warn, and invalid PCW_MODE warns on stderr.
+    # 4) fixed: globs stay blocking under guard.derived_targets: warn.
     (tmp_path / "generated").mkdir(exist_ok=True)
     (tmp_path / "generated/files.md").write_text("# Files\n", encoding="utf-8")
     (tmp_path / "lockstep.yaml").write_text(
@@ -959,7 +931,6 @@ def test_captured_codex_cli_0_174_0_hook_payloads_replay_cleanly(tmp_path, monke
 
     log_dir = tmp_path / "logs"
     monkeypatch.setenv("LOCKSTEP_LOG_DIR", str(log_dir))
-    monkeypatch.delenv("PCW_MODE", raising=False)
     monkeypatch.chdir(root)
 
     def _event(name: str) -> dict:
