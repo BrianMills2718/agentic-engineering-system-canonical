@@ -2060,7 +2060,7 @@ def test_ship_requires_pass_evidence_before_and_after_rebase(repo, tmp_path, mon
 @pytest.mark.req("ship/only-the-default-branch-s-accept-rerun-command-is-run")
 def test_the_default_branchs_accept_rerun_command_is_run(repo, tmp_path, monkeypatch):
     work, remote, _ = repo
-    monkeypatch.setattr(ship, "ACCEPT_RERUN", "true")  # the built-in default: rewrites nothing, so the stale record refuses
+    monkeypatch.setattr(ship.ship_check_choice, "ACCEPT_RERUN", "true")  # the built-in default: rewrites nothing, so the stale record refuses
     run_record(tmp_path, monkeypatch, work)
     advance_main(work, "other.txt", "other\n")
     rerun_log = fake_rerun(tmp_path, work, 0)  # committed on the default branch
@@ -2072,7 +2072,7 @@ def test_the_default_branchs_accept_rerun_command_is_run(repo, tmp_path, monkeyp
 @pytest.mark.req("ship/only-the-default-branch-s-accept-rerun-command-is-run", existing=True)
 def test_an_accept_rerun_set_only_on_the_shipped_branch_is_not_run(repo, tmp_path, monkeypatch):
     work, remote, _ = repo
-    monkeypatch.setattr(ship, "ACCEPT_RERUN", "true")
+    monkeypatch.setattr(ship.ship_check_choice, "ACCEPT_RERUN", "true")
     rerun_log = fake_rerun(tmp_path, work, 0, on_main=False)
     run_record(tmp_path, monkeypatch, work)
     advance_main(work, "other.txt", "other\n")

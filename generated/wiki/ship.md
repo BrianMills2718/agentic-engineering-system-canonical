@@ -634,7 +634,7 @@ After it has caught up with the default branch and before it runs the check, `sc
 Implemented by:
 
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
-- `lockstep.ship.accept_refusal` — [`src/lockstep/ship.py:637`](../../src/lockstep/ship.py#L637)
+- `lockstep.ship.accept_refusal` — [`src/lockstep/ship.py:618`](../../src/lockstep/ship.py#L618)
 
 - Scenario `a-passing-record-at-head-merges`: tested by `tests/test_ship.py::test_a_passing_hidden_test_record_at_head_merges` ([`tests/test_ship.py:1852`](../../tests/test_ship.py#L1852)), `tests/test_ship.py::test_a_record_made_on_a_detached_head_is_found_by_its_commit` ([`tests/test_ship.py:1906`](../../tests/test_ship.py#L1906))
 - Scenario `a-failing-or-out-of-date-record-is-refused`: tested by `tests/test_ship.py::test_a_failing_or_out_of_date_hidden_test_record_is_refused` ([`tests/test_ship.py:1861`](../../tests/test_ship.py#L1861)), `tests/test_ship.py::test_the_newest_record_counts` ([`tests/test_ship.py:1890`](../../tests/test_ship.py#L1890)), `tests/test_ship.py::test_an_unreadable_record_is_skipped_with_a_warning` ([`tests/test_ship.py:1913`](../../tests/test_ship.py#L1913))
@@ -663,7 +663,7 @@ Before the planning gate and the check, `ship` SHALL run Lockstep's prior-art ch
 Implemented by:
 
 - `lockstep.ship` — [`src/lockstep/ship.py:1`](../../src/lockstep/ship.py#L1)
-- `lockstep.ship.prior_art_refusal` — [`src/lockstep/ship.py:482`](../../src/lockstep/ship.py#L482)
+- `lockstep.ship.prior_art_refusal` — [`src/lockstep/ship.py:463`](../../src/lockstep/ship.py#L463)
 
 - Scenario `a-change-with-no-record-is-refused`: tested by `tests/test_ship.py::test_a_change_with_no_record_is_refused` ([`tests/test_ship.py:1614`](../../tests/test_ship.py#L1614))
 - Scenario `a-change-with-a-record-merges`: tested by `tests/test_ship.py::test_a_change_with_a_record_merges` ([`tests/test_ship.py:1624`](../../tests/test_ship.py#L1624))

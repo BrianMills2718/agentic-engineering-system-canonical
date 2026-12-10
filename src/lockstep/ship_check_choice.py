@@ -42,6 +42,7 @@ Requirement text (generated):
 from __future__ import annotations
 
 import re
+import shlex
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -56,6 +57,25 @@ DEFAULT_OVERRIDE = "block"  # ship.check_override when lockstep.yaml on the defa
 NO_CHECK = ("this repository has no check to run: no ship.check on its default branch and no Makefile `check` target; add "
             "`ship: {check: \"<command>\"}` to lockstep.yaml (or a Makefile `check` target) in this change and ship again "
             "(without --check, or with --check equal to the added command); nothing was pushed")
+ACCEPT_RERUN = "uv run lockstep accept check {change} --run-dir {run_dir}"  # when lockstep.yaml sets no ship.accept_rerun
+
+
+def accept_rerun(repo: Path, change: str, run_dir: Path) -> tuple[str | None, str | None]:
+    """`(command, None)`: the hidden-test rerun command after ship's own rebase, or `(None, refusal)` when malformed.
+
+    The command is `ship.accept_rerun` from lockstep.yaml on the default branch at origin (never the branch being
+    shipped; no environment variable sets it), else ACCEPT_RERUN, with `{change}` and `{run_dir}` filled in, quoted.
+    """
+    try:
+        data = yaml.safe_load(_on_default_branch(repo, SIDE_FILE))
+    except yaml.YAMLError as exc:
+        return None, f"{SIDE_FILE} on the default branch is not YAML ({exc}); nothing was pushed"
+    section = data.get("ship") if isinstance(data, dict) else None
+    cmd = section.get("accept_rerun") if isinstance(section, dict) else None
+    if cmd is not None and (not isinstance(cmd, str) or not cmd.strip()):
+        return None, f"{SIDE_FILE}: ship.accept_rerun must be a non-empty command text, not {cmd!r}; nothing was pushed"
+    command = (cmd or ACCEPT_RERUN).strip()
+    return command.replace("{change}", shlex.quote(change)).replace("{run_dir}", shlex.quote(str(run_dir))), None
 
 
 def parse_check_settings(data: Any) -> tuple[str | None, str]:

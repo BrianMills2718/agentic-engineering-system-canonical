@@ -725,6 +725,7 @@ layout:
   - 'has_make_check_target(repo: Path) -> bool'
   - 'decide(flag: str | None, own: str | None, source: str | None, mode: str, added: str | None=None) -> dict[str, Any]'
   - 'choose_check(run: Any, repo: Path, args: Any) -> str | None'
+  - 'accept_rerun(repo: Path, change: str, run_dir: Path) -> tuple[str | None, str | None]'
 - path: src/lockstep/ship_status.py
   purpose: "The `ship` commit status posted on the checked head before the merge, and `ship-ruleset`, which sets a GitHub ruleset requiring it"
   implements:
