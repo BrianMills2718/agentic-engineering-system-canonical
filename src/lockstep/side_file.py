@@ -42,7 +42,7 @@ _TOP = {"schema", "fixed",
         "checks", "sources", "owner", "likec4", "mutation", "maintainability", "docmeta", "trace", "project",
         "planning", "guard", "rules", "feedback", "session_start",
         "layout", "governed", "document_homes", "seams", "projections", "source_base_url",
-        "generated_wiki", "file_index", "prototype_exempt"}
+        "generated_wiki", "file_index", "prototype_exempt", "ship"}
 
 
 class SideFile(NamedTuple):

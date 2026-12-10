@@ -1,0 +1,3 @@
+- [x] Settings, judge, removal unlock, leftovers module
+- [x] Tests per scenario
+- [x] Spec delta

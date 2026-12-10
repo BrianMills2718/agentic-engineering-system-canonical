@@ -1261,3 +1261,141 @@ def test_a_symlinked_repository_is_swept_once(repo, tmp_path, capsys):
     assert cleanup.main(["--root", str(root), "--no-fetch"]) == 0
     out = capsys.readouterr().out
     assert out.count(f"keep {wt} [listed-once]") == 1 and "worktree-cleanup: repos 1," in out
+
+
+# --- leftovers the sweep can verify as safe (issue 1253) ---
+
+def locked_detached(work: Path, reason: str, name: str = "pinned") -> Path:
+    path = work.parent / name
+    git(work, "worktree", "add", "-q", "--detach", str(path), "origin/main")
+    git(work, "worktree", "lock", "--reason", reason, str(path))
+    age(path, minutes=3 * 24 * 60)
+    return path
+
+
+@pytest.mark.req("worktree-cleanup/a-clean-launcher-locked-lane-on-a-remote-is-removed")
+def test_a_clean_launcher_locked_lane_on_a_remote_is_removed(repo):
+    path = locked_detached(repo, "ui-open launcher")
+    assert sweep(repo, "--apply") == 0
+    assert not path.exists()
+
+
+@pytest.mark.req("worktree-cleanup/a-launcher-locked-lane-with-changes-or-unpushed-work-is-kept")
+def test_a_launcher_locked_lane_with_changes_or_unpushed_work_is_kept(repo, capsys):
+    dirty = locked_detached(repo, "ui-open launcher", "dirty")
+    (dirty / "a.txt").write_text("edited\n")
+    local = repo.parent / "local"
+    git(repo, "worktree", "add", "-q", "--detach", str(local))
+    (local / "a.txt").write_text("c\n")
+    git(local, "commit", "-q", "-am", "unpushed")
+    git(repo, "worktree", "lock", "--reason", "ui-open launcher", str(local))
+    age(local, minutes=3 * 24 * 60)
+    assert sweep(repo, "--apply") == 0
+    out = capsys.readouterr().out
+    assert dirty.exists() and local.exists()
+    assert "launcher lock, but the lane has uncommitted changes" in out and "its commit is on no remote" in out
+
+
+@pytest.mark.req("worktree-cleanup/a-lock-naming-a-missing-unit-is-stale")
+def test_a_lock_naming_a_missing_unit_is_stale_and_an_existing_unit_keeps_the_lane(repo, tmp_path, monkeypatch, capsys):
+    units = tmp_path / "units"
+    units.mkdir()
+    (units / "alive.service").write_text("[Service]\nExecStart=/bin/true\n")
+    monkeypatch.setenv("LANE_SWEEP_UNITS_DIR", str(units))
+    gone = locked_detached(repo, "systemd unit label-speakers runs from here", "gone")
+    alive = locked_detached(repo, "systemd unit alive runs from here", "alive")
+    assert sweep(repo, "--apply") == 0
+    assert not gone.exists() and alive.exists()
+    assert "locked: systemd unit alive runs from here" in capsys.readouterr().out
+
+
+@pytest.mark.req("worktree-cleanup/each-leftover-removal-can-be-switched-off")
+def test_each_leftover_removal_can_be_switched_off(repo, tmp_path, monkeypatch):
+    aes_settings(tmp_path, monkeypatch, "launcher_locks: false", "stale_unit_locks: false", "generated_files: []",
+                 "empty_folders: false", "standalone_clones: false", "broken_registrations: false")
+    launcher = locked_detached(repo, "ui-open launcher")
+    stale = locked_detached(repo, "systemd unit nobody runs from here", "stale")
+    empty = repo.parent / "worktrees" / "empty" / "deeper"
+    empty.mkdir(parents=True)
+    os.utime(empty, (0, 0))
+    assert sweep(repo, "--apply", "--no-fetch") == 0
+    assert launcher.exists() and stale.exists() and empty.exists()
+
+
+@pytest.mark.req("worktree-cleanup/empty-folder-trees-are-removed-with-rmdir-semantics")
+def test_empty_folder_trees_are_removed_and_folders_with_files_stay(repo):
+    folder = repo / "worktrees"
+    empty, full = folder / "empty" / "deeper", folder / "full" / "deeper"
+    empty.mkdir(parents=True)
+    full.mkdir(parents=True)
+    (full / "note.txt").write_text("keep\n")
+    fresh = folder / "fresh"
+    fresh.mkdir()
+    for path in (empty.parent, empty, full, full.parent):
+        os.utime(path, (0, 0))
+    assert sweep(repo, "--apply", "--no-fetch") == 0
+    assert not empty.parent.exists() and (full / "note.txt").exists() and fresh.exists() and folder.exists()
+
+
+def clone(repo: Path, name: str) -> Path:
+    path = repo / "worktrees" / name
+    path.parent.mkdir(exist_ok=True)
+    subprocess.run(["git", "clone", "-q", str(repo.parent / "remote.git"), str(path)], check=True)
+    git(path, "config", "user.email", "t@example.com")
+    git(path, "config", "user.name", "t")
+    return path
+
+
+@pytest.mark.req("worktree-cleanup/a-standalone-clone-with-every-commit-on-a-remote-is-removed")
+def test_a_standalone_clone_with_every_commit_on_a_remote_is_removed(repo):
+    path = clone(repo, "obsidian-pr1")
+    assert sweep(repo, "--apply") == 0
+    assert not path.exists()
+
+
+@pytest.mark.req("worktree-cleanup/a-standalone-clone-with-unpushed-commits-is-bundled-first")
+def test_a_standalone_clone_with_unpushed_commits_is_bundled_first_and_a_dirty_one_is_kept(repo, tmp_path, capsys):
+    ahead, dirty = clone(repo, "ahead"), clone(repo, "dirty")
+    (ahead / "a.txt").write_text("only here\n")
+    git(ahead, "commit", "-q", "-am", "unpushed")
+    (dirty / "a.txt").write_text("edited\n")
+    assert sweep(repo, "--apply") == 0
+    bundles = list((tmp_path / "logs").glob("clone--ahead--*.bundle"))
+    assert not ahead.exists() and len(bundles) == 1
+    assert subprocess.run(["git", "bundle", "verify", "-q", str(bundles[0])], cwd=repo, check=False).returncode == 0
+    assert dirty.exists() and "keep standalone clone" in capsys.readouterr().out
+
+
+@pytest.mark.req("worktree-cleanup/changes-to-generated-files-alone-do-not-keep-a-lane")
+def test_changes_to_generated_files_alone_do_not_keep_a_lane_but_a_real_edit_does(repo):
+    (repo / "uv.lock").write_text("v1\n")
+    git(repo, "add", "uv.lock")
+    git(repo, "commit", "-q", "-m", "lock")
+    git(repo, "push", "-q", "origin", "main")
+    junk, mixed = lane(repo, "junk", None), lane(repo, "mixed", None)
+    for path in (junk, mixed):
+        (path / "uv.lock").write_text("regenerated\n")
+    (mixed / "a.txt").write_text("real edit\n")
+    for path in (junk, mixed):
+        age(path, minutes=3 * 24 * 60)
+    assert sweep(repo, "--apply") == 0
+    assert not junk.exists() and (mixed / "a.txt").read_text() == "real edit\n"
+    assert (mixed / "uv.lock").read_text() == "regenerated\n"
+
+
+@pytest.mark.req("worktree-cleanup/a-folder-whose-worktree-record-is-gone-is-moved-aside")
+def test_a_folder_whose_worktree_record_is_gone_is_moved_aside(repo):
+    orphan = repo / "worktrees" / "infinite-rpg"
+    orphan.mkdir(parents=True)
+    (orphan / ".git").write_text(f"gitdir: {repo.parent}/no-such-repo/.git/worktrees/infinite-rpg\n")
+    (orphan / "work.txt").write_text("keep\n")
+    assert sweep(repo, "--apply") == 0
+    aside = orphan.with_name(".infinite-rpg.broken-registration")
+    assert not orphan.exists() and (aside / "work.txt").read_text() == "keep\n"
+
+
+@pytest.mark.req("worktree-cleanup/each-leftover-removal-can-be-switched-off")
+def test_a_mistyped_leftover_switch_stops_the_run(repo, tmp_path, monkeypatch, capsys):
+    aes_settings(tmp_path, monkeypatch, "empty_folders: sometimes")
+    assert sweep(repo, "--apply") == 2
+    assert "empty_folders must be true or false" in capsys.readouterr().out

@@ -63,11 +63,11 @@ Requirement text (generated):
         `~/.config/systemd/user` alone lets the sweep remove a lane that a scheduled run will start
         from.
     worktree-cleanup/keep-locked-worktrees: `aes-worktree-cleanup` SHALL keep a worktree that git
-        reports as locked (`git worktree lock`), whatever else is true of it, and SHALL report it as
-        locked, with the lock's reason when one was given. A lock is how a tool marks a worktree
-        that is not a lane, such as a pinned checkout another project's Python environment imports
-        from: with no process running, such a worktree passes every other check and looks like a
-        finished lane.
+        reports as locked (`git worktree lock`), whatever else is true of it (the exceptions are in
+        "Remove leftovers the sweep can verify as safe"), and SHALL report it as locked, with the
+        lock's reason when one was given. A lock is how a tool marks a worktree that is not a lane,
+        such as a pinned checkout another project's Python environment imports from: with no process
+        running, such a worktree passes every other check and looks like a finished lane.
     worktree-cleanup/archive-then-remove-idle-unmerged-lanes: `aes-worktree-cleanup` SHALL remove
         the worktree of a lane whose content is not on the remote default branch when it passes
         every other check of "Remove finished lanes and report the rest" (clean, ignored non-cache
@@ -104,10 +104,11 @@ Requirement text (generated):
         reader turns a bare `on:` key into the boolean true, and that key SHALL be read as `on`),
         `idle_minutes` (default 30), `rescue_after_hours` (default 72), `cache_folders` (extra
         folder names counted as regenerable caches, default none) and `review_issue_repo`
-        (`<owner>/<name>` of the repository that gets the review issue, default none). A missing
-        machine config, a config with no `settings:` key, a missing settings file, or a settings
-        file with no `addons.worktree-cleanup` mapping SHALL give the defaults, so a machine with no
-        AES configuration sweeps as described here. A settings file that is not valid YAML, or a key
+        (`<owner>/<name>` of the repository that gets the review issue, default none), and the
+        leftover switches of "Remove leftovers the sweep can verify as safe". A missing machine
+        config, a config with no `settings:` key, a missing settings file, or a settings file with
+        no `addons.worktree-cleanup` mapping SHALL give the defaults, so a machine with no AES
+        configuration sweeps as described here. A settings file that is not valid YAML, or a key
         with a value of the wrong type, SHALL make the command print the file and key and exit 2
         without changing anything. With `on: false` the command SHALL print one line saying the
         add-on is off and exit 0, reading no repository and changing nothing. Command-line flags and
@@ -144,6 +145,7 @@ from aes_addons.worktree_cleanup.gitlane import (
     merged_pr_at,
     sweep_merged_branches,
 )
+from aes_addons.worktree_cleanup.leftovers import discard_junk, junk_only, lock_verdict, tidy_folders
 from aes_addons.worktree_cleanup.primary import fast_forward_primary
 from aes_addons.worktree_cleanup.removal import (
     ASIDE_SUFFIX,
@@ -161,6 +163,7 @@ from aes_addons.worktree_cleanup.rescue import (
 )
 from aes_addons.worktree_cleanup.review import post_review
 from aes_addons.worktree_cleanup.settings import (
+    AddonSettings,
     SettingsError,
     addon_settings,
     default_log_dir,
@@ -225,13 +228,17 @@ def _judge_dirty(repo: Path, lane: Lane, ignore: set[int], limits: tuple[float, 
     return None, "rescue"
 
 
-def _judge_prechecks(repo: Path, lane: Lane, ignore: set[int], limits: tuple[float, ...], keep: frozenset[Path]) -> tuple[str | None, str]:
+def _judge_prechecks(repo: Path, lane: Lane, ignore: set[int], limits: tuple[float, ...], keep: frozenset[Path],
+                     policy: AddonSettings) -> tuple[str | None, str]:
     if lane.path.resolve() in keep:
         return "kept by --keep-lane", ""
     if lane.locked:
         # Not a lane: a tool locked it so that nothing removes it (2026-11-13: process_tracing's pinned
         # llm_client checkout was removed while unlocked, and its tests could not import for three days).
-        return (f"locked: {lane.lock_reason}" if lane.lock_reason else "locked"), ""
+        # A stale lock (its systemd unit is gone) or a launcher lock (the launcher recreates the lane) does not hold.
+        held = lock_verdict(repo, lane, ignore, policy)
+        if held:
+            return held, ""
     unit = unit_uses(lane.path)
     if unit:
         return f"the systemd unit {unit} runs from it", ""
@@ -240,7 +247,7 @@ def _judge_prechecks(repo: Path, lane: Lane, ignore: set[int], limits: tuple[flo
     status = git(lane.path, "status", "--porcelain", "--untracked-files=all")
     if status.returncode != 0:
         return f"git status failed: {status.stderr.strip()[:120]}", ""
-    if status.stdout.strip():
+    if status.stdout.strip() and not junk_only(lane, policy.generated_files):
         return _judge_dirty(repo, lane, ignore, limits)
     if (lane.path / ".gitmodules").is_file():
         return SUBMODULES, ""
@@ -268,13 +275,13 @@ def _judge_unmerged(repo: Path, lane: Lane, base: str, ignore: set[int], limits:
 
 
 def judge(repo: Path, lane: Lane, base: str, ignore: set[int], limits: tuple[float, ...], merged: set[Path],
-          keep: frozenset[Path] = frozenset()) -> tuple[str | None, str]:
+          keep: frozenset[Path] = frozenset(), policy: AddonSettings = AddonSettings()) -> tuple[str | None, str]:
     """Return (why the lane must stay or None, action): action is "", "archive", "rescue" or "not-private".
 
     limits are (idle minutes, idle minutes with no commits, idle minutes before an unmerged lane is archived or a
     dirty one rescued; 0 or less never archives or rescues).
     """
-    blocked, action = _judge_prechecks(repo, lane, ignore, limits, keep)
+    blocked, action = _judge_prechecks(repo, lane, ignore, limits, keep, policy)
     if blocked or action:
         return blocked, action
     if not content_on(repo, lane.head, base) and not merged_pr_at(repo, lane.branch, lane.head):
@@ -315,6 +322,7 @@ class Run:
     merged: set[Path]
     log: Callable[[str], None]
     keep: frozenset[Path] = frozenset()
+    policy: AddonSettings = field(default_factory=AddonSettings)
     log_dir: Path = field(default_factory=lambda: default_log_dir("lane-sweep"))
     handoff: Handoff = field(default_factory=Handoff)
     lock: threading.Lock = field(default_factory=threading.Lock)
@@ -334,11 +342,13 @@ def _rescue(run: Run, repo: Path, lane: Lane, base: str, label: str, lines: list
 
 
 def _process_lane(run: Run, repo: Path, lane: Lane, base: str | None, lines: list[str], tally: Counter) -> None:
-    reason, action = ("no remote default branch", "") if base is None else judge(repo, lane, base, run.ignore, run.limits, run.merged, run.keep)
+    reason, action = ("no remote default branch", "") if base is None else judge(repo, lane, base, run.ignore, run.limits, run.merged, run.keep, run.policy)
     label = f"{lane.path} [{lane.branch or 'detached'}]"
     if action == "not-private" and run.apply:
         with run.lock:
             run.handoff.not_private.append(str(lane.path))
+    if run.apply and not reason:
+        discard_junk(lane, run.policy.generated_files, run.log)  # no-op unless generated files are the lane's only changes
     if reason:
         tally["kept"] += 1
         tally[("kept_in", repo.name)] += 1
@@ -437,11 +447,11 @@ def main(argv: list[str] | None = None) -> int:
         except BlockingIOError:
             print("worktree-cleanup: another sweep is running; nothing done")
             return 0
-        return _sweep(args, settings.idle_minutes, _archive_hours(args.archive_after_hours, settings.rescue_after_hours),
-                      settings.review_issue_repo, log_dir)
+        return _sweep(args, settings, _archive_hours(args.archive_after_hours, settings.rescue_after_hours), log_dir)
 
 
-def _sweep(args: argparse.Namespace, idle: float, archive_hours: float, review_repo: str | None, log_dir: Path) -> int:
+def _sweep(args: argparse.Namespace, policy: AddonSettings, archive_hours: float, log_dir: Path) -> int:
+    idle, review_repo = policy.idle_minutes, policy.review_issue_repo
     log_file = log_dir / f"{time.strftime('%Y-%m-%d')}.log"
     stamp = time.strftime("%Y-%m-%dT%H:%M:%S")
     lock = threading.Lock()
@@ -456,11 +466,13 @@ def _sweep(args: argparse.Namespace, idle: float, archive_hours: float, review_r
     repos = sorted({r.resolve() for r in args.repo}) if args.repo else repos_under(args.root)
     run = Run(args.apply, not args.no_fetch, own_ancestors(),
               (args.idle_minutes if args.idle_minutes is not None else idle, args.idle_minutes_no_commits, archive_hours * 60),
-              {m.resolve() for m in args.merged_lane or []}, log, frozenset(k.resolve() for k in args.keep_lane or []), log_dir)
+              {m.resolve() for m in args.merged_lane or []}, log, frozenset(k.resolve() for k in args.keep_lane or []), policy, log_dir)
     with ThreadPoolExecutor(max_workers=8) as pool:
         results = list(pool.map(lambda r: sweep_repo(run, r), repos))
     counts: Counter = Counter()
     kept_lines: list[str] = []
+    folder_roots = repos if args.repo else [args.root.resolve(), *repos]
+    counts.update(tidy_folders(folder_roots, run.apply, run.ignore, run.limits[0], policy, log_dir, log))
     for lines, tally in results:
         kept_lines += lines
         counts.update(tally)
@@ -482,5 +494,8 @@ def _sweep(args: argparse.Namespace, idle: float, archive_hours: float, review_r
         f"archived {counts['archived']}, archivable {counts['archivable']}, rescued {counts['rescued']}, "
         f"rescuable {counts['rescuable']}, rescue refused {counts['rescue_refused']}, rescued but kept {counts['rescued_kept']}, "
         f"kept {counts['kept']}, failed {failed}; primary checkouts: {ff}; "
-        f"branches: removed {counts['branches_removed']}, removable {counts['branches_removable']}; exit status {code}")
+        f"branches: removed {counts['branches_removed']}, removable {counts['branches_removable']}; "
+        f"leftovers: empty folders removed {counts['empty_removed']}, removable {counts['empty_removable']}, "
+        f"clones removed {counts['clones_removed']}, removable {counts['clones_removable']}, kept {counts['clones_kept']}, "
+        f"broken registrations moved aside {counts['orphans_moved']}, movable {counts['orphans_movable']}; exit status {code}")
     return code

@@ -15,10 +15,11 @@ Requirement text (generated):
         reader turns a bare `on:` key into the boolean true, and that key SHALL be read as `on`),
         `idle_minutes` (default 30), `rescue_after_hours` (default 72), `cache_folders` (extra
         folder names counted as regenerable caches, default none) and `review_issue_repo`
-        (`<owner>/<name>` of the repository that gets the review issue, default none). A missing
-        machine config, a config with no `settings:` key, a missing settings file, or a settings
-        file with no `addons.worktree-cleanup` mapping SHALL give the defaults, so a machine with no
-        AES configuration sweeps as described here. A settings file that is not valid YAML, or a key
+        (`<owner>/<name>` of the repository that gets the review issue, default none), and the
+        leftover switches of "Remove leftovers the sweep can verify as safe". A missing machine
+        config, a config with no `settings:` key, a missing settings file, or a settings file with
+        no `addons.worktree-cleanup` mapping SHALL give the defaults, so a machine with no AES
+        configuration sweeps as described here. A settings file that is not valid YAML, or a key
         with a value of the wrong type, SHALL make the command print the file and key and exit 2
         without changing anything. With `on: false` the command SHALL print one line saying the
         add-on is off and exit 0, reading no repository and changing nothing. Command-line flags and
@@ -61,6 +62,16 @@ class AddonSettings:
     rescue_after_hours: float = 72.0
     cache_folders: tuple[str, ...] = ()
     review_issue_repo: str | None = None
+    launcher_locks: bool = True
+    launcher_lock_reasons: tuple[str, ...] = ("ui-open launcher",)
+    stale_unit_locks: bool = True
+    empty_folders: bool = True
+    standalone_clones: bool = True
+    broken_registrations: bool = True
+    generated_files: tuple[str, ...] = ("uv.lock", "*/uv.lock", "node_modules/*", "*/node_modules/*", "*/__pycache__/*", "*/.vite/*")
+
+_SWITCHES = ("launcher_locks", "stale_unit_locks", "empty_folders", "standalone_clones", "broken_registrations")
+_LISTS = ("launcher_lock_reasons", "generated_files")
 
 
 def _yaml_mapping(path: Path) -> dict:
@@ -86,6 +97,21 @@ def _number(path: Path, key: str, value: object) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise SettingsError(f"{path}: addons.{ADDON}.{key} must be a number, not {value!r}")
     return float(value)
+
+
+def _leftover_keys(path: Path, section: dict, found: AddonSettings) -> dict:
+    """The leftover switches (true or false) and lists (non-empty text) of a settings section; SettingsError when mistyped."""
+    extra: dict = {}
+    for key in _SWITCHES:
+        extra[key] = section.get(key, getattr(found, key))
+        if not isinstance(extra[key], bool):
+            raise SettingsError(f"{path}: addons.{ADDON}.{key} must be true or false, not {extra[key]!r}")
+    for key in _LISTS:
+        value = section.get(key, list(getattr(found, key)))
+        if not isinstance(value, list) or not all(isinstance(v, str) and v for v in value):
+            raise SettingsError(f"{path}: addons.{ADDON}.{key} must be a list of non-empty text")
+        extra[key] = tuple(value)
+    return extra
 
 
 def addon_settings() -> AddonSettings:
@@ -114,7 +140,9 @@ def addon_settings() -> AddonSettings:
     repo = section.get("review_issue_repo")
     if repo is not None and not (isinstance(repo, str) and re.fullmatch(r"[\w.-]+/[\w.-]+", repo)):
         raise SettingsError(f"{path}: addons.{ADDON}.review_issue_repo must be <owner>/<name>, not {repo!r}")
+    extra = _leftover_keys(path, section, found)
     return AddonSettings(
+        **extra,
         on=on,
         idle_minutes=_number(path, "idle_minutes", section.get("idle_minutes", found.idle_minutes)),
         rescue_after_hours=_number(path, "rescue_after_hours", section.get("rescue_after_hours", found.rescue_after_hours)),
