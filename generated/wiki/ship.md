@@ -825,7 +825,7 @@ Implemented by:
 
 ## ship regenerates stale generated pages before the check
 
-ID: `ship/ship-regenerates-stale-generated-pages-before-the-check` — Status: **implemented, a scenario has no test**
+ID: `ship/ship-regenerates-stale-generated-pages-before-the-check` — Status: **implemented and tested**
 
 Before the check, when `lockstep.yaml` exists on the default branch at `origin` and `ship.regenerate` is not `off` (`on` is the default), `ship` SHALL run the regenerate command (`SHIP_REGENERATE`,... ([spec](../../openspec/specs/ship/spec.md))
 
@@ -833,11 +833,11 @@ Implemented by:
 
 - `lockstep.ship_regen` — [`src/lockstep/ship_regen.py:1`](../../src/lockstep/ship_regen.py#L1)
 
-- Scenario `a-stale-generated-page-is-regenerated-and-committed`: no test
-- Scenario `the-setting-off-leaves-stale-pages-to-the-check`: no test
-- Scenario `a-failing-regenerate-command-refuses`: no test
-- Scenario `a-non-generated-failure-still-stops-the-merge`: no test
-- Scenario `a-malformed-setting-refuses`: no test
+- Scenario `a-stale-generated-page-is-regenerated-and-committed`: tested by `tests/test_ship.py::test_a_stale_generated_page_is_regenerated_and_committed_before_the_check` ([`tests/test_ship.py:2987`](../../tests/test_ship.py#L2987)), `tests/test_ship.py::test_a_repository_without_lockstep_yaml_on_the_default_branch_is_untouched` ([`tests/test_ship.py:3037`](../../tests/test_ship.py#L3037))
+- Scenario `the-setting-off-leaves-stale-pages-to-the-check`: tested by `tests/test_ship.py::test_regenerate_off_leaves_stale_pages_to_the_check` ([`tests/test_ship.py:2998`](../../tests/test_ship.py#L2998))
+- Scenario `a-failing-regenerate-command-refuses`: tested by `tests/test_ship.py::test_a_failing_regenerate_command_refuses_with_its_output` ([`tests/test_ship.py:3009`](../../tests/test_ship.py#L3009))
+- Scenario `a-non-generated-failure-still-stops-the-merge`: tested by `tests/test_ship.py::test_a_non_generated_failure_still_stops_the_merge` ([`tests/test_ship.py:3019`](../../tests/test_ship.py#L3019))
+- Scenario `a-malformed-setting-refuses`: tested by `tests/test_ship.py::test_a_malformed_regenerate_setting_refuses_naming_it` ([`tests/test_ship.py:3028`](../../tests/test_ship.py#L3028))
 
 ## ship runs the deletion guards against the merge base
 
