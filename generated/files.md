@@ -58,12 +58,10 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [lockstep.yaml](../lockstep.yaml) | Lockstep governs its own package: every file under src/lockstep/ is a layout row, and the edit hook refuses an unplanned one (openspec lockstep-checks/lockst... |
 | [lychee.toml](../lychee.toml) | Wiki citations link to a line on GitHub (`file.md#L9`); offline, lychee reads that as a missing heading. |
 | [openspec/changes/archive/.gitkeep](../openspec/changes/archive/.gitkeep) | Repository file |
-| [openspec/changes/archive/2026-12-10-remove-env-overrides/prior-art.json](../openspec/changes/archive/2026-12-10-remove-env-overrides/prior-art.json) | JSON data |
-| [openspec/changes/archive/2026-12-10-remove-env-overrides/proposal.md](../openspec/changes/archive/2026-12-10-remove-env-overrides/proposal.md) | Markdown document |
-| [openspec/changes/archive/2026-12-10-remove-env-overrides/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-10-remove-env-overrides/specs/lockstep-checks/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-10-remove-env-overrides/specs/lockstep-guard/spec.md](../openspec/changes/archive/2026-12-10-remove-env-overrides/specs/lockstep-guard/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-10-remove-env-overrides/specs/ship/spec.md](../openspec/changes/archive/2026-12-10-remove-env-overrides/specs/ship/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-10-remove-env-overrides/tasks.md](../openspec/changes/archive/2026-12-10-remove-env-overrides/tasks.md) | Markdown document |
+| [openspec/changes/archive/2026-12-10-planning-checks-addon/prior-art.json](../openspec/changes/archive/2026-12-10-planning-checks-addon/prior-art.json) | JSON data |
+| [openspec/changes/archive/2026-12-10-planning-checks-addon/proposal.md](../openspec/changes/archive/2026-12-10-planning-checks-addon/proposal.md) | Markdown document |
+| [openspec/changes/archive/2026-12-10-planning-checks-addon/specs/ship/spec.md](../openspec/changes/archive/2026-12-10-planning-checks-addon/specs/ship/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-10-planning-checks-addon/tasks.md](../openspec/changes/archive/2026-12-10-planning-checks-addon/tasks.md) | Markdown document |
 | [openspec/config.yaml](../openspec/config.yaml) | YAML configuration |
 | [openspec/specs/.gitkeep](../openspec/specs/.gitkeep) | Repository file |
 | [openspec/specs/lockstep-checks/spec.md](../openspec/specs/lockstep-checks/spec.md) | Lockstep validation, traceability, plan format, doc-fact projection, and packaging checks. |
@@ -75,6 +73,8 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [scripts/replay_check_choice.py](../scripts/replay_check_choice.py) | Replay past `ship` check choices (gate `check-choice` in planning-verdicts/*.jsonl) through today's decision. |
 | [scripts/ship.py](../scripts/ship.py) | Moved to src/lockstep/ship.py (2026-11-20, so `uvx` can install `ship` from the public repository). |
 | [src/aes_addons/__init__.py](../src/aes_addons/__init__.py) | Switchable AES add-ons: each folder is one add-on with its own settings under `addons:` in the AES settings file. |
+| [src/aes_addons/company_planning/__init__.py](../src/aes_addons/company_planning/__init__.py) | Company Planning add-on: the planning-package, one-page-plan and planning-gate checks that `ship` runs when a repository turns them on. |
+| [src/aes_addons/company_planning/gates.py](../src/aes_addons/company_planning/gates.py) | Company Planning merge checks for `ship` (the add-on): the planning package, one-page plans and the plan-repair and upkeep exemptions. |
 | [src/aes_addons/worktree_cleanup/__init__.py](../src/aes_addons/worktree_cleanup/__init__.py) | Worktree cleanup add-on: removes finished git worktrees, archives idle unmerged ones and rescues abandoned uncommitted work. |
 | [src/aes_addons/worktree_cleanup/__main__.py](../src/aes_addons/worktree_cleanup/__main__.py) | Run the add-on: `python -m aes_addons.worktree_cleanup`, or this file (`~/.local/bin/aes-worktree-cleanup` links here). |
 | [src/aes_addons/worktree_cleanup/gitlane.py](../src/aes_addons/worktree_cleanup/gitlane.py) | Git facts about a repository and its linked worktrees (lanes), and pruning of merged local branches. |
@@ -144,7 +144,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [src/lockstep/ship_budget.py](../src/lockstep/ship_budget.py) | Time budget for the merge check `ship` runs: stream the check with timestamps, report an overrun, name the slow steps. |
 | [src/lockstep/ship_check_choice.py](../src/lockstep/ship_check_choice.py) | Which check `ship` runs: the repository's own, from its default branch, not whatever the merging agent types. |
 | [src/lockstep/ship_fast.py](../src/lockstep/ship_fast.py) | Stdlib-only speed and resilience helpers for ship: doc-only fast lane, merge retry, push dedup, and sweep PYTHONPATH. |
-| [src/lockstep/ship_planning.py](../src/lockstep/ship_planning.py) | Planning-package, one-page-plan, plan-repair, and upkeep-only gate helpers for `ship`. |
+| [src/lockstep/ship_planning.py](../src/lockstep/ship_planning.py) | Shared planning helpers for `ship`: default check, environment, merge base, one-page-plan reading. |
 | [src/lockstep/ship_regen.py](../src/lockstep/ship_regen.py) | Regenerate stale generated pages before the check, so stale output never costs a refused run. |
 | [src/lockstep/ship_sprawl.py](../src/lockstep/ship_sprawl.py) | Anti-sprawl merge gates for ship: line budgets (report by default), one-read file size, unused functions, size estimates and no-eval-in-src. |
 | [src/lockstep/ship_status.py](../src/lockstep/ship_status.py) | The `ship` commit status on the checked head, and `ship-ruleset`, which makes a repository's default branch require it. |

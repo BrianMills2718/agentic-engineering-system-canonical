@@ -12,6 +12,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))  # AES tests import src/; ship lives in scripts/
 import ship  # noqa: E402
+from aes_addons.company_planning import gates  # noqa: E402  # the Company Planning add-on, beside src/
 from lockstep import privacy_gate  # noqa: E402  # imported after the scripts path is set
 from lockstep.checks import config as _config  # noqa: E402  # imported after the scripts path is set
 
@@ -92,8 +93,8 @@ def make_repo(tmp_path: Path, monkeypatch, first_commit: str, *, package: bool) 
     git(work, "config", "user.name", "t")
     (work / "a.txt").write_text("a\n")
     if package:
-        (work / ship.PACKAGE).parent.mkdir(parents=True)
-        (work / ship.PACKAGE).write_text("{}\n")
+        (work / gates.PACKAGE).parent.mkdir(parents=True)
+        (work / gates.PACKAGE).write_text("{}\n")
         fake_validator(tmp_path, monkeypatch, 0)
     git(work, "add", "-A")
     dated = {**os.environ, "GIT_AUTHOR_DATE": first_commit, "GIT_COMMITTER_DATE": first_commit}
@@ -391,9 +392,9 @@ def fake_validator(tmp_path: Path, monkeypatch, exit_status: int) -> None:
 
 def with_package(work: Path, tmp_path: Path, monkeypatch, exit_status: int) -> None:
     """Commit a planning package if there is none, and make the fake validator exit with this status."""
-    if not (work / ship.PACKAGE).is_file():
-        (work / ship.PACKAGE).parent.mkdir(parents=True)
-        (work / ship.PACKAGE).write_text("{}\n")
+    if not (work / gates.PACKAGE).is_file():
+        (work / gates.PACKAGE).parent.mkdir(parents=True)
+        (work / gates.PACKAGE).write_text("{}\n")
         git(work, "add", "-A")
         git(work, "commit", "-q", "-m", "package")
     fake_validator(tmp_path, monkeypatch, exit_status)
@@ -581,7 +582,7 @@ def test_the_validator_runs_under_a_fixed_interpreter_not_the_callers(repo, tmp_
     log = tmp_path / "interpreter.log"
     monkeypatch.setenv("PROBED_PYTHON_LOG", str(log))
     monkeypatch.delenv("SHIP_VALIDATOR_PYTHON")
-    monkeypatch.setattr(ship, "VALIDATOR_PYTHONS", ([str(tmp_path / "not-installed")], [str(probed_python(tmp_path, "good"))]))
+    monkeypatch.setattr(gates, "VALIDATOR_PYTHONS", ([str(tmp_path / "not-installed")], [str(probed_python(tmp_path, "good"))]))
     assert ship.main(["--repo", str(work), "--check", "true"]) == 0
     assert log.read_text() == "ran\n", "the first candidate that has the packages ran the validator, once"
     assert on_remote(remote, "feature")
@@ -603,8 +604,8 @@ def test_no_interpreter_with_the_packages_stops_the_merge_as_could_not_run(repo,
     work, remote, _ = repo
     with_package(work, tmp_path, monkeypatch, 0)
     monkeypatch.delenv("SHIP_VALIDATOR_PYTHON")
-    monkeypatch.setattr(ship, "VALIDATOR_PYTHONS", ([str(tmp_path / "not-installed")], [sys.executable]))
-    monkeypatch.setattr(ship, "VALIDATOR_IMPORTS", "import a_module_that_is_not_installed")
+    monkeypatch.setattr(gates, "VALIDATOR_PYTHONS", ([str(tmp_path / "not-installed")], [sys.executable]))
+    monkeypatch.setattr(gates, "VALIDATOR_IMPORTS", "import a_module_that_is_not_installed")
     assert ship.main(["--repo", str(work), "--check", "true"]) == 1
     out = capsys.readouterr().out
     assert "could not run" in out and "not compliant" not in out
@@ -997,7 +998,7 @@ def test_a_plan_change_that_passes_merges(repo, tmp_path, monkeypatch, capsys):
 @pytest.mark.req("ship/a-plan-change-is-validated", existing=True)   # validation already ran on every merge; this guards it
 def test_a_change_to_the_package_itself_is_validated(repo, tmp_path, monkeypatch, capsys):
     work, remote, _ = repo
-    (work / ship.PACKAGE).write_text('{"initiative": "x"}\n')
+    (work / gates.PACKAGE).write_text('{"initiative": "x"}\n')
     git(work, "commit", "-q", "-am", "package")
     fresh_validator(work, tmp_path, monkeypatch, 1)
     assert ship.main(["--repo", str(work), "--check", "true"]) == 1
@@ -1056,14 +1057,14 @@ def company_planning(tmp_path: Path, monkeypatch, goal_mark: str | None) -> None
     subprocess.run(["git", "init", "-q", "-b", "main", str(cp)], check=True)
     git(cp, "config", "user.email", "t@example.com")
     git(cp, "config", "user.name", "t")
-    validator = cp / ship.VALIDATOR
+    validator = cp / gates.VALIDATOR
     validator.parent.mkdir(parents=True)
     validator.write_text(CP_VALIDATOR)
     if goal_mark is not None:
-        goals = cp / ship.GOAL_PROVENANCE[0]
+        goals = cp / gates.GOAL_PROVENANCE[0]
         goals.parent.mkdir(parents=True, exist_ok=True)
         goals.write_text(goal_mark + "\n")
-        (cp / ship.GOAL_PROVENANCE[1]).write_text("name: prompt\n")
+        (cp / gates.GOAL_PROVENANCE[1]).write_text("name: prompt\n")
     git(cp, "add", "-A")
     git(cp, "commit", "-q", "-m", "validator")
     git(cp, "remote", "add", "origin", str(origin))
@@ -1788,6 +1789,36 @@ def test_one_page_plans_off_in_lockstep_yaml(repo, capsys):
     assert "ship: one-page plans: off (lockstep.yaml planning.one_page_plans: off)" in capsys.readouterr().out
 
 
+@pytest.mark.req("ship/an-enabled-gate-whose-add-on-is-missing-refuses")
+def test_an_enabled_gate_whose_add_on_is_missing_refuses(new_repo, tmp_path, monkeypatch, capsys):
+    """With the add-on not importable, an enabled gate refuses as unavailable instead of passing."""
+    work, remote, _ = new_repo
+    import aes_addons.company_planning as package
+    monkeypatch.delattr(package, "gates")                                         # the import must not find the loaded module
+    monkeypatch.setitem(sys.modules, "aes_addons.company_planning.gates", None)   # makes the import raise ImportError
+    refused_before_the_check(work, remote, tmp_path)
+    assert "Company Planning add-on (aes_addons.company_planning) could not be imported" in capsys.readouterr().out
+
+
+@pytest.mark.req("ship/a-gate-that-is-off-never-loads-the-add-on-s-checks")
+def test_a_gate_that_is_off_runs_no_planning_check(new_repo, monkeypatch, capsys):
+    work, remote, _ = new_repo
+    lockstep_on_main(work, "planning:\n  gate: off\n  one_page_plans: off\n")
+
+    def refuse(*_args, **_kwargs):
+        raise AssertionError("a planning check ran although both gates are off")
+    monkeypatch.setattr(gates, "planning_gate", refuse)
+    monkeypatch.setattr(gates, "one_page_plan_refusal", refuse)
+    import aes_addons.company_planning as package
+    monkeypatch.delattr(package, "gates")                                         # an import of the add-on now fails,
+    monkeypatch.setitem(sys.modules, "aes_addons.company_planning.gates", None)   # so loading it would refuse the merge
+    assert ship.main(["--repo", str(work), "--check", "true"]) == 0
+    out = capsys.readouterr().out
+    assert "could not be imported" not in out
+    assert "ship: planning gate: off (lockstep.yaml planning.gate: off)" in out
+    assert "ship: one-page plans: off (lockstep.yaml planning.one_page_plans: off)" in out
+
+
 @pytest.mark.req("ship/a-branch-cannot-switch-its-own-planning-gate-off-in-lockstep-yaml", existing=True)   # old ship never read lockstep.yaml; this guards it
 def test_a_branch_cannot_switch_its_own_planning_gate_off_in_lockstep_yaml(new_repo, tmp_path):
     work, remote, _ = new_repo
@@ -1811,7 +1842,7 @@ def test_warn_passes_a_validator_rejection(repo, tmp_path, monkeypatch, capsys):
     work, remote, _ = repo
     lockstep_on_main(work, "planning:\n  gate: warn\n")
     with_package(work, tmp_path, monkeypatch, 1)
-    (work / ship.PACKAGE).write_text('{"changed": true}\n')
+    (work / gates.PACKAGE).write_text('{"changed": true}\n')
     git(work, "commit", "-q", "-am", "package change")
     assert ship.main(["--repo", str(work), "--check", "true"]) == 0
     assert "ship: warning: planning gate:" in capsys.readouterr().out
@@ -1822,7 +1853,7 @@ def test_warn_still_refuses_a_validator_that_cannot_be_fetched(repo, tmp_path, m
     work, remote, _ = repo
     lockstep_on_main(work, "planning:\n  gate: warn\n")
     with_package(work, tmp_path, monkeypatch, 0)
-    (work / ship.PACKAGE).write_text('{"changed": true}\n')
+    (work / gates.PACKAGE).write_text('{"changed": true}\n')
     git(work, "commit", "-q", "-am", "package change")
     monkeypatch.delenv("SHIP_PLANNING_VALIDATOR")
     monkeypatch.setenv("SHIP_COMPANY_PLANNING", str(tmp_path / "no-such-repo"))
@@ -2233,7 +2264,7 @@ def test_installed_graph_schema_reaches_both_validator_runs(repo, tmp_path, monk
     if command == "plan":
         assert plan_cli(["check", "--repo", str(work)]) == 0
     else:
-        assert ship.planning_gate(ship.Run(work), work, always_validate=True) is None
+        assert gates.planning_gate(ship.Run(work), work, always_validate=True) is None
     strict, retry = [json.loads(line) for line in seen.read_text().splitlines()]
     assert strict[strict.index("--typed-graph-schema") + 1] == str(schema)
     assert retry == [*strict, "--no-freshness"]

@@ -658,30 +658,17 @@ layout:
   - 'written_paths(command: str, cwd: Path) -> list[Path]'
   - 'is_readonly_shell(command: str) -> bool'
 - path: src/lockstep/ship_planning.py
-  purpose: Planning-package, one-page-plan, plan-repair, and upkeep-only gate helpers for ship
+  purpose: Ship's shared planning helpers (default check, environment, base merge point, one-page-plan reading); the Company Planning gates are the aes_addons.company_planning add-on
   implements:
-  - ship/refuse-a-new-repository-with-no-planning-package
   - ship/check-every-one-page-plan-a-merge-adds-or-changes
-  - ship/a-plan-repair-is-never-refused
-  - ship/an-upkeep-only-change-is-never-refused
-  - ship/a-record-only-change-is-never-refused
-  - ship/hold-a-new-repository-to-a-deployed-plan
-  - ship/validate-the-planning-package-only-when-the-merge-changes-plan-content
   exports:
   - 'merge_base(repo: Path) -> str'
-  - 'first_commit_day(repo: Path) -> str | None'
-  - 'plan_list_refusal(run: Any, repo: Path) -> str | None'
-  - 'plan_unchanged_since(repo: Path, base: str, python: list[str], validator: str, cwd: Path) -> tuple[str | None, str]'
-  - 'plan_content_unchanged(run: Any, repo: Path, python: list[str], validator: str) -> str | None'
   - 'outside_fences(text: str) -> str'
   - 'passing_read(text: str) -> bool'
   - 'one_page_plan_gaps(text: str) -> list[str] | None'
   - 'committed_plan_pages(repo: Path) -> list[str]'
   - 'one_page_plans(repo: Path, paths: list[str] | None=None) -> dict[str, list[str]]'
   - 'incomplete_pages(pages: dict[str, list[str]]) -> str'
-  - 'one_page_plan_refusal(run: Any, repo: Path) -> str | None'
-  - 'plan_only_change(repo: Path) -> list[str] | None'
-  - 'upkeep_only_change(repo: Path) -> list[str] | None'
   - 'is_makefile_check(check: str) -> bool'
   - 'prepare_environment(run: Any, repo: Path, check: str=DEFAULT_CHECK) -> str | None'
   tests:
@@ -797,16 +784,11 @@ layout:
   - ship/install-ship-as-a-command-from-the-public-repository
   - ship/merge-only-the-commit-whose-check-passed
   - ship/rebase-a-branch-that-is-behind-the-default-branch-before-checking-it
-  - ship/refuse-a-new-repository-with-no-planning-package
   - ship/check-every-one-page-plan-a-merge-adds-or-changes
+  - ship/company-planning-checks-are-a-switchable-add-on
   - ship/add-on-gates-switch-off-from-the-copier-answers
   - ship/refuse-a-branch-whose-hidden-acceptance-run-failed-or-is-out-of-date
-  - ship/a-plan-repair-is-never-refused
-  - ship/an-upkeep-only-change-is-never-refused
   - ship/refuse-a-merge-whose-openspec-change-lacks-a-prior-art-record
-  - ship/a-record-only-change-is-never-refused
-  - ship/refuse-a-planning-package-the-validator-rejects
-  - ship/hold-a-new-repository-to-a-deployed-plan
   - ship/prepare-a-fresh-worktree-s-environment-before-the-check
   - ship/skip-a-check-that-already-passed-on-the-same-tree
   - ship/keep-its-own-lane-when-the-caller-still-needs-it
@@ -815,7 +797,6 @@ layout:
   - ship/limit-how-many-checks-run-at-once
   - ship/settings-come-from-config
   - ship/regenerate-a-status-page-conflict-and-rerun-hidden-tests-after-ship-s-own-rebase
-  - ship/validate-the-planning-package-only-when-the-merge-changes-plan-content
   - ship/route-gh-by-repository-owner
   - ship/do-not-delete-the-caller-s-live-working-directory
   - ship/ship-prior-art-gate-obeys-checks-prior-art-from-the-default-branch

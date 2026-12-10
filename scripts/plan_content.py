@@ -26,8 +26,8 @@ import sys
 import tempfile
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import ship  # noqa: E402  (beside this file)
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from aes_addons.company_planning import gates  # noqa: E402  # import after the sys.path insert above
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -55,7 +55,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"validate: the pushed commit {args.head[:12]} is not the checkout's HEAD {head[:12]}")
         return 1
     with tempfile.TemporaryDirectory(prefix="plan-content-") as scratch:
-        reason, detail = ship.plan_unchanged_since(args.repo, base, shlex.split(args.python), args.validator,
+        reason, detail = gates.plan_unchanged_since(args.repo, base, shlex.split(args.python), args.validator,
                                                    Path(scratch))
     print(f"skip: {reason}" if reason else f"validate: {detail}")
     return 0 if reason else 1

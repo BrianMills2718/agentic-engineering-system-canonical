@@ -2,7 +2,7 @@
 
 There is one plan checker: Company Planning's `validate_planning_package.py`. `ship` runs it on every merge, and this
 command runs the same validator, fetched and started by the same functions (`fetch_planning_validator` below, which
-`ship` calls, and `lockstep.ship.validator_python`), so a plan passes or fails the same way in both places. Until 2026-11-25 this file held a
+`ship` calls, and `aes_addons.company_planning.gates.validator_python`), so a plan passes or fails the same way in both places. Until 2026-11-25 this file held a
 port of two of the validator's checks (the acceptance file and requirement coverage) and a copy of its citation-anchor
 code; they were removed so the rules live in one place (`openspec/specs/lockstep-checks/spec.md`).
 
@@ -114,7 +114,7 @@ def fetch_planning_validator(run: Run) -> tuple[str | None, str | None]:
         ConfigError: `planning.validator` in lockstep.yaml is malformed.
     """
     from lockstep.checks.config import validator_source
-    from lockstep.ship import GOAL_PROVENANCE, VALIDATOR
+    from aes_addons.company_planning.gates import GOAL_PROVENANCE, VALIDATOR
 
     configured = validator_source(run.repo)
     validator = os.environ.get("SHIP_PLANNING_VALIDATOR")
@@ -189,7 +189,8 @@ def run_validator(repo: Path) -> tuple[int, str]:
     `ship` running at the same time is not disturbed, and nothing is written to ship's day log; ship's progress lines
     go to stderr so `--json` output stays one object.
     """
-    from lockstep.ship import Run, import_failure, validator_python
+    from aes_addons.company_planning.gates import import_failure, validator_python
+    from lockstep.ship import Run
 
     package = repo / PACKAGE
     if not package.is_file():
