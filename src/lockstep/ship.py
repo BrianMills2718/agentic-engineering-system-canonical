@@ -1054,8 +1054,7 @@ def main(argv: list[str] | None = None) -> int:
     if not branch or branch in ("main", "master"): return run.fail(f"on {branch or 'a detached HEAD'}; ship works from a feature branch")
     if git(repo, "status", "--porcelain"): return run.fail("the tree has uncommitted changes; commit them first")
     if behind := privacy_gate.keeping_reads(repo, lambda: catch_up(run, repo, branch), run.say): return run.fail(f"{behind}; nothing was pushed")
-    chosen = choose_check(run, repo, args.check)
-    if isinstance(chosen, str): return run.fail(chosen)
+    if isinstance(chosen := choose_check(run, repo, args.check), str): return run.fail(chosen)
     args.check, args.check_committed = chosen.cmd, chosen.source == "committed"
     head = git(repo, "rev-parse", "HEAD")
     if gate_err := _pre_check_refusal(run, repo, branch, head, args.delivery_override, args.intent_override, args.ui_critic_override): return run.fail(gate_err)

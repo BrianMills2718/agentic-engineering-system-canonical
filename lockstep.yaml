@@ -688,7 +688,6 @@ layout:
   exports:
   - CheckChoice
   - 'parse_check_settings(data: Any) -> tuple[str | None, str]'
-  - 'check_settings(repo: Path) -> tuple[str | None, str]'
   - 'has_make_check_target(repo: Path) -> bool'
   - 'choose_check(run: Any, repo: Path, flag: str | None) -> CheckChoice | str'
 - path: src/lockstep/ship_budget.py

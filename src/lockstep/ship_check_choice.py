@@ -40,8 +40,6 @@ import yaml
 from lockstep.checks.config import SIDE_FILE, ConfigError, _on_default_branch
 from lockstep.checks.gate_records import record_gate_verdict
 
-MODES = ("off", "warn", "block")
-
 
 class CheckChoice(NamedTuple):
     """The command ship runs, its source (committed, makefile, flag), the repository's own check, and whether a flag overrode it."""
@@ -61,17 +59,9 @@ def parse_check_settings(data: Any) -> tuple[str | None, str]:
     if cmd is not None and (not isinstance(cmd, str) or not cmd.strip()):
         raise ConfigError(f"{SIDE_FILE}: ship.check must be a non-empty command text such as \"make check\", not {cmd!r}")
     mode = "off" if mode is False else mode  # YAML 1.1 reads an unquoted `off` as False
-    if mode not in MODES:
-        raise ConfigError(f"{SIDE_FILE}: ship.check_override must be one of {', '.join(MODES)}, not {mode!r}")
+    if mode not in ("off", "warn", "block"):
+        raise ConfigError(f"{SIDE_FILE}: ship.check_override must be one of off, warn, block, not {mode!r}")
     return (cmd.strip() if cmd else None), mode
-
-
-def check_settings(repo: Path) -> tuple[str | None, str]:
-    """`parse_check_settings` of lockstep.yaml on the default branch at origin, never the branch being shipped."""
-    try:
-        return parse_check_settings(yaml.safe_load(_on_default_branch(repo, SIDE_FILE)))
-    except yaml.YAMLError as exc:
-        raise ConfigError(f"{SIDE_FILE} on the default branch is not YAML ({exc})") from exc
 
 
 def has_make_check_target(repo: Path) -> bool:
@@ -82,10 +72,10 @@ def has_make_check_target(repo: Path) -> bool:
 
 def choose_check(run: Any, repo: Path, flag: str | None) -> CheckChoice | str:
     """Pick the check, print and record the choice; a string return is the refusal (nothing is pushed)."""
-    try:
-        committed, mode = check_settings(repo)
-    except ConfigError as exc:
-        return f"{exc}; nothing was pushed"
+    try:  # lockstep.yaml on the default branch at origin, never the branch being shipped
+        committed, mode = parse_check_settings(yaml.safe_load(_on_default_branch(repo, SIDE_FILE)))
+    except (ConfigError, yaml.YAMLError) as exc:
+        return f"{exc} (on the default branch); nothing was pushed"
     source = "committed" if committed else "makefile" if has_make_check_target(repo) else None
     own = committed or ("make check" if source else None)
     overrode = flag is not None and own is not None and flag != own
