@@ -41,6 +41,7 @@ from typing import Any, NamedTuple
 import yaml
 
 from lockstep.checks.config import SIDE_FILE, ConfigError, _on_default_branch
+from lockstep.gitio import default_branch
 
 DEFAULT_SECONDS = 120.0
 DEFAULT_MODE = "report"
@@ -123,9 +124,8 @@ def slow_steps(stamps: list[tuple[float, str]], elapsed: float, top: int = TOP_G
 
 def _only_lockstep_yaml_changed(repo: Path) -> bool:
     """True when this branch differs from the default branch at origin in `lockstep.yaml` and nothing else."""
-    ref = subprocess.run(["git", "-C", str(repo), "symbolic-ref", "-q", "--short", "refs/remotes/origin/HEAD"],
-                         capture_output=True, text=True).stdout.strip() or "origin/main"
-    diff = subprocess.run(["git", "-C", str(repo), "diff", "--name-only", f"{ref}...HEAD"], capture_output=True, text=True)
+    diff = subprocess.run(["git", "-C", str(repo), "diff", "--name-only", f"{default_branch(repo)}...HEAD"],
+                          capture_output=True, text=True)
     return diff.returncode == 0 and diff.stdout.split() == [SIDE_FILE]
 
 

@@ -61,6 +61,7 @@ import xml.etree.ElementTree as ET
 
 from lockstep.checks.markers import implementers, req_markers
 from lockstep.checks.spec import Plan, normal, read_plan
+from lockstep.gitio import git_or_empty as _git
 
 STATUS_PAGE = Path("docs/status.md")
 LINKS_FILE = Path("docs/links.json")
@@ -124,12 +125,6 @@ class Report:
             "plans": [asdict(p) for p in self.plans],
             "counts": self.counts(),
         }
-
-
-def _git(root: Path, *args: str) -> str:
-    """Return git's output in root, or an empty string when git fails."""
-    done = subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True)
-    return done.stdout.strip() if done.returncode == 0 else ""
 
 
 def _tested_tree(root: Path) -> str:

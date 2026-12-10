@@ -40,12 +40,12 @@ import json
 import os
 from pathlib import Path
 import re
-import subprocess
 from typing import Any
 
 from lockstep.checks.changed import outside_fences
 from lockstep.checks.config import ConfigError, planning_setting
 from lockstep.checks.gate_records import record_gate_verdict
+from lockstep.gitio import default_merge_base, git_bytes_or_none as _git
 
 _SELF_REVIEWERS = frozenset({"self", "builder", "author", "implementer"})
 _HEADING = re.compile(r"^##[ \t]+(.+?)[ \t]*$", re.MULTILINE)
@@ -57,11 +57,6 @@ def _canonical_proposal_key(rel: str) -> str:
     return _ARCHIVE_PREFIX.sub("openspec/changes/", rel)
 
 
-def _git(repo: Path, *args: str) -> bytes | None:
-    proc = subprocess.run(["git", "-C", str(repo), *args], capture_output=True)
-    return proc.stdout if proc.returncode == 0 else None
-
-
 def _repo_origin(repo: Path) -> str:
     raw = _git(repo, "remote", "get-url", "origin")
     return re.sub(r"//[^/@]*@", "//", raw.decode(errors="replace").strip()) if raw else str(repo.resolve())
@@ -71,19 +66,9 @@ def _store_path() -> Path:
     return Path(os.environ.get("SHIP_STATE_DIR", Path.home() / ".local" / "state" / "ship")) / "intent.jsonl"
 
 
-def _merge_base(repo: Path, head: str) -> str | None:
-    sym = _git(repo, "symbolic-ref", "-q", "--short", "refs/remotes/origin/HEAD")
-    named = sym.decode().strip() if sym else ""
-    for ref in (named, "origin/main", "origin/master"):
-        if ref and _git(repo, "rev-parse", "-q", "--verify", ref) is not None:
-            if mb := _git(repo, "merge-base", ref, head):
-                return mb.decode().strip()
-    return None
-
-
 def changed_proposals(repo: Path, head: str) -> list[str]:
     """Return sorted repo-relative `openspec/changes/**/proposal.md` paths added or modified since merge-base."""
-    base = _merge_base(repo, head)
+    base = default_merge_base(repo, head)
     if base:
         out = _git(repo, "diff", "--name-only", "-z", "--no-renames", "--diff-filter=AM", f"{base}..{head}", "--", "openspec/changes/")
     else:

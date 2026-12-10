@@ -50,26 +50,13 @@ Requirement text (generated):
 import argparse
 import datetime
 import json
-import os
-import subprocess
 import sys
 from pathlib import Path
 
+from lockstep.gitio import git_env, git_read as _git  # noqa: F401  (git_env stays importable here)
 from lockstep.openspec_text import requirement_slug
 
 DECLARATION = "criteria-list.json"
-
-
-def git_env() -> dict[str, str]:
-    """The environment without the GIT_ variables a hook exports, so `git -C` reads the folder it is given."""
-    return {k: v for k, v in os.environ.items()
-            if k not in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_PREFIX", "GIT_COMMON_DIR")}
-
-
-def _git(repo, *args):
-    """Output of a git command in repo, or None when it fails."""
-    done = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, env=git_env())
-    return done.stdout if done.returncode == 0 else None
 
 
 def _checked_lists(decl):
