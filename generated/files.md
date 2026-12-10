@@ -61,6 +61,11 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [openspec/changes/archive/2026-12-10-retire-work-units/proposal.md](../openspec/changes/archive/2026-12-10-retire-work-units/proposal.md) | Retire the work-unit DAG check (`lockstep plan units`) |
 | [openspec/changes/archive/2026-12-10-retire-work-units/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-10-retire-work-units/specs/lockstep-checks/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-10-retire-work-units/tasks.md](../openspec/changes/archive/2026-12-10-retire-work-units/tasks.md) | Tasks |
+| [openspec/changes/archive/2026-12-10-ship-gate-block-and-status/.openspec.yaml](../openspec/changes/archive/2026-12-10-ship-gate-block-and-status/.openspec.yaml) | YAML configuration |
+| [openspec/changes/archive/2026-12-10-ship-gate-block-and-status/prior-art.json](../openspec/changes/archive/2026-12-10-ship-gate-block-and-status/prior-art.json) | JSON data |
+| [openspec/changes/archive/2026-12-10-ship-gate-block-and-status/proposal.md](../openspec/changes/archive/2026-12-10-ship-gate-block-and-status/proposal.md) | Markdown document |
+| [openspec/changes/archive/2026-12-10-ship-gate-block-and-status/specs/ship/spec.md](../openspec/changes/archive/2026-12-10-ship-gate-block-and-status/specs/ship/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-10-ship-gate-block-and-status/tasks.md](../openspec/changes/archive/2026-12-10-ship-gate-block-and-status/tasks.md) | Markdown document |
 | [openspec/changes/archive/2026-12-10-size-limits-refuse-by-default/proposal.md](../openspec/changes/archive/2026-12-10-size-limits-refuse-by-default/proposal.md) | Size limits refuse by default; add-on limits have their own setting |
 | [openspec/changes/archive/2026-12-10-size-limits-refuse-by-default/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-10-size-limits-refuse-by-default/specs/lockstep-checks/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-10-size-limits-refuse-by-default/specs/ship/spec.md](../openspec/changes/archive/2026-12-10-size-limits-refuse-by-default/specs/ship/spec.md) | Markdown document |
@@ -73,6 +78,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [openspec/specs/worktree-cleanup/spec.md](../openspec/specs/worktree-cleanup/spec.md) | The worktree-cleanup add-on (`aes-worktree-cleanup`, `src/aes_addons/worktree_cleanup/`) removes finished git worktrees, saves abandoned uncommitted work to... |
 | [pyproject.toml](../pyproject.toml) | TOML configuration |
 | [scripts/plan_content.py](../scripts/plan_content.py) | Tell another gate whether a pushed commit changes plan content since a base, with ship's own question. |
+| [scripts/replay_check_choice.py](../scripts/replay_check_choice.py) | Replay past `ship` check choices (gate `check-choice` in planning-verdicts/*.jsonl) through today's decision. |
 | [scripts/ship.py](../scripts/ship.py) | Moved to src/lockstep/ship.py (2026-11-20, so `uvx` can install `ship` from the public repository). |
 | [src/aes_addons/__init__.py](../src/aes_addons/__init__.py) | Switchable AES add-ons: each folder is one add-on with its own settings under `addons:` in the AES settings file. |
 | [src/aes_addons/worktree_cleanup/__init__.py](../src/aes_addons/worktree_cleanup/__init__.py) | Worktree cleanup add-on: removes finished git worktrees, archives idle unmerged ones and rescues abandoned uncommitted work. |
@@ -147,6 +153,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [src/lockstep/ship_planning.py](../src/lockstep/ship_planning.py) | Planning-package, one-page-plan, plan-repair, and upkeep-only gate helpers for `ship`. |
 | [src/lockstep/ship_regen.py](../src/lockstep/ship_regen.py) | Regenerate stale generated pages before the check, so stale output never costs a refused run. |
 | [src/lockstep/ship_sprawl.py](../src/lockstep/ship_sprawl.py) | Anti-sprawl merge gates for ship: line budgets (report by default), one-read file size, unused functions, size estimates and no-eval-in-src. |
+| [src/lockstep/ship_status.py](../src/lockstep/ship_status.py) | The `ship` commit status on the checked head, and `ship-ruleset`, which makes a repository's default branch require it. |
 | [src/lockstep/ship_unused.py](../src/lockstep/ship_unused.py) | Unused-function gate helpers for ship: read a tree's files at once and find definitions nothing names. |
 | [src/lockstep/side_file.py](../src/lockstep/side_file.py) | Read and check Lockstep's side file, `lockstep.yaml` at the repository root. |
 | [src/lockstep/symbol_gate.py](../src/lockstep/symbol_gate.py) | Report the public functions and classes, and the declared signatures, that a change to a planned file adds against the plan (behavior 5.5). |
@@ -257,6 +264,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [tests/test_ship_budget.py](../tests/test_ship_budget.py) | Tests for ship's check time budget: setting parsing, slow-step naming, and an overrun on a deliberately slow check. |
 | [tests/test_ship_fast.py](../tests/test_ship_fast.py) | Tests for ship's doc-only fast lane, merge retry, push dedup, and lane-sweep PYTHONPATH. |
 | [tests/test_ship_sprawl.py](../tests/test_ship_sprawl.py) | Tests for ship's stdlib-only anti-sprawl gates (max_prod_lines budget + no eval harnesses in src). |
+| [tests/test_ship_status.py](../tests/test_ship_status.py) | Tests for `ship-ruleset` (src/lockstep/ship_status.py) against a fake gh that logs each call and its input. |
 | [tests/test_template_portable.py](../tests/test_template_portable.py) | Tests that the template in this repository renders a portable repository (spec lockstep-guard). |
 | [tests/test_ui_critic_gate.py](../tests/test_ui_critic_gate.py) | Tests for SHA-bound Cold-Start UX Critic gate in `ship` (`src/lockstep/ui_critic_gate.py`). |
 | [tests/test_user_contract_ship_regen.py](../tests/test_user_contract_ship_regen.py) | User contract: what ship does when it regenerates stale generated text (issue #1255 recommendation a). |

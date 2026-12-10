@@ -327,7 +327,7 @@ import time
 from pathlib import Path
 from collections.abc import Callable
 
-from lockstep import deletion_guards, delivery_gate, intent_gate, privacy_gate, ship_budget, ship_check_choice, ship_regen, ui_critic_gate
+from lockstep import deletion_guards, delivery_gate, intent_gate, privacy_gate, ship_budget, ship_check_choice, ship_regen, ship_status, ui_critic_gate
 from lockstep.passed_checks import already_passed, record_pass, state_dir
 from lockstep.plan_run import acceptance_record_refusal, latest_acceptance_record, load_acceptance_record
 from lockstep.ship_fast import FAST_CHECK_SLOTS, check_env, default_branch_ref, merge_pr_with_retry, push_env, resolve_doc_fast_check, sweep_env, verify_post_check_freshness, wait_for_memory
@@ -991,14 +991,14 @@ def main(argv: list[str] | None = None) -> int:
     if unread := privacy_gate.refusal(repo, head, args.privacy_override, run.say): return run.fail(f"{unread}\nnothing was pushed")
     head, check_err = _check_and_verify_fresh(run, repo, branch, head, args)
     if check_err: return run.fail(check_err)
-    status = _merge(run, branch, head, method, gh=gh)
+    status = _merge(run, branch, head, method, gh=gh, post=(lambda h: ship_status.post_status(run, h, args.check, gh)) if args.post_status else None)
     if status == 0:
         sweep_lanes(run, repo, keep=args.keep_lane or os.environ.get("SHIP_KEEP_LANE") == "1", sweep_current=args.sweep_current)
     return status
 
 
-def _merge(run: "Run", branch: str, head: str, method: str, gh: str = "gh") -> int:
-    """Push the checked head, open the pull request when there is none, merge it and read it back."""
+def _merge(run: "Run", branch: str, head: str, method: str, gh: str = "gh", post: Callable[[str], None] | None = None) -> int:
+    """Push the checked head, open the pull request when there is none, `post` the `ship` status on it, merge it, read it back."""
     if run.step("push", ["git", "push", "-u", "origin", branch], env=push_env()).returncode != 0:
         return run.fail("push failed")
     # Only an open one: `gh pr view <branch>` also returns a merged pull request, and merging that again
@@ -1007,9 +1007,9 @@ def _merge(run: "Run", branch: str, head: str, method: str, gh: str = "gh") -> i
     number = view.stdout.strip() if view.returncode == 0 else ""
     if not number:
         created = run.step("open pull request", [gh, "pr", "create", "--fill", "--head", branch])
-        if created.returncode != 0:
-            return run.fail("could not open the pull request")
+        if created.returncode != 0: return run.fail("could not open the pull request")
         number = created.stdout.strip().rsplit("/", 1)[-1]
+    if post: post(head)  # after the push: GitHub refuses a status on a commit it does not have
     if merge_pr_with_retry(run, number, method, head, gh=gh).returncode != 0:
         return run.fail(f"gh pr merge #{number} failed")
     state = run.step(f"read back #{number}", [gh, "pr", "view", number, "--json", "state,mergeCommit"])

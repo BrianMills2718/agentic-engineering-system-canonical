@@ -723,7 +723,21 @@ layout:
   exports:
   - 'parse_check_settings(data: Any) -> tuple[str | None, str]'
   - 'has_make_check_target(repo: Path) -> bool'
+  - 'decide(flag: str | None, own: str | None, source: str | None, mode: str, added: str | None=None) -> dict[str, Any]'
   - 'choose_check(run: Any, repo: Path, args: Any) -> str | None'
+- path: src/lockstep/ship_status.py
+  purpose: "The `ship` commit status posted on the checked head before the merge, and `ship-ruleset`, which sets a GitHub ruleset requiring it"
+  implements:
+  - ship/ship-posts-a-commit-status-on-the-checked-commit
+  - ship/a-command-sets-the-ship-ruleset-on-a-repository
+  tests:
+  - tests/test_ship.py
+  - tests/test_ship_status.py
+  exports:
+  - 'parse_post_status(data: Any) -> bool'
+  - 'post_status(run: Any, head: str, check: str, gh: str="gh") -> None'
+  - 'ruleset_body() -> dict[str, Any]'
+  - 'ruleset_main(argv: list[str] | None=None) -> int'
 - path: src/lockstep/ship_budget.py
   purpose: "Time budget for ship's merge check (ship.check_budget): timestamped streaming and an overrun report naming the slow steps"
   implements:

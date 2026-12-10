@@ -10,43 +10,60 @@ Requirement text (generated):
         branch at `origin`, never the branch being shipped; else `make check` when the repository's
         Makefile has a `check` target; else it SHALL refuse the merge, with nothing pushed, saying
         how to add the committed setting (`ship: {check: "<command>"}` in `lockstep.yaml`, merged to
-        the default branch). A `ship.check` that is not a non-empty text, or an unknown
+        the default branch). When `--check` is given and the repository has no check (neither of
+        those two) and `ship.check_override` is `block`, `ship` SHALL refuse the merge with nothing
+        pushed, telling the agent to add `ship.check` to `lockstep.yaml` (or a Makefile `check`
+        target) in this change, except when the branch being shipped itself sets `ship.check` in its
+        own `lockstep.yaml` and the flag equals that command (the bootstrap path; a branch that adds
+        a Makefile `check` target already counts as having the Makefile check, so `--check "make
+        check"` or no flag runs it). Under `warn` or `off`, a `--check` where the repository has no
+        check SHALL run the flag. A `ship.check` that is not a non-empty text, or an unknown
         `ship.check_override`, SHALL refuse the merge naming the setting; other keys under `ship:`
         SHALL be tolerated. The doc-only fast lane SHALL apply on top of whichever command was
         chosen.
     ship/a-check-flag-that-differs-from-the-repository-s-check-follows-ship-check-override: When
         `--check` names a command that differs from the one chosen in "ship chooses the repository's
         own check" (the committed setting, else `make check`), `ship` SHALL follow
-        `ship.check_override` from the default branch: `off` runs the flag silently, `warn` (the
-        default when absent) prints and logs one warning line and runs the flag, `block` refuses the
+        `ship.check_override` from the default branch: `off` runs the flag silently, `warn` prints
+        and logs one warning line and runs the flag, `block` (the default when absent) refuses the
         merge with nothing pushed and names the repository's check and the committed settings to
-        change. A `--check` equal to the chosen command, or one given where no repository check
-        exists, is not an override. There SHALL be no environment-variable switch.
+        change. A `--check` equal to the chosen command is not an override; a `--check` where no
+        repository check exists follows "ship chooses the repository's own check". There SHALL be no
+        environment-variable switch.
     ship/every-ship-run-records-which-check-it-used: For every run that reaches the check choice,
         `ship` SHALL print and log which check it used and where it came from (`committed`,
-        `makefile` or `flag`), and SHALL append one line to `planning-verdicts/<date>.jsonl` (gate
-        `check-choice`) holding `check`, `check_source`, `committed_check` (the repository's own
-        check, or null) and `flag_overrode_check` (true when a flag differed from it), with the
-        override mode and outcome (`pass`, `warn`, `refuse` or `off`).
+        `makefile`, `flag`, or `branch` for the bootstrap path), and SHALL append one line to
+        `planning-verdicts/<date>.jsonl` (gate `check-choice`) holding `check`, `check_source`,
+        `committed_check` (the repository's own check, or null) and `flag_overrode_check` (true when
+        a flag differed from it), with the override mode and outcome (`pass`, `warn`, `refuse` or
+        `off`). `scripts/replay_check_choice.py` SHALL replay those lines through the same decision
+        code `ship` uses, under a given override mode, and print each run that would now be refused.
 """
 from __future__ import annotations
 
 import re
+import subprocess
 from pathlib import Path
 from typing import Any
 
 import yaml
 
+from lockstep import ship_status
 from lockstep.checks.config import SIDE_FILE, ConfigError, _on_default_branch
 from lockstep.checks.gate_records import record_gate_verdict
 
+DEFAULT_OVERRIDE = "block"  # ship.check_override when lockstep.yaml on the default branch omits it (Brian, 2026-12-10)
+NO_CHECK = ("this repository has no check to run: no ship.check on its default branch and no Makefile `check` target; add "
+            "`ship: {check: \"<command>\"}` to lockstep.yaml (or a Makefile `check` target) in this change and ship again "
+            "(without --check, or with --check equal to the added command); nothing was pushed")
+
 
 def parse_check_settings(data: Any) -> tuple[str | None, str]:
-    """`(ship.check, ship.check_override)` from parsed lockstep.yaml, default `(None, "warn")`; raises ConfigError when malformed."""
+    """`(ship.check, ship.check_override)` from parsed lockstep.yaml, default `(None, DEFAULT_OVERRIDE)`; raises ConfigError when malformed."""
     ship = data.get("ship") if isinstance(data, dict) else None
     if ship is not None and not isinstance(ship, dict):
         raise ConfigError(f"{SIDE_FILE}: ship must be a mapping")
-    cmd, mode = (ship or {}).get("check"), (ship or {}).get("check_override", "warn")
+    cmd, mode = (ship or {}).get("check"), (ship or {}).get("check_override", DEFAULT_OVERRIDE)
     if cmd is not None and (not isinstance(cmd, str) or not cmd.strip()):
         raise ConfigError(f"{SIDE_FILE}: ship.check must be a non-empty command text such as \"make check\", not {cmd!r}")
     mode = "off" if mode is False else mode  # YAML 1.1 reads an unquoted `off` as False
@@ -61,30 +78,51 @@ def has_make_check_target(repo: Path) -> bool:
     return makefile.is_file() and bool(re.search(r"^check\s*:", makefile.read_text(encoding="utf-8", errors="replace"), re.MULTILINE))
 
 
+def decide(flag: str | None, own: str | None, source: str | None, mode: str, added: str | None = None) -> dict[str, Any]:
+    """The check-choice decision, pure (shared with scripts/replay_check_choice.py): check, check_source, overrode, outcome, refusal.
+
+    `own` is the repository's check (`source` committed or makefile); `added` is a `ship.check` the shipped branch itself adds.
+    """
+    overrode = flag is not None and own is not None and flag != own
+    bootstrap = flag is not None and own is None and added is not None and flag == added
+    check, check_source = (flag, "branch" if bootstrap else "flag") if flag else (own, source or "none")
+    refusal = None
+    if not own and (not flag or (mode == "block" and not bootstrap)):
+        refusal = NO_CHECK
+    elif overrode and mode == "block":
+        refusal = (f"--check `{flag}` differs from this repository's check `{own}` ({source}) and ship.check_override is block "
+                   "(the default) in lockstep.yaml on the default branch; run ship without --check, or change ship.check / "
+                   "ship.check_override there; nothing was pushed")
+    outcome = "refuse" if refusal else mode if overrode else "pass"
+    return {"check": check, "check_source": check_source, "overrode": overrode, "outcome": outcome, "refusal": refusal}
+
+
+def _added_on_branch(repo: Path) -> str | None:
+    """`ship.check` in lockstep.yaml on the shipped commit (HEAD), or None when absent or unreadable."""
+    shown = subprocess.run(["git", "-C", str(repo), "show", f"HEAD:{SIDE_FILE}"], capture_output=True, text=True)
+    try:
+        return parse_check_settings(yaml.safe_load(shown.stdout))[0] if shown.returncode == 0 else None
+    except (ConfigError, yaml.YAMLError):
+        return None
+
+
 def choose_check(run: Any, repo: Path, args: Any) -> str | None:
-    """Set `args.check` (and `args.check_committed`) to the check ship runs, print and record it; return a refusal or None."""
+    """Set `args.check`, `args.check_committed` and `args.post_status`, print and record the choice; return a refusal or None."""
     flag = args.check
     try:  # lockstep.yaml on the default branch at origin, never the branch being shipped
-        committed, mode = parse_check_settings(yaml.safe_load(_on_default_branch(repo, SIDE_FILE)))
+        data = yaml.safe_load(_on_default_branch(repo, SIDE_FILE))
+        (committed, mode), post = parse_check_settings(data), ship_status.parse_post_status(data)
     except (ConfigError, yaml.YAMLError) as exc:
         return f"{exc} (on the default branch); nothing was pushed"
     source = "committed" if committed else "makefile" if has_make_check_target(repo) else None
     own = committed or ("make check" if source else None)
-    overrode = flag is not None and own is not None and flag != own
-    check, check_source = (flag, "flag") if flag else (own, source or "none")
-    outcome = "refuse" if (not flag and not own) or (overrode and mode == "block") else mode if overrode else "pass"
-    record_gate_verdict(run.log, repo, "check-choice", mode, outcome, None, on_error=run.write, extra={
-        "check": check, "check_source": check_source, "committed_check": own, "flag_overrode_check": overrode})
-    if not flag and not own:
-        return ("this repository has no check to run: no ship.check on its default branch and no Makefile `check` target; add "
-                "`ship: {check: \"<command>\"}` to lockstep.yaml on the default branch (merge that first) or a Makefile "
-                "`check` target; nothing was pushed")
-    if outcome == "refuse":
-        return (f"--check `{flag}` differs from this repository's check `{own}` ({source}) and ship.check_override is block in "
-                "lockstep.yaml on the default branch; run ship without --check, or change ship.check / ship.check_override "
-                "there; nothing was pushed")
-    if overrode and mode == "warn":
+    got = decide(flag, own, source, mode, _added_on_branch(repo) if flag and not own else None)
+    record_gate_verdict(run.log, repo, "check-choice", mode, got["outcome"], None, on_error=run.write, extra={
+        "check": got["check"], "check_source": got["check_source"], "committed_check": own, "flag_overrode_check": got["overrode"]})
+    if got["refusal"]:
+        return str(got["refusal"])
+    if got["overrode"] and mode == "warn":
         run.say(f"ship: warning: --check `{flag}` differs from this repository's check `{own}` ({source}); running the flag")
-    run.say(f"ship: check `{check}` (from {check_source}" + (f"; overrides `{own}`" if overrode else "") + ")")
-    args.check, args.check_committed = check, check_source == "committed"
+    run.say(f"ship: check `{got['check']}` (from {got['check_source']}" + (f"; overrides `{own}`" if got["overrode"] else "") + ")")
+    args.check, args.check_committed, args.post_status = got["check"], got["check_source"] == "committed", post
     return None
