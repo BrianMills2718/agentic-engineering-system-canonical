@@ -46,3 +46,18 @@ Source: Brian, 2026-12-10, "i want all fo thee done" (approving the removal of b
 
 Decision: extend (the existing `guard:` and `ship:` sections of `lockstep.yaml` and the default-branch reader that
 `ship.check` and `ship.check_budget` already use). See `prior-art.json`.
+
+## Wording-only scenarios
+
+These scenarios only swap `PCW_MODE=block` for `guard: {mode: block}` (or drop "no `PCW_MODE` set") in their setup;
+the behavior their tests check is unchanged.
+
+Wording-only: lockstep-checks/a-stale-implements-block-names-the-command-that-fixes-it,
+  lockstep-checks/an-existing-file-with-a-current-implements-block-can-be-edited,
+  lockstep-checks/an-undeclared-public-symbol-names-the-layout-exports,
+  lockstep-checks/an-unplanned-file-is-refused-against-the-layout,
+  lockstep-guard/a-governed-file-outside-every-fixed-glob-is-warned-about,
+  lockstep-guard/a-heredoc-creating-an-unplanned-file-is-refused,
+  lockstep-guard/a-refusal-lists-the-files-the-plan-allows,
+  lockstep-guard/editing-inside-a-projected-fact-block-is-refused-naming-the-source,
+  lockstep-guard/guard-mode-block-refuses-an-unplanned-governed-file
