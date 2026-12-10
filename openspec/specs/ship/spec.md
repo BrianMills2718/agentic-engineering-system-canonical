@@ -1327,6 +1327,12 @@ Source: Brian, 2026-12-07 (approving closing the `max_prod_lines` `HEAD`-overrid
 - **WHEN** ship runs
 - **THEN** it prints the total, base and growth with the `budget-exceeded` line as a report and does not refuse; with `total_mode: block` on the default branch the same branch is refused, and an unknown `total_mode` value refuses as a configuration error
 
+#### Scenario: A feature branch cannot switch the total budget to report-only
+
+- **GIVEN** a default branch whose `lockstep.yaml` sets `maintainability: {max_prod_lines: 5, total_mode: block}` and a feature branch that sets `total_mode: report` while growing production code to 6 lines
+- **WHEN** ship runs
+- **THEN** it reads `total_mode` from the default branch's `maintainability` section and refuses the branch
+
 ### Requirement: Refuse newly added evaluation or benchmark harnesses under src
 
 Unless `checks.maintainability` on the remote default branch is `off` in `lockstep.yaml`, `ship` SHALL inspect newly added or renamed `.py` files (`--no-renames`) under `src/` and any top-level flat-layout Python package directory relative to the merge base with the remote default branch and SHALL refuse any newly added or renamed module whose stem matches `(?:^|_)(evaluation|benchmark|experiment)(?:_|$)` (or print a warning and continue when `checks.maintainability` is `warn`). Pre-existing matching files on the base commit SHALL NOT be refused.

@@ -264,6 +264,7 @@ Implemented by:
 - Scenario `generated-docstring-requirement-blocks-do-not-count-against-max-prod-lines`: tested by `tests/test_ship_sprawl.py::test_generated_docstring_requirement_blocks_do_not_count_against_max_prod_lines` ([`tests/test_ship_sprawl.py:237`](../../tests/test_ship_sprawl.py#L237))
 - Scenario `add-on-folders-are-counted-apart-from-the-core-budget`: tested by `tests/test_ship_sprawl.py::test_add_on_folders_are_counted_apart_from_the_core_budget` ([`tests/test_ship_sprawl.py:357`](../../tests/test_ship_sprawl.py#L357))
 - Scenario `the-total-budget-only-reports-by-default`: tested by `tests/test_ship_sprawl.py::test_total_budget_only_reports_by_default` ([`tests/test_ship_sprawl.py:401`](../../tests/test_ship_sprawl.py#L401))
+- Scenario `a-feature-branch-cannot-switch-the-total-budget-to-report-only`: tested by `tests/test_ship_sprawl.py::test_feature_branch_cannot_switch_the_total_budget_to_report_only` ([`tests/test_ship_sprawl.py:417`](../../tests/test_ship_sprawl.py#L417))
 
 ## enforce sha bound cold start ux critic receipt for structural ui changes
 
@@ -695,8 +696,8 @@ Implemented by:
 
 - `lockstep.ship_sprawl` — [`src/lockstep/ship_sprawl.py:1`](../../src/lockstep/ship_sprawl.py#L1)
 
-- Scenario `a-branch-growing-a-file-past-max-file-bytes-is-refused`: tested by `tests/test_ship_sprawl.py::test_branch_growing_a_file_past_max_file_bytes_is_refused` ([`tests/test_ship_sprawl.py:417`](../../tests/test_ship_sprawl.py#L417))
-- Scenario `a-file-already-over-max-file-bytes-that-the-branch-did-not-grow-is-only-reported`: tested by `tests/test_ship_sprawl.py::test_file_already_over_max_file_bytes_is_only_reported` ([`tests/test_ship_sprawl.py:431`](../../tests/test_ship_sprawl.py#L431))
+- Scenario `a-branch-growing-a-file-past-max-file-bytes-is-refused`: tested by `tests/test_ship_sprawl.py::test_branch_growing_a_file_past_max_file_bytes_is_refused` ([`tests/test_ship_sprawl.py:426`](../../tests/test_ship_sprawl.py#L426))
+- Scenario `a-file-already-over-max-file-bytes-that-the-branch-did-not-grow-is-only-reported`: tested by `tests/test_ship_sprawl.py::test_file_already_over_max_file_bytes_is_only_reported` ([`tests/test_ship_sprawl.py:440`](../../tests/test_ship_sprawl.py#L440))
 
 ## refuse functions nothing uses
 
@@ -709,10 +710,10 @@ Implemented by:
 - `lockstep.ship_sprawl` — [`src/lockstep/ship_sprawl.py:1`](../../src/lockstep/ship_sprawl.py#L1)
 - `lockstep.ship_unused` — [`src/lockstep/ship_unused.py:1`](../../src/lockstep/ship_unused.py#L1)
 
-- Scenario `a-branch-adding-a-function-nothing-uses-is-refused`: tested by `tests/test_ship_sprawl.py::test_branch_adding_an_unused_function_is_refused` ([`tests/test_ship_sprawl.py:441`](../../tests/test_ship_sprawl.py#L441))
-- Scenario `removing-the-last-caller-of-a-function-is-refused`: tested by `tests/test_ship_sprawl.py::test_removing_the_last_caller_is_refused` ([`tests/test_ship_sprawl.py:457`](../../tests/test_ship_sprawl.py#L457))
-- Scenario `a-function-already-unused-on-the-base-is-only-reported`: tested by `tests/test_ship_sprawl.py::test_function_already_unused_on_base_is_only_reported` ([`tests/test_ship_sprawl.py:465`](../../tests/test_ship_sprawl.py#L465))
-- Scenario `a-feature-branch-cannot-turn-the-new-size-rules-off`: tested by `tests/test_ship_sprawl.py::test_feature_branch_cannot_turn_the_new_size_rules_off` ([`tests/test_ship_sprawl.py:476`](../../tests/test_ship_sprawl.py#L476))
+- Scenario `a-branch-adding-a-function-nothing-uses-is-refused`: tested by `tests/test_ship_sprawl.py::test_branch_adding_an_unused_function_is_refused` ([`tests/test_ship_sprawl.py:450`](../../tests/test_ship_sprawl.py#L450))
+- Scenario `removing-the-last-caller-of-a-function-is-refused`: tested by `tests/test_ship_sprawl.py::test_removing_the_last_caller_is_refused` ([`tests/test_ship_sprawl.py:466`](../../tests/test_ship_sprawl.py#L466))
+- Scenario `a-function-already-unused-on-the-base-is-only-reported`: tested by `tests/test_ship_sprawl.py::test_function_already_unused_on_base_is_only_reported` ([`tests/test_ship_sprawl.py:474`](../../tests/test_ship_sprawl.py#L474))
+- Scenario `a-feature-branch-cannot-turn-the-new-size-rules-off`: tested by `tests/test_ship_sprawl.py::test_feature_branch_cannot_turn_the_new_size_rules_off` ([`tests/test_ship_sprawl.py:485`](../../tests/test_ship_sprawl.py#L485))
 
 ## refuse goals that do not name their sources
 
@@ -780,8 +781,8 @@ Implemented by:
 
 - `lockstep.ship_sprawl` — [`src/lockstep/ship_sprawl.py:1`](../../src/lockstep/ship_sprawl.py#L1)
 
-- Scenario `a-file-over-its-estimate-is-reported-and-the-estimates-are-summed`: tested by `tests/test_ship_sprawl.py::test_file_over_its_estimate_is_reported_and_estimates_summed` ([`tests/test_ship_sprawl.py:487`](../../tests/test_ship_sprawl.py#L487))
-- Scenario `an-estimate-too-big-for-one-read-is-reported-as-plan-a-split`: tested by `tests/test_ship_sprawl.py::test_estimate_too_big_for_one_read_is_reported_as_plan_a_split` ([`tests/test_ship_sprawl.py:501`](../../tests/test_ship_sprawl.py#L501))
+- Scenario `a-file-over-its-estimate-is-reported-and-the-estimates-are-summed`: tested by `tests/test_ship_sprawl.py::test_file_over_its_estimate_is_reported_and_estimates_summed` ([`tests/test_ship_sprawl.py:496`](../../tests/test_ship_sprawl.py#L496))
+- Scenario `an-estimate-too-big-for-one-read-is-reported-as-plan-a-split`: tested by `tests/test_ship_sprawl.py::test_estimate_too_big_for_one_read_is_reported_as_plan_a_split` ([`tests/test_ship_sprawl.py:510`](../../tests/test_ship_sprawl.py#L510))
 
 ## retry transient base branch modified merge races
 

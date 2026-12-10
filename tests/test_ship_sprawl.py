@@ -414,6 +414,15 @@ def test_total_budget_only_reports_by_default(tmp_path: Path) -> None:
     assert "maintainability.total_mode must be" in (sprawl_refusal(_FakeRun(), bad) or "")
 
 
+@pytest.mark.req("ship/a-feature-branch-cannot-switch-the-total-budget-to-report-only")
+def test_feature_branch_cannot_switch_the_total_budget_to_report_only(tmp_path: Path) -> None:
+    repo = _init_repo(tmp_path, {"lockstep.yaml": _side(max_prod_lines=5, total_mode="block"),
+                                 "src/pkg/app.py": "a = 1\nb = 2\n"})
+    _commit(repo, {"lockstep.yaml": _side(max_prod_lines=5, total_mode="report"),
+                   "src/pkg/app.py": "a = 1\nb = 2\nc = 3\nd = 4\ne = 5\nf = 6\n"})
+    assert "budget-exceeded prod-lines: 6" in (sprawl_refusal(_FakeRun(), repo) or "")
+
+
 @pytest.mark.req("ship/a-branch-growing-a-file-past-max-file-bytes-is-refused")
 def test_branch_growing_a_file_past_max_file_bytes_is_refused(tmp_path: Path) -> None:
     for mode, refused in (("block", True), ("report", False)):
