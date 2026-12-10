@@ -25,7 +25,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from lockstep.ship_check_choice import decide  # noqa: E402
+from lockstep.ship_check_choice import decide  # noqa: E402  # imported after src is put on sys.path
 
 
 def main(argv: list[str] | None = None) -> int:

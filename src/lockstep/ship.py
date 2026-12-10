@@ -1007,8 +1007,7 @@ def _merge(run: "Run", branch: str, head: str, method: str, gh: str = "gh", post
     number = view.stdout.strip() if view.returncode == 0 else ""
     if not number:
         created = run.step("open pull request", [gh, "pr", "create", "--fill", "--head", branch])
-        if created.returncode != 0:
-            return run.fail("could not open the pull request")
+        if created.returncode != 0: return run.fail("could not open the pull request")
         number = created.stdout.strip().rsplit("/", 1)[-1]
     if post: post(head)  # after the push: GitHub refuses a status on a commit it does not have
     if merge_pr_with_retry(run, number, method, head, gh=gh).returncode != 0:
