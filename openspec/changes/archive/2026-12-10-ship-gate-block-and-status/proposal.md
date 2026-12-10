@@ -30,3 +30,14 @@ Source: Brian, 2026-12-09, "on b yes" (open question 1); Brian, 2026-12-10, "i w
 
 Decision: adopt (GitHub's own repository rulesets and commit statuses; the check choice extends the existing module).
 See `prior-art.json`.
+
+## Verbatim request
+
+Brian, 2026-12-10: "i want all fo thee done" (all seven AES items, including step 0(c)+(d)); Brian, 2026-12-09:
+"on b yes" (open question 1, option B: committed checks, refuse typed ones).
+
+## Shortcuts / Left Out
+
+- The ruleset is applied to this repository only; other repositories get it later with `ship-ruleset --repo`.
+- A failed status post warns and does not stop the merge; once a ruleset requires the status, GitHub itself refuses.
+- Private repositories on a free personal plan cannot use rulesets; `ship-ruleset` says so and GitHub refuses.
