@@ -2,6 +2,7 @@
 
 import json
 import os
+import shlex
 import stat
 import subprocess
 import sys
@@ -1662,7 +1663,7 @@ def test_ship_skips_prior_art_when_off_on_default_branch(repo, tmp_path, monkeyp
     work, remote, _ = repo
     git(work, "checkout", "-q", "main")
     (work / "lockstep.yaml").write_text("schema: lockstep.side.v1\nchecks:\n  prior-art: off\n  future-check: block\n")
-    monkeypatch.setenv("SHIP_REGENERATE", "true")
+    monkeypatch.setattr(ship, "REGENERATE", "true")
     git(work, "add", "lockstep.yaml")
     git(work, "commit", "-q", "-m", "prior-art off")
     git(work, "push", "-q", "origin", "main")
@@ -1984,7 +1985,7 @@ def status_conflict(work: Path, *, also: str | None = None) -> None:
 @pytest.mark.req("ship/a-conflict-only-in-the-status-page-is-regenerated")
 def test_a_conflict_only_in_the_status_page_is_regenerated(repo, monkeypatch, capsys):
     work, remote, _ = repo
-    monkeypatch.setenv("SHIP_REGENERATE", FAKE_REGENERATE)
+    monkeypatch.setattr(ship, "REGENERATE", FAKE_REGENERATE)
     monkeypatch.setenv("GIT_EDITOR", "false")
     status_conflict(work)
     assert ship.main(["--repo", str(work), "--check", "true"]) == 0
@@ -1998,7 +1999,7 @@ def test_a_conflict_only_in_the_status_page_is_regenerated(repo, monkeypatch, ca
 @pytest.mark.req("ship/a-conflict-only-in-the-status-page-is-regenerated")
 def test_a_status_page_conflict_with_another_conflict_still_stops(repo, monkeypatch, capsys):
     work, remote, _ = repo
-    monkeypatch.setenv("SHIP_REGENERATE", FAKE_REGENERATE)
+    monkeypatch.setattr(ship, "REGENERATE", FAKE_REGENERATE)
     status_conflict(work, also="other.txt")
     before = git(work, "rev-parse", "HEAD")
     assert ship.main(["--repo", str(work), "--check", "true"]) == 1
@@ -2057,7 +2058,7 @@ def test_a_record_out_of_date_without_a_ship_rebase_is_still_refused(repo, tmp_p
 @pytest.mark.req("ship/a-conflict-only-in-the-status-page-is-regenerated")
 def test_a_commit_that_only_changed_the_status_page_is_dropped_and_regenerated(repo, monkeypatch):
     work, remote, _ = repo
-    monkeypatch.setenv("SHIP_REGENERATE", FAKE_REGENERATE)
+    monkeypatch.setattr(ship, "REGENERATE", FAKE_REGENERATE)
     status_conflict(work)
     (work / "docs" / "status.md").write_text("mine again\n")
     git(work, "commit", "-q", "-am", "status only")
@@ -2079,7 +2080,7 @@ def test_a_record_under_another_branch_name_is_found_after_ships_rebase(repo, tm
 @pytest.mark.req("ship/a-conflict-only-in-the-status-page-is-regenerated")
 def test_a_regenerate_that_changes_other_files_stops(repo, monkeypatch, capsys):
     work, remote, _ = repo
-    monkeypatch.setenv("SHIP_REGENERATE", FAKE_REGENERATE + " && echo x > stray.txt")
+    monkeypatch.setattr(ship, "REGENERATE", FAKE_REGENERATE + " && echo x > stray.txt")
     status_conflict(work)
     assert ship.main(["--repo", str(work), "--check", "true"]) == 1
     assert "stray.txt" in capsys.readouterr().out and not on_remote(remote, "feature")
@@ -2365,7 +2366,7 @@ def test_privacy_diff_settings_do_not_cancel_a_read(repo, monkeypatch):
 @pytest.mark.parametrize("read, status", [(True, 0), (False, 1)])
 def test_privacy_read_and_status_page_rebase(repo, monkeypatch, read, status):
     work, _, _ = unread_public(repo, monkeypatch)
-    monkeypatch.setenv("SHIP_REGENERATE", FAKE_REGENERATE)
+    monkeypatch.setattr(ship, "REGENERATE", FAKE_REGENERATE)
     status_conflict(work)
     if read:
         assert read_at_head(work) == 0
@@ -2422,7 +2423,7 @@ def test_privacy_read_kept_when_regenerating_fails(repo, monkeypatch):
     work, _, _ = unread_public(repo, monkeypatch)
     status_conflict(work)
     assert read_at_head(work) == 0
-    monkeypatch.setenv("SHIP_REGENERATE", "false")
+    monkeypatch.setattr(ship, "REGENERATE", "false")
     assert ship.main(["--repo", str(work), "--check", "true", "--keep-lane"]) == 1
     assert refused(work) is None
 
@@ -2988,11 +2989,12 @@ def regen_setting(work: Path, value: str | None) -> None:
 def test_a_stale_generated_page_is_regenerated_and_committed_before_the_check(repo, monkeypatch, capsys):
     work, remote, _ = repo
     regen_setting(work, None)
-    monkeypatch.setenv("SHIP_REGENERATE", "mkdir -p generated && printf 'fresh\\n' > generated/files.md")
+    monkeypatch.setattr(ship, "REGENERATE", "mkdir -p generated && printf 'fresh\\n' > generated/files.md")
     assert ship.main(["--repo", str(work), "--check", "test -f generated/files.md"]) == 0
     assert git(work, "show", "HEAD:generated/files.md") == "fresh"
     assert git(work, "status", "--porcelain") == "" and on_remote(remote, "feature")
-    assert "regenerated generated/files.md and committed it" in capsys.readouterr().out
+    regen = git(work, "log", "-1", "--format=%h", "--grep=Regenerate stale generated pages")
+    assert f"regenerated generated/files.md and committed it as {regen}" in capsys.readouterr().out
 
 
 @pytest.mark.req("ship/the-setting-off-leaves-stale-pages-to-the-check")
@@ -3001,7 +3003,7 @@ def test_regenerate_off_leaves_stale_pages_to_the_check(repo, monkeypatch, tmp_p
     work, remote, _ = repo
     regen_setting(work, value)
     marker = tmp_path / "regen-ran"
-    monkeypatch.setenv("SHIP_REGENERATE", f"touch {marker}")
+    monkeypatch.setattr(ship, "REGENERATE", f"touch {marker}")
     assert ship.main(["--repo", str(work), "--check", "true"]) == 0
     assert not marker.exists()
 
@@ -3010,7 +3012,7 @@ def test_regenerate_off_leaves_stale_pages_to_the_check(repo, monkeypatch, tmp_p
 def test_a_failing_regenerate_command_refuses_with_its_output(repo, monkeypatch, capsys):
     work, remote, _ = repo
     regen_setting(work, "on")
-    monkeypatch.setenv("SHIP_REGENERATE", "echo generator-broke >&2; exit 3")
+    monkeypatch.setattr(ship, "REGENERATE", "echo generator-broke >&2; exit 3")
     assert ship.main(["--repo", str(work), "--check", "true"]) == 1
     out = capsys.readouterr().out
     assert "exit 3" in out and "generator-broke" in out and not on_remote(remote, "feature")
@@ -3020,7 +3022,7 @@ def test_a_failing_regenerate_command_refuses_with_its_output(repo, monkeypatch,
 def test_a_non_generated_failure_still_stops_the_merge(repo, monkeypatch):
     work, remote, _ = repo
     regen_setting(work, None)
-    monkeypatch.setenv("SHIP_REGENERATE", "true")
+    monkeypatch.setattr(ship, "REGENERATE", "true")
     assert ship.main(["--repo", str(work), "--check", "exit 1"]) == 1
     assert not on_remote(remote, "feature")
 
@@ -3029,7 +3031,7 @@ def test_a_non_generated_failure_still_stops_the_merge(repo, monkeypatch):
 def test_a_malformed_regenerate_setting_refuses_naming_it(repo, monkeypatch, capsys):
     work, remote, _ = repo
     regen_setting(work, "maybe")
-    monkeypatch.setenv("SHIP_REGENERATE", "true")
+    monkeypatch.setattr(ship, "REGENERATE", "true")
     assert ship.main(["--repo", str(work), "--check", "true"]) == 1
     assert "ship.regenerate" in capsys.readouterr().out and not on_remote(remote, "feature")
 
@@ -3038,6 +3040,116 @@ def test_a_malformed_regenerate_setting_refuses_naming_it(repo, monkeypatch, cap
 def test_a_repository_without_lockstep_yaml_on_the_default_branch_is_untouched(repo, monkeypatch, tmp_path):
     work, remote, _ = repo
     marker = tmp_path / "regen-ran"
-    monkeypatch.setenv("SHIP_REGENERATE", f"touch {marker}")
+    monkeypatch.setattr(ship, "REGENERATE", f"touch {marker}")
     assert ship.main(["--repo", str(work), "--check", "true"]) == 0
     assert not marker.exists()
+
+
+# ship commits only generated text when it regenerates (issue #1255 recommendation a, scenarios Brian confirmed 2026-12-10).
+DOC_BLOCK = 'Implements: cap/req\n\nRequirement text (generated):\n    cap/req: {}\n'
+HAND_FILES = {
+    "src/mod.py": '"""Module.\n\n' + DOC_BLOCK.format("old") + '"""\nX = 1\n',
+    "docs/plan.md": "Closes: #1\n\n<!-- lockstep status: generated by `lockstep check project`; do not edit -->\n\n- old\n\n<!-- /lockstep status -->\n\nHand prose.\n",
+    "wiki/page.md": "Intro.\n\n<!-- lockstep facts: p1 -->\nold\n<!-- /lockstep facts: p1 -->\n\nOutro.\n",
+    "AGENTS.md": "Rules.\n\n<!-- lockstep:specs:start -->\n- old\n<!-- lockstep:specs:end -->\n",
+}
+
+
+def no_regen_commit(work: Path) -> bool:
+    """No regeneration commit on the branch (ship's own catch-up rebase may still have moved the head)."""
+    return git(work, "log", "--format=%s", "--grep=Regenerate stale generated pages") == ""
+
+
+def hand_files(work: Path) -> str:
+    """Commit hand-written files that each hold one kind of marked generated block; return the head."""
+    for rel, text in HAND_FILES.items():
+        (work / rel).parent.mkdir(parents=True, exist_ok=True)
+        (work / rel).write_text(text)
+    git(work, "add", "-A")
+    git(work, "commit", "-q", "-m", "hand files")
+    return git(work, "rev-parse", "HEAD")
+
+
+def rewrite(pairs: dict[str, tuple[str, str]]) -> str:
+    """A regenerate command that replaces text in files: {path: (old, new)}."""
+    body = "; ".join(f"p=pathlib.Path({rel!r}); p.write_text(p.read_text().replace({a!r}, {b!r}))" for rel, (a, b) in pairs.items())
+    return f"{sys.executable} -c {shlex.quote('import pathlib; ' + body)}"
+
+
+@pytest.mark.req("ship/a-regenerate-command-that-fails-partway-leaves-the-tree-as-it-was")
+def test_a_regenerate_command_that_fails_partway_leaves_the_tree_as_it_was(repo, monkeypatch, capsys):
+    work, remote, _ = repo
+    regen_setting(work, None)
+    monkeypatch.setattr(ship, "REGENERATE", "printf 'half\\n' > a.txt; mkdir -p generated; printf x > generated/new.md; exit 3")
+    assert ship.main(["--repo", str(work), "--check", "true"]) == 1
+    assert (work / "a.txt").read_text() == "b\n" and not (work / "generated" / "new.md").exists()
+    assert no_regen_commit(work) and git(work, "status", "--porcelain") == ""
+    assert "exit 3" in capsys.readouterr().out and not on_remote(remote, "feature")
+
+
+@pytest.mark.req("ship/a-write-outside-generated-text-refuses-and-is-put-back")
+def test_a_write_outside_generated_text_refuses_and_is_put_back(repo, monkeypatch, capsys):
+    work, remote, _ = repo
+    regen_setting(work, None)
+    monkeypatch.setattr(ship, "REGENERATE", "mkdir -p generated && printf 'fresh\\n' > generated/files.md && printf 'edited\\n' > a.txt && printf n > notes.txt")
+    assert ship.main(["--repo", str(work), "--check", "true"]) == 1
+    refusal = next(line for line in capsys.readouterr().out.splitlines() if "outside generated text" in line).split("` changed ")[1]
+    assert "a.txt" in refusal and "notes.txt" in refusal and "generated/files.md" not in refusal
+    assert (work / "a.txt").read_text() == "b\n" and not (work / "notes.txt").exists() and not (work / "generated").exists()
+    assert no_regen_commit(work) and git(work, "status", "--porcelain") == "" and not on_remote(remote, "feature")
+
+
+@pytest.mark.req("ship/a-hand-written-line-changed-next-to-a-generated-block-refuses")
+def test_a_hand_written_line_changed_next_to_a_generated_block_refuses(repo, monkeypatch, capsys):
+    work, remote, _ = repo
+    regen_setting(work, None)
+    hand_files(work)
+    monkeypatch.setattr(ship, "REGENERATE", rewrite({"src/mod.py": ("cap/req: old\n\"\"\"\nX = 1", "cap/req: new\n\"\"\"\nX = 2")}))
+    assert ship.main(["--repo", str(work), "--check", "true"]) == 1
+    assert "src/mod.py" in capsys.readouterr().out
+    assert (work / "src/mod.py").read_text() == HAND_FILES["src/mod.py"]
+    assert no_regen_commit(work) and not on_remote(remote, "feature")
+
+
+@pytest.mark.req("ship/changes-only-inside-marked-blocks-are-committed")
+def test_changes_only_inside_marked_blocks_are_committed(repo, monkeypatch):
+    work, remote, _ = repo
+    regen_setting(work, None)
+    hand_files(work)
+    monkeypatch.setattr(ship, "REGENERATE", rewrite({
+        "src/mod.py": ("cap/req: old", "cap/req: new\n        and a second line"),
+        "docs/plan.md": ("- old", "- new\n- another"),
+        "wiki/page.md": ("old\n", "new\n"),
+        "AGENTS.md": ("- old", "- new"),
+    }))
+    assert ship.main(["--repo", str(work), "--check", "true"]) == 0
+    changed = git(work, "show", "--name-only", "--format=", "HEAD").split()
+    assert sorted(changed) == sorted(HAND_FILES) and on_remote(remote, "feature")
+
+
+@pytest.mark.req("ship/the-real-generator-s-output-counts-as-generated-text")
+def test_the_real_generator_s_output_counts_as_generated_text(repo, monkeypatch):
+    work, remote, _ = repo
+    regen_setting(work, None)
+    spec = work / "openspec/specs/greeting/spec.md"
+    spec.parent.mkdir(parents=True)
+    spec.write_text("# greeting Specification\n\n## Purpose\n\nGreet.\n\n## Requirements\n\n### Requirement: Greet by name\n\n"
+                    "`greet(name)` SHALL return `Hello, <name>!`.\n\nSource: inferred by agent.\n\n#### Scenario: Named\n\n- **THEN** it greets\n")
+    (work / "src/greeter").mkdir(parents=True)
+    (work / "src/greeter/__init__.py").write_text('"""Greet.\n\nImplements: greeting/greet-by-name\n"""\n\n\ndef greet(name):\n    return name\n')
+    git(work, "add", "-A")
+    git(work, "commit", "-q", "-m", "greeter")
+    monkeypatch.setattr(ship, "REGENERATE", f"{Path(sys.executable).parent / 'lockstep'} check project")
+    assert ship.main(["--repo", str(work), "--check", "true"]) == 0
+    assert "Requirement text (generated):" in git(work, "show", "HEAD:src/greeter/__init__.py") and on_remote(remote, "feature")
+
+
+@pytest.mark.req("ship/an-environment-variable-cannot-replace-the-regenerate-command")
+def test_an_environment_variable_cannot_replace_the_regenerate_command(repo, monkeypatch, tmp_path):
+    work, remote, _ = repo
+    regen_setting(work, None)
+    marker = tmp_path / "env-command-ran"
+    monkeypatch.setenv("SHIP_REGENERATE", f"touch {marker}")
+    monkeypatch.setattr(ship, "REGENERATE", "mkdir -p generated && printf 'fresh\\n' > generated/files.md")
+    assert ship.main(["--repo", str(work), "--check", "true"]) == 0
+    assert not marker.exists() and git(work, "show", "HEAD:generated/files.md") == "fresh"
