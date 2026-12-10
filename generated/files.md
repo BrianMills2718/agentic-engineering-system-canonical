@@ -97,6 +97,9 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [openspec/changes/archive/2026-12-09-remove-sync-rules/proposal.md](../openspec/changes/archive/2026-12-09-remove-sync-rules/proposal.md) | Remove `lockstep sync-rules` |
 | [openspec/changes/archive/2026-12-09-remove-sync-rules/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-09-remove-sync-rules/specs/lockstep-checks/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-09-remove-sync-rules/tasks.md](../openspec/changes/archive/2026-12-09-remove-sync-rules/tasks.md) | Markdown document |
+| [openspec/changes/archive/2026-12-09-repair-malformed-check-budget/proposal.md](../openspec/changes/archive/2026-12-09-repair-malformed-check-budget/proposal.md) | Let a lockstep.yaml-only change repair a malformed default-branch budget |
+| [openspec/changes/archive/2026-12-09-repair-malformed-check-budget/specs/ship/spec.md](../openspec/changes/archive/2026-12-09-repair-malformed-check-budget/specs/ship/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-09-repair-malformed-check-budget/tasks.md](../openspec/changes/archive/2026-12-09-repair-malformed-check-budget/tasks.md) | Markdown document |
 | [openspec/changes/archive/2026-12-09-validate-check-budget/proposal.md](../openspec/changes/archive/2026-12-09-validate-check-budget/proposal.md) | Refuse a malformed check budget where it is added |
 | [openspec/changes/archive/2026-12-09-validate-check-budget/specs/ship/spec.md](../openspec/changes/archive/2026-12-09-validate-check-budget/specs/ship/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-09-validate-check-budget/tasks.md](../openspec/changes/archive/2026-12-09-validate-check-budget/tasks.md) | Markdown document |

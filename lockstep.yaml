@@ -684,6 +684,7 @@ layout:
   implements:
   - ship/report-a-merge-check-that-overruns-its-time-budget-and-name-its-slow-steps
   - ship/refuse-a-malformed-check-budget-at-the-merge-that-adds-it
+  - ship/a-lockstep-yaml-only-change-may-repair-a-malformed-default-branch-check-budget
   tests:
   - tests/test_ship_budget.py
   exports:

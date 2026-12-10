@@ -127,3 +127,25 @@ def test_a_malformed_default_branch_value_is_refused_with_its_shape(tmp_path: Pa
     head = _git(repo, "rev-parse", "HEAD")
     err = ship._run_tree_check(ship.Run(repo), repo, head, "true", recheck=True)
     assert err is not None and "ship.check_budget" in err and "off, report or block" in err and "not 5" in err
+
+
+@pytest.mark.req("ship/a-lockstep-yaml-only-repair-merges")
+def test_a_lockstep_yaml_only_change_repairs_a_malformed_default_branch_budget(tmp_path: Path) -> None:
+    repo, _ = _repo(tmp_path, "ship:\n  check_budget: 5\n")  # the known-bad value on the default branch
+    _git(repo, "reset", "-q", "--hard", "origin/main")  # drop the helper's x.txt commit: only lockstep.yaml will differ
+    (repo / "lockstep.yaml").write_text("ship:\n  check_budget: {seconds: 60, mode: report}\n", encoding="utf-8")
+    _git(repo, "commit", "-qam", "repair budget")
+    head = _git(repo, "rev-parse", "HEAD")
+    run = ship.Run(repo)
+    assert ship._run_tree_check(run, repo, head, "true", recheck=True) is None
+    assert "ship: repair:" in run.log.read_text(encoding="utf-8")
+
+
+@pytest.mark.req("ship/another-change-stays-refused-while-the-budget-is-malformed")
+def test_another_change_stays_refused_while_the_default_branch_budget_is_malformed(tmp_path: Path) -> None:
+    repo, _ = _repo(tmp_path, "ship:\n  check_budget: 5\n")
+    (repo / "lockstep.yaml").write_text("ship:\n  check_budget: {seconds: 60, mode: report}\n", encoding="utf-8")
+    _git(repo, "commit", "-qam", "fix budget but also x.txt from the helper commit")
+    head = _git(repo, "rev-parse", "HEAD")
+    err = ship._run_tree_check(ship.Run(repo), repo, head, "true", recheck=True)
+    assert err is not None and "ship.check_budget" in err and "off, report or block" in err

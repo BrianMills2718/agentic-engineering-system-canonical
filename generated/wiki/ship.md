@@ -51,6 +51,19 @@ Implemented by:
 - Scenario `a-file-planned-by-a-layout-row-at-ref-is-not-listed`: tested by `tests/lockstep/test_lockstep_plan_run.py::test_file_planned_by_layout_row_not_listed` ([`tests/lockstep/test_lockstep_plan_run.py:305`](../../tests/lockstep/test_lockstep_plan_run.py#L305))
 - Scenario `a-row-s-test-file-and-a-spec-link-are-not-listed`: tested by `tests/lockstep/test_lockstep_plan_run.py::test_row_test_file_and_spec_link_not_listed` ([`tests/lockstep/test_lockstep_plan_run.py:318`](../../tests/lockstep/test_lockstep_plan_run.py#L318))
 
+## a lockstep yaml only change may repair a malformed default branch check budget
+
+ID: `ship/a-lockstep-yaml-only-change-may-repair-a-malformed-default-branch-check-budget` — Status: **implemented and tested**
+
+When the default branch's `ship.check_budget` is malformed, `ship` SHALL accept a change that touches only `lockstep.yaml` and whose own `ship.check_budget` is valid, SHALL enforce that valid value... ([spec](../../openspec/specs/ship/spec.md))
+
+Implemented by:
+
+- `lockstep.ship_budget` — [`src/lockstep/ship_budget.py:1`](../../src/lockstep/ship_budget.py#L1)
+
+- Scenario `a-lockstep-yaml-only-repair-merges`: tested by `tests/test_ship_budget.py::test_a_lockstep_yaml_only_change_repairs_a_malformed_default_branch_budget` ([`tests/test_ship_budget.py:132`](../../tests/test_ship_budget.py#L132))
+- Scenario `another-change-stays-refused-while-the-budget-is-malformed`: tested by `tests/test_ship_budget.py::test_another_change_stays_refused_while_the_default_branch_budget_is_malformed` ([`tests/test_ship_budget.py:144`](../../tests/test_ship_budget.py#L144))
+
 ## a plan repair is never refused
 
 ID: `ship/a-plan-repair-is-never-refused` — Status: **implemented and tested**
