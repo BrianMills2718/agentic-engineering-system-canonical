@@ -21,6 +21,8 @@ Brian, 2026-12-10, approving the keep-or-retire sweep of that list: "i want all 
 
 ## Prior art
 
+Decision: modify (the existing `lockstep plan check` keeps its validator path; only the work-unit part is removed).
+
 - The original requirement (Brian, 2026-11-14: "we should always have a dag as part of the plans so we can optimally
   parallelize and stay on track"). Plans today are OpenSpec `tasks.md` lists and GitHub issues; neither uses the file.
 
