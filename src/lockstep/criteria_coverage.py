@@ -53,7 +53,7 @@ import json
 import sys
 from pathlib import Path
 
-from lockstep.gitio import git_env, git_read as _git  # noqa: F401  (git_env stays importable here)
+from lockstep.gitio import git_env, git_read as _git  # noqa: F401  # tests call criteria_coverage.git_env()
 from lockstep.openspec_text import requirement_slug
 
 DECLARATION = "criteria-list.json"
