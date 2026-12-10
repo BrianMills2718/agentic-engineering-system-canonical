@@ -271,6 +271,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [tests/test_ship_sprawl.py](../tests/test_ship_sprawl.py) | Tests for ship's stdlib-only anti-sprawl gates (max_prod_lines budget + no eval harnesses in src). |
 | [tests/test_template_portable.py](../tests/test_template_portable.py) | Tests that the template in this repository renders a portable repository (spec lockstep-guard). |
 | [tests/test_ui_critic_gate.py](../tests/test_ui_critic_gate.py) | Tests for SHA-bound Cold-Start UX Critic gate in `ship` (`src/lockstep/ui_critic_gate.py`). |
+| [tests/test_user_contract_ship_regen.py](../tests/test_user_contract_ship_regen.py) | User contract: what ship does when it regenerates stale generated text (issue #1255 recommendation a). |
 | [uv.lock](../uv.lock) | Repository file |
 | [wiki/audit.md](../wiki/audit.md) | Complete current-state map of AES canonical with explicit architectural inconsistencies, code/doc bugs, risks, prioritized recommendations, and open questions |
 | [wiki/index.md](../wiki/index.md) | Progressive-disclosure entry point for AES canonical — active Lockstep tool, architecture, audit of inconsistencies/concerns/recommendations, open questions,... |
