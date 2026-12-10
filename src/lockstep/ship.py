@@ -326,7 +326,7 @@ import time
 from pathlib import Path
 from collections.abc import Callable
 
-from lockstep import deletion_guards, delivery_gate, intent_gate, privacy_gate, ship_budget, ship_check_choice, ui_critic_gate
+from lockstep import deletion_guards, delivery_gate, intent_gate, privacy_gate, ship_budget, ship_check_choice, ship_regen, ui_critic_gate
 from lockstep.passed_checks import already_passed, record_pass, state_dir
 from lockstep.plan_run import acceptance_record_refusal, latest_acceptance_record, load_acceptance_record
 from lockstep.ship_fast import FAST_CHECK_SLOTS, check_env, default_branch_ref, merge_pr_with_retry, push_env, resolve_doc_fast_check, sweep_env, verify_post_check_freshness, wait_for_memory
@@ -1027,6 +1027,7 @@ def main(argv: list[str] | None = None) -> int:
     if not branch or branch in ("main", "master"): return run.fail(f"on {branch or 'a detached HEAD'}; ship works from a feature branch")
     if git(repo, "status", "--porcelain"): return run.fail("the tree has uncommitted changes; commit them first")
     if behind := privacy_gate.keeping_reads(repo, lambda: catch_up(run, repo, branch), run.say): return run.fail(f"{behind}; nothing was pushed")
+    if refused := ship_regen.regenerate_stale(run, repo, os.environ.get("SHIP_REGENERATE") or REGENERATE, run.say): return run.fail(refused)
     head = git(repo, "rev-parse", "HEAD")
     if gate_err := ship_check_choice.choose_check(run, repo, args) or _pre_check_refusal(run, repo, branch, head, args.delivery_override, args.intent_override, args.ui_critic_override): return run.fail(gate_err)
     gh = _gh_for(run, repo)

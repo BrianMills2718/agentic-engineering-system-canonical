@@ -2975,3 +2975,68 @@ def test_a_committed_check_run_records_source_committed(repo, tmp_path):
     assert ship.main(["--repo", str(work)]) == 0
     [rec] = check_records(tmp_path)
     assert (rec["check"], rec["check_source"], rec["flag_overrode_check"], rec["outcome"]) == ("true", "committed", False, "pass")
+
+
+# ship regenerates stale generated pages before the check (issue #1258).
+def regen_setting(work: Path, value: str | None) -> None:
+    """Commit lockstep.yaml to the remote default branch, with ship.regenerate when a value is given."""
+    advance_main(work, "lockstep.yaml", "ship:\n  check: \"true\"\n" + (f"  regenerate: {value}\n" if value else ""))
+
+
+@pytest.mark.req("ship/ship-regenerates-stale-generated-pages-before-the-check")
+def test_a_stale_generated_page_is_regenerated_and_committed_before_the_check(repo, monkeypatch, capsys):
+    work, remote, _ = repo
+    regen_setting(work, None)
+    monkeypatch.setenv("SHIP_REGENERATE", "mkdir -p generated && printf 'fresh\\n' > generated/files.md")
+    assert ship.main(["--repo", str(work), "--check", "test -f generated/files.md"]) == 0
+    assert git(work, "show", "HEAD:generated/files.md") == "fresh"
+    assert git(work, "status", "--porcelain") == "" and on_remote(remote, "feature")
+    assert "regenerated 1 stale generated file(s)" in capsys.readouterr().out
+
+
+@pytest.mark.req("ship/ship-regenerates-stale-generated-pages-before-the-check")
+@pytest.mark.parametrize("value", ["off", "false"])
+def test_regenerate_off_leaves_stale_pages_to_the_check(repo, monkeypatch, tmp_path, value):
+    work, remote, _ = repo
+    regen_setting(work, value)
+    marker = tmp_path / "regen-ran"
+    monkeypatch.setenv("SHIP_REGENERATE", f"touch {marker}")
+    assert ship.main(["--repo", str(work), "--check", "true"]) == 0
+    assert not marker.exists()
+
+
+@pytest.mark.req("ship/ship-regenerates-stale-generated-pages-before-the-check")
+def test_a_failing_regenerate_command_refuses_with_its_output(repo, monkeypatch, capsys):
+    work, remote, _ = repo
+    regen_setting(work, "on")
+    monkeypatch.setenv("SHIP_REGENERATE", "echo generator-broke >&2; exit 3")
+    assert ship.main(["--repo", str(work), "--check", "true"]) == 1
+    out = capsys.readouterr().out
+    assert "exit 3" in out and "generator-broke" in out and not on_remote(remote, "feature")
+
+
+@pytest.mark.req("ship/ship-regenerates-stale-generated-pages-before-the-check")
+def test_a_non_generated_failure_still_stops_the_merge(repo, monkeypatch):
+    work, remote, _ = repo
+    regen_setting(work, None)
+    monkeypatch.setenv("SHIP_REGENERATE", "true")
+    assert ship.main(["--repo", str(work), "--check", "exit 1"]) == 1
+    assert not on_remote(remote, "feature")
+
+
+@pytest.mark.req("ship/ship-regenerates-stale-generated-pages-before-the-check")
+def test_a_malformed_regenerate_setting_refuses_naming_it(repo, monkeypatch, capsys):
+    work, remote, _ = repo
+    regen_setting(work, "maybe")
+    monkeypatch.setenv("SHIP_REGENERATE", "true")
+    assert ship.main(["--repo", str(work), "--check", "true"]) == 1
+    assert "ship.regenerate" in capsys.readouterr().out and not on_remote(remote, "feature")
+
+
+@pytest.mark.req("ship/ship-regenerates-stale-generated-pages-before-the-check")
+def test_a_repository_without_lockstep_yaml_on_the_default_branch_is_untouched(repo, monkeypatch, tmp_path):
+    work, remote, _ = repo
+    marker = tmp_path / "regen-ran"
+    monkeypatch.setenv("SHIP_REGENERATE", f"touch {marker}")
+    assert ship.main(["--repo", str(work), "--check", "true"]) == 0
+    assert not marker.exists()

@@ -824,6 +824,22 @@ Implemented by:
 - Scenario `ship-skips-prior-art-when-checks-prior-art-is-off-on-the-default-branch`: tested by `tests/test_ship.py::test_ship_skips_prior_art_when_off_on_default_branch` ([`tests/test_ship.py:1660`](../../tests/test_ship.py#L1660))
 - Scenario `ship-warns-and-merges-when-checks-prior-art-is-warn-and-a-prior-art-record-is-missing`: tested by `tests/test_ship.py::test_ship_warns_and_merges_when_prior_art_is_warn` ([`tests/test_ship.py:1680`](../../tests/test_ship.py#L1680))
 
+## ship regenerates stale generated pages before the check
+
+ID: `ship/ship-regenerates-stale-generated-pages-before-the-check` — Status: **implemented, a scenario has no test**
+
+Before the check, when `lockstep.yaml` exists on the default branch at `origin` and `ship.regenerate` is not `off` (`on` is the default), `ship` SHALL run the regenerate command (`SHIP_REGENERATE`,... ([spec](../../openspec/specs/ship/spec.md))
+
+Implemented by:
+
+- `lockstep.ship_regen` — [`src/lockstep/ship_regen.py:1`](../../src/lockstep/ship_regen.py#L1)
+
+- Scenario `a-stale-generated-page-is-regenerated-and-committed`: no test
+- Scenario `the-setting-off-leaves-stale-pages-to-the-check`: no test
+- Scenario `a-failing-regenerate-command-refuses`: no test
+- Scenario `a-non-generated-failure-still-stops-the-merge`: no test
+- Scenario `a-malformed-setting-refuses`: no test
+
 ## ship runs the deletion guards against the merge base
 
 ID: `ship/ship-runs-the-deletion-guards-against-the-merge-base` — Status: **implemented and tested**
