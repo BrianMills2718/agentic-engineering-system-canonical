@@ -1399,3 +1399,51 @@ def test_a_mistyped_leftover_switch_stops_the_run(repo, tmp_path, monkeypatch, c
     aes_settings(tmp_path, monkeypatch, "empty_folders: sometimes")
     assert sweep(repo, "--apply") == 2
     assert "empty_folders must be true or false" in capsys.readouterr().out
+
+
+@pytest.mark.req("worktree-cleanup/a-launcher-locked-lane-a-process-uses-is-kept")
+def test_a_clean_launcher_locked_lane_a_process_uses_is_kept(repo, capsys):
+    path = locked_detached(repo, "ui-open launcher", "in-use")
+    # Another session, as another agent or terminal would be: the sweep skips only its own session.
+    proc = subprocess.Popen(["sleep", "60"], cwd=path, start_new_session=True)
+    try:
+        assert sweep(repo, "--apply") == 0
+    finally:
+        proc.kill()
+        proc.wait()
+    assert path.exists()
+    assert f"launcher lock, but process {proc.pid} uses it" in capsys.readouterr().out
+
+
+@pytest.mark.req("worktree-cleanup/a-report-only-run-lists-leftovers-and-writes-no-bundle")
+def test_a_report_only_run_lists_leftovers_and_writes_no_bundle(repo, tmp_path, capsys):
+    ahead = clone(repo, "ahead")
+    (ahead / "a.txt").write_text("only here\n")
+    git(ahead, "commit", "-q", "-am", "unpushed")
+    empty = repo / "worktrees" / "codex" / "gone"
+    empty.mkdir(parents=True)
+    for path in (empty, empty.parent):
+        os.utime(path, (0, 0))
+    orphan = repo / "worktrees" / "ladder-prototype"
+    orphan.mkdir()
+    (orphan / ".git").write_text(f"gitdir: {repo.parent}/no-such-repo/.git/worktrees/ladder-prototype\n")
+    assert sweep(repo) == 0
+    out = capsys.readouterr().out
+    assert ahead.exists() and empty.exists() and orphan.exists()
+    assert not list((tmp_path / "logs").glob("*.bundle"))
+    assert f"removable standalone clone {ahead}" in out and "bundle first" in out
+    assert f"removable empty folder tree {empty.parent}" in out and f"movable broken registration {orphan}" in out
+
+
+@pytest.mark.req("worktree-cleanup/a-clone-whose-remote-branch-was-deleted-is-bundled-first")
+def test_a_clone_whose_remote_branch_was_deleted_is_bundled_not_trusted_to_a_stale_ref(repo, tmp_path):
+    path = clone(repo, "stale")
+    git(path, "switch", "-q", "-c", "feature")
+    (path / "a.txt").write_text("pushed once\n")
+    git(path, "commit", "-q", "-am", "feature")
+    git(path, "push", "-q", "origin", "feature")
+    git(repo, "push", "-q", "origin", "--delete", "feature")  # deleted on the remote; the clone's origin/feature is stale
+    assert sweep(repo, "--apply") == 0
+    bundles = list((tmp_path / "logs").glob("clone--stale--*.bundle"))
+    assert not path.exists() and len(bundles) == 1
+    assert subprocess.run(["git", "bundle", "verify", "-q", str(bundles[0])], cwd=repo, check=False).returncode == 0
