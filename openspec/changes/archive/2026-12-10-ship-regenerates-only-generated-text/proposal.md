@@ -15,7 +15,7 @@ scenarios for issue #1255 recommendation (a) ask for more safety than that:
 This reverses one choice in the #1260 proposal ("Every file the regenerate command writes is committed").
 
 Source: Brian, 2026-12-10, confirmed the 9 scenarios for #1255(a) ("those look fine to me"), after a ChatGPT
-review (https://chatgpt.com/c/6b1a4218-a044-83ea-9131-589b7057974b); Brian, 2026-12-09, "everything should be
+review; Brian, 2026-12-09, "everything should be
 configurable" and turning a check off "is a committed settings change, never an environment-variable skip".
 
 ## Verbatim request
