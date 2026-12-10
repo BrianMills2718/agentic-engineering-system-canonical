@@ -761,6 +761,9 @@ layout:
   - ship/ship-prior-art-gate-obeys-checks-prior-art-from-the-default-branch
   - ship/gate-ship-checks-on-memory-admission-and-cap-pytest-xdist-auto-workers
   - ship/rebase-and-recheck-when-the-default-branch-moves-during-the-check
+  - ship/ship-chooses-the-repository-s-own-check
+  - ship/a-check-flag-that-differs-from-the-repository-s-check-follows-ship-check-override
+  - ship/every-ship-run-records-which-check-it-used
   tests:
   - tests/test_ship.py
 - path: src/lockstep/passed_checks.py
