@@ -77,3 +77,9 @@ Source: Brian, 2026-12-07 (approving closing the `max_prod_lines` `HEAD`-overrid
 - **GIVEN** `maintainability: {max_prod_lines: 100, total_mode: report, addons: {root: src/addons, max_prod_lines: 6}}` and a branch growing `src/addons/one/` to 7 lines
 - **WHEN** ship runs
 - **THEN** it refuses naming `src/addons/one`; with `addons.mode: report` it reports the same line and does not refuse, and an unknown `addons.mode` refuses as a configuration error
+
+#### Scenario: A feature branch cannot switch the total budget to report-only
+
+- **GIVEN** a default branch whose `lockstep.yaml` sets `maintainability: {max_prod_lines: 5, total_mode: block}` and a feature branch that sets `total_mode: report` while growing production code to 6 lines
+- **WHEN** ship runs
+- **THEN** it reads `total_mode` from the default branch's `maintainability` section and refuses the branch

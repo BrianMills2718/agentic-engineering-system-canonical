@@ -265,6 +265,7 @@ Implemented by:
 - Scenario `add-on-folders-are-counted-apart-from-the-core-budget`: tested by `tests/test_ship_sprawl.py::test_add_on_folders_are_counted_apart_from_the_core_budget` ([`tests/test_ship_sprawl.py:357`](../../tests/test_ship_sprawl.py#L357))
 - Scenario `the-total-budget-refuses-unless-total-mode-is-report`: tested by `tests/test_ship_sprawl.py::test_total_budget_refuses_unless_total_mode_is_report` ([`tests/test_ship_sprawl.py:401`](../../tests/test_ship_sprawl.py#L401))
 - Scenario `an-add-on-limit-keeps-refusing-when-the-total-only-reports`: tested by `tests/test_ship_sprawl.py::test_add_on_limit_keeps_refusing_when_the_total_only_reports` ([`tests/test_ship_sprawl.py:418`](../../tests/test_ship_sprawl.py#L418))
+- Scenario `a-feature-branch-cannot-switch-the-total-budget-to-report-only`: tested by `tests/test_ship_sprawl.py::test_feature_branch_cannot_switch_the_total_budget_to_report_only` ([`tests/test_ship_sprawl.py:437`](../../tests/test_ship_sprawl.py#L437))
 
 ## enforce sha bound cold start ux critic receipt for structural ui changes
 
