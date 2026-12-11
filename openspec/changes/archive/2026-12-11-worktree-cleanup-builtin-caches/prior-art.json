@@ -1,0 +1,23 @@
+{
+  "need": "Stop the worktree cleaner keeping finished lanes for Hypothesis's example database, TypeScript build info and an ignored uv.lock.",
+  "searched": [
+    {
+      "place": "own",
+      "where": "src/aes_addons/worktree_cleanup/removal.py, settings.py",
+      "query": "how the cleaner already decides what counts as a regenerable cache",
+      "found": "A built-in REBUILDABLE name list matched against every path component, an .egg-info suffix match, the machine-level cache_folders setting and the per-repository regenerable globs."
+    }
+  ],
+  "candidates": [
+    {
+      "name": "worktree-cleanup built-in cache list",
+      "url": "https://github.com/BrianMills2718/agentic-engineering-system-canonical/tree/main/src/aes_addons/worktree_cleanup",
+      "covers": "Counting named folders and suffix-matched folders as caches at any depth.",
+      "misses": "Does not list .hypothesis, uv.lock or *.tsbuildinfo.",
+      "verdict": "adopt",
+      "reason": "The three names are tool caches common across repositories; extending the same list and suffix match keeps one mechanism."
+    }
+  ],
+  "decision": "adopt",
+  "decided": "2026-12-11"
+}

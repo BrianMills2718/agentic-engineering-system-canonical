@@ -58,10 +58,11 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [lockstep.yaml](../lockstep.yaml) | Lockstep governs its own package: every file under src/lockstep/ is a layout row, and the edit hook refuses an unplanned one (openspec lockstep-checks/lockst... |
 | [lychee.toml](../lychee.toml) | Wiki citations link to a line on GitHub (`file.md#L9`); offline, lychee reads that as a missing heading. |
 | [openspec/changes/archive/.gitkeep](../openspec/changes/archive/.gitkeep) | Repository file |
-| [openspec/changes/archive/2026-12-11-worktree-cleanup-regenerable-files/prior-art.json](../openspec/changes/archive/2026-12-11-worktree-cleanup-regenerable-files/prior-art.json) | JSON data |
-| [openspec/changes/archive/2026-12-11-worktree-cleanup-regenerable-files/proposal.md](../openspec/changes/archive/2026-12-11-worktree-cleanup-regenerable-files/proposal.md) | Markdown document |
-| [openspec/changes/archive/2026-12-11-worktree-cleanup-regenerable-files/specs/worktree-cleanup/spec.md](../openspec/changes/archive/2026-12-11-worktree-cleanup-regenerable-files/specs/worktree-cleanup/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-11-worktree-cleanup-regenerable-files/tasks.md](../openspec/changes/archive/2026-12-11-worktree-cleanup-regenerable-files/tasks.md) | Markdown document |
+| [openspec/changes/archive/2026-12-11-worktree-cleanup-builtin-caches/.openspec.yaml](../openspec/changes/archive/2026-12-11-worktree-cleanup-builtin-caches/.openspec.yaml) | YAML configuration |
+| [openspec/changes/archive/2026-12-11-worktree-cleanup-builtin-caches/prior-art.json](../openspec/changes/archive/2026-12-11-worktree-cleanup-builtin-caches/prior-art.json) | JSON data |
+| [openspec/changes/archive/2026-12-11-worktree-cleanup-builtin-caches/proposal.md](../openspec/changes/archive/2026-12-11-worktree-cleanup-builtin-caches/proposal.md) | Markdown document |
+| [openspec/changes/archive/2026-12-11-worktree-cleanup-builtin-caches/specs/worktree-cleanup/spec.md](../openspec/changes/archive/2026-12-11-worktree-cleanup-builtin-caches/specs/worktree-cleanup/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-11-worktree-cleanup-builtin-caches/tasks.md](../openspec/changes/archive/2026-12-11-worktree-cleanup-builtin-caches/tasks.md) | Markdown document |
 | [openspec/config.yaml](../openspec/config.yaml) | YAML configuration |
 | [openspec/specs/.gitkeep](../openspec/specs/.gitkeep) | Repository file |
 | [openspec/specs/lockstep-checks/spec.md](../openspec/specs/lockstep-checks/spec.md) | Lockstep validation, traceability, plan format, doc-fact projection, and packaging checks. |

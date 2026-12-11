@@ -1,44 +1,3 @@
-## ADDED Requirements
-
-### Requirement: Count ignored files a repository declares regenerable as caches
-
-`aes-worktree-cleanup` SHALL read `addons.worktree-cleanup.regenerable`, a list of path globs relative to the
-repository root, from `lockstep.yaml` on the repository's remote default branch, and SHALL count an ignored path as a
-regenerable cache when the path, or any folder above it, matches one of the globs (Python `fnmatch`, where `*` also
-matches `/`). This applies to every check of ignored non-cache files ("Remove finished lanes and report the rest",
-archive, rescue and leftover clones) and to files inside an ignored folder that git reports as one entry; a folder
-holding only declared files is not listed. A declaration that exists only on a lane's own branch or working tree
-SHALL NOT count. A repository with no `lockstep.yaml` on that branch, no such key, a file that is not valid YAML, or a
-value that is not a list of non-empty text SHALL count nothing extra, so its lanes are kept as before, and the sweep
-SHALL go on. `lockstep.yaml` SHALL accept a top-level `addons:` mapping, and `lockstep check` SHALL report an
-`addons.worktree-cleanup.regenerable` that is not a list of non-empty text. A repository made from the template SHALL
-declare `docs/links.json`, `docs/status.md` and `generated/wiki/results.md`, which `lockstep check project` writes
-and the template's `.gitignore` ignores.
-
-Source: Brian, 2026-12-11, asking why automatic cleanup is not working: finished lanes of this repository were kept
-for days because its own `make check` writes 1,058,796 bytes of ignored files, over the 1 MiB keep limit. The
-per-repository declaration in committed settings is the coordinating session's brief of 2026-12-11; reading it from
-the remote default branch is inferred by agent (same reason as `ship.check_budget`: a branch does not change its own
-limits).
-
-#### Scenario: A lane holding only declared regenerable files is removed
-
-- **GIVEN** `lockstep.yaml` on `origin/main` declaring `regenerable: [docs/links.json, generated/wiki/results.md]`, and a finished, idle worktree holding those ignored files at 2 MiB each
-- **WHEN** the sweep runs with `--apply`
-- **THEN** the worktree is removed
-
-#### Scenario: An undeclared ignored file still keeps the lane
-
-- **GIVEN** the same declaration and a finished, idle worktree holding 2 MiB in declared `docs/links.json` and 2 MiB in undeclared `data/x.db`
-- **WHEN** the sweep runs with `--apply`
-- **THEN** the worktree stays, reported as `holds ignored non-cache files: data/` without naming `docs/links.json`
-
-#### Scenario: A declaration only on the lane's branch does not count
-
-- **GIVEN** no declaration on `origin/main`, and a lane whose own committed `lockstep.yaml` declares `data/*`
-- **WHEN** the sweep runs with `--apply` over the lane holding 2 MiB in ignored `data/x.db`
-- **THEN** the worktree stays, reported as holding `data/`
-
 ## MODIFIED Requirements
 
 ### Requirement: Remove finished lanes and report the rest
@@ -51,8 +10,9 @@ no running process outside the sweep's own ancestors and session (the command th
 and the worktree has been idle for at least the `idle_minutes` setting (default 30 minutes), or 24 hours when the branch has no commits of
 its own; and its ignored files that are not regenerable caches total under 1 MiB (1048576 bytes), where a cache
 is anything under a folder named `.venv`, `venv`, `node_modules`, `__pycache__`, `.pytest_cache`, `.mypy_cache`,
-`.ruff_cache`, `.tox`, `dist`, `build`, `.cache`, `.next`, `target`, `.lockstep`, `.code2check`, `.work` or `mutants`
-(mutmut's output), or a name in the `cache_folders` setting, or an `.egg-info` folder, at any depth, or a path the repository declares in `addons.worktree-cleanup.regenerable` (requirement "Count ignored files a repository declares regenerable as caches"); a size that cannot be read SHALL count as reaching the limit. A lane failing
+`.ruff_cache`, `.tox`, `dist`, `build`, `.cache`, `.next`, `target`, `.lockstep`, `.code2check`, `.work`, `mutants`
+(mutmut's output) or `.hypothesis` (Hypothesis's example database), or a name in the `cache_folders` setting, or an
+`.egg-info` folder, a `.tsbuildinfo` file (TypeScript's incremental build cache) or a file named `uv.lock`, at any depth, or a path the repository declares in `addons.worktree-cleanup.regenerable` (requirement "Count ignored files a repository declares regenerable as caches"); a size that cannot be read SHALL count as reaching the limit. A lane failing
 only this check SHALL be kept with the reason `holds ignored non-cache files: <up to 5 paths>`, because
 `git worktree remove` deletes ignored files even without `--force`; a removed lane's smaller ignored non-cache
 files SHALL be listed in the day's log. Every other lane SHALL be kept and listed with the reason, except an idle lane whose content is not on the
@@ -77,6 +37,8 @@ Source: Brian, 2026-10-25, "i guess if thats th ebest way to do it but i feel li
 Source: inferred by agent from the coordinating session's brief of 2026-11-20 for this change: the 2026-11-19 manual removal of 86 lanes found ignored work that a removal would have deleted in real lanes (`.claude/hook_log.jsonl`, `*.db`, `*-wal`, `*-shm`, `var/`, `results/`, `data/`, `openspec/changes/archive/`, `site/`); the 1 MiB allowance and the cache list are from that brief.
 
 Source: inferred by agent from the 2026-10-27 lane-sweep log: the sweep removed two lanes while live runs imported from them through `PYTHONPATH`, and the second removal stopped partway, leaving a registered worktree with its tracked files deleted.
+
+Source: inferred by agent from the worktree-cleanup log of 2026-12-11: finished lanes in other repositories were kept for `.hypothesis/`, `tsconfig.tsbuildinfo` and an ignored `uv.lock`, all rebuilt by their tools (Hypothesis, `tsc --incremental`, `uv lock`); the coordinating session's brief of 2026-12-11 names these three.
 
 #### Scenario: A clean lane whose commits are on main is removed
 
@@ -201,6 +163,12 @@ Source: inferred by agent from the 2026-10-27 lane-sweep log: the sweep removed 
 #### Scenario: Regenerable caches do not keep a lane
 
 - **GIVEN** a finished, idle worktree holding 2 MiB each under `.venv/`, `pkg/__pycache__/` and `build/`
+- **WHEN** the sweep runs with `--apply`
+- **THEN** the worktree is removed
+
+#### Scenario: Hypothesis, TypeScript build info and an ignored uv.lock do not keep a lane
+
+- **GIVEN** a finished, idle worktree holding ignored files of 2 MiB each at `.hypothesis/examples/x`, `tsconfig.tsbuildinfo`, `web/tsconfig.app.tsbuildinfo` and `uv.lock`
 - **WHEN** the sweep runs with `--apply`
 - **THEN** the worktree is removed
 

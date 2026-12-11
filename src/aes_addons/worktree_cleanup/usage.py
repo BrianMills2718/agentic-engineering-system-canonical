@@ -30,33 +30,35 @@ Requirement text (generated):
         are not regenerable caches total under 1 MiB (1048576 bytes), where a cache is anything
         under a folder named `.venv`, `venv`, `node_modules`, `__pycache__`, `.pytest_cache`,
         `.mypy_cache`, `.ruff_cache`, `.tox`, `dist`, `build`, `.cache`, `.next`, `target`,
-        `.lockstep`, `.code2check`, `.work` or `mutants` (mutmut's output), or a name in the
-        `cache_folders` setting, or an `.egg-info` folder, at any depth, or a path the repository
-        declares in `addons.worktree-cleanup.regenerable` (requirement "Count ignored files a
-        repository declares regenerable as caches"); a size that cannot be read SHALL count as
-        reaching the limit. A lane failing only this check SHALL be kept with the reason `holds
-        ignored non-cache files: <up to 5 paths>`, because `git worktree remove` deletes ignored
-        files even without `--force`; a removed lane's smaller ignored non-cache files SHALL be
-        listed in the day's log. Every other lane SHALL be kept and listed with the reason, except
-        an idle lane whose content is not on the remote default branch, which the requirement
-        "Archive then remove idle unmerged lanes" governs, and a lane with uncommitted changes idle
-        past the rescue limit, which the requirement "Rescue idle uncommitted work to a pushed
-        branch" governs. Only one sweep SHALL run at a time on a machine: a run that finds another
-        holding the lock file `.worktree-cleanup.lock` in the log folder SHALL print that another
-        sweep is running and exit 0, changing nothing. Each removal SHALL append the branch name,
-        its tip and the command that restores the branch to one log file per day. Removal SHALL
-        first move the worktree aside with `git worktree move` to the hidden sibling
-        `.<name>.lane-sweep-removing`, so the lane's own path disappears in one step, and SHALL then
-        run `git worktree remove` without `--force`. When the move fails nothing is changed. When a
-        process uses the moved tree, a folder in it cannot be written, or the removal fails while
-        the moved tree's tracked files are intact, it SHALL be moved back. When the removal fails
-        after deleting files, the remains SHALL stay at the hidden path, the branch SHALL be kept,
-        and the log SHALL name the command that recreates the lane; a later sweep SHALL keep and
-        list such a hidden path. A git command that times out SHALL count as a failed step and SHALL
-        NOT stop the sweep. Without `--apply` it SHALL only report. Worktree records whose folder is
-        gone SHALL be pruned. `ship` SHALL run the sweep for its repository right after the pull
-        request reads back MERGED, passing its own lane as `--merged-lane` so that lane skips only
-        the idle wait; a failed sweep SHALL NOT fail the ship.
+        `.lockstep`, `.code2check`, `.work`, `mutants` (mutmut's output) or `.hypothesis`
+        (Hypothesis's example database), or a name in the `cache_folders` setting, or an `.egg-info`
+        folder, a `.tsbuildinfo` file (TypeScript's incremental build cache) or a file named
+        `uv.lock`, at any depth, or a path the repository declares in
+        `addons.worktree-cleanup.regenerable` (requirement "Count ignored files a repository
+        declares regenerable as caches"); a size that cannot be read SHALL count as reaching the
+        limit. A lane failing only this check SHALL be kept with the reason `holds ignored non-cache
+        files: <up to 5 paths>`, because `git worktree remove` deletes ignored files even without
+        `--force`; a removed lane's smaller ignored non-cache files SHALL be listed in the day's
+        log. Every other lane SHALL be kept and listed with the reason, except an idle lane whose
+        content is not on the remote default branch, which the requirement "Archive then remove idle
+        unmerged lanes" governs, and a lane with uncommitted changes idle past the rescue limit,
+        which the requirement "Rescue idle uncommitted work to a pushed branch" governs. Only one
+        sweep SHALL run at a time on a machine: a run that finds another holding the lock file
+        `.worktree-cleanup.lock` in the log folder SHALL print that another sweep is running and
+        exit 0, changing nothing. Each removal SHALL append the branch name, its tip and the command
+        that restores the branch to one log file per day. Removal SHALL first move the worktree
+        aside with `git worktree move` to the hidden sibling `.<name>.lane-sweep-removing`, so the
+        lane's own path disappears in one step, and SHALL then run `git worktree remove` without
+        `--force`. When the move fails nothing is changed. When a process uses the moved tree, a
+        folder in it cannot be written, or the removal fails while the moved tree's tracked files
+        are intact, it SHALL be moved back. When the removal fails after deleting files, the remains
+        SHALL stay at the hidden path, the branch SHALL be kept, and the log SHALL name the command
+        that recreates the lane; a later sweep SHALL keep and list such a hidden path. A git command
+        that times out SHALL count as a failed step and SHALL NOT stop the sweep. Without `--apply`
+        it SHALL only report. Worktree records whose folder is gone SHALL be pruned. `ship` SHALL
+        run the sweep for its repository right after the pull request reads back MERGED, passing its
+        own lane as `--merged-lane` so that lane skips only the idle wait; a failed sweep SHALL NOT
+        fail the ship.
 """
 
 from __future__ import annotations
