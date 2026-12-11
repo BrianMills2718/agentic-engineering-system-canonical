@@ -1079,7 +1079,7 @@ def test_a_regenerate_that_changes_other_files_stops(repo, monkeypatch, capsys):
     assert "stray.txt" in capsys.readouterr().out and not on_remote(remote, "feature")
 
 
-@pytest.mark.req("ship/a-bad-planning-mode-refuses")
+@pytest.mark.req("lockstep-checks/a-bad-mode-or-unknown-check-is-an-error")
 def test_non_text_planning_keys_refuse_instead_of_crashing():
     """`planning: {1: x, a: y}` raised TypeError (sorting mixed keys), escaping ship's ConfigError handler."""
     from lockstep.checks.config import ConfigError, planning_modes
