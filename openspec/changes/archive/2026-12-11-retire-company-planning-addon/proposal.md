@@ -43,10 +43,10 @@ validator that no longer has a checkout to read.
 
 Adopt-or-retire decision, not a new mechanism: the change removes a switchable add-on that nothing turns on. The
 existing switch mechanism (`checks.*` and `planning.*` settings in `lockstep.yaml`) and the prior-art check stay.
-Nothing outside this repository enables the add-on's gates. Checked 2026-12-11 with a read-only GitHub code search
-over the Inside-Success organization (`gate: block`, `gate: warn`, `one_page_plans: block`, `one_page_plans: warn`,
+Nothing outside this repository enables the add-on's gates. Checked 2026-12-11 with a read-only code search over the
+work organization's repositories (`gate: block`, `gate: warn`, `one_page_plans: block`, `one_page_plans: warn`,
 `ship_planning_gate`): no match sets a planning gate to `block` or `warn`. The one `one_page_plans` setting found
-(`grounded-research` `lockstep.yaml`) is `off`. The local `~/code2` `lockstep.yaml` files were checked the same day
+is `off`. The local `~/code2` `lockstep.yaml` files were checked the same day
 (none sets either gate to `block` or `warn`).
 
 ## Impact
