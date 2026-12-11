@@ -20,19 +20,21 @@ Requirement text (generated):
         under a folder named `.venv`, `venv`, `node_modules`, `__pycache__`, `.pytest_cache`,
         `.mypy_cache`, `.ruff_cache`, `.tox`, `dist`, `build`, `.cache`, `.next`, `target`,
         `.lockstep`, `.code2check`, `.work` or `mutants` (mutmut's output), or a name in the
-        `cache_folders` setting, or an `.egg-info` folder, at any depth; a size that cannot be read
-        SHALL count as reaching the limit. A lane failing only this check SHALL be kept with the
-        reason `holds ignored non-cache files: <up to 5 paths>`, because `git worktree remove`
-        deletes ignored files even without `--force`; a removed lane's smaller ignored non-cache
-        files SHALL be listed in the day's log. Every other lane SHALL be kept and listed with the
-        reason, except an idle lane whose content is not on the remote default branch, which the
-        requirement "Archive then remove idle unmerged lanes" governs, and a lane with uncommitted
-        changes idle past the rescue limit, which the requirement "Rescue idle uncommitted work to a
-        pushed branch" governs. Only one sweep SHALL run at a time on a machine: a run that finds
-        another holding the lock file `.worktree-cleanup.lock` in the log folder SHALL print that
-        another sweep is running and exit 0, changing nothing. Each removal SHALL append the branch
-        name, its tip and the command that restores the branch to one log file per day. Removal
-        SHALL first move the worktree aside with `git worktree move` to the hidden sibling
+        `cache_folders` setting, or an `.egg-info` folder, at any depth, or a path the repository
+        declares in `addons.worktree-cleanup.regenerable` (requirement "Count ignored files a
+        repository declares regenerable as caches"); a size that cannot be read SHALL count as
+        reaching the limit. A lane failing only this check SHALL be kept with the reason `holds
+        ignored non-cache files: <up to 5 paths>`, because `git worktree remove` deletes ignored
+        files even without `--force`; a removed lane's smaller ignored non-cache files SHALL be
+        listed in the day's log. Every other lane SHALL be kept and listed with the reason, except
+        an idle lane whose content is not on the remote default branch, which the requirement
+        "Archive then remove idle unmerged lanes" governs, and a lane with uncommitted changes idle
+        past the rescue limit, which the requirement "Rescue idle uncommitted work to a pushed
+        branch" governs. Only one sweep SHALL run at a time on a machine: a run that finds another
+        holding the lock file `.worktree-cleanup.lock` in the log folder SHALL print that another
+        sweep is running and exit 0, changing nothing. Each removal SHALL append the branch name,
+        its tip and the command that restores the branch to one log file per day. Removal SHALL
+        first move the worktree aside with `git worktree move` to the hidden sibling
         `.<name>.lane-sweep-removing`, so the lane's own path disappears in one step, and SHALL then
         run `git worktree remove` without `--force`. When the move fails nothing is changed. When a
         process uses the moved tree, a folder in it cannot be written, or the removal fails while
@@ -72,14 +74,15 @@ Requirement text (generated):
 
 from __future__ import annotations
 
+import fnmatch
 import os
 import re
 import time
 from collections.abc import Callable
 from pathlib import Path
 
-from aes_addons.worktree_cleanup.gitlane import Lane, git, github_slug, repo_is_private
-from aes_addons.worktree_cleanup.settings import extra_cache_folders, owner
+from aes_addons.worktree_cleanup.gitlane import Lane, default_branch, git, github_slug, repo_is_private
+from aes_addons.worktree_cleanup.settings import extra_cache_folders, owner, regenerable_globs
 from aes_addons.worktree_cleanup.usage import busy
 
 REMOVE_TIMEOUT = 600
@@ -97,13 +100,54 @@ REBUILDABLE = frozenset({".venv", "venv", "node_modules", "__pycache__", ".pytes
 IGNORED_KEEP_BYTES = 1024 * 1024
 
 
-def _is_cache(rel: str, names: frozenset[str] | None = None) -> bool:
-    """True when a lane-relative path lies under a regenerable cache folder (any component) or an .egg-info."""
+def _declared(rel: str, globs: tuple[str, ...]) -> bool:
+    """True when a lane-relative path, or a folder above it, matches a glob the repository declares regenerable."""
+    parts = Path(rel.rstrip("/")).parts
+    return any(fnmatch.fnmatch("/".join(parts[:i]), g) for i in range(1, len(parts) + 1) for g in globs)
+
+
+def _is_cache(rel: str, names: frozenset[str] | None = None, globs: tuple[str, ...] = ()) -> bool:
+    """True when a lane-relative path lies under a regenerable cache folder (any component) or an .egg-info,
+    or matches the repository's declared regenerable globs."""
     caches = REBUILDABLE if names is None else names
-    return any(part in caches or part.endswith(".egg-info") for part in Path(rel.rstrip("/")).parts)
+    return any(part in caches or part.endswith(".egg-info") for part in Path(rel.rstrip("/")).parts) or _declared(rel, globs)
 
 
-def _non_cache_bytes(path: Path, limit: int, names: frozenset[str] | None = None) -> int:
+def declared_regenerable(lane: Lane) -> tuple[str, ...]:
+    """The repository's `addons.worktree-cleanup.regenerable` globs from lockstep.yaml on the remote default branch.
+
+    Never the lane's own branch or working tree, so a branch cannot mark its own outputs as deletable.
+
+    Implements: worktree-cleanup/count-ignored-files-a-repository-declares-regenerable-as-caches
+
+    Requirement text (generated):
+        worktree-cleanup/count-ignored-files-a-repository-declares-regenerable-as-caches:
+            `aes-worktree-cleanup` SHALL read `addons.worktree-cleanup.regenerable`, a list of path
+            globs relative to the repository root, from `lockstep.yaml` on the repository's remote
+            default branch, and SHALL count an ignored path as a regenerable cache when the path, or
+            any folder above it, matches one of the globs (Python `fnmatch`, where `*` also matches
+            `/`). This applies to every check of ignored non-cache files ("Remove finished lanes and
+            report the rest", archive, rescue and leftover clones) and to files inside an ignored
+            folder that git reports as one entry; a folder holding only declared files is not
+            listed. A declaration that exists only on a lane's own branch or working tree SHALL NOT
+            count. A repository with no `lockstep.yaml` on that branch, no such key, a file that is
+            not valid YAML, or a value that is not a list of non-empty text SHALL count nothing
+            extra, so its lanes are kept as before, and the sweep SHALL go on. `lockstep.yaml` SHALL
+            accept a top-level `addons:` mapping, and `lockstep check` SHALL report an
+            `addons.worktree-cleanup.regenerable` that is not a list of non-empty text. A repository
+            made from the template SHALL declare `docs/links.json`, `docs/status.md` and
+            `generated/wiki/results.md`, which `lockstep check project` writes and the template's
+            `.gitignore` ignores.
+    """
+    base = default_branch(lane.path)
+    if base is None:
+        return ()
+    shown = git(lane.path, "show", f"{base}:lockstep.yaml")
+    return regenerable_globs(shown.stdout if shown.returncode == 0 else None)
+
+
+def _non_cache_bytes(path: Path, limit: int, names: frozenset[str] | None = None,
+                     globs: tuple[str, ...] = (), root: Path | None = None) -> int:
     """Bytes of the non-cache files at path (a file or folder), stopping once limit is reached.
 
     Cache folders nested inside are skipped; symbolic links are not followed. A file whose size cannot be read
@@ -120,8 +164,12 @@ def _non_cache_bytes(path: Path, limit: int, names: frozenset[str] | None = None
     for folder, dirs, files in os.walk(path, followlinks=False, onerror=errors.append):
         if errors:
             return limit
-        dirs[:] = [d for d in dirs if d not in caches and not d.endswith(".egg-info")]
+        rel = os.path.relpath(folder, root) if globs and root is not None else ""
+        dirs[:] = [d for d in dirs if d not in caches and not d.endswith(".egg-info")
+                   and not (rel and _declared(os.path.join(rel, d), globs))]
         for name in files:
+            if rel and _declared(os.path.join(rel, name), globs):
+                continue
             try:
                 total += os.lstat(os.path.join(folder, name)).st_size
             except OSError:
@@ -138,17 +186,18 @@ def ignored_entries(lane: Lane, limit: int = IGNORED_KEEP_BYTES) -> tuple[list[s
     only caches is not listed. A failed `git status` returns ["(git status --ignored failed)"] at limit bytes.
     """
     caches = REBUILDABLE | extra_cache_folders()
+    globs = declared_regenerable(lane)
     out = git(lane.path, "status", "--porcelain", "-z", "--ignored")
     if out.returncode != 0:
         return ["(git status --ignored failed)"], limit
     # git leaves out a folder it cannot open and only warns (exit 0); what it holds cannot be measured, so it counts
     # as reaching the limit (another user's database volume would make the removal stop partway).
-    found = [p for p in re.findall(r"could not open directory '([^']+)'", out.stderr) if not _is_cache(p, caches)]
+    found = [p for p in re.findall(r"could not open directory '([^']+)'", out.stderr) if not _is_cache(p, caches, globs)]
     total = limit if found else 0
     for entry in out.stdout.split("\0"):
-        if not entry.startswith("!! ") or _is_cache(entry[3:], caches):
+        if not entry.startswith("!! ") or _is_cache(entry[3:], caches, globs):
             continue
-        size = _non_cache_bytes(lane.path / entry[3:], max(limit - total, 1), caches)
+        size = _non_cache_bytes(lane.path / entry[3:], max(limit - total, 1), caches, globs, lane.path)
         if size or not entry.endswith("/"):
             found.append(entry[3:])
             total = min(total + size, limit)
@@ -179,31 +228,33 @@ def ignored_keep_reason(lane: Lane) -> str | None:
             `.venv`, `venv`, `node_modules`, `__pycache__`, `.pytest_cache`, `.mypy_cache`,
             `.ruff_cache`, `.tox`, `dist`, `build`, `.cache`, `.next`, `target`, `.lockstep`,
             `.code2check`, `.work` or `mutants` (mutmut's output), or a name in the `cache_folders`
-            setting, or an `.egg-info` folder, at any depth; a size that cannot be read SHALL count
-            as reaching the limit. A lane failing only this check SHALL be kept with the reason
-            `holds ignored non-cache files: <up to 5 paths>`, because `git worktree remove` deletes
-            ignored files even without `--force`; a removed lane's smaller ignored non-cache files
-            SHALL be listed in the day's log. Every other lane SHALL be kept and listed with the
-            reason, except an idle lane whose content is not on the remote default branch, which the
-            requirement "Archive then remove idle unmerged lanes" governs, and a lane with
-            uncommitted changes idle past the rescue limit, which the requirement "Rescue idle
-            uncommitted work to a pushed branch" governs. Only one sweep SHALL run at a time on a
-            machine: a run that finds another holding the lock file `.worktree-cleanup.lock` in the
-            log folder SHALL print that another sweep is running and exit 0, changing nothing. Each
-            removal SHALL append the branch name, its tip and the command that restores the branch
-            to one log file per day. Removal SHALL first move the worktree aside with `git worktree
-            move` to the hidden sibling `.<name>.lane-sweep-removing`, so the lane's own path
-            disappears in one step, and SHALL then run `git worktree remove` without `--force`. When
-            the move fails nothing is changed. When a process uses the moved tree, a folder in it
-            cannot be written, or the removal fails while the moved tree's tracked files are intact,
-            it SHALL be moved back. When the removal fails after deleting files, the remains SHALL
-            stay at the hidden path, the branch SHALL be kept, and the log SHALL name the command
-            that recreates the lane; a later sweep SHALL keep and list such a hidden path. A git
-            command that times out SHALL count as a failed step and SHALL NOT stop the sweep.
-            Without `--apply` it SHALL only report. Worktree records whose folder is gone SHALL be
-            pruned. `ship` SHALL run the sweep for its repository right after the pull request reads
-            back MERGED, passing its own lane as `--merged-lane` so that lane skips only the idle
-            wait; a failed sweep SHALL NOT fail the ship.
+            setting, or an `.egg-info` folder, at any depth, or a path the repository declares in
+            `addons.worktree-cleanup.regenerable` (requirement "Count ignored files a repository
+            declares regenerable as caches"); a size that cannot be read SHALL count as reaching the
+            limit. A lane failing only this check SHALL be kept with the reason `holds ignored
+            non-cache files: <up to 5 paths>`, because `git worktree remove` deletes ignored files
+            even without `--force`; a removed lane's smaller ignored non-cache files SHALL be listed
+            in the day's log. Every other lane SHALL be kept and listed with the reason, except an
+            idle lane whose content is not on the remote default branch, which the requirement
+            "Archive then remove idle unmerged lanes" governs, and a lane with uncommitted changes
+            idle past the rescue limit, which the requirement "Rescue idle uncommitted work to a
+            pushed branch" governs. Only one sweep SHALL run at a time on a machine: a run that
+            finds another holding the lock file `.worktree-cleanup.lock` in the log folder SHALL
+            print that another sweep is running and exit 0, changing nothing. Each removal SHALL
+            append the branch name, its tip and the command that restores the branch to one log file
+            per day. Removal SHALL first move the worktree aside with `git worktree move` to the
+            hidden sibling `.<name>.lane-sweep-removing`, so the lane's own path disappears in one
+            step, and SHALL then run `git worktree remove` without `--force`. When the move fails
+            nothing is changed. When a process uses the moved tree, a folder in it cannot be
+            written, or the removal fails while the moved tree's tracked files are intact, it SHALL
+            be moved back. When the removal fails after deleting files, the remains SHALL stay at
+            the hidden path, the branch SHALL be kept, and the log SHALL name the command that
+            recreates the lane; a later sweep SHALL keep and list such a hidden path. A git command
+            that times out SHALL count as a failed step and SHALL NOT stop the sweep. Without
+            `--apply` it SHALL only report. Worktree records whose folder is gone SHALL be pruned.
+            `ship` SHALL run the sweep for its repository right after the pull request reads back
+            MERGED, passing its own lane as `--merged-lane` so that lane skips only the idle wait; a
+            failed sweep SHALL NOT fail the ship.
     """
     found, total = ignored_entries(lane)
     if total < IGNORED_KEEP_BYTES:

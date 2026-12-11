@@ -27,6 +27,21 @@ Implemented by:
 - Scenario `an-archive-ref-is-pushed-only-to-a-private-repository-of-the-configured-owner`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_an_archive_ref_is_pushed_only_to_a_private_repository_of_the_configured_owner` ([`tests/aes_addons/test_worktree_cleanup.py:761`](../../tests/aes_addons/test_worktree_cleanup.py#L761))
 - Scenario `the-archive-limit-comes-from-the-add-on-settings`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_the_archive_limit_comes_from_the_add_on_settings` ([`tests/aes_addons/test_worktree_cleanup.py:794`](../../tests/aes_addons/test_worktree_cleanup.py#L794))
 
+## count ignored files a repository declares regenerable as caches
+
+ID: `worktree-cleanup/count-ignored-files-a-repository-declares-regenerable-as-caches` — Status: **implemented and tested**
+
+`aes-worktree-cleanup` SHALL read `addons.worktree-cleanup.regenerable`, a list of path globs relative to the repository root, from `lockstep.yaml` on the repository's remote default branch, and SH... ([spec](../../openspec/specs/worktree-cleanup/spec.md))
+
+Implemented by:
+
+- `aes_addons.worktree_cleanup.removal.declared_regenerable` — [`src/aes_addons/worktree_cleanup/removal.py:116`](../../src/aes_addons/worktree_cleanup/removal.py#L116)
+- `aes_addons.worktree_cleanup.settings.regenerable_globs` — [`src/aes_addons/worktree_cleanup/settings.py:162`](../../src/aes_addons/worktree_cleanup/settings.py#L162)
+
+- Scenario `a-lane-holding-only-declared-regenerable-files-is-removed`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_a_lane_holding_only_declared_regenerable_files_is_removed` ([`tests/aes_addons/test_worktree_cleanup.py:919`](../../tests/aes_addons/test_worktree_cleanup.py#L919))
+- Scenario `an-undeclared-ignored-file-still-keeps-the-lane`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_an_undeclared_ignored_file_still_keeps_the_lane` ([`tests/aes_addons/test_worktree_cleanup.py:932`](../../tests/aes_addons/test_worktree_cleanup.py#L932))
+- Scenario `a-declaration-only-on-the-lane-s-branch-does-not-count`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_a_declaration_only_on_the_lanes_branch_does_not_count` ([`tests/aes_addons/test_worktree_cleanup.py:948`](../../tests/aes_addons/test_worktree_cleanup.py#L948))
+
 ## count kept lanes per repository
 
 ID: `worktree-cleanup/count-kept-lanes-per-repository` — Status: **implemented and tested**
@@ -37,7 +52,7 @@ Implemented by:
 
 - `aes_addons.worktree_cleanup.sweep` — [`src/aes_addons/worktree_cleanup/sweep.py:1`](../../src/aes_addons/worktree_cleanup/sweep.py#L1)
 
-- Scenario `the-sweep-counts-kept-lanes-per-repository`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_the_sweep_counts_kept_lanes_per_repository` ([`tests/aes_addons/test_worktree_cleanup.py:785`](../../tests/aes_addons/test_worktree_cleanup.py#L785)), `tests/aes_addons/test_worktree_cleanup.py::test_stale_ignored_kept_lanes_are_surfaced_in_report` ([`tests/aes_addons/test_worktree_cleanup.py:911`](../../tests/aes_addons/test_worktree_cleanup.py#L911))
+- Scenario `the-sweep-counts-kept-lanes-per-repository`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_the_sweep_counts_kept_lanes_per_repository` ([`tests/aes_addons/test_worktree_cleanup.py:785`](../../tests/aes_addons/test_worktree_cleanup.py#L785)), `tests/aes_addons/test_worktree_cleanup.py::test_stale_ignored_kept_lanes_are_surfaced_in_report` ([`tests/aes_addons/test_worktree_cleanup.py:962`](../../tests/aes_addons/test_worktree_cleanup.py#L962))
 
 ## fast forward primary checkouts that are clean and idle
 
@@ -69,10 +84,10 @@ Implemented by:
 
 - `aes_addons.worktree_cleanup.review` — [`src/aes_addons/worktree_cleanup/review.py:1`](../../src/aes_addons/worktree_cleanup/review.py#L1)
 
-- Scenario `a-run-that-rescued-a-lane-comments-on-the-open-review-issue`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_a_run_that_rescued_a_lane_comments_on_the_open_review_issue` ([`tests/aes_addons/test_worktree_cleanup.py:1207`](../../tests/aes_addons/test_worktree_cleanup.py#L1207))
-- Scenario `the-first-rescue-opens-the-review-issue`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_the_first_rescue_opens_the_review_issue` ([`tests/aes_addons/test_worktree_cleanup.py:1220`](../../tests/aes_addons/test_worktree_cleanup.py#L1220))
-- Scenario `a-failed-issue-call-keeps-the-rescue-and-fails-the-run`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_a_failed_issue_call_keeps_the_rescue_and_fails_the_run` ([`tests/aes_addons/test_worktree_cleanup.py:1231`](../../tests/aes_addons/test_worktree_cleanup.py#L1231))
-- Scenario `a-run-with-nothing-rescued-leaves-the-issue-alone`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_a_run_with_nothing_rescued_leaves_the_issue_alone` ([`tests/aes_addons/test_worktree_cleanup.py:1241`](../../tests/aes_addons/test_worktree_cleanup.py#L1241))
+- Scenario `a-run-that-rescued-a-lane-comments-on-the-open-review-issue`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_a_run_that_rescued_a_lane_comments_on_the_open_review_issue` ([`tests/aes_addons/test_worktree_cleanup.py:1258`](../../tests/aes_addons/test_worktree_cleanup.py#L1258))
+- Scenario `the-first-rescue-opens-the-review-issue`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_the_first_rescue_opens_the_review_issue` ([`tests/aes_addons/test_worktree_cleanup.py:1271`](../../tests/aes_addons/test_worktree_cleanup.py#L1271))
+- Scenario `a-failed-issue-call-keeps-the-rescue-and-fails-the-run`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_a_failed_issue_call_keeps_the_rescue_and_fails_the_run` ([`tests/aes_addons/test_worktree_cleanup.py:1282`](../../tests/aes_addons/test_worktree_cleanup.py#L1282))
+- Scenario `a-run-with-nothing-rescued-leaves-the-issue-alone`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_a_run_with_nothing_rescued_leaves_the_issue_alone` ([`tests/aes_addons/test_worktree_cleanup.py:1292`](../../tests/aes_addons/test_worktree_cleanup.py#L1292))
 
 ## keep lanes git will not remove without force
 
@@ -123,9 +138,9 @@ Implemented by:
 
 - `aes_addons.worktree_cleanup.gitlane` — [`src/aes_addons/worktree_cleanup/gitlane.py:1`](../../src/aes_addons/worktree_cleanup/gitlane.py#L1)
 
-- Scenario `an-orphan-local-branch-whose-commits-are-on-main-is-pruned`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_orphan_merged_and_squash_merged_branches_are_pruned` ([`tests/aes_addons/test_worktree_cleanup.py:927`](../../tests/aes_addons/test_worktree_cleanup.py#L927))
-- Scenario `an-orphan-local-branch-at-a-merged-pull-request-head-is-pruned`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_orphan_branch_at_merged_pr_head_is_pruned` ([`tests/aes_addons/test_worktree_cleanup.py:950`](../../tests/aes_addons/test_worktree_cleanup.py#L950))
-- Scenario `unmerged-keep-and-checked-out-orphan-branches-are-preserved`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_unmerged_keep_and_dry_run_orphan_branches_are_preserved` ([`tests/aes_addons/test_worktree_cleanup.py:966`](../../tests/aes_addons/test_worktree_cleanup.py#L966))
+- Scenario `an-orphan-local-branch-whose-commits-are-on-main-is-pruned`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_orphan_merged_and_squash_merged_branches_are_pruned` ([`tests/aes_addons/test_worktree_cleanup.py:978`](../../tests/aes_addons/test_worktree_cleanup.py#L978))
+- Scenario `an-orphan-local-branch-at-a-merged-pull-request-head-is-pruned`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_orphan_branch_at_merged_pr_head_is_pruned` ([`tests/aes_addons/test_worktree_cleanup.py:1001`](../../tests/aes_addons/test_worktree_cleanup.py#L1001))
+- Scenario `unmerged-keep-and-checked-out-orphan-branches-are-preserved`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_unmerged_keep_and_dry_run_orphan_branches_are_preserved` ([`tests/aes_addons/test_worktree_cleanup.py:1017`](../../tests/aes_addons/test_worktree_cleanup.py#L1017))
 
 ## remove finished lanes and report the rest
 
@@ -137,7 +152,7 @@ Implemented by:
 
 - `aes_addons.worktree_cleanup.gitlane` — [`src/aes_addons/worktree_cleanup/gitlane.py:1`](../../src/aes_addons/worktree_cleanup/gitlane.py#L1)
 - `aes_addons.worktree_cleanup.removal` — [`src/aes_addons/worktree_cleanup/removal.py:1`](../../src/aes_addons/worktree_cleanup/removal.py#L1)
-- `aes_addons.worktree_cleanup.removal.ignored_keep_reason` — [`src/aes_addons/worktree_cleanup/removal.py:158`](../../src/aes_addons/worktree_cleanup/removal.py#L158)
+- `aes_addons.worktree_cleanup.removal.ignored_keep_reason` — [`src/aes_addons/worktree_cleanup/removal.py:207`](../../src/aes_addons/worktree_cleanup/removal.py#L207)
 - `aes_addons.worktree_cleanup.sweep` — [`src/aes_addons/worktree_cleanup/sweep.py:1`](../../src/aes_addons/worktree_cleanup/sweep.py#L1)
 - `aes_addons.worktree_cleanup.usage` — [`src/aes_addons/worktree_cleanup/usage.py:1`](../../src/aes_addons/worktree_cleanup/usage.py#L1)
 
@@ -174,18 +189,18 @@ Implemented by:
 
 - `aes_addons.worktree_cleanup.leftovers` — [`src/aes_addons/worktree_cleanup/leftovers.py:1`](../../src/aes_addons/worktree_cleanup/leftovers.py#L1)
 
-- Scenario `a-clean-launcher-locked-lane-on-a-remote-is-removed`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_a_clean_launcher_locked_lane_on_a_remote_is_removed` ([`tests/aes_addons/test_worktree_cleanup.py:1276`](../../tests/aes_addons/test_worktree_cleanup.py#L1276))
-- Scenario `a-launcher-locked-lane-with-changes-or-unpushed-work-is-kept`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_a_launcher_locked_lane_with_changes_or_unpushed_work_is_kept` ([`tests/aes_addons/test_worktree_cleanup.py:1283`](../../tests/aes_addons/test_worktree_cleanup.py#L1283))
-- Scenario `a-launcher-locked-lane-a-process-uses-is-kept`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_a_clean_launcher_locked_lane_a_process_uses_is_kept` ([`tests/aes_addons/test_worktree_cleanup.py:1404`](../../tests/aes_addons/test_worktree_cleanup.py#L1404))
-- Scenario `a-lock-naming-a-missing-unit-is-stale`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_a_lock_naming_a_missing_unit_is_stale_and_an_existing_unit_keeps_the_lane` ([`tests/aes_addons/test_worktree_cleanup.py:1299`](../../tests/aes_addons/test_worktree_cleanup.py#L1299))
-- Scenario `each-leftover-removal-can-be-switched-off`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_each_leftover_removal_can_be_switched_off` ([`tests/aes_addons/test_worktree_cleanup.py:1312`](../../tests/aes_addons/test_worktree_cleanup.py#L1312)), `tests/aes_addons/test_worktree_cleanup.py::test_a_mistyped_leftover_switch_stops_the_run` ([`tests/aes_addons/test_worktree_cleanup.py:1397`](../../tests/aes_addons/test_worktree_cleanup.py#L1397))
-- Scenario `empty-folder-trees-are-removed-with-rmdir-semantics`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_empty_folder_trees_are_removed_and_folders_with_files_stay` ([`tests/aes_addons/test_worktree_cleanup.py:1325`](../../tests/aes_addons/test_worktree_cleanup.py#L1325))
-- Scenario `a-standalone-clone-with-every-commit-on-a-remote-is-removed`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_a_standalone_clone_with_every_commit_on_a_remote_is_removed` ([`tests/aes_addons/test_worktree_cleanup.py:1349`](../../tests/aes_addons/test_worktree_cleanup.py#L1349))
-- Scenario `a-standalone-clone-with-unpushed-commits-is-bundled-first`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_a_standalone_clone_with_unpushed_commits_is_bundled_first_and_a_dirty_one_is_kept` ([`tests/aes_addons/test_worktree_cleanup.py:1356`](../../tests/aes_addons/test_worktree_cleanup.py#L1356))
-- Scenario `changes-to-generated-files-alone-do-not-keep-a-lane`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_changes_to_generated_files_alone_do_not_keep_a_lane_but_a_real_edit_does` ([`tests/aes_addons/test_worktree_cleanup.py:1369`](../../tests/aes_addons/test_worktree_cleanup.py#L1369))
-- Scenario `a-folder-whose-worktree-record-is-gone-is-moved-aside`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_a_folder_whose_worktree_record_is_gone_is_moved_aside` ([`tests/aes_addons/test_worktree_cleanup.py:1386`](../../tests/aes_addons/test_worktree_cleanup.py#L1386))
-- Scenario `a-clone-whose-remote-branch-was-deleted-is-bundled-first`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_a_clone_whose_remote_branch_was_deleted_is_bundled_not_trusted_to_a_stale_ref` ([`tests/aes_addons/test_worktree_cleanup.py:1438`](../../tests/aes_addons/test_worktree_cleanup.py#L1438))
-- Scenario `a-report-only-run-lists-leftovers-and-writes-no-bundle`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_a_report_only_run_lists_leftovers_and_writes_no_bundle` ([`tests/aes_addons/test_worktree_cleanup.py:1418`](../../tests/aes_addons/test_worktree_cleanup.py#L1418))
+- Scenario `a-clean-launcher-locked-lane-on-a-remote-is-removed`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_a_clean_launcher_locked_lane_on_a_remote_is_removed` ([`tests/aes_addons/test_worktree_cleanup.py:1327`](../../tests/aes_addons/test_worktree_cleanup.py#L1327))
+- Scenario `a-launcher-locked-lane-with-changes-or-unpushed-work-is-kept`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_a_launcher_locked_lane_with_changes_or_unpushed_work_is_kept` ([`tests/aes_addons/test_worktree_cleanup.py:1334`](../../tests/aes_addons/test_worktree_cleanup.py#L1334))
+- Scenario `a-launcher-locked-lane-a-process-uses-is-kept`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_a_clean_launcher_locked_lane_a_process_uses_is_kept` ([`tests/aes_addons/test_worktree_cleanup.py:1455`](../../tests/aes_addons/test_worktree_cleanup.py#L1455))
+- Scenario `a-lock-naming-a-missing-unit-is-stale`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_a_lock_naming_a_missing_unit_is_stale_and_an_existing_unit_keeps_the_lane` ([`tests/aes_addons/test_worktree_cleanup.py:1350`](../../tests/aes_addons/test_worktree_cleanup.py#L1350))
+- Scenario `each-leftover-removal-can-be-switched-off`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_each_leftover_removal_can_be_switched_off` ([`tests/aes_addons/test_worktree_cleanup.py:1363`](../../tests/aes_addons/test_worktree_cleanup.py#L1363)), `tests/aes_addons/test_worktree_cleanup.py::test_a_mistyped_leftover_switch_stops_the_run` ([`tests/aes_addons/test_worktree_cleanup.py:1448`](../../tests/aes_addons/test_worktree_cleanup.py#L1448))
+- Scenario `empty-folder-trees-are-removed-with-rmdir-semantics`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_empty_folder_trees_are_removed_and_folders_with_files_stay` ([`tests/aes_addons/test_worktree_cleanup.py:1376`](../../tests/aes_addons/test_worktree_cleanup.py#L1376))
+- Scenario `a-standalone-clone-with-every-commit-on-a-remote-is-removed`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_a_standalone_clone_with_every_commit_on_a_remote_is_removed` ([`tests/aes_addons/test_worktree_cleanup.py:1400`](../../tests/aes_addons/test_worktree_cleanup.py#L1400))
+- Scenario `a-standalone-clone-with-unpushed-commits-is-bundled-first`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_a_standalone_clone_with_unpushed_commits_is_bundled_first_and_a_dirty_one_is_kept` ([`tests/aes_addons/test_worktree_cleanup.py:1407`](../../tests/aes_addons/test_worktree_cleanup.py#L1407))
+- Scenario `changes-to-generated-files-alone-do-not-keep-a-lane`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_changes_to_generated_files_alone_do_not_keep_a_lane_but_a_real_edit_does` ([`tests/aes_addons/test_worktree_cleanup.py:1420`](../../tests/aes_addons/test_worktree_cleanup.py#L1420))
+- Scenario `a-folder-whose-worktree-record-is-gone-is-moved-aside`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_a_folder_whose_worktree_record_is_gone_is_moved_aside` ([`tests/aes_addons/test_worktree_cleanup.py:1437`](../../tests/aes_addons/test_worktree_cleanup.py#L1437))
+- Scenario `a-clone-whose-remote-branch-was-deleted-is-bundled-first`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_a_clone_whose_remote_branch_was_deleted_is_bundled_not_trusted_to_a_stale_ref` ([`tests/aes_addons/test_worktree_cleanup.py:1489`](../../tests/aes_addons/test_worktree_cleanup.py#L1489))
+- Scenario `a-report-only-run-lists-leftovers-and-writes-no-bundle`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_a_report_only_run_lists_leftovers_and_writes_no_bundle` ([`tests/aes_addons/test_worktree_cleanup.py:1469`](../../tests/aes_addons/test_worktree_cleanup.py#L1469))
 
 ## rescue idle uncommitted work to a pushed branch
 
@@ -197,15 +212,15 @@ Implemented by:
 
 - `aes_addons.worktree_cleanup.rescue` — [`src/aes_addons/worktree_cleanup/rescue.py:1`](../../src/aes_addons/worktree_cleanup/rescue.py#L1)
 
-- Scenario `an-idle-dirty-lane-is-rescued-and-removed`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_an_idle_dirty_lane_is_rescued_and_removed` ([`tests/aes_addons/test_worktree_cleanup.py:1099`](../../tests/aes_addons/test_worktree_cleanup.py#L1099))
-- Scenario `a-refused-commit-leaves-the-lane-as-it-was`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_a_refused_commit_leaves_the_lane_as_it_was` ([`tests/aes_addons/test_worktree_cleanup.py:1116`](../../tests/aes_addons/test_worktree_cleanup.py#L1116))
-- Scenario `a-refused-push-leaves-the-lane-as-it-was`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_a_refused_push_leaves_the_lane_as_it_was` ([`tests/aes_addons/test_worktree_cleanup.py:1127`](../../tests/aes_addons/test_worktree_cleanup.py#L1127))
-- Scenario `a-staged-secret-stops-the-rescue`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_a_staged_secret_stops_the_rescue` ([`tests/aes_addons/test_worktree_cleanup.py:1139`](../../tests/aes_addons/test_worktree_cleanup.py#L1139))
-- Scenario `a-dirty-lane-of-a-public-repository-is-kept`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_a_dirty_lane_of_a_public_repository_is_kept` ([`tests/aes_addons/test_worktree_cleanup.py:1152`](../../tests/aes_addons/test_worktree_cleanup.py#L1152))
-- Scenario `a-lane-in-the-middle-of-a-rebase-is-kept`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_a_lane_in_the_middle_of_a_rebase_is_kept` ([`tests/aes_addons/test_worktree_cleanup.py:1161`](../../tests/aes_addons/test_worktree_cleanup.py#L1161))
-- Scenario `a-lane-edited-recently-is-not-rescued`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_a_lane_edited_recently_is_not_rescued` ([`tests/aes_addons/test_worktree_cleanup.py:1170`](../../tests/aes_addons/test_worktree_cleanup.py#L1170))
-- Scenario `a-taken-rescue-name-gets-a-suffix`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_a_taken_rescue_name_gets_a_suffix` ([`tests/aes_addons/test_worktree_cleanup.py:1180`](../../tests/aes_addons/test_worktree_cleanup.py#L1180))
-- Scenario `without-apply-a-dirty-lane-is-only-listed-as-rescuable`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_without_apply_a_dirty_lane_is_only_listed_as_rescuable` ([`tests/aes_addons/test_worktree_cleanup.py:1191`](../../tests/aes_addons/test_worktree_cleanup.py#L1191))
+- Scenario `an-idle-dirty-lane-is-rescued-and-removed`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_an_idle_dirty_lane_is_rescued_and_removed` ([`tests/aes_addons/test_worktree_cleanup.py:1150`](../../tests/aes_addons/test_worktree_cleanup.py#L1150))
+- Scenario `a-refused-commit-leaves-the-lane-as-it-was`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_a_refused_commit_leaves_the_lane_as_it_was` ([`tests/aes_addons/test_worktree_cleanup.py:1167`](../../tests/aes_addons/test_worktree_cleanup.py#L1167))
+- Scenario `a-refused-push-leaves-the-lane-as-it-was`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_a_refused_push_leaves_the_lane_as_it_was` ([`tests/aes_addons/test_worktree_cleanup.py:1178`](../../tests/aes_addons/test_worktree_cleanup.py#L1178))
+- Scenario `a-staged-secret-stops-the-rescue`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_a_staged_secret_stops_the_rescue` ([`tests/aes_addons/test_worktree_cleanup.py:1190`](../../tests/aes_addons/test_worktree_cleanup.py#L1190))
+- Scenario `a-dirty-lane-of-a-public-repository-is-kept`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_a_dirty_lane_of_a_public_repository_is_kept` ([`tests/aes_addons/test_worktree_cleanup.py:1203`](../../tests/aes_addons/test_worktree_cleanup.py#L1203))
+- Scenario `a-lane-in-the-middle-of-a-rebase-is-kept`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_a_lane_in_the_middle_of_a_rebase_is_kept` ([`tests/aes_addons/test_worktree_cleanup.py:1212`](../../tests/aes_addons/test_worktree_cleanup.py#L1212))
+- Scenario `a-lane-edited-recently-is-not-rescued`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_a_lane_edited_recently_is_not_rescued` ([`tests/aes_addons/test_worktree_cleanup.py:1221`](../../tests/aes_addons/test_worktree_cleanup.py#L1221))
+- Scenario `a-taken-rescue-name-gets-a-suffix`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_a_taken_rescue_name_gets_a_suffix` ([`tests/aes_addons/test_worktree_cleanup.py:1231`](../../tests/aes_addons/test_worktree_cleanup.py#L1231))
+- Scenario `without-apply-a-dirty-lane-is-only-listed-as-rescuable`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_without_apply_a_dirty_lane_is_only_listed_as_rescuable` ([`tests/aes_addons/test_worktree_cleanup.py:1242`](../../tests/aes_addons/test_worktree_cleanup.py#L1242))
 
 ## settings come from config
 
@@ -230,7 +245,7 @@ Implemented by:
 
 - `aes_addons.worktree_cleanup.sweep` — [`src/aes_addons/worktree_cleanup/sweep.py:1`](../../src/aes_addons/worktree_cleanup/sweep.py#L1)
 
-- Scenario `a-symlinked-repository-is-swept-once`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_a_symlinked_repository_is_swept_once` ([`tests/aes_addons/test_worktree_cleanup.py:1254`](../../tests/aes_addons/test_worktree_cleanup.py#L1254))
+- Scenario `a-symlinked-repository-is-swept-once`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_a_symlinked_repository_is_swept_once` ([`tests/aes_addons/test_worktree_cleanup.py:1305`](../../tests/aes_addons/test_worktree_cleanup.py#L1305))
 
 ## switch and tune the add on from the aes settings file
 
@@ -243,7 +258,7 @@ Implemented by:
 - `aes_addons.worktree_cleanup.settings` — [`src/aes_addons/worktree_cleanup/settings.py:1`](../../src/aes_addons/worktree_cleanup/settings.py#L1)
 - `aes_addons.worktree_cleanup.sweep` — [`src/aes_addons/worktree_cleanup/sweep.py:1`](../../src/aes_addons/worktree_cleanup/sweep.py#L1)
 
-- Scenario `settings-come-from-the-file-the-machine-config-names`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_settings_come_from_the_file_the_machine_config_names` ([`tests/aes_addons/test_worktree_cleanup.py:995`](../../tests/aes_addons/test_worktree_cleanup.py#L995))
-- Scenario `no-aes-configuration-gives-the-defaults`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_no_aes_configuration_gives_the_defaults` ([`tests/aes_addons/test_worktree_cleanup.py:1009`](../../tests/aes_addons/test_worktree_cleanup.py#L1009))
-- Scenario `the-add-on-switched-off-does-nothing`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_the_add_on_switched_off_does_nothing` ([`tests/aes_addons/test_worktree_cleanup.py:1014`](../../tests/aes_addons/test_worktree_cleanup.py#L1014))
-- Scenario `a-malformed-settings-file-stops-the-run`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_a_malformed_settings_file_stops_the_run` ([`tests/aes_addons/test_worktree_cleanup.py:1024`](../../tests/aes_addons/test_worktree_cleanup.py#L1024))
+- Scenario `settings-come-from-the-file-the-machine-config-names`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_settings_come_from_the_file_the_machine_config_names` ([`tests/aes_addons/test_worktree_cleanup.py:1046`](../../tests/aes_addons/test_worktree_cleanup.py#L1046))
+- Scenario `no-aes-configuration-gives-the-defaults`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_no_aes_configuration_gives_the_defaults` ([`tests/aes_addons/test_worktree_cleanup.py:1060`](../../tests/aes_addons/test_worktree_cleanup.py#L1060))
+- Scenario `the-add-on-switched-off-does-nothing`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_the_add_on_switched_off_does_nothing` ([`tests/aes_addons/test_worktree_cleanup.py:1065`](../../tests/aes_addons/test_worktree_cleanup.py#L1065))
+- Scenario `a-malformed-settings-file-stops-the-run`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_a_malformed_settings_file_stops_the_run` ([`tests/aes_addons/test_worktree_cleanup.py:1075`](../../tests/aes_addons/test_worktree_cleanup.py#L1075))

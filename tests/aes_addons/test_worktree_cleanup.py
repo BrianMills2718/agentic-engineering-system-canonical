@@ -908,6 +908,57 @@ def test_import_linter_cache_and_configured_rebuildable_do_not_keep_a_lane(repo,
     assert not wt2.exists()
 
 
+def declare_regenerable(work: Path, *globs: str) -> None:
+    """Commit lockstep.yaml declaring globs under addons.worktree-cleanup.regenerable to main and push it."""
+    (work / "lockstep.yaml").write_text("addons:\n  worktree-cleanup:\n    regenerable: [" + ", ".join(globs) + "]\n")
+    git(work, "add", "lockstep.yaml")
+    git(work, "commit", "-q", "-m", "declare regenerable outputs")
+    git(work, "push", "-q", "origin", "main")
+
+
+@pytest.mark.req("worktree-cleanup/a-lane-holding-only-declared-regenerable-files-is-removed")
+def test_a_lane_holding_only_declared_regenerable_files_is_removed(repo):
+    ignore_in(repo, "docs/links.json", "generated/wiki/results.md")
+    declare_regenerable(repo, "docs/links.json", "generated/wiki/results.md")
+    wt = lane(repo, "declared-only")
+    big(wt / "docs" / "links.json")
+    big(wt / "generated" / "wiki" / "results.md")
+    land_on_main(repo, "declared-only")
+    age(wt)
+    assert sweep(repo, "--apply") == 0
+    assert not wt.exists()
+
+
+@pytest.mark.req("worktree-cleanup/an-undeclared-ignored-file-still-keeps-the-lane")
+def test_an_undeclared_ignored_file_still_keeps_the_lane(repo, capsys):
+    ignore_in(repo, "docs/links.json", "data/")
+    declare_regenerable(repo, "docs/links.json", "generated/wiki/results.md")
+    wt = lane(repo, "declared-and-data")
+    big(wt / "docs" / "links.json")
+    big(wt / "data" / "x.db")
+    land_on_main(repo, "declared-and-data")
+    age(wt)
+    assert sweep(repo, "--apply") == 0
+    assert wt.exists()
+    out = capsys.readouterr().out
+    assert f"keep {wt} [declared-and-data]: holds ignored non-cache files: data/" in out
+    assert "docs/links.json" not in out
+
+
+@pytest.mark.req("worktree-cleanup/a-declaration-only-on-the-lane-s-branch-does-not-count")
+def test_a_declaration_only_on_the_lanes_branch_does_not_count(repo, capsys):
+    ignore_in(repo, "data/")
+    wt = lane(repo, "self-declared", change=None)
+    (wt / "lockstep.yaml").write_text("addons:\n  worktree-cleanup:\n    regenerable: [data/*]\n")
+    git(wt, "add", "lockstep.yaml")
+    git(wt, "commit", "-q", "-m", "declare my own outputs")
+    big(wt / "data" / "x.db")
+    age(wt, ARCHIVE_IDLE)
+    assert sweep(repo, "--apply") == 0
+    assert wt.exists()
+    assert "holds ignored non-cache files: data/" in capsys.readouterr().out
+
+
 @pytest.mark.req("worktree-cleanup/the-sweep-counts-kept-lanes-per-repository", existing=True)
 def test_stale_ignored_kept_lanes_are_surfaced_in_report(repo, tmp_path, capsys):
     ignore_in(repo, "data/")

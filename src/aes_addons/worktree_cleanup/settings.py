@@ -159,6 +159,47 @@ def extra_cache_folders() -> frozenset[str]:
     return frozenset(t.strip(" \"'[]") for t in re.split(r"[,\s]+", raw) if t.strip(" \"'[]"))
 
 
+def regenerable_globs(text: str | None) -> tuple[str, ...]:
+    """`addons.worktree-cleanup.regenerable` from the text of a repository's lockstep.yaml, () when unusable.
+
+    A missing file, invalid YAML or a value that is not a list of non-empty text counts nothing extra, so the
+    repository's lanes are kept as before and the sweep of other repositories goes on.
+
+    Implements: worktree-cleanup/count-ignored-files-a-repository-declares-regenerable-as-caches
+
+    Requirement text (generated):
+        worktree-cleanup/count-ignored-files-a-repository-declares-regenerable-as-caches:
+            `aes-worktree-cleanup` SHALL read `addons.worktree-cleanup.regenerable`, a list of path
+            globs relative to the repository root, from `lockstep.yaml` on the repository's remote
+            default branch, and SHALL count an ignored path as a regenerable cache when the path, or
+            any folder above it, matches one of the globs (Python `fnmatch`, where `*` also matches
+            `/`). This applies to every check of ignored non-cache files ("Remove finished lanes and
+            report the rest", archive, rescue and leftover clones) and to files inside an ignored
+            folder that git reports as one entry; a folder holding only declared files is not
+            listed. A declaration that exists only on a lane's own branch or working tree SHALL NOT
+            count. A repository with no `lockstep.yaml` on that branch, no such key, a file that is
+            not valid YAML, or a value that is not a list of non-empty text SHALL count nothing
+            extra, so its lanes are kept as before, and the sweep SHALL go on. `lockstep.yaml` SHALL
+            accept a top-level `addons:` mapping, and `lockstep check` SHALL report an
+            `addons.worktree-cleanup.regenerable` that is not a list of non-empty text. A repository
+            made from the template SHALL declare `docs/links.json`, `docs/status.md` and
+            `generated/wiki/results.md`, which `lockstep check project` writes and the template's
+            `.gitignore` ignores.
+    """
+    if not text:
+        return ()
+    try:
+        data = yaml.safe_load(text)
+    except yaml.YAMLError:
+        return ()
+    addons = data.get("addons") if isinstance(data, dict) else None
+    section = addons.get(ADDON) if isinstance(addons, dict) else None
+    globs = section.get("regenerable") if isinstance(section, dict) else None
+    if not isinstance(globs, list) or not all(isinstance(g, str) and g.strip() for g in globs):
+        return ()
+    return tuple(g.strip().rstrip("/") for g in globs)
+
+
 def default_log_dir(name: str) -> Path:
     """~/code2/.<name>-logs where the ~/code2 workspace exists (its scripts read it), else
     ${XDG_STATE_HOME:-~/.local/state}/<name>/logs, so another machine gets no ~/code2 folder."""
