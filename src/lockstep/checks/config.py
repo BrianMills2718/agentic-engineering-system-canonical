@@ -68,8 +68,7 @@ Keys (all optional; a missing file means every default):
     sources:  {human_pattern: "brian"}                    # regex a `Source:` line must start with to count as human
     owner:    SomeGitHubOwner                             # no default; no commit check reads it yet
     likec4:   "1.60.0"                                    # LikeC4 version `arch` runs through npx
-    planning: {gate: block, one_page_plans: warn}         # ship's two planning gates; ship reads them from the
-                                                          # default branch (ship/planning-gates-are-set-in-lockstep-yaml)
+    planning: {intent_check: warn}                        # the intent check's mode (warn | block | off)
 
 The file is data read with `yaml.safe_load`; nothing in it is executed.
 """
@@ -156,24 +155,6 @@ def _mutation_settings(data: dict) -> tuple[str | None, object]:
 
 def planning_modes(data: object) -> dict[str, str]:
     """`block`, `warn` or `off` for each of PLANNING_KEYS from a parsed lockstep.yaml; PLANNING_DEFAULT (`off`) when absent.
-
-    Implements: ship/planning-gates-are-set-in-lockstep-yaml
-
-    Requirement text (generated):
-        ship/planning-gates-are-set-in-lockstep-yaml: `ship` SHALL read `planning.gate` (the
-            planning-package gate) and `planning.one_page_plans` (the one-page-plan check) from
-            `lockstep.yaml` on the default branch at `origin`, never from the branch being shipped.
-            Each SHALL be `block`, `warn` or `off`, a bare YAML `true` meaning `block` and `false`
-            meaning `off`; an absent file, section or key SHALL mean `off`. A gate SHALL be off when
-            either this setting or the `.copier-answers.yml` key says off, and the printed and
-            logged line SHALL name the file that said so (`ship: planning gate: off (lockstep.yaml
-            planning.gate: off)`). Under `warn`, a plan verdict (a validator rejection, a missing
-            planning package, an incomplete one-page plan or a plan-list refusal) SHALL print and
-            log `ship: warning: <gate>: <reason>; not refused (lockstep.yaml planning.<key>: warn)`
-            and the merge SHALL go on, while a validator that cannot be fetched or cannot run SHALL
-            still refuse. Any other value SHALL refuse the merge naming the value, with nothing
-            pushed. The prior-art check is configured separately via `checks.prior-art` in
-            `lockstep.yaml`.
 
     Raises:
         ConfigError: The file or its `planning:` section is not a mapping, a key is unknown, or a mode is not one of MODES.
@@ -435,47 +416,3 @@ def _on_default_branch(repo: Path, name: str) -> str:
     return read("show", f"{default_branch(repo)}:{name}")
 
 
-def copier_answer_on(repo: Path, key: str) -> bool:
-    """False only when `.copier-answers.yml` on the default branch at origin says `key: false`; else True.
-
-    Read from the default branch, never the branch being shipped, so a branch cannot turn its own gate off.
-
-    Implements: ship/add-on-gates-switch-off-from-the-copier-answers
-
-    Requirement text (generated):
-        ship/add-on-gates-switch-off-from-the-copier-answers: `scripts/ship.py` SHALL read the keys
-            `ship_planning_gate` and `ship_one_page_plans` from `.copier-answers.yml` on the default
-            branch at `origin` (never from the branch being shipped, so a branch cannot turn its own
-            gate off), reading each as a top-level `key: value` line. When a key's value is `false`
-            (any letter case), ship SHALL skip that gate (the whole planning gate with its
-            plan-repair and upkeep exceptions, or the one-page-plan check) and print and log `ship:
-            planning gate: off (.copier-answers.yml ship_planning_gate: false)` or `ship: one-page
-            plans: off (.copier-answers.yml ship_one_page_plans: false)`. A missing file, a missing
-            key or any other value SHALL leave the gate on. The prior-art check is governed by
-            `checks.prior-art` in `lockstep.yaml` (defaulting to `block`), not
-            `.copier-answers.yml`.
-    """
-    import re
-    found = re.search(rf"^{re.escape(key)}:[ \t]*(\S+)[ \t]*$", _on_default_branch(repo, ".copier-answers.yml"), re.M)
-    return not (found and found.group(1).strip("'\"").lower() == "false")
-
-
-def validator_source(repo: Path) -> tuple[str, str] | None:
-    """(address, branch) from `planning.validator` in lockstep.yaml on the default branch at origin, else None.
-
-    Raises:
-        ConfigError: That file is not YAML, or `planning.validator` is not a mapping of a text `repo` and optional `ref`.
-    """
-    try:
-        data = yaml.safe_load(_on_default_branch(repo, SIDE_FILE)) or {}
-    except yaml.YAMLError as exc:
-        raise ConfigError(f"{SIDE_FILE} on the default branch is not YAML ({exc})") from exc
-    planning = data.get("planning") if isinstance(data, dict) else None
-    setting = planning.get("validator") if isinstance(planning, dict) else None
-    if setting is None:
-        return None
-    if (not isinstance(setting, dict) or set(setting) - {"repo", "ref"} or not isinstance(setting.get("repo"), str)
-            or not isinstance(setting.get("ref", "main"), str)):
-        raise ConfigError(f"{SIDE_FILE}: planning.validator must be a mapping of a text repo and an optional text ref "
-                          f"(a branch), not {setting!r}")
-    return setting["repo"], setting.get("ref", "main")

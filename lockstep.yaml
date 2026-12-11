@@ -154,8 +154,6 @@ layout:
   - lockstep-checks/docmeta-folders-and-exclusions-are-configurable
   - lockstep-checks/trace-can-flag-untraced-public-source-modules
   - lockstep-checks/core-model-spec-changes-check-for-core-model-in-agents-md
-  - ship/planning-gates-are-set-in-lockstep-yaml
-  - ship/add-on-gates-switch-off-from-the-copier-answers
   - ship/ship-prior-art-gate-obeys-checks-prior-art-from-the-default-branch
   exports:
   - ConfigError
@@ -165,8 +163,6 @@ layout:
   - 'check_setting(repo: Path, name: str) -> str'
   - 'load(root: Path) -> Config'
   - 'planning_setting(repo: Path, key: str) -> str'
-  - 'copier_answer_on(repo: Path, key: str) -> bool'
-  - 'validator_source(repo: Path) -> tuple[str, str] | None'
   tests:
   - tests/lockstep/checks/test_lockstep_check_core_model.py
   - tests/lockstep/checks/test_lockstep_checks_config.py
@@ -188,9 +184,7 @@ layout:
   tests:
   - tests/lockstep/checks/test_lockstep_check_core_model.py
 - path: src/lockstep/checks/gate_records.py
-  purpose: Record each run of ship's planning gates as one JSON line beside ship's day log
-  implements:
-  - ship/every-planning-gate-run-is-recorded
+  purpose: Record each run of the intent check and the prior-art gate as one JSON line beside ship's day log
   exports:
   - 'record_gate_verdict(log: Path, repo: Path, gate: str, mode: str, outcome: str, reason: str | None, *, on_error: Callable[[str], None], extra: dict[str, object] | None=None) -> None'
   tests:
@@ -532,20 +526,6 @@ layout:
   - lockstep-checks/the-plan-is-openspec-plus-layout-rows
   tests:
   - tests/lockstep/test_lockstep_openspec_text.py
-- path: src/lockstep/plan_check.py
-  purpose: '`lockstep plan check [--repo PATH] [--json]`: run Company Planning''s validator on the repository''s plan'
-  implements:
-  - lockstep-checks/lockstep-plan-check-runs-only-company-planning-s-validator
-  - lockstep-checks/the-validator-s-source-is-set-in-lockstep-yaml
-  - lockstep-checks/the-validator-can-use-an-installed-graph-schema
-  exports:
-  - 'fetch_planning_validator(run: Run) -> tuple[str | None, str | None]'
-  - 'validator_command(python: list[str], validator: str, repo: Path) -> list[str]'
-  - 'run_validator(repo: Path) -> tuple[int, str]'
-  - 'plan_cli(argv: list[str]) -> int'
-  tests:
-  - tests/lockstep/test_lockstep_plan_check.py
-  - tests/test_ship.py
 - path: src/lockstep/plan_run.py
   purpose: Run one OpenSpec plan with hidden acceptance tests and a departure report (spec ship)
   exports:
@@ -663,9 +643,7 @@ layout:
   - 'written_paths(command: str, cwd: Path) -> list[Path]'
   - 'is_readonly_shell(command: str) -> bool'
 - path: src/lockstep/ship_planning.py
-  purpose: Ship's shared planning helpers (default check, environment, base merge point, one-page-plan reading); the Company Planning gates are the aes_addons.company_planning add-on
-  implements:
-  - ship/check-every-one-page-plan-a-merge-adds-or-changes
+  purpose: Ship's shared helpers (default check, environment, base merge point) and the one-page-plan text reader kept for code2-workspace's pre-push hook; no ship gate runs the reader
   exports:
   - 'merge_base(repo: Path) -> str'
   - 'outside_fences(text: str) -> str'
@@ -791,17 +769,13 @@ layout:
   tests:
   - tests/test_ship.py
 - path: src/lockstep/ship_gates.py
-  purpose: "Ship's pre-check gates: the prior-art check, the hidden acceptance run, and the Company Planning gates loaded from the add-on in each gate's mode"
+  purpose: "Ship's pre-check gates: the prior-art check and the hidden acceptance run (the Company Planning gates were retired with their add-on)"
   implements:
-  - ship/check-every-one-page-plan-a-merge-adds-or-changes
-  - ship/company-planning-checks-are-a-switchable-add-on
-  - ship/add-on-gates-switch-off-from-the-copier-answers
   - ship/refuse-a-branch-whose-hidden-acceptance-run-failed-or-is-out-of-date
   - ship/refuse-a-merge-whose-openspec-change-lacks-a-prior-art-record
   - ship/ship-prior-art-gate-obeys-checks-prior-art-from-the-default-branch
   exports:
   - 'prior_art_refusal(run: Run, repo: Path) -> str | None'
-  - 'addon_off_line(run: ''Run'', gate: str, key: str) -> None'
   - 'accept_refusal(run: ''Run'', repo: Path, branch: str) -> str | None'
   tests:
   - tests/test_ship.py

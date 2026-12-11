@@ -41,7 +41,7 @@ def test_fresh_repository_gets_all_four(tmp_path, capsys):
         n: "block" for n in CHECK_NAMES if n not in (set(DEFAULT_OFF) - {"layout"}) and n != "core-model"
     }
     assert "layout" not in cfg and "governed" not in cfg and "human_pattern" in cfg["sources"]
-    assert cfg["planning"] == {"gate": False, "one_page_plans": False, "intent_check": "warn"} or cfg["planning"] == {"gate": "off", "one_page_plans": "off", "intent_check": "warn"}
+    assert cfg["planning"] == {"intent_check": "warn"}
     assert cfg["guard"] == {"mode": "warn", "derived_targets": "block"}
     assert "wiki/" in cfg["document_homes"] and "research/" in cfg["document_homes"] and "human-facing/" in cfg["document_homes"]
     assert "generated/wiki/index.md" in (root / "wiki/index.md").read_text()

@@ -84,11 +84,3 @@ git_user_email:
   type: str
   help: Git user email to set for this repository only (empty uses your global git settings)
   default: "{% if code2_workspace %}69022071+BrianMills2718@users.noreply.github.com{% endif %}"
-ship_planning_gate:
-  type: bool
-  help: Should `ship` run the Company Planning package gate (an add-on)?
-  default: false
-ship_one_page_plans:
-  type: bool
-  help: Should `ship` check one-page plans under docs/plans/ (an add-on)?
-  default: false

@@ -1,26 +1,7 @@
-"""Shared planning helpers for `ship`: default check, environment, merge base, one-page-plan reading.
+"""Shared helpers for `ship`: default check, environment, merge base, and the one-page-plan text reader.
 
-Implements: ship/check-every-one-page-plan-a-merge-adds-or-changes
-
-Requirement text (generated):
-    ship/check-every-one-page-plan-a-merge-adds-or-changes: A one-page plan is a `.md` file
-        committed under `docs/plans/` that carries the line `Plan size: small`. Text inside a fenced
-        code block is a quotation, not the page's own: the marker line, the headings and the read
-        line count only outside code blocks. Before the planning gate and the check run,
-        `scripts/ship.py` SHALL check every one-page plan that the merge (from the merge base with
-        the default branch to HEAD) adds, changes or renames, whatever characters its file name
-        holds; when no merge base is found it SHALL check every committed one-page plan. A one-page
-        plan is complete when it has the five headings `## Goal`, `## How Brian judges it`, `## Cost
-        and time`, `## Scoring fixed beforehand` and `## What already exists`, at most 150 lines,
-        and a line that starts `Independent read: <YYYY-MM-DD>, pass` with a real date; when the
-        page has more than one line that starts `Independent read:`, the last one counts. A page
-        that starts with a byte-order mark or holds bytes that are not UTF-8 SHALL be checked, not
-        skipped. ship SHALL refuse the merge, with nothing pushed, when a page it checked is not
-        complete, naming the page, each thing it lacks and the rule; no exception for a plan repair
-        or an upkeep-only change SHALL let that page merge. For each complete page it SHALL print
-        and log one line naming it. Under this requirement ship SHALL not refuse a merge for a plan
-        page that lacks the line `Plan size: small`, for a one-page plan the merge does not touch,
-        or for one the merge deletes.
+The one-page-plan reader stays for code2-workspace's pre-push hook (`planning-gate.sh`, `repo_verdict.py`);
+no ship gate runs it since the Company Planning add-on was retired.
 """
 
 from __future__ import annotations

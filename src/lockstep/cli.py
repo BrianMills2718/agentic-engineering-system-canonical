@@ -23,7 +23,6 @@ _CLI_USAGE = (
     "  layout        create missing planned files from lockstep.yaml\n"
     "  layout sync   propose or (`--write`) update `exports:` in lockstep.yaml from Python AST\n"
     "  seams scaffold create stub `__init__.py` files for missing declared seams\n"
-    "  plan check    run the configured planning validator\n"
     "  accept        write or run hidden acceptance tests (`accept write|check`)\n"
     "  run-plan      run one OpenSpec plan end to end with hidden acceptance tests\n"
     "  status        show requirement coverage, test results, or `--parts`\n"
@@ -41,7 +40,6 @@ _SUBCOMMANDS = {
     "session-start": ("lockstep.session_start", "session_start_cli"),
     "telemetry": ("lockstep.telemetry", "telemetry_cli"),
     "init": ("lockstep.init_repo", "init_cli"),
-    "plan": ("lockstep.plan_check", "plan_cli"),
     "record-tree": ("lockstep.checks.status", "record_tree_cli"),
     "status": ("lockstep.checks.cli", "run_status"),
     "show": ("lockstep.checks.cli", "run_show"),
