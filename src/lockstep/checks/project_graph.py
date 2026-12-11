@@ -8,8 +8,6 @@ local file path, never a git address, because ship reads that file from disk.
 from __future__ import annotations
 
 import os
-import re
-from collections.abc import Callable
 from pathlib import Path
 
 import yaml
@@ -70,41 +68,3 @@ def project_graph(repo: Path) -> tuple[Path, str]:
     return DEFAULT, "default"
 
 
-def plan_list_config(repo: Path, log: Callable[[str], None]) -> tuple[Path | None, str]:
-    """`graph-config.yaml` beside the project graph and the source that named the graph, after printing both and passing
-    the line to `log` (`ship: project graph: <folder> (<source>)`); `(None, reason)` when lockstep.yaml names an unusable graph.
-
-    Implements: ship/the-project-graph-is-named-in-lockstep-yaml
-
-    Requirement text (generated):
-        ship/the-project-graph-is-named-in-lockstep-yaml: `ship` SHALL find the project graph, whose
-            folder holds `graph-config.yaml`, from `$PROJECT_GRAPH` when set, else from
-            `planning.project_graph` in `lockstep.yaml` on the default branch at `origin` (never
-            from the branch being shipped), else from `~/code2/aes-config/PROJECT_GRAPH.json`. When
-            it reads the plan list it SHALL print and log `ship: project graph: <folder>
-            (<source>)`, the source being `$PROJECT_GRAPH`, `lockstep.yaml planning.project_graph`
-            or `default`. The value SHALL be a local path to a `.json` file starting with `~` or
-            `/`; any other value (a git address, a relative path, a folder) SHALL be named by the
-            side-file check and SHALL be a plan-list refusal at merge time, naming the value.
-    """
-    try:
-        graph, source = project_graph(repo)
-    except ConfigError as exc:
-        return None, str(exc)
-    line = f"ship: project graph: {graph.parent} ({source})"
-    print(line)
-    log(line)
-    return graph.parent / "graph-config.yaml", source
-
-
-def graph_setting(key: str, env: str, config: Path) -> str | None:
-    """One value from the environment variable `env`, else top-level `key:` in graph-config.yaml (`config`), else
-    None. Read when needed (ship/settings-come-from-config)."""
-    named = os.environ.get(env)
-    if named:
-        return named
-    try:
-        found = re.search(rf"^{re.escape(key)}:[ \t]*([^\s#]+)", config.read_text(encoding="utf-8"), re.M)
-    except OSError:
-        found = None
-    return found.group(1) if found else None

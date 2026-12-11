@@ -29,10 +29,6 @@ class _Unavailable(str):
     """A planning-gate refusal that is not a plan verdict (no validator to run); `warn` still refuses it."""
 
 
-class _Skipped(str):
-    """A planning gate that did not run because nothing applicable changed; recorded as `skipped`, not `pass`."""
-
-
 def merge_base(repo: Path) -> str:
     """The commit where this branch left the default branch, or "" when git cannot say."""
     return _git_read(repo, "merge-base", "HEAD", default_branch(repo))

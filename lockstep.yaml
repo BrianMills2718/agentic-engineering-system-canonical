@@ -252,8 +252,6 @@ layout:
   exports:
   - 'project_graph_problem(value: object) -> str | None'
   - 'project_graph(repo: Path) -> tuple[Path, str]'
-  - 'plan_list_config(repo: Path, log: Callable[[str], None]) -> tuple[Path | None, str]'
-  - 'graph_setting(key: str, env: str, config: Path) -> str | None'
   tests:
   - tests/lockstep/checks/test_lockstep_check_project_graph.py
   - tests/test_ship.py

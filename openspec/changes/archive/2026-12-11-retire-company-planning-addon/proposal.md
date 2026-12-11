@@ -1,11 +1,26 @@
+## Verbatim request
+
+Brian, 2026-12-11: "i approve ... Archiving Company Planning in the order I gave earlier". The order is in
+`aes-config/docs/lineage/postmortem-company-planning.md`, section "Recommendation on archiving"; this change is its
+step 5.
+
+## Shortcuts / Left Out
+
+- Steps 1-4 of the order (depended-on gate, nightly job and mirror timer, GitHub archive of the company-planning
+  repository, moving the local checkout) are the parent's work, not part of this change.
+- The one-page-plan text reader stays, because code2-workspace imports it. Removing it is a follow-up.
+- The lockstep-guard spec still names the two copier answers; a separate MODIFIED delta must fix it.
+- The project-graph requirement text still describes printing a plan list; this change removes the plan-list code and
+  keeps `project_graph()` and its side-file check.
+
 ## Why
 
 Company Planning is being archived (Brian approved the archive order on 2026-12-11; record in
 `aes-config/docs/lineage/postmortem-company-planning.md`). Its merge checks lived in the add-on
 `src/aes_addons/company_planning/` and were switched on only by `planning.gate` or `planning.one_page_plans`
-in `lockstep.yaml` or by the copier answers. The depended-on repository turned its gate off on 2026-12-11, the
-nightly company-planning gate and the mirror timer were removed, and no consumer in `~/code2` now sets either
-gate to `warn` or `block`. Keeping the add-on loaded by ship would only keep dead code and a planning-package
+in `lockstep.yaml` or by the copier answers. The depended-on repository now sets its gate off (2026-12-11), the
+company-planning mirror timer is disabled, and no `lockstep.yaml` under `~/code2` sets either gate to `warn` or
+`block` (checked 2026-12-11). Keeping the add-on loaded by ship would only keep dead code and a planning-package
 validator that no longer has a checkout to read.
 
 ## What Changes
@@ -50,4 +65,6 @@ over the Inside-Success organization (`gate: block`, `gate: warn`, `one_page_pla
   only Company Planning's validator", "The validator's source is set in lockstep.yaml", "The validator can use an
   installed graph schema".
 - Requirements kept: the prior-art gate, the hidden acceptance gate, the intent check (`planning.intent_check`), and
-  "The project graph is named in lockstep.yaml" (its side-file check in core still applies).
+  "The project graph is named in lockstep.yaml" (its side-file check in core still applies). The plan-list
+  functions `plan_list_config` and `graph_setting` in `src/lockstep/checks/project_graph.py` were removed with their
+  tests; `project_graph()` stays.
