@@ -56,7 +56,7 @@ def test_default_copy_has_no_machine_bound_parts(tmp_path):
     assert machine_bound(out) == []
     assert "authors" not in (out / "pyproject.toml").read_text()
     answers = (out / ".copier-answers.yml").read_text()
-    for line in ("code2_workspace: false", "ship_planning_gate: false", "ship_one_page_plans: false"):
+    for line in ("code2_workspace: false",):
         assert line in answers
 
 

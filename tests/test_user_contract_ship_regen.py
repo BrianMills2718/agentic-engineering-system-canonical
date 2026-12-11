@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from test_ship import gates_block_when_absent, git, on_remote, regen_setting, repo, ship  # noqa: F401  # fixtures and helpers
+from test_ship import git, on_remote, regen_setting, repo, ship  # noqa: F401  # fixtures and helpers
 DOC_BLOCK = 'Implements: cap/req\n\nRequirement text (generated):\n    cap/req: {}\n'
 HAND_FILES = {
     "src/mod.py": '"""Module.\n\n' + DOC_BLOCK.format("old") + '"""\nX = 1\n',

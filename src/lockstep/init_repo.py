@@ -206,15 +206,9 @@ sources:
   # A `Source:` line starting with this regex counts as a human's word; `Source: inferred by agent (...)` never does.
   human_pattern: {json.dumps(human_pattern)}
 
-# The planning part: ship's planning gates, each block, warn (print the plan verdict and merge) or off.
-# ship reads them from the default branch, so a branch cannot change its own gate.
+# The planning part: ship's planning check. ship reads it from the default branch, so a branch cannot change it.
 planning:
-  gate: off              # opt-in: Company Planning package (docs/planning/planning-package.json) validator
-  one_page_plans: off    # opt-in: one-page plan check under docs/plans/
   intent_check: warn     # warn | block | off: OpenSpec proposal verbatim-intent & cold-read receipt check in ship
-  # validator:            # where the validator comes from; unset means your local company-planning checkout
-  #   repo: <git address of Company Planning or its mirror>
-  #   ref: main
 
 # The edit guard (the agent hook): warn allows normal source edits while derived_targets blocks direct edits to generated files.
 guard:

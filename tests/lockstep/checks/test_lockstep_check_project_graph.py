@@ -45,11 +45,7 @@ def _on_main(work: Path, text: str) -> None:
 @pytest.mark.req("ship/planning-project-graph-on-the-default-branch-names-the-graph")
 def test_the_default_branch_setting_names_the_graph(repo, tmp_path):
     _on_main(repo, "planning:\n  project_graph: ~/settings/PROJECT_GRAPH.json\n")
-    said = []
-    config, source = pg.plan_list_config(repo, said.append)
-    assert config == Path.home() / "settings" / "graph-config.yaml"
-    assert source == "lockstep.yaml planning.project_graph"
-    assert said == [f"ship: project graph: {Path.home() / 'settings'} (lockstep.yaml planning.project_graph)"]
+    assert pg.project_graph(repo) == (Path.home() / "settings" / "PROJECT_GRAPH.json", "lockstep.yaml planning.project_graph")
 
 
 @pytest.mark.req("ship/planning-project-graph-on-the-default-branch-names-the-graph")
@@ -72,9 +68,7 @@ def test_the_environment_wins_over_lockstep_yaml(repo, tmp_path, monkeypatch):
 def test_with_neither_the_old_default_is_used(repo):
     assert pg.project_graph(repo) == (pg.DEFAULT, "default")
     _on_main(repo, "planning:\n  gate: warn\n")
-    said = []
-    assert pg.plan_list_config(repo, said.append) == (pg.DEFAULT.parent / "graph-config.yaml", "default")
-    assert said == [f"ship: project graph: {pg.DEFAULT.parent} (default)"]
+    assert pg.project_graph(repo) == (pg.DEFAULT, "default")
 
 
 @pytest.mark.req("ship/an-unusable-planning-project-graph-is-refused")
@@ -88,10 +82,9 @@ def test_with_neither_the_old_default_is_used(repo):
 ])
 def test_an_unusable_value_is_refused(repo, value, phrase):
     _on_main(repo, f"planning:\n  project_graph: {value}\n")
-    with pytest.raises(ConfigError, match="planning.project_graph"):
+    with pytest.raises(ConfigError, match="planning.project_graph") as raised:
         pg.project_graph(repo)
-    config, why = pg.plan_list_config(repo, lambda line: None)
-    assert config is None and phrase in why
+    assert phrase in str(raised.value)
 
 
 @pytest.mark.req("ship/an-unusable-planning-project-graph-is-refused")

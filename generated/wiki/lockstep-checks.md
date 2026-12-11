@@ -476,7 +476,7 @@ Implemented by:
 - Scenario `warn-prints-a-warning-and-exits-zero`: tested by `tests/lockstep/checks/test_lockstep_checks_config.py::test_warn_prints_a_warning_and_exits_zero` ([`tests/lockstep/checks/test_lockstep_checks_config.py:23`](../../tests/lockstep/checks/test_lockstep_checks_config.py#L23))
 - Scenario `off-skips-the-check-and-exits-zero`: tested by `tests/lockstep/checks/test_lockstep_checks_config.py::test_off_skips_the_check_and_exits_zero` ([`tests/lockstep/checks/test_lockstep_checks_config.py:31`](../../tests/lockstep/checks/test_lockstep_checks_config.py#L31))
 - Scenario `block-set-explicitly-exits-one-and-other-checks-keep-their-own-mode`: tested by `tests/lockstep/checks/test_lockstep_checks_config.py::test_block_set_explicitly_exits_one_and_other_checks_keep_their_own_mode` ([`tests/lockstep/checks/test_lockstep_checks_config.py:39`](../../tests/lockstep/checks/test_lockstep_checks_config.py#L39))
-- Scenario `a-bad-mode-or-unknown-check-is-an-error`: tested by `tests/lockstep/checks/test_lockstep_checks_config.py::test_a_bad_mode_or_unknown_check_is_an_error` ([`tests/lockstep/checks/test_lockstep_checks_config.py:47`](../../tests/lockstep/checks/test_lockstep_checks_config.py#L47))
+- Scenario `a-bad-mode-or-unknown-check-is-an-error`: tested by `tests/lockstep/checks/test_lockstep_checks_config.py::test_a_bad_mode_or_unknown_check_is_an_error` ([`tests/lockstep/checks/test_lockstep_checks_config.py:47`](../../tests/lockstep/checks/test_lockstep_checks_config.py#L47)), `tests/test_ship.py::test_non_text_planning_keys_refuse_instead_of_crashing` ([`tests/test_ship.py:1082`](../../tests/test_ship.py#L1082))
 - Scenario `defaults-when-keys-are-absent`: tested by `tests/lockstep/checks/test_lockstep_checks_config.py::test_defaults_when_keys_are_absent` ([`tests/lockstep/checks/test_lockstep_checks_config.py:58`](../../tests/lockstep/checks/test_lockstep_checks_config.py#L58))
 - Scenario `likec4-pin-and-owner-are-read`: tested by `tests/lockstep/checks/test_lockstep_checks_config.py::test_likec4_pin_and_owner_are_read` ([`tests/lockstep/checks/test_lockstep_checks_config.py:65`](../../tests/lockstep/checks/test_lockstep_checks_config.py#L65))
 - Scenario `lockstep-check-without-a-name-still-runs-the-tree-check`: tested by `tests/lockstep/checks/test_lockstep_checks_config.py::test_lockstep_check_without_a_name_still_runs_the_tree_check` ([`tests/lockstep/checks/test_lockstep_checks_config.py:83`](../../tests/lockstep/checks/test_lockstep_checks_config.py#L83))
@@ -651,21 +651,6 @@ Implemented by:
 
 - Scenario `the-check-runs-from-an-install`: tested by `tests/lockstep/test_lockstep_package.py::test_the_lockstep_command_runs_the_check` ([`tests/lockstep/test_lockstep_package.py:15`](../../tests/lockstep/test_lockstep_package.py#L15))
 - Scenario `lockstep-help-lists-subcommands`: tested by `tests/lockstep/test_lockstep_check.py::test_lockstep_help_lists_subcommands` ([`tests/lockstep/test_lockstep_check.py:98`](../../tests/lockstep/test_lockstep_check.py#L98))
-
-## lockstep plan check runs only company planning s validator
-
-ID: `lockstep-checks/lockstep-plan-check-runs-only-company-planning-s-validator` — Status: **implemented and tested**
-
-`lockstep plan check` SHALL accept `--repo PATH` (default the current directory) and `--json`. ([spec](../../openspec/specs/lockstep-checks/spec.md))
-
-Implemented by:
-
-- `lockstep.plan_check` — [`src/lockstep/plan_check.py:1`](../../src/lockstep/plan_check.py#L1)
-
-- Scenario `the-validator-s-verdict-is-the-command-s-verdict`: tested by `tests/lockstep/test_lockstep_plan_check.py::test_the_validators_verdict_is_the_commands_verdict` ([`tests/lockstep/test_lockstep_plan_check.py:31`](../../tests/lockstep/test_lockstep_plan_check.py#L31))
-- Scenario `a-package-out-of-date-only-by-freshness-passes-with-a-warning`: tested by `tests/lockstep/test_lockstep_plan_check.py::test_a_package_out_of_date_only_by_freshness_passes_with_a_warning` ([`tests/lockstep/test_lockstep_plan_check.py:40`](../../tests/lockstep/test_lockstep_plan_check.py#L40))
-- Scenario `a-repository-with-no-planning-package-cannot-be-checked`: tested by `tests/lockstep/test_lockstep_plan_check.py::test_a_repository_with_no_planning_package_cannot_be_checked` ([`tests/lockstep/test_lockstep_plan_check.py:73`](../../tests/lockstep/test_lockstep_plan_check.py#L73))
-- Scenario `the-retired-work-unit-command-says-so`: tested by `tests/lockstep/test_lockstep_plan_check.py::test_the_retired_work_unit_command_says_so` ([`tests/lockstep/test_lockstep_plan_check.py:81`](../../tests/lockstep/test_lockstep_plan_check.py#L81))
 
 ## maintainability defaults to block with 500 line file cap and honors warn or off
 
@@ -1130,34 +1115,6 @@ Implemented by:
 - `lockstep.checks.plugin` — [`src/lockstep/checks/plugin.py:1`](../../src/lockstep/checks/plugin.py#L1)
 
 - Scenario `the-plugin-registers-the-req-marker`: tested by `tests/lockstep/checks/test_lockstep_check_plugin.py::test_plugin_registers_the_req_marker` ([`tests/lockstep/checks/test_lockstep_check_plugin.py:35`](../../tests/lockstep/checks/test_lockstep_check_plugin.py#L35)), `tests/lockstep/checks/test_lockstep_check_plugin.py::test_plugin_is_a_pytest11_entry_point` ([`tests/lockstep/checks/test_lockstep_check_plugin.py:44`](../../tests/lockstep/checks/test_lockstep_check_plugin.py#L44)), `tests/lockstep/checks/test_lockstep_check_plugin.py::test_plugin_and_the_ini_marker_can_both_register` ([`tests/lockstep/checks/test_lockstep_check_plugin.py:50`](../../tests/lockstep/checks/test_lockstep_check_plugin.py#L50))
-
-## the validator can use an installed graph schema
-
-ID: `lockstep-checks/the-validator-can-use-an-installed-graph-schema` — Status: **implemented and tested**
-
-When the operator sets a nonempty `SHIP_TYPED_GRAPH_SCHEMA`, both `ship` and `lockstep plan check` SHALL pass that local path as the value of the Company Planning validator's `--typed-graph-schema`... ([spec](../../openspec/specs/lockstep-checks/spec.md))
-
-Implemented by:
-
-- `lockstep.plan_check.validator_command` — [`src/lockstep/plan_check.py:163`](../../src/lockstep/plan_check.py#L163)
-
-- Scenario `both-validator-entry-points-use-the-installed-graph-schema`: tested by `tests/test_ship.py::test_installed_graph_schema_reaches_both_validator_runs` ([`tests/test_ship.py:2255`](../../tests/test_ship.py#L2255))
-
-## the validator s source is set in lockstep yaml
-
-ID: `lockstep-checks/the-validator-s-source-is-set-in-lockstep-yaml` — Status: **implemented and tested**
-
-`ship` and `lockstep plan check` SHALL take Company Planning's validator from the first of: `SHIP_PLANNING_VALIDATOR` (a file, used as given); `SHIP_COMPANY_PLANNING` (a local Company Planning chec... ([spec](../../openspec/specs/lockstep-checks/spec.md))
-
-Implemented by:
-
-- `lockstep.plan_check.fetch_planning_validator` — [`src/lockstep/plan_check.py:84`](../../src/lockstep/plan_check.py#L84)
-
-- Scenario `a-configured-repository-is-the-source`: tested by `tests/lockstep/test_lockstep_plan_check.py::test_a_configured_repository_is_the_source` ([`tests/lockstep/test_lockstep_plan_check.py:148`](../../tests/lockstep/test_lockstep_plan_check.py#L148)), `tests/lockstep/test_lockstep_plan_check.py::test_two_first_uses_share_one_validator_cache` ([`tests/lockstep/test_lockstep_plan_check.py:195`](../../tests/lockstep/test_lockstep_plan_check.py#L195))
-- Scenario `an-environment-variable-overrides-a-configured-repository-with-a-warning`: tested by `tests/lockstep/test_lockstep_plan_check.py::test_an_environment_variable_overrides_a_configured_repository_with_a_warning` ([`tests/lockstep/test_lockstep_plan_check.py:158`](../../tests/lockstep/test_lockstep_plan_check.py#L158))
-- Scenario `the-ref-picks-the-branch`: tested by `tests/lockstep/test_lockstep_plan_check.py::test_the_ref_picks_the_branch` ([`tests/lockstep/test_lockstep_plan_check.py:172`](../../tests/lockstep/test_lockstep_plan_check.py#L172))
-- Scenario `an-unreachable-configured-repository-cannot-be-fetched`: tested by `tests/lockstep/test_lockstep_plan_check.py::test_an_unreachable_configured_repository_cannot_be_fetched` ([`tests/lockstep/test_lockstep_plan_check.py:180`](../../tests/lockstep/test_lockstep_plan_check.py#L180))
-- Scenario `a-bad-validator-setting-is-a-configuration-error`: tested by `tests/lockstep/test_lockstep_plan_check.py::test_a_bad_validator_setting_is_a_configuration_error` ([`tests/lockstep/test_lockstep_plan_check.py:188`](../../tests/lockstep/test_lockstep_plan_check.py#L188))
 
 ## trace a marked quote matches its requirement
 

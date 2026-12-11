@@ -1,49 +1,8 @@
-"""Ship's pre-check gates: the prior-art check, the hidden acceptance run, and the Company Planning gates loaded from
-the add-on (`aes_addons.company_planning`) in each gate's mode.
+"""Ship's pre-check gates: the prior-art check and the hidden acceptance run.
 
-Implements: ship/check-every-one-page-plan-a-merge-adds-or-changes
-Implements: ship/company-planning-checks-are-a-switchable-add-on
-Implements: ship/add-on-gates-switch-off-from-the-copier-answers
 Implements: ship/ship-prior-art-gate-obeys-checks-prior-art-from-the-default-branch
 
 Requirement text (generated):
-    ship/check-every-one-page-plan-a-merge-adds-or-changes: A one-page plan is a `.md` file
-        committed under `docs/plans/` that carries the line `Plan size: small`. Text inside a fenced
-        code block is a quotation, not the page's own: the marker line, the headings and the read
-        line count only outside code blocks. Before the planning gate and the check run,
-        `scripts/ship.py` SHALL check every one-page plan that the merge (from the merge base with
-        the default branch to HEAD) adds, changes or renames, whatever characters its file name
-        holds; when no merge base is found it SHALL check every committed one-page plan. A one-page
-        plan is complete when it has the five headings `## Goal`, `## How Brian judges it`, `## Cost
-        and time`, `## Scoring fixed beforehand` and `## What already exists`, at most 150 lines,
-        and a line that starts `Independent read: <YYYY-MM-DD>, pass` with a real date; when the
-        page has more than one line that starts `Independent read:`, the last one counts. A page
-        that starts with a byte-order mark or holds bytes that are not UTF-8 SHALL be checked, not
-        skipped. ship SHALL refuse the merge, with nothing pushed, when a page it checked is not
-        complete, naming the page, each thing it lacks and the rule; no exception for a plan repair
-        or an upkeep-only change SHALL let that page merge. For each complete page it SHALL print
-        and log one line naming it. Under this requirement ship SHALL not refuse a merge for a plan
-        page that lacks the line `Plan size: small`, for a one-page plan the merge does not touch,
-        or for one the merge deletes.
-    ship/company-planning-checks-are-a-switchable-add-on: The Company Planning merge checks (the
-        planning-package gate and its validator launch, the new-repository and plan-list rules, the
-        one-page-plan check, and the plan-repair, upkeep-only and record-only exemptions) SHALL live
-        in the add-on `aes_addons.company_planning`, outside core's line budget. `ship` SHALL load
-        it only to run a gate that `planning.gate` or `planning.one_page_plans` in `lockstep.yaml`
-        (or the copier answers) leaves on; both stay `off` by default and keep their `off`, `warn`
-        and `block` modes. When the add-on cannot be imported, an enabled gate SHALL refuse the
-        merge as unavailable (recorded as `unavailable`), never pass silently. A repository's
-        results with the add-on present SHALL be the same as before the move.
-    ship/add-on-gates-switch-off-from-the-copier-answers: `scripts/ship.py` SHALL read the keys
-        `ship_planning_gate` and `ship_one_page_plans` from `.copier-answers.yml` on the default
-        branch at `origin` (never from the branch being shipped, so a branch cannot turn its own
-        gate off), reading each as a top-level `key: value` line. When a key's value is `false` (any
-        letter case), ship SHALL skip that gate (the whole planning gate with its plan-repair and
-        upkeep exceptions, or the one-page-plan check) and print and log `ship: planning gate: off
-        (.copier-answers.yml ship_planning_gate: false)` or `ship: one-page plans: off
-        (.copier-answers.yml ship_one_page_plans: false)`. A missing file, a missing key or any
-        other value SHALL leave the gate on. The prior-art check is governed by `checks.prior-art`
-        in `lockstep.yaml` (defaulting to `block`), not `.copier-answers.yml`.
     ship/ship-prior-art-gate-obeys-checks-prior-art-from-the-default-branch: `ship` MUST read
         `checks.prior-art` from `lockstep.yaml` on the default branch at `origin` (defaulting to
         `block`, tolerating unknown sibling check names written by newer Lockstep versions) and
@@ -54,12 +13,11 @@ Requirement text (generated):
 """
 import os
 import subprocess
-from collections.abc import Callable
 from pathlib import Path
 
 from lockstep import ship_check_choice
 from lockstep.plan_run import acceptance_record_refusal, latest_acceptance_record, load_acceptance_record
-from lockstep.ship_planning import _Skipped, _Unavailable, merge_base
+from lockstep.ship_planning import _Unavailable, merge_base
 from lockstep.ship_run import Run, git
 
 PRIOR_ART_RULE = "prior-art rule (every OpenSpec change that adds a requirement holds an inline `## Prior art` section in proposal.md or a decided prior-art.json)"
@@ -120,50 +78,6 @@ def prior_art_refusal(run: Run, repo: Path) -> str | None:
         return f"{PRIOR_ART_RULE}: an OpenSpec change this merge adds or changes has no decided prior-art record:\n{said}"
     return _Unavailable(f"{PRIOR_ART_RULE}: the prior-art check could not run (exit {result.returncode}); this is not a verdict "
                         f"on the record. Its output:\n{said}")
-
-
-def _company_planning_gate(name: str) -> Callable[..., str | None]:
-    """The named Company Planning check from the add-on (`aes_addons.company_planning.gates`).
-
-    The add-on is loaded in-process only when an enabled gate runs the check. When it cannot be imported the gate refuses as
-    unavailable, never passes silently.
-    """
-    def check(run: "Run", repo: Path) -> str | None:
-        try:
-            from aes_addons.company_planning import gates
-        except ImportError as error:
-            return _Unavailable(f"the Company Planning add-on (aes_addons.company_planning) could not be imported ({error})")
-        return getattr(gates, name)(run, repo)
-    return check
-
-
-ANSWERS = ".copier-answers.yml"
-
-
-def addon_off_line(run: "Run", gate: str, key: str) -> None:
-    run.say(f"ship: {gate}: off ({ANSWERS} {key}: false)")
-
-
-def _gated(run: "Run", repo: Path, gate: str, key: str, answers_key: str, check: Callable[["Run", Path], str | None]) -> str | None:
-    """Run and record one planning gate in its mode (lockstep.yaml `planning.<key>`, else the copier answers): its refusal."""
-    from lockstep.checks.config import copier_answer_on, planning_setting
-    from lockstep.checks.gate_records import record_gate_verdict
-    mode, refused, outcome, line = planning_setting(repo, key), None, "off", ""
-    if mode == "off":
-        line = f"ship: {gate}: off (lockstep.yaml planning.{key}: off)"
-    elif not copier_answer_on(repo, answers_key):
-        addon_off_line(run, gate, answers_key)
-        mode = f"off ({ANSWERS} {answers_key})"
-    else:
-        refused = check(run, repo)
-        outcome = ("pass" if not refused else "skipped" if isinstance(refused, _Skipped) else "unavailable"
-                   if isinstance(refused, _Unavailable) else "warn" if mode == "warn" else "refuse")
-        if outcome == "warn":
-            line = f"ship: warning: {gate}: {refused}; not refused (lockstep.yaml planning.{key}: warn)"
-    if line:
-        run.say(line)
-    record_gate_verdict(run.log, repo, gate, mode, outcome, refused, on_error=run.write)
-    return refused if outcome in ("refuse", "unavailable") else None
 
 
 def accept_refusal(run: "Run", repo: Path, branch: str) -> str | None:
@@ -240,23 +154,9 @@ def _check_prior_art_gate(run: Run, repo: Path) -> str | None:
 
 
 def _check_planning_gates(run: Run, repo: Path) -> str | None:
-    """Run one-page-plans, prior-art, and planning gates (applying plan-repair and upkeep exemptions)."""
+    """Run the ship pre-check gates (the prior-art gate); a ConfigError refuses the merge with its message."""
     from lockstep.checks.config import ConfigError
     try:
-        incomplete = _gated(run, repo, "one-page plans", "one_page_plans", "ship_one_page_plans",
-                           _company_planning_gate("one_page_plan_refusal"))
-        if incomplete:
-            return f"{incomplete}; nothing was pushed"
-        if prior_err := _check_prior_art_gate(run, repo):
-            return prior_err
-        refused = _gated(run, repo, "planning gate", "gate", "ship_planning_gate",
-                         _company_planning_gate("planning_gate"))
+        return _check_prior_art_gate(run, repo)
     except ConfigError as exc:
         return f"{exc}; nothing was pushed"
-    if not refused:
-        return None
-    try:
-        from aes_addons.company_planning import gates
-    except ImportError:
-        return f"{refused}; nothing was pushed"
-    return gates.exempt_refusal(run, repo, refused)
