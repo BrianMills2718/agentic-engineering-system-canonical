@@ -12,6 +12,12 @@ Source: the coordinating session's brief of 2026-12-11, following Brian's 2026-1
 cleanup is not working; the three names were listed as "reported, not changed" in the previous change
 (worktree-cleanup-regenerable-files, PR #1275).
 
+## Verbatim request
+
+> Goal: the worktree-cleanup add-on (src/aes_addons/worktree_cleanup/) keeps finished lanes because ignored files
+> `.hypothesis/` (Hypothesis example DB), `tsconfig.tsbuildinfo` / any `*.tsbuildinfo` (TypeScript incremental build
+> cache) and an ignored `uv.lock` count as non-cache files. Make them count as built-in regenerable caches.
+
 ## What Changes
 
 - `.hypothesis` and `uv.lock` join the built-in cache names, matched against every path component as the other
