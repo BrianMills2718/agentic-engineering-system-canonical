@@ -17,7 +17,7 @@ and the worktree has been idle for at least the `idle_minutes` setting (default 
 its own; and its ignored files that are not regenerable caches total under 1 MiB (1048576 bytes), where a cache
 is anything under a folder named `.venv`, `venv`, `node_modules`, `__pycache__`, `.pytest_cache`, `.mypy_cache`,
 `.ruff_cache`, `.tox`, `dist`, `build`, `.cache`, `.next`, `target`, `.lockstep`, `.code2check`, `.work` or `mutants`
-(mutmut's output), or a name in the `cache_folders` setting, or an `.egg-info` folder, at any depth; a size that cannot be read SHALL count as reaching the limit. A lane failing
+(mutmut's output), or a name in the `cache_folders` setting, or an `.egg-info` folder, at any depth, or a path the repository declares in `addons.worktree-cleanup.regenerable` (requirement "Count ignored files a repository declares regenerable as caches"); a size that cannot be read SHALL count as reaching the limit. A lane failing
 only this check SHALL be kept with the reason `holds ignored non-cache files: <up to 5 paths>`, because
 `git worktree remove` deletes ignored files even without `--force`; a removed lane's smaller ignored non-cache
 files SHALL be listed in the day's log. Every other lane SHALL be kept and listed with the reason, except an idle lane whose content is not on the
@@ -798,3 +798,42 @@ and a report-only run wrote bundles and named no leftover by path.
 - **GIVEN** a clone with a commit on no remote, an old empty folder tree and a folder whose worktree record is gone
 - **WHEN** the sweep runs without `--apply`
 - **THEN** all three stay, each is listed by path, the clone's line says a bundle would be written first, and no bundle exists
+
+### Requirement: Count ignored files a repository declares regenerable as caches
+
+`aes-worktree-cleanup` SHALL read `addons.worktree-cleanup.regenerable`, a list of path globs relative to the
+repository root, from `lockstep.yaml` on the repository's remote default branch, and SHALL count an ignored path as a
+regenerable cache when the path, or any folder above it, matches one of the globs (Python `fnmatch`, where `*` also
+matches `/`). This applies to every check of ignored non-cache files ("Remove finished lanes and report the rest",
+archive, rescue and leftover clones) and to files inside an ignored folder that git reports as one entry; a folder
+holding only declared files is not listed. A declaration that exists only on a lane's own branch or working tree
+SHALL NOT count. A repository with no `lockstep.yaml` on that branch, no such key, a file that is not valid YAML, or a
+value that is not a list of non-empty text SHALL count nothing extra, so its lanes are kept as before, and the sweep
+SHALL go on. `lockstep.yaml` SHALL accept a top-level `addons:` mapping, and `lockstep check` SHALL report an
+`addons.worktree-cleanup.regenerable` that is not a list of non-empty text. A repository made from the template SHALL
+declare `docs/links.json`, `docs/status.md` and `generated/wiki/results.md`, which `lockstep check project` writes
+and the template's `.gitignore` ignores.
+
+Source: Brian, 2026-12-11, asking why automatic cleanup is not working: finished lanes of this repository were kept
+for days because its own `make check` writes 1,058,796 bytes of ignored files, over the 1 MiB keep limit. The
+per-repository declaration in committed settings is the coordinating session's brief of 2026-12-11; reading it from
+the remote default branch is inferred by agent (same reason as `ship.check_budget`: a branch does not change its own
+limits).
+
+#### Scenario: A lane holding only declared regenerable files is removed
+
+- **GIVEN** `lockstep.yaml` on `origin/main` declaring `regenerable: [docs/links.json, generated/wiki/results.md]`, and a finished, idle worktree holding those ignored files at 2 MiB each
+- **WHEN** the sweep runs with `--apply`
+- **THEN** the worktree is removed
+
+#### Scenario: An undeclared ignored file still keeps the lane
+
+- **GIVEN** the same declaration and a finished, idle worktree holding 2 MiB in declared `docs/links.json` and 2 MiB in undeclared `data/x.db`
+- **WHEN** the sweep runs with `--apply`
+- **THEN** the worktree stays, reported as `holds ignored non-cache files: data/` without naming `docs/links.json`
+
+#### Scenario: A declaration only on the lane's branch does not count
+
+- **GIVEN** no declaration on `origin/main`, and a lane whose own committed `lockstep.yaml` declares `data/*`
+- **WHEN** the sweep runs with `--apply` over the lane holding 2 MiB in ignored `data/x.db`
+- **THEN** the worktree stays, reported as holding `data/`

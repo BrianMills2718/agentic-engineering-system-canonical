@@ -15,6 +15,11 @@ maintainability:
   max_prod_lines: 3000
 planning:
   intent_check: warn         # warn | block | off: OpenSpec proposal verbatim-intent & cold-read receipt check in ship
+# Ignored files `lockstep check project` rewrites; the worktree-cleanup add-on counts them as caches, so they do
+# not keep a finished worktree. Add any other output your own tools rebuild.
+addons:
+  worktree-cleanup:
+    regenerable: [docs/links.json, docs/status.md, generated/wiki/results.md]
 # docmeta:
 #   folders: [wiki, docs]
 #   exclude: [docs/decisions, docs/retired, docs/specs]

@@ -8,6 +8,11 @@ checks:
   mutation: block
 ship:
   check_budget: {seconds: 120, mode: report}
+# Ignored files this repository's own `make check` rewrites (`lockstep check project` and the trace step); the
+# worktree-cleanup add-on counts them as caches, so they do not keep a finished lane (1.06 MB together on 2026-12-11).
+addons:
+  worktree-cleanup:
+    regenerable: [.trace-now.txt, docs/links.json, docs/status.md, generated/wiki/results.md]
 maintainability:
   max_prod_lines: 15000
   # Source: Brian, 2026-12-10, "Option B": the total only reports; ship blocks a file too big for one read and
