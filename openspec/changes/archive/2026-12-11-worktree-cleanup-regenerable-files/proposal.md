@@ -45,6 +45,11 @@ Source: Brian, 2026-12-11, asking why automatic cleanup is not working (relayed 
 - Other keep reasons seen in the same log (`uv.lock`, `.hypothesis/`, `tsconfig.tsbuildinfo` in other repositories,
   and the "lanes kept per repository" count including locked runtime pins) are reported, not changed here.
 
+The cache definition in "Remove finished lanes and report the rest" now points to the new requirement, which
+carries the scenarios and tests:
+
+Wording-only: worktree-cleanup/remove-finished-lanes-and-report-the-rest
+
 ## Impact
 
 - `src/aes_addons/worktree_cleanup/removal.py`, `src/aes_addons/worktree_cleanup/settings.py`,
