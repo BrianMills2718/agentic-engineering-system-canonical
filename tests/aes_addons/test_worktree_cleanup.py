@@ -871,6 +871,21 @@ def test_regenerable_caches_do_not_keep_a_lane(repo):
     assert not wt.exists()
 
 
+@pytest.mark.req("worktree-cleanup/hypothesis-typescript-build-info-and-an-ignored-uv-lock-do-not-keep-a-lane")
+def test_hypothesis_tsbuildinfo_and_ignored_uv_lock_do_not_keep_a_lane(repo):
+    ignore_in(repo, ".hypothesis/", "*.tsbuildinfo", "uv.lock", "out/")
+    wt = lane(repo, "tool-caches")
+    big(wt / ".hypothesis" / "examples" / "x")
+    big(wt / "tsconfig.tsbuildinfo")
+    big(wt / "web" / "tsconfig.app.tsbuildinfo")
+    big(wt / "uv.lock")
+    big(wt / "out" / "pkg" / "uv.lock")  # inside an ignored folder git reports as one entry
+    land_on_main(repo, "tool-caches")
+    age(wt)
+    assert sweep(repo, "--apply") == 0
+    assert not wt.exists()
+
+
 @pytest.mark.req("worktree-cleanup/a-lane-holding-ignored-non-cache-files-is-kept", existing=True)
 def test_an_unreadable_ignored_folder_keeps_the_lane(repo, capsys):
     ignore_in(repo, "data/")
