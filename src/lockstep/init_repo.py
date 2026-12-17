@@ -504,13 +504,13 @@ def init_repo(root: Path, owner: str | None = None, source: str | None = None,
     owner = owner or _origin_owner(root) or OWNER_PLACEHOLDER
     results: list[tuple[str, str]] = []
     config = root / "lockstep.yaml"
+    upgrade = _has_guard(config)
     if config.exists():
         results.append(("lockstep.yaml", "skipped"))
     else:
         config.write_text(lockstep_yaml(owner, human_pattern, max_prod_lines=default_max_prod_lines(root)), encoding="utf-8")
         results.append(("lockstep.yaml", "wrote"))
     results.append(("wiki/index.md", _wiki_index(root / "wiki/index.md")))
-    upgrade = _has_guard(config)
     notes: list[str] = []
     results.append((".claude/settings.json", _install_hooks(root / ".claude/settings.json", source, "claude", upgrade, notes)))
     results.append((".codex/hooks.json", _install_hooks(root / ".codex/hooks.json", source, "codex", upgrade, notes)))

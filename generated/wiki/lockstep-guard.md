@@ -152,7 +152,7 @@ In a repository with `lockstep.yaml` (with or without a `layout:` section), when
 
 Implemented by:
 
-- `lockstep.hook._derived_target_reason` — [`src/lockstep/hook.py:244`](../../src/lockstep/hook.py#L244)
+- `lockstep.hook._derived_target_reason` — [`src/lockstep/hook.py:246`](../../src/lockstep/hook.py#L246)
 
 - Scenario `editing-inside-a-projected-fact-block-is-refused-naming-the-source`: tested by `tests/lockstep/test_lockstep_hook.py::test_editing_inside_projected_fact_block_is_refused_and_outside_is_allowed` ([`tests/lockstep/test_lockstep_hook.py:453`](../../tests/lockstep/test_lockstep_hook.py#L453))
 - Scenario `editing-prose-outside-a-projected-fact-block-is-allowed`: tested by `tests/lockstep/test_lockstep_hook.py::test_editing_inside_projected_fact_block_is_refused_and_outside_is_allowed` ([`tests/lockstep/test_lockstep_hook.py:454`](../../tests/lockstep/test_lockstep_hook.py#L454))
@@ -283,7 +283,7 @@ Implemented by:
 - `lockstep.init_repo` — [`src/lockstep/init_repo.py:1`](../../src/lockstep/init_repo.py#L1)
 
 - Scenario `an-old-hook-command-is-upgraded-where-guard-is-set`: tested by `tests/lockstep/test_lockstep_init.py::test_an_old_hook_command_is_upgraded_where_guard_is_set` ([`tests/lockstep/test_lockstep_init.py:326`](../../tests/lockstep/test_lockstep_init.py#L326))
-- Scenario `an-old-hook-command-stays-where-guard-is-not-set`: tested by `tests/lockstep/test_lockstep_init.py::test_an_old_hook_command_stays_where_guard_is_not_set` ([`tests/lockstep/test_lockstep_init.py:341`](../../tests/lockstep/test_lockstep_init.py#L341))
+- Scenario `an-old-hook-command-stays-where-guard-is-not-set`: tested by `tests/lockstep/test_lockstep_init.py::test_an_old_hook_command_stays_where_guard_is_not_set` ([`tests/lockstep/test_lockstep_init.py:341`](../../tests/lockstep/test_lockstep_init.py#L341)), `tests/lockstep/test_lockstep_init.py::test_init_does_not_downgrade_old_blocking_hook_when_lockstep_yaml_was_absent` ([`tests/lockstep/test_lockstep_init.py:407`](../../tests/lockstep/test_lockstep_init.py#L407))
 - Scenario `a-custom-hook-command-is-left-alone`: tested by `tests/lockstep/test_lockstep_init.py::test_a_custom_hook_command_is_left_alone` ([`tests/lockstep/test_lockstep_init.py:352`](../../tests/lockstep/test_lockstep_init.py#L352))
 
 ## installed files name no machine and read their settings from lockstep yaml

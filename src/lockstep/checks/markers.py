@@ -156,23 +156,29 @@ def req_markers(root: Path, existing: bool | None = None) -> list[tuple[str, str
     for path in sorted({path for folder in test_dirs(root) for path in folder.rglob("test_*.py")}):
         tree = ast.parse(path.read_text(), filename=str(path))
         rel = path.relative_to(root)
-        for node in ast.walk(tree):
-            if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                continue
-            for dec in node.decorator_list:
-                if (
-                    isinstance(dec, ast.Call)
-                    and isinstance(dec.func, ast.Attribute)
-                    and dec.func.attr == "req"
-                    and dec.args
-                    and isinstance(dec.args[0], ast.Constant)
-                ):
-                    flag = any(
-                        k.arg == "existing" and isinstance(k.value, ast.Constant) and k.value.value is True
-                        for k in dec.keywords
-                    )
-                    if existing is None or flag == existing:
-                        found.append((str(dec.args[0].value), f"{rel}:{dec.lineno}", f"{rel}::{node.name}"))
+        def _visit(body: list[ast.stmt], prefix: str = "") -> None:
+            for node in body:
+                if isinstance(node, ast.ClassDef):
+                    _visit(node.body, f"{prefix}{node.name}::")
+                    continue
+                if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    continue
+                for dec in node.decorator_list:
+                    if (
+                        isinstance(dec, ast.Call)
+                        and isinstance(dec.func, ast.Attribute)
+                        and dec.func.attr == "req"
+                        and dec.args
+                        and isinstance(dec.args[0], ast.Constant)
+                    ):
+                        flag = any(
+                            k.arg == "existing" and isinstance(k.value, ast.Constant) and k.value.value is True
+                            for k in dec.keywords
+                        )
+                        if existing is None or flag == existing:
+                            found.append((str(dec.args[0].value), f"{rel}:{dec.lineno}", f"{rel}::{prefix}{node.name}"))
+
+        _visit(tree.body)
     return found
 
 

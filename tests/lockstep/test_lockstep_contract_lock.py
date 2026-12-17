@@ -242,3 +242,25 @@ def test_lockstep_cli_runs_the_contract_lock(tmp_path: Path) -> None:
     res = subprocess.run([sys.executable, "-c", "import sys; from lockstep.cli import cli; sys.argv=['lockstep', *sys.argv[1:]]; raise SystemExit(cli())",
                           "contract-lock", "--repo", str(repo), "--base", "nope"], capture_output=True, text=True, check=False)
     assert res.returncode == 2 and "cannot run" in res.stderr
+
+
+@pytest.mark.req("ship/deleting-or-weakening-an-existing-test-is-refused")
+def test_early_return_before_original_assertions_is_refused(tmp_path: Path) -> None:
+    repo = _init_repo(tmp_path)
+    (repo / "tests").mkdir()
+    tf = repo / "tests" / "test_user_contract.py"
+    tf.write_text("def test_core():\n    assert 1 == 1\n    assert 2 == 2\n", encoding="utf-8")
+    _git(repo, "add", "tests/test_user_contract.py")
+    _git(repo, "commit", "-q", "-m", "add contract")
+
+    tf.write_text("def test_core():\n    return\n    assert 1 == 1\n    assert 2 == 2\n", encoding="utf-8")
+    res = _run_lock(repo)
+    assert res.returncode == 1
+    assert "test_core" in (res.stdout + res.stderr)
+
+
+def test_syntax_error_in_base_contract_file_fails_closed() -> None:
+    from lockstep.contract_lock import check_python_file
+
+    problems = check_python_file("tests/test_user_contract.py", "def test_broken(:\n    pass\n", "def test_broken():\n    pass\n")
+    assert problems and "syntax error" in problems[0].lower()

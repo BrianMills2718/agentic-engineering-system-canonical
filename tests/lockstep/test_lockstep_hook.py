@@ -971,3 +971,26 @@ def test_captured_codex_cli_0_174_0_hook_payloads_replay_cleanly(tmp_path, monke
     pre_records = [r for r in records if r.get("event") == "pre_tool"]
     assert [r["decision"] for r in pre_records] == ["deny", "pass"]
     assert pre_records[0]["file"] == "generated/wiki/index.md" and pre_records[1]["files"] == ["src/app.py"]
+
+
+def test_notebook_edit_uses_notebook_path_for_guard(tmp_path):
+    (tmp_path / "lockstep.yaml").write_text("schema: lockstep.side.v1\nguard:\n  mode: block\n", encoding="utf-8")
+    (tmp_path / "generated").mkdir()
+    nb = tmp_path / "generated/report.ipynb"
+    nb.write_text("{}", encoding="utf-8")
+    call = {"tool_name": "NotebookEdit", "cwd": str(tmp_path), "tool_input": {"notebook_path": str(nb)}}
+    assert paths_from_call(call) == [str(nb)]
+    out = decide(call)
+    assert out is not None and out["hookSpecificOutput"]["permissionDecision"] == "deny"
+
+
+def test_req_markers_preserves_enclosing_class_name(tmp_path):
+    from lockstep.checks.markers import req_markers
+
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests/test_cls.py").write_text(
+        'import pytest\n\nclass TestDemo:\n    @pytest.mark.req("demo/works")\n    def test_inside(self):\n        assert True\n',
+        encoding="utf-8",
+    )
+    found = req_markers(tmp_path)
+    assert [(sid, nodeid) for sid, _where, nodeid in found] == [("demo/works", "tests/test_cls.py::TestDemo::test_inside")]

@@ -167,7 +167,11 @@ def _uses(entry: Path, pth_cache: dict[Path, list[str]] | None = None) -> list[s
     PYTHONPATH, or an editable install's .pth file, so those count too.
     """
     pth_cache = {} if pth_cache is None else pth_cache
-    paths = [os.readlink(entry / "cwd")]
+    paths: list[str] = []
+    try:
+        paths.append(os.readlink(entry / "cwd"))
+    except OSError:
+        pass
     args, arg_env_paths = _proc_args_and_env(entry)
     paths += arg_env_paths + _proc_fds_and_maps(entry)
     paths += _proc_venv_pths(args, paths, pth_cache)

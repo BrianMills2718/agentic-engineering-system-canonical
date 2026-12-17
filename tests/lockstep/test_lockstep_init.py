@@ -402,3 +402,13 @@ def test_default_source_resolves_direct_url_commit_id_and_pins(monkeypatch):
     monkeypatch.setattr(mod.importlib.metadata, "distribution", lambda _name: _NoVcsDist())
     pinned = mod._default_source()
     assert pinned.startswith(f"{mod.SOURCE}@") and len(pinned.split("@", 1)[1]) >= 4
+
+
+@pytest.mark.req("lockstep-guard/an-old-hook-command-stays-where-guard-is-not-set")
+def test_init_does_not_downgrade_old_blocking_hook_when_lockstep_yaml_was_absent(tmp_path, capsys):
+    root = _git_repo(tmp_path / "r")
+    _old_install(root, guard=False)
+    (root / "lockstep.yaml").unlink()
+    init_repo(root, owner="Acme")
+    assert all("PCW_MODE=block" in c for c in _guard_commands(root))
+    assert "guard: {mode: block}" in capsys.readouterr().out

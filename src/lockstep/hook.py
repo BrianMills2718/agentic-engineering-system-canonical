@@ -115,8 +115,10 @@ PATCH_PATH = re.compile(r"^\*\*\* (?:(?:Update|Add|Delete) File|Move to): (.+)$"
 def paths_from_call(call: dict) -> list[str]:
     tool = call.get("tool_name", "")
     tin = call.get("tool_input") or {}
-    if tool in EDIT_TOOLS and tin.get("file_path"):
-        return [tin["file_path"]]
+    if tool in EDIT_TOOLS:
+        target = tin.get("file_path") or (tin.get("notebook_path") if tool == "NotebookEdit" else None)
+        if target:
+            return [target]
     if tool == FILE_EDITOR and tin.get("path") and tin.get("command") != "view":
         return [tin["path"]]
     if tool == "apply_patch":
