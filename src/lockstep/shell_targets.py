@@ -19,21 +19,9 @@ Requirement text (generated):
         as shell words, the files `mv`, `touch`, `sed -i` and the like write, only the destination
         of a copy (`cp`, `install`, `rsync`), and the paths named by code in the command (a `python
         -c`, a heredoc script) only when that code calls something that writes; a `cd` in the
-        command SHALL be followed, with a `$VAR` the command itself set expanded, and a `cd` to a
-        folder that still holds a `$` SHALL leave the folder unchanged. As the one exception, a
-        command made only of `cd <absolute or ~ path>` steps, then `python3 - <<'NAME'`, its script,
-        the end line `NAME`, and after it only lines of `cat`, `head`, `tail`, `wc`, `ls`, `grep` or
-        a plain `git status`, `diff`, `log` or `show` (no `#`, `$`, backquote, redirect or
-        backslash), SHALL count only the files the script's writing calls target, when the hook can
-        vouch for all of it: every `cd` folder exists; the folder Python starts in holds no file or
-        package named like a standard-library module; `PATH` has no relative entry and `BASH_ENV` is
-        unset; the script has no coding declaration, parses, imports only modules on the hook's list
-        and uses only their listed attributes, runs no other code or program, passes no writer
-        around as a value, and every write target is worked out from string literals, names bound
-        only to such values, loops over literal lists, `Path(...)`, `/`, `+` and `os.path.join`.
-        Anything else SHALL keep the every-path rule. In block mode it SHALL refuse a command that
-        writes a file under a governed folder that the plan does not declare, and it SHALL NOT
-        refuse a command that only reads a planned file.
+        command SHALL be followed. In block mode it SHALL refuse a command that writes a file under
+        a governed folder that the plan does not declare, and it SHALL NOT refuse a command that
+        only reads a planned file.
 """
 
 from __future__ import annotations
@@ -42,8 +30,6 @@ import os
 from pathlib import Path
 import re
 import shlex
-
-from lockstep.python_heredoc import heredoc_write_paths
 
 # A heredoc operator (`<<EOF`, `<<-'EOF'`, not a `<<<` here-string); its body belongs to that command.
 _HEREDOC = re.compile(r"(?<!<)<<-?\s*(['\"]?)([A-Za-z_][\w-]*)\1")
@@ -411,11 +397,9 @@ def _written_paths(command: str, cwd: Path, env_vars: dict[str, str] | None = No
     """Resolve written paths against `cwd`, propagating `cwd` and `env_vars` into process substitutions."""
     here, hits = cwd, list[Path]()
     for segment, words, procsubs, env in _segment_entries(command, env_vars):
-        quoted = any(c in segment for c in "'\"\\")  # bash does not expand `$` in single quotes or after `\`
-        moved = _step_cd(segment if quoted else _expand_env_word(segment, env), here)
+        moved = _step_cd(segment, here)
         if moved is not None:
-            # A `cd $X` the command does not set leaves the folder unknown: keep the last known one.
-            here = moved if quoted or "$" not in str(moved) else here
+            here = moved
             continue
         _add_unique(hits, [_resolve_path(w, here) for w in words if "$" not in w])
         for inner in procsubs:
@@ -424,13 +408,8 @@ def _written_paths(command: str, cwd: Path, env_vars: dict[str, str] | None = No
 
 
 def written_paths(command: str, cwd: Path) -> list[Path]:
-    """The paths `command` writes, absolute, resolved against `cwd` and following `cd` and `pushd` between commands.
-
-    A plain `cd ... && python3 - <<'NAME'` script counts only the files its code writes when
-    `python_heredoc` can vouch for all of it; anything else counts every path the code names.
-    """
-    exact = heredoc_write_paths(command, cwd)
-    return exact if exact is not None else _written_paths(command, cwd)
+    """The paths `command` writes, absolute, resolved against `cwd` and following `cd` and `pushd` between commands."""
+    return _written_paths(command, cwd)
 
 
 _READONLY_CMDS = frozenset({"cat", "ls", "head", "tail", "grep", "rg", "wc", "pwd", "which", "stat", "file",
