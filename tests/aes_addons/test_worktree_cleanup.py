@@ -1513,3 +1513,61 @@ def test_a_clone_whose_remote_branch_was_deleted_is_bundled_not_trusted_to_a_sta
     bundles = list((tmp_path / "logs").glob("clone--stale--*.bundle"))
     assert not path.exists() and len(bundles) == 1
     assert subprocess.run(["git", "bundle", "verify", "-q", str(bundles[0])], cwd=repo, check=False).returncode == 0
+
+
+def test_bundle_clone_does_not_overwrite_same_name_clone_bundle(repo, tmp_path):
+    from aes_addons.worktree_cleanup.leftovers import _bundle_clone
+
+    c1 = clone(repo, "dup")
+    (c1 / "a.txt").write_text("first\n")
+    git(c1, "commit", "-q", "-am", "first")
+
+    other_root = tmp_path / "other" / "worktrees"
+    other_root.mkdir(parents=True)
+    c2 = other_root / "dup"
+    origin_url = subprocess.check_output(["git", "-C", str(repo), "config", "--get", "remote.origin.url"], text=True).strip()
+    subprocess.run(["git", "clone", "-q", origin_url, str(c2)], check=True)
+    git(c2, "config", "user.email", "t@example.com")
+    git(c2, "config", "user.name", "T")
+    (c2 / "a.txt").write_text("second\n")
+    git(c2, "commit", "-q", "-am", "second")
+
+    log_dir = tmp_path / "logs"
+    log_dir.mkdir(exist_ok=True)
+    b1 = _bundle_clone(c1, log_dir, lambda _m: None)
+    b2 = _bundle_clone(c2, log_dir, lambda _m: None)
+    assert b1 is not None and b2 is not None and b1 != b2
+    assert b1.is_file() and b2.is_file()
+
+
+def test_idle_minutes_fails_closed_when_git_rev_parse_fails(repo, monkeypatch):
+    from aes_addons.worktree_cleanup import gitlane
+
+    monkeypatch.setattr(gitlane, "git", lambda *_a, **_kw: subprocess.CompletedProcess([], 124, "", "timed out"))
+    lane = gitlane.Lane(repo, "0" * 40, "main", False, False)
+    assert gitlane.idle_minutes(repo, lane) == 0.0
+
+
+def test_uses_still_checks_args_when_cwd_readlink_fails(tmp_path, monkeypatch):
+    from aes_addons.worktree_cleanup import usage
+
+    fake_proc = tmp_path / "proc" / "99999"
+    fake_proc.mkdir(parents=True)
+    (fake_proc / "cmdline").write_bytes(b"/usr/bin/python3\0/work/lane/run.py\0")
+    (fake_proc / "environ").write_bytes(b"")
+    monkeypatch.setattr(usage.os, "readlink", lambda _p: (_ for _ in ()).throw(PermissionError("denied")))
+    used = usage._uses(fake_proc)
+    assert "/work/lane/run.py" in used
+
+
+def test_gitdir_missing_resolves_relative_path_against_entry(tmp_path):
+    from aes_addons.worktree_cleanup.leftovers import _gitdir_missing
+
+    real_gitdir = tmp_path / "real-gitdir"
+    real_gitdir.mkdir()
+    entry = tmp_path / "lane"
+    entry.mkdir()
+    (entry / ".git").write_text("gitdir: ../real-gitdir\n", encoding="utf-8")
+    assert _gitdir_missing(entry) is False
+    real_gitdir.rmdir()
+    assert _gitdir_missing(entry) is True

@@ -232,6 +232,9 @@ def sweep_merged_branches(repo: Path, base: str | None, found: list[Lane], apply
 
 def idle_minutes(repo: Path, lane: Lane) -> float:
     """Minutes since the lane's HEAD, index or reflog last changed."""
-    gitdir = Path(git(lane.path, "rev-parse", "--absolute-git-dir").stdout.strip())
+    res = git(lane.path, "rev-parse", "--absolute-git-dir")
+    if res.returncode != 0 or not res.stdout.strip():
+        return 0.0
+    gitdir = Path(res.stdout.strip())
     times = [p.stat().st_mtime for p in (gitdir / "HEAD", gitdir / "index", gitdir / "logs" / "HEAD") if p.exists()]
     return (time.time() - max(times)) / 60 if times else float("inf")

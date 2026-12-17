@@ -42,6 +42,7 @@ Requirement text (generated):
 from __future__ import annotations
 
 import fnmatch
+import hashlib
 import os
 import re
 import shutil
@@ -151,7 +152,11 @@ def _clone_verdict(path: Path, ignore: set[int]) -> tuple[str | None, list[str]]
 
 def _bundle_clone(path: Path, log_dir: Path, log: Callable[[str], None]) -> Path | None:
     """Write and verify a bundle of a clone's commits that are on no remote; None when either step fails."""
-    bundle = log_dir / f"clone--{path.name}--{time.strftime('%Y%m%d')}.bundle"
+    stamp = time.strftime("%Y%m%d")
+    bundle = log_dir / f"clone--{path.name}--{stamp}.bundle"
+    if bundle.exists():
+        digest = hashlib.sha256(str(path.resolve()).encode("utf-8")).hexdigest()[:8]
+        bundle = log_dir / f"clone--{path.name}--{stamp}--{digest}.bundle"
     made = git(path, "bundle", "create", "-q", str(bundle), "--branches", "--tags", "HEAD", "--not", "--remotes", timeout=600)
     if made.returncode != 0 or git(path, "bundle", "verify", "-q", str(bundle)).returncode != 0:
         return None
@@ -166,7 +171,10 @@ def _gitdir_missing(entry: Path) -> bool:
     except (OSError, UnicodeDecodeError):
         return False
     found = re.match(r"gitdir:\s*(.+)", text)
-    return found is not None and not Path(found.group(1).strip()).exists()
+    if found is None:
+        return False
+    raw = Path(found.group(1).strip())
+    return not (raw if raw.is_absolute() else (entry / raw)).exists()
 
 
 def _tidy_clone(entry: Path, apply: bool, ignore: set[int], log_dir: Path, log: Callable[[str], None]) -> str:
@@ -187,6 +195,10 @@ def _tidy_clone(entry: Path, apply: bool, ignore: set[int], log_dir: Path, log: 
     log(f"remove standalone clone {entry}; restore: git clone {origin or '<no origin>'} {entry}" + (f" and git fetch {bundle} for the unpushed commits" if bundle else ""))
     try:
         entry.rename(aside)
+        if pid := busy(aside, ignore):
+            aside.rename(entry)
+            log(f"keep standalone clone {entry}: process {pid} started using it during removal")
+            return "clones_kept"
         shutil.rmtree(aside)
     except OSError as exc:
         log(f"  removal stopped: {exc}; remains at {aside}")

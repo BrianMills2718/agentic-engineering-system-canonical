@@ -154,9 +154,23 @@ def parse_python_tests(source: str) -> dict[str, tuple[bool, list[str]]]:
 
 
 def _is_append_only_stronger(base_stmts: list[str], curr_stmts: list[str]) -> bool:
-    """Return True when every statement from `base_stmts` remains in order inside `curr_stmts`."""
-    it = iter(curr_stmts)
-    return all(any(c == b for c in it) for b in base_stmts)
+    """Return True when every statement from `base_stmts` remains reachable in order inside `curr_stmts`."""
+    matched: set[int] = set()
+    pos = 0
+    for b in base_stmts:
+        while pos < len(curr_stmts) and curr_stmts[pos] != b:
+            pos += 1
+        if pos >= len(curr_stmts):
+            return False
+        matched.add(pos)
+        pos += 1
+    if not matched:
+        return True
+    last = max(matched)
+    return not any(
+        i not in matched and curr_stmts[i].startswith(("Return(", "Raise("))
+        for i in range(last)
+    )
 
 
 def check_python_file(rel: str, base_text: str, curr_text: str) -> list[str]:
@@ -165,8 +179,8 @@ def check_python_file(rel: str, base_text: str, curr_text: str) -> list[str]:
         return []
     try:
         base_tests = parse_python_tests(base_text)
-    except SyntaxError:
-        return []
+    except SyntaxError as exc:
+        return [f"{rel}: syntax error in base contract test file ({exc})"]
     try:
         curr_tests = parse_python_tests(curr_text)
     except SyntaxError as exc:
