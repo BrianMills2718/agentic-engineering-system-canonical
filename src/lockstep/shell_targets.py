@@ -31,6 +31,8 @@ from pathlib import Path
 import re
 import shlex
 
+from lockstep.python_heredoc import heredoc_write_paths
+
 # A heredoc operator (`<<EOF`, `<<-'EOF'`, not a `<<<` here-string); its body belongs to that command.
 _HEREDOC = re.compile(r"(?<!<)<<-?\s*(['\"]?)([A-Za-z_][\w-]*)\1")
 _WORD = re.compile(r"[^\s'\"`;&|<>(),=]+")
@@ -397,9 +399,10 @@ def _written_paths(command: str, cwd: Path, env_vars: dict[str, str] | None = No
     """Resolve written paths against `cwd`, propagating `cwd` and `env_vars` into process substitutions."""
     here, hits = cwd, list[Path]()
     for segment, words, procsubs, env in _segment_entries(command, env_vars):
-        moved = _step_cd(segment, here)
+        moved = _step_cd(_expand_env_word(segment, env), here)
         if moved is not None:
-            here = moved
+            # A `cd $X` the command does not set leaves the folder unknown: keep the last known one.
+            here = here if "$" in str(moved) else moved
             continue
         _add_unique(hits, [_resolve_path(w, here) for w in words if "$" not in w])
         for inner in procsubs:
@@ -408,8 +411,13 @@ def _written_paths(command: str, cwd: Path, env_vars: dict[str, str] | None = No
 
 
 def written_paths(command: str, cwd: Path) -> list[Path]:
-    """The paths `command` writes, absolute, resolved against `cwd` and following `cd` and `pushd` between commands."""
-    return _written_paths(command, cwd)
+    """The paths `command` writes, absolute, resolved against `cwd` and following `cd` and `pushd` between commands.
+
+    A plain `cd ... && python3 - <<'NAME'` script counts only the files its code writes when
+    `python_heredoc` can vouch for all of it; anything else counts every path the code names.
+    """
+    exact = heredoc_write_paths(command, cwd, is_readonly_shell)
+    return exact if exact is not None else _written_paths(command, cwd)
 
 
 _READONLY_CMDS = frozenset({"cat", "ls", "head", "tail", "grep", "rg", "wc", "pwd", "which", "stat", "file",

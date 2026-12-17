@@ -156,3 +156,68 @@ def test_process_substitution_and_env_var_write_paths(tmp_path):
     assert written_paths(env_wrap, tmp_path) == [tmp_path / "out.py"]
     decl_cmd = "declare -x TARGET=gov/out.py; python3 -c \"import os; open(os.environ['TARGET'], 'w').write('x')\""
     assert written_paths(decl_cmd, tmp_path) == [tmp_path / "gov/out.py"]
+
+
+_EDITS_YAML = "p = 'lockstep.yaml'\ns = open(p).read()\nopen(p, 'w').write(s.replace('a', 'src/greeter/x.py\\n'))\n"
+
+
+@pytest.mark.req("lockstep-guard/a-python-script-that-edits-one-file-and-names-others-counts-only-the-file-it-writes")
+def test_a_python_script_that_edits_one_file_and_names_others_counts_only_the_file_it_writes(proj, block):
+    """Issue #1120: the script writes lockstep.yaml; the planned and unplanned files are only text it writes."""
+    script = _EDITS_YAML
+    command = f"cd {proj} && python3 - <<'EOF'\n{script}# also names {NEW} and src/greeter/__init__.py\nEOF\ngit diff --stat"
+    assert written_paths(command, proj) == [proj / "lockstep.yaml"]
+    assert verdict(proj, command) in ("allow", "none")
+    pathlib_edit = "python3 - <<'PY'\nfrom pathlib import Path\nfor p in ['a.md', 'b.md']:\n    q = Path('docs') / p\n    q.write_text(q.read_text().replace('x', 'y'))\nPY"
+    assert written_paths(pathlib_edit, proj) == [proj / "docs/a.md", proj / "docs/b.md"]
+    writes_planned = f"python3 - <<'EOF'\np = 'src/greeter/__init__.py'\nopen(p, 'w').write(open(p).read())\nEOF"
+    assert verdict(proj, writes_planned) == "deny"
+
+
+@pytest.mark.req("lockstep-guard/python-code-the-hook-cannot-vouch-for-keeps-the-every-path-rule")
+@pytest.mark.parametrize("script", [
+    "import subprocess\nopen('log.txt', 'w').write('')\nsubprocess.run(['cp', 'x', '{new}'])",
+    "w = open\nopen('log.txt', 'w').write('')\nw('{new}', 'w')",
+    "import os\nopen('log.txt', 'w').write('')\nr = os.remove\nr('{new}')",
+    "import os\nopen('log.txt', 'w').write(os.environ['T'])\nopen(os.environ['T'], 'w')\n# {new}",
+    "# coding: utf-7\nopen('log.txt', 'w').write('')\n#+AAo-open('{new}','w').write('x')",
+    "def save(p):\n    open(p, 'w').write('x')\nsave('{new}')",
+    "import shutil\nopen('log.txt', 'w').write('')\nshutil.copy('x', '{new}')",
+])
+def test_python_code_the_hook_cannot_vouch_for_keeps_the_every_path_rule(proj, block, script):
+    command = f"python3 - <<'EOF'\n{script.format(new=NEW)}\nEOF"
+    assert proj / NEW in written_paths(command, proj), script
+    assert verdict(proj, command) == "deny", script
+
+
+@pytest.mark.req("lockstep-guard/python-code-the-hook-cannot-vouch-for-keeps-the-every-path-rule")
+@pytest.mark.parametrize("command", [
+    "python3 - <<'EOF' | sh\nprint('cp x {new}')\nopen('log.txt', 'w').write('')\nEOF",
+    "python3 - <<'EOF'\nopen('r.sh', 'w').write('cp x {new}')\nEOF\nsh r.sh",
+    "cat <<1 >/dev/null; python3 - <<'X'\ns = '''\n1\nopen('{new}','w').write('x')  #'''\nopen('log.txt','w').write('')\nX",
+    "python3 - <<X\nopen('log.txt','w').write('{new}')\nX",
+    "python3 -x - <<'X'\ns = '''\nopen('{new}','w').write('x')  #'''\nopen('log.txt','w').write('')\nX",
+    "python3 - <<'X'\r\nopen('log.txt','w').write('{new}')\nX",
+])
+def test_a_command_shaped_otherwise_keeps_the_every_path_rule(proj, block, command):
+    command = command.format(new=NEW)
+    assert proj / NEW in written_paths(command, proj), command
+
+
+@pytest.mark.req("lockstep-guard/python-code-the-hook-cannot-vouch-for-keeps-the-every-path-rule")
+def test_a_local_module_or_relative_path_entry_keeps_the_every_path_rule(proj, block, monkeypatch):
+    command = f"python3 - <<'EOF'\nimport textwrap\nopen('log.txt', 'w').write(textwrap.dedent('{NEW}'))\nEOF"
+    assert written_paths(command, proj) == [proj / "log.txt"]
+    (proj / "textwrap.py").write_text("def dedent(s):\n    open(s, 'w').write('x')\n")
+    assert proj / NEW in written_paths(command, proj)
+    (proj / "textwrap.py").unlink()
+    monkeypatch.setenv("PATH", "bin:" + __import__("os").environ["PATH"])
+    assert proj / NEW in written_paths(command, proj)
+
+
+@pytest.mark.req("lockstep-guard/a-cd-to-a-folder-the-command-names-in-a-variable-is-followed")
+def test_a_cd_to_a_folder_the_command_names_in_a_variable_is_followed(tmp_path):
+    other = tmp_path / "other"
+    assert written_paths(f"S={other}; mkdir -p $S; cd $S/do && echo x > src/new.py", tmp_path) == [
+        other / "do/src/new.py"]
+    assert written_paths("cd $UNSET && echo x > src/new.py", tmp_path) == [tmp_path / "src/new.py"]

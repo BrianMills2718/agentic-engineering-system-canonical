@@ -1,0 +1,37 @@
+{
+  "need": "Stop the edit hook refusing a Python heredoc script as a write of every file its text names, without letting a real write of a governed file through.",
+  "searched": [
+    {
+      "place": "own",
+      "where": "src/lockstep/shell_targets.py, issue #1120, branch fix/hook-heredoc-paths-v3 (src/lockstep/python_writes.py)",
+      "query": "how the hook finds the files code in a shell command writes, and the earlier narrowing attempt",
+      "found": "The every-path rule (a regex for writing calls, then every path-like word counts) and a stopped 568-line ast reader that tried to vouch for every command shape and kept leaking through shell parsing and working-folder stand-ins."
+    },
+    {
+      "place": "outside",
+      "where": "Python standard library",
+      "query": "reading which calls a script makes without running it",
+      "found": "ast.parse reads a script's calls without executing it; sys.stdlib_module_names lists the module names a working-folder file could stand in for."
+    }
+  ],
+  "candidates": [
+    {
+      "name": "fix/hook-heredoc-paths-v3 python_writes.py",
+      "url": "https://github.com/BrianMills2718/agentic-engineering-system-canonical/tree/fix/hook-heredoc-paths-v3",
+      "covers": "Reading write targets from the script with ast, falling back on anything unknown.",
+      "misses": "Accepts many command shapes, so bash parsing differences leaked; never checks the folder Python starts in or PATH.",
+      "verdict": "adapt",
+      "reason": "Keep the ast idea and the fall-back-on-anything-unknown rule; accept only literal cd steps, one quoted heredoc and read-only lines after it, and check the working folder."
+    },
+    {
+      "name": "Python ast and sys.stdlib_module_names",
+      "url": "https://docs.python.org/3/library/ast.html",
+      "covers": "Parsing the script and knowing which names a local file could shadow.",
+      "misses": "Nothing needed for this shape.",
+      "verdict": "adopt",
+      "reason": "Standard library, no new dependency."
+    }
+  ],
+  "decision": "adapt",
+  "decided": "2026-12-16"
+}
