@@ -209,14 +209,7 @@ def _head(segment: str) -> str:
     return first if _HEREDOC.search(first) else segment
 
 
-def command_writes(head: str, cwd: Path | None = None) -> list[str]:
-    """The words a simple command writes by what the command is, not by redirects or code.
-
-    The command is the first word after variable assignments and wrappers such as `sudo`. `mv`, `git mv`,
-    `touch` and `truncate` write every path they name; `cp`, `install` and `rsync` write only their
-    destination (the last path, or the `-t` folder; every path for `install -d`); `dd` writes its `of=`
-    file; `sed` and `perl` write their files only with `-i`.
-    """
+def _command_writes(head: str, cwd: Path | None = None) -> list[str]:
     try:
         raw_words = _unwrap_words(shlex.split(head))
     except ValueError:
@@ -229,6 +222,17 @@ def command_writes(head: str, cwd: Path | None = None) -> list[str]:
     except ValueError:
         words = _WORD.findall(head)
     return _named_writes(words, cwd=cwd)
+
+
+def command_writes(head: str) -> list[str]:
+    """The words a simple command writes by what the command is, not by redirects or code.
+
+    The command is the first word after variable assignments and wrappers such as `sudo`. `mv`, `git mv`,
+    `touch` and `truncate` write every path they name; `cp`, `install` and `rsync` write only their
+    destination (the last path, or the `-t` folder; every path for `install -d`); `dd` writes its `of=`
+    file; `sed` and `perl` write their files only with `-i`.
+    """
+    return _command_writes(head)
 
 
 def _sed_writes(args: list[str]) -> list[str]:
@@ -300,7 +304,7 @@ def _shell_c_writes(args: list[str], cwd: Path | None = None) -> list[str]:
     out: list[str] = []
     for part in segments(script):
         h = part.split("\n", 1)[0]
-        out.extend(_redirect_targets(h) + command_writes(h, cwd=cwd))
+        out.extend(_redirect_targets(h) + _command_writes(h, cwd=cwd))
     return out
 
 
@@ -391,7 +395,7 @@ def _segment_entries(
         head = _head(segment)
         _collect_env_assigns(head, env_vars)
         clean_head, procsubs = _strip_process_substitutions(head)
-        targets = _redirect_targets(clean_head) + command_writes(clean_head.split("\n", 1)[0], cwd=here)
+        targets = _redirect_targets(clean_head) + _command_writes(clean_head.split("\n", 1)[0], cwd=here)
         clean_seg = clean_head + segment[len(head):]
         code_text = clean_seg if _scans_heredoc_code(clean_head, clean_seg) else clean_head
         if _CODE_WRITES.search(code_text):
