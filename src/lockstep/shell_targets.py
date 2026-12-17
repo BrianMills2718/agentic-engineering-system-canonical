@@ -272,22 +272,16 @@ def _find_writes(args: list[str]) -> list[str]:
 def _copy_writes(name: str, args: list[str], paths: list[str], cwd: Path | None = None) -> list[str]:
     if name == "install" and "-d" in args:
         return paths
-    target_dir, srcs, i = None, [], 0
-    while i < len(args):
-        a = args[i]
-        if a in ("-t", "--target-directory") and i + 1 < len(args):
-            target_dir, i = args[i + 1], i + 2
-        elif a.startswith("--target-directory="):
-            target_dir, i = a.split("=", 1)[1], i + 1
-        else:
-            if not a.startswith("-"):
-                srcs.append(a)
-            i += 1
+    target_dir, srcs, skip = None, [], False
+    for k, a in enumerate(args):
+        if skip: skip = False
+        elif a in ("-t", "--target-directory") and k + 1 < len(args): target_dir, skip = args[k + 1], True
+        elif a.startswith("--target-directory="): target_dir = a.split("=", 1)[1]
+        elif not a.startswith("-"): srcs.append(a)
     if target_dir is not None:
         return [f"{target_dir.rstrip('/')}/{Path(s).name}" for s in srcs] or [target_dir]
-    if len(paths) >= 2 and (dest := paths[-1]) and dest != "/":
-        if dest.endswith("/") or (cwd is not None and _resolve_path(dest, cwd).is_dir()):
-            return [f"{dest.rstrip('/')}/{Path(s).name}" for s in paths[:-1]]
+    if len(paths) >= 2 and (dest := paths[-1]) and dest != "/" and (dest.endswith("/") or (cwd is not None and _resolve_path(dest, cwd).is_dir())):
+        return [f"{dest.rstrip('/')}/{Path(s).name}" for s in paths[:-1]]
     return paths[-1:]
 
 
