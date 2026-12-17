@@ -199,16 +199,8 @@ class _Script:
             self._bind_target(node.optional_vars, node.context_expr)
         elif isinstance(node, (ast.comprehension, ast.NamedExpr)):
             self._bind_target(node.target, None)
-        elif isinstance(node, ast.arg):
-            self.bindings.setdefault(node.arg, []).append(None)
-        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-            self.bindings.setdefault(node.name, []).append(None)
-        elif isinstance(node, ast.ExceptHandler) and node.name:
-            self.bindings.setdefault(node.name, []).append(None)
-        elif isinstance(node, (ast.MatchAs, ast.MatchStar)) and node.name:
-            self.bindings.setdefault(node.name, []).append(None)
-        elif isinstance(node, ast.MatchMapping) and node.rest:
-            self.bindings.setdefault(node.rest, []).append(None)
+        elif (name := _unfollowed_name(node)) is not None:
+            self.bindings.setdefault(name, []).append(None)
 
     def _bind_target(self, target: ast.expr, value: ast.expr | None) -> None:
         if isinstance(target, ast.Name):
@@ -321,6 +313,18 @@ class _Script:
             if len(results) > _LIMIT:
                 return None
         return results
+
+
+def _unfollowed_name(node: ast.AST) -> str | None:
+    """A name `node` binds to a value the hook does not follow (a parameter, a def, an `except ... as`, a match)."""
+    if isinstance(node, ast.arg):
+        return node.arg
+    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.ExceptHandler, ast.MatchAs,
+                         ast.MatchStar)):
+        return node.name or None
+    if isinstance(node, ast.MatchMapping):
+        return node.rest
+    return None
 
 
 def _check_import(node: ast.Import | ast.ImportFrom) -> None:
