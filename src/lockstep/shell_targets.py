@@ -272,40 +272,29 @@ def _find_writes(args: list[str]) -> list[str]:
 def _copy_writes(name: str, args: list[str], paths: list[str], cwd: Path | None = None) -> list[str]:
     if name == "install" and "-d" in args:
         return paths
-    target_dir: str | None = None
-    srcs: list[str] = []
-    skip_next = False
-    for k, a in enumerate(args):
-        if skip_next:
-            skip_next = False
-            continue
-        if a in ("-t", "--target-directory") and k + 1 < len(args):
-            target_dir = args[k + 1]
-            skip_next = True
+    target_dir, srcs, i = None, [], 0
+    while i < len(args):
+        a = args[i]
+        if a in ("-t", "--target-directory") and i + 1 < len(args):
+            target_dir, i = args[i + 1], i + 2
         elif a.startswith("--target-directory="):
-            target_dir = a.split("=", 1)[1]
-        elif not a.startswith("-"):
-            srcs.append(a)
+            target_dir, i = a.split("=", 1)[1], i + 1
+        else:
+            if not a.startswith("-"):
+                srcs.append(a)
+            i += 1
     if target_dir is not None:
-        base = target_dir.rstrip("/")
-        return [f"{base}/{Path(s).name}" for s in srcs] or [target_dir]
-    if len(paths) >= 2:
-        dest = paths[-1]
-        is_dir = bool(dest) and (dest.endswith("/") or (cwd is not None and _resolve_path(dest, cwd).is_dir()))
-        if is_dir and dest != "/":
-            base = dest.rstrip("/")
-            return [f"{base}/{Path(s).name}" for s in paths[:-1]]
+        return [f"{target_dir.rstrip('/')}/{Path(s).name}" for s in srcs] or [target_dir]
+    if len(paths) >= 2 and (dest := paths[-1]) and dest != "/":
+        if dest.endswith("/") or (cwd is not None and _resolve_path(dest, cwd).is_dir()):
+            return [f"{dest.rstrip('/')}/{Path(s).name}" for s in paths[:-1]]
     return paths[-1:]
 
 
 def _shell_c_writes(args: list[str], cwd: Path | None = None) -> list[str]:
     k = next((k for k, a in enumerate(args) if re.fullmatch(r"-[a-z]*c[a-z]*", a)), None)
     script = " ".join(args[k + 1:]) if k is not None else ""
-    out: list[str] = []
-    for part in segments(script):
-        h = part.split("\n", 1)[0]
-        out.extend(_redirect_targets(h) + _command_writes(h, cwd=cwd))
-    return out
+    return [w for p in segments(script) for h in (p.split("\n", 1)[0],) for w in _redirect_targets(h) + _command_writes(h, cwd=cwd)]
 
 
 def _named_writes(words: list[str], cwd: Path | None = None) -> list[str]:
@@ -478,6 +467,23 @@ def _split_shell_segments(command: str) -> list[list[str]] | None:
     return segs
 
 
+_GIT_MUTATE = {
+    "branch": frozenset({"-d", "-D", "-m", "-M", "-c", "-C", "-f", "--delete", "--move", "--copy", "--force"}),
+    "tag": frozenset({"-d", "-f", "-a", "-s", "-m", "--delete", "--force"}),
+}
+
+
+def _is_readonly_git(rest: list[str]) -> bool:
+    if "-C" in rest:
+        idx = rest.index("-C")
+        rest = rest[idx + 2:] if idx + 2 <= len(rest) else []
+    sub_idx = next((i for i, w in enumerate(rest) if not w.startswith("-")), None)
+    sub = rest[sub_idx] if sub_idx is not None else ""
+    if sub in _GIT_MUTATE:
+        return not any(w in _GIT_MUTATE[sub] for w in rest[sub_idx + 1:])
+    return sub in _READONLY_GIT
+
+
 def _is_readonly_words(words: list[str]) -> bool:
     """True when one shell pipeline segment's argv is unambiguously read-only."""
     while words and (words[0] in {"env", "command", "rtk"} or "=" in words[0]):
@@ -486,26 +492,14 @@ def _is_readonly_words(words: list[str]) -> bool:
         return True
     cmd, rest = words[0], words[1:]
     if cmd == "sort":
-        return not any(w == "-o" or w.startswith(("-o", "--output")) for w in rest)
+        return not any(w.startswith(("-o", "--output")) for w in rest)
     if cmd in _READONLY_CMDS:
         return True
     if cmd == "sed":
-        return not any(w == "-i" or w.startswith("-i") or w == "--in-place" for w in rest)
+        return not any(w.startswith(("-i", "--in-place")) for w in rest)
     if cmd == "find":
         return not any(w in {"-delete", "-exec", "-execdir", "-ok", "-okdir"} for w in rest)
-    if cmd == "git":
-        if "-C" in rest:
-            idx = rest.index("-C")
-            rest = rest[idx + 2:] if idx + 2 <= len(rest) else []
-        sub_idx = next((i for i, w in enumerate(rest) if not w.startswith("-")), None)
-        sub = rest[sub_idx] if sub_idx is not None else ""
-        sub_args = rest[sub_idx + 1:] if sub_idx is not None else []
-        if sub == "branch":
-            return not any(w in {"-d", "-D", "-m", "-M", "-c", "-C", "-f", "--delete", "--move", "--copy", "--force"} for w in sub_args)
-        if sub == "tag":
-            return not any(w in {"-d", "-f", "-a", "-s", "-m", "--delete", "--force"} for w in sub_args)
-        return sub in _READONLY_GIT
-    return False
+    return _is_readonly_git(rest) if cmd == "git" else False
 
 
 def is_readonly_shell(command: str) -> bool:
