@@ -12,7 +12,7 @@ Historical umbrella clauses (`AES-PLAN-*`, `AES-ECON-*`, `AES-DOGFOOD-*`, `AES-L
 ## Owned outside this repository
 
 - **Machine-wide agent rules, workstation ops, and feedback timers (`code2-workspace`):** Shared instructions (`agents/core.md`), rule sources (`agents/rule-sources.md`), `learning_loop` scripts (`scripts/learning_loop/`), ecosystem discovery scripts, and `lane_sweep` moved to `BrianMills2718/code2-workspace` in Trim Slice 2 (2026-12-06).
-- **Optional planning packages (`company-planning`):** Full multi-file planning derivation (`planning.gate`, `planning.one_page_plans`) is external and defaults to `off` (opt-in) in `lockstep.yaml`.
+- **Retired planning packages (`company-planning`):** Full multi-file planning derivation (`planning.gate`, `planning.one_page_plans`) and `src/aes_addons/company_planning/` were retired from this repository on 2026-12-11 (PR `#1277`); `ship` runs only the prior-art and hidden-test gates.
 - **Project-agnostic documentation methodology (`wiki_methodology`):** Adopted by pinned revision (`BrianMills2718/wiki_methodology@0cddc6b1d75a9dbc39019cfa2ce6183aac790cbe`) rather than duplicated here.
 
 ## AES-SYS-002 — Integration without authority collapse

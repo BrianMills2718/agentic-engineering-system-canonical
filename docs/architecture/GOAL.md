@@ -66,7 +66,7 @@ Accepted behavior lives in [openspec/specs/](../../openspec/specs/lockstep-check
 ## Non-goals
 
 - Today this repository does not host machine-wide agent rules, systemd feedback loops, or workstation ops scripts (owned by `code2-workspace` and `agent-skills`). This is current state, not a lasting boundary: the [AES direction plan](https://github.com/BrianMills2718/aes-config/blob/main/docs/plans/aes-direction.md) moves harness code into AES as a core plus switchable add-ons (Brian, 2026-12-08).
-- This repository does not resurrect the retired v0.1/v0.2 `.aes/` / `pcw` / `cog` engine (preserved at tag `v0.1.0`) or enforce Company Planning packages by default (`planning.gate: off`).
+- This repository does not resurrect the retired v0.1/v0.2 `.aes/` / `pcw` / `cog` engine (preserved at tag `v0.1.0`) or the retired Company Planning gates (removed 2026-12-11, PR `#1277`).
 - Shared documentation methodology stays owned by [wiki_methodology@0cddc6b1](https://github.com/BrianMills2718/wiki_methodology/tree/0cddc6b1d75a9dbc39019cfa2ce6183aac790cbe).
 - Dated measurements live in [current state](../../.project-brain/now.md) and [audit](../../wiki/audit.md), not here.
 

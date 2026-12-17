@@ -34,7 +34,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [.importlinter](../.importlinter) | Generated from docs/architecture/*.c4 by `lockstep check arch gen`. |
 | [.markdownlint-cli2.yaml](../.markdownlint-cli2.yaml) | Generated pages stay as written; AGENTS.md keeps its existing formatting. |
 | [.md-file-cap.yaml](../.md-file-cap.yaml) | YAML configuration |
-| [.project-brain/now.md](../.project-brain/now.md) | Lean AES v2 live; reliability, pinning, docstring-sync safety, default-warn intent check & authority cleanup (updated 2026-12-10) |
+| [.project-brain/now.md](../.project-brain/now.md) | Lean AES v2 live; reliability, pinning, docstring-sync safety, default-warn intent check & authority cleanup (updated 2026-12-17) |
 | [AGENTS.md](../AGENTS.md) | Agentic Engineering System — Canonical governance |
 | [CLAUDE.md](../CLAUDE.md) | Markdown document |
 | [Makefile](../Makefile) | AES canonical checks. |
@@ -177,7 +177,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [template/docs/REVIEW_BRIEF.md.jinja](../template/docs/REVIEW_BRIEF.md.jinja) | Review Brief: {{ project_name }} |
 | [template/docs/architecture/arc42.md.jinja](../template/docs/architecture/arc42.md.jinja) | {{ project_name }} architecture |
 | [template/docs/architecture/model.c4.jinja](../template/docs/architecture/model.c4.jinja) | Copier template |
-| [template/docs/decisions/0001-use-the-code2-layout.md](../template/docs/decisions/0001-use-the-code2-layout.md) | Use the code2 repository layout |
+| [template/docs/decisions/0001-use-the-code2-layout.md.jinja](../template/docs/decisions/0001-use-the-code2-layout.md.jinja) | Use the code2 repository layout |
 | [template/docs/decisions/DECISIONS.md.jinja](../template/docs/decisions/DECISIONS.md.jinja) | {{ project_name }} decisions |
 | [template/docs/index.md.jinja](../template/docs/index.md.jinja) | {{ project_name }} |
 | [template/docs/planning/open-questions.json](../template/docs/planning/open-questions.json) | JSON data |
