@@ -67,6 +67,10 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [openspec/changes/archive/2026-12-11-worktree-cleanup-builtin-caches/proposal.md](../openspec/changes/archive/2026-12-11-worktree-cleanup-builtin-caches/proposal.md) | Markdown document |
 | [openspec/changes/archive/2026-12-11-worktree-cleanup-builtin-caches/specs/worktree-cleanup/spec.md](../openspec/changes/archive/2026-12-11-worktree-cleanup-builtin-caches/specs/worktree-cleanup/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-11-worktree-cleanup-builtin-caches/tasks.md](../openspec/changes/archive/2026-12-11-worktree-cleanup-builtin-caches/tasks.md) | Markdown document |
+| [openspec/changes/archive/2026-12-16-hook-python-heredoc-writes/prior-art.json](../openspec/changes/archive/2026-12-16-hook-python-heredoc-writes/prior-art.json) | JSON data |
+| [openspec/changes/archive/2026-12-16-hook-python-heredoc-writes/proposal.md](../openspec/changes/archive/2026-12-16-hook-python-heredoc-writes/proposal.md) | Markdown document |
+| [openspec/changes/archive/2026-12-16-hook-python-heredoc-writes/specs/lockstep-guard/spec.md](../openspec/changes/archive/2026-12-16-hook-python-heredoc-writes/specs/lockstep-guard/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-16-hook-python-heredoc-writes/tasks.md](../openspec/changes/archive/2026-12-16-hook-python-heredoc-writes/tasks.md) | Markdown document |
 | [openspec/config.yaml](../openspec/config.yaml) | YAML configuration |
 | [openspec/specs/.gitkeep](../openspec/specs/.gitkeep) | Repository file |
 | [openspec/specs/lockstep-checks/spec.md](../openspec/specs/lockstep-checks/spec.md) | Lockstep validation, traceability, plan format, doc-fact projection, and packaging checks. |
@@ -138,6 +142,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [src/lockstep/prior_art.py](../src/lockstep/prior_art.py) | Refuse an OpenSpec change that adds a requirement but has no decided prior-art record. |
 | [src/lockstep/privacy_gate.py](../src/lockstep/privacy_gate.py) | Refuse to publish a commit of a public repository that no privacy check read. |
 | [src/lockstep/python_ast.py](../src/lockstep/python_ast.py) | Python AST analysis for Lockstep export declarations and symbol gating. |
+| [src/lockstep/python_heredoc.py](../src/lockstep/python_heredoc.py) | The files a plain `cd ... |
 | [src/lockstep/scaffold.py](../src/lockstep/scaffold.py) | `python -m lockstep.scaffold`: create every file the plan declares that does not exist yet and sync exports from AST. |
 | [src/lockstep/session_start.py](../src/lockstep/session_start.py) | Configurable, shareable SessionStart orientation hook for Claude Code, Codex, and Antigravity CLI. |
 | [src/lockstep/shell_targets.py](../src/lockstep/shell_targets.py) | Which paths a shell command writes: the parser the edit hook judges shell commands by (behavior 5.1). |

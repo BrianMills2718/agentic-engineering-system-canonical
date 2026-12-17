@@ -19,9 +19,19 @@ Requirement text (generated):
         as shell words, the files `mv`, `touch`, `sed -i` and the like write, only the destination
         of a copy (`cp`, `install`, `rsync`), and the paths named by code in the command (a `python
         -c`, a heredoc script) only when that code calls something that writes; a `cd` in the
-        command SHALL be followed. In block mode it SHALL refuse a command that writes a file under
-        a governed folder that the plan does not declare, and it SHALL NOT refuse a command that
-        only reads a planned file.
+        command SHALL be followed, with a `$VAR` the command itself set expanded, and a `cd` to a
+        folder that still holds a `$` SHALL leave the folder unchanged. As the one exception, a
+        command made only of `cd <absolute or ~ path>` steps, then `python3 - <<'NAME'`, its script,
+        the end line `NAME`, and after it only lines that read, SHALL count only the files the
+        script's writing calls target, when the hook can vouch for all of it: every `cd` folder
+        exists; the folder Python starts in holds no file or package named like a standard-library
+        module; `PATH` has no relative entry and `BASH_ENV` is unset; the script has no coding
+        declaration, parses, imports only modules on the hook's list, runs no other code or program,
+        passes no writer around as a value, and every write target is worked out from string
+        literals, names bound only to such values, loops over literal lists, `Path(...)`, `/`, `+`
+        and `os.path.join`. Anything else SHALL keep the every-path rule. In block mode it SHALL
+        refuse a command that writes a file under a governed folder that the plan does not declare,
+        and it SHALL NOT refuse a command that only reads a planned file.
 """
 
 from __future__ import annotations
