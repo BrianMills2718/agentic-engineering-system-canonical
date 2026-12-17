@@ -311,13 +311,13 @@ class _Script:
         flat = [path for part in parts for path in part or []]
         return flat if len(flat) <= _LIMIT else None
 
-    def _combine(self, values: list[ast.expr], join: object) -> list[str] | None:
+    def _combine(self, values: list[ast.expr], join: Callable[[str, str], str]) -> list[str] | None:
         results = [""]
         for k, value in enumerate(values):
             parts = self._resolve(value)
             if parts is None:
                 return None
-            results = [p if k == 0 else join(r, p) for r in results for p in parts]  # type: ignore[operator]
+            results = [p if k == 0 else join(r, p) for r in results for p in parts]
             if len(results) > _LIMIT:
                 return None
         return results
