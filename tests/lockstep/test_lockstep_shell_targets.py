@@ -182,6 +182,13 @@ def test_a_python_script_that_edits_one_file_and_names_others_counts_only_the_fi
     "import os\nopen('log.txt', 'w').write(os.environ['T'])\nopen(os.environ['T'], 'w')\n# {new}",
     "# coding: utf-7\nopen('log.txt', 'w').write('')\n#+AAo-open('{new}','w').write('x')",
     "def save(p):\n    open(p, 'w').write('x')\nsave('{new}')",
+    # Round-2 review (2026-12-16): module attribute chains, `from` aliases, typing, methods on the Path class.
+    "import shutil\nopen('log.txt', 'w').write('')\nshutil.os.replace('x', '{new}')",
+    "import os\nopen('log.txt', 'w').write('')\nos.path.os.replace('x', '{new}')",
+    "from pathlib import os as o\nopen('log.txt', 'w').write('')\no.replace('x', '{new}')",
+    "from typing import get_type_hints\nopen('log.txt', 'w').write('')\ndef f(a: \"open('{new}', 'w')\"): pass",
+    "from pathlib import Path\nPath.open('{new}', 'w').write('1')\nopen('log.txt', 'w').write('')",
+    "from pathlib import Path\nopen('log.txt', 'w').write('')\nPath('x').copy('{new}')",
     "import shutil\nopen('log.txt', 'w').write('')\nshutil.copy('x', '{new}')",
 ])
 def test_python_code_the_hook_cannot_vouch_for_keeps_the_every_path_rule(proj, block, script):
@@ -198,6 +205,10 @@ def test_python_code_the_hook_cannot_vouch_for_keeps_the_every_path_rule(proj, b
     "python3 - <<X\nopen('log.txt','w').write('{new}')\nX",
     "python3 -x - <<'X'\ns = '''\nopen('{new}','w').write('x')  #'''\nopen('log.txt','w').write('')\nX",
     "python3 - <<'X'\r\nopen('log.txt','w').write('{new}')\nX",
+    "python3 - <<'X'\nopen('log.txt','w').write('{new}')\nX\ncat x#; cp x {new}",
+    "python3 - <<'X'\nopen('log.txt','w').write('{new}')\nX\nsort -o {new} x",
+    "python3 - <<'X'\nopen('log.txt','w').write('{new}')\nX\ngit diff --no-index --output={new} x log.txt",
+    "python3 - <<'X'\nopen('log.txt','w').write('{new}')\nX\ngit -c diff.external=sh diff",
 ])
 def test_a_command_shaped_otherwise_keeps_the_every_path_rule(proj, block, command):
     command = command.format(new=NEW)

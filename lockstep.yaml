@@ -648,7 +648,7 @@ layout:
   tests:
   - tests/lockstep/test_lockstep_shell_targets.py
   exports:
-  - 'heredoc_write_paths(command: str, cwd: Path, readonly: Callable[[str], bool]) -> list[Path] | None'
+  - 'heredoc_write_paths(command: str, cwd: Path) -> list[Path] | None'
 - path: src/lockstep/ship_planning.py
   purpose: Ship's shared helpers (default check, environment, base merge point) and the one-page-plan text reader kept for code2-workspace's pre-push hook; no ship gate runs the reader
   exports:

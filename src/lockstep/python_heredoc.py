@@ -26,16 +26,18 @@ Requirement text (generated):
         command SHALL be followed, with a `$VAR` the command itself set expanded, and a `cd` to a
         folder that still holds a `$` SHALL leave the folder unchanged. As the one exception, a
         command made only of `cd <absolute or ~ path>` steps, then `python3 - <<'NAME'`, its script,
-        the end line `NAME`, and after it only lines that read, SHALL count only the files the
-        script's writing calls target, when the hook can vouch for all of it: every `cd` folder
-        exists; the folder Python starts in holds no file or package named like a standard-library
-        module; `PATH` has no relative entry and `BASH_ENV` is unset; the script has no coding
-        declaration, parses, imports only modules on the hook's list, runs no other code or program,
-        passes no writer around as a value, and every write target is worked out from string
-        literals, names bound only to such values, loops over literal lists, `Path(...)`, `/`, `+`
-        and `os.path.join`. Anything else SHALL keep the every-path rule. In block mode it SHALL
-        refuse a command that writes a file under a governed folder that the plan does not declare,
-        and it SHALL NOT refuse a command that only reads a planned file.
+        the end line `NAME`, and after it only lines of `cat`, `head`, `tail`, `wc`, `ls`, `grep` or
+        a plain `git status`, `diff`, `log` or `show` (no `#`, `$`, backquote, redirect or
+        backslash), SHALL count only the files the script's writing calls target, when the hook can
+        vouch for all of it: every `cd` folder exists; the folder Python starts in holds no file or
+        package named like a standard-library module; `PATH` has no relative entry and `BASH_ENV` is
+        unset; the script has no coding declaration, parses, imports only modules on the hook's list
+        and uses only their listed attributes, runs no other code or program, passes no writer
+        around as a value, and every write target is worked out from string literals, names bound
+        only to such values, loops over literal lists, `Path(...)`, `/`, `+` and `os.path.join`.
+        Anything else SHALL keep the every-path rule. In block mode it SHALL refuse a command that
+        writes a file under a governed folder that the plan does not declare, and it SHALL NOT
+        refuse a command that only reads a planned file.
 """
 
 from __future__ import annotations
@@ -46,57 +48,83 @@ import os
 from pathlib import Path
 import posixpath
 import re
+import shlex
 import sys
 
 _CD = r"[ \t]*cd[ \t]+(~?/[A-Za-z0-9_./~+@%,:=-]*|~)[ \t]*(?:&&|;)"
-_PY = r"[ \t]*python3?[ \t]+-(?:[ \t]+[A-Za-z0-9_./:=@%+,-]+)*[ \t]+<<'(?P<delimiter>[A-Za-z_][A-Za-z0-9_]*)'[ \t]*"
+_PY = r"[ \t]*python3[ \t]+-(?:[ \t]+[A-Za-z0-9_./:=@%+,-]+)*[ \t]+<<'(?P<delimiter>[A-Za-z_][A-Za-z0-9_]*)'[ \t]*"
 _HEAD = re.compile(rf"(?P<steps>(?:{_CD})*){_PY}")
 _CD_TARGET = re.compile(_CD)
 _CODING = re.compile(r"^[ \t\f]*#.*?coding[:=]")
 _LIMIT = 50  # most paths one name or expression may stand for
+_MAX_TEXT = 4096  # longest path text worked out
 _MAX_SCRIPT = 200_000
 
-_IMPORTS = frozenset({"pathlib", "re", "json", "textwrap", "sys", "os", "collections", "itertools", "difflib",
-                      "string", "glob", "fnmatch", "shutil", "datetime", "typing"})
-# Modules whose names a `from X import Y` may bring in: none of them can write a file.
-_FROM_IMPORTS = frozenset({"pathlib", "re", "textwrap", "collections", "itertools", "difflib", "string", "fnmatch",
-                           "datetime", "typing"})
-_BANNED_NAMES = frozenset({"exec", "eval", "compile", "__import__", "getattr", "setattr", "delattr", "globals",
-                           "locals", "vars", "breakpoint", "__builtins__", "memoryview", "input"})
 _OS_READS = frozenset({"path", "environ", "getcwd", "listdir", "scandir", "walk", "getenv", "sep", "linesep",
                        "stat", "lstat", "fspath", "curdir", "pardir"})
 _OS_WRITES = frozenset({"remove", "unlink", "replace", "rename", "renames", "truncate", "mkdir", "makedirs",
                         "rmdir", "removedirs", "symlink", "link", "chmod", "chown", "utime"})
 _SYS_ATTRS = frozenset({"argv", "stdout", "stderr", "exit", "version", "platform", "version_info"})
-_SHUTIL_READS = frozenset({"which", "disk_usage", "get_terminal_size"})
-# Path methods that write their receiver; the starred ones also write their first argument.
+_SHUTIL_READS = frozenset({"which"})
+# The only attributes a script may use on each module it imports; anything else (`shutil.os`, `re._compiler`)
+# makes the hook unsure.
+_MODULE_ATTRS: dict[str, frozenset[str]] = {
+    "pathlib": frozenset({"Path", "PurePath", "PosixPath", "PurePosixPath"}),
+    "re": frozenset({"sub", "subn", "search", "match", "fullmatch", "findall", "finditer", "split", "escape",
+                     "compile", "M", "S", "I", "X", "MULTILINE", "DOTALL", "IGNORECASE", "VERBOSE"}),
+    "json": frozenset({"loads", "dumps", "load", "dump"}),
+    "textwrap": frozenset({"dedent", "indent", "fill", "wrap", "shorten"}),
+    "sys": _SYS_ATTRS,
+    "os": _OS_READS | _OS_WRITES,
+    "glob": frozenset({"glob", "iglob", "escape"}),
+    "fnmatch": frozenset({"fnmatch", "fnmatchcase", "filter"}),
+    "shutil": frozenset({"copy", "copy2", "copyfile", "copytree", "move", "rmtree"}) | _SHUTIL_READS,
+    "collections": frozenset({"Counter", "defaultdict", "OrderedDict", "deque"}),
+}
+_IMPORTS = frozenset(_MODULE_ATTRS)
+# Modules a `from X import Y` may name: none of their listed attributes writes a file.
+_FROM_IMPORTS = frozenset({"pathlib", "re", "textwrap", "glob", "fnmatch", "collections"})
+# Attributes of a module attribute: `os.path.join(...)`, `os.environ.get(...)`, `sys.stdout.write(...)`.
+_SUB_ATTRS: dict[tuple[str, str], frozenset[str]] = {
+    ("os", "path"): frozenset({"join", "exists", "isfile", "isdir", "basename", "dirname", "splitext", "abspath",
+                               "relpath", "normpath", "expanduser", "getsize", "split"}),
+    ("os", "environ"): frozenset({"get", "items", "keys"}),
+    ("sys", "stdout"): frozenset({"write", "flush"}),
+    ("sys", "stderr"): frozenset({"write", "flush"}),
+    ("sys", "argv"): frozenset(),
+}
+_BANNED_NAMES = frozenset({"exec", "eval", "compile", "getattr", "setattr", "delattr", "globals", "locals", "vars",
+                           "breakpoint", "memoryview", "input", "help", "open_code"})
+# Path methods that write their receiver; the moves also write their first argument (3.14 adds copy and move).
 _PATH_WRITES = frozenset({"write_text", "write_bytes", "touch", "unlink", "mkdir", "rmdir", "chmod", "lchmod"})
-_PATH_MOVES = frozenset({"rename", "symlink_to", "hardlink_to", "link_to"})
+_PATH_MOVES = frozenset({"rename", "symlink_to", "hardlink_to", "link_to", "copy", "copy_into", "move", "move_into"})
+# Lines after the script's end line: one of these commands each, joined by `|`, `;`, `&&` or `||`.
+_TAIL_COMMANDS = frozenset({"cat", "head", "tail", "wc", "ls", "grep"})
+_TAIL_GIT = frozenset({"status", "diff", "log", "show"})
+_TAIL_FORBIDDEN = frozenset("#$`<>(){}\\!\r")
 _HANDLE_CALLS = frozenset({"write", "writelines", "flush", "close", "truncate", "seek", "tell", "fileno"})
 _PATH_CALLS = frozenset({"Path", "PurePath", "PosixPath", "PurePosixPath"})
 _SPECIAL_NAMES = frozenset({"open", "print"}) | _PATH_CALLS
 _WRITER_METHODS = _PATH_WRITES | _PATH_MOVES | _HANDLE_CALLS | {"open", "replace"}
+# Module attributes a script may use as plain values (`flags=re.M`, `os.sep`), not only call.
+_VALUE_ATTRS = frozenset({"environ", "sep", "linesep", "curdir", "pardir", "argv", "stdout", "stderr", "version",
+                          "platform", "version_info", "M", "S", "I", "X", "MULTILINE", "DOTALL", "IGNORECASE",
+                          "VERBOSE"})
 
 
 class _Unsure(Exception):
     """The hook cannot vouch for the script; the caller keeps the every-path rule."""
 
 
-def heredoc_write_paths(command: str, cwd: Path, readonly: Callable[[str], bool]) -> list[Path] | None:
-    """The files `command` writes when it has the one shape this module vouches for, else None.
-
-    `readonly` judges each line after the script's end line (`git diff --stat`, `grep ...`); every one of them
-    must only read.
-    """
-    parsed = _parse_command(command, cwd, readonly)
-    if parsed is None:
-        return None
-    here, script = parsed
-    if _shadowed(here):
-        return None
+def heredoc_write_paths(command: str, cwd: Path) -> list[Path] | None:
+    """The files `command` writes when it has the one shape this module vouches for, else None."""
     try:
+        parsed = _parse_command(command, cwd)
+        if parsed is None or _shadowed(parsed[0]):
+            return None
+        here, script = parsed
         written = _Script(script).written()
-    except (_Unsure, SyntaxError, ValueError, RecursionError, MemoryError):
+    except (_Unsure, SyntaxError, ValueError, RecursionError, MemoryError, OSError):
         return None
     out: list[Path] = []
     for word in written:
@@ -107,7 +135,7 @@ def heredoc_write_paths(command: str, cwd: Path, readonly: Callable[[str], bool]
     return out
 
 
-def _parse_command(command: str, cwd: Path, readonly: Callable[[str], bool]) -> tuple[Path, str] | None:
+def _parse_command(command: str, cwd: Path) -> tuple[Path, str] | None:
     """`(folder Python starts in, script)` for the exact shape, else None."""
     head, _, rest = command.partition("\n")
     head_match = _HEAD.fullmatch(head)
@@ -118,7 +146,7 @@ def _parse_command(command: str, cwd: Path, readonly: Callable[[str], bool]) -> 
     if delimiter not in lines:
         return None
     end = lines.index(delimiter)
-    if not all(readonly(line) for line in lines[end + 1:] if line.strip()):
+    if not all(_reads_only(line) for line in lines[end + 1:] if line.strip()):
         return None
     here = cwd
     for step in _CD_TARGET.finditer(head_match.group("steps")):
@@ -128,9 +156,36 @@ def _parse_command(command: str, cwd: Path, readonly: Callable[[str], bool]) -> 
     return here, "\n".join(lines[:end])
 
 
+def _reads_only(line: str) -> bool:
+    """Whether a line after the script runs only `cat`, `head`, `tail`, `wc`, `ls`, `grep` or a plain `git status`,
+    `diff`, `log` or `show`, with no character bash would read differently from `shlex` (`#`, `$`, `\\`, ...)."""
+    if set(line) & _TAIL_FORBIDDEN:
+        return False
+    lexer = shlex.shlex(line, posix=True, punctuation_chars=";&|")
+    lexer.whitespace_split, lexer.commenters = True, ""
+    words, argv = list(lexer), list[str]()
+    for word in [*words, ";"]:
+        if word not in (";", "|", "&&", "||"):
+            if set(word) <= set(";&|"):
+                return False
+            argv.append(word)
+            continue
+        if argv and not _tail_command(argv):
+            return False
+        argv = []
+    return True
+
+
+def _tail_command(argv: list[str]) -> bool:
+    if argv[0] in _TAIL_COMMANDS:
+        return True
+    return (argv[0] == "git" and len(argv) > 1 and argv[1] in _TAIL_GIT
+            and not any("output" in a or "ext-diff" in a or "textconv" in a for a in argv))
+
+
 def _shadowed(here: Path) -> bool:
-    """Whether a file in `here` could stand in for a module Python imports, or `PATH` could find a local python."""
-    if os.environ.get("BASH_ENV") or any(
+    """Whether a file in `here` could stand in for a module Python imports, or the shell could run another python."""
+    if os.environ.get("BASH_ENV") or any(key.startswith("BASH_FUNC_") for key in os.environ) or any(
             not entry or not os.path.isabs(entry) for entry in os.environ.get("PATH", "").split(os.pathsep)):
         return True
     names = set(sys.stdlib_module_names) | {"sitecustomize", "usercustomize"}
@@ -161,6 +216,7 @@ class _Script:
         self.handles: set[str] = set()
         self.writes: list[str] = []
         self._resolving: set[str] = set()
+        self._memo: dict[str, list[str] | None] = {}
 
     def written(self) -> list[str]:
         nodes = list(ast.walk(self.tree))
@@ -180,7 +236,8 @@ class _Script:
     def _check_node(self, node: ast.AST) -> None:
         if isinstance(node, (ast.Import, ast.ImportFrom)):
             _check_import(node)
-        elif isinstance(node, ast.Name) and node.id in _BANNED_NAMES:
+        elif isinstance(node, ast.Name) and (node.id in _BANNED_NAMES or (
+                node.id.startswith("__") and node.id != "__name__")):
             raise _Unsure(node.id)
         elif isinstance(node, ast.Attribute):
             _check_attribute(node)
@@ -290,6 +347,8 @@ class _Script:
         return None
 
     def _resolve_name(self, name: str) -> list[str] | None:
+        if name in self._memo:
+            return self._memo[name]
         values = self.bindings.get(name)
         if not values or name in self._resolving or any(v is None for v in values):
             return None
@@ -298,10 +357,9 @@ class _Script:
             parts = [self._resolve(v) for v in values]
         finally:
             self._resolving.discard(name)
-        if any(p is None for p in parts):
-            return None
-        flat = [path for part in parts for path in part or []]
-        return flat if len(flat) <= _LIMIT else None
+        flat = None if any(p is None for p in parts) else [path for part in parts for path in part or []]
+        self._memo[name] = flat if flat is not None and len(flat) <= _LIMIT else None
+        return self._memo[name]
 
     def _combine(self, values: list[ast.expr], join: Callable[[str, str], str]) -> list[str] | None:
         results = [""]
@@ -310,7 +368,7 @@ class _Script:
             if parts is None:
                 return None
             results = [p if k == 0 else join(r, p) for r in results for p in parts]
-            if len(results) > _LIMIT:
+            if len(results) > _LIMIT or any(len(r) > _MAX_TEXT for r in results):
                 return None
         return results
 
@@ -329,8 +387,10 @@ def _unfollowed_name(node: ast.AST) -> str | None:
 
 def _check_import(node: ast.Import | ast.ImportFrom) -> None:
     if isinstance(node, ast.ImportFrom):
-        if node.level or (node.module or "").split(".")[0] not in _FROM_IMPORTS:
-            raise _Unsure(f"from {node.module} import")
+        module = node.module or ""
+        if node.level or module not in _FROM_IMPORTS or any(
+                alias.asname or alias.name not in _MODULE_ATTRS[module] for alias in node.names):
+            raise _Unsure(f"from {module} import")
         return
     for alias in node.names:
         if alias.asname or alias.name.split(".")[0] not in _IMPORTS:
@@ -348,16 +408,24 @@ def _check_usage(nodes: list[ast.AST]) -> None:
                 raise _Unsure(f"{node.id} used as a value")
         elif isinstance(node, ast.Attribute) and id(node) not in called | bases:
             owner = _module_of(node.value)
-            if (owner is not None and node.attr not in _OS_READS | _SYS_ATTRS) or (
+            if (owner is not None and node.attr not in _VALUE_ATTRS) or (
                     owner is None and node.attr in _WRITER_METHODS):
                 raise _Unsure(f"{node.attr} used as a value")
 
 
 def _check_attribute(node: ast.Attribute) -> None:
-    owner = _module_of(node.value)
-    if node.attr.startswith("__") or (owner == "os" and node.attr not in _OS_READS | _OS_WRITES) or (
-            owner == "sys" and node.attr not in _SYS_ATTRS):
-        raise _Unsure(f"{owner}.{node.attr}")
+    """Only listed attributes of a module, or of `os.path`/`os.environ`/`sys.stdout`; no `_` names; nothing on `Path`."""
+    if node.attr.startswith("_"):
+        raise _Unsure(node.attr)
+    value, owner = node.value, _module_of(node.value)
+    if owner is not None:
+        if node.attr not in _MODULE_ATTRS[owner]:
+            raise _Unsure(f"{owner}.{node.attr}")
+    elif isinstance(value, ast.Attribute) and (inner := _module_of(value.value)) is not None:
+        if node.attr not in _SUB_ATTRS.get((inner, value.attr), frozenset()):
+            raise _Unsure(f"{inner}.{value.attr}.{node.attr}")
+    elif isinstance(value, ast.Name) and value.id in _PATH_CALLS:
+        raise _Unsure(f"{value.id}.{node.attr}")
 
 
 def _module_of(value: ast.expr) -> str | None:

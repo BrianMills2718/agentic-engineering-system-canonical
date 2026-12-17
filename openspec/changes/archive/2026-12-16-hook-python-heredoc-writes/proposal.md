@@ -9,8 +9,8 @@ script shows at least 12 refused for a file the command never writes. Eleven wer
 `lockstep.yaml`, `docs/model/trace.yaml`, an OpenSpec proposal or a test file and were refused as writes of
 files their text names (`src/lockstep/ship.py\n`, a results page with a trailing `]`, a generated page). One
 (`S=/tmp/...; cd $S/do && ...`) was refused because `cd $S/do` was followed as a folder literally named `$S`
-inside the repository. With this change 6 of the 12 pass and every refusal for a real write of a planned file
-stays; the other 6 ran more commands in the same call (`make check`, `git rm`, `H=$(...)`), so they keep the
+inside the repository. With this change 5 of the 12 pass and every refusal for a real write of a planned file
+stays; the other 7 ran more commands in the same call (`make check`, `git rm`, `H=$(...)`, a `grep` with a backslash), so they keep the
 every-path rule.
 
 Issue #1120 stopped an earlier fix after four reviews, each finding commands that really write a governed file
@@ -27,8 +27,8 @@ Source: Brian, 2026-12-16, "Fix the hook misreads" (after the repository investi
 ## What Changes
 
 - New `src/lockstep/python_heredoc.py`: for a command made only of `cd <absolute or ~ path>` steps (each followed
-  by `&&` or `;`), then `python3 - <<'NAME'`, its script, the end line `NAME`, and after it only lines that read
-  (`git diff --stat`, `grep ...`, judged by the existing `is_readonly_shell`), the hook counts only the files the
+  by `&&` or `;`), then `python3 - <<'NAME'`, its script, the end line `NAME`, and after it only lines of
+  `cat`, `head`, `tail`, `wc`, `ls`, `grep` or a plain `git status`/`diff`/`log`/`show`, the hook counts only the files the
   script's writing calls target, read with Python's `ast`. It returns nothing (the caller keeps the every-path
   rule) when a `cd` folder does not exist, the folder Python starts in holds a file or package named like a
   standard-library module, `PATH` has a relative entry or `BASH_ENV` is set, the script has a coding
