@@ -472,7 +472,9 @@ def _is_readonly_git(rest: list[str]) -> bool:
         idx = rest.index("-C")
         rest = rest[idx + 2:] if idx + 2 <= len(rest) else []
     sub_idx = next((i for i, w in enumerate(rest) if not w.startswith("-")), None)
-    sub = rest[sub_idx] if sub_idx is not None else ""
+    if sub_idx is None:
+        return False
+    sub = rest[sub_idx]
     if sub in _GIT_MUTATE:
         return not any(w in _GIT_MUTATE[sub] for w in rest[sub_idx + 1:])
     return sub in _READONLY_GIT
