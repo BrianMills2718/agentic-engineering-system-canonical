@@ -156,3 +156,25 @@ def test_process_substitution_and_env_var_write_paths(tmp_path):
     assert written_paths(env_wrap, tmp_path) == [tmp_path / "out.py"]
     decl_cmd = "declare -x TARGET=gov/out.py; python3 -c \"import os; open(os.environ['TARGET'], 'w').write('x')\""
     assert written_paths(decl_cmd, tmp_path) == [tmp_path / "gov/out.py"]
+
+
+def test_shell_c_redirects_copy_into_dir_and_mutating_readonly_commands(tmp_path):
+    from lockstep.shell_targets import is_readonly_shell
+
+    # 1. `bash -c` redirections are detected, not stripped.
+    assert written_paths("bash -c 'echo x > generated/x.md'", tmp_path) == [tmp_path / "generated/x.md"]
+
+    # 2. Copying into a directory resolves to the destination file path inside that directory.
+    dest_dir = tmp_path / "src/greeter"
+    dest_dir.mkdir(parents=True)
+    assert written_paths("cp /tmp/evil.py src/greeter/", tmp_path) == [tmp_path / "src/greeter/evil.py"]
+    assert written_paths("cp /tmp/evil.py src/greeter", tmp_path) == [tmp_path / "src/greeter/evil.py"]
+    assert written_paths("cp -t src/greeter /tmp/evil.py", tmp_path) == [tmp_path / "src/greeter/evil.py"]
+    assert written_paths("install -t src/greeter /tmp/evil.py", tmp_path) == [tmp_path / "src/greeter/evil.py"]
+
+    # 3. Mutating flags on sort / git branch / git tag are not treated as read-only.
+    assert is_readonly_shell("sort -o out.txt in.txt") is False
+    assert is_readonly_shell("git branch -D old") is False
+    assert is_readonly_shell("git tag -d v1") is False
+    assert is_readonly_shell("git branch --show-current") is True
+    assert is_readonly_shell("git tag --list") is True

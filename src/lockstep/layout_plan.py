@@ -81,7 +81,10 @@ def _data(root: Path) -> dict:
 
 def has_layout(root: Path) -> bool:
     """True when `root` has `lockstep.yaml` with a `layout:` list."""
-    return isinstance(_data(root).get("layout"), list)
+    try:
+        return isinstance(_data(root).get("layout"), list)
+    except yaml.YAMLError:
+        return False
 
 
 def artifact_id(path: str) -> str:

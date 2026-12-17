@@ -69,7 +69,7 @@ from pathlib import Path
 
 from lockstep.aes_bridge import artifact_for_path, find_root
 from lockstep.layout_plan import document_homes, layout_problems, misplaced_documents, research_promotion_problems
-from lockstep.side_file import SIDE_FILE
+from lockstep.side_file import SIDE_FILE, side_file_problems
 from lockstep.unplanned_files import unplanned_reason
 
 SAFE_GIT = ["-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false"]
@@ -106,10 +106,14 @@ def _added_symbols(root: Path, base: str, rel: str) -> list[str]:
 
 def _unadopted_or_document_homes(repo: Path, base: str) -> dict:
     """Whole-tree document_homes and research promotion-wall check for a layout-free repo, or the unadopted allow decision."""
-    if not (repo / SIDE_FILE).is_file() or (not document_homes(repo) and not (repo / "research").is_dir()):
+    if not (repo / SIDE_FILE).is_file():
         return {"decision": "allow", "adopted": False, "files": [], "ignored": 0,
                 "summary": "Not a Lockstep layout repository (no `layout:` in lockstep.yaml); nothing checked."}
-    problems = misplaced_documents(repo) + research_promotion_problems(repo)
+    side_errs = side_file_problems(repo, {})
+    if not side_errs and not document_homes(repo) and not (repo / "research").is_dir():
+        return {"decision": "allow", "adopted": False, "files": [], "ignored": 0,
+                "summary": "Not a Lockstep layout repository (no `layout:` in lockstep.yaml); nothing checked."}
+    problems = side_errs + misplaced_documents(repo) + research_promotion_problems(repo)
     files = [{"path": SIDE_FILE, "kind": "layout", "blocks": True, "reason": p} for p in problems]
     counts = {k: 0 for k in ("planned", "unplanned", "stale", "symbols", "deleted", "side_file")}
     summary = ("Held: " + " ".join(problems) if problems else
@@ -126,7 +130,7 @@ def check(repo: Path, base: str = "HEAD") -> dict:
         return _unadopted_or_document_homes(repo, base)
     files: list[dict] = [
         {"path": SIDE_FILE, "kind": "layout", "blocks": True, "reason": p}
-        for p in layout_problems(root)
+        for p in side_file_problems(root, {}) + layout_problems(root)
     ]
     ignored = 0
     for rel, exists in changed_files(repo, base):
