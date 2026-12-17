@@ -994,3 +994,11 @@ def test_req_markers_preserves_enclosing_class_name(tmp_path):
     )
     found = req_markers(tmp_path)
     assert [(sid, nodeid) for sid, _where, nodeid in found] == [("demo/works", "tests/test_cls.py::TestDemo::test_inside")]
+
+
+def test_malformed_lockstep_yaml_fails_closed_in_derived_target_guard(tmp_path):
+    (tmp_path / "lockstep.yaml").write_text("schema: [unclosed\n", encoding="utf-8")
+    (tmp_path / "README.md").write_text("# Doc\n", encoding="utf-8")
+    out = decide({"tool_name": "Edit", "cwd": str(tmp_path), "tool_input": {"file_path": str(tmp_path / "README.md")}})
+    assert out is not None and out["hookSpecificOutput"]["permissionDecision"] == "deny"
+    assert "lockstep.yaml" in out["hookSpecificOutput"]["permissionDecisionReason"]

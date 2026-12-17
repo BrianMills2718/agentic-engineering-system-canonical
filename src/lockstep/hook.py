@@ -263,10 +263,12 @@ def _derived_target_reason(root: Path, rel: str, call: dict, path: Path | None =
             text outside `Requirement text (generated):` blocks in a layout-free `lockstep.yaml`
             repository SHALL NOT be refused by the edit hook.
     """
-    from lockstep.side_file import _read
+    from lockstep.side_file import SIDE_FILE, _read
     try:
         raw = _read(root) or {}
-    except ValueError:
+    except ValueError as exc:
+        if rel != SIDE_FILE:
+            return f"{SIDE_FILE} is invalid ({exc}); fix it before editing other files."
         raw = {}
     raw_projs = raw.get("projections")
     projs = raw_projs if isinstance(raw_projs, list) else []

@@ -151,3 +151,13 @@ def test_changed_files_lists_staged_renames_untracked_and_skips_ignored(proj):
     sh("git add -A && git commit -q -m moved", proj)
     assert dict(changed_files(proj, "HEAD~1"))["src/greeter/moved.py"] is True  # a base other than HEAD is honored
     assert changed_files(proj) == []
+
+
+def test_check_reports_side_file_problems_such_as_unknown_keys(proj):
+    from lockstep.check import check
+
+    side = proj / "lockstep.yaml"
+    side.write_text(side.read_text(encoding="utf-8") + "\nmaintanability:\n  max_prod_lines: 100\n", encoding="utf-8")
+    res = check(proj)
+    assert res["decision"] == "block"
+    assert any("unknown key 'maintanability'" in f["reason"] for f in res["files"])

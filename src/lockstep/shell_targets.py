@@ -209,7 +209,7 @@ def _head(segment: str) -> str:
     return first if _HEREDOC.search(first) else segment
 
 
-def command_writes(head: str) -> list[str]:
+def command_writes(head: str, cwd: Path | None = None) -> list[str]:
     """The words a simple command writes by what the command is, not by redirects or code.
 
     The command is the first word after variable assignments and wrappers such as `sudo`. `mv`, `git mv`,
@@ -217,12 +217,18 @@ def command_writes(head: str) -> list[str]:
     destination (the last path, or the `-t` folder; every path for `install -d`); `dd` writes its `of=`
     file; `sed` and `perl` write their files only with `-i`.
     """
+    try:
+        raw_words = _unwrap_words(shlex.split(head))
+    except ValueError:
+        raw_words = []
+    if raw_words and Path(raw_words[0]).name in ("bash", "sh", "zsh", "dash"):
+        return _shell_c_writes(raw_words[1:], cwd=cwd)
     head = _REDIRECTION.sub(" ", head).rstrip().rstrip("\\")  # a `\;` ends find's -exec; `;` split it off
     try:
         words = shlex.split(head)
     except ValueError:
         words = _WORD.findall(head)
-    return _named_writes(words)
+    return _named_writes(words, cwd=cwd)
 
 
 def _sed_writes(args: list[str]) -> list[str]:
@@ -259,35 +265,57 @@ def _find_writes(args: list[str]) -> list[str]:
     return hits
 
 
-def _copy_writes(name: str, args: list[str], paths: list[str]) -> list[str]:
+def _copy_writes(name: str, args: list[str], paths: list[str], cwd: Path | None = None) -> list[str]:
     if name == "install" and "-d" in args:
         return paths
+    target_dir: str | None = None
+    srcs: list[str] = []
+    skip_next = False
     for k, a in enumerate(args):
+        if skip_next:
+            skip_next = False
+            continue
         if a in ("-t", "--target-directory") and k + 1 < len(args):
-            return [args[k + 1]]
-        if a.startswith("--target-directory="):
-            return [a.split("=", 1)[1]]
+            target_dir = args[k + 1]
+            skip_next = True
+        elif a.startswith("--target-directory="):
+            target_dir = a.split("=", 1)[1]
+        elif not a.startswith("-"):
+            srcs.append(a)
+    if target_dir is not None:
+        base = target_dir.rstrip("/")
+        return [f"{base}/{Path(s).name}" for s in srcs] or [target_dir]
+    if len(paths) >= 2:
+        dest = paths[-1]
+        is_dir = bool(dest) and (dest.endswith("/") or (cwd is not None and _resolve_path(dest, cwd).is_dir()))
+        if is_dir and dest != "/":
+            base = dest.rstrip("/")
+            return [f"{base}/{Path(s).name}" for s in paths[:-1]]
     return paths[-1:]
 
 
-def _shell_c_writes(args: list[str]) -> list[str]:
+def _shell_c_writes(args: list[str], cwd: Path | None = None) -> list[str]:
     k = next((k for k, a in enumerate(args) if re.fullmatch(r"-[a-z]*c[a-z]*", a)), None)
     script = " ".join(args[k + 1:]) if k is not None else ""
-    return [w for part in segments(script) for w in command_writes(part.split("\n", 1)[0])]
+    out: list[str] = []
+    for part in segments(script):
+        h = part.split("\n", 1)[0]
+        out.extend(_redirect_targets(h) + command_writes(h, cwd=cwd))
+    return out
 
 
-def _named_writes(words: list[str]) -> list[str]:
+def _named_writes(words: list[str], cwd: Path | None = None) -> list[str]:
     """`command_writes` for a simple command already split into words."""
     words = _unwrap_words(words)
     if not words:
         return []
     name, args = Path(words[0]).name, words[1:]
     if name in ("bash", "sh", "zsh", "dash"):
-        return _shell_c_writes(args)
+        return _shell_c_writes(args, cwd=cwd)
     if name == "xargs":
         while args and args[0].startswith("-"):
             args = args[2:] if args[0] in ("-I", "-n", "-P", "-L", "-d", "-E", "-s", "-a") else args[1:]
-        return _named_writes(args)
+        return _named_writes(args, cwd=cwd)
     if name == "find":
         return _find_writes(args)
     paths = [a for a in args if not a.startswith("-")]
@@ -299,7 +327,7 @@ def _named_writes(words: list[str]) -> list[str]:
         return _sed_writes(args)
     if name == "perl":
         return paths if any(re.fullmatch(r"-[a-zA-Z]*i\S*", a) for a in args) else []
-    return _copy_writes(name, args, paths) if name in _COPIES else []
+    return _copy_writes(name, args, paths, cwd=cwd) if name in _COPIES else []
 
 
 def _redirect_targets(head: str) -> list[str]:
@@ -351,16 +379,19 @@ def _env_code_targets(code_text: str, env_vars: dict[str, str]) -> list[str]:
 
 
 def _segment_entries(
-    command: str, initial_env: dict[str, str] | None = None,
+    command: str, initial_env: dict[str, str] | None = None, cwd: Path | None = None,
 ) -> list[tuple[str, list[str], list[str], dict[str, str]]]:
     """Return `(segment, write_words, procsubs, env_snapshot)` tuples for `command`."""
     out = []
     env_vars: dict[str, str] = dict(initial_env) if initial_env else {}
+    here = cwd
     for segment in segments(command):
+        if here is not None and (moved := _step_cd(segment, here)) is not None:
+            here = moved
         head = _head(segment)
         _collect_env_assigns(head, env_vars)
         clean_head, procsubs = _strip_process_substitutions(head)
-        targets = _redirect_targets(clean_head) + command_writes(clean_head.split("\n", 1)[0])
+        targets = _redirect_targets(clean_head) + command_writes(clean_head.split("\n", 1)[0], cwd=here)
         clean_seg = clean_head + segment[len(head):]
         code_text = clean_seg if _scans_heredoc_code(clean_head, clean_seg) else clean_head
         if _CODE_WRITES.search(code_text):
@@ -396,7 +427,7 @@ def _add_unique(hits: list[Path], paths: list[Path]) -> None:
 def _written_paths(command: str, cwd: Path, env_vars: dict[str, str] | None = None) -> list[Path]:
     """Resolve written paths against `cwd`, propagating `cwd` and `env_vars` into process substitutions."""
     here, hits = cwd, list[Path]()
-    for segment, words, procsubs, env in _segment_entries(command, env_vars):
+    for segment, words, procsubs, env in _segment_entries(command, env_vars, cwd=cwd):
         moved = _step_cd(segment, here)
         if moved is not None:
             here = moved
@@ -447,9 +478,13 @@ def _is_readonly_words(words: list[str]) -> bool:
     """True when one shell pipeline segment's argv is unambiguously read-only."""
     while words and (words[0] in {"env", "command", "rtk"} or "=" in words[0]):
         words = words[1:]
-    if not words or words[0] == "cd" or words[0] in _READONLY_CMDS:
+    if not words or words[0] == "cd":
         return True
     cmd, rest = words[0], words[1:]
+    if cmd == "sort":
+        return not any(w == "-o" or w.startswith(("-o", "--output")) for w in rest)
+    if cmd in _READONLY_CMDS:
+        return True
     if cmd == "sed":
         return not any(w == "-i" or w.startswith("-i") or w == "--in-place" for w in rest)
     if cmd == "find":
@@ -458,7 +493,13 @@ def _is_readonly_words(words: list[str]) -> bool:
         if "-C" in rest:
             idx = rest.index("-C")
             rest = rest[idx + 2:] if idx + 2 <= len(rest) else []
-        sub = next((w for w in rest if not w.startswith("-")), "")
+        sub_idx = next((i for i, w in enumerate(rest) if not w.startswith("-")), None)
+        sub = rest[sub_idx] if sub_idx is not None else ""
+        sub_args = rest[sub_idx + 1:] if sub_idx is not None else []
+        if sub == "branch":
+            return not any(w in {"-d", "-D", "-m", "-M", "-c", "-C", "-f", "--delete", "--move", "--copy", "--force"} for w in sub_args)
+        if sub == "tag":
+            return not any(w in {"-d", "-f", "-a", "-s", "-m", "--delete", "--force"} for w in sub_args)
         return sub in _READONLY_GIT
     return False
 

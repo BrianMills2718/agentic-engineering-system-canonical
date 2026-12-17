@@ -1212,7 +1212,9 @@ def test_a_staged_secret_stops_the_rescue(private, capsys):
     assert sweep(private, "--apply") == 0
     assert status_lines(wt) == ["?? new.txt", "M a.txt"]
     assert not git(private, "branch", "--list", "rescue/*") and not remote_branch(private, f"rescue/leaky-{day()}")
-    assert "rescue refused: scan" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "rescue refused: scan" in out
+    assert "gitleaks is not installed" not in out
 
 
 @pytest.mark.req("worktree-cleanup/a-dirty-lane-of-a-public-repository-is-kept")
