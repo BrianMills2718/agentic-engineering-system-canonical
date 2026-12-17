@@ -3,7 +3,7 @@
 AES helps autonomous coding agents deliver software that stays true to its intent.
 As of lean AES v2 (direction: [AES direction plan](https://github.com/BrianMills2718/aes-config/blob/main/docs/plans/aes-direction.md)), this repository focuses
 on one tool: **Lockstep + OpenSpec + LikeC4 + `ship`**. Machine-wide agent rules live in `code2-workspace`,
-Company Planning gates default to `off` (opt-in), and the legacy feedback loop is separate from the core tool. Alignment
+the Company Planning gates and add-on were retired on 2026-12-11, and the legacy feedback loop is separate from the core tool. Alignment
 between specs, code, tests, and generated views is a means to that goal.
 
 Start at the [navigational wiki](wiki/index.md) or the [documentation reading order](docs/index.md).
@@ -47,7 +47,7 @@ structural rules (`make lint-ast`), and diff-scoped `mutmut` (`make mutation-dif
 via `uvx` when not on `PATH` and failing closed with install hints when absent. The copy asks for a name and a one-sentence description, and a few questions `--defaults` answers; then it installs
 Lockstep and generates its docs. New copies take this repository's `main` as it stands (tag `v0.1.0` preserves the retired legacy v0.1/v0.2 engine).
 A new copy ships a lean layout-free `lockstep.yaml` (`generated_wiki: true`, `file_index: true`, `document_homes:`,
-with `layout:`, `planning.gate`, and `planning.one_page_plans` opt-in/off by default and `planning.intent_check: warn`): `PreToolUse` (`lockstep-hook`) refuses direct edits to
+with `layout:` opt-in/off by default and `planning.intent_check: warn`): `PreToolUse` (`lockstep-hook`) refuses direct edits to
 `generated/` and `<!-- lockstep facts: -->` blocks without blocking normal `.py` edits mid-turn, while `PostToolUse`
 (`lockstep refresh`) keeps `generated/wiki/` and `generated/files.md` current automatically. `copier update` of a copy made
 before `lockstep.yaml` existed adds no `lockstep.yaml` and leaves its starter files under `src/<package>/` unchanged.
@@ -86,7 +86,7 @@ uvx --from git+https://github.com/BrianMills2718/agentic-engineering-system-cano
 
 It writes only what is missing, never overwrites, and prints one line per file (`wrote` or `skipped`):
 
-- `lockstep.yaml`: the one settings file. Sets `generated_wiki: true`, `file_index: true`, `checks:` (`layout: block`, `seams`/`mutation: off`, all others `block`), `maintainability.max_prod_lines`, `owner:` (`--owner NAME`, else git `origin` owner, else placeholder), `sources.human_pattern` (default `brian`, `--human-pattern REGEX` overrides), `planning:` (`gate: off`, `one_page_plans: off`, `intent_check: warn`), `guard: {mode: warn, derived_targets: block}`, and standard 6+9 `document_homes:` (with `governed:`/`layout:` rows opt-in).
+- `lockstep.yaml`: the one settings file. Sets `generated_wiki: true`, `file_index: true`, `checks:` (`layout: block`, `seams`/`mutation: off`, all others `block`), `maintainability.max_prod_lines`, `owner:` (`--owner NAME`, else git `origin` owner, else placeholder), `sources.human_pattern` (default `brian`, `--human-pattern REGEX` overrides), `planning:` (`intent_check: warn`), `guard: {mode: warn, derived_targets: block}`, and standard 6+9 `document_homes:` (with `governed:`/`layout:` rows opt-in).
 - `wiki/index.md`: progressive-disclosure front door linking `generated/wiki/index.md`, `generated/files.md`, `docs/index.md`, and `lockstep.yaml`.
 - `.claude/settings.json`, `.codex/hooks.json`, and `.agents/hooks.json`: PreToolUse (`lockstep-hook`), PostToolUse (`lockstep refresh`), and SessionStart (`lockstep session-start`) hooks for Claude Code, Codex, and Antigravity CLI. Existing files keep their other settings.
 - `lefthook.yml`: a `lockstep` `pre-push` command (keeping `pre-commit` fast; migrates an older `init`-generated `pre-commit` command to `pre-push`). Run `lefthook install` once (see [lefthook](https://lefthook.dev/)) so git calls it.

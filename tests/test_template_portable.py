@@ -176,6 +176,7 @@ def test_fresh_copy_ships_portable_decisions_md_with_ruled_out_table(tmp_path):
     assert "{% if _copier_operation == 'update' %}docs/decisions/DECISIONS.md{% endif %}" in (ROOT / "copier.yml").read_text(encoding="utf-8")
     (first,) = read_decisions(out)
     assert first.file == "docs/decisions/0001-use-the-code2-layout.md"
+    assert _OWNER.search((out / first.file).read_text(encoding="utf-8")) is None
     assert not [i for i in sources_check.check(out) if i.source == "missing"]
     _git(out, "init", "-q", "-b", "main")
     _git(out, "add", "-A")
