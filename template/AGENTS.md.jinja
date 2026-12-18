@@ -24,7 +24,7 @@ Capabilities (synced by `uv run lockstep check project`; never edit between the 
   `docs/UI_MODEL.md`), deployment/operations in `deployment/` and `operations/`, datasets in `datasets/`, and generator
   output in `generated/`. A Markdown file anywhere else fails `make check`; move it, or declare a new home there.
 - Behavior changes go through OpenSpec (`openspec/changes/<name>/`), then archive with
-  `openspec archive <name> --yes`. By default `planning.gate` is `off`, so the OpenSpec change (`proposal.md`, spec
+  `openspec archive <name> --yes`. By default `planning.gate` is `off` (and `ship`'s Company Planning gate is retired), so the OpenSpec change (`proposal.md`, spec
   delta, `tasks.md`) is the plan with no `Plan size:` ceremony required. If the repository opts into `planning.gate`
   (`warn` or `block`), each `proposal.md` states `Plan size: small` or `Plan size: full` with
   `Planning package: <path>`.
@@ -42,8 +42,9 @@ Capabilities (synced by `uv run lockstep check project`; never edit between the 
   reply, so the owner can undo it. `lockstep check sources` enforces the line.
 {% endif -%}
 - Where `lockstep.yaml` opts into `layout:` rows, a plan names each planned file under `src/{{ package_name }}/`
-  and `uv run lockstep layout` creates pointer-only stubs for missing files. By default `layout:` is off, so
-  normal `.py` edits and new files are never blocked mid-turn; direct edits to `generated/` or
+  and `uv run lockstep layout` creates pointer-only stubs for missing files. By default `layout:` rows are off, so
+  normal `.py` edits and new files are never blocked mid-turn (the `layout` check itself stays `block` for
+  `document_homes:` placement and the `research/` promotion wall); direct edits to `generated/` or
   `<!-- lockstep facts: -->` blocks are refused by `PreToolUse` (`lockstep-hook`), while `PostToolUse`
   (`lockstep refresh`) keeps `generated/wiki/` and `generated/files.md` current automatically across Claude Code
   (`.claude/settings.json`), Codex (`.codex/hooks.json`), and Antigravity CLI (`.agents/hooks.json`).
@@ -92,6 +93,8 @@ If a command is missing, install the named tool or run `uv sync` for a project d
 | `lockstep check changed --base origin/main` | Name the changed requirements in their plan. When `planning.gate` is enabled, add `Plan size: small` or `Plan size: full`; for any `Plan size: full`, add `Planning package: <path>` pointing to a committed package. |
 | `lockstep check suppressions --base origin/main` | Remove the new suppression or add a nearby comment explaining why it is necessary. |
 | `lockstep check maintainability --base origin/main` | Address the cited growth or complexity. For a file beyond its limit, put cohesive new behavior in a planned module. |
+| `lockstep check core-model` | Keep a `## Core Model` section in `AGENTS.md` (or mark the repo `prototype_exempt` / set `checks.core-model: off`). Skipped with a message on older Lockstep pins. |
+| `lockstep check seams` | When `checks.seams` is enabled (`warn`/`block`), fix missing `__all__`, untyped public functions/classes, or cross-seam imports. |
 | `lockstep check --repo . --base <ref>` | For `BLOCK`, move any misplaced Markdown file into a declared `document_homes:` folder (or declare the home in `lockstep.yaml`). When the repo opts into `layout:`, also fix any cited layout row or typed `exports:` entry. |
 | `lockstep check project` | Fix the underlying spec, layout or file error it reports. This step refreshes generated evidence for the docs build. |
 | `zensical build --strict` | Fix the named broken link, missing source or API symbol, or warning in the documentation config. Build again before merging. |

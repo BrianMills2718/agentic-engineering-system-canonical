@@ -3,27 +3,27 @@ type: Audit
 title: Repository audit — inconsistencies, concerns, recommendations and open questions
 description: Complete current-state map of AES canonical with explicit architectural inconsistencies, code/doc bugs, risks, prioritized recommendations, and open questions
 status: current
-last_checked: 2026-12-07
+last_checked: 2026-12-18
 ---
 
 # AES Canonical Audit: Inconsistencies, Concerns, Recommendations, and Open Questions
 
 This page is the single scannable register of everything currently in `agentic-engineering-system-canonical`, where its architecture, specs, template, and code contradict each other, what risks remain, what we recommend doing, and which open questions require alignment before building further.
 
-- **Checked against:** `main` (2026-12-07, post-Trim Slices 1–3, Audit & Hardening Slices 1–7, `/audit` remediation, and reliability/authority reconciliation).
+- **Checked against:** `main` (dated baseline 2026-12-07, refreshed 2026-12-18 for 4 specs / 15 checks; see [AGENTS.md](../AGENTS.md) specs block and [generated/files.md](../generated/files.md) for live counts).
 - **Owning question ledger:** [docs/planning/open-questions.json](../docs/planning/open-questions.json) (projected table in [open-questions.md](open-questions.md)).
 - **Complete per-file index:** [generated/files.md](../generated/files.md).
 
 ---
 
-## 1. Repository map at a glance
+## 1. Repository map at a glance (dated snapshot)
 
-Measured counts on `main` (post-reliability & authority reconciliation): **32/40** counted Markdown files (`md-file-cap` limit 40, zero exceptions; retired `ECOSYSTEM.md` and `FEEDBACK_AND_POLICY.md`), **59 production Python files (`57` in `src/lockstep/` + `2` in `scripts/`)** under the `15,000`-line budget in `lockstep.yaml`, **55 test Python files (`51` `test_*.py`)**, **3 OpenSpec capability specs** (`162` requirements, `444` scenarios, `0` accepted trace gaps), and **3 active open GitHub issues** (`#1181`, `#1120`, `#856`, plus `235` `on-hold`).
+Active scope as of 2026-12-18: **4 OpenSpec capability specs** (`lockstep-checks`, `lockstep-guard`, `ship`, and the `worktree-cleanup` add-on), **15 configurable commit checks** (`src/lockstep/checks/config.py:CHECK_NAMES`), core under the `15,000`-line budget and add-ons under `2,500` lines each. For live file and spec inventories, read [AGENTS.md](../AGENTS.md#core-model) and [generated/files.md](../generated/files.md) rather than hand-maintained counts here.
 
 | Area | Path(s) | Live status | What it actually does today |
 | --- | --- | --- | --- |
-| **Lockstep runtime** | `src/lockstep/` (57 files), `scripts/{ship,plan_content}.py` | **Active** | CLI (`lockstep`, `lockstep-hook`, `ship`), pytest `@pytest.mark.req` plugin, 14 configurable commit checks, 4 configurable `PreToolUse` guard features, `PostToolUse` `lockstep refresh` (with synced requirement docstrings), `SessionStart` orientation (`wiki/index.md` front door), LikeC4 → `.importlinter`, anti-sprawl + fast-lane + memory-admission + delivery-gate + opt-in intent-gate + privacy-gated `ship`, and `run-plan`. |
-| **Specifications** | `openspec/specs/{lockstep-checks,lockstep-guard,ship}/spec.md` | **Active** | 162 requirements and 442 scenarios specifying Lockstep checks, edit guard/init/template/hooks, and `ship`. |
+| **Lockstep runtime** | `src/lockstep/`, `src/aes_addons/worktree_cleanup/`, `scripts/ship.py` | **Active** | CLI (`lockstep`, `lockstep-hook`, `ship`, `ship-ruleset`, `aes-worktree-cleanup`), pytest `@pytest.mark.req` plugin, 15 configurable commit checks, 4 configurable `PreToolUse` guard features, `PostToolUse` `lockstep refresh` (with synced requirement docstrings), `SessionStart` orientation (`wiki/index.md` front door), LikeC4 → `.importlinter`, anti-sprawl + fast-lane + memory-admission + delivery-gate + default-`warn` intent-gate + UI-critic + privacy-gated `ship`, and `run-plan`. |
+| **Specifications** | `openspec/specs/{lockstep-checks,lockstep-guard,ship,worktree-cleanup}/spec.md` | **Active** | Authoritative requirements and scenarios for Lockstep checks, edit guard/init/template/hooks, `ship`, and `worktree-cleanup`. |
 | **Starter template** | `copier.yml`, `template/` (36 files) | **Active** | Copier template producing new Python repos with lean `lockstep.yaml` (standard 6+9 `document_homes:`, `planning.intent_check: warn`), `wiki/index.md`, crisp 1-page `docs/GOAL.md`, living `docs/decisions/DECISIONS.md`, `docs/planning/open-questions.json`, `research/raw/` + `research/README.md`, `criteria-list.json`, Claude/Codex/Antigravity hooks, LikeC4 `model.c4`, arc42, `openspec/specs/core/spec.md`, and Zensical docs build. |
 | **Authored build wiki** | `wiki/{index,audit,lockstep,open-questions}.md` | **Active** | Progressive-disclosure navigation for humans and agents working on AES. |
 | **Generated navigation** | `generated/wiki/*.md`, `generated/files.md` | **Active (generated)** | Rebuilt by `lockstep refresh` / `lockstep check project`: one capability page per OpenSpec spec plus one catalog row per tracked file. |

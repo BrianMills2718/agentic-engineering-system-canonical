@@ -44,28 +44,28 @@ Generated from [docs/planning/open-questions.json](../docs/planning/open-questio
 | Q22 | resolved | agent | Where Brian watches the one tool work |
 | Q23 | resolved | agent | Where the built tool still differs from the design |
 | Q24 | resolved | agent | Overlapping projection paths where the design says one |
-| Q25 | open | agent | Prove the complete synchronization loop |
+| Q25 | open | agent | Fresh-user default session hook loading and sync parity |
 | Q26 | resolved | agent | Guard checked against a real Codex patch event |
 | Q27 | resolved | agent | Installation acceptance versus active enforcement |
 | Q28 | resolved | agent | Empty policy discovery must stay unknown |
-| Q29 | open | agent | Collector reliability |
+| Q29 | transferred | agent | Collector reliability |
 | Q30 | resolved | agent | Wiki freshness has a declared scope |
-| Q31 | open | agent | OpenSpec upward-edit parity |
-| Q32 | open | agent | Behavioral structure and typing enforcement |
-| Q33 | open | agent | Effect evidence and observation coverage |
+| Q31 | deferred | agent | OpenSpec upward-edit parity |
+| Q32 | resolved | agent | Behavioral structure and typing enforcement |
+| Q33 | transferred | agent | Effect evidence and observation coverage |
 | Q34 | resolved | agent | Self-adoption and manifest scope |
-| Q35 | open | agent | Reconcile the original policy inventory |
-| Q36 | open | agent | One capability discovery route |
-| Q37 | open | agent | Qualified capability and schema identities |
-| Q38 | open | agent | Discovery evidence and freshness |
-| Q39 | open | agent | Legacy review coverage |
-| Q40 | open | agent | Retired entrypoint and consumer reconciliation |
-| Q41 | open | agent | Minimum composition model |
-| Q42 | open | agent | Concern identity and repair closure |
+| Q35 | transferred | agent | Reconcile the original policy inventory |
+| Q36 | transferred | agent | One capability discovery route |
+| Q37 | transferred | agent | Qualified capability and schema identities |
+| Q38 | transferred | agent | Discovery evidence and freshness |
+| Q39 | transferred | agent | Legacy review coverage |
+| Q40 | transferred | agent | Retired entrypoint and consumer reconciliation |
+| Q41 | transferred | agent | Minimum composition model |
+| Q42 | transferred | agent | Concern identity and repair closure |
 | Q43 | resolved | agent | Durable-document check findings |
 | Q44 | resolved | brian | Project Meta retirement |
 | Q45 | resolved | brian | Workspace into AES |
-| Q46 | open | agent | N/A needs a reason |
+| Q46 | deferred | agent | N/A needs a reason |
 | Q47 | resolved | agent | Build fails on a missed case |
 | Q48 | resolved | agent | Approved, assumed or open |
 | Q49 | resolved | agent | One order for statement and Source |
@@ -78,11 +78,11 @@ Generated from [docs/planning/open-questions.json](../docs/planning/open-questio
 | Q56 | resolved | brian | Project Meta docs dispositions |
 | Q57 | open | agent | Project Meta local-only data |
 | Q58 | resolved | brian | code2-template and its six copies |
-| Q59 | open | agent | Second-user roadmap: add-ons and Codex |
+| Q59 | open | agent | Next switchable add-on after worktree-cleanup |
 | Q60 | resolved | agent | inert-characterization test is thin |
 | Q61 | resolved | agent | pytest.param markers unseen |
-| Q62 | open | agent | Same session resumed twice |
-| Q63 | open | agent | Acceptance lines read against the diff |
+| Q62 | transferred | agent | Same session resumed twice |
+| Q63 | transferred | agent | Acceptance lines read against the diff |
 | Q64 | resolved | brian | Single wiki/index.md vs generated/wiki/ split |
 | Q65 | resolved | brian | 3-way sync: docstrings vs PreToolUse injection |
 | Q66 | resolved | brian | Pre-implementation planning layer defaults |
@@ -90,7 +90,7 @@ Generated from [docs/planning/open-questions.json](../docs/planning/open-questio
 | Q68 | resolved | brian | Intent-alignment gate beyond structural trace |
 | Q69 | resolved | brian | Retire legacy v0.2 files and triage workspace issues |
 | Q70 | resolved | agent | side_file._TOP bug and lockstep init drift |
-| Q71 | open | agent | Prod-line headroom and thin dogfood telemetry |
+| Q71 | open | agent | Live dogfood outcome evaluation (TP/FP labelling) |
 | Q72 | resolved | brian | Upstream synthesis wiki vs. navigational wiki boundary |
 
 <!-- /lockstep facts: projection-open-questions -->
