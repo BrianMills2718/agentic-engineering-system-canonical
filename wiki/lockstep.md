@@ -3,7 +3,7 @@ type: Topic
 title: Lockstep
 description: Navigate Lockstep purpose, planned behavioral structure, source-local context, implementation and evidence
 status: current
-last_checked: 2026-12-06
+last_checked: 2026-12-18
 ---
 
 # Lockstep
@@ -43,7 +43,7 @@ behavior lives in
 - Legacy `.aes` / `pcw` / `cog` modules were retired from `main` in Trim Slice 3 (2026-12-05, tag `v0.1.0`); see [audit.md](audit.md) and the [implementation table](../docs/architecture/LOCKSTEP.md#current-mechanisms-and-their-limits) for current gaps and open inconsistencies.
 - Implementing `.py` docstrings carry `Implements:` pointers plus synced `Requirement text (generated):` blocks maintained by `lockstep check project` and `PostToolUse` `lockstep refresh` (excluded from line budgets; opt-out via `project: {docstring_text: false}`; `PreToolUse` `context_handover` prose injection retired via `2B` / `Q65`).
 - Upward normative editing from docstrings (`docstring_up.py`, retired to tag `v0.1.0`) has no OpenSpec replacement (`Q31`, intentionally deferred under `2B`).
-- Company Planning's validator is the single plan checker; `lockstep plan check` and `ship` both call it when enabled (`planning.gate` defaults to `off`).
+- Company Planning's validator (`lockstep plan check` and the `ship` planning gate) was retired on 2026-12-11 (PR `#1277`; work-units at git `786ab0cd6`). `planning.gate` remains only as a default-`off` compatibility knob for `lockstep check changed` plan-size checks.
 
 ## Source-local document projections
 
@@ -78,21 +78,3 @@ Generated from [src/lockstep/doc_projection.py](../src/lockstep/doc_projection.p
 | description | Project declared source-local facts into Markdown; never execute source or repository code. |
 
 <!-- /lockstep facts: projection-component-wiki -->
-
-## Install the planning validator on a clean Linux account
-
-Install Lockstep in a Python environment and set `SHIP_VALIDATOR_PYTHON` to that environment's Python. It must import `jsonschema` and `pydantic`. Set `planning.validator.repo` and its branch `ref` in the consumer's default branch at origin. Git needs read access to the selected Company Planning source and to the Representation Router source that publishes `schemas/typed-graph.schema.json`.
-
-For a new account, set `ROUTER_REPO` to the authorized Representation Router Git clone URL and `ROUTER_REVISION` to a trusted commit of that source. Install its schema directory under the account's data directory:
-
-```bash
-router="${XDG_DATA_HOME:-$HOME/.local/share}/lockstep/representation-router"
-mkdir -p "$(dirname "$router")"
-git clone --filter=blob:none --sparse "$ROUTER_REPO" "$router"
-git -C "$router" sparse-checkout set schemas
-git -C "$router" checkout --detach "$ROUTER_REVISION"
-export SHIP_TYPED_GRAPH_SCHEMA="$router/schemas/typed-graph.schema.json"
-lockstep plan check --repo "$CONSUMER"
-```
-
-Here `CONSUMER` is the repository containing the planning package. Keep the export in the environment used by `ship` as well. Both commands pass the same schema to the validator, including on a freshness retry. Existing installations that omit the variable continue to use their validator's default location.

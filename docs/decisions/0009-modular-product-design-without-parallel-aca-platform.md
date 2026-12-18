@@ -36,7 +36,7 @@ not a new standalone checklist service, own the normative design guidance.
 | Concern | Owner and disposition |
 | --- | --- |
 | Integrated engineering lifecycle and AES-local design policy | AES; extend existing capability clauses and operating instructions |
-| Planning/design derivation | Company Planning; use the existing AES-local profile and referenced design packet, not a fork or new skill |
+| Planning/design derivation | Company Planning (retired from AES on 2026-12-11, PR `#1277`; planning derivation now uses OpenSpec changes + `planning.intent_check`) |
 | Claims, execution governance, checks, verification batches | Enforced Planning; preserve its installed authority and mechanisms |
 | Existing capability catalogue, implementations, provenance and reuse evidence | ACA and the relevant existing owners; consult real published boundaries, do not copy or silently retire them |
 | Actual product behavior and reusable packages/services | Their natural product or module owner; not a universal AES/ACA code store |

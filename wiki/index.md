@@ -3,7 +3,7 @@ type: Index
 title: AES canonical wiki
 description: Progressive-disclosure entry point for AES canonical — active Lockstep tool, architecture, audit of inconsistencies/concerns/recommendations, open questions, adopted methodology, and legacy files
 status: current
-last_checked: 2026-12-07
+last_checked: 2026-12-18
 ---
 
 # Agentic Engineering System (AES)
@@ -29,8 +29,8 @@ How that narrow tool reconciles with the broader planning, concern-root, and 3-w
 
 | Area | Summary | Owning source |
 | --- | --- | --- |
-| **Lockstep guide & mechanisms** | CLI (`lockstep`, `lockstep-hook`, `ship`), 14 commit checks, 4 `PreToolUse` guard features, `PostToolUse` `lockstep refresh` (with docstring sync), `SessionStart` (`wiki/index.md` front door), LikeC4 → `.importlinter`, opt-in `planning.intent_check`, and `run-plan`. | [Lockstep wiki](lockstep.md), [component contract](../docs/architecture/LOCKSTEP.md), [src/lockstep/](../src/lockstep/__init__.py) |
-| **Required behavior (3 OpenSpec specs)** | OpenSpec specifications covering commit/projection checks (`lockstep-checks`), edit guard/init/template (`lockstep-guard`), and merge/plan-run gates (`ship`). | [Generated capability wiki](../generated/wiki/index.md), [lockstep-checks](../openspec/specs/lockstep-checks/spec.md), [lockstep-guard](../openspec/specs/lockstep-guard/spec.md), [ship](../openspec/specs/ship/spec.md) |
+| **Lockstep guide & mechanisms** | CLI (`lockstep`, `lockstep-hook`, `ship`), 15 commit checks, 4 `PreToolUse` guard features, `PostToolUse` `lockstep refresh` (with docstring sync), `SessionStart` (`wiki/index.md` front door), LikeC4 → `.importlinter`, default-`warn` `planning.intent_check`, and `run-plan`. | [Lockstep wiki](lockstep.md), [component contract](../docs/architecture/LOCKSTEP.md), [src/lockstep/](../src/lockstep/__init__.py) |
+| **Required behavior (4 OpenSpec specs)** | OpenSpec specifications covering commit/projection checks (`lockstep-checks`), edit guard/init/template (`lockstep-guard`), merge/plan-run gates (`ship`), and the worktree-cleanup add-on (`worktree-cleanup`). | [Generated capability wiki](../generated/wiki/index.md), [lockstep-checks](../openspec/specs/lockstep-checks/spec.md), [lockstep-guard](../openspec/specs/lockstep-guard/spec.md), [ship](../openspec/specs/ship/spec.md), [worktree-cleanup](../openspec/specs/worktree-cleanup/spec.md) |
 | **Copier starter template** | Generates new Python repositories with `lockstep.yaml`, Claude/Codex/Antigravity hooks, LikeC4 `model.c4`, arc42, `docs/GOAL.md`, and `openspec/specs/core/spec.md`. | [copier.yml](../copier.yml), [template/lockstep.yaml.jinja](../template/lockstep.yaml.jinja), [template/AGENTS.md.jinja](../template/AGENTS.md.jinja) |
 | **Install, CLI & operations** | How to install Lockstep, scaffold a new repo with Copier, run `lockstep run-plan` / `ship`, and declare `projections:` fact blocks. | [README](../README.md), [Makefile](../Makefile), [pyproject.toml](../pyproject.toml) |
 | **Complete file catalog** | Every Git-tracked file in this repository with its one-line summary, generated from file-local metadata and `layout:` rows. | [generated/files.md](../generated/files.md) |
@@ -52,22 +52,11 @@ All retired v0.2, PLAN-001, and pre-split umbrella files (`docs/greenfield/GETTI
 
 ## Adopted methodology and owning external sources
 
-Pinned external authorities that govern or feed AES:
+External ownership boundaries live in [SYSTEM_BOUNDARY.md](../docs/architecture/SYSTEM_BOUNDARY.md#owned-outside-this-repository) and document roles in [DOCUMENTATION.md](../docs/architecture/DOCUMENTATION.md):
 
-- **Adopted project-agnostic methodology (`BrianMills2718/wiki_methodology@0cddc6b1d`, pinned in [.agentic/repo.yaml](../.agentic/repo.yaml)):**
-  - [REPOSITORY_CONCERN_ROOTS.md](https://github.com/BrianMills2718/wiki_methodology/blob/0cddc6b1d75a9dbc39019cfa2ce6183aac790cbe/docs/architecture/REPOSITORY_CONCERN_ROOTS.md) — 6 universal roots (`.agentic/`, `wiki/`, `docs/`, `tests/`, `generated/`, `scripts/`) and 9 predeclared concern modules (`research/`, `proposals/`, `experiments/`, `evidence/`, `evals/`, `human-facing/`, `deployment/`, `operations/`, `datasets/`).
-  - [AGENTIC_CODING_DOCUMENTATION_ARCHITECTURE.md](https://github.com/BrianMills2718/wiki_methodology/blob/0cddc6b1d75a9dbc39019cfa2ce6183aac790cbe/docs/architecture/AGENTIC_CODING_DOCUMENTATION_ARCHITECTURE.md) — Pre-code target topology, downward normative projections into source docstrings, upward revision-bound characterizations, and progressive-disclosure `wiki/index.md`.
-  - [AGENTIC_ECOSYSTEM_ARCHITECTURE.md](https://github.com/BrianMills2718/wiki_methodology/blob/0cddc6b1d75a9dbc39019cfa2ce6183aac790cbe/docs/architecture/AGENTIC_ECOSYSTEM_ARCHITECTURE.md) — Multi-repo capability, contract, and authority boundaries.
-- **Workspace rules, ops scripts & `learning_loop` (`BrianMills2718/code2-workspace`):**
-  - [agents/core.md](https://github.com/BrianMills2718/code2-workspace/blob/e430021149b5f24dac1fd082f48dd93071899f8a/agents/core.md) — Shared agent rules covering authority, workflow, evidence, safety, documentation, and session reporting.
-  - [agents/rule-sources.md](https://github.com/BrianMills2718/code2-workspace/blob/e430021149b5f24dac1fd082f48dd93071899f8a/agents/rule-sources.md) — Dated stakeholder statements and incidents supporting shared rules, keyed by Policy id.
-  - [docs/architecture/model.c4](https://github.com/BrianMills2718/code2-workspace/blob/e430021149b5f24dac1fd082f48dd93071899f8a/docs/architecture/model.c4) — Workspace harness implementation map.
-  - [docs/decisions/0006-planning-and-linkage.md](https://github.com/BrianMills2718/code2-workspace/blob/e430021149b5f24dac1fd082f48dd93071899f8a/docs/decisions/0006-planning-and-linkage.md) — Accepted planning/linkage decision and amendments.
-- **Planning method (`BrianMills2718/company-planning`):**
-  - [bounded-design/SKILL.md](https://github.com/BrianMills2718/company-planning/blob/497405299c68de0da8c3ac92e4c265d4d6c3403e/plugins/company-planning/skills/bounded-design/SKILL.md) — Planning method for deriving bounded outcomes through requirements, failure modes, capabilities, contracts, fixtures, and thin vertical slices.
-- **Archived predecessor (`BrianMills2718/project-meta`, `isArchived: true`):**
-  - [policy/registry.yaml](https://github.com/BrianMills2718/project-meta/blob/f1e27c906f6c78a6d544bf62a878367640f7d186/policy/registry.yaml) — Original 263-entry policy source (`Q35`).
-  - [docs/ops/POLICY_SYSTEM.md](https://github.com/BrianMills2718/project-meta/blob/f1e27c906f6c78a6d544bf62a878367640f7d186/docs/ops/POLICY_SYSTEM.md) — Historical policy-system map.
+- **Documentation methodology:** `BrianMills2718/wiki_methodology@0cddc6b1d` (pinned in [.agentic/repo.yaml](../.agentic/repo.yaml): [concern roots](https://github.com/BrianMills2718/wiki_methodology/blob/0cddc6b1d75a9dbc39019cfa2ce6183aac790cbe/docs/architecture/REPOSITORY_CONCERN_ROOTS.md), [coding docs architecture](https://github.com/BrianMills2718/wiki_methodology/blob/0cddc6b1d75a9dbc39019cfa2ce6183aac790cbe/docs/architecture/AGENTIC_CODING_DOCUMENTATION_ARCHITECTURE.md), [ecosystem architecture](https://github.com/BrianMills2718/wiki_methodology/blob/0cddc6b1d75a9dbc39019cfa2ce6183aac790cbe/docs/architecture/AGENTIC_ECOSYSTEM_ARCHITECTURE.md)).
+- **Workspace rules & ops (`BrianMills2718/code2-workspace`):** [agents/core.md](https://github.com/BrianMills2718/code2-workspace/blob/e430021149b5f24dac1fd082f48dd93071899f8a/agents/core.md), [rule-sources.md](https://github.com/BrianMills2718/code2-workspace/blob/e430021149b5f24dac1fd082f48dd93071899f8a/agents/rule-sources.md), [model.c4](https://github.com/BrianMills2718/code2-workspace/blob/e430021149b5f24dac1fd082f48dd93071899f8a/docs/architecture/model.c4), [0006-planning-and-linkage.md](https://github.com/BrianMills2718/code2-workspace/blob/e430021149b5f24dac1fd082f48dd93071899f8a/docs/decisions/0006-planning-and-linkage.md).
+- **Archived predecessors:** `BrianMills2718/company-planning` ([bounded-design](https://github.com/BrianMills2718/company-planning/blob/497405299c68de0da8c3ac92e4c265d4d6c3403e/plugins/company-planning/skills/bounded-design/SKILL.md), retired from AES 2026-12-11) and `BrianMills2718/project-meta` ([policy/registry.yaml](https://github.com/BrianMills2718/project-meta/blob/f1e27c906f6c78a6d544bf62a878367640f7d186/policy/registry.yaml)).
 
 ## Active decision records
 

@@ -12,7 +12,7 @@ Historical umbrella clauses (`AES-PLAN-*`, `AES-ECON-*`, `AES-DOGFOOD-*`, `AES-L
 ## Owned outside this repository
 
 - **Machine-wide agent rules, workstation ops, and feedback timers (`code2-workspace`):** Shared instructions (`agents/core.md`), rule sources (`agents/rule-sources.md`), `learning_loop` scripts (`scripts/learning_loop/`), ecosystem discovery scripts, and `lane_sweep` moved to `BrianMills2718/code2-workspace` in Trim Slice 2 (2026-12-06).
-- **Retired planning packages (`company-planning`):** Full multi-file planning derivation (`planning.gate`, `planning.one_page_plans`) and `src/aes_addons/company_planning/` were retired from this repository on 2026-12-11 (PR `#1277`); `ship` runs only the prior-art and hidden-test gates.
+- **Retired planning packages (`company-planning`):** Full multi-file planning derivation (`src/aes_addons/company_planning/` and `ship`'s Company Planning gates) was retired from this repository on 2026-12-11 (PR `#1277`); `planning.gate` stays only as a default-`off` compatibility knob in `lockstep check changed`. Of the former planning gates, only `prior-art` and `planning.intent_check` (default `warn`) remain alongside `ship`'s full gate set in [ship/spec.md](../../openspec/specs/ship/spec.md).
 - **Project-agnostic documentation methodology (`wiki_methodology`):** Adopted by pinned revision (`BrianMills2718/wiki_methodology@0cddc6b1d75a9dbc39019cfa2ce6183aac790cbe`) rather than duplicated here.
 
 ## AES-SYS-002 — Integration without authority collapse
@@ -78,3 +78,11 @@ A fact about one artifact is authored inside that artifact (`description` front 
 ## AES-EVID-001 — Append-only observations, current projections
 
 Operational observations (`hook-*.jsonl`, `projection-*.jsonl`, `planning-verdicts/*.jsonl`) remain append-only outside versioned current-state docs; current views derive from revision-bound evidence rather than timeless status prose.
+
+## Environment-variable overrides (current exceptions)
+
+Repository policy settings (`guard.mode`, `ship.regenerate`, `ship.accept_rerun`, `ship.check_override`, and check modes) live in committed `lockstep.yaml` and do not accept environment-variable overrides. Operational machine/runtime plumbing explicitly allows environment overrides where specified: `$PROJECT_GRAPH`, `$AES_CONFIG`, `$LOCKSTEP_REPO_MAP`, `$LOCKSTEP_REPO_ROOT`, `$LOCKSTEP_LOG_DIR`, `$GH_CONFIG_DIR`, `$SHIP_GH`, and `ship` slot/memory/worker variables (`SHIP_*`, `PYTEST_XDIST_AUTO_NUM_WORKERS`).
+
+## Add-on governance tier
+
+Switchable add-ons under `src/aes_addons/<name>/` (starting with `worktree-cleanup`) carry their own 2,500-line maintainability budget (`maintainability.addons`) outside the 15,000-line `src/lockstep/` core budget and may read optional machine-level user settings (`~/.config/aes/config.yaml` / `$AES_CONFIG`, falling back to built-in defaults when absent). Add-on code is exempt from core `lockstep.yaml` `governed:`/`layout:` rows while still governed by its OpenSpec spec and tests.

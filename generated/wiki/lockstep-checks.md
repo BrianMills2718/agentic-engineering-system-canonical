@@ -617,7 +617,7 @@ Implemented by:
 
 ID: `lockstep-checks/lockstep-cli-entrypoint-does-not-import-legacy-agentic-engineering-system` — Status: **implemented and tested**
 
-The `lockstep` console entrypoint (`lockstep.cli:cli`) SHALL dispatch `check`, `refresh`, `init`, `layout`, `seams`, `status`, `show`, `plan`, `accept`, `run-plan`, `record-tree`, `session-start`,... ([spec](../../openspec/specs/lockstep-checks/spec.md))
+The `lockstep` console entrypoint (`lockstep.cli:cli`) SHALL dispatch `check`, `refresh`, `init`, `layout`, `seams`, `status`, `show`, `accept`, `run-plan`, `record-tree`, `session-start`, `contrac... ([spec](../../openspec/specs/lockstep-checks/spec.md))
 
 Implemented by:
 
@@ -625,6 +625,7 @@ Implemented by:
 
 - Scenario `the-cli-dispatches-the-deletion-guards`: tested by `tests/lockstep/test_lockstep_contract_lock.py::test_lockstep_cli_runs_the_contract_lock` ([`tests/lockstep/test_lockstep_contract_lock.py:238`](../../tests/lockstep/test_lockstep_contract_lock.py#L238))
 - Scenario `importing-lockstep-cli-loads-no-legacy-agentic-engineering-system-module`: tested by `tests/lockstep/checks/test_lockstep_check_maintainability.py::test_importing_lockstep_cli_loads_no_legacy_agentic_engineering_system_module` ([`tests/lockstep/checks/test_lockstep_check_maintainability.py:305`](../../tests/lockstep/checks/test_lockstep_check_maintainability.py#L305))
+- Scenario `retired-plan-subcommand-exits-2-naming-git-786ab0cd6`: tested by `tests/lockstep/test_lockstep_contract_lock.py::test_lockstep_cli_retired_plan_subcommand_names_commit` ([`tests/lockstep/test_lockstep_contract_lock.py:247`](../../tests/lockstep/test_lockstep_contract_lock.py#L247))
 
 ## lockstep governs its own package
 

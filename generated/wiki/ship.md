@@ -134,7 +134,7 @@ Implemented by:
 
 - `lockstep.contract_lock` — [`src/lockstep/contract_lock.py:1`](../../src/lockstep/contract_lock.py#L1)
 
-- Scenario `deleting-or-weakening-an-existing-test-is-refused`: tested by `tests/lockstep/test_lockstep_contract_lock.py::test_deleting_or_weakening_existing_test_is_refused` ([`tests/lockstep/test_lockstep_contract_lock.py:90`](../../tests/lockstep/test_lockstep_contract_lock.py#L90)), `tests/lockstep/test_lockstep_contract_lock.py::test_early_return_before_original_assertions_is_refused` ([`tests/lockstep/test_lockstep_contract_lock.py:247`](../../tests/lockstep/test_lockstep_contract_lock.py#L247))
+- Scenario `deleting-or-weakening-an-existing-test-is-refused`: tested by `tests/lockstep/test_lockstep_contract_lock.py::test_deleting_or_weakening_existing_test_is_refused` ([`tests/lockstep/test_lockstep_contract_lock.py:90`](../../tests/lockstep/test_lockstep_contract_lock.py#L90)), `tests/lockstep/test_lockstep_contract_lock.py::test_early_return_before_original_assertions_is_refused` ([`tests/lockstep/test_lockstep_contract_lock.py:256`](../../tests/lockstep/test_lockstep_contract_lock.py#L256))
 - Scenario `skipping-an-existing-contract-test-is-refused`: tested by `tests/lockstep/test_lockstep_contract_lock.py::test_skipping_existing_contract_test_is_refused` ([`tests/lockstep/test_lockstep_contract_lock.py:119`](../../tests/lockstep/test_lockstep_contract_lock.py#L119))
 - Scenario `changing-a-contract-test-with-a-quoted-dated-approval-passes`: tested by `tests/lockstep/test_lockstep_contract_lock.py::test_changing_contract_test_with_approval_passes` ([`tests/lockstep/test_lockstep_contract_lock.py:145`](../../tests/lockstep/test_lockstep_contract_lock.py#L145))
 - Scenario `deleting-a-contract-file-without-a-retirement-record-is-refused`: tested by `tests/lockstep/test_lockstep_contract_lock.py::test_deleting_contract_file_without_retirement_record_refused` ([`tests/lockstep/test_lockstep_contract_lock.py:168`](../../tests/lockstep/test_lockstep_contract_lock.py#L168))
@@ -699,7 +699,7 @@ ID: `ship/ship-prior-art-gate-obeys-checks-prior-art-from-the-default-branch` �
 
 Implemented by:
 
-- `lockstep.checks.config.check_setting` — [`src/lockstep/checks/config.py:208`](../../src/lockstep/checks/config.py#L208)
+- `lockstep.checks.config.check_setting` — [`src/lockstep/checks/config.py:209`](../../src/lockstep/checks/config.py#L209)
 - `lockstep.ship_gates` — [`src/lockstep/ship_gates.py:1`](../../src/lockstep/ship_gates.py#L1)
 
 - Scenario `ship-skips-prior-art-when-checks-prior-art-is-off-on-the-default-branch`: tested by `tests/test_ship.py::test_ship_skips_prior_art_when_off_on_default_branch` ([`tests/test_ship.py:752`](../../tests/test_ship.py#L752))

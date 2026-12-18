@@ -68,7 +68,9 @@ three consolidation candidates. The record retains 22 findings and 12 grouped
 consolidation recommendations. These counts describe assessment, not completed
 repairs or retirement approvals.
 
-### The replacement coverage contract
+### Dated coverage assessment (2026-11-13)
+
+Current live coverage is maintained automatically by [generated/files.md](../../generated/files.md) (`file_index: true`) and verified by `make check`. The bullets below preserve the original 2026-11-13 coverage-repair contract (`Q30`):
 
 - [The complete file catalog](../../generated/files.md) lists each tracked file
   with its purpose, generated from file-local metadata (`file_index: true`) and

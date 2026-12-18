@@ -34,7 +34,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [.importlinter](../.importlinter) | Generated from docs/architecture/*.c4 by `lockstep check arch gen`. |
 | [.markdownlint-cli2.yaml](../.markdownlint-cli2.yaml) | Generated pages stay as written; AGENTS.md keeps its existing formatting. |
 | [.md-file-cap.yaml](../.md-file-cap.yaml) | YAML configuration |
-| [.project-brain/now.md](../.project-brain/now.md) | Lean AES v2 live; reliability, pinning, docstring-sync safety, default-warn intent check & authority cleanup (updated 2026-12-17) |
+| [.project-brain/now.md](../.project-brain/now.md) | Lean AES v2 live — core + worktree-cleanup add-on, Ember-sweep hardened & docs reconciled (updated 2026-12-18) |
 | [AGENTS.md](../AGENTS.md) | Agentic Engineering System — Canonical governance |
 | [CLAUDE.md](../CLAUDE.md) | Markdown document |
 | [Makefile](../Makefile) | AES canonical checks. |
@@ -58,15 +58,10 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [lockstep.yaml](../lockstep.yaml) | Lockstep governs its own package: every file under src/lockstep/ is a layout row, and the edit hook refuses an unplanned one (openspec lockstep-checks/lockst... |
 | [lychee.toml](../lychee.toml) | Wiki citations link to a line on GitHub (`file.md#L9`); offline, lychee reads that as a missing heading. |
 | [openspec/changes/archive/.gitkeep](../openspec/changes/archive/.gitkeep) | Repository file |
-| [openspec/changes/archive/2026-12-11-retire-company-planning-addon/proposal.md](../openspec/changes/archive/2026-12-11-retire-company-planning-addon/proposal.md) | Markdown document |
-| [openspec/changes/archive/2026-12-11-retire-company-planning-addon/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-11-retire-company-planning-addon/specs/lockstep-checks/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-11-retire-company-planning-addon/specs/ship/spec.md](../openspec/changes/archive/2026-12-11-retire-company-planning-addon/specs/ship/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-11-retire-company-planning-addon/tasks.md](../openspec/changes/archive/2026-12-11-retire-company-planning-addon/tasks.md) | Markdown document |
-| [openspec/changes/archive/2026-12-11-worktree-cleanup-builtin-caches/.openspec.yaml](../openspec/changes/archive/2026-12-11-worktree-cleanup-builtin-caches/.openspec.yaml) | YAML configuration |
-| [openspec/changes/archive/2026-12-11-worktree-cleanup-builtin-caches/prior-art.json](../openspec/changes/archive/2026-12-11-worktree-cleanup-builtin-caches/prior-art.json) | JSON data |
-| [openspec/changes/archive/2026-12-11-worktree-cleanup-builtin-caches/proposal.md](../openspec/changes/archive/2026-12-11-worktree-cleanup-builtin-caches/proposal.md) | Markdown document |
-| [openspec/changes/archive/2026-12-11-worktree-cleanup-builtin-caches/specs/worktree-cleanup/spec.md](../openspec/changes/archive/2026-12-11-worktree-cleanup-builtin-caches/specs/worktree-cleanup/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-11-worktree-cleanup-builtin-caches/tasks.md](../openspec/changes/archive/2026-12-11-worktree-cleanup-builtin-caches/tasks.md) | Markdown document |
+| [openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/proposal.md](../openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/proposal.md) | Change: Reconcile docs, CLI retirement message, open-questions register, and spec drift (Phase A) |
+| [openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/specs/lockstep-checks/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/specs/lockstep-guard/spec.md](../openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/specs/lockstep-guard/spec.md) | Markdown document |
+| [openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/tasks.md](../openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/tasks.md) | Tasks: Phase A docs reconciliation and consolidation |
 | [openspec/config.yaml](../openspec/config.yaml) | YAML configuration |
 | [openspec/specs/.gitkeep](../openspec/specs/.gitkeep) | Repository file |
 | [openspec/specs/lockstep-checks/spec.md](../openspec/specs/lockstep-checks/spec.md) | Lockstep validation, traceability, plan format, doc-fact projection, and packaging checks. |

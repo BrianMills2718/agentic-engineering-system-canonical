@@ -5,9 +5,10 @@ Implements: lockstep-checks/lockstep-cli-entrypoint-does-not-import-legacy-agent
 Requirement text (generated):
     lockstep-checks/lockstep-cli-entrypoint-does-not-import-legacy-agentic-engineering-system: The
         `lockstep` console entrypoint (`lockstep.cli:cli`) SHALL dispatch `check`, `refresh`,
-        `init`, `layout`, `seams`, `status`, `show`, `plan`, `accept`, `run-plan`, `record-tree`,
+        `init`, `layout`, `seams`, `status`, `show`, `accept`, `run-plan`, `record-tree`,
         `session-start`, `contract-lock`, and `criteria-coverage` lazily without top-level importing
-        `agentic_engineering_system`.
+        `agentic_engineering_system`. Invoking the retired `plan` subcommand SHALL print a
+        retirement notice naming git `786ab0cd6` and exit 2.
 """
 
 from __future__ import annotations
@@ -66,6 +67,13 @@ def cli() -> int:
     if args and args[0] == "run-plan":
         from lockstep.plan_run import cli as plan_run_cli
         return plan_run_cli(args)
+    if args and args[0] == "plan":
+        print(
+            "lockstep plan was retired (work-units at git 786ab0cd6; Company Planning on 2026-12-11). "
+            "Use `lockstep check` or `lockstep status --parts` instead.",
+            file=sys.stderr,
+        )
+        return 2
     if args and args[0] in ("-h", "--help"):
         print(_CLI_USAGE)
         return 0

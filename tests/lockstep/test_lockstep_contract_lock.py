@@ -244,6 +244,15 @@ def test_lockstep_cli_runs_the_contract_lock(tmp_path: Path) -> None:
     assert res.returncode == 2 and "cannot run" in res.stderr
 
 
+@pytest.mark.req("lockstep-checks/retired-plan-subcommand-exits-2-naming-git-786ab0cd6")
+def test_lockstep_cli_retired_plan_subcommand_names_commit() -> None:
+    """Retired `lockstep plan` exits 2 naming git 786ab0cd6 instead of printing generic usage."""
+    res = subprocess.run([sys.executable, "-c", "import sys; from lockstep.cli import cli; sys.argv=['lockstep', *sys.argv[1:]]; raise SystemExit(cli())",
+                          "plan", "check"], capture_output=True, text=True, check=False)
+    assert res.returncode == 2
+    assert "786ab0cd6" in (res.stdout + res.stderr)
+
+
 @pytest.mark.req("ship/deleting-or-weakening-an-existing-test-is-refused")
 def test_early_return_before_original_assertions_is_refused(tmp_path: Path) -> None:
     repo = _init_repo(tmp_path)

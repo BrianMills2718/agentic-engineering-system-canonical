@@ -14,20 +14,9 @@ These pages reconcile existing intent, not a new runtime policy.
 the project stands, update `now.md` in the same pull
 request; `python3 ~/code2/workspace/scripts/hive/brain_fresh.py .` exits 1 when the brain is stale.
 
-### Current state (2026-12-06)
+### Current state
 
-Lean AES v2 narrows this repository to one focused tool (`Lockstep + OpenSpec + LikeC4 + ship`; Brian, 2026-12-02,
-plan kept at git `786ab0cd6:docs/planning/next.goal.md`). The current direction is a core plus switchable add-ons
-(Brian, 2026-12-08; [AES direction plan](https://github.com/BrianMills2718/aes-config/blob/main/docs/plans/aes-direction.md)). Machine-wide agent rules and workstation/ecosystem ops scripts (`hub_page`,
-`project_graph_*`, `workspace_map*`, `operator_notify_*`, `learning_loop`, `md_file_cap`, `concern_issue`) live in
-`code2-workspace` (extracted in Trim Slice 2, 2026-12-06); worktree cleanup came back on 2026-12-08 as the first switchable add-on (`src/aes_addons/worktree_cleanup/`, command `aes-worktree-cleanup`, own 2,500-line budget outside core). The Company Planning gates and their add-on (`src/aes_addons/company_planning/`) were retired on 2026-12-11; `ship` runs only the prior-art and hidden-test gates. The feedback loop timers are disabled, and the legacy `.aes/`/`cog`/`agentic_engineering_system`/`pcw`
-engine was retired from `main` on 2026-12-05 behind PEP-440 tag `v0.1.0` (`df14b9e04`). Its current state is in `.project-brain/now.md`.
-
-- Lockstep ships from this repository as package `src/lockstep/`: OpenSpec traceability, LikeC4 `arch` contracts, navigational `generated/wiki/` + file-local `generated/files.md`, reactive `PostToolUse` `lockstep refresh`, narrow `PreToolUse` derived-target guard, configurable cross-repo `projections:`, `session-start`, and `ship` (status in `wiki/lockstep.md` and `.project-brain/now.md`).
-- The legacy `aes` / `pcw` / `.aes/target.yaml` / `cog` engine and its 16 bridge modules were removed from `main` in Trim Slice 3 (2026-12-05); all 5 legacy consumers are pinned to older SHAs/wheels or tag `v0.1.0`.
-- Self-adoption declares `doc_projection.py` in `lockstep.yaml`, installs `PostToolUse` refresh and `PreToolUse` guards for Claude Code, Codex, and Antigravity CLI (`.agents/hooks.json`, PR `#1168`), and runs `make check-doc-facts` from local/pre-commit checks.
-- The retired universal AES regime stays retired: its pre-commit refusal was removed on 2026-10-14 (#789), and its own `.aes/` target, the claims and worktree machinery, the old plans and 24 old proposals were retired on 2026-11-12 (record, reasons and restore command: `docs/retired/2026-11-12.md`, git `b9c9c714c`). Merges go through `ship`; work happens in git worktrees (`~/code2/AGENTS.md`).
-- On 2026-10-13 Brian moved `~/code2` to off-the-shelf tools (OpenSpec for required behavior, lefthook, GitHub Issues). Behavior changes here go through OpenSpec (`openspec/specs/`).
+See [.project-brain/now.md](.project-brain/now.md) for the current snapshot, active add-ons (`src/aes_addons/worktree_cleanup/`), retired subsystems (`v0.1.0` legacy engine, `code2-workspace` ops scripts, retired Company Planning), and open evaluation work. Direction: [AES direction plan](https://github.com/BrianMills2718/aes-config/blob/main/docs/plans/aes-direction.md). Behavior changes here go through OpenSpec (`openspec/specs/`); merges go through `ship` from git worktrees (`~/code2/AGENTS.md`).
 
 ## Commands
 
