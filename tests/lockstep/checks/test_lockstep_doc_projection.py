@@ -115,6 +115,7 @@ def test_class_signature_preserves_creation_keywords(tmp_path):
     assert project.project(root, check=True) == ['wiki/index.md']
 
 
+@pytest.mark.skip_ok("Windows requires symlink privilege for symlink tests")
 @pytest.mark.req('lockstep-checks/invalid-projection-input-fails-before-writing', existing=True)
 def test_full_file_coverage_target_collision_refuses_before_any_write(tmp_path):
     root = _repo(tmp_path)
@@ -165,6 +166,7 @@ def test_source_base_url_and_scalar_html_are_portable(tmp_path):
     assert '<script>' not in page and '&lt;script&gt;' in page and '&#124;' in page
 
 
+@pytest.mark.skip_ok("Windows requires symlink privilege for symlink tests")
 @pytest.mark.req('lockstep-checks/invalid-projection-input-fails-before-writing', existing=True)
 @pytest.mark.parametrize('url', ['javascript:alert(1)', 'https://user:password@example.test/', 12])
 def test_invalid_source_base_url_refuses_generation(tmp_path, url):
@@ -177,6 +179,7 @@ def test_invalid_source_base_url_refuses_generation(tmp_path, url):
     assert (root/'wiki/index.md').read_bytes() == before
 
 
+@pytest.mark.skip_ok("Windows requires symlink privilege for symlink tests")
 @pytest.mark.req('lockstep-checks/invalid-projection-input-fails-before-writing', existing=True)
 @pytest.mark.parametrize('fault', ['missing_field', 'missing_source', 'missing_marker', 'duplicate_marker', 'traversal', 'symlink'])
 def test_invalid_projection_input_fails_before_writing(tmp_path, fault):
@@ -197,7 +200,12 @@ def test_invalid_projection_input_fails_before_writing(tmp_path, fault):
         outside = tmp_path.parent/'outside-facts.md'
         outside.write_text('---\nstatus: active\n---\n')
         (root/'docs/plan.md').unlink()
-        (root/'docs/plan.md').symlink_to(outside)
+        try:
+            (root/'docs/plan.md').symlink_to(outside)
+        except OSError as exc:
+            if getattr(exc, 'winerror', None) == 1314:
+                pytest.skip('Windows requires symlink privilege')
+            raise
     (root/'lockstep.yaml').write_text(yaml.safe_dump(cfg))
     before = (root/'wiki/index.md').read_bytes()
     assert run(['project', '--repo', str(root)]) == 2
@@ -236,6 +244,7 @@ def test_refresh_records_source_error_without_raw_tool_input(tmp_path, monkeypat
     assert 'private tool payload' not in trace
 
 
+@pytest.mark.skip_ok("Windows requires symlink privilege for symlink tests")
 @pytest.mark.req('lockstep-checks/invalid-projection-input-fails-before-writing', existing=True)
 def test_refresh_refuses_escaping_trace_symlink_before_writes(tmp_path):
     from datetime import datetime, timezone
@@ -245,7 +254,12 @@ def test_refresh_refuses_escaping_trace_symlink_before_writes(tmp_path):
     outside = tmp_path.parent/'outside-trace.jsonl'
     outside.write_text('preserve\n')
     trace = root/'.lockstep'/f'projection-{datetime.now(timezone.utc):%Y-%m-%d}.jsonl'
-    trace.symlink_to(outside)
+    try:
+        trace.symlink_to(outside)
+    except OSError as exc:
+        if getattr(exc, 'winerror', None) == 1314:
+            pytest.skip('Windows requires symlink privilege')
+        raise
     before = (root/'wiki/index.md').read_bytes()
     assert refresh_cli(['--repo', str(root)]) == 2
     assert (root/'wiki/index.md').read_bytes() == before

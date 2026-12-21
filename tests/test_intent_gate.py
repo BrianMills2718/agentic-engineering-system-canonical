@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import stat
 import subprocess
+import sys
 
 import pytest
 
@@ -45,6 +46,10 @@ elif args[:2] == ["pr", "view"]:
 """
     gh.write_text(script, encoding="utf-8")
     gh.chmod(gh.stat().st_mode | stat.S_IEXEC)
+    if sys.platform == "win32":
+        cmd = bin_dir / "gh.cmd"
+        cmd.write_text(f'@"{sys.executable}" "%~dp0gh" %*\r\n', encoding="utf-8")
+        return cmd
     return gh
 
 

@@ -281,7 +281,7 @@ def _link_cell(root: Path, target: Path, value: object) -> str:
     """Render a repository path as a relative link from the target page; a planned file need not exist yet."""
     if not isinstance(value, str):
         raise ProjectionError(f'link value must be a repository path: {value!r}')
-    if not value or Path(value).is_absolute() or '..' in Path(value).parts:
+    if not value or value.startswith(("/", "\\")) or Path(value).is_absolute() or '..' in Path(value).parts:
         raise ProjectionError(f'link value must be repository-relative without traversal: {value!r}')
     rel = quote(os.path.relpath(root/value, target.parent).replace(os.sep, '/'), safe='/.-_~')
     return f'[{_cell(value).replace("[", "&#91;").replace("]", "&#93;")}]({rel})'

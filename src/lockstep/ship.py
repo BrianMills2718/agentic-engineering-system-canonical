@@ -143,7 +143,6 @@ Requirement text (generated):
 """
 import argparse
 import contextlib
-import fcntl
 import os
 import shutil
 import subprocess
@@ -152,6 +151,8 @@ import time
 from pathlib import Path
 
 from lockstep import deletion_guards, delivery_gate, intent_gate, privacy_gate, ship_budget, ship_check_choice, ship_regen, ship_status, ui_critic_gate
+from lockstep.plumbing.os_lock import try_lock_exclusive
+from lockstep.plumbing.shell_exec import shell_command
 from lockstep.passed_checks import already_passed, record_pass, state_dir
 from lockstep.ship_fast import FAST_CHECK_SLOTS, check_env, default_branch_ref, resolve_doc_fast_check, sweep_env, verify_post_check_freshness, wait_for_memory
 from lockstep.ship_sprawl import sprawl_refusal
@@ -173,6 +174,14 @@ GENERATED = ("docs/status.md", "docs/links.json")
 REGENERATE = "uv run lockstep check project"             # fixed: no environment override
 
 
+def _read_slot_label(handle, slot: int) -> str:
+    try:
+        handle.seek(0)
+        return handle.read().strip() or f"slot {slot}"
+    except OSError:
+        return f"slot {slot}"
+
+
 @contextlib.contextmanager
 def check_slot(run: Run, repo: Path, *, fast: bool = False):
     """Hold one machine-wide check slot while the body runs; yield the slot number, or None when none came free."""
@@ -189,10 +198,9 @@ def check_slot(run: Run, repo: Path, *, fast: bool = False):
         for n in range(slots):
             handle = open(folder / f"slot-{n}.lock", "a+", encoding="utf-8")
             try:
-                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                try_lock_exclusive(handle)
             except OSError:
-                handle.seek(0)
-                busy.append(handle.read().strip() or f"slot {n}")
+                busy.append(_read_slot_label(handle, n))
                 handle.close()
                 continue
             handle.seek(0)
@@ -294,8 +302,8 @@ def _run_tree_check(run: Run, repo: Path, head: str, check_cmd: str, recheck: bo
                 return (f"no check slot came free within {os.environ.get('SHIP_SLOT_WAIT', SLOT_WAIT)} s "
                         f"(SHIP_CHECK_SLOTS={os.environ.get('SHIP_CHECK_SLOTS', CHECK_SLOTS)}); nothing was pushed")
             if failed := prepare_environment(run, repo, check_cmd): return f"the environment could not be set up: {failed}; nothing was pushed"
-            # pipefail: a check written as `cmd | tail -1` must fail when cmd fails, not report tail's 0.
-            check = run.step(f"check `{check_cmd}` on {head[:8]}", ["bash", "-o", "pipefail", "-c", check_cmd], env=check_env(), timed=True)
+            # pipefail on POSIX; direct argv or Git Bash on Windows.
+            check = run.step(f"check `{check_cmd}` on {head[:8]}", shell_command(check_cmd), env=check_env(), timed=True)
         if tail := "\n".join((check.stdout + check.stderr).rstrip().splitlines()[-15:]): print(tail)
         over = ship_budget.report_budget(run, repo)  # reports an overrun even when the check failed
         if check.returncode != 0 or over: return "the check failed; nothing was pushed" if check.returncode != 0 else over
@@ -385,7 +393,7 @@ def sweep_lanes(run: "Run", repo: Path, keep: bool = False, sweep_current: bool 
             inside_lane = False
         keep_cwd = inside_lane and not keep and not sweep_current
         mode = "--keep-lane" if (keep or keep_cwd) else "--merged-lane"
-        run.step("sweep finished lanes", [sys.executable, str(script), "--apply", "--repo", str(main_repo), mode, str(lane)], env=sweep_env(Path(__file__)))
+        run.step("sweep finished lanes", [sys.executable, str(script), "--apply", "--repo", str(main_repo), mode, str(lane)], env=sweep_env(Path(__file__)), cwd=main_repo)
         if keep:
             run.say("ship: kept this lane (--keep-lane); the periodic sweep removes it once idle")
         elif keep_cwd:

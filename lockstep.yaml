@@ -7,6 +7,7 @@ checks:
   maintainability: block
   mutation: block
 ship:
+  check: "uv run --all-extras python -m lockstep.plumbing.verify"
   check_budget: {seconds: 120, mode: report}
 # Ignored files this repository's own `make check` rewrites (`lockstep check project` and the trace step); the
 # worktree-cleanup add-on counts them as caches, so they do not keep a finished lane (1.06 MB together on 2026-12-11).
@@ -929,6 +930,32 @@ layout:
   - 'wiki_problems(root: Path, coverage: Report) -> list[str]'
   - 'orphan_pages(root: Path, keep: set[Path]) -> list[Path]'
   - 'results_page(status: Report) -> str'
+- path: src/lockstep/plumbing/__init__.py
+  purpose: 'Cross-platform OS, shell, and verification plumbing shared across Lockstep domains'
+  implements: []
+  tests: []
+- path: src/lockstep/plumbing/os_lock.py
+  purpose: 'Cross-platform non-blocking exclusive file lock (`msvcrt` on Windows, `fcntl` on POSIX)'
+  implements: []
+  tests:
+  - tests/lockstep/test_plumbing_cross_platform.py
+  exports:
+  - 'try_lock_exclusive(handle: IO[str]) -> None'
+- path: src/lockstep/plumbing/shell_exec.py
+  purpose: 'Cross-platform command builder (`bash -o pipefail -c` on POSIX; direct argv or Git Bash on Windows)'
+  implements: []
+  tests:
+  - tests/lockstep/test_plumbing_cross_platform.py
+  exports:
+  - 'shell_command(cmd: str) -> list[str]'
+- path: src/lockstep/plumbing/verify.py
+  purpose: 'Cross-platform repository check runner (`python -m lockstep.plumbing.verify`)'
+  implements: []
+  tests:
+  - tests/lockstep/test_plumbing_cross_platform.py
+  - tests/test_check_trace_gate.py
+  exports:
+  - 'main(argv: list[str] | None=None) -> int'
 - path: src/lockstep/python_ast.py
   purpose: Python AST analysis for Lockstep export declarations and symbol gating
   implements:

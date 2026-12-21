@@ -145,8 +145,9 @@ def _npx(monkeypatch, validate: subprocess.CompletedProcess, version: subprocess
     monkeypatch.setattr(arch_mod.shutil, "which", lambda name: f"/usr/bin/{name}")
 
     def run(command, *args, **kwargs):
-        npx = command[command.index("npx"):]
-        assert npx[:3] == ["npx", "--yes", arch_mod.LIKEC4], command
+        idx = next(i for i, a in enumerate(command) if Path(a).stem == "npx")
+        npx = command[idx:]
+        assert Path(npx[0]).stem == "npx" and npx[1:3] == ["--yes", arch_mod.LIKEC4], command
         return version if npx[3:] == ["--version"] else validate
 
     monkeypatch.setattr(arch_mod.subprocess, "run", run)
@@ -263,6 +264,7 @@ needs_timeout = pytest.mark.skipif(not (shutil.which("timeout") and Path("/proc"
                                    reason="needs GNU timeout and /proc")
 
 
+@pytest.mark.skip_ok("needs GNU timeout and /proc on POSIX")
 @needs_timeout
 @pytest.mark.req("lockstep-checks/arch-a-likec4-run-past-the-limit-is-a-tool-failure")
 def test_a_likec4_run_past_the_limit_is_a_tool_failure(tmp_path, monkeypatch):
@@ -276,6 +278,7 @@ def test_a_likec4_run_past_the_limit_is_a_tool_failure(tmp_path, monkeypatch):
     assert _wait_for(lambda: not _running(grandchild))
 
 
+@pytest.mark.skip_ok("needs GNU timeout and /proc on POSIX")
 @needs_timeout
 @pytest.mark.req("lockstep-checks/arch-a-killed-lockstep-leaves-no-likec4-past-the-limit")
 def test_a_killed_lockstep_leaves_no_likec4_past_the_limit(tmp_path, monkeypatch):
@@ -291,6 +294,8 @@ def test_a_killed_lockstep_leaves_no_likec4_past_the_limit(tmp_path, monkeypatch
     assert _wait_for(lambda: not _running(grandchild))
 
 
+@pytest.mark.skip_ok("POSIX shell fake npx script requires POSIX exec")
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX shell fake npx script")
 @pytest.mark.req("lockstep-checks/arch-likec4-output-does-not-depend-on-a-living-reader")
 def test_likec4_output_does_not_depend_on_a_living_reader(tmp_path, monkeypatch):
     script = ("touch started\nwhile [ ! -e caller-gone ]; do sleep 0.05; done\n"

@@ -271,7 +271,7 @@ def plan_files(root: Path) -> list[tuple[str, list[str]]]:
         m = CLOSES.search(path.read_text())
         if m:
             ids = [i.strip() for i in m.group(1).replace("\n", " ").split(",") if i.strip()]
-            found.append((str(path.relative_to(root)), ids))
+            found.append((path.relative_to(root).as_posix(), ids))
     return found
 
 
@@ -527,7 +527,7 @@ def _archived_plan_closes(root: Path) -> list[tuple[str, list[str], str]]:
         m = CLOSES.search(path.read_text())
         if m:
             ids = [i.strip() for i in m.group(1).replace("\n", " ").split(",") if i.strip()]
-            found.append((str(path.relative_to(root)), ids, "archived"))
+            found.append((path.relative_to(root).as_posix(), ids, "archived"))
     return found
 
 

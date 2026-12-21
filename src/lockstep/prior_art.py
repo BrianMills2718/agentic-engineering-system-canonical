@@ -141,7 +141,7 @@ def _inline_prior_art_problems(change: Path, repo: Path) -> list[str] | None:
     rest = text[m.end():]
     nxt = re.search(r"^##\s+", rest, re.MULTILINE)
     body = (rest[:nxt.start()] if nxt else rest).strip()
-    shown = proposal.relative_to(repo) if proposal.is_relative_to(repo) else proposal
+    shown = proposal.relative_to(repo).as_posix() if proposal.is_relative_to(repo) else proposal.as_posix()
     if not body or _UNDECIDED.search(body):
         return [f"{change.name}: {shown}: `## Prior art` section is empty or undecided (remove TBD/TODO/not yet evaluated)"]
     dm = _DECISION_LINE.search(body)
@@ -156,7 +156,7 @@ def _inline_prior_art_problems(change: Path, repo: Path) -> list[str] | None:
 def problems(change: Path, repo: Path, validator) -> list[str]:
     """Return what is wrong with the change's prior-art record (`prior-art.json` or inline `proposal.md`), or [] when valid."""
     record = change / "prior-art.json"
-    shown = record.relative_to(repo) if record.is_relative_to(repo) else record
+    shown = record.relative_to(repo).as_posix() if record.is_relative_to(repo) else record.as_posix()
     if not record.is_file():
         inline = _inline_prior_art_problems(change, repo)
         if inline is not None:

@@ -14,6 +14,11 @@ import pytest
 
 from aes_addons.worktree_cleanup import gitlane, removal, settings, sweep as cleanup
 
+pytestmark = [
+    pytest.mark.skip_ok("worktree-cleanup add-on tests require Linux /proc, systemd, and POSIX symlinks"),
+    pytest.mark.skipif(sys.platform == "win32", reason="worktree-cleanup add-on tests require Linux /proc and systemd"),
+]
+
 
 def git(repo: Path, *args: str) -> str:
     return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, check=True).stdout.strip()

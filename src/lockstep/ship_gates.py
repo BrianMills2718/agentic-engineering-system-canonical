@@ -17,6 +17,7 @@ from pathlib import Path
 
 from lockstep import ship_check_choice
 from lockstep.plan_run import acceptance_record_refusal, latest_acceptance_record, load_acceptance_record
+from lockstep.plumbing.shell_exec import shell_command
 from lockstep.ship_planning import _Unavailable, merge_base
 from lockstep.ship_run import Run, git
 
@@ -123,7 +124,7 @@ def accept_refusal(run: "Run", repo: Path, branch: str) -> str | None:
         run.say(f"ship: rebased past run {run_id}; running the hidden tests again at {head[:12]}")
         command, bad = ship_check_choice.accept_rerun(repo, str(rec.get("change", "")), run_dir)  # lockstep.yaml ship.accept_rerun
         if bad or command is None: return bad
-        run.step("hidden tests again", command, shell=True)
+        run.step("hidden tests again", shell_command(command))
         try:
             rec = load_acceptance_record(run_dir)
         except (OSError, ValueError):

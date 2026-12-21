@@ -1,7 +1,6 @@
 """Tests for ship's doc-only fast lane, merge retry, push dedup, and lane-sweep PYTHONPATH."""
 from __future__ import annotations
 
-import fcntl
 import os
 import subprocess
 import sys
@@ -10,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from lockstep import ship
+from lockstep.plumbing.os_lock import try_lock_exclusive
 from lockstep.ship_fast import (
     FAST_CHECK_CMD,
     check_env,
@@ -93,7 +93,7 @@ def test_doc_only_branch_uses_make_fast_on_fast_slot_lane(
     monkeypatch.setenv("SHIP_SLOT_WAIT", "0.05")
     heavy_lock = open(heavy_dir / "slot-0.lock", "a+", encoding="utf-8")
     try:
-        fcntl.flock(heavy_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        try_lock_exclusive(heavy_lock)
         with ship.check_slot(run, repo, fast=False) as heavy_slot:
             assert heavy_slot is None
         with ship.check_slot(run, repo, fast=True) as fast_slot:
@@ -338,7 +338,7 @@ def test_memory_pressure_wait_runs_before_acquiring_check_slot(
             return False
         with open(lock, "a+", encoding="utf-8") as fh:
             try:
-                fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                try_lock_exclusive(fh)
             except BlockingIOError:
                 return True
             fcntl.flock(fh, fcntl.LOCK_UN)

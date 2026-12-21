@@ -1,0 +1,353 @@
+"""Cross-platform repository check runner (`python -m lockstep.plumbing.verify`).
+
+Replaces the POSIX shell check sequence in `Makefile` so `ship` and local checks run identically
+on Windows and Linux without GNU `make` or `bash`.
+"""
+
+from __future__ import annotations
+
+import argparse
+import difflib
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+import yaml
+
+DOCS_ONLY_RE = re.compile(
+    r"^(openspec/changes/archive/|generated/|wiki/|docs/retired/|docs/architecture/|\.project-brain/|AGENTS\.md$|CLAUDE\.md$)"
+)
+TRACE_PAREN_RE = re.compile(r"  \(.*")
+MULTI_SPACE_RE = re.compile(r"  +")
+COPY_BAD_RE = re.compile(r"^(stale|no-copy) ")
+COPY_IGNORED_RE = re.compile(r" docs/(status\.md|links\.json)$")
+
+
+def _env_with_src(repo: Path) -> dict[str, str]:
+    src = str((repo / "src").resolve())
+    existing = os.environ.get("PYTHONPATH", "")
+    parts = [p for p in existing.split(os.pathsep) if p]
+    if src not in parts:
+        parts.insert(0, src)
+    return {**os.environ, "PYTHONPATH": os.pathsep.join(parts)}
+
+
+def _git(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, check=False)
+
+
+def _merge_base(repo: Path, base_ref: str) -> str:
+    res = _git(repo, "merge-base", "HEAD", base_ref)
+    return res.stdout.strip() if res.returncode == 0 else ""
+
+
+def _run_py(repo: Path, args: list[str]) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, *args], cwd=repo, env=_env_with_src(repo),
+        capture_output=True, text=True, check=False,
+    )
+
+
+def _run_lockstep(repo: Path, args: list[str]) -> subprocess.CompletedProcess[str]:
+    return _run_py(repo, ["-m", "lockstep.cli", *args])
+
+
+def _print_tail(out: str, lines: int = 20) -> None:
+    tail = "\n".join(out.rstrip().splitlines()[-lines:])
+    if tail:
+        print(tail)
+
+
+def _check_doc_facts(repo: Path) -> int:
+    from lockstep.doc_projection import project_facts
+
+    stale = project_facts(repo, check=True)
+    print(f"Declared fact projections stale: {len(stale)}")
+    if stale:
+        print("\n".join(stale))
+    return 1 if stale else 0
+
+
+def _check_instructions(repo: Path) -> int:
+    res = _run_py(repo, ["-c", 'import sys; from lockstep.checks.cli import run; sys.exit(run(["instructions"]))'])
+    if res.stdout:
+        print(res.stdout, end="")
+    if res.stderr:
+        print(res.stderr, end="", file=sys.stderr)
+    return res.returncode
+
+
+def _check_trace(repo: Path, accepted_path: Path, now_path: Path, trace_repo: Path) -> int:
+    res = _run_py(
+        repo,
+        ["-c", "import sys; from lockstep.checks.cli import run; sys.exit(run(sys.argv[1:]))",
+         "trace", "--repo", str(trace_repo)],
+    )
+    findings = sorted({
+        MULTI_SPACE_RE.sub(" ", TRACE_PAREN_RE.sub("", line))
+        for line in res.stdout.splitlines()
+        if not line.startswith("RESULT")
+    })
+    now_text = "".join(f"{line}\n" for line in findings)
+    now_path.write_text(now_text, encoding="utf-8")
+    accepted_lines = accepted_path.read_text(encoding="utf-8").splitlines(keepends=True) if accepted_path.is_file() else []
+    now_lines = now_text.splitlines(keepends=True)
+    diff = list(difflib.unified_diff(accepted_lines, now_lines, fromfile=str(accepted_path), tofile=str(now_path)))
+    if diff:
+        print("".join(diff), end="")
+        print(f"check-trace: findings differ from {accepted_path} (+ a new finding to fix; - a fixed finding to delete from the list)")
+        return 1
+    print(f"RESULT check-trace accepted={len(accepted_lines)} exit=0")
+    return 0
+
+
+def _check_copies(repo: Path) -> int:
+    res = _run_py(repo, ["-c", 'import sys; from lockstep.checks.cli import run; sys.exit(run(["project", "--check"]))'])
+    out = res.stdout + res.stderr
+    if not any(line.startswith("RESULT project ") for line in out.splitlines()):
+        _print_tail(out)
+        print("check-copies: the project check did not run")
+        return 1
+    bad = [line for line in out.splitlines() if COPY_BAD_RE.search(line) and not COPY_IGNORED_RE.search(line)]
+    if bad:
+        print("\n".join(bad))
+        print("check-copies: run: lockstep check project (and add a plan copy to each no-copy file)")
+        return 1
+    print("RESULT check-copies exit=0")
+    return 0
+
+
+def _check_source_order(repo: Path) -> int:
+    res = _run_py(repo, ["-c", 'import sys; from lockstep.checks.cli import run; sys.exit(run(["sources"]))'])
+    out = res.stdout + res.stderr
+    if not any(line.startswith("RESULT sources ") for line in out.splitlines()):
+        _print_tail(out)
+        print("check-source-order: the sources check did not run")
+        return 1
+    bad = [line for line in out.splitlines() if line.startswith("source-first ")]
+    if bad:
+        print("\n".join(bad))
+        return 1
+    print("RESULT check-source-order exit=0")
+    return 0
+
+
+def _format_gate(repo: Path, prefixes: tuple[str, ...], check_args: list[str], label: str, tail_lines: int = 20) -> int:
+    res = _run_lockstep(repo, check_args)
+    out = res.stdout + res.stderr
+    matched = [line for line in out.splitlines() if line.startswith(prefixes)]
+    if res.returncode != 0 or not matched:
+        _print_tail(out, tail_lines)
+        print(f"{label}: failed (exit {res.returncode})")
+        return 1
+    print("\n".join(matched))
+    return 0
+
+
+def _check_prior_art(repo: Path, base: str) -> int:
+    prior_art = repo / "src" / "lockstep" / "prior_art.py"
+    if base:
+        diff = _git(repo, "diff", "--name-only", "--diff-filter=d", base, "HEAD", "--", "openspec/changes")
+        files = [f for f in diff.stdout.splitlines() if f]
+        if not files:
+            print("check-prior-art: no OpenSpec change added or changed")
+            return 0
+        cmd = [str(prior_art), "--repo", ".", "--files", *files]
+    else:
+        cmd = [str(prior_art), "--repo", "."]
+    res = _run_py(repo, cmd)
+    if res.stdout:
+        print(res.stdout, end="")
+    if res.stderr:
+        print(res.stderr, end="", file=sys.stderr)
+    if res.returncode != 0:
+        print(f"check-prior-art: failed (exit {res.returncode})")
+        return 1
+    return 0
+
+
+def _check_md_cap(repo: Path) -> int:
+    script = Path(os.environ.get("MD_FILE_CAP") or (Path.home() / "code2" / "workspace" / "scripts" / "md_file_cap.py"))
+    if not script.is_file():
+        print("md-file-cap: skipped (workspace script absent)")
+        return 0
+    res = _run_py(repo, [str(script), "--repo", ".", "--ref", "HEAD"])
+    out = res.stdout + res.stderr
+    matched = [line for line in out.splitlines() if line.startswith("md-file-cap: ")]
+    if res.returncode != 0 or not matched:
+        _print_tail(out)
+        print(f"check-md-cap: failed (exit {res.returncode})")
+        return 1
+    print("\n".join(matched))
+    return 0
+
+
+def _check_format(repo: Path, base_ref: str) -> int:
+    gates = (
+        (("RESULT arch-check ",), ["check", "arch", "check"], "check-format: lockstep check arch check", 20),
+        (("RESULT sources ",), ["check", "sources"], "check-format: lockstep check sources", 20),
+        (("docmeta: ",), ["check", "docmeta"], "check-format: lockstep check docmeta", 20),
+        (("RESULT test-first ",), ["check", "test-first", "--base", base_ref], "check-format: lockstep check test-first", 20),
+        (("RESULT changed ",), ["check", "changed", "--base", base_ref], "check-format: lockstep check changed", 20),
+        (("RESULT suppressions ",), ["check", "suppressions", "--base", base_ref], "check-format: lockstep check suppressions", 20),
+        (("RESULT core-model ",), ["check", "core-model", "--base", base_ref], "check-format: lockstep check core-model", 20),
+    )
+    for prefixes, args, label, tail_lines in gates:
+        if _format_gate(repo, prefixes, args, label, tail_lines) != 0:
+            return 1
+    base = _merge_base(repo, base_ref)
+    if not base:
+        print(f"check-format: no merge base with {base_ref}")
+        return 1
+    if _format_gate(repo, ("OUTCOME ",), ["check", "--repo", ".", "--base", base], "check-format: the whole-tree check") != 0:
+        return 1
+    if _check_prior_art(repo, base) != 0 or _check_md_cap(repo) != 0:
+        return 1
+    if _format_gate(repo, ("RESULT maintainability ", "maintainability: skipped (off)"),
+                    ["check", "maintainability", "--repo", ".", "--base", base_ref], "check-maintainability", 30) != 0:
+        return 1
+    if _format_gate(repo, ("RESULT seams ", "seams: skipped (off)"),
+                    ["check", "seams", "--repo", "."], "check-seams", 30) != 0:
+        return 1
+    print("RESULT check-format exit=0")
+    return 0
+
+
+def _is_docs_only(repo: Path, base_ref: str) -> bool:
+    if os.environ.get("FORCE_FULL_CHECK"):
+        return False
+    base = _merge_base(repo, base_ref)
+    if not base:
+        return False
+    diff = _git(repo, "diff", "--name-only", base).stdout.splitlines()
+    untracked = _git(repo, "ls-files", "--others", "--exclude-standard").stdout.splitlines()
+    changed = sorted({p for p in [*diff, *untracked] if p})
+    return bool(changed) and all(DOCS_ONLY_RE.search(p) for p in changed)
+
+
+def _classify_changed_path(path: str, rows: dict[str, list[str]], selected: set[str]) -> bool:
+    """Add mapped test targets for `path`; return False when an unmapped code change forces the full suite."""
+    if path.startswith("tests/") and Path(path).name.startswith("test_") and path.endswith(".py"):
+        selected.add(path)
+        return True
+    if path in rows and rows[path]:
+        selected.update(rows[path])
+        return True
+    return path.endswith((".md", ".yaml", ".yml", ".txt", ".json")) or path.startswith(("openspec/", "generated/", "docs/", "wiki/"))
+
+
+def _changed_test_targets(repo: Path, base_ref: str) -> list[str]:
+    base = _merge_base(repo, base_ref)
+    if not base:
+        return []
+    changed = [f for f in _git(repo, "diff", "--name-only", base).stdout.splitlines() if f]
+    if not changed:
+        return []
+    raw = yaml.safe_load((repo / "lockstep.yaml").read_text(encoding="utf-8")) or {}
+    rows = {r["path"]: r.get("tests", []) for r in raw.get("layout", []) if isinstance(r, dict) and "path" in r}
+    selected = {"tests/lockstep/test_aes_plans_every_file.py", "tests/test_check_trace_gate.py"}
+    if not all(_classify_changed_path(path, rows, selected) for path in changed):
+        return []
+    return sorted(t for t in selected if (repo / t).exists())
+
+
+def _run_streamed(repo: Path, args: list[str]) -> int:
+    return subprocess.run([sys.executable, *args], cwd=repo, env=_env_with_src(repo), check=False).returncode
+
+
+def _run_tests_and_status(repo: Path, base_ref: str, scope: str) -> int:
+    if _is_docs_only(repo, base_ref):
+        print("Skipping mypy (docs/archive-only diff).")
+        print(f"\nRunning fast doc-invariant tests (docs/archive-only diff since {base_ref}; set FORCE_FULL_CHECK=1 for full suite)...")
+        return _run_streamed(repo, ["-m", "pytest", "tests/lockstep/test_aes_plans_every_file.py", "tests/test_check_trace_gate.py", "-q", "--tb=short"])
+    print("\nRunning mypy...")
+    if _run_streamed(repo, ["-m", "mypy", "src/", "--ignore-missing-imports"]) != 0:
+        return 1
+    eff_scope = "full" if os.environ.get("FORCE_FULL_CHECK") else scope
+    targets = _changed_test_targets(repo, base_ref) if eff_scope == "changed" else []
+    check_dir = repo / ".code2check"
+    check_dir.mkdir(exist_ok=True)
+    junit = check_dir / "junit.xml"
+    junit.unlink(missing_ok=True)
+    head = _git(repo, "rev-parse", "HEAD").stdout.strip()
+    clean = not bool(_git(repo, "status", "--porcelain").stdout.strip())
+    (check_dir / "run.json").write_text(json.dumps({"commit": head, "clean": clean}) + "\n", encoding="utf-8")
+    print()
+    if targets:
+        print(f"Running targeted tests (CHECK_TEST_SCOPE=changed; set FORCE_FULL_CHECK=1 for full suite): {' '.join(targets)}")
+        status = _run_streamed(repo, ["-m", "pytest", *targets, "-q", "--tb=short", "--junitxml=.code2check/junit.xml"])
+    else:
+        workers = os.environ.get("PYTEST_XDIST_AUTO_NUM_WORKERS", "2")
+        print(f"Running full test suite (scope={eff_scope})...")
+        status = _run_streamed(repo, ["-m", "pytest", "tests/", "-q", "--tb=short", "-n", workers, "-m", "not slow", "--junitxml=.code2check/junit.xml"])
+    from lockstep.checks.status import record_tree_cli, report
+    from lockstep.layout_wiki import RESULTS_PAGE, results_page
+
+    (repo / RESULTS_PAGE).write_text(results_page(report(repo)), encoding="utf-8")
+    if record_tree_cli([]) != 0:
+        return 1
+    return status
+
+
+def _run_all(repo: Path, base_ref: str, scope: str, accepted: Path, now_path: Path, trace_repo: Path) -> int:
+    steps = (
+        ("", lambda: _check_doc_facts(repo)),
+        ("\nRunning the instruction-file check...", lambda: _check_instructions(repo)),
+        ("\nRunning the trace check against its accepted list...", lambda: _check_trace(repo, accepted, now_path, trace_repo)),
+        ("\nRunning the plan-copy check...", lambda: _check_copies(repo)),
+        ("\nRunning the requirement-order check...", lambda: _check_source_order(repo)),
+        ("\nRunning the code2 format checks...", lambda: _check_format(repo, base_ref)),
+    )
+    for banner, fn in steps:
+        if banner:
+            print(banner)
+        if fn() != 0:
+            return 1
+    if _run_tests_and_status(repo, base_ref, scope) != 0:
+        return 1
+    print("\nAll checks passed!")
+    return 0
+
+
+def _run_full(repo: Path, base_ref: str, accepted: Path, now_path: Path, trace_repo: Path) -> int:
+    os.environ["FORCE_FULL_CHECK"] = "1"
+    rc = _run_all(repo, base_ref, "full", accepted, now_path, trace_repo)
+    if rc != 0:
+        return rc
+    workers = os.environ.get("PYTEST_XDIST_AUTO_NUM_WORKERS", "2")
+    return _run_streamed(repo, ["-m", "pytest", "tests/", "-q", "--tb=short", "-n", workers, "-m", "slow"])
+
+
+def main(argv: list[str] | None = None) -> int:
+    """CLI entrypoint for `python -m lockstep.plumbing.verify`."""
+    parser = argparse.ArgumentParser(description="Run AES canonical verification checks cross-platform.")
+    parser.add_argument("--repo", type=Path, default=Path.cwd())
+    parser.add_argument("--base", default=os.environ.get("FORMAT_BASE", "origin/main"))
+    parser.add_argument("--step", choices=("all", "full", "doc-facts", "instructions", "trace", "copies", "source-order", "format"), default="all")
+    parser.add_argument("--scope", choices=("changed", "full"), default=os.environ.get("CHECK_TEST_SCOPE", "changed"))
+    parser.add_argument("--trace-accepted", type=Path, default=None)
+    parser.add_argument("--trace-now", type=Path, default=None)
+    parser.add_argument("--trace-repo", type=Path, default=None)
+    args = parser.parse_args(argv)
+    repo = args.repo.resolve()
+    accepted = args.trace_accepted or (repo / "docs" / "planning" / "trace-accepted.txt")
+    now_path = args.trace_now or (repo / ".trace-now.txt")
+    trace_repo = args.trace_repo or repo
+    steps = {
+        "doc-facts": lambda: _check_doc_facts(repo),
+        "instructions": lambda: _check_instructions(repo),
+        "trace": lambda: _check_trace(repo, accepted, now_path, trace_repo),
+        "copies": lambda: _check_copies(repo),
+        "source-order": lambda: _check_source_order(repo),
+        "format": lambda: _check_format(repo, args.base),
+        "full": lambda: _run_full(repo, args.base, accepted, now_path, trace_repo),
+        "all": lambda: _run_all(repo, args.base, args.scope, accepted, now_path, trace_repo),
+    }
+    return steps[args.step]()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

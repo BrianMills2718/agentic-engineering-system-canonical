@@ -31,6 +31,7 @@ import yaml
 
 from lockstep.checks.config import SIDE_FILE, ConfigError, _on_default_branch
 from lockstep.checks.project import _strip_generated_blocks
+from lockstep.plumbing.shell_exec import shell_command
 
 
 def parse_regenerate_setting(data: Any) -> bool:
@@ -55,7 +56,7 @@ def _hand_text(text: str) -> list[str]:
 
 def commit_regenerated(run: Any, repo: Path, command: str) -> str | None:
     """Run `command` on the clean tree; commit what it wrote when that is only generated text, else put the tree back and refuse."""
-    result, git = run.step("regenerate the generated pages", command, shell=True), ["git", "-C", str(repo)]
+    result, git = run.step("regenerate the generated pages", shell_command(command)), ["git", "-C", str(repo)]
     entries = [e for e in subprocess.run([*git, "status", "--porcelain", "-z", "--untracked-files=all"], capture_output=True, text=True).stdout.split("\0") if len(e) > 3]
     paths = [e[3:] for e in entries]
     others = [] if result.returncode else [p for p in paths if not (p.startswith(WHOLE[0]) or p in WHOLE) and (not (repo / p).is_file() or (

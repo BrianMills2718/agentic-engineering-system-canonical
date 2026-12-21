@@ -183,7 +183,7 @@ def keeping_reads(repo: Path, rebase: Callable[[], str | None], say: Callable[[s
 
 def _on_github(url: str) -> bool:
     """False when url names a host other than github.com; a local path names none."""
-    if url.startswith("file://"):
+    if url.startswith("file://") or re.match(r"^[A-Za-z]:[/\\]", url):
         return True
     web = re.match(r"(?:https?|git)://(?:[^/@]*@)?([^/:]+)", url)
     if web:
@@ -266,9 +266,10 @@ def _visibility(repo: Path) -> str:
         if not _on_github(url):
             return "UNREADABLE"
         # By name, not by remote: a bare `gh repo view` may pick `upstream`, and cannot read an SSH host alias.
-        name = "/".join(re.split(r"[/:]", url.rstrip("/").removesuffix(".git"))[-2:])
+        name = "/".join(re.split(r"[/\\:]", url.rstrip("/\\").removesuffix(".git"))[-2:])
         gh = gh_for_repo(repo, name)
-        done = subprocess.run([gh, "repo", "view", name, "--json", "visibility"], cwd=repo, capture_output=True,
+        gh_exe = shutil.which(gh) or gh
+        done = subprocess.run([gh_exe, "repo", "view", name, "--json", "visibility"], cwd=repo, capture_output=True,
                               text=True)
         try:
             seen = json.loads(done.stdout)["visibility"].upper() if done.returncode == 0 else "UNREADABLE"

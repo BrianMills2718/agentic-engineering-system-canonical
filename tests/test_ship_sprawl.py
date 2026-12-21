@@ -30,7 +30,7 @@ def _init_repo(tmp_path: Path, files: dict[str, str]) -> Path:
     for rel, content in files.items():
         target = repo / rel
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(content, encoding="utf-8")
+        target.write_text(content, encoding="utf-8", newline="\n")
     _git(repo, "add", "-A")
     _git(repo, "commit", "-m", "base")
     _git(repo, "update-ref", "refs/remotes/origin/main", "HEAD")
@@ -269,7 +269,7 @@ def test_feature_branch_cannot_bypass_max_prod_lines_by_raising_or_removing_it_l
                 target.unlink()
             else:
                 target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_text(content, encoding="utf-8")
+                target.write_text(content, encoding="utf-8", newline="\n")
         _git(repo, "add", "-A")
         _git(repo, "commit", "-m", msg)
         return sprawl_refusal(_FakeRun(), repo)
@@ -385,7 +385,7 @@ def _commit(repo: Path, files: dict[str, str | None], msg: str = "branch change"
             target.unlink()
             continue
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(content, encoding="utf-8")
+        target.write_text(content, encoding="utf-8", newline="\n")
     _git(repo, "add", "-A")
     _git(repo, "commit", "-m", msg)
 

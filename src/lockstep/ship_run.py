@@ -5,7 +5,9 @@ these names.
 """
 import datetime
 import os
+import shutil
 import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -45,11 +47,15 @@ class Run:
         print(line)
         self.write(line)
 
-    def step(self, name: str, cmd: list[str] | str, *, shell: bool = False, env: dict[str, str] | None = None, timed: bool = False) -> subprocess.CompletedProcess:
+    def step(self, name: str, cmd: list[str] | str, *, shell: bool = False, env: dict[str, str] | None = None, timed: bool = False, cwd: Path | None = None) -> subprocess.CompletedProcess:
         """Run one step in the repository, print and log its exit status and time (`timed`: stamp the output, ship_budget)."""
         started = time.monotonic()
+        if sys.platform == "win32" and isinstance(cmd, list) and cmd and not shell:
+            resolved = shutil.which(cmd[0])
+            if resolved:
+                cmd = [resolved, *cmd[1:]]
         if timed: return ship_budget.timed_step(self, name, cmd, env)
-        result = subprocess.run(cmd, cwd=self.repo, shell=shell, capture_output=True, text=True,
+        result = subprocess.run(cmd, cwd=cwd or self.repo, shell=shell, capture_output=True, text=True,
                                 env={**os.environ, "NO_COLOR": "1", **(env or {})})
         self.say(f"ship: {name}: exit status {result.returncode} ({time.monotonic() - started:.1f} s)")
         self.write(result.stdout + result.stderr)

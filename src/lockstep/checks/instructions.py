@@ -114,7 +114,7 @@ def check(root: Path, chain: list[Path] | None = None) -> Result:
                                            f"chain plus root is {result.payload_bytes} bytes against {PAYLOAD_CAP}"))
     for path in files:
         if path.name == "CLAUDE.md" and path.read_text(errors="replace").strip() != POINTER:
-            result.findings.append(Finding("claude_md_content", str(path.relative_to(root)),
+            result.findings.append(Finding("claude_md_content", path.relative_to(root).as_posix(),
                                            f"holds its own content; keep only the line {POINTER} or delete it"))
     for path in agents:
         above = [p for p in agents if p.parent != path.parent and path.parent.is_relative_to(p.parent)]
@@ -123,6 +123,6 @@ def check(root: Path, chain: list[Path] | None = None) -> Result:
         theirs = set().union(*(_long_lines(p) for p in above))
         repeated = len(_long_lines(path) & theirs)
         if repeated >= MIN_REPEATED:
-            result.findings.append(Finding("duplicated", str(path.relative_to(root)),
+            result.findings.append(Finding("duplicated", path.relative_to(root).as_posix(),
                                            f"{repeated} long lines repeat a parent file"))
     return result
