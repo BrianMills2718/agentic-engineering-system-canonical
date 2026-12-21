@@ -66,6 +66,7 @@ import re
 import shutil
 import signal
 import subprocess
+import sys
 import time
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -101,10 +102,11 @@ def state_dir(tree: Path) -> Path:
 
 
 def find_mutmut(tree: Path) -> Path | None:
-    """mutmut in the tree's `.venv/bin`, else on PATH."""
-    local = tree / ".venv" / "bin" / "mutmut"
-    if local.exists():
-        return local
+    """mutmut in the tree's `.venv/bin` (or `.venv/Scripts` on Windows), else on PATH."""
+    candidates = [tree / ".venv" / "Scripts" / "mutmut.exe", tree / ".venv" / "bin" / "mutmut"] if sys.platform == "win32" else [tree / ".venv" / "bin" / "mutmut"]
+    for local in candidates:
+        if local.exists():
+            return local
     found = shutil.which("mutmut")
     return Path(found) if found else None
 
@@ -192,6 +194,26 @@ def issue_body(by_module: dict[str, list[str]], diffs: dict[str, str], line: str
     return "\n".join(parts)
 
 
+def _stop_process_group(proc: subprocess.Popen[str]) -> str:
+    """Terminate then kill `proc` (or its POSIX process group) after timeout, returning any captured output."""
+    if sys.platform == "win32":
+        actions = (proc.terminate, proc.kill)
+    else:
+        actions = (lambda: os.killpg(proc.pid, signal.SIGTERM), lambda: os.killpg(proc.pid, signal.SIGKILL))
+    out = ""
+    for stop in actions:
+        try:
+            stop()
+        except OSError:
+            pass
+        try:
+            out, _ = proc.communicate(timeout=30)
+            break
+        except subprocess.TimeoutExpired:
+            continue
+    return out
+
+
 def run_mutmut(cmd: list[str], cwd: Path, env: dict, timeout: int) -> tuple[int | None, str, int]:
     """Run mutmut in its own process group; (exit code or None when stopped at `timeout`, output, seconds)."""
     start = time.monotonic()
@@ -203,16 +225,7 @@ def run_mutmut(cmd: list[str], cwd: Path, env: dict, timeout: int) -> tuple[int 
         rc: int | None = proc.returncode
     except subprocess.TimeoutExpired:
         rc = None
-        for sig in (signal.SIGTERM, signal.SIGKILL):  # mutmut's workers are in the same group
-            try:
-                os.killpg(proc.pid, sig)
-            except ProcessLookupError:  # the group exited as the limit passed
-                pass
-            try:
-                out, _ = proc.communicate(timeout=30)
-                break
-            except subprocess.TimeoutExpired:  # a process outside the group may hold the pipe: stop waiting
-                continue
+        out = _stop_process_group(proc)
     return rc, out or "", round(time.monotonic() - start)
 
 
@@ -230,7 +243,7 @@ def set_aside_broken(tree: Path) -> list[str]:
             for part in (meta, copy, copy.with_name(copy.name + ".spans")):
                 if part.exists():
                     part.rename(part.with_name(part.name + ".broken"))
-            broken.append(str(meta.relative_to(tree)))
+            broken.append(meta.relative_to(tree).as_posix())
     return broken
 
 
@@ -303,7 +316,7 @@ def _prune_deleted_mutants(tree: Path) -> list[str]:
             base = base.with_name(base.name.rsplit(".", 1)[0])
         if not (tree / base).exists():
             path.unlink(missing_ok=True)
-            removed.append(str(path.relative_to(tree)))
+            removed.append(path.relative_to(tree).as_posix())
     return removed
 
 

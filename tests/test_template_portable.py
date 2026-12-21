@@ -86,6 +86,7 @@ def _commit(repo: Path, name: str) -> str:
     return done.stdout + done.stderr
 
 
+@pytest.mark.skip_ok("lefthook is optional on Windows hosts")
 @pytest.mark.req("lockstep-guard/a-moved-copy-and-a-worktree-still-run-the-hooks", existing=True)
 def test_a_moved_copy_and_a_worktree_still_run_the_hooks(tmp_path):
     if not shutil.which("lefthook"):
@@ -385,11 +386,12 @@ def test_both_clients_get_the_index_at_session_start(tmp_path):
     wiki.parent.mkdir(parents=True, exist_ok=True)
     index = "# Wiki\n\n- [greeter](greeter.md): says hello\n"
     wiki.write_text(index, encoding="utf-8")
+    from lockstep.plumbing.shell_exec import shell_command
     for settings in (".claude/settings.json", ".codex/hooks.json"):
         groups = json.loads((out / settings).read_text(encoding="utf-8"))["hooks"]["SessionStart"]
         command = groups[0]["hooks"][0]["command"]
-        env = {**os.environ, "CLAUDE_PROJECT_DIR": str(out)}
-        run = subprocess.run(["bash", "-c", command], cwd=out, env=env, capture_output=True, text=True, check=True)
+        env = {**os.environ, "CLAUDE_PROJECT_DIR": out.as_posix()}
+        run = subprocess.run(shell_command(command), cwd=out, env=env, capture_output=True, text=True, check=True)
         got = json.loads(run.stdout)["hookSpecificOutput"]
         assert got["hookEventName"] == "SessionStart" and front_door in got["additionalContext"], settings
     # Removing wiki/index.md falls back cleanly to generated/wiki/index.md.
@@ -397,8 +399,8 @@ def test_both_clients_get_the_index_at_session_start(tmp_path):
     for settings in (".claude/settings.json", ".codex/hooks.json"):
         groups = json.loads((out / settings).read_text(encoding="utf-8"))["hooks"]["SessionStart"]
         command = groups[0]["hooks"][0]["command"]
-        env = {**os.environ, "CLAUDE_PROJECT_DIR": str(out)}
-        run = subprocess.run(["bash", "-c", command], cwd=out, env=env, capture_output=True, text=True, check=True)
+        env = {**os.environ, "CLAUDE_PROJECT_DIR": out.as_posix()}
+        run = subprocess.run(shell_command(command), cwd=out, env=env, capture_output=True, text=True, check=True)
         got = json.loads(run.stdout)["hookSpecificOutput"]
         assert got["hookEventName"] == "SessionStart" and index in got["additionalContext"], settings
 
@@ -441,6 +443,7 @@ def test_a_fresh_copy_has_its_homes_and_no_misplaced_document(tmp_path):
     assert blocked["decision"] == "block" and any("stray_notes.md" in f["reason"] for f in blocked["files"])
 
 
+@pytest.mark.skip_ok("lefthook is optional on Windows hosts")
 def test_template_fetches_remote_hooks_and_links_generated_wiki(tmp_path):
     """Issue #1135: README links generated wiki + file index, and .githooks fetches lefthook remotes once."""
     if not shutil.which("lefthook"):
@@ -520,13 +523,14 @@ def test_init_and_template_install_antigravity_hooks_without_overwriting_others(
     wiki.parent.mkdir(parents=True, exist_ok=True)
     index = "# Wiki\n\n- [core](core.md): core\n"
     wiki.write_text(index, encoding="utf-8")
+    from lockstep.plumbing.shell_exec import shell_command
     # Antigravity runs hook commands with CWD = directory containing hooks.json (.agents/).
-    run = subprocess.run(["sh", "-c", cfg["SessionStart"][0]["command"]], cwd=out / ".agents",
+    run = subprocess.run(shell_command(cfg["SessionStart"][0]["command"]), cwd=out / ".agents",
                          capture_output=True, text=True, check=True)
     got = json.loads(run.stdout)
     assert front_door in got["injectSteps"][0]["systemMessage"]["systemMessage"]
     (out / "wiki/index.md").unlink()
-    run_fb = subprocess.run(["sh", "-c", cfg["SessionStart"][0]["command"]], cwd=out / ".agents",
+    run_fb = subprocess.run(shell_command(cfg["SessionStart"][0]["command"]), cwd=out / ".agents",
                             capture_output=True, text=True, check=True)
     got_fb = json.loads(run_fb.stdout)
     assert index in got_fb["injectSteps"][0]["systemMessage"]["systemMessage"]
@@ -592,6 +596,7 @@ def test_fresh_copy_includes_piloted_verification_stack(tmp_path):
         assert _OWNER.search(text) is None, rel
 
 
+@pytest.mark.skip_ok("ast-grep is optional on Windows hosts")
 @pytest.mark.req("lockstep-guard/rendered-ast-grep-rules-flag-bare-except-and-generalized-shell-true-calls")
 def test_rendered_ast_grep_rules_flag_bare_except_and_generalized_shell_true_calls(tmp_path):
     if not shutil.which("ast-grep"):
@@ -617,6 +622,7 @@ def test_rendered_ast_grep_rules_flag_bare_except_and_generalized_shell_true_cal
     assert "no-bare-except" in combined and "no-subprocess-shell-true" in combined
 
 
+@pytest.mark.skip_ok("requires POSIX sh and symlinks")
 @pytest.mark.req("lockstep-guard/typecheck-fast-and-lint-ast-fail-closed-with-install-hints-when-tools-are-absent")
 def test_typecheck_fast_and_lint_ast_fail_closed_with_install_hints_when_tools_are_absent(tmp_path):
     make_bin = shutil.which("make")
@@ -626,8 +632,13 @@ def test_typecheck_fast_and_lint_ast_fail_closed_with_install_hints_when_tools_a
     out = render(tmp_path)
     emptybin = tmp_path / "emptybin"
     emptybin.mkdir()
-    (emptybin / "make").symlink_to(make_bin)
-    (emptybin / "sh").symlink_to(sh_bin)
+    try:
+        (emptybin / "make").symlink_to(make_bin)
+        (emptybin / "sh").symlink_to(sh_bin)
+    except OSError as exc:
+        if getattr(exc, "winerror", None) == 1314:
+            pytest.skip("Windows requires symlink privilege")
+        raise
     env = {"PATH": str(emptybin), "HOME": str(tmp_path)}
 
     ty_run = subprocess.run([make_bin, "typecheck-fast"], cwd=out, env=env, capture_output=True, text=True, timeout=30)

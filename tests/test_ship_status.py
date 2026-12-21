@@ -3,6 +3,7 @@
 import json
 import os
 import stat
+import sys
 from pathlib import Path
 
 import pytest
@@ -29,6 +30,8 @@ def gh(tmp_path, monkeypatch):
     fake = bindir / "gh"
     fake.write_text(FAKE_GH)
     fake.chmod(fake.stat().st_mode | stat.S_IEXEC)
+    if sys.platform == "win32":
+        (bindir / "gh.cmd").write_text(f'@"{sys.executable}" "%~dp0gh" %*\r\n', encoding="utf-8")
     monkeypatch.setenv("PATH", f"{bindir}{os.pathsep}{os.environ['PATH']}")
     log = tmp_path / "gh.log"
     monkeypatch.setenv("FAKE_GH_LOG", str(log))

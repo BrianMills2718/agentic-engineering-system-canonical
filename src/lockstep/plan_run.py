@@ -72,6 +72,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Protocol
 
+from lockstep.plumbing.shell_exec import shell_command
+
 RUNS = "lockstep-runs"
 DEFAULT_TEST_CMD = "uv run pytest -q"
 DEFAULT_CHECK_CMD = "make check"
@@ -265,11 +267,9 @@ def _run_tests(cwd: Path, test_cmd: str, files: list[str], log: Path) -> dict[st
     cmd = f"{test_cmd} {' '.join(shlex.quote(f) for f in files)}"
     with tempfile.TemporaryDirectory(prefix="pytest-", dir=log.parent.resolve()) as tmp:
         report = Path(tmp) / "report.xml"
-        # Pass options via the environment so wrappers still receive just the hidden filenames.
-        args = shlex.join([f"--junitxml={report}", f"--rootdir={cwd}", "-o", "junit_family=xunit1"])
+        args = shlex.join([f"--junitxml={report.as_posix()}", f"--rootdir={cwd.as_posix()}", "-o", "junit_family=xunit1"])
         opts = f"{os.environ.get('PYTEST_ADDOPTS', '')} {args}".lstrip()
-        r = subprocess.run(cmd, shell=True, cwd=cwd, capture_output=True, text=True,
-                           env={**os.environ, "PYTEST_ADDOPTS": opts})
+        r = subprocess.run(shell_command(cmd), cwd=cwd, capture_output=True, text=True, env={**os.environ, "PYTEST_ADDOPTS": opts})
         try:
             result: dict[str, Any] = _junit_counts(report, cwd, files)
         except (OSError, ValueError, ET.ParseError):

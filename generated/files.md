@@ -129,6 +129,10 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [src/lockstep/openspec_text.py](../src/lockstep/openspec_text.py) | Read OpenSpec requirements for `lockstep.layout_plan`. |
 | [src/lockstep/passed_checks.py](../src/lockstep/passed_checks.py) | ship's record of trees whose check passed, one JSON line each in $SHIP_STATE_DIR/passed.jsonl. |
 | [src/lockstep/plan_run.py](../src/lockstep/plan_run.py) | Run one OpenSpec plan with hidden acceptance tests and a departure report (spec ship). |
+| [src/lockstep/plumbing/__init__.py](../src/lockstep/plumbing/__init__.py) | Cross-platform OS, shell, and verification plumbing shared across Lockstep domains. |
+| [src/lockstep/plumbing/os_lock.py](../src/lockstep/plumbing/os_lock.py) | Cross-platform non-blocking exclusive file lock (`msvcrt` on Windows, `fcntl` on POSIX). |
+| [src/lockstep/plumbing/shell_exec.py](../src/lockstep/plumbing/shell_exec.py) | Cross-platform command builder (`bash -o pipefail -c` on POSIX; direct argv or Git Bash on Windows). |
+| [src/lockstep/plumbing/verify.py](../src/lockstep/plumbing/verify.py) | Cross-platform repository check runner (`python -m lockstep.plumbing.verify`). |
 | [src/lockstep/prior-art.schema.json](../src/lockstep/prior-art.schema.json) | The record an OpenSpec change that adds a requirement must hold as prior-art.json: what must exist, where the author looked in our own work and outside it, a... |
 | [src/lockstep/prior_art.py](../src/lockstep/prior_art.py) | Refuse an OpenSpec change that adds a requirement but has no decided prior-art record. |
 | [src/lockstep/privacy_gate.py](../src/lockstep/privacy_gate.py) | Refuse to publish a commit of a public repository that no privacy check read. |
@@ -249,6 +253,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [tests/lockstep/test_lockstep_unplanned_documents.py](../tests/lockstep/test_lockstep_unplanned_documents.py) | Side-file validation and unplanned governed-file checks. |
 | [tests/lockstep/test_lockstep_unplanned_files.py](../tests/lockstep/test_lockstep_unplanned_files.py) | A file the plan does not declare is reported under governed folders. |
 | [tests/lockstep/test_lockstep_wiki_reach.py](../tests/lockstep/test_lockstep_wiki_reach.py) | Every page of a generated wiki is within two links of its front page, each link with a summary. |
+| [tests/lockstep/test_plumbing_cross_platform.py](../tests/lockstep/test_plumbing_cross_platform.py) | Tests for cross-platform `lockstep.plumbing` helpers (`os_lock`, `shell_exec`, `verify`). |
 | [tests/lockstep/test_polyrepo_docmeta_session_start.py](../tests/lockstep/test_polyrepo_docmeta_session_start.py) | Tests for configurable cross-repo projections, docmeta folders, untraced modules, and SessionStart. |
 | [tests/test_check_trace_gate.py](../tests/test_check_trace_gate.py) | `make check-trace` fails when the trace findings and the accepted list differ in either direction. |
 | [tests/test_intent_gate.py](../tests/test_intent_gate.py) | Tests for opt-in pre-implementation intent-alignment check in `ship` (`src/lockstep/intent_gate.py`). |

@@ -195,7 +195,7 @@ def _differs(path: Path, before: Path) -> bool:
 
 def _change(root: Path, folder: Path) -> ChangePlan:
     """Read the IDs an OpenSpec change folder names: its delta headings, `Closes:` and `Wording-only:` lines."""
-    plan = ChangePlan(str(folder.relative_to(root)))
+    plan = ChangePlan(folder.relative_to(root).as_posix())
     for spec in sorted(folder.glob("specs/*/spec.md")):
         plan.names |= {f"{spec.parent.name}/{slug(m.group(1))}" for m in _REQUIREMENT.finditer(spec.read_text())}
     proposal = folder / "proposal.md"
@@ -203,10 +203,10 @@ def _change(root: Path, folder: Path) -> ChangePlan:
         text = proposal.read_text()
         plan.wording_only = _listed(text, WORDING_ONLY)
         plan.names |= set(_listed(text, CLOSES)) | set(plan.wording_only)
-        plan.declared_in = str(proposal.relative_to(root))
+        plan.declared_in = proposal.relative_to(root).as_posix()
         plan.read_size(text)
     else:
-        plan.declared_in = str(proposal.relative_to(root))
+        plan.declared_in = proposal.relative_to(root).as_posix()
     return plan
 
 
@@ -247,7 +247,7 @@ def change_set(root: Path, old: Path, base: str = "") -> list[ChangePlan]:
         if _differs(page, old / page.relative_to(root)):
             text = page.read_text()
             wording = _listed(text, WORDING_ONLY)
-            rel = str(page.relative_to(root))
+            rel = page.relative_to(root).as_posix()
             plan = ChangePlan(rel, set(_listed(text, CLOSES)) | set(wording), wording, rel)
             plan.read_size(text)
             plans.append(plan)

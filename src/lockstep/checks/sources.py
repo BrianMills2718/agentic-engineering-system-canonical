@@ -77,7 +77,7 @@ def _spec_items(root: Path, spec: Path, pattern: str) -> list[Item]:
     def close() -> None:
         """Record the requirement being read, if any."""
         if current is not None:
-            items.append(Item(current["id"], current["title"], str(spec.relative_to(root)),
+            items.append(Item(current["id"], current["title"], spec.relative_to(root).as_posix(),
                               classify(current["text"], pattern), current["text"], " ".join(current["body"]),
                               current["source_first"]))
 
@@ -123,7 +123,7 @@ def _decision_item(root: Path, record: Path, pattern: str) -> Item:
                 body.append(line.strip())
             elif body:
                 section = "done"
-    return Item(f"decision/{record.stem}", title, str(record.relative_to(root)), classify(text, pattern), text, " ".join(body))
+    return Item(f"decision/{record.stem}", title, record.relative_to(root).as_posix(), classify(text, pattern), text, " ".join(body))
 
 
 def check(root: Path, human_pattern: str = DEFAULT_HUMAN_PATTERN) -> list[Item]:

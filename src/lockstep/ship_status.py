@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
 import subprocess
 from typing import Any
 
@@ -69,7 +70,7 @@ def ruleset_body() -> dict[str, Any]:
 
 
 def _gh(args: list[str], body: str | None = None) -> subprocess.CompletedProcess:
-    return subprocess.run(["gh", *args], input=body, capture_output=True, text=True)
+    return subprocess.run([shutil.which("gh") or "gh", *args], input=body, capture_output=True, text=True)
 
 
 def ruleset_main(argv: list[str] | None = None) -> int:

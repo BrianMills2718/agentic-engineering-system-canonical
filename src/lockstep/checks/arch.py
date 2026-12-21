@@ -42,6 +42,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import ast
+import configparser
 import time
 
 from lockstep.checks.markers import source_dirs
@@ -87,7 +89,8 @@ def _npx(args: list[str], likec4: str) -> subprocess.CompletedProcess:
         raise DiagramToolUnavailable(
             "npx is not installed in Lockstep's environment, so LikeC4 did not check the diagram; the "
             "diagram is not reported invalid. Install Node.js, which provides npx.")
-    command = ["npx", "--yes", likec4, *args]
+    npx_bin = shutil.which("npx") or "npx"
+    command = [npx_bin, "--yes", likec4, *args]
     limit = NPX_TIMEOUT_SECONDS
     bounded = shutil.which("timeout") is not None and os.name == "posix"
     late = (f"LikeC4 did not finish within {limit} seconds, so it did not check the diagram; the diagram is "
@@ -230,8 +233,7 @@ def generate(root: Path, likec4: str = LIKEC4) -> str:
 
 def lint_imports_command() -> list[str] | None:
     """The `lint-imports` command in Lockstep's own environment, or None when import-linter is not installed."""
-    beside = Path(sys.executable).parent / "lint-imports"
-    found = str(beside) if beside.exists() else shutil.which("lint-imports")
+    found = shutil.which("lint-imports", path=str(Path(sys.executable).parent)) or shutil.which("lint-imports")
     return [found] if found else None
 
 
@@ -247,6 +249,78 @@ def _has_contracts(path: Path) -> bool:
     has_contract = re.search(r"^\[importlinter:contract:", text, re.MULTILINE) is not None
     roots = re.search(r"^root_packages\s*=\s*\n((?:[ \t]+\S.*\n?)+)", text, re.MULTILINE)
     return has_contract and roots is not None
+
+
+def _module_matches(mod: str, prefix: str) -> bool:
+    return mod == prefix or mod.startswith(prefix + ".")
+
+
+def _resolve_relative(cur_mod: str, is_pkg: bool, level: int, target: str | None) -> str:
+    parts = cur_mod.split(".")
+    base = parts if is_pkg else parts[:-1]
+    keep = len(base) - (level - 1)
+    prefix = base[:max(0, keep)]
+    return ".".join([*prefix, *([target] if target else [])])
+
+
+def _file_imports(path: Path, cur_mod: str) -> set[str]:
+    tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"), filename=str(path))
+    is_pkg = path.name == "__init__.py"
+    found: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            found.update(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            base = _resolve_relative(cur_mod, is_pkg, node.level, node.module) if node.level else (node.module or "")
+            if base:
+                found.add(base)
+                found.update(f"{base}.{alias.name}" for alias in node.names if alias.name != "*")
+    return found
+
+
+def _iter_module_files(root: Path, root_pkgs: list[str]) -> list[tuple[str, Path]]:
+    found: list[tuple[str, Path]] = []
+    for base in [*source_dirs(root), root]:
+        for pkg in root_pkgs:
+            pkg_dir = base / pkg
+            if not pkg_dir.is_dir():
+                continue
+            for py in sorted(pkg_dir.rglob("*.py")):
+                rel = py.relative_to(base).with_suffix("")
+                parts = rel.parts[:-1] if rel.name == "__init__" else rel.parts
+                found.append((".".join(parts), py))
+    return found
+
+
+def _check_forbidden_contracts_ast(root: Path) -> tuple[int, str]:
+    """Pure-Python AST verifier for `.importlinter` forbidden contracts when `_rustgrimp` DLL is blocked on Windows."""
+    cfg = configparser.ConfigParser()
+    cfg.read(root / CONTRACTS, encoding="utf-8")
+    root_pkgs = [p.strip() for p in cfg.get("importlinter", "root_packages", fallback="").splitlines() if p.strip()]
+    modules = _iter_module_files(root, root_pkgs)
+    lines: list[str] = []
+    broken = 0
+    for sec in cfg.sections():
+        if not sec.startswith("importlinter:contract:"):
+            continue
+        name = cfg.get(sec, "name", fallback=sec)
+        sources = [s.strip() for s in cfg.get(sec, "source_modules", fallback="").splitlines() if s.strip()]
+        forbidden = [f.strip() for f in cfg.get(sec, "forbidden_modules", fallback="").splitlines() if f.strip()]
+        hits = [
+            f"  {mod} imports {imp}"
+            for mod, path in modules if any(_module_matches(mod, s) for s in sources)
+            for imp in sorted(_file_imports(path, mod)) if any(_module_matches(imp, f) for f in forbidden)
+        ]
+        if hits:
+            broken += 1
+            lines.extend([f"{name} BROKEN", *hits])
+        else:
+            lines.append(f"{name} KEPT")
+    return broken, "\n".join(lines)
+
+
+def _is_win_dll_policy_block(report: str) -> bool:
+    return sys.platform == "win32" and ("_rustgrimp" in report or "Application Control policy" in report or "WinError 4551" in report)
 
 
 def lint_imports(root: Path) -> tuple[int, str]:
@@ -280,8 +354,15 @@ def lint_imports(root: Path) -> tuple[int, str]:
                                   "were not checked against the diagram. Install it: pip install import-linter")
     paths = [str(p) for p in [*source_dirs(root), root]]
     env = {**os.environ, "PYTHONPATH": os.pathsep.join([*paths, os.environ.get("PYTHONPATH", "")]).rstrip(os.pathsep)}
-    ran = subprocess.run(command, cwd=root, env=env, capture_output=True, text=True)
+    try:
+        ran = subprocess.run(command, cwd=root, env=env, capture_output=True, text=True)
+    except OSError as exc:
+        if _is_win_dll_policy_block(str(exc)):
+            return _check_forbidden_contracts_ast(root)
+        raise
     report = ran.stdout + ran.stderr
+    if ran.returncode != 0 and _is_win_dll_policy_block(report):
+        return _check_forbidden_contracts_ast(root)
     broken = len(re.findall(r"^\S.* BROKEN$", report, re.MULTILINE))
     if ran.returncode != 0 and not broken:  # import-linter itself failed (bad config, unimportable package)
         broken = 1

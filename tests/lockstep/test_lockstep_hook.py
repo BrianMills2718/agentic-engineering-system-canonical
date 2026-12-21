@@ -154,7 +154,7 @@ def test_shell_write_creating_an_unplanned_governed_file_is_refused_like_an_edit
     assert rec["decision"] == "would_block" and rec["why"] == "shell_unplanned" and rec["files"] == ["src/greeter/zz_new.py"]
     guard(proj, "block")
     for command in ["echo x > src/greeter/zz_new.py", "cd src/greeter && echo x > zz_new.py",
-                    "cd /tmp && echo x > " + str(proj / "src/greeter/zz_new.py"),
+                    "cd /tmp && echo x > " + (proj / "src/greeter/zz_new.py").as_posix(),
                     "printf x | tee -a src/greeter/zz_new.py", "touch src/greeter/zz_new.py",
                     "cp src/greeter/__init__.py src/greeter/zz_new.py",
                     "cat > src/greeter/zz_new.py <<'EOF'\nif a > b:\n    pass\nEOF",

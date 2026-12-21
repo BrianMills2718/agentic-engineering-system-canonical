@@ -95,7 +95,7 @@ def implementers(root: Path, only: Path | None = None) -> list[tuple[str, str, s
                 for m in _IMPLEMENTS.finditer(doc):
                     for ident in m.group(1).replace("\n", " ").split(","):
                         if ident.strip():
-                            found.append((ident.strip(), f"{path.relative_to(root)}:{line}", symbol))
+                            found.append((ident.strip(), f"{path.relative_to(root).as_posix()}:{line}", symbol))
     if only is None:
         found += _comment_implementers(root)
     return found
@@ -112,7 +112,7 @@ def _comment_implementers(root: Path) -> list[tuple[str, str, str]]:
                 text = path.read_text()
             except (UnicodeDecodeError, OSError):
                 continue
-            rel = str(path.relative_to(root))
+            rel = path.relative_to(root).as_posix()
             for m in _COMMENT_IMPLEMENTS.finditer(text):
                 line = text.count("\n", 0, m.start()) + 1
                 found += [(i.strip(), f"{rel}:{line}", rel) for i in m.group(1).split(",") if i.strip()]
@@ -155,7 +155,7 @@ def req_markers(root: Path, existing: bool | None = None) -> list[tuple[str, str
     found = []
     for path in sorted({path for folder in test_dirs(root) for path in folder.rglob("test_*.py")}):
         tree = ast.parse(path.read_text(), filename=str(path))
-        rel = path.relative_to(root)
+        rel = path.relative_to(root).as_posix()
         def _visit(body: list[ast.stmt], prefix: str = "") -> None:
             for node in body:
                 if isinstance(node, ast.ClassDef):
@@ -197,7 +197,7 @@ def _param_req_markers(root: Path) -> list[tuple[str, str]]:
     found: list[tuple[str, str]] = []
     for path in sorted({path for folder in test_dirs(root) for path in folder.rglob("test_*.py")}):
         tree = ast.parse(path.read_bytes(), filename=str(path))
-        rel = path.relative_to(root)
+        rel = path.relative_to(root).as_posix()
         for node in ast.walk(tree):
             if isinstance(node, ast.Call) and (
                 (isinstance(node.func, ast.Attribute) and node.func.attr == "param")

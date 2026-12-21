@@ -122,6 +122,8 @@ def test_an_unreadable_results_file_is_set_aside(tmp_path, monkeypatch, capsys):
     assert "set aside unreadable mutants/src/a.py.meta" in capsys.readouterr().out
 
 
+@pytest.mark.skip_ok("mutmut uses POSIX fork")
+@pytest.mark.skipif(sys.platform == "win32", reason="mutmut requires POSIX fork")
 @pytest.mark.req("lockstep-checks/mutation-survivors-are-a-report-and-a-broken-run-is-a-failure", existing=True)
 def test_set_aside_files_are_made_again_by_mutmut(tmp_path):
     """mutmut itself: with the mutated copy moved too, the next run makes and checks the file's mutants again."""
@@ -152,6 +154,8 @@ def test_set_aside_files_are_made_again_by_mutmut(tmp_path):
     assert results().keys() == first.keys()
 
 
+@pytest.mark.skip_ok("POSIX process-group /proc check requires POSIX")
+@pytest.mark.skipif(sys.platform == "win32", reason="requires POSIX /proc")
 @pytest.mark.req("lockstep-checks/mutation-survivors-are-a-report-and-a-broken-run-is-a-failure", existing=True)
 def test_the_limit_stops_mutmuts_whole_process_group(tmp_path):
     started = tmp_path / "child.pid"

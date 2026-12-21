@@ -128,7 +128,6 @@ Requirement text (generated):
 from __future__ import annotations
 
 import argparse
-import fcntl
 import os
 import re
 import threading
@@ -138,6 +137,8 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
+
+from lockstep.plumbing.os_lock import try_lock_exclusive
 
 from aes_addons.worktree_cleanup.gitlane import (
     Lane,
@@ -447,7 +448,7 @@ def main(argv: list[str] | None = None) -> int:
     log_dir.mkdir(parents=True, exist_ok=True)
     with (log_dir / ".worktree-cleanup.lock").open("w") as held:
         try:
-            fcntl.flock(held, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            try_lock_exclusive(held)
         except BlockingIOError:
             print("worktree-cleanup: another sweep is running; nothing done")
             return 0

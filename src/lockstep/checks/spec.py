@@ -92,12 +92,12 @@ def _read_file(root: Path, spec: Path, plan: Plan) -> None:
         in_source = False
         ident = f"{capability}/{slug(m.group(3))}"
         if collecting:
-            plan.requirements[ident] = str(spec.relative_to(root))
+            plan.requirements[ident] = spec.relative_to(root).as_posix()
             requirement, scenario = ident, ""
             if removing:
                 plan.removed.append(ident)
         else:
-            plan.scenarios[ident] = str(spec.relative_to(root))
+            plan.scenarios[ident] = spec.relative_to(root).as_posix()
             plan.parent[ident] = requirement
             plan.scenario_text.setdefault(ident, "")
             scenario = ident

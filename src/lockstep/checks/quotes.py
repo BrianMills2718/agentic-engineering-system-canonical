@@ -129,7 +129,7 @@ def check(root: Path, plans: list[Plan] | None = None) -> list[Quote]:
         text = path.read_text(errors="replace")
         if "lockstep quote" not in text:
             continue
-        rel = str(path.relative_to(root))
+        rel = path.relative_to(root).as_posix()
         markers = _blank_code(text)  # find markers here; read passages from text
         at = 0
         while (start := START.search(markers, at)) is not None:

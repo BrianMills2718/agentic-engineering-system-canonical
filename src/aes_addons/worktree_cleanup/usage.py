@@ -65,6 +65,7 @@ from __future__ import annotations
 
 import os
 import re
+import sys
 from pathlib import Path
 
 # Environment variables whose folders a process loads code from; a lane named in one is in use even when
@@ -185,6 +186,8 @@ def busy(path: Path, ignore: set[int], exclude: tuple[Path, ...] = ()) -> int | 
     the other end of `ship | tail`. Another agent or terminal is another session and still counts.
     Paths inside one of the exclude folders (lanes nested in path) do not count.
     """
+    if sys.platform == "win32" or not Path("/proc").is_dir():
+        return None
     root = str(path.resolve())
     skip = [str(e.resolve()) for e in exclude]
     own_session = os.getsid(0)
@@ -217,6 +220,8 @@ def unit_dirs() -> list[Path]:
     override = os.environ.get("LANE_SWEEP_UNITS_DIR")
     if override:
         return [Path(d) for d in override.split(os.pathsep) if d]
+    if sys.platform == "win32":
+        return []
     home = Path.home()
     runtime = Path(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}")
     return [home / ".config" / "systemd" / "user", runtime / "systemd" / "transient", runtime / "systemd" / "user",

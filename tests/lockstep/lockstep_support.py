@@ -8,6 +8,8 @@ from pathlib import Path
 
 import pytest
 
+from lockstep.plumbing.shell_exec import shell_command
+
 REPO = Path(__file__).resolve().parent  # tests/lockstep: the layout example
 EXAMPLE = REPO / "example-layout"
 BIN = Path(sys.executable).parent
@@ -29,7 +31,7 @@ def set_guard_mode(start: Path, mode: str) -> None:
 
 
 def sh(cmd: str, cwd: Path) -> str:
-    p = subprocess.run(cmd, shell=True, cwd=cwd, env=ENV, capture_output=True, text=True)
+    p = subprocess.run(shell_command(cmd), cwd=cwd, env=ENV, capture_output=True, text=True)
     assert p.returncode == 0, f"{cmd}: {p.stdout}{p.stderr}"
     return p.stdout
 

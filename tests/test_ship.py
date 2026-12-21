@@ -98,6 +98,8 @@ def make_repo(tmp_path: Path, monkeypatch, first_commit: str) -> tuple[Path, Pat
     gh = bindir / "gh"
     gh.write_text(FAKE_GH)
     gh.chmod(gh.stat().st_mode | stat.S_IEXEC)
+    if sys.platform == "win32":
+        (bindir / "gh.cmd").write_text(f'@"{sys.executable}" "%~dp0gh" %*\r\n', encoding="utf-8")
     monkeypatch.setenv("PATH", f"{bindir}{os.pathsep}{os.environ['PATH']}")
     monkeypatch.setenv("FAKE_GH_LOG", str(tmp_path / "gh.log"))
     monkeypatch.setenv("SHIP_LOG_DIR", str(tmp_path / "logs"))
@@ -408,6 +410,7 @@ def test_the_environment_variable_keeps_the_lane_too(repo, tmp_path, monkeypatch
     assert git(work, "branch", "--list", "kept")
 
 
+@pytest.mark.skip_ok("Windows requires symlink privilege for symlink PATH test")
 @pytest.mark.req("ship/the-lane-sweep-is-resolved-from-path-or-skips-cleanly-when-absent")
 def test_the_lane_sweep_is_resolved_from_path_or_skips_cleanly_when_absent(tmp_path, monkeypatch):
     """The worktree-cleanup add-on: ship resolves it via SHIP_LANE_SWEEP/PATH or skips cleanly."""
@@ -417,7 +420,12 @@ def test_the_lane_sweep_is_resolved_from_path_or_skips_cleanly_when_absent(tmp_p
     real_sweep.chmod(0o755)
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
-    (bin_dir / "lane-sweep").symlink_to(real_sweep)  # the old name no longer counts
+    try:
+        (bin_dir / "lane-sweep").symlink_to(real_sweep)  # the old name no longer counts
+    except OSError as exc:
+        if getattr(exc, "winerror", None) == 1314:
+            pytest.skip("Windows requires symlink privilege")
+        raise
     monkeypatch.delenv("SHIP_LANE_SWEEP", raising=False)
     monkeypatch.setenv("PATH", str(bin_dir))
     assert ship.sweep_script() is None
@@ -466,6 +474,8 @@ def fake_env_tools(work: Path, tmp_path: Path, monkeypatch, *, node: bool = True
         tool = tmp_path / "bin" / name
         tool.write_text(FAKE_TOOL)
         tool.chmod(tool.stat().st_mode | stat.S_IEXEC)
+        if sys.platform == "win32":
+            (tmp_path / "bin" / f"{name}.cmd").write_text(f'@"{sys.executable}" "%~dp0{name}" %*\r\n', encoding="utf-8")
     log = tmp_path / "tools.log"
     monkeypatch.setenv("FAKE_TOOL_LOG", str(log))
     return log
@@ -474,7 +484,10 @@ def fake_env_tools(work: Path, tmp_path: Path, monkeypatch, *, node: bool = True
 @pytest.mark.req("ship/a-fresh-worktree-gets-its-environment-before-the-check")
 def test_a_fresh_worktree_gets_its_environment_before_the_check(repo, tmp_path, monkeypatch):
     work, remote, _ = repo
-    log = fake_env_tools(work, tmp_path, monkeypatch, make_check="test -d .venv && test -d node_modules")
+    log = fake_env_tools(
+        work, tmp_path, monkeypatch,
+        make_check=f'"{sys.executable}" -c "import pathlib, sys; sys.exit(0 if (pathlib.Path(\'.venv\').is_dir() and pathlib.Path(\'node_modules\').is_dir()) else 1)"',
+    )
     assert ship.main(["--repo", str(work)]) == 0   # the default check is the Makefile's `make check`
     assert log.read_text().splitlines() == ["uv sync --all-extras", "npm ci"]
     assert on_remote(remote, "feature")
@@ -516,7 +529,7 @@ def test_a_failing_environment_setup_leaves_no_empty_folder(repo, tmp_path, monk
 def test_makefile_check_resyncs_existing_venv_and_preserves_it_on_failure(repo, tmp_path, monkeypatch):
     """Issues #1018 and #1084: an empty or partial .venv still gets `uv sync --all-extras` before `make check`."""
     work, _, _ = repo
-    log = fake_env_tools(work, tmp_path, monkeypatch, node=False, make_check="true")
+    log = fake_env_tools(work, tmp_path, monkeypatch, node=False, make_check=f'"{sys.executable}" -c "pass"')
     (work / ".venv").mkdir()
     (work / ".venv" / "keep").write_text("existing\n")
     assert ship.main(["--repo", str(work)]) == 0
@@ -607,13 +620,13 @@ def test_a_different_check_command_or_a_failed_check_is_not_skipped(repo, tmp_pa
 
 def hold_slots(tmp_path: Path, count: int) -> list:
     """Lock `count` check slots the way another ship run would, and return the open files."""
-    import fcntl
+    from lockstep.plumbing.os_lock import try_lock_exclusive
     folder = tmp_path / "state" / "check-slots"
     folder.mkdir(parents=True, exist_ok=True)
     held = []
     for n in range(count):
         handle = open(folder / f"slot-{n}.lock", "a+", encoding="utf-8")
-        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        try_lock_exclusive(handle)
         handle.truncate()
         handle.write(f"other-repo-{n} (pid 1)")
         handle.flush()
@@ -665,12 +678,12 @@ def test_a_slot_that_frees_lets_the_check_run(repo, tmp_path, monkeypatch, capsy
 
 @pytest.mark.req("ship/the-slot-is-released-after-the-check")
 def test_the_slot_is_released_after_the_check(repo, tmp_path, monkeypatch):
-    import fcntl
+    from lockstep.plumbing.os_lock import try_lock_exclusive
     work, _, _ = repo
     monkeypatch.setenv("SHIP_CHECK_SLOTS", "1")
     assert ship.main(["--repo", str(work), "--check", "true"]) == 0
     with open(tmp_path / "state" / "check-slots" / "slot-0.lock", "a+", encoding="utf-8") as handle:
-        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)   # raises BlockingIOError if ship still holds it
+        try_lock_exclusive(handle)   # raises BlockingIOError if ship still holds it
 
 
 def refused_before_the_check(work: Path, remote: Path, tmp_path: Path) -> None:
@@ -882,7 +895,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 @pytest.mark.req("ship/the-command-and-the-old-file-both-run")
 def test_the_command_and_the_old_file_both_run():
-    bare = subprocess.run(["/usr/bin/python3", "-I", str(ROOT / "scripts" / "ship.py"), "--help"],
+    py = sys.executable if sys.platform == "win32" else "/usr/bin/python3"
+    bare = subprocess.run([py, "-I", str(ROOT / "scripts" / "ship.py"), "--help"],
                           capture_output=True, text=True)
     assert bare.returncode == 0, bare.stderr
     assert "usage" in bare.stdout.lower()
@@ -910,6 +924,7 @@ def test_names_other_repositories_read_from_ship_still_import():
 def test_log_folders_leave_no_code2_folder_on_another_machine(tmp_path, monkeypatch):
     """A second user's home gets logs under the XDG state folder; Brian's ~/code2 keeps its log folders."""
     monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
     monkeypatch.delenv("XDG_STATE_HOME", raising=False)
     assert ship.default_log_dir("ship") == tmp_path / ".local" / "state" / "ship" / "logs"
     (tmp_path / "code2").mkdir()
@@ -1277,7 +1292,7 @@ def test_privacy_override(repo, monkeypatch, tmp_path):
     work, remote, _ = unread_public(repo, monkeypatch)
     assert ship.main(["--repo", str(work), "--check", "true", "--keep-lane", "--privacy-override", "no checker here"]) == 0
     record = (tmp_path / "state" / "privacy.jsonl").read_text()
-    assert "no checker here" in record and f'"origin": "{remote}"' in record
+    assert "no checker here" in record and f'"origin": {json.dumps(str(remote))}' in record
 
 
 @pytest.mark.req("ship/a-commit-the-default-branch-lost-is-not-carried-over-as-read")
@@ -1333,6 +1348,8 @@ def test_configured_or_path_owner_wrapper_is_used_instead_of_plain_gh(repo, tmp_
     wrapper = bindir / "gh-acmeorg"
     wrapper.write_text(FAKE_GH)
     wrapper.chmod(wrapper.stat().st_mode | stat.S_IEXEC)
+    if sys.platform == "win32":
+        (bindir / "gh-acmeorg.cmd").write_text(f'@"{sys.executable}" "%~dp0gh-acmeorg" %*\r\n', encoding="utf-8")
     cfg_dir = tmp_path / "cfg"
     cfg_dir.mkdir()
     (cfg_dir / "graph-config.yaml").write_text("github_accounts:\n  Acme-Org: gh-acmeorg\n")
@@ -1391,6 +1408,8 @@ def test_running_ship_from_inside_a_lane_keeps_it_and_sweeps_other_lanes(repo, t
     assert not other.exists()
 
 
+@pytest.mark.skip_ok("Windows forbids removing a directory held as the calling process's CWD")
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows forbids removing active CWD")
 @pytest.mark.req("ship/sweep-current-removes-the-lane-even-when-invoked-from-inside-it")
 def test_sweep_current_removes_the_lane_even_when_invoked_from_inside_it(repo, tmp_path, monkeypatch, capsys):
     work, remote, _ = repo
@@ -1649,7 +1668,10 @@ def test_post_check_freshness_preserves_offline_fetch_and_fails_closed_when_orig
     # 2. Origin reachable at fetch time, then breaks during check -> post-check probe refuses before push.
     git(work, "remote", "set-url", "origin", str(remote))
     drop = tmp_path / "drop_remote.py"
-    drop.write_text(f"import shutil; shutil.rmtree({str(remote)!r})\n", encoding="utf-8")
+    drop.write_text(
+        f"import os, shutil; shutil.rmtree({str(remote)!r}, onexc=lambda fn, p, _: (os.chmod(p, 0o700), fn(p)))\n",
+        encoding="utf-8",
+    )
     assert ship.main(["--repo", str(work), "--check", f"{sys.executable} {drop}"]) == 1
     out2 = capsys.readouterr().out
     assert "git ls-remote" in out2 and "nothing was pushed" in out2
@@ -1737,7 +1759,7 @@ def test_the_committed_check_is_used_when_no_flag_is_given(repo, tmp_path, capsy
 def test_without_a_setting_the_makefile_check_target_is_used(repo, tmp_path):
     work, remote, _ = repo
     marker = tmp_path / "ran"
-    (work / "Makefile").write_text(f"check:\n\ttouch {marker}\n")
+    (work / "Makefile").write_text(f'check:\n\t"{sys.executable}" -c "from pathlib import Path; Path({str(marker)!r}).touch()"\n')
     git(work, "add", "-A")
     git(work, "commit", "-q", "-m", "makefile")
     assert ship.main(["--repo", str(work)]) == 0
@@ -1977,7 +1999,7 @@ def test_a_flag_that_differs_from_the_check_the_branch_adds_is_refused(repo, tmp
 def test_a_branch_that_adds_a_makefile_check_ships_with_make_check(repo, tmp_path, real_override_default):
     work, remote, _ = repo
     marker = tmp_path / "ran"
-    (work / "Makefile").write_text(f"check:\n\ttouch {marker}\n")
+    (work / "Makefile").write_text(f'check:\n\t"{sys.executable}" -c "from pathlib import Path; Path({str(marker)!r}).touch()"\n')
     git(work, "add", "-A")
     git(work, "commit", "-q", "-m", "branch adds a check target")
     assert ship.main(["--repo", str(work), "--check", "make check"]) == 0

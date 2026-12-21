@@ -6,6 +6,7 @@ No model is called: every agent session is a fake runner that writes files and c
 import json
 import shlex
 import subprocess
+import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -146,7 +147,7 @@ class FakeRunner:
 
 
 def py_test_cmd() -> str:
-    return "python -m pytest -q -p no:cacheprovider"
+    return f"{Path(sys.executable).as_posix()} -m pytest -q -p no:cacheprovider -p no:lockstep"
 
 
 @pytest.mark.req("ship/hidden-tests-are-outside-the-worktree-until-the-last-commit", existing=True)
