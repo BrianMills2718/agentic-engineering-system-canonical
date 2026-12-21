@@ -63,32 +63,6 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/specs/lockstep-checks/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/specs/lockstep-guard/spec.md](../openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/specs/lockstep-guard/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/tasks.md](../openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/tasks.md) | Tasks: Phase A docs reconciliation and consolidation |
-| [openspec/changes/archive/2026-12-21-refactor-checks-domain/proposal.md](../openspec/changes/archive/2026-12-21-refactor-checks-domain/proposal.md) | Refactor `lockstep-checks` into 1-behavior specs & retire canonical `layout:` table (PR 4) |
-| [openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/check-arch/spec.md](../openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/check-arch/spec.md) | check-arch Delta |
-| [openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/check-changed/spec.md](../openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/check-changed/spec.md) | check-changed Delta |
-| [openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/check-core-model/spec.md](../openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/check-core-model/spec.md) | check-core-model Delta |
-| [openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/check-docmeta/spec.md](../openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/check-docmeta/spec.md) | check-docmeta Delta |
-| [openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/check-instructions/spec.md](../openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/check-instructions/spec.md) | check-instructions Delta |
-| [openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/check-layout/spec.md](../openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/check-layout/spec.md) | check-layout Delta |
-| [openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/check-maintainability/spec.md](../openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/check-maintainability/spec.md) | check-maintainability Delta |
-| [openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/check-mutation/spec.md](../openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/check-mutation/spec.md) | check-mutation Delta |
-| [openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/check-seams/spec.md](../openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/check-seams/spec.md) | check-seams Delta |
-| [openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/check-show/spec.md](../openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/check-show/spec.md) | check-show Delta |
-| [openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/check-sources/spec.md](../openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/check-sources/spec.md) | check-sources Delta |
-| [openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/check-suppressions/spec.md](../openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/check-suppressions/spec.md) | check-suppressions Delta |
-| [openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/check-test-first/spec.md](../openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/check-test-first/spec.md) | check-test-first Delta |
-| [openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/check-trace/spec.md](../openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/check-trace/spec.md) | check-trace Delta |
-| [openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/layout-scaffold/spec.md](../openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/layout-scaffold/spec.md) | layout-scaffold Delta |
-| [openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/lockstep-checks/spec.md) | lockstep-checks Delta |
-| [openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/project-docstrings/spec.md](../openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/project-docstrings/spec.md) | project-docstrings Delta |
-| [openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/project-facts/spec.md](../openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/project-facts/spec.md) | project-facts Delta |
-| [openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/project-wiki/spec.md](../openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/project-wiki/spec.md) | project-wiki Delta |
-| [openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/pytest-plugin/spec.md](../openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/pytest-plugin/spec.md) | pytest-plugin Delta |
-| [openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/routing-index/spec.md](../openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/routing-index/spec.md) | routing-index Delta |
-| [openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/starter-template/spec.md](../openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/starter-template/spec.md) | starter-template Delta |
-| [openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/status-report/spec.md](../openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/status-report/spec.md) | status-report Delta |
-| [openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/symbol-gate/spec.md](../openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/symbol-gate/spec.md) | symbol-gate Delta |
-| [openspec/changes/archive/2026-12-21-refactor-checks-domain/tasks.md](../openspec/changes/archive/2026-12-21-refactor-checks-domain/tasks.md) | Tasks |
 | [openspec/config.yaml](../openspec/config.yaml) | YAML configuration |
 | [openspec/specs/.gitkeep](../openspec/specs/.gitkeep) | Repository file |
 | [openspec/specs/check-arch/spec.md](../openspec/specs/check-arch/spec.md) | Architecture check (`lockstep check arch gen` and `lockstep check arch check`): turns LikeC4 diagrams into `.importlinter` contracts and verifies Python impo... |
