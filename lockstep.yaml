@@ -956,6 +956,15 @@ layout:
   - tests/test_check_trace_gate.py
   exports:
   - 'main(argv: list[str] | None=None) -> int'
+- path: src/lockstep/routing_index.py
+  purpose: 'Render the committed `generated/INDEX.md` routing front door from owning docs, specs, and 1-to-1 docstring Status: lines'
+  implements:
+  - lockstep-checks/generated-routing-index-surfaces-goal-open-questions-and-1-to-1-upward-docstring-status
+  tests:
+  - tests/lockstep/test_lockstep_layout_wiki.py
+  exports:
+  - 'extract_docstring_status(path: Path) -> str'
+  - 'render_routing_index(root: Path, coverage: Report) -> str'
 - path: src/lockstep/python_ast.py
   purpose: Python AST analysis for Lockstep export declarations and symbol gating
   implements:

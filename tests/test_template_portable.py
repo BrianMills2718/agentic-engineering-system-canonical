@@ -167,17 +167,17 @@ def test_fresh_copy_ships_portable_decisions_md_with_ruled_out_table(tmp_path):
     out = render(tmp_path)
     decisions_path = out / "docs/decisions/DECISIONS.md"
     assert decisions_path.is_file()
+    assert not list((out / "docs/decisions").glob("0001-*.md"))
     text = decisions_path.read_text(encoding="utf-8")
     assert _OWNER.search(text) is None
     assert "## Accepted Decisions" in text
     assert "## Ruled Out (Do Not Re-Propose Without New Evidence)" in text
-    assert "../docs/decisions/DECISIONS.md" in (out / "wiki/index.md").read_text(encoding="utf-8")
     assert "decisions/DECISIONS.md" in (out / "docs/index.md").read_text(encoding="utf-8")
     assert "docs/decisions/DECISIONS.md" in (out / "AGENTS.md").read_text(encoding="utf-8")
     assert "{% if _copier_operation == 'update' %}docs/decisions/DECISIONS.md{% endif %}" in (ROOT / "copier.yml").read_text(encoding="utf-8")
     (first,) = read_decisions(out)
-    assert first.file == "docs/decisions/0001-use-the-code2-layout.md"
-    assert _OWNER.search((out / first.file).read_text(encoding="utf-8")) is None
+    assert first.file == "docs/decisions/DECISIONS.md"
+    assert first.paths == ["docs/architecture/model.c4"]
     assert not [i for i in sources_check.check(out) if i.source == "missing"]
     _git(out, "init", "-q", "-b", "main")
     _git(out, "add", "-A")
@@ -200,11 +200,13 @@ def test_a_rendered_copy_has_both_hook_files(tmp_path):
     assert "docs/links.json" in (out / ".gitignore").read_text().splitlines()
 
 
-@pytest.mark.req("lockstep-guard/a-rendered-copy-s-decision-governs-a-real-file", existing=True)
+@pytest.mark.req("lockstep-guard/a-rendered-copy-s-decision-governs-a-real-file")
 def test_a_rendered_copy_s_decision_governs_a_real_file(tmp_path):
     from lockstep.decisions import read
     out = render(tmp_path)
+    assert not list((out / "docs/decisions").glob("0001-*.md"))
     (first,) = read(out)
+    assert first.file == "docs/decisions/DECISIONS.md"
     assert first.raw == ["docs/architecture/model.c4"] and first.paths == ["docs/architecture/model.c4"]
 
 
@@ -216,7 +218,7 @@ def _git(repo: Path, *args: str) -> None:
                    check=True, capture_output=True, text=True, env=env)
 
 
-@pytest.mark.req("lockstep-guard/a-fresh-copy-refuses-an-unplanned-source-file", existing=True)
+@pytest.mark.req("lockstep-guard/a-fresh-copy-refuses-an-unplanned-source-file")
 @pytest.mark.req("lockstep-guard/a-fresh-template-copy-refuses-an-unplanned-source-file")
 def test_a_fresh_copy_refuses_an_unplanned_source_file(tmp_path):
     import json
@@ -229,18 +231,22 @@ def test_a_fresh_copy_refuses_an_unplanned_source_file(tmp_path):
     assert plan["generated_wiki"] is True and plan["file_index"] is True
     assert plan["planning"]["intent_check"] == "warn"
     assert "layout" not in plan and "governed" not in plan and "fixed" not in plan
-    for rel in ("src/demo/__init__.py", "src/demo/core.py", "src/demo/cli.py"):
+    for rel in ("src/demo/__init__.py", "src/demo/contracts.py", "src/demo/core.py", "src/demo/cli.py"):
         text = (out / rel).read_text()
         assert "[[[" + "cog" not in text, rel
-    assert "Implements: core/reports-its-version" in (out / "src/demo/core.py").read_text()
+    assert "class VersionInfo" in (out / "src/demo/contracts.py").read_text()
+    core_text = (out / "src/demo/core.py").read_text()
+    assert "Implements: core/reports-its-version" in core_text and "Status:" in core_text
     (out / "generated" / "wiki").mkdir(parents=True, exist_ok=True)
+    (out / "generated" / "INDEX.md").write_text("# Index\n")
     (out / "generated" / "wiki" / "core.md").write_text("# core\n")
     env = {k: v for k, v in os.environ.items() if k != "PCW_MODE"}
-    call_gen = {"tool_name": "Write", "tool_input": {"file_path": str(out / "generated/wiki/core.md"), "content": "# hacked\n"}}
-    done = subprocess.run([sys.executable, "-c", "from lockstep.hook import main; raise SystemExit(main())"],
-                          input=json.dumps(call_gen), cwd=out, capture_output=True, text=True, env=env, timeout=60)
-    decision = json.loads(done.stdout)["hookSpecificOutput"]
-    assert decision["permissionDecision"] == "deny" and "openspec/specs/" in decision["permissionDecisionReason"]
+    for gen_rel in ("generated/INDEX.md", "generated/wiki/core.md"):
+        call_gen = {"tool_name": "Write", "tool_input": {"file_path": str(out / gen_rel), "content": "# hacked\n"}}
+        done = subprocess.run([sys.executable, "-c", "from lockstep.hook import main; raise SystemExit(main())"],
+                              input=json.dumps(call_gen), cwd=out, capture_output=True, text=True, env=env, timeout=60)
+        decision = json.loads(done.stdout)["hookSpecificOutput"]
+        assert decision["permissionDecision"] == "deny" and "openspec/specs/" in decision["permissionDecisionReason"], gen_rel
     call_py = {"tool_name": "Write", "tool_input": {"file_path": str(out / "src/demo/extra.py"), "content": "x = 1\n"}}
     ok = subprocess.run([sys.executable, "-c", "from lockstep.hook import main; raise SystemExit(main())"],
                         input=json.dumps(call_py), cwd=out, capture_output=True, text=True, env=env, timeout=60)
@@ -363,16 +369,14 @@ def test_a_default_copy_with_no_remote_passes_make_check(tmp_path):
 def test_a_fresh_copy_has_the_wiki_and_checks_it(tmp_path):
     out = render(tmp_path)
     assert "generated_wiki: true" in (out / "lockstep.yaml").read_text(encoding="utf-8")
-    assert (out / "wiki/index.md").is_file()
-    wiki_idx = (out / "wiki/index.md").read_text(encoding="utf-8")
-    assert "../generated/wiki/index.md" in wiki_idx and "../docs/GOAL.md" in wiki_idx
+    assert not (out / "wiki/index.md").exists()
     makefile = (out / "Makefile").read_text(encoding="utf-8")
     fast_body = makefile.split("\nfast:\n", 1)[1].split("\ncheck:", 1)[0]
     assert "lockstep check layout" in fast_body and "lockstep check docmeta" in fast_body
     assert "python -m lockstep.wiki_reach" in makefile and "lockstep check docmeta" in makefile
-    for name in ("AGENTS.md", "docs/index.md"):
+    for name in ("AGENTS.md", "docs/index.md", "README.md"):
         text = (out / name).read_text(encoding="utf-8")
-        assert "wiki/index.md" in text and "generated/wiki/index.md" in text, name
+        assert "generated/INDEX.md" in text and "generated/files.md" in text, name
     assert "pointer-only; never paste spec prose" not in (out / "AGENTS.md").read_text(encoding="utf-8")
 
 
@@ -381,7 +385,10 @@ def test_both_clients_get_the_index_at_session_start(tmp_path):
     import json
 
     out = render(tmp_path)
-    front_door = (out / "wiki/index.md").read_text(encoding="utf-8")
+    routing = out / "generated/INDEX.md"
+    routing.parent.mkdir(parents=True, exist_ok=True)
+    front_door = "# Repository Routing Index\n\n- core\n"
+    routing.write_text(front_door, encoding="utf-8")
     wiki = out / "generated/wiki/index.md"  # `make check` writes it; this render skips the copier tasks
     wiki.parent.mkdir(parents=True, exist_ok=True)
     index = "# Wiki\n\n- [greeter](greeter.md): says hello\n"
@@ -394,8 +401,8 @@ def test_both_clients_get_the_index_at_session_start(tmp_path):
         run = subprocess.run(shell_command(command), cwd=out, env=env, capture_output=True, text=True, check=True)
         got = json.loads(run.stdout)["hookSpecificOutput"]
         assert got["hookEventName"] == "SessionStart" and front_door in got["additionalContext"], settings
-    # Removing wiki/index.md falls back cleanly to generated/wiki/index.md.
-    (out / "wiki/index.md").unlink()
+    # Removing generated/INDEX.md falls back cleanly to generated/wiki/index.md.
+    routing.unlink()
     for settings in (".claude/settings.json", ".codex/hooks.json"):
         groups = json.loads((out / settings).read_text(encoding="utf-8"))["hooks"]["SessionStart"]
         command = groups[0]["hooks"][0]["command"]
@@ -518,7 +525,10 @@ def test_init_and_template_install_antigravity_hooks_without_overwriting_others(
     cfg = json.loads((out / ".agents/hooks.json").read_text(encoding="utf-8"))["lockstep"]
     assert "--client antigravity" in cfg["PreToolUse"][0]["hooks"][0]["command"]
     assert "--client antigravity" in cfg["PostToolUse"][0]["hooks"][0]["command"]
-    front_door = (out / "wiki/index.md").read_text(encoding="utf-8")
+    routing = out / "generated/INDEX.md"
+    routing.parent.mkdir(parents=True, exist_ok=True)
+    front_door = "# Repository Routing Index\n\n- core\n"
+    routing.write_text(front_door, encoding="utf-8")
     wiki = out / "generated/wiki/index.md"
     wiki.parent.mkdir(parents=True, exist_ok=True)
     index = "# Wiki\n\n- [core](core.md): core\n"
@@ -529,7 +539,7 @@ def test_init_and_template_install_antigravity_hooks_without_overwriting_others(
                          capture_output=True, text=True, check=True)
     got = json.loads(run.stdout)
     assert front_door in got["injectSteps"][0]["systemMessage"]["systemMessage"]
-    (out / "wiki/index.md").unlink()
+    routing.unlink()
     run_fb = subprocess.run(shell_command(cfg["SessionStart"][0]["command"]), cwd=out / ".agents",
                             capture_output=True, text=True, check=True)
     got_fb = json.loads(run_fb.stdout)

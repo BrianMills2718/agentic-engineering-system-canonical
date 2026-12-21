@@ -292,9 +292,16 @@ def test_sessionstart_prefers_wiki_index_over_generated_wiki_index(tmp_path: Pat
     (repo / "wiki").mkdir()
     (repo / "wiki" / "index.md").write_text("# Curated Front Door\n\nStart here.\n", encoding="utf-8")
     (repo / "generated" / "wiki").mkdir(parents=True)
+    (repo / "generated" / "INDEX.md").write_text("# Routing Front Door\n\nGenerated first.\n", encoding="utf-8")
     (repo / "generated" / "wiki" / "index.md").write_text("# Generated Only\n\nFallback.\n", encoding="utf-8")
 
     capsys.readouterr()
+    assert session_start_cli(["--client", "claude", "--repo", str(repo)]) == 0
+    first = json.loads(capsys.readouterr().out)["hookSpecificOutput"]["additionalContext"]
+    assert "generated/INDEX.md" in first and "# Routing Front Door" in first
+    assert "# Curated Front Door" not in first
+
+    (repo / "generated" / "INDEX.md").unlink()
     assert session_start_cli(["--client", "claude", "--repo", str(repo)]) == 0
     ctx = json.loads(capsys.readouterr().out)["hookSpecificOutput"]["additionalContext"]
     assert "wiki/index.md" in ctx and "# Curated Front Door" in ctx

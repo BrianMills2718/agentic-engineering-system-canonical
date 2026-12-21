@@ -291,3 +291,74 @@ def test_generated_wiki_index_links_pre_code_contracts(repo):
     assert "Extra prose not copied." not in index
     assert wiki_problems(repo) == []
     assert project(repo, check=True) == []
+
+
+@pytest.mark.req("lockstep-checks/routing-index-projects-goal-open-questions-and-1-to-1-upward-docstring-status")
+def test_routing_index_projects_goal_open_questions_and_upward_status(repo):
+    import json
+
+    write(repo, "lockstep.yaml", "schema: lockstep.side.v1\ngoverned: ['.']\nlayout:\n  - path: src/pkg/mod.py\n    purpose: mod\n    implements: [core/do-the-thing]\n    tests: [tests/test_mod.py]\ngenerated_wiki: true\nfile_index: true\n")
+    write(repo, "docs/GOAL.md", "# Goal\n\nDeliver fast deterministic checks for coding agents.\n")
+    write(repo, "docs/decisions/DECISIONS.md", "# Decisions\n\n## Accepted Decisions\n")
+    write(repo, "docs/planning/open-questions.json", json.dumps({
+        "questions": [
+            {"id": "Q1", "owner": "brian", "status": "open", "short": "Confirm release target"},
+            {"id": "Q2", "owner": "agent", "status": "resolved", "short": "Old resolved item"},
+        ]
+    }))
+    write(repo, "src/pkg/mod.py", '"""Core module.\n\nImplements: core/do-the-thing\nStatus: Core flow implemented and verified locally.\n"""\n')
+    write(repo, "tests/test_mod.py", TEST)
+    project(repo)
+    idx = (repo / "generated/INDEX.md").read_text(encoding="utf-8")
+    assert "Deliver fast deterministic checks for coding agents." in idx
+    assert "Q1" in idx and "Confirm release target" in idx and "Old resolved item" not in idx
+    assert "Core flow implemented and verified locally." in idx
+    assert "[spec](../openspec/specs/core/spec.md)" in idx
+    assert "[`src/pkg/mod.py`](../src/pkg/mod.py)" in idx
+    assert "[`tests/test_mod.py`](../tests/test_mod.py)" in idx
+    assert "[docs/decisions/DECISIONS.md](../docs/decisions/DECISIONS.md)" in idx
+    assert "[generated/files.md](files.md)" in idx
+    assert unplanned_reason(repo, "generated/INDEX.md") is None
+    assert unplanned_reason(repo, "generated/files.md") is None
+    assert project(repo, check=True) == []
+
+
+@pytest.mark.req("lockstep-checks/routing-index-flags-stale-1-to-1-status-when-an-active-spec-delta-changes-the-behavior")
+def test_routing_index_flags_stale_status_on_active_spec_delta(repo):
+    write(repo, "lockstep.yaml", "schema: lockstep.side.v1\ngenerated_wiki: true\n")
+    write(repo, "src/pkg/mod.py", '"""Core module.\n\nImplements: core/do-the-thing\nStatus: Initial behavior ready.\n"""\n')
+    write(repo, "tests/test_mod.py", TEST)
+    write(
+        repo,
+        "openspec/changes/rework-core/specs/core/spec.md",
+        "## MODIFIED Requirements\n\n### Requirement: Do the thing\n\nThe tool SHALL do a changed thing.\n\n#### Scenario: It works\n\n- **THEN** changed\n",
+    )
+    project(repo)
+    idx = (repo / "generated/INDEX.md").read_text(encoding="utf-8")
+    assert "changed, not archived" in idx
+    assert "Initial behavior ready. *(spec changed — review Status:)*" in idx
+
+
+@pytest.mark.req("lockstep-checks/routing-index-degrades-gracefully-when-a-capability-spans-multiple-files")
+def test_routing_index_degrades_gracefully_for_multifile_capability(repo):
+    write(repo, "lockstep.yaml", "schema: lockstep.side.v1\ngenerated_wiki: true\n")
+    write(repo, "openspec/specs/core/spec.md", SPEC + "\n### Requirement: Do second\nIt SHALL do second.\n\n#### Scenario: Second\n- **THEN** ok\n")
+    write(repo, "src/pkg/a.py", '"""Part A.\n\nImplements: core/do-the-thing\nStatus: Part A status prose.\n"""\n')
+    write(repo, "src/pkg/b.py", '"""Part B.\n\nImplements: core/do-second\nStatus: Part B status prose.\n"""\n')
+    write(repo, "tests/test_mod.py", TEST)
+    project(repo)
+    idx = (repo / "generated/INDEX.md").read_text(encoding="utf-8")
+    assert "Part A status prose" not in idx and "Part B status prose" not in idx
+    assert "2 files; see [details](wiki/core.md)" in idx
+
+
+@pytest.mark.req("lockstep-checks/routing-index-stays-deterministic-without-live-pass-or-fail-results")
+def test_routing_index_stays_deterministic_without_live_pass_or_fail(repo):
+    results_repo(repo)
+    project(repo)
+    idx = (repo / "generated/INDEX.md").read_text(encoding="utf-8")
+    head = git(repo, "rev-parse", "HEAD")[:12]
+    assert head not in idx
+    assert "| passing |" not in idx and "| failing |" not in idx
+    assert "lockstep status" in idx
+    assert project(repo, check=True) == []

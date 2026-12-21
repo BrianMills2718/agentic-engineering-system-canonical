@@ -37,12 +37,24 @@ Capabilities moved outside this repository (machine-wide agent rules, workstatio
 
 ## How the loop works
 
-Consider a password-reset feature (illustrative example):
+The settled core model (reconciled 2026-12-21; [DECISIONS.md](../decisions/DECISIONS.md) and [AES direction plan](https://github.com/BrianMills2718/aes-config/blob/main/docs/plans/aes-direction.md)) is a **3-part loop** backed by a **greenfield 1-behavior = 1-spec = 1-code-file = 1-test-file** structure (with shared typed `contracts.py`):
 
-1. Write accepted behavior and scenarios in `openspec/specs/` and, when needed, layer rules in LikeC4 (`model.c4`).
-2. Implement code with `Implements:` pointers and tests with `@pytest.mark.req`. `lockstep check project` and `PostToolUse` `lockstep refresh` sync concise accepted requirement text into implementing `.py` docstrings (`Requirement text (generated):`) and rebuild `generated/wiki/` and `generated/files.md` (opt out of docstring text with `project: {docstring_text: false}`).
-3. `PreToolUse` refuses direct hand-edits to `generated/`, `<!-- lockstep facts: -->` blocks, and `Requirement text (generated):` blocks without blocking normal code edits or injecting prose mid-turn.
-4. `pre-push` and `ship` verify traceability, import contracts, freshness, line budgets, and proposal intent checks deterministically before merging.
+**Normative Specs (`openspec/specs/`) ↔ Code Docstrings (`Implements:` + `Status:`) ↔ Auto-Generated Routing Index (`generated/INDEX.md`)**
+
+Consider a password-reset behavior (illustrative example):
+
+1. Write accepted behavior and scenarios in `openspec/specs/password-reset/spec.md`, shared typed data models in `src/<pkg>/contracts.py`, and layer boundaries in LikeC4 (`docs/architecture/model.c4`).
+2. Implement the single behavior file `src/<pkg>/password_reset.py` with `Implements:` pointers and a short plain-English `Status:` line beside the code, plus proving tests in `tests/test_password_reset.py` marked `@pytest.mark.req`. `lockstep check project` and `PostToolUse` `lockstep refresh`:
+   - sync **downward** concise accepted requirement statements (`Requirement text (generated):`, deduplicated once per requirement per file; opt out with `project: {docstring_text: false}`), and
+   - project **upward** the 1-to-1 docstring `Status:` (with a `(spec changed — review Status:)` staleness flag on unarchived spec deltas), goal summary (`docs/GOAL.md`), active open questions (`docs/planning/open-questions.json`), coverage state, and direct links into **`generated/INDEX.md`** plus `generated/wiki/` and `generated/files.md`. Existing multi-file (brownfield) capabilities degrade gracefully in `generated/INDEX.md` without concatenating multi-file prose.
+   - Live commit-bound test pass/fail never goes into committed `generated/INDEX.md` or `.py` docstrings (avoiding git tree-hash churn); it stays in `lockstep status` and optional git-ignored build output.
+3. `PreToolUse` refuses direct hand-edits to `generated/`, `<!-- lockstep facts: -->` blocks, and `Requirement text (generated):` blocks without blocking normal code edits mid-turn (`guard.mode: warn`, `guard.derived_targets: block` by default).
+4. `pre-push` and `ship` verify traceability, import contracts, freshness, line budgets, `DECISIONS.md`/ADR sources, and proposal intent checks deterministically on the exact commit being merged.
+5. **Never mix the two wiki concepts:** software repositories use auto-generated `generated/INDEX.md` + `generated/files.md`; `wiki/` is optional and reserved strictly for Karpathy/OKF knowledge-synthesis repositories.
+
+### Parked for later (zero rework when unparked)
+
+These larger bets from the [AES direction plan](https://github.com/BrianMills2718/aes-config/blob/main/docs/plans/aes-direction.md) stay explicitly parked until live dogfood telemetry (`Q71`) measures the core loop, and require zero rework of this core when enabled: standardizing `lockstep run-plan` hidden acceptance tests, consolidating `code2-workspace`/`agent-skills` harness code into `src/aes_addons/`, generated `griffe` contracts pages, and retrofitting existing brownfield repositories to 1-behavior-per-file.
 
 ## Thesis (AES extension)
 
@@ -61,7 +73,7 @@ The system (or any individual check/guard) fails to justify its upkeep if:
 
 ## Where does truth live?
 
-Accepted behavior lives in [openspec/specs/](../../openspec/specs/lockstep-checks/spec.md); per-repo configuration lives in `lockstep.yaml`. Code, tests, and revision-bound evidence own observed implementation status. `wiki/index.md` and `generated/` are navigational views only. See [DOCUMENTATION.md](DOCUMENTATION.md).
+Accepted behavior lives in [openspec/specs/](../../openspec/specs/lockstep-checks/spec.md); settled choices and ruled-out options live in [docs/decisions/DECISIONS.md](../decisions/DECISIONS.md) (and existing numbered ADRs in `docs/decisions/`); active open questions live in [docs/planning/open-questions.json](../planning/open-questions.json); per-repo configuration lives in `lockstep.yaml`. Code, tests, and revision-bound evidence (`lockstep status`) own observed implementation status. `generated/INDEX.md`, `generated/wiki/`, and `generated/files.md` are derived routing views only. See [DOCUMENTATION.md](DOCUMENTATION.md).
 
 ## Non-goals
 

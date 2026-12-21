@@ -11,8 +11,13 @@ Implements: lockstep-checks/sources-the-statement-comes-before-its-source-line
 Requirement text (generated):
     lockstep-checks/sources-every-normative-item-names-its-source: The sources check SHALL fail when
         an OpenSpec requirement (in `openspec/specs` or an active change delta) or a decision record
-        in `docs/decisions/` has no `Source:` line, so nobody mistakes an agent's guess for Brian's
-        rule. A decision record may give a `Decider:` line instead.
+        in `docs/decisions/` (numbered `docs/decisions/[0-9]*.md` ADRs and entries in
+        `docs/decisions/DECISIONS.md`, whether authored as `### <Title>` subsections with
+        `Source:`/`Decider:` lines or rows in the `## Accepted Decisions` table with a `Source /
+        Evidence` column) has no source attribution, so nobody mistakes an agent's guess for the
+        owner's rule. A decision record may give a `Decider:` line instead, and
+        `lockstep.decisions.read` SHALL also read `docs/decisions/DECISIONS.md` entries (including
+        `Governs:` targets when present) alongside numbered ADRs.
     lockstep-checks/sources-the-statement-comes-before-its-source-line: The sources check SHALL fail
         when an OpenSpec requirement's first paragraph is its `Source:` line, printing `source-first
         <id>` with the file, so every requirement reads statement first and the spec reader never
@@ -28,6 +33,9 @@ from lockstep.checks.spec import slug
 DEFAULT_HUMAN_PATTERN = "brian"
 _REQ = re.compile(r"^###\s+Requirement:\s*(.+?)\s*$")
 _SOURCE = re.compile(r"^\s*(?:[-*]\s+)?(?:\*\*)?(Source|Decider)(?:\*\*)?:\s*(.+?)\s*$")
+_GOVERNS_LINE = re.compile(r"^\s*(?:[-*]\s+)?(?:\*\*)?Governs(?:\*\*)?:\s*(.+?)\s*$")
+_STATUS_LINE = re.compile(r"^\s*(?:[-*]\s+)?(?:\*\*)?Status(?:\*\*)?:\s*(.+?)\s*$", re.IGNORECASE)
+_SUPERSEDED_LINE = re.compile(r"superseded by\s+(.+)", re.IGNORECASE)
 _SKIPPED_SECTIONS = ("## REMOVED", "## RENAMED")
 
 
@@ -126,6 +134,101 @@ def _decision_item(root: Path, record: Path, pattern: str) -> Item:
     return Item(f"decision/{record.stem}", title, record.relative_to(root).as_posix(), classify(text, pattern), text, " ".join(body))
 
 
+def _split_governs(raw_text: str) -> list[str]:
+    return [t.strip().rstrip(".").strip() for t in raw_text.split(",") if t.strip().rstrip(".").strip()]
+
+
+def _parse_living_table(lines: list[str], start: int, rel: str, pattern: str) -> tuple[list[tuple[Item, str, str, list[str]]], int]:
+    """Parse a Markdown table under `## Accepted Decisions` / `## Decisions`; return `(entries, next_index)`."""
+    headers = [c.strip().lower() for c in lines[start].strip().strip("|").split("|")]
+    src_col = next((i for i, h in enumerate(headers) if "source" in h or "decider" in h), None)
+    gov_col = next((i for i, h in enumerate(headers) if "governs" in h), None)
+    entries: list[tuple[Item, str, str, list[str]]] = []
+    idx = start + 2  # skip separator row
+    while idx < len(lines) and lines[idx].strip().startswith("|"):
+        cells = [c.strip() for c in lines[idx].strip().strip("|").split("|")]
+        idx += 1
+        if not cells or not cells[0] or (cells[0].startswith("*(") and cells[0].endswith(")*")):
+            continue
+        title = cells[0]
+        statement = cells[1] if len(cells) > 1 else ""
+        src_text = cells[src_col] if (src_col is not None and src_col < len(cells)) else ""
+        raw_gov = _split_governs(cells[gov_col]) if (gov_col is not None and gov_col < len(cells) and cells[gov_col]) else []
+        item = Item(f"decision/decisions-{slug(title)}", title, rel, classify(src_text, pattern), src_text, statement)
+        entries.append((item, "accepted", "", raw_gov))
+    return entries, idx
+
+
+def _flush_living_section(current: dict | None, rel: str, human_pattern: str) -> tuple[Item, str, str, list[str]] | None:
+    if current is None:
+        return None
+    status_raw = current["status"] or "accepted"
+    successor = current["successor"]
+    if not successor and (m := _SUPERSEDED_LINE.search(status_raw)):
+        successor = m.group(1).strip().rstrip(".")
+    item = Item(f"decision/decisions-{slug(current['title'])}", current["title"], rel,
+                classify(current["source"], human_pattern), current["source"], " ".join(current["body"]))
+    return item, status_raw.split()[0].lower(), successor, current["governs"]
+
+
+def _consume_living_line(current: dict, line: str) -> None:
+    if not current["source"] and (sm := _SOURCE.match(line)):
+        current["source"] = sm.group(2)
+    elif not current["governs"] and (gm := _GOVERNS_LINE.match(line)):
+        current["governs"] = _split_governs(gm.group(1))
+    elif not current["status"] and (stm := _STATUS_LINE.match(line)):
+        current["status"] = stm.group(1)
+    elif line.strip() and not line.strip().startswith(("-", "*", "|", "#")):
+        current["body"].append(line.strip())
+
+
+def _append_flushed(entries: list[tuple[Item, str, str, list[str]]], current: dict | None, rel: str, human_pattern: str) -> None:
+    flushed = _flush_living_section(current, rel, human_pattern)
+    if flushed is not None:
+        entries.append(flushed)
+
+
+def _is_decision_table(h2: str, lines: list[str], idx: int) -> bool:
+    return (
+        h2.startswith(("accepted decision", "decision"))
+        and lines[idx].strip().startswith("|")
+        and idx + 1 < len(lines)
+        and "---" in lines[idx + 1]
+    )
+
+
+def _living_decision_entries(root: Path, human_pattern: str = DEFAULT_HUMAN_PATTERN) -> list[tuple[Item, str, str, list[str]]]:
+    """Parse `docs/decisions/DECISIONS.md` entries (`###` subsections and `## Accepted Decisions` table rows)."""
+    path = root / "docs" / "decisions" / "DECISIONS.md"
+    if not path.is_file():
+        return []
+    rel = path.relative_to(root).as_posix()
+    lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    entries: list[tuple[Item, str, str, list[str]]] = []
+    h2, current, idx = "", None, 0
+    while idx < len(lines):
+        line = lines[idx]
+        if line.startswith("## "):
+            _append_flushed(entries, current, rel, human_pattern)
+            current, h2 = None, line[3:].strip().lower()
+        elif h2.startswith("ruled out"):
+            pass
+        elif line.startswith("### "):
+            _append_flushed(entries, current, rel, human_pattern)
+            current = {"title": line[4:].strip(), "source": "", "status": "", "successor": "", "governs": [], "body": []}
+        elif _is_decision_table(h2, lines, idx):
+            _append_flushed(entries, current, rel, human_pattern)
+            current = None
+            table_entries, idx = _parse_living_table(lines, idx, rel, human_pattern)
+            entries.extend(table_entries)
+            continue
+        elif current is not None:
+            _consume_living_line(current, line)
+        idx += 1
+    _append_flushed(entries, current, rel, human_pattern)
+    return entries
+
+
 def check(root: Path, human_pattern: str = DEFAULT_HUMAN_PATTERN) -> list[Item]:
     """List every requirement and decision record under root with its source.
 
@@ -134,12 +237,13 @@ def check(root: Path, human_pattern: str = DEFAULT_HUMAN_PATTERN) -> list[Item]:
         human_pattern: See `classify`.
 
     Returns:
-        Items from `openspec/specs`, then active change deltas, then `docs/decisions/*.md`.
+        Items from `openspec/specs`, then active change deltas, then `docs/decisions/` (numbered ADRs and `DECISIONS.md`).
     """
     specs = sorted((root / "openspec" / "specs").glob("*/spec.md"))
     changes = sorted(f for f in (root / "openspec" / "changes").glob("*/specs/*/spec.md") if f.parts[-4] != "archive")
     items = [i for spec in specs + changes for i in _spec_items(root, spec, human_pattern)]
     items += [_decision_item(root, r, human_pattern) for r in sorted((root / "docs" / "decisions").glob("[0-9]*.md"))]
+    items += [item for item, _, _, _ in _living_decision_entries(root, human_pattern)]
     return items
 
 

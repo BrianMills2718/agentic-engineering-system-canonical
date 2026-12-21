@@ -114,3 +114,36 @@ def test_the_link_file_lists_decisions_and_what_they_govern(repo):
     assert nodes["decision/0003-newer"]["links"] == ["scripts/", "docs/notes.md"]
     assert nodes["scripts/"]["type"] == "file" and nodes["docs/notes.md"]["type"] == "file"
     assert project(repo, check=True) == []
+
+
+@pytest.mark.req("lockstep-checks/sources-living-decisions-md-entries-are-checked-for-source-attribution-and-governs-links")
+def test_living_decisions_md_entries_are_checked_for_sources_and_governs(tmp_path):
+    from lockstep.checks import sources as sources_check
+
+    write(tmp_path / "docs/architecture/model.c4", "// model\n")
+    write(
+        tmp_path / "docs/decisions/DECISIONS.md",
+        "# Decisions\n\n"
+        "## Accepted Decisions\n\n"
+        "### Architecture diagram\n\n"
+        "- Status: accepted\n"
+        "- Governs: docs/architecture/model.c4\n"
+        '- Source: Brian, 2026-12-21: "ok"\n\n'
+        "Use LikeC4.\n\n"
+        "| Decision | Choice | Why | Source / Evidence |\n"
+        "| --- | --- | --- | --- |\n"
+        "| Unattributed choice | Option X | No source | |\n\n"
+        "## Ruled Out (Do Not Re-Propose Without New Evidence)\n\n"
+        "| Option | Why Ruled Out | Date | Source / Evidence |\n"
+        "| --- | --- | --- | --- |\n"
+        "| Bad option | Too slow | 2026-12-21 | |\n",
+    )
+    decs = read(tmp_path)
+    assert len(decs) == 2
+    by_title = {d.title: d for d in decs}
+    assert by_title["Architecture diagram"].paths == ["docs/architecture/model.c4"]
+    assert by_title["Architecture diagram"].source_kind == "brian"
+    assert by_title["Unattributed choice"].source_kind == "missing"
+    items = sources_check.check(tmp_path)
+    missing = [i for i in items if i.source == "missing"]
+    assert [i.title for i in missing] == ["Unattributed choice"]

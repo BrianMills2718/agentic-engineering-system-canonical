@@ -1,10 +1,11 @@
 # {{ project_name }} instructions
 
-Index for agents. Read the single navigational front door [wiki/index.md](wiki/index.md) first; it links
-[docs/GOAL.md](docs/GOAL.md), [docs/decisions/DECISIONS.md](docs/decisions/DECISIONS.md) (accepted choices and
-ruled-out options), [generated/wiki/index.md](generated/wiki/index.md) (one page per OpenSpec capability plus
-pre-code contracts; `uv run lockstep check project` writes it; never edit it), [generated/files.md](generated/files.md),
-and [docs/index.md](docs/index.md).{% if code2_workspace %} Workspace rules: `~/code2/AGENTS.md`.{% endif %}
+Index for agents. Read the single auto-generated routing front door [generated/INDEX.md](generated/INDEX.md) first
+(`uv run lockstep check project` writes it; never edit it); it surfaces [docs/GOAL.md](docs/GOAL.md), active open
+questions in [docs/planning/open-questions.json](docs/planning/open-questions.json), capabilities/behaviors with 1-to-1
+docstring `Status:` and coverage state, [docs/decisions/DECISIONS.md](docs/decisions/DECISIONS.md),
+[generated/files.md](generated/files.md), [generated/wiki/index.md](generated/wiki/index.md), and
+[docs/index.md](docs/index.md).{% if code2_workspace %} Workspace rules: `~/code2/AGENTS.md`.{% endif %}
 
 ## Core Model
 
@@ -15,14 +16,21 @@ Capabilities (synced by `uv run lockstep check project`; never edit between the 
 - [core](openspec/specs/core/spec.md) — Starter capability; replace it with the repository's first real behavior.
 <!-- lockstep:specs:end -->
 
+- Organize greenfield code around **1 behavior = 1 spec = 1 code file = 1 test file** with shared typed data models in
+  `src/{{ package_name }}/contracts.py`: `openspec/specs/<behavior>/spec.md` ↔ `src/{{ package_name }}/<behavior>.py`
+  (carrying `Implements:` pointers and an optional short plain-English `Status:` line projected upward into
+  `generated/INDEX.md`) ↔ `tests/test_<behavior>.py`. Keep live test pass/fail in `lockstep status`, never committed in
+  `generated/INDEX.md` or `.py` docstrings.
 - Each kind of document has one home, listed with what belongs there under `document_homes:` in `lockstep.yaml`
-  (standard `wiki_methodology` concern roots): navigation in `wiki/`, design/contracts in `docs/architecture/` and
-  `docs/model/`, decisions in `docs/decisions/`, requirements and changes in `openspec/`, non-normative upstream
-  research in `research/` (immutable inputs in `research/raw/`, synthesis in `research/*.md`, hard promotion wall into
-  `openspec/specs/` — never declare requirements or `Implements:` inside `research/`), proposals in `proposals/`,
-  experiments in `experiments/`, observations in `evidence/`, evals in `evals/`, UX contracts in `human-facing/` (or
-  `docs/UI_MODEL.md`), deployment/operations in `deployment/` and `operations/`, datasets in `datasets/`, and generator
-  output in `generated/`. A Markdown file anywhere else fails `make check`; move it, or declare a new home there.
+  (standard `wiki_methodology` concern roots): auto-generated routing in `generated/` (`INDEX.md`, `files.md`, `wiki/`),
+  design/contracts in `docs/architecture/` and `docs/model/`, single living decisions in `docs/decisions/DECISIONS.md`,
+  active-only open questions in `docs/planning/open-questions.json` (promote settled choices to `DECISIONS.md` and prune
+  closed items), requirements and changes in `openspec/`, non-normative upstream research in `research/` (immutable inputs
+  in `research/raw/`, synthesis in `research/*.md`, hard promotion wall into `openspec/specs/` — never declare requirements
+  or `Implements:` inside `research/`), optional knowledge-synthesis `wiki/` (research/knowledge repos only), proposals in
+  `proposals/`, experiments in `experiments/`, observations in `evidence/`, evals in `evals/`, UX contracts in
+  `human-facing/` (or `docs/UI_MODEL.md`), deployment/operations in `deployment/` and `operations/`, and `datasets/`. A
+  Markdown file anywhere else fails `make check`; move it, or declare a new home there.
 - Behavior changes go through OpenSpec (`openspec/changes/<name>/`), then archive with
   `openspec archive <name> --yes`. By default `planning.gate` is `off` (and `ship`'s Company Planning gate is retired), so the OpenSpec change (`proposal.md`, spec
   delta, `tasks.md`) is the plan with no `Plan size:` ceremony required. If the repository opts into `planning.gate`

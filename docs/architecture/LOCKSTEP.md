@@ -62,19 +62,13 @@ blocks directly into implementing `.py` docstrings (opt-out via
 and optional planned boundaries; the [whole-tree check](../../src/lockstep/check.py) judges
 changes before a consumer commits them. These are separate control boundaries.
 
-Implementation links and observed test outcomes move **up** into reports.
-[status.py](../../src/lockstep/checks/status.py) recomputes requirement-to-symbol
-and scenario-to-test links; it reads test outcomes only when the retained run says
-it belongs to the current commit and a clean tree. The
-[projection specification](../../openspec/specs/lockstep-checks/spec.md)
-defines these reports. An evidence-bound report is different from a synchronized
-status block in every docstring; the latter has not been demonstrated here.
+Implementation links, 1-to-1 authored code `Status:` notes, and observed test outcomes move **up** into distinct views:
+- **Committed routing index (`generated/INDEX.md`, [routing_index.py](../../src/lockstep/routing_index.py)):** projects the current goal (`docs/GOAL.md`), active open questions (`docs/planning/open-questions.json`), structural coverage state, links, and — when a capability/behavior is implemented by **one** `.py` file (the greenfield 1-behavior-per-file model) — that module docstring's plain-English `Status:` line (flagging `(spec changed — review Status:)` when an unarchived spec delta modifies the capability). Multi-file brownfield capabilities degrade gracefully to per-capability page pointers. Committed generated views hold **no commit hash and no live pass/fail result**.
+- **Revision-bound test proof (`lockstep status`, [status.py](../../src/lockstep/checks/status.py)):** recomputes requirement-to-symbol and scenario-to-test links and reads test outcomes only when `.code2check/run.json` matches the current commit/tree cleanly. Agent-written `Status:` is orientation only, never proof.
 
 Upward normative editing from docstrings (`docstring_up.py` and `change_log.py`
 for legacy `.aes/target.yaml` cog copies) retired from `main` in Trim Slice 3
-(2026-12-05, tag `v0.1.0`). No OpenSpec upward-edit or upward code-docstring
-status sync currently exists (`Q31`, intentionally out of scope under settled `Q65` / `2B`;
-see [wiki/audit.md](../../wiki/audit.md)).
+(2026-12-05, tag `v0.1.0`). No OpenSpec upward-normative-edit sync exists (`Q31`, deferred).
 
 ## Source ownership and document roles
 
@@ -99,11 +93,11 @@ turn a gap or an unobserved claim into a pass.
 | Concern | Intended role | Current implementation | Unverified or narrower boundary |
 | --- | --- | --- | --- |
 | Structure before code | Behavioral units with typed seams and proving checks | [Layout specification](../../openspec/specs/lockstep-checks/spec.md), [layout adapter](../../src/lockstep/layout_plan.py), [scaffold](../../src/lockstep/scaffold.py) | Decomposition is authored by a planner; layout exports are optional. Scaffolding creates missing Python files, not finished behavioral implementations. |
-| Full normative context at edits | Carry the relevant requirement, scenarios, criteria and signature down | [Docstring projector](../../src/lockstep/checks/project.py), [OpenSpec packets](../../src/lockstep/openspec_text.py), [hook](../../src/lockstep/hook.py) | `checks/project.py` and `PostToolUse` `lockstep refresh` sync concise `Requirement text (generated):` blocks directly into implementing `.py` docstrings by default across all repos (excluded from line budgets; opt-out via `project.docstring_text: false`), replacing retired `PreToolUse` `context_handover` prose injection (`Q65`, settled via `2B`). Legacy `cogtext.py` retired at tag `v0.1.0`. |
+| Full normative context at edits | Carry the relevant requirement down where code is edited | [Docstring projector](../../src/lockstep/checks/project.py), [OpenSpec packets](../../src/lockstep/openspec_text.py), [hook](../../src/lockstep/hook.py) | `checks/project.py` and `PostToolUse` `lockstep refresh` sync concise `Requirement text (generated):` blocks into implementing `.py` docstrings (deduplicated once per requirement per file, excluded from line budgets, opt-out via `project.docstring_text: false`). Legacy `cogtext.py` retired at tag `v0.1.0`. |
 | Linked behavioral checks | Relate requirements, criteria, symbols and tests | [Trace check](../../src/lockstep/checks/trace.py), [seams check](../../src/lockstep/checks/seams.py), [symbol gate](../../src/lockstep/symbol_gate.py), [intent gate](../../src/lockstep/intent_gate.py), [checks specification](../../openspec/specs/lockstep-checks/spec.md) | Structural links establish traceability; default-`warn` `planning.intent_check` (opt-out `off`) in `ship` (`5A`, `Q68`) verifies proposal verbatim requests, `Shortcuts / Left Out`, and independent cold-read receipts. Legacy `criterion_checks.py` retired at tag `v0.1.0`. |
-| Upward normative edits | Draft an intent change where its implementation is understood, then preserve acceptance history | None on `main` (legacy `docstring_up.py` / `change_log.py` retired at tag `v0.1.0`) | No OpenSpec/layout upward-edit path or upward docstring status sync exists (`Q31`, intentionally deferred under `2B`). |
-| Status and evidence up | Show current coverage and revision-bound observations | [Requirement status](../../src/lockstep/checks/status.py), [projection specification](../../openspec/specs/lockstep-checks/spec.md) | No synchronized evidence/status block in docstrings (by design under `2B`). Structural coverage and observed behavior remain distinguishable. Legacy `requirement_status.py` retired at tag `v0.1.0`. |
-| Document upkeep | Declare a fact once beside its source and refresh derived views automatically | [Fact projector](../../src/lockstep/doc_projection.py), [wiki/file index](../../src/lockstep/layout_wiki.py), [hook installer](../../src/lockstep/init_repo.py) | Native `PostToolUse` runs `lockstep refresh` for Claude Code, Codex, and Antigravity CLI, refreshing declared `projections:`, `generated/wiki/`, and `generated/files.md`. It does not accept normative changes or certify arbitrary prose. |
+| Upward normative edits | Draft an intent change where its implementation is understood, then preserve acceptance history | None on `main` (legacy `docstring_up.py` / `change_log.py` retired at tag `v0.1.0`) | No OpenSpec upward-normative-edit path exists (`Q31`, deferred). |
+| Status and evidence up | Show current coverage, 1-to-1 docstring orientation status, and revision-bound test outcomes | [Routing index](../../src/lockstep/routing_index.py), [Requirement status](../../src/lockstep/checks/status.py), [projection specification](../../openspec/specs/lockstep-checks/spec.md) | `generated/INDEX.md` projects 1-to-1 docstring `Status:` (with spec-change staleness flag) and degrades gracefully for multi-file brownfield capabilities; live commit-bound pass/fail stays strictly in `lockstep status` (never committed in `generated/` or `.py` files). |
+| Document upkeep | Declare a fact once beside its source and refresh derived views automatically | [Fact projector](../../src/lockstep/doc_projection.py), [routing index](../../src/lockstep/routing_index.py), [wiki/file index](../../src/lockstep/layout_wiki.py), [hook installer](../../src/lockstep/init_repo.py) | Native `PostToolUse` runs `lockstep refresh` for Claude Code, Codex, and Antigravity CLI, refreshing declared `projections:`, `generated/INDEX.md`, `generated/wiki/`, and `generated/files.md`. It does not accept normative changes or certify arbitrary prose. |
 | One tool | Offer one planning/checking package and configuration | [AES direction plan](https://github.com/BrianMills2718/aes-config/blob/main/docs/plans/aes-direction.md), [package specification](../../openspec/specs/lockstep-checks/spec.md) | Legacy `aes`/`pcw`/`cog` modules retired from `main` in Trim Slice 3 (tag `v0.1.0`); Company Planning gates retired 2026-12-11 (PR `#1277`). |
 
 ## Evidence and change discipline

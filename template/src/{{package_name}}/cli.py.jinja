@@ -1,6 +1,19 @@
 """Command line for {{ project_name }}."""
 
-from {{ package_name }}.core import version
+from {{ package_name }}.contracts import VersionInfo
+from {{ package_name }}.core import version_info
+
+
+def format_version(info: VersionInfo) -> str:
+    """Format a `VersionInfo` record for CLI output.
+
+    Args:
+        info: The package version contract.
+
+    Returns:
+        Formatted `<package> <version>` string.
+    """
+    return f"{info.package} {info.version}"
 
 
 def main() -> int:
@@ -9,5 +22,5 @@ def main() -> int:
     Returns:
         0 on success.
     """
-    print(f"{{ project_name }} {version()}")
+    print(format_version(version_info()))
     return 0

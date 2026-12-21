@@ -63,17 +63,17 @@ Every blocking control prints a concrete runnable recovery command or names the 
 
 Controls are verified with negative controls (failing inputs that must be caught) rather than passing cases alone.
 
-## AES-CTX-001 — Wiki as progressive disclosure
+## AES-CTX-001 — Auto-generated routing front door vs. optional research wiki
 
-`wiki/index.md` is the repository navigational front door, linking to `generated/wiki/index.md`, `generated/files.md`, `docs/index.md`, and owning authorities without duplicating normative prose.
+Software repositories use auto-generated `generated/INDEX.md` (linking `docs/GOAL.md`, active `docs/planning/open-questions.json`, capabilities/behaviors with 1-to-1 docstring `Status:` and coverage state, `docs/decisions/DECISIONS.md`, `generated/files.md`, and `generated/wiki/index.md`) as the single routing front door without duplicating normative prose or committing live test pass/fail. `wiki/` is optional and reserved for Karpathy/OKF knowledge-synthesis repositories (`SessionStart` prefers `generated/INDEX.md`, then `wiki/index.md`, then `generated/wiki/index.md`).
 
 ## AES-CTX-002 — Source-local context after realization
 
-Concise accepted requirement statements from `openspec/specs/` are projected downward into implementing Python docstrings (`Requirement text (generated):`, opt-outable via `project.docstring_text: false`) so agents see constraints beside the code they edit. Projected blocks never become authority over `openspec/specs/`.
+Concise accepted requirement statements from `openspec/specs/` are projected downward into implementing Python docstrings (`Requirement text (generated):`, deduplicated once per requirement per file, opt-outable via `project.docstring_text: false`) so agents see constraints beside the code they edit. Projected blocks never become authority over `openspec/specs/`.
 
 ## AES-CTX-004 — Truth lives where it is edited
 
-A fact about one artifact is authored inside that artifact (`description` front matter or module docstring) and projected outward into generated catalogs (`generated/files.md`, `generated/wiki/`, `<!-- lockstep facts: -->`). A rule governing many artifacts is authored once in `openspec/specs/` and projected downward into implementing docstrings (AES-CTX-002). See [Decision 0013](../decisions/0013-truth-lives-where-it-is-edited.md).
+A fact about one artifact is authored inside that artifact (`description` front matter, module docstring, or 1-to-1 behavior `Status:` note) and projected outward into generated catalogs (`generated/INDEX.md`, `generated/files.md`, `generated/wiki/`, `<!-- lockstep facts: -->`). A rule governing many artifacts is authored once in `openspec/specs/` and projected downward into implementing docstrings (AES-CTX-002). Live commit-bound test pass/fail stays in `lockstep status` and never enters committed generated files or docstrings. See [Decision 0013](../decisions/0013-truth-lives-where-it-is-edited.md) and [DECISIONS.md](../decisions/DECISIONS.md).
 
 ## AES-EVID-001 — Append-only observations, current projections
 

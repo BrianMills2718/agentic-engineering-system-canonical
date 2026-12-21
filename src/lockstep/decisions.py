@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 import re
 
-from lockstep.checks.sources import DEFAULT_HUMAN_PATTERN, _decision_item
+from lockstep.checks.sources import DEFAULT_HUMAN_PATTERN, _decision_item, _living_decision_entries
 
 _GOVERNS = re.compile(r"^\s*(?:[-*]\s+)?(?:\*\*)?Governs(?:\*\*)?:\s*(.+?)\s*$")
 _STATUS = re.compile(r"^\s*(?:[-*]\s+)?(?:\*\*)?Status(?:\*\*)?:\s*(.+?)\s*$", re.IGNORECASE)
@@ -57,8 +57,18 @@ def _front(text: str) -> dict[str, str]:
     return found
 
 
+def _attach_targets(root: Path, decision: Decision, known: set[str]) -> None:
+    for target in decision.raw:
+        plain = target.split("#", 1)[0].strip("`")
+        path = root / plain
+        if plain and path.exists() and path.resolve().is_relative_to(root.resolve()):
+            decision.paths.append(plain.rstrip("/") + ("/" if path.is_dir() else ""))
+        elif target in known:
+            decision.ids.append(target)
+
+
 def read(root: Path, known_ids: set[str] | None = None, human_pattern: str = DEFAULT_HUMAN_PATTERN) -> list[Decision]:
-    """Read every `docs/decisions/[0-9]*.md` record under root.
+    """Read every `docs/decisions/[0-9]*.md` ADR and `docs/decisions/DECISIONS.md` entry under root.
 
     Args:
         root: Repository root.
@@ -89,12 +99,10 @@ def read(root: Path, known_ids: set[str] | None = None, human_pattern: str = DEF
         item = _decision_item(root, record, human_pattern)
         decision = Decision(item.id, item.title, item.where, status.split()[0].lower() if status else "",
                             successor, item.statement, item.text, item.source, raw)
-        for target in raw:
-            plain = target.split("#", 1)[0].strip("`")
-            path = root / plain
-            if plain and path.exists() and path.resolve().is_relative_to(root.resolve()):
-                decision.paths.append(plain.rstrip("/") + ("/" if path.is_dir() else ""))
-            elif target in known:
-                decision.ids.append(target)
+        _attach_targets(root, decision, known)
+        found.append(decision)
+    for item, status, successor, raw in _living_decision_entries(root, human_pattern):
+        decision = Decision(item.id, item.title, item.where, status, successor, item.statement, item.text, item.source, raw)
+        _attach_targets(root, decision, known)
         found.append(decision)
     return found
