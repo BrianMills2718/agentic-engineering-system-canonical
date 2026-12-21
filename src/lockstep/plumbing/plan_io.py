@@ -66,7 +66,7 @@ def default_runner(
 ) -> int:
     """Run one agent session, saving its JSON event stream to `transcript`; return 124 on timeout."""
     argv, start = agent_command(agent, prompt, cwd, persist)
-    with transcript.open("w") as out, transcript.with_suffix(".stderr").open("w") as err:
+    with transcript.open("w", encoding="utf-8") as out, transcript.with_suffix(".stderr").open("w", encoding="utf-8") as err:
         try:
             return subprocess.run(argv, cwd=start, stdout=out, stderr=err, stdin=subprocess.DEVNULL, timeout=timeout, env=env).returncode
         except subprocess.TimeoutExpired:
@@ -154,7 +154,7 @@ def run_hidden_tests(cwd: Path, test_cmd: str, files: list[str], log: Path) -> d
             saved_report = log.with_suffix(".xml")
             report.replace(saved_report)
             result["report"] = saved_report.name
-    log.write_text(f"$ {cmd}\n{r.stdout}\n{r.stderr}")
+    log.write_text(f"$ {cmd}\n{r.stdout}\n{r.stderr}", encoding="utf-8")
     return {"exit": r.returncode, **result}
 
 
@@ -163,7 +163,7 @@ def hidden_files(run_dir: Path) -> list[Path]:
 
 
 def save_summary(run_dir: Path, summary: dict[str, Any]) -> None:
-    (run_dir / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+    (run_dir / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
 
 
 def load_acceptance_record(run_dir: Path) -> dict[str, Any]:

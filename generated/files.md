@@ -63,18 +63,6 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/specs/lockstep-checks/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/specs/lockstep-guard/spec.md](../openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/specs/lockstep-guard/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/tasks.md](../openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/tasks.md) | Tasks: Phase A docs reconciliation and consolidation |
-| [openspec/changes/archive/2026-12-21-refactor-worktree-cleanup/proposal.md](../openspec/changes/archive/2026-12-21-refactor-worktree-cleanup/proposal.md) | Refactor `worktree-cleanup` add-on into 9 1-behavior specs & modules |
-| [openspec/changes/archive/2026-12-21-refactor-worktree-cleanup/specs/worktree-cleanup/spec.md](../openspec/changes/archive/2026-12-21-refactor-worktree-cleanup/specs/worktree-cleanup/spec.md) | worktree-cleanup Delta |
-| [openspec/changes/archive/2026-12-21-refactor-worktree-cleanup/specs/worktree-gitlane/spec.md](../openspec/changes/archive/2026-12-21-refactor-worktree-cleanup/specs/worktree-gitlane/spec.md) | worktree-gitlane Delta |
-| [openspec/changes/archive/2026-12-21-refactor-worktree-cleanup/specs/worktree-leftovers/spec.md](../openspec/changes/archive/2026-12-21-refactor-worktree-cleanup/specs/worktree-leftovers/spec.md) | worktree-leftovers Delta |
-| [openspec/changes/archive/2026-12-21-refactor-worktree-cleanup/specs/worktree-primary/spec.md](../openspec/changes/archive/2026-12-21-refactor-worktree-cleanup/specs/worktree-primary/spec.md) | worktree-primary Delta |
-| [openspec/changes/archive/2026-12-21-refactor-worktree-cleanup/specs/worktree-removal/spec.md](../openspec/changes/archive/2026-12-21-refactor-worktree-cleanup/specs/worktree-removal/spec.md) | worktree-removal Delta |
-| [openspec/changes/archive/2026-12-21-refactor-worktree-cleanup/specs/worktree-rescue/spec.md](../openspec/changes/archive/2026-12-21-refactor-worktree-cleanup/specs/worktree-rescue/spec.md) | worktree-rescue Delta |
-| [openspec/changes/archive/2026-12-21-refactor-worktree-cleanup/specs/worktree-review/spec.md](../openspec/changes/archive/2026-12-21-refactor-worktree-cleanup/specs/worktree-review/spec.md) | worktree-review Delta |
-| [openspec/changes/archive/2026-12-21-refactor-worktree-cleanup/specs/worktree-settings/spec.md](../openspec/changes/archive/2026-12-21-refactor-worktree-cleanup/specs/worktree-settings/spec.md) | worktree-settings Delta |
-| [openspec/changes/archive/2026-12-21-refactor-worktree-cleanup/specs/worktree-sweep/spec.md](../openspec/changes/archive/2026-12-21-refactor-worktree-cleanup/specs/worktree-sweep/spec.md) | worktree-sweep Delta |
-| [openspec/changes/archive/2026-12-21-refactor-worktree-cleanup/specs/worktree-usage/spec.md](../openspec/changes/archive/2026-12-21-refactor-worktree-cleanup/specs/worktree-usage/spec.md) | worktree-usage Delta |
-| [openspec/changes/archive/2026-12-21-refactor-worktree-cleanup/tasks.md](../openspec/changes/archive/2026-12-21-refactor-worktree-cleanup/tasks.md) | Tasks |
 | [openspec/config.yaml](../openspec/config.yaml) | YAML configuration |
 | [openspec/specs/.gitkeep](../openspec/specs/.gitkeep) | Repository file |
 | [openspec/specs/check-arch/spec.md](../openspec/specs/check-arch/spec.md) | Architecture check (`lockstep check arch gen` and `lockstep check arch check`): turns LikeC4 diagrams into `.importlinter` contracts and verifies Python impo... |

@@ -63,7 +63,7 @@ def commit_regenerated(run: Any, repo: Path, command: str) -> str | None:
     entries = [e for e in subprocess.run([*git, "status", "--porcelain", "-z", "--untracked-files=all"], capture_output=True, text=True).stdout.split("\0") if len(e) > 3]
     paths = [e[3:] for e in entries]
     others = [] if result.returncode else [p for p in paths if not (p.startswith(WHOLE[0]) or p in WHOLE) and (not (repo / p).is_file() or (
-        o := subprocess.run([*git, "show", f"HEAD:{p}"], capture_output=True, text=True)).returncode or _hand_text(o.stdout) != _hand_text((repo / p).read_text(errors="replace")))]
+        o := subprocess.run([*git, "show", f"HEAD:{p}"], capture_output=True, text=True)).returncode or _hand_text(o.stdout) != _hand_text((repo / p).read_text(errors="replace", encoding="utf-8")))]
     if result.returncode or others:  # put back every tracked file the run changed; remove every file it added and folders left empty
         subprocess.run([*git, "restore", "--source=HEAD", "--staged", "--worktree", "--", *[e[3:] for e in entries if not e.startswith("??")]], capture_output=True)
         for new in (repo / e[3:] for e in entries if e.startswith("??")):

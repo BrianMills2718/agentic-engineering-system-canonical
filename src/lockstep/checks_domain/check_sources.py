@@ -90,7 +90,7 @@ def _spec_items(root: Path, spec: Path, pattern: str) -> list[Item]:
                               classify(current["text"], pattern), current["text"], " ".join(current["body"]),
                               current["source_first"]))
 
-    for line in spec.read_text().splitlines():
+    for line in spec.read_text(encoding="utf-8").splitlines():
         if line.startswith("## "):
             close()
             current = None
@@ -118,7 +118,7 @@ def _spec_items(root: Path, spec: Path, pattern: str) -> list[Item]:
 def _decision_item(root: Path, record: Path, pattern: str) -> Item:
     """Read one decision record's title and its `Source:` or `Decider:` line."""
     title, text, body, section = record.stem, "", [], ""
-    for line in record.read_text().splitlines():
+    for line in record.read_text(encoding="utf-8").splitlines():
         if line.startswith("# ") and title == record.stem:
             title = line[2:].strip()
         if line.startswith("## "):
@@ -336,7 +336,7 @@ def read_decisions(root: Path, known_ids: set[str] | None = None, human_pattern:
     known = known_ids or set()
     found = []
     for record in sorted((root / "docs" / "decisions").glob("[0-9]*.md")):
-        text = record.read_text(errors="replace")
+        text = record.read_text(errors="replace", encoding="utf-8")
         front = _front(text)
         opening = _FRONT.match(text)
         body = text[opening.end():] if opening else text

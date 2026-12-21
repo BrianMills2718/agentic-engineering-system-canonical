@@ -120,7 +120,7 @@ def keep_agent_issue(repo: str, title_: str, body: str, key: list[str], state: P
     retried the next run.
     """
     try:
-        last = json.loads(state.read_text())
+        last = json.loads(state.read_text(encoding="utf-8"))
     except (OSError, ValueError):  # no state yet, or a truncated file: treat as never run
         last = None
     try:
@@ -149,7 +149,7 @@ def keep_agent_issue(repo: str, title_: str, body: str, key: list[str], state: P
         return f"issue not kept ({type(exc).__name__})"
     if ok:
         state.parent.mkdir(parents=True, exist_ok=True)
-        state.write_text(json.dumps(key))
+        state.write_text(json.dumps(key), encoding="utf-8")
     return done
 
 
@@ -238,7 +238,7 @@ def set_aside_broken(tree: Path) -> list[str]:
     broken = []
     for meta in sorted((tree / "mutants").rglob("*.meta")):
         try:
-            json.loads(meta.read_text())
+            json.loads(meta.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             copy = meta.with_suffix("")  # mutants/src/x.py.meta -> mutants/src/x.py
             for part in (meta, copy, copy.with_name(copy.name + ".spans")):
@@ -262,11 +262,11 @@ def stalled(progress: Path, stopped: bool, unchecked: int) -> int | None:
     """Record this run's progress in `progress`; return the last run's unchecked count when both runs were stopped at
     the limit and this one left no fewer mutants unchecked, else None."""
     try:
-        last = json.loads(progress.read_text())
+        last = json.loads(progress.read_text(encoding="utf-8"))
     except (OSError, ValueError):  # first run, or a truncated file
         last = None
     progress.parent.mkdir(parents=True, exist_ok=True)
-    progress.write_text(json.dumps({"stopped": stopped, "unchecked": unchecked}))
+    progress.write_text(json.dumps({"stopped": stopped, "unchecked": unchecked}), encoding="utf-8")
     if (stopped and isinstance(last, dict) and last.get("stopped")
             and isinstance(last.get("unchecked"), int) and unchecked >= last["unchecked"]):
         return last["unchecked"]

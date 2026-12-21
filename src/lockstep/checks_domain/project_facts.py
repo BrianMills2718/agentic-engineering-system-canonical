@@ -144,7 +144,7 @@ def declarations(root: Path) -> list[dict]:
     config = root/'lockstep.yaml'
     if not config.is_file():
         return []
-    data = yaml.safe_load(config.read_text()) or {}
+    data = yaml.safe_load(config.read_text(encoding="utf-8")) or {}
     if not isinstance(data, dict):
         raise ProjectionError('lockstep.yaml must hold a mapping')
     rows = data.get('projections', [])
@@ -235,7 +235,7 @@ def _select_items(path: Path, data: dict, items: str, fields: list[str], key: st
 
 def _facts(path: Path, fields: list[str], symbol: str | None, text: str | None = None, items: str | None = None,
            key: str = 'id') -> dict | list[dict]:
-    text = path.read_text() if text is None else text
+    text = path.read_text(encoding="utf-8") if text is None else text
     data = _python_facts(path, text, symbol) if path.suffix == '.py' else _structured_facts(path, text, symbol)
     if items is not None:
         return _select_items(path, data, items, fields, key)
@@ -292,7 +292,7 @@ def render(root: Path, contents: dict[Path, str] | None = None, *, skipped_exter
     """Compose facts with already rendered contents, validating all inputs before writes."""
     rows = declarations(root)
     config = root/'lockstep.yaml'
-    data = yaml.safe_load(config.read_text()) if config.is_file() else {}
+    data = yaml.safe_load(config.read_text(encoding="utf-8")) if config.is_file() else {}
     base = (data or {}).get('source_base_url')
     if base is not None:
         if not isinstance(base, str):
@@ -308,7 +308,7 @@ def render(root: Path, contents: dict[Path, str] | None = None, *, skipped_exter
         target = _path(root, row['target'])
         ident = row['id']
         start, end = f'<!-- lockstep facts: {ident} -->', f'<!-- /lockstep facts: {ident} -->'
-        text = rendered.get(target, target.read_text())
+        text = rendered.get(target, target.read_text(encoding="utf-8"))
         if text.count(start) != 1 or text.count(end) != 1 or text.index(start) >= text.index(end):
             raise ProjectionError(f'{row["target"]}: projection {ident} needs exactly one ordered marker pair')
         middle = text[text.index(start)+len(start):text.index(end)]
@@ -337,7 +337,7 @@ def project_facts(root: Path, check: bool = False, rendered: dict[Path, str] | N
     contents = render(root, skipped_external=skipped_external) if rendered is None else rendered
     changed = []
     for path, text in contents.items():
-        if not path.exists() or path.read_text() != text:
+        if not path.exists() or path.read_text(encoding="utf-8") != text:
             changed.append(path.relative_to(root).as_posix())
             if not check:
                 mode = stat.S_IMODE(path.stat().st_mode) if path.exists() else 0o644
@@ -365,14 +365,14 @@ def _trace_path(root: Path) -> Path:
 def _append_trace(root: Path, event: dict) -> None:
     trace = _trace_path(root)
     trace.parent.mkdir(exist_ok=True)
-    with trace.open('a') as f:
+    with trace.open('a', encoding="utf-8") as f:
         f.write(json.dumps(event, default=_json_default)+'\n')
 
 
 def _declared_inputs(root: Path) -> list[dict]:
     """Keep source identity on invalid-input traces, never copy source/tool payloads."""
     try:
-        config = yaml.safe_load((root/'lockstep.yaml').read_text())
+        config = yaml.safe_load((root/'lockstep.yaml').read_text(encoding="utf-8"))
         rows = config.get('projections', []) if isinstance(config, dict) else []
         return [{'source': row['source'], 'fields': row.get('fields', []), **({'items': row['items']} if isinstance(row.get('items'), str) else {})}
                 for row in rows if isinstance(row, dict) and isinstance(row.get('source'), str)

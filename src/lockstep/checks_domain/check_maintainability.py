@@ -168,7 +168,7 @@ def _duplicates(cwd: Path, files: list[str]) -> dict[str, list[str]]:
     """
     seen: dict = defaultdict(list)
     for name in files:
-        lines = _code_lines((cwd / name).read_text(errors="replace"))
+        lines = _code_lines((cwd / name).read_text(errors="replace", encoding="utf-8"))
         for i in range(len(lines) - WINDOW + 1):
             seen[hashlib.sha1("\n".join(lines[i:i + WINDOW]).encode()).hexdigest()[:16]].append(name)
     return {key: sorted(where) for key, where in seen.items() if len(where) > 1}
@@ -184,7 +184,7 @@ def _findings(cwd: Path, files: list[str]) -> dict:
             complexity[hit.group("name")].append([int(hit.group("n")), item["filename"]])
         else:
             plain[f"{item['code']} {item['message']}"].append(item["filename"])
-    lines = {f: count_prod_lines((cwd / f).read_text(errors="replace")) for f in files}
+    lines = {f: count_prod_lines((cwd / f).read_text(errors="replace", encoding="utf-8")) for f in files}
     return {"plain": dict(plain), "cx": dict(complexity), "dup": _duplicates(cwd, files), "lines": lines}
 
 
@@ -197,7 +197,7 @@ def _base_findings(root: Path, base: str, folders: list[str]) -> dict:
     script = hashlib.sha256(Path(__file__).read_bytes() + Path(ship_sprawl.__file__).read_bytes() + ",".join(folders).encode()).hexdigest()[:16]
     cached = common / "maintainability-ratchet" / f"{sha}-{script}.json"
     try:
-        return json.loads(cached.read_text())
+        return json.loads(cached.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         pass  # no cache yet, or a damaged one: compute again and overwrite it
     with tempfile.TemporaryDirectory() as tmp:
@@ -209,7 +209,7 @@ def _base_findings(root: Path, base: str, folders: list[str]) -> dict:
     fd, temp = tempfile.mkstemp(dir=cached.parent, suffix=".tmp")
     os.close(fd)
     try:
-        Path(temp).write_text(json.dumps(found))
+        Path(temp).write_text(json.dumps(found), encoding="utf-8")
         os.replace(temp, cached)
     except BaseException:
         Path(temp).unlink(missing_ok=True)

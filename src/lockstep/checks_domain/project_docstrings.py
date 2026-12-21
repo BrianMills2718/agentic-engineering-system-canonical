@@ -332,7 +332,7 @@ def _coverage(ident: str, status: Report) -> str:
 
 def _plan_text(path: Path, ids: list[str], status: Report) -> str:
     """Return the plan's content with its status block rewritten after the `Closes:` paragraph."""
-    original = path.read_text()
+    original = path.read_text(encoding="utf-8")
     m = CLOSES.search(original)
     assert m is not None  # plan_files listed only files with a Closes: line
     head, tail = original[: m.end()], _BLOCK.sub("", original[m.end() :], count=1).lstrip("\n")

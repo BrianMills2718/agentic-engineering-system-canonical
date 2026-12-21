@@ -189,10 +189,10 @@ def _change(root: Path, folder: Path) -> ChangePlan:
     """Read the IDs an OpenSpec change folder names: its delta headings, `Closes:` and `Wording-only:` lines."""
     plan = ChangePlan(folder.relative_to(root).as_posix())
     for spec in sorted(folder.glob("specs/*/spec.md")):
-        plan.names |= {f"{spec.parent.name}/{slug(m.group(1))}" for m in _REQUIREMENT.finditer(spec.read_text())}
+        plan.names |= {f"{spec.parent.name}/{slug(m.group(1))}" for m in _REQUIREMENT.finditer(spec.read_text(encoding="utf-8"))}
     proposal = folder / "proposal.md"
     if proposal.is_file():
-        text = proposal.read_text()
+        text = proposal.read_text(encoding="utf-8")
         plan.wording_only = _listed(text, WORDING_ONLY)
         plan.names |= set(_listed(text, CLOSES)) | set(plan.wording_only)
         plan.declared_in = proposal.relative_to(root).as_posix()
@@ -226,7 +226,7 @@ def change_set(root: Path, old: Path, base: str = "") -> list[ChangePlan]:
             plans.append(_change(root, folder))
     for page in sorted((root / "docs" / "plans").glob("*.md")):
         if _differs(page, old / page.relative_to(root)):
-            text = page.read_text()
+            text = page.read_text(encoding="utf-8")
             wording = _listed(text, WORDING_ONLY)
             rel = page.relative_to(root).as_posix()
             plan = ChangePlan(rel, set(_listed(text, CLOSES)) | set(wording), wording, rel)
@@ -312,7 +312,7 @@ def _function_source(path: Path, name: str) -> str | None:
     """Return the source of the first function called name in path, decorators included, or None."""
     if not path.is_file():
         return None
-    text = path.read_text()
+    text = path.read_text(encoding="utf-8")
     lines = text.splitlines()
     for node in ast.walk(ast.parse(text, filename=str(path))):
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == name:
