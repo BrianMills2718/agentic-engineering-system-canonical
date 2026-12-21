@@ -59,12 +59,13 @@ Requirement text (generated):
         whole-tree check SHALL allow editing planned files without injecting OpenSpec prose at edit
         time and without blocking on stale docstring copies during `PreToolUse` edits.
     check-layout/aes-plans-every-tracked-file: This repository's `lockstep.yaml` SHALL govern its
-        domain folders (`src/lockstep/ship_domain/`, `src/lockstep/guard_domain/`,
-        `src/lockstep/checks_domain/`) directly by OpenSpec 1-behavior convention (without a
-        hand-maintained `layout:` list) and SHALL set `file_index: true` so `lockstep check project`
-        generates `generated/files.md` directly from each Git-tracked file's own file-local metadata
-        (module docstring first sentence, Markdown front-matter `description:` / `## Purpose` / `#
-        Heading`, or comment/type fallback), linked from `wiki/index.md`.
+        domain and add-on folders (`src/lockstep/ship_domain/`, `src/lockstep/guard_domain/`,
+        `src/lockstep/checks_domain/`, `src/aes_addons/worktree_cleanup/`) directly by OpenSpec
+        1-behavior convention (without a hand-maintained `layout:` list) and SHALL set `file_index:
+        true` so `lockstep check project` generates `generated/files.md` directly from each
+        Git-tracked file's own file-local metadata (module docstring first sentence, Markdown
+        front-matter `description:` / `## Purpose` / `# Heading`, or comment/type fallback), linked
+        from `wiki/index.md`.
     check-layout/each-check-can-be-set-to-block-warn-or-off-in-lockstep-yaml: `lockstep check
         <name>` (`trace`, `arch`, `test-first`, `sources`, `docmeta` and the others) SHALL read
         `checks:` in `lockstep.yaml` at the repository root, where each check is `block` (the
@@ -100,13 +101,14 @@ Requirement text (generated):
         that hold them, their public typed seams, the requirements they implement and the tests or
         other checks that establish success. Then implement inside those boundaries. In the layout
         route, OpenSpec owns behavior and `lockstep.yaml` owns file purpose, requirement links, test
-        paths and optional exports. This repository SHALL govern its own domain packages directly by
-        1-behavior convention: its `lockstep.yaml` SHALL list `src/lockstep/ship_domain/`,
-        `src/lockstep/guard_domain/`, and `src/lockstep/checks_domain/` under `governed:`, SHALL
-        mark them `fixed:`, every non-`__init__.py` tracked module under those folders SHALL match
-        an OpenSpec capability `openspec/specs/<kebab-name>/spec.md` and declare `Implements:
-        <kebab-name>/...`, and its `.claude/settings.json` and `.codex/hooks.json` SHALL run
-        `lockstep-hook` before edits.
+        paths and optional exports. This repository SHALL govern its own domain and add-on packages
+        directly by 1-behavior convention: its `lockstep.yaml` SHALL list
+        `src/lockstep/ship_domain/`, `src/lockstep/guard_domain/`, `src/lockstep/checks_domain/`,
+        and `src/aes_addons/worktree_cleanup/` under `governed:`, SHALL mark them `fixed:`, every
+        non-`__init__.py`/`__main__.py` tracked module under those folders SHALL match an OpenSpec
+        capability `openspec/specs/<kebab-name>/spec.md` and declare `Implements: <kebab-name>/...`,
+        and its `.claude/settings.json` and `.codex/hooks.json` SHALL run `lockstep-hook` before
+        edits.
     check-layout/lockstep-installs-from-aes-canonical: Installing this repository SHALL provide the
         Python package `lockstep` and the commands `lockstep` and `lockstep-hook`, which run
         Lockstep's whole-tree check and its agent edit hook. Running `lockstep --help` or `lockstep

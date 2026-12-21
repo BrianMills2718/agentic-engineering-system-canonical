@@ -46,13 +46,13 @@ Implemented by:
 
 ID: `check-layout/aes-plans-every-tracked-file` — Status: **implemented and tested**
 
-This repository's `lockstep.yaml` SHALL govern its domain folders (`src/lockstep/ship_domain/`, `src/lockstep/guard_domain/`, `src/lockstep/checks_domain/`) directly by OpenSpec 1-behavior conventi... ([spec](../../openspec/specs/check-layout/spec.md))
+This repository's `lockstep.yaml` SHALL govern its domain and add-on folders (`src/lockstep/ship_domain/`, `src/lockstep/guard_domain/`, `src/lockstep/checks_domain/`, `src/aes_addons/worktree_clea... ([spec](../../openspec/specs/check-layout/spec.md))
 
 Implemented by:
 
 - `lockstep.checks_domain.check_layout` — [`src/lockstep/checks_domain/check_layout.py:1`](../../src/lockstep/checks_domain/check_layout.py#L1)
 
-- Scenario `every-tracked-file-has-a-planned-row-and-the-catalog-page-is-current`: tested by `tests/lockstep/test_aes_plans_every_file.py::test_every_tracked_file_has_a_planned_row_and_the_catalog_page_is_current` ([`tests/lockstep/test_aes_plans_every_file.py:20`](../../tests/lockstep/test_aes_plans_every_file.py#L20))
+- Scenario `every-tracked-file-has-a-planned-row-and-the-catalog-page-is-current`: tested by `tests/lockstep/test_aes_plans_every_file.py::test_every_tracked_file_has_a_planned_row_and_the_catalog_page_is_current` ([`tests/lockstep/test_aes_plans_every_file.py:25`](../../tests/lockstep/test_aes_plans_every_file.py#L25))
 
 ## each check can be set to block warn or off in lockstep yaml
 
@@ -126,7 +126,7 @@ Implemented by:
 
 - `lockstep.checks_domain.check_layout` — [`src/lockstep/checks_domain/check_layout.py:1`](../../src/lockstep/checks_domain/check_layout.py#L1)
 
-- Scenario `every-package-file-is-planned-and-the-hook-refuses-an-unplanned-one`: tested by `tests/lockstep/test_lockstep_governs_its_own_package.py::test_every_package_file_is_planned_and_the_hook_refuses_an_unplanned_one` ([`tests/lockstep/test_lockstep_governs_its_own_package.py:23`](../../tests/lockstep/test_lockstep_governs_its_own_package.py#L23))
+- Scenario `every-package-file-is-planned-and-the-hook-refuses-an-unplanned-one`: tested by `tests/lockstep/test_lockstep_governs_its_own_package.py::test_every_package_file_is_planned_and_the_hook_refuses_an_unplanned_one` ([`tests/lockstep/test_lockstep_governs_its_own_package.py:33`](../../tests/lockstep/test_lockstep_governs_its_own_package.py#L33))
 
 ## lockstep installs from aes canonical
 
@@ -170,4 +170,4 @@ Implemented by:
 - Scenario `a-planned-file-s-edit-hands-over-its-requirement`: tested by `tests/lockstep/test_lockstep_layout_plan.py::test_the_edit_hook_hands_over_the_openspec_requirement` ([`tests/lockstep/test_lockstep_layout_plan.py:92`](../../tests/lockstep/test_lockstep_layout_plan.py#L92))
 - Scenario `the-whole-tree-check-reads-the-layout`: tested by `tests/lockstep/test_lockstep_layout_plan.py::test_lockstep_check_allows_the_laid_out_tree_and_blocks_an_unplanned_file` ([`tests/lockstep/test_lockstep_layout_plan.py:105`](../../tests/lockstep/test_lockstep_layout_plan.py#L105))
 - Scenario `a-layout-row-must-name-real-requirements`: tested by `tests/lockstep/test_lockstep_layout_plan.py::test_a_row_naming_an_unknown_requirement_or_no_purpose_is_reported` ([`tests/lockstep/test_lockstep_layout_plan.py:116`](../../tests/lockstep/test_lockstep_layout_plan.py#L116))
-- Scenario `a-governed-entry-covers-what-it-names`: tested by `tests/lockstep/test_aes_plans_every_file.py::test_a_governed_entry_covers_what_it_names` ([`tests/lockstep/test_aes_plans_every_file.py:37`](../../tests/lockstep/test_aes_plans_every_file.py#L37))
+- Scenario `a-governed-entry-covers-what-it-names`: tested by `tests/lockstep/test_aes_plans_every_file.py::test_a_governed_entry_covers_what_it_names` ([`tests/lockstep/test_aes_plans_every_file.py:42`](../../tests/lockstep/test_aes_plans_every_file.py#L42))

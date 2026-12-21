@@ -192,7 +192,7 @@ def side_file_problems(root: Path, plan: dict) -> list[str]:
     proto = data.get("prototype_exempt")
     if proto is not None and not isinstance(proto, bool):
         problems.append(f"{SIDE_FILE}: prototype_exempt must be true or false, not {proto!r}.")
-    # Read by the worktree-cleanup add-on (worktree-cleanup/count-ignored-files-a-repository-declares-regenerable-as-caches).
+    # Read by the worktree-cleanup add-on (worktree-removal/count-ignored-files-a-repository-declares-regenerable-as-caches).
     cleanup = (data.get("addons") or {}).get("worktree-cleanup") if isinstance(data.get("addons"), dict) else None
     regen = cleanup.get("regenerable") if isinstance(cleanup, dict) else None
     if regen is not None and (not isinstance(regen, list) or not all(_text(g) for g in regen)):

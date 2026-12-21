@@ -349,8 +349,8 @@ def convention_capability(root: Path, relpath: str) -> str | None:
     p = PurePosixPath(relpath)
     if p.suffix != ".py":
         return None
-    if p.name == "__init__.py":
-        return "__init__"
+    if p.name in ("__init__.py", "__main__.py"):
+        return p.stem
     kebab = p.stem.replace("_", "-")
     if (root / "openspec" / "specs" / kebab / "spec.md").is_file():
         return kebab

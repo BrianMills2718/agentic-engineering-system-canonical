@@ -8,6 +8,6 @@ from pathlib import Path
 
 if __package__ in (None, ""):
     sys.path[0] = str(Path(__file__).resolve().parents[2])
-from aes_addons.worktree_cleanup.sweep import main
+from aes_addons.worktree_cleanup.worktree_sweep import main
 
 sys.exit(main())

@@ -1,9 +1,11 @@
 """Leftovers a sweep can verify as safe: launcher and stale-unit locks, generated-file changes, and loose folders.
 
-Implements: worktree-cleanup/remove-leftovers-the-sweep-can-verify-as-safe
+Status: Active; verifies and cleans configured safe leftover worktrees, stale locks, and empty/orphaned folders.
+
+Implements: worktree-leftovers/remove-leftovers-the-sweep-can-verify-as-safe
 
 Requirement text (generated):
-    worktree-cleanup/remove-leftovers-the-sweep-can-verify-as-safe: `aes-worktree-cleanup` SHALL
+    worktree-leftovers/remove-leftovers-the-sweep-can-verify-as-safe: `aes-worktree-cleanup` SHALL
         also clear five kinds of leftover, each switched by a key of `addons.worktree-cleanup` (all
         on by default; a switch must be `true` or `false`, a list a list of non-empty text; anything
         else exits 2): 1. A lock whose reason is listed in `launcher_lock_reasons` (default `ui-open
@@ -51,10 +53,10 @@ from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
 
-from aes_addons.worktree_cleanup.gitlane import Lane, git
-from aes_addons.worktree_cleanup.removal import ASIDE_SUFFIX, _unwritable_folder, ignored_keep_reason
-from aes_addons.worktree_cleanup.settings import AddonSettings
-from aes_addons.worktree_cleanup.usage import busy, unit_dirs
+from aes_addons.worktree_cleanup.worktree_gitlane import Lane, git
+from aes_addons.worktree_cleanup.worktree_removal import ASIDE_SUFFIX, _unwritable_folder, ignored_keep_reason
+from aes_addons.worktree_cleanup.worktree_settings import AddonSettings
+from aes_addons.worktree_cleanup.worktree_usage import busy, unit_dirs
 
 UNIT_LOCK = re.compile(r"systemd unit (\S+) runs from here")
 BROKEN_SUFFIX = ".broken-registration"

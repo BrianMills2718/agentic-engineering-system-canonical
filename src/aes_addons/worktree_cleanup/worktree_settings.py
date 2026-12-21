@@ -5,10 +5,21 @@ The add-on's own switches come from `addons.worktree-cleanup` in the YAML file t
 Account wrappers, the owner and the canonical-lock tool stay in `graph-config.yaml` beside the project graph.
 Everything is read when needed, never at import.
 
-Implements: worktree-cleanup/switch-and-tune-the-add-on-from-the-aes-settings-file, worktree-cleanup/settings-come-from-config
+Status: Active; loads `addons.worktree-cleanup` switches, `graph-config.yaml` wrappers, and regenerable globs.
+
+Implements: worktree-settings/settings-come-from-config
+Implements: worktree-settings/switch-and-tune-the-add-on-from-the-aes-settings-file
 
 Requirement text (generated):
-    worktree-cleanup/switch-and-tune-the-add-on-from-the-aes-settings-file: `aes-worktree-cleanup`
+    worktree-settings/settings-come-from-config: The gh command that asks GitHub for a merged pull
+        request SHALL be `$LANE_SWEEP_GH` when set, else the wrapper `github_accounts:` in
+        `graph-config.yaml` (beside `$PROJECT_GRAPH`, default
+        `~/code2/aes-config/PROJECT_GRAPH.json`) names for the repository's owner, else the one it
+        names for the top-level `owner:`, else `gh`. The canonical-lock tool SHALL be
+        `$LANE_SWEEP_CANONICAL_LOCK`, else the `canonical_lock:` key; when neither names one, a
+        primary checkout moves with `git merge --ff-only`. Settings SHALL be read when needed, never
+        at import, so a machine without the file still sweeps.
+    worktree-settings/switch-and-tune-the-add-on-from-the-aes-settings-file: `aes-worktree-cleanup`
         SHALL read its settings from the `addons.worktree-cleanup` mapping of the YAML file named by
         the `settings:` key of the AES machine config (`$AES_CONFIG`, default
         `~/.config/aes/config.yaml`; `~` expanded). The keys are `on` (default true; a YAML 1.1
@@ -25,14 +36,6 @@ Requirement text (generated):
         add-on is off and exit 0, reading no repository and changing nothing. Command-line flags and
         the `LANE_SWEEP_*` environment variables SHALL override the file. The settings SHALL be read
         when the command runs, never at import.
-    worktree-cleanup/settings-come-from-config: The gh command that asks GitHub for a merged pull
-        request SHALL be `$LANE_SWEEP_GH` when set, else the wrapper `github_accounts:` in
-        `graph-config.yaml` (beside `$PROJECT_GRAPH`, default
-        `~/code2/aes-config/PROJECT_GRAPH.json`) names for the repository's owner, else the one it
-        names for the top-level `owner:`, else `gh`. The canonical-lock tool SHALL be
-        `$LANE_SWEEP_CANONICAL_LOCK`, else the `canonical_lock:` key; when neither names one, a
-        primary checkout moves with `git merge --ff-only`. Settings SHALL be read when needed, never
-        at import, so a machine without the file still sweeps.
 """
 
 from __future__ import annotations
@@ -165,26 +168,7 @@ def regenerable_globs(text: str | None) -> tuple[str, ...]:
     A missing file, invalid YAML or a value that is not a list of non-empty text counts nothing extra, so the
     repository's lanes are kept as before and the sweep of other repositories goes on.
 
-    Implements: worktree-cleanup/count-ignored-files-a-repository-declares-regenerable-as-caches
 
-    Requirement text (generated):
-        worktree-cleanup/count-ignored-files-a-repository-declares-regenerable-as-caches:
-            `aes-worktree-cleanup` SHALL read `addons.worktree-cleanup.regenerable`, a list of path
-            globs relative to the repository root, from `lockstep.yaml` on the repository's remote
-            default branch, and SHALL count an ignored path as a regenerable cache when the path, or
-            any folder above it, matches one of the globs (Python `fnmatch`, where `*` also matches
-            `/`). This applies to every check of ignored non-cache files ("Remove finished lanes and
-            report the rest", archive, rescue and leftover clones) and to files inside an ignored
-            folder that git reports as one entry; a folder holding only declared files is not
-            listed. A declaration that exists only on a lane's own branch or working tree SHALL NOT
-            count. A repository with no `lockstep.yaml` on that branch, no such key, a file that is
-            not valid YAML, or a value that is not a list of non-empty text SHALL count nothing
-            extra, so its lanes are kept as before, and the sweep SHALL go on. `lockstep.yaml` SHALL
-            accept a top-level `addons:` mapping, and `lockstep check` SHALL report an
-            `addons.worktree-cleanup.regenerable` that is not a list of non-empty text. A repository
-            made from the template SHALL declare `docs/links.json`, `docs/status.md` and
-            `generated/wiki/results.md`, which `lockstep check project` writes and the template's
-            `.gitignore` ignores.
     """
     if not text:
         return ()

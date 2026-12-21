@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from aes_addons.worktree_cleanup import gitlane, removal, settings, sweep as cleanup
+from aes_addons.worktree_cleanup import worktree_gitlane as gitlane, worktree_removal as removal, worktree_settings as settings, worktree_sweep as cleanup
 
 pytestmark = [
     pytest.mark.skip_ok("worktree-cleanup add-on tests require Linux /proc, systemd, and POSIX symlinks"),
@@ -93,7 +93,7 @@ def branch_exists(work: Path, name: str) -> bool:
     return bool(git(work, "branch", "--list", name))
 
 
-@pytest.mark.req("worktree-cleanup/a-clean-lane-whose-commits-are-on-main-is-removed", existing=True)
+@pytest.mark.req("worktree-sweep/a-clean-lane-whose-commits-are-on-main-is-removed", existing=True)
 def test_a_clean_lane_whose_commits_are_on_main_is_removed(repo):
     wt = lane(repo, "done")
     (wt / "build").mkdir()
@@ -105,8 +105,8 @@ def test_a_clean_lane_whose_commits_are_on_main_is_removed(repo):
     assert not branch_exists(repo, "done")
 
 
-@pytest.mark.req("worktree-cleanup/a-squash-merged-lane-is-removed", existing=True)
-@pytest.mark.req("worktree-cleanup/a-shipped-lane-is-removed-right-after-merge", existing=True)
+@pytest.mark.req("worktree-sweep/a-squash-merged-lane-is-removed", existing=True)
+@pytest.mark.req("worktree-sweep/a-shipped-lane-is-removed-right-after-merge", existing=True)
 def test_a_squash_merged_lane_is_removed(repo):
     wt = lane(repo, "squashed")
     git(repo, "merge", "-q", "--squash", "squashed")
@@ -118,7 +118,7 @@ def test_a_squash_merged_lane_is_removed(repo):
     assert not branch_exists(repo, "squashed")
 
 
-@pytest.mark.req("worktree-cleanup/a-lane-with-uncommitted-changes-is-kept", existing=True)
+@pytest.mark.req("worktree-sweep/a-lane-with-uncommitted-changes-is-kept", existing=True)
 def test_a_lane_with_uncommitted_changes_is_kept(repo, capsys):
     wt = lane(repo, "dirty")
     land_on_main(repo, "dirty")
@@ -129,7 +129,7 @@ def test_a_lane_with_uncommitted_changes_is_kept(repo, capsys):
     assert "uncommitted changes" in capsys.readouterr().out
 
 
-@pytest.mark.req("worktree-cleanup/a-lane-with-submodules-is-kept-not-failed", existing=True)
+@pytest.mark.req("worktree-sweep/a-lane-with-submodules-is-kept-not-failed", existing=True)
 def test_a_lane_with_submodules_is_kept_not_failed(repo, capsys):
     # 2026-11-11: every run failed on worktrees/sbm-planning-package; git will not move or remove a worktree
     # containing submodules without --force, which the sweep never uses.
@@ -144,7 +144,7 @@ def test_a_lane_with_submodules_is_kept_not_failed(repo, capsys):
     assert "submodules" in capsys.readouterr().out
 
 
-@pytest.mark.req("worktree-cleanup/a-locked-worktree-is-kept", existing=True)
+@pytest.mark.req("worktree-sweep/a-locked-worktree-is-kept", existing=True)
 def test_a_locked_worktree_is_kept(repo, capsys):
     # 2026-11-05 to 2026-11-13: the sweep removed process_tracing's pinned llm_client checkout six times
     # (~/code2/.lane-sweep-logs/2026-11-13.log:337). It is a detached worktree at a commit on the default
@@ -158,7 +158,7 @@ def test_a_locked_worktree_is_kept(repo, capsys):
     assert f"keep {pin} [detached]: locked: pinned runtime for another project; not a lane" in capsys.readouterr().out
 
 
-@pytest.mark.req("worktree-cleanup/a-locked-worktree-is-kept", existing=True)  # guard: the control, true before the change
+@pytest.mark.req("worktree-sweep/a-locked-worktree-is-kept", existing=True)  # guard: the control, true before the change
 def test_the_same_worktree_unlocked_is_removed(repo):
     # The control for the test above: without the lock the sweep removes it.
     pin = repo.parent / "pinned-runtime"
@@ -168,7 +168,7 @@ def test_the_same_worktree_unlocked_is_removed(repo):
     assert not pin.exists()
 
 
-@pytest.mark.req("worktree-cleanup/a-lane-with-work-not-on-main-is-kept", existing=True)
+@pytest.mark.req("worktree-sweep/a-lane-with-work-not-on-main-is-kept", existing=True)
 def test_a_lane_with_work_not_on_main_is_kept(repo, capsys):
     wt = lane(repo, "unmerged")
     age(wt)
@@ -177,7 +177,7 @@ def test_a_lane_with_work_not_on_main_is_kept(repo, capsys):
     assert "work not on origin/main" in capsys.readouterr().out
 
 
-@pytest.mark.req("worktree-cleanup/a-lane-a-process-is-working-in-is-kept", existing=True)
+@pytest.mark.req("worktree-sweep/a-lane-a-process-is-working-in-is-kept", existing=True)
 def test_a_lane_a_process_is_working_in_is_kept(repo, capsys):
     wt = lane(repo, "busy")
     land_on_main(repo, "busy")
@@ -192,7 +192,7 @@ def test_a_lane_a_process_is_working_in_is_kept(repo, capsys):
     assert f"in use by process {proc.pid}" in capsys.readouterr().out
 
 
-@pytest.mark.req("worktree-cleanup/a-lane-a-systemd-unit-runs-from-is-kept", existing=True)
+@pytest.mark.req("worktree-sweep/a-lane-a-systemd-unit-runs-from-is-kept", existing=True)
 def test_a_lane_a_systemd_unit_runs_from_is_kept(repo, capsys, tmp_path, monkeypatch):
     wt = lane(repo, "timer-job")
     land_on_main(repo, "timer-job")
@@ -206,7 +206,7 @@ def test_a_lane_a_systemd_unit_runs_from_is_kept(repo, capsys, tmp_path, monkeyp
     assert "the systemd unit job.service runs from it" in capsys.readouterr().out
 
 
-@pytest.mark.req("worktree-cleanup/a-lane-a-pending-transient-timer-runs-from-is-kept", existing=True)
+@pytest.mark.req("worktree-usage/a-lane-a-pending-transient-timer-runs-from-is-kept", existing=True)
 def test_a_lane_a_pending_transient_timer_runs_from_is_kept(repo, capsys, tmp_path, monkeypatch):
     """`systemd-run --user --on-calendar` writes its unit to $XDG_RUNTIME_DIR/systemd/transient, not ~/.config (#76)."""
     wt = lane(repo, "pass2-runtime")
@@ -232,7 +232,7 @@ def test_a_lane_a_pending_transient_timer_runs_from_is_kept(repo, capsys, tmp_pa
     assert "the systemd unit run-u123.service runs from it" in capsys.readouterr().out
 
 
-@pytest.mark.req("worktree-cleanup/a-lane-named-only-in-a-unit-s-drop-in-is-kept", existing=True)
+@pytest.mark.req("worktree-usage/a-lane-named-only-in-a-unit-s-drop-in-is-kept", existing=True)
 def test_a_lane_named_only_in_a_unit_drop_in_is_kept(repo, capsys, tmp_path, monkeypatch):
     wt = lane(repo, "drop-in-job")
     land_on_main(repo, "drop-in-job")
@@ -247,7 +247,7 @@ def test_a_lane_named_only_in_a_unit_drop_in_is_kept(repo, capsys, tmp_path, mon
     assert "the systemd unit job.service runs from it" in capsys.readouterr().out
 
 
-@pytest.mark.req("worktree-cleanup/a-unit-that-names-another-folder-does-not-keep-a-lane", existing=True)  # guard: the old scan did not over-keep either
+@pytest.mark.req("worktree-usage/a-unit-that-names-another-folder-does-not-keep-a-lane", existing=True)  # guard: the old scan did not over-keep either
 def test_a_unit_that_names_another_folder_does_not_keep_a_lane(repo, tmp_path, monkeypatch):
     wt = lane(repo, "job")
     land_on_main(repo, "job")
@@ -261,7 +261,7 @@ def test_a_unit_that_names_another_folder_does_not_keep_a_lane(repo, tmp_path, m
     assert not wt.exists() and not branch_exists(repo, "job")
 
 
-@pytest.mark.req("worktree-cleanup/a-lane-a-process-runs-code-from-is-kept", existing=True)
+@pytest.mark.req("worktree-sweep/a-lane-a-process-runs-code-from-is-kept", existing=True)
 def test_a_lane_a_process_runs_code_from_is_kept(repo, capsys, tmp_path):
     wt = lane(repo, "runs-from")
     land_on_main(repo, "runs-from")
@@ -279,7 +279,7 @@ def test_a_lane_a_process_runs_code_from_is_kept(repo, capsys, tmp_path):
     assert f"in use by process {proc.pid}" in capsys.readouterr().out
 
 
-@pytest.mark.req("worktree-cleanup/a-new-lane-with-no-commits-is-kept", existing=True)
+@pytest.mark.req("worktree-sweep/a-new-lane-with-no-commits-is-kept", existing=True)
 def test_a_new_lane_with_no_commits_is_kept(repo, capsys):
     wt = lane(repo, "fresh", change=None)
     age(wt, minutes=60)  # past the 30-minute limit, inside the 24-hour one for empty branches
@@ -288,7 +288,7 @@ def test_a_new_lane_with_no_commits_is_kept(repo, capsys):
     assert "recently active" in capsys.readouterr().out
 
 
-@pytest.mark.req("worktree-cleanup/a-removal-can-be-undone", existing=True)
+@pytest.mark.req("worktree-sweep/a-removal-can-be-undone", existing=True)
 def test_a_removal_can_be_undone(repo, tmp_path):
     wt = lane(repo, "undo")
     tip = git(wt, "rev-parse", "HEAD")
@@ -302,7 +302,7 @@ def test_a_removal_can_be_undone(repo, tmp_path):
     assert git(repo, "rev-parse", "undo") == tip
 
 
-@pytest.mark.req("worktree-cleanup/without-apply-nothing-changes", existing=True)
+@pytest.mark.req("worktree-sweep/without-apply-nothing-changes", existing=True)
 def test_without_apply_nothing_changes(repo, capsys):
     wt = lane(repo, "report")
     land_on_main(repo, "report")
@@ -313,7 +313,7 @@ def test_without_apply_nothing_changes(repo, capsys):
     assert "removable" in out and "removed 0" in out
 
 
-@pytest.mark.req("worktree-cleanup/the-command-that-launched-the-sweep-does-not-hold-the-lane", existing=True)
+@pytest.mark.req("worktree-sweep/the-command-that-launched-the-sweep-does-not-hold-the-lane", existing=True)
 def test_the_command_that_launched_the_sweep_does_not_hold_the_lane(repo):
     wt = lane(repo, "piped")
     land_on_main(repo, "piped")
@@ -333,7 +333,7 @@ print(json.dumps([{"number": 12, "headRefOid": os.environ["FAKE_PR_HEAD"]}]))
 """
 
 
-@pytest.mark.req("worktree-cleanup/a-lane-at-a-merged-pull-request-head-is-removed", existing=True)
+@pytest.mark.req("worktree-sweep/a-lane-at-a-merged-pull-request-head-is-removed", existing=True)
 def test_a_lane_at_a_merged_pull_request_head_is_removed(repo, tmp_path, monkeypatch):
     wt = lane(repo, "merged-then-changed")
     tip = git(wt, "rev-parse", "HEAD")
@@ -371,7 +371,7 @@ def advance_origin(work: Path, text: str = "from elsewhere\n") -> str:
     return git(other, "rev-parse", "HEAD")
 
 
-@pytest.mark.req("worktree-cleanup/a-clean-idle-primary-checkout-is-fast-forwarded", existing=True)
+@pytest.mark.req("worktree-primary/a-clean-idle-primary-checkout-is-fast-forwarded", existing=True)
 def test_a_clean_idle_primary_checkout_is_fast_forwarded(repo, tmp_path):
     old = git(repo, "rev-parse", "HEAD")
     new = advance_origin(repo)
@@ -382,7 +382,7 @@ def test_a_clean_idle_primary_checkout_is_fast_forwarded(repo, tmp_path):
     assert f"fast-forward {repo.resolve()} [main] {old} -> {new}" in log
 
 
-@pytest.mark.req("worktree-cleanup/a-locked-primary-checkout-moves-through-canonical-lock-sync", existing=True)
+@pytest.mark.req("worktree-primary/a-locked-primary-checkout-moves-through-canonical-lock-sync", existing=True)
 def test_a_read_only_primary_checkout_is_moved_through_the_lock_tool(repo, tmp_path, monkeypatch):
     new = advance_origin(repo)
     calls = tmp_path / "calls.txt"
@@ -405,7 +405,7 @@ def test_a_read_only_primary_checkout_is_moved_through_the_lock_tool(repo, tmp_p
     assert calls.read_text().startswith(f"--sync {repo.resolve()}")
 
 
-@pytest.mark.req("worktree-cleanup/a-primary-checkout-with-uncommitted-changes-is-not-moved", existing=True)
+@pytest.mark.req("worktree-primary/a-primary-checkout-with-uncommitted-changes-is-not-moved", existing=True)
 def test_a_primary_checkout_with_uncommitted_changes_is_not_moved(repo, capsys):
     old = git(repo, "rev-parse", "HEAD")
     advance_origin(repo)
@@ -415,7 +415,7 @@ def test_a_primary_checkout_with_uncommitted_changes_is_not_moved(repo, capsys):
     assert f"skip fast-forward {repo.resolve()} [main]: uncommitted changes" in capsys.readouterr().out
 
 
-@pytest.mark.req("worktree-cleanup/a-primary-checkout-on-another-branch-is-not-moved", existing=True)
+@pytest.mark.req("worktree-primary/a-primary-checkout-on-another-branch-is-not-moved", existing=True)
 def test_a_primary_checkout_on_another_branch_is_not_moved(repo, capsys):
     old = git(repo, "rev-parse", "HEAD")
     git(repo, "checkout", "-q", "-b", "side")
@@ -425,7 +425,7 @@ def test_a_primary_checkout_on_another_branch_is_not_moved(repo, capsys):
     assert f"skip fast-forward {repo.resolve()} [side]: not on main" in capsys.readouterr().out
 
 
-@pytest.mark.req("worktree-cleanup/a-primary-checkout-with-its-own-commits-is-not-moved", existing=True)
+@pytest.mark.req("worktree-primary/a-primary-checkout-with-its-own-commits-is-not-moved", existing=True)
 def test_a_primary_checkout_with_its_own_commits_is_not_moved(repo, capsys):
     advance_origin(repo)
     (repo / "a.txt").write_text("local only\n")
@@ -436,7 +436,7 @@ def test_a_primary_checkout_with_its_own_commits_is_not_moved(repo, capsys):
     assert f"skip fast-forward {repo.resolve()} [main]: diverged from origin/main" in capsys.readouterr().out
 
 
-@pytest.mark.req("worktree-cleanup/a-primary-checkout-a-process-is-working-in-is-not-moved", existing=True)
+@pytest.mark.req("worktree-primary/a-primary-checkout-a-process-is-working-in-is-not-moved", existing=True)
 def test_a_primary_checkout_a_process_is_working_in_is_not_moved(repo, capsys):
     old = git(repo, "rev-parse", "HEAD")
     advance_origin(repo)
@@ -450,7 +450,7 @@ def test_a_primary_checkout_a_process_is_working_in_is_not_moved(repo, capsys):
     assert f"skip fast-forward {repo.resolve()} [main]: in use by process {proc.pid}" in capsys.readouterr().out
 
 
-@pytest.mark.req("worktree-cleanup/a-process-in-a-lane-nested-in-the-checkout-does-not-hold-it", existing=True)
+@pytest.mark.req("worktree-primary/a-process-in-a-lane-nested-in-the-checkout-does-not-hold-it", existing=True)
 def test_a_process_in_a_lane_nested_in_the_checkout_does_not_hold_it(repo):
     (repo / ".gitignore").write_text("build/\n.claude/\n")
     git(repo, "commit", "-q", "-am", "ignore nested lanes")
@@ -467,7 +467,7 @@ def test_a_process_in_a_lane_nested_in_the_checkout_does_not_hold_it(repo):
     assert git(repo, "rev-parse", "main") == new
 
 
-@pytest.mark.req("worktree-cleanup/without-apply-the-checkout-is-only-reported", existing=True)
+@pytest.mark.req("worktree-primary/without-apply-the-checkout-is-only-reported", existing=True)
 def test_without_apply_the_checkout_is_only_reported(repo, capsys):
     old = git(repo, "rev-parse", "HEAD")
     new = advance_origin(repo)
@@ -476,7 +476,7 @@ def test_without_apply_the_checkout_is_only_reported(repo, capsys):
     assert f"fast-forwardable {repo.resolve()} [main] {old[:12]} -> {new[:12]}" in capsys.readouterr().out
 
 
-@pytest.mark.req("worktree-cleanup/a-lane-a-process-imports-from-is-kept", existing=True)
+@pytest.mark.req("worktree-sweep/a-lane-a-process-imports-from-is-kept", existing=True)
 def test_a_lane_a_process_imports_from_is_kept(repo, capsys, tmp_path):
     wt = lane(repo, "imported")
     land_on_main(repo, "imported")
@@ -494,7 +494,7 @@ def test_a_lane_a_process_imports_from_is_kept(repo, capsys, tmp_path):
     assert f"in use by process {proc.pid}" in capsys.readouterr().out
 
 
-@pytest.mark.req("worktree-cleanup/a-lane-an-editable-install-points-into-is-kept", existing=True)
+@pytest.mark.req("worktree-sweep/a-lane-an-editable-install-points-into-is-kept", existing=True)
 def test_a_lane_an_editable_install_points_into_is_kept(repo, capsys, tmp_path):
     wt = lane(repo, "editable")
     land_on_main(repo, "editable")
@@ -518,7 +518,7 @@ def test_a_lane_an_editable_install_points_into_is_kept(repo, capsys, tmp_path):
     assert f"in use by process {proc.pid}" in capsys.readouterr().out
 
 
-@pytest.mark.req("worktree-cleanup/a-removal-that-fails-partway-leaves-no-half-tree-at-the-lane-s-path", existing=True)
+@pytest.mark.req("worktree-sweep/a-removal-that-fails-partway-leaves-no-half-tree-at-the-lane-s-path", existing=True)
 def test_a_removal_that_fails_partway_leaves_no_half_tree_at_the_lanes_path(repo, tmp_path, monkeypatch):
     # The pre-check below would catch an unwritable folder; switch it off to stand for a failure nobody can
     # foresee (a file appearing mid-delete, an immutable file, the sweep being killed).
@@ -549,7 +549,7 @@ def test_a_removal_that_fails_partway_leaves_no_half_tree_at_the_lanes_path(repo
             (aside / "build").chmod(0o755)
 
 
-@pytest.mark.req("worktree-cleanup/a-removal-that-times-out-leaves-the-lane-whole", existing=True)
+@pytest.mark.req("worktree-sweep/a-removal-that-times-out-leaves-the-lane-whole", existing=True)
 def test_a_removal_that_times_out_leaves_the_lane_whole(repo, tmp_path, monkeypatch):
     wt = lane(repo, "slow")
     land_on_main(repo, "slow")
@@ -570,7 +570,7 @@ def test_a_removal_that_times_out_leaves_the_lane_whole(repo, tmp_path, monkeypa
     assert "timed out" in log and "worktree-cleanup: repos 1, removed 0" in log
 
 
-@pytest.mark.req("worktree-cleanup/a-primary-checkout-with-a-git-lock-is-not-moved", existing=True)
+@pytest.mark.req("worktree-primary/a-primary-checkout-with-a-git-lock-is-not-moved", existing=True)
 def test_a_primary_checkout_with_a_git_lock_is_not_moved(repo, capsys):
     old = git(repo, "rev-parse", "HEAD")
     advance_origin(repo)
@@ -580,7 +580,7 @@ def test_a_primary_checkout_with_a_git_lock_is_not_moved(repo, capsys):
     assert f"skip fast-forward {repo.resolve()} [main]: index.lock present" in capsys.readouterr().out
 
 
-@pytest.mark.req("worktree-cleanup/a-lane-with-a-folder-that-cannot-be-written-is-kept-whole", existing=True)
+@pytest.mark.req("worktree-sweep/a-lane-with-a-folder-that-cannot-be-written-is-kept-whole", existing=True)
 def test_a_lane_with_a_folder_that_cannot_be_written_is_kept_whole(repo, tmp_path):
     wt = lane(repo, "readonly")
     land_on_main(repo, "readonly")
@@ -598,7 +598,7 @@ def test_a_lane_with_a_folder_that_cannot_be_written_is_kept_whole(repo, tmp_pat
         (wt / "build").chmod(0o755)
 
 
-@pytest.mark.req("worktree-cleanup/the-gh-wrapper-comes-from-graph-config", existing=True)
+@pytest.mark.req("worktree-settings/the-gh-wrapper-comes-from-graph-config", existing=True)
 def test_the_gh_wrapper_comes_from_graph_config(tmp_path, monkeypatch):
     """An owner listed under github_accounts gets its wrapper; any other owner gets the wrapper of `owner:`."""
     config = tmp_path / "graph-config.yaml"
@@ -615,7 +615,7 @@ def test_the_gh_wrapper_comes_from_graph_config(tmp_path, monkeypatch):
     assert settings.gh_for("Team/repo") == "gh-test"
 
 
-@pytest.mark.req("worktree-cleanup/no-config-uses-plain-gh-and-no-canonical-lock", existing=True)
+@pytest.mark.req("worktree-settings/no-config-uses-plain-gh-and-no-canonical-lock", existing=True)
 def test_no_config_uses_plain_gh_and_no_canonical_lock(tmp_path, monkeypatch):
     """Without graph-config.yaml the sweep still runs: plain gh, and checkouts move with a plain merge."""
     monkeypatch.setattr(settings, "CONFIG", tmp_path / "missing.yaml")
@@ -644,7 +644,7 @@ def day_log(tmp_path: Path) -> str:
     return next((tmp_path / "logs").glob("????-??-??.log")).read_text()
 
 
-@pytest.mark.req("worktree-cleanup/a-clean-idle-unmerged-lane-is-archived-and-removed-with-its-branch-kept", existing=True)
+@pytest.mark.req("worktree-removal/a-clean-idle-unmerged-lane-is-archived-and-removed-with-its-branch-kept", existing=True)
 def test_a_clean_idle_unmerged_lane_is_archived_and_removed_with_its_branch_kept(repo, tmp_path):
     wt = lane(repo, "abandoned")
     tip = git(wt, "rev-parse", "HEAD")
@@ -664,7 +664,7 @@ def test_a_clean_idle_unmerged_lane_is_archived_and_removed_with_its_branch_kept
     assert (wt / "a.txt").read_text() == "b\n"
 
 
-@pytest.mark.req("worktree-cleanup/a-detached-unmerged-lane-gets-an-archive-ref", existing=True)
+@pytest.mark.req("worktree-removal/a-detached-unmerged-lane-gets-an-archive-ref", existing=True)
 def test_a_detached_unmerged_lane_gets_an_archive_ref(repo, tmp_path):
     wt = repo.parent / "loose"
     git(repo, "worktree", "add", "-q", "--detach", str(wt), "main")
@@ -682,7 +682,7 @@ def test_a_detached_unmerged_lane_gets_an_archive_ref(repo, tmp_path):
     assert git(wt, "rev-parse", "HEAD") == tip
 
 
-@pytest.mark.req("worktree-cleanup/an-unmerged-lane-whose-tip-is-on-a-remote-branch-needs-no-bundle", existing=True)
+@pytest.mark.req("worktree-removal/an-unmerged-lane-whose-tip-is-on-a-remote-branch-needs-no-bundle", existing=True)
 def test_an_unmerged_lane_whose_tip_is_on_a_remote_branch_needs_no_bundle(repo, tmp_path):
     wt = lane(repo, "pushed")
     git(wt, "push", "-q", "origin", "pushed")
@@ -694,7 +694,7 @@ def test_an_unmerged_lane_whose_tip_is_on_a_remote_branch_needs_no_bundle(repo, 
     assert "already on origin/pushed" in day_log(tmp_path)
 
 
-@pytest.mark.req("worktree-cleanup/a-dirty-unmerged-lane-is-kept", existing=True)  # guard: dirty lanes were always kept
+@pytest.mark.req("worktree-removal/a-dirty-unmerged-lane-is-kept", existing=True)  # guard: dirty lanes were always kept
 def test_a_dirty_unmerged_lane_is_kept(repo, tmp_path, capsys):
     wt = lane(repo, "dirty-unmerged")
     (wt / "a.txt").write_text("edit in progress\n")
@@ -705,7 +705,7 @@ def test_a_dirty_unmerged_lane_is_kept(repo, tmp_path, capsys):
     assert not git(repo, "for-each-ref", "refs/archive/")
 
 
-@pytest.mark.req("worktree-cleanup/a-locked-unmerged-lane-is-kept", existing=True)  # guard: locked worktrees were always kept
+@pytest.mark.req("worktree-removal/a-locked-unmerged-lane-is-kept", existing=True)  # guard: locked worktrees were always kept
 def test_a_locked_unmerged_lane_is_kept(repo, capsys):
     wt = lane(repo, "locked-unmerged")
     git(repo, "worktree", "lock", "--reason", "pinned", str(wt))
@@ -716,7 +716,7 @@ def test_a_locked_unmerged_lane_is_kept(repo, capsys):
     assert not git(repo, "for-each-ref", "refs/archive/")
 
 
-@pytest.mark.req("worktree-cleanup/an-unmerged-lane-idle-less-than-the-limit-is-kept", existing=True)
+@pytest.mark.req("worktree-removal/an-unmerged-lane-idle-less-than-the-limit-is-kept", existing=True)
 def test_an_unmerged_lane_idle_less_than_the_limit_is_kept(repo, capsys):
     wt = lane(repo, "fresh-unmerged")
     age(wt, 71 * 60)
@@ -725,7 +725,7 @@ def test_an_unmerged_lane_idle_less_than_the_limit_is_kept(repo, capsys):
     assert "work not on origin/main; archived and removed after 72 h idle" in capsys.readouterr().out
 
 
-@pytest.mark.req("worktree-cleanup/without-apply-an-unmerged-lane-is-only-reported", existing=True)
+@pytest.mark.req("worktree-removal/without-apply-an-unmerged-lane-is-only-reported", existing=True)
 def test_without_apply_an_unmerged_lane_is_only_reported(repo, tmp_path, capsys):
     wt = lane(repo, "report-unmerged")
     age(wt, ARCHIVE_IDLE)
@@ -737,7 +737,7 @@ def test_without_apply_an_unmerged_lane_is_only_reported(repo, tmp_path, capsys)
     assert f"archivable {wt} [report-unmerged]" in out and "archivable 1" in out
 
 
-@pytest.mark.req("worktree-cleanup/a-bundle-that-fails-to-verify-keeps-the-lane", existing=True)
+@pytest.mark.req("worktree-removal/a-bundle-that-fails-to-verify-keeps-the-lane", existing=True)
 def test_a_bundle_that_fails_to_verify_keeps_the_lane(repo, tmp_path, monkeypatch):
     wt = lane(repo, "bad-bundle")
     age(wt, ARCHIVE_IDLE)
@@ -763,7 +763,7 @@ else:
 """
 
 
-@pytest.mark.req("worktree-cleanup/an-archive-ref-is-pushed-only-to-a-private-repository-of-the-configured-owner", existing=True)
+@pytest.mark.req("worktree-removal/an-archive-ref-is-pushed-only-to-a-private-repository-of-the-configured-owner", existing=True)
 @pytest.mark.parametrize("owner,private,pushed", [("Me", "1", True), ("Other", "1", False), ("Me", "0", False)])
 def test_an_archive_ref_is_pushed_only_to_a_private_repository_of_the_configured_owner(repo, tmp_path, monkeypatch, owner, private, pushed):
     config = tmp_path / "graph-config.yaml"
@@ -787,7 +787,7 @@ def test_an_archive_ref_is_pushed_only_to_a_private_repository_of_the_configured
     assert ("pushed refs/archive/" in day_log(tmp_path)) is pushed
 
 
-@pytest.mark.req("worktree-cleanup/the-sweep-counts-kept-lanes-per-repository", existing=True)
+@pytest.mark.req("worktree-sweep/the-sweep-counts-kept-lanes-per-repository", existing=True)
 def test_the_sweep_counts_kept_lanes_per_repository(repo, tmp_path, capsys):
     for n in range(9):
         lane(repo, f"many-{n}")
@@ -796,7 +796,7 @@ def test_the_sweep_counts_kept_lanes_per_repository(repo, tmp_path, capsys):
     assert line in capsys.readouterr().out and line in day_log(tmp_path)
 
 
-@pytest.mark.req("worktree-cleanup/the-archive-limit-comes-from-the-add-on-settings")
+@pytest.mark.req("worktree-removal/the-archive-limit-comes-from-the-add-on-settings")
 def test_the_archive_limit_comes_from_the_add_on_settings(repo, tmp_path, monkeypatch, capsys):
     assert settings.addon_settings().rescue_after_hours == 72
     aes_settings(tmp_path, monkeypatch, "rescue_after_hours: 0   # off")
@@ -821,7 +821,7 @@ def big(path: Path, size: int = 2 * 1024 * 1024) -> None:
     path.write_bytes(b"x" * size)
 
 
-@pytest.mark.req("worktree-cleanup/a-lane-holding-ignored-non-cache-files-is-kept", existing=True)
+@pytest.mark.req("worktree-sweep/a-lane-holding-ignored-non-cache-files-is-kept", existing=True)
 def test_a_lane_holding_ignored_non_cache_files_is_kept(repo, capsys):
     ignore_in(repo, "*.db", "data/", "var/", "results/")
     wt = lane(repo, "with-data")
@@ -837,7 +837,7 @@ def test_a_lane_holding_ignored_non_cache_files_is_kept(repo, capsys):
     assert "data/" in out and "var/" in out
 
 
-@pytest.mark.req("worktree-cleanup/an-unmerged-lane-holding-ignored-non-cache-files-is-kept-and-not-archived", existing=True)
+@pytest.mark.req("worktree-removal/an-unmerged-lane-holding-ignored-non-cache-files-is-kept-and-not-archived", existing=True)
 def test_an_unmerged_lane_holding_ignored_non_cache_files_is_kept_and_not_archived(repo, tmp_path, capsys):
     ignore_in(repo, "site/", ".claude/hook_log.jsonl")
     wt = lane(repo, "unmerged-with-site")
@@ -850,7 +850,7 @@ def test_an_unmerged_lane_holding_ignored_non_cache_files_is_kept_and_not_archiv
     assert not list((tmp_path / "logs").glob("*.bundle"))
 
 
-@pytest.mark.req("worktree-cleanup/ignored-non-cache-files-under-1-mib-do-not-keep-a-lane", existing=True)
+@pytest.mark.req("worktree-sweep/ignored-non-cache-files-under-1-mib-do-not-keep-a-lane", existing=True)
 def test_ignored_non_cache_files_under_1_mib_do_not_keep_a_lane(repo, tmp_path):
     ignore_in(repo, ".claude/hook_log.jsonl")
     wt = lane(repo, "small-log")
@@ -863,7 +863,7 @@ def test_ignored_non_cache_files_under_1_mib_do_not_keep_a_lane(repo, tmp_path):
     assert "under 1 MiB): .claude/" in day_log(tmp_path)
 
 
-@pytest.mark.req("worktree-cleanup/regenerable-caches-do-not-keep-a-lane", existing=True)
+@pytest.mark.req("worktree-sweep/regenerable-caches-do-not-keep-a-lane", existing=True)
 def test_regenerable_caches_do_not_keep_a_lane(repo):
     ignore_in(repo, ".venv/", "__pycache__/", "pkg/")
     wt = lane(repo, "caches-only")
@@ -876,7 +876,7 @@ def test_regenerable_caches_do_not_keep_a_lane(repo):
     assert not wt.exists()
 
 
-@pytest.mark.req("worktree-cleanup/hypothesis-typescript-build-info-and-an-ignored-uv-lock-do-not-keep-a-lane")
+@pytest.mark.req("worktree-sweep/hypothesis-typescript-build-info-and-an-ignored-uv-lock-do-not-keep-a-lane")
 def test_hypothesis_tsbuildinfo_and_ignored_uv_lock_do_not_keep_a_lane(repo):
     ignore_in(repo, ".hypothesis/", "*.tsbuildinfo", "uv.lock", "out/")
     wt = lane(repo, "tool-caches")
@@ -891,7 +891,7 @@ def test_hypothesis_tsbuildinfo_and_ignored_uv_lock_do_not_keep_a_lane(repo):
     assert not wt.exists()
 
 
-@pytest.mark.req("worktree-cleanup/a-lane-holding-ignored-non-cache-files-is-kept", existing=True)
+@pytest.mark.req("worktree-sweep/a-lane-holding-ignored-non-cache-files-is-kept", existing=True)
 def test_an_unreadable_ignored_folder_keeps_the_lane(repo, capsys):
     ignore_in(repo, "data/")
     wt = lane(repo, "unreadable-data")
@@ -908,7 +908,7 @@ def test_an_unreadable_ignored_folder_keeps_the_lane(repo, capsys):
         os.chmod(wt / "data" / "pg", 0o755)
 
 
-@pytest.mark.req("worktree-cleanup/mutmut-output-and-configured-cache-folders-do-not-keep-a-lane")
+@pytest.mark.req("worktree-sweep/mutmut-output-and-configured-cache-folders-do-not-keep-a-lane")
 def test_import_linter_cache_and_configured_rebuildable_do_not_keep_a_lane(repo, tmp_path, monkeypatch):
     ignore_in(repo, ".import_linter_cache/", "runs/", "mutants/")
     wt1 = lane(repo, "with-linter-cache")
@@ -936,7 +936,7 @@ def declare_regenerable(work: Path, *globs: str) -> None:
     git(work, "push", "-q", "origin", "main")
 
 
-@pytest.mark.req("worktree-cleanup/a-lane-holding-only-declared-regenerable-files-is-removed")
+@pytest.mark.req("worktree-removal/a-lane-holding-only-declared-regenerable-files-is-removed")
 def test_a_lane_holding_only_declared_regenerable_files_is_removed(repo):
     ignore_in(repo, "docs/links.json", "generated/wiki/results.md")
     declare_regenerable(repo, "docs/links.json", "generated/wiki/results.md")
@@ -949,7 +949,7 @@ def test_a_lane_holding_only_declared_regenerable_files_is_removed(repo):
     assert not wt.exists()
 
 
-@pytest.mark.req("worktree-cleanup/an-undeclared-ignored-file-still-keeps-the-lane")
+@pytest.mark.req("worktree-removal/an-undeclared-ignored-file-still-keeps-the-lane")
 def test_an_undeclared_ignored_file_still_keeps_the_lane(repo, capsys):
     ignore_in(repo, "docs/links.json", "data/")
     declare_regenerable(repo, "docs/links.json", "generated/wiki/results.md")
@@ -965,7 +965,7 @@ def test_an_undeclared_ignored_file_still_keeps_the_lane(repo, capsys):
     assert "docs/links.json" not in out
 
 
-@pytest.mark.req("worktree-cleanup/a-declaration-only-on-the-lane-s-branch-does-not-count")
+@pytest.mark.req("worktree-removal/a-declaration-only-on-the-lane-s-branch-does-not-count")
 def test_a_declaration_only_on_the_lanes_branch_does_not_count(repo, capsys):
     ignore_in(repo, "data/")
     wt = lane(repo, "self-declared", change=None)
@@ -979,7 +979,7 @@ def test_a_declaration_only_on_the_lanes_branch_does_not_count(repo, capsys):
     assert "holds ignored non-cache files: data/" in capsys.readouterr().out
 
 
-@pytest.mark.req("worktree-cleanup/the-sweep-counts-kept-lanes-per-repository", existing=True)
+@pytest.mark.req("worktree-sweep/the-sweep-counts-kept-lanes-per-repository", existing=True)
 def test_stale_ignored_kept_lanes_are_surfaced_in_report(repo, tmp_path, capsys):
     ignore_in(repo, "data/")
     wt = lane(repo, "stale-held")
@@ -995,7 +995,7 @@ def test_stale_ignored_kept_lanes_are_surfaced_in_report(repo, tmp_path, capsys)
     assert "stale kept lanes: 1 (" in (tmp_path / "logs" / "last-report.txt").read_text()
 
 
-@pytest.mark.req("worktree-cleanup/an-orphan-local-branch-whose-commits-are-on-main-is-pruned", existing=True)
+@pytest.mark.req("worktree-gitlane/an-orphan-local-branch-whose-commits-are-on-main-is-pruned", existing=True)
 def test_orphan_merged_and_squash_merged_branches_are_pruned(repo, tmp_path):
     # Create an ancestor-merged orphan branch and a squash-merged orphan branch, both without worktrees.
     wt1 = lane(repo, "orphan-merged")
@@ -1018,7 +1018,7 @@ def test_orphan_merged_and_squash_merged_branches_are_pruned(repo, tmp_path):
     assert "branches: removed 2, removable 0" in log
 
 
-@pytest.mark.req("worktree-cleanup/an-orphan-local-branch-at-a-merged-pull-request-head-is-pruned", existing=True)
+@pytest.mark.req("worktree-gitlane/an-orphan-local-branch-at-a-merged-pull-request-head-is-pruned", existing=True)
 def test_orphan_branch_at_merged_pr_head_is_pruned(repo, tmp_path, monkeypatch):
     wt = lane(repo, "orphan-pr", change="from-pr\n")
     tip = git(wt, "rev-parse", "HEAD")
@@ -1034,7 +1034,7 @@ def test_orphan_branch_at_merged_pr_head_is_pruned(repo, tmp_path, monkeypatch):
     assert f"git -C {repo} branch orphan-pr {tip}" in day_log(tmp_path)
 
 
-@pytest.mark.req("worktree-cleanup/unmerged-keep-and-checked-out-orphan-branches-are-preserved", existing=True)
+@pytest.mark.req("worktree-gitlane/unmerged-keep-and-checked-out-orphan-branches-are-preserved", existing=True)
 def test_unmerged_keep_and_dry_run_orphan_branches_are_preserved(repo, capsys, monkeypatch):
     monkeypatch.setattr(gitlane, "merged_pr_heads", lambda _r: set())
     git(repo, "branch", "keep/saved", "main")
@@ -1063,7 +1063,7 @@ def test_unmerged_keep_and_dry_run_orphan_branches_are_preserved(repo, capsys, m
 # --- Settings from the AES settings file -------------------------------------------------------------------------
 
 
-@pytest.mark.req("worktree-cleanup/settings-come-from-the-file-the-machine-config-names")
+@pytest.mark.req("worktree-settings/settings-come-from-the-file-the-machine-config-names")
 def test_settings_come_from_the_file_the_machine_config_names(repo, tmp_path, monkeypatch, capsys):
     aes_settings(tmp_path, monkeypatch, "idle_minutes: 5", "rescue_after_hours: 10", "cache_folders: [runs]")
     found = settings.addon_settings()
@@ -1077,12 +1077,12 @@ def test_settings_come_from_the_file_the_machine_config_names(repo, tmp_path, mo
     assert f"removable {wt} [six-minutes]" in capsys.readouterr().out
 
 
-@pytest.mark.req("worktree-cleanup/no-aes-configuration-gives-the-defaults")
+@pytest.mark.req("worktree-settings/no-aes-configuration-gives-the-defaults")
 def test_no_aes_configuration_gives_the_defaults(repo):
     assert settings.addon_settings() == settings.AddonSettings(True, 30.0, 72.0, (), None)
 
 
-@pytest.mark.req("worktree-cleanup/the-add-on-switched-off-does-nothing")
+@pytest.mark.req("worktree-settings/the-add-on-switched-off-does-nothing")
 def test_the_add_on_switched_off_does_nothing(repo, tmp_path, monkeypatch, capsys):
     aes_settings(tmp_path, monkeypatch, "on: false")
     wt = lane(repo, "finished")
@@ -1092,7 +1092,7 @@ def test_the_add_on_switched_off_does_nothing(repo, tmp_path, monkeypatch, capsy
     assert wt.exists() and "switched off" in capsys.readouterr().out
 
 
-@pytest.mark.req("worktree-cleanup/a-malformed-settings-file-stops-the-run")
+@pytest.mark.req("worktree-settings/a-malformed-settings-file-stops-the-run")
 def test_a_malformed_settings_file_stops_the_run(repo, tmp_path, monkeypatch, capsys):
     path = aes_settings(tmp_path, monkeypatch, "rescue_after_hours: soon")
     wt = lane(repo, "finished")
@@ -1167,7 +1167,7 @@ def hook(work: Path, name: str) -> None:
     path.chmod(0o755)
 
 
-@pytest.mark.req("worktree-cleanup/an-idle-dirty-lane-is-rescued-and-removed")
+@pytest.mark.req("worktree-rescue/an-idle-dirty-lane-is-rescued-and-removed")
 def test_an_idle_dirty_lane_is_rescued_and_removed(private, tmp_path):
     ignore_in(private, ".claude/")
     wt = abandon(private, "left")
@@ -1184,7 +1184,7 @@ def test_an_idle_dirty_lane_is_rescued_and_removed(private, tmp_path):
     assert f"branch={branch} commit={sha}" in log and f"worktree add {wt} {branch}" in log
 
 
-@pytest.mark.req("worktree-cleanup/a-refused-commit-leaves-the-lane-as-it-was")
+@pytest.mark.req("worktree-rescue/a-refused-commit-leaves-the-lane-as-it-was")
 def test_a_refused_commit_leaves_the_lane_as_it_was(private, capsys):
     wt = abandon(private, "no-commit")
     hook(private, "pre-commit")
@@ -1195,7 +1195,7 @@ def test_a_refused_commit_leaves_the_lane_as_it_was(private, capsys):
     assert f"keep {wt} [no-commit]: rescue refused: commit: refused by test hook" in capsys.readouterr().out
 
 
-@pytest.mark.req("worktree-cleanup/a-refused-push-leaves-the-lane-as-it-was")
+@pytest.mark.req("worktree-rescue/a-refused-push-leaves-the-lane-as-it-was")
 def test_a_refused_push_leaves_the_lane_as_it_was(private, capsys):
     wt = abandon(private, "no-push")
     hook(private, "pre-push")
@@ -1207,7 +1207,7 @@ def test_a_refused_push_leaves_the_lane_as_it_was(private, capsys):
     assert "rescue refused: push" in capsys.readouterr().out
 
 
-@pytest.mark.req("worktree-cleanup/a-staged-secret-stops-the-rescue")
+@pytest.mark.req("worktree-rescue/a-staged-secret-stops-the-rescue")
 def test_a_staged_secret_stops_the_rescue(private, capsys):
     import random
     import string
@@ -1222,7 +1222,7 @@ def test_a_staged_secret_stops_the_rescue(private, capsys):
     assert "gitleaks is not installed" not in out
 
 
-@pytest.mark.req("worktree-cleanup/a-dirty-lane-of-a-public-repository-is-kept")
+@pytest.mark.req("worktree-rescue/a-dirty-lane-of-a-public-repository-is-kept")
 def test_a_dirty_lane_of_a_public_repository_is_kept(private, monkeypatch, capsys):
     monkeypatch.setenv("FAKE_PRIVATE", "0")
     wt = abandon(private, "public")
@@ -1231,7 +1231,7 @@ def test_a_dirty_lane_of_a_public_repository_is_kept(private, monkeypatch, capsy
     assert f"keep {wt} [public]: uncommitted changes; not rescued: origin is not a private repository of the owner" in capsys.readouterr().out
 
 
-@pytest.mark.req("worktree-cleanup/a-lane-in-the-middle-of-a-rebase-is-kept")
+@pytest.mark.req("worktree-rescue/a-lane-in-the-middle-of-a-rebase-is-kept")
 def test_a_lane_in_the_middle_of_a_rebase_is_kept(private, capsys):
     wt = abandon(private, "rebasing")
     (Path(git(wt, "rev-parse", "--absolute-git-dir")) / "rebase-merge").mkdir()
@@ -1240,7 +1240,7 @@ def test_a_lane_in_the_middle_of_a_rebase_is_kept(private, capsys):
     assert "git operation in progress: rebase" in capsys.readouterr().out
 
 
-@pytest.mark.req("worktree-cleanup/a-lane-edited-recently-is-not-rescued")
+@pytest.mark.req("worktree-rescue/a-lane-edited-recently-is-not-rescued")
 def test_a_lane_edited_recently_is_not_rescued(private, capsys):
     wt = abandon(private, "editing")
     hour_ago = time.time() - 3600
@@ -1250,7 +1250,7 @@ def test_a_lane_edited_recently_is_not_rescued(private, capsys):
     assert f"keep {wt} [editing]: uncommitted changes\n" in capsys.readouterr().out
 
 
-@pytest.mark.req("worktree-cleanup/a-taken-rescue-name-gets-a-suffix")
+@pytest.mark.req("worktree-rescue/a-taken-rescue-name-gets-a-suffix")
 def test_a_taken_rescue_name_gets_a_suffix(private):
     taken = f"rescue/named-{day()}"
     git(private, "push", "-q", "origin", f"main:refs/heads/{taken}")
@@ -1261,7 +1261,7 @@ def test_a_taken_rescue_name_gets_a_suffix(private):
     assert remote_branch(private, f"{taken}-2") and not wt.exists()
 
 
-@pytest.mark.req("worktree-cleanup/without-apply-a-dirty-lane-is-only-listed-as-rescuable")
+@pytest.mark.req("worktree-rescue/without-apply-a-dirty-lane-is-only-listed-as-rescuable")
 def test_without_apply_a_dirty_lane_is_only_listed_as_rescuable(private, capsys):
     wt = abandon(private, "maybe")
     assert sweep(private) == 0
@@ -1277,7 +1277,7 @@ def gh_calls(tmp_path: Path) -> list[dict]:
     return [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
 
 
-@pytest.mark.req("worktree-cleanup/a-run-that-rescued-a-lane-comments-on-the-open-review-issue")
+@pytest.mark.req("worktree-review/a-run-that-rescued-a-lane-comments-on-the-open-review-issue")
 def test_a_run_that_rescued_a_lane_comments_on_the_open_review_issue(private, tmp_path, monkeypatch):
     aes_settings(tmp_path, monkeypatch, "review_issue_repo: Me/ws")
     monkeypatch.setenv("FAKE_ISSUES", json.dumps([{"number": 7, "title": "Review rescued worktrees"}]))
@@ -1290,7 +1290,7 @@ def test_a_run_that_rescued_a_lane_comments_on_the_open_review_issue(private, tm
     assert f"rescue/reviewed-{day()}" in body and "reviewed change" in body and "`new.txt`" in body and "worktree add" in body
 
 
-@pytest.mark.req("worktree-cleanup/the-first-rescue-opens-the-review-issue")
+@pytest.mark.req("worktree-review/the-first-rescue-opens-the-review-issue")
 def test_the_first_rescue_opens_the_review_issue(private, tmp_path, monkeypatch):
     aes_settings(tmp_path, monkeypatch, "review_issue_repo: Me/ws")
     abandon(private, "first")
@@ -1301,7 +1301,7 @@ def test_the_first_rescue_opens_the_review_issue(private, tmp_path, monkeypatch)
     assert f"rescue/first-{day()}" in create["body"]
 
 
-@pytest.mark.req("worktree-cleanup/a-failed-issue-call-keeps-the-rescue-and-fails-the-run")
+@pytest.mark.req("worktree-review/a-failed-issue-call-keeps-the-rescue-and-fails-the-run")
 def test_a_failed_issue_call_keeps_the_rescue_and_fails_the_run(private, tmp_path, monkeypatch):
     aes_settings(tmp_path, monkeypatch, "review_issue_repo: Me/ws")
     monkeypatch.setenv("FAKE_GH_FAIL", "1")
@@ -1311,7 +1311,7 @@ def test_a_failed_issue_call_keeps_the_rescue_and_fails_the_run(private, tmp_pat
     assert "review issue: listing issues in Me/ws failed" in day_log(tmp_path)
 
 
-@pytest.mark.req("worktree-cleanup/a-run-with-nothing-rescued-leaves-the-issue-alone")
+@pytest.mark.req("worktree-review/a-run-with-nothing-rescued-leaves-the-issue-alone")
 def test_a_run_with_nothing_rescued_leaves_the_issue_alone(private, tmp_path, monkeypatch):
     aes_settings(tmp_path, monkeypatch, "review_issue_repo: Me/ws")
     wt = lane(private, "finished")
@@ -1324,7 +1324,7 @@ def test_a_run_with_nothing_rescued_leaves_the_issue_alone(private, tmp_path, mo
 # --- Symlinked repositories --------------------------------------------------------------------------------------
 
 
-@pytest.mark.req("worktree-cleanup/a-symlinked-repository-is-swept-once")
+@pytest.mark.req("worktree-sweep/a-symlinked-repository-is-swept-once")
 def test_a_symlinked_repository_is_swept_once(repo, tmp_path, capsys):
     root = tmp_path / "root"
     root.mkdir()
@@ -1346,14 +1346,14 @@ def locked_detached(work: Path, reason: str, name: str = "pinned") -> Path:
     return path
 
 
-@pytest.mark.req("worktree-cleanup/a-clean-launcher-locked-lane-on-a-remote-is-removed")
+@pytest.mark.req("worktree-leftovers/a-clean-launcher-locked-lane-on-a-remote-is-removed")
 def test_a_clean_launcher_locked_lane_on_a_remote_is_removed(repo):
     path = locked_detached(repo, "ui-open launcher")
     assert sweep(repo, "--apply") == 0
     assert not path.exists()
 
 
-@pytest.mark.req("worktree-cleanup/a-launcher-locked-lane-with-changes-or-unpushed-work-is-kept")
+@pytest.mark.req("worktree-leftovers/a-launcher-locked-lane-with-changes-or-unpushed-work-is-kept")
 def test_a_launcher_locked_lane_with_changes_or_unpushed_work_is_kept(repo, capsys):
     dirty = locked_detached(repo, "ui-open launcher", "dirty")
     (dirty / "a.txt").write_text("edited\n")
@@ -1369,7 +1369,7 @@ def test_a_launcher_locked_lane_with_changes_or_unpushed_work_is_kept(repo, caps
     assert "launcher lock, but the lane has uncommitted changes" in out and "its commit is on no remote" in out
 
 
-@pytest.mark.req("worktree-cleanup/a-lock-naming-a-missing-unit-is-stale")
+@pytest.mark.req("worktree-leftovers/a-lock-naming-a-missing-unit-is-stale")
 def test_a_lock_naming_a_missing_unit_is_stale_and_an_existing_unit_keeps_the_lane(repo, tmp_path, monkeypatch, capsys):
     units = tmp_path / "units"
     units.mkdir()
@@ -1382,7 +1382,7 @@ def test_a_lock_naming_a_missing_unit_is_stale_and_an_existing_unit_keeps_the_la
     assert "locked: systemd unit alive runs from here" in capsys.readouterr().out
 
 
-@pytest.mark.req("worktree-cleanup/each-leftover-removal-can-be-switched-off")
+@pytest.mark.req("worktree-leftovers/each-leftover-removal-can-be-switched-off")
 def test_each_leftover_removal_can_be_switched_off(repo, tmp_path, monkeypatch):
     aes_settings(tmp_path, monkeypatch, "launcher_locks: false", "stale_unit_locks: false", "generated_files: []",
                  "empty_folders: false", "standalone_clones: false", "broken_registrations: false")
@@ -1395,7 +1395,7 @@ def test_each_leftover_removal_can_be_switched_off(repo, tmp_path, monkeypatch):
     assert launcher.exists() and stale.exists() and empty.exists()
 
 
-@pytest.mark.req("worktree-cleanup/empty-folder-trees-are-removed-with-rmdir-semantics")
+@pytest.mark.req("worktree-leftovers/empty-folder-trees-are-removed-with-rmdir-semantics")
 def test_empty_folder_trees_are_removed_and_folders_with_files_stay(repo):
     folder = repo / "worktrees"
     empty, full = folder / "empty" / "deeper", folder / "full" / "deeper"
@@ -1419,14 +1419,14 @@ def clone(repo: Path, name: str) -> Path:
     return path
 
 
-@pytest.mark.req("worktree-cleanup/a-standalone-clone-with-every-commit-on-a-remote-is-removed")
+@pytest.mark.req("worktree-leftovers/a-standalone-clone-with-every-commit-on-a-remote-is-removed")
 def test_a_standalone_clone_with_every_commit_on_a_remote_is_removed(repo):
     path = clone(repo, "obsidian-pr1")
     assert sweep(repo, "--apply") == 0
     assert not path.exists()
 
 
-@pytest.mark.req("worktree-cleanup/a-standalone-clone-with-unpushed-commits-is-bundled-first")
+@pytest.mark.req("worktree-leftovers/a-standalone-clone-with-unpushed-commits-is-bundled-first")
 def test_a_standalone_clone_with_unpushed_commits_is_bundled_first_and_a_dirty_one_is_kept(repo, tmp_path, capsys):
     ahead, dirty = clone(repo, "ahead"), clone(repo, "dirty")
     (ahead / "a.txt").write_text("only here\n")
@@ -1439,7 +1439,7 @@ def test_a_standalone_clone_with_unpushed_commits_is_bundled_first_and_a_dirty_o
     assert dirty.exists() and "keep standalone clone" in capsys.readouterr().out
 
 
-@pytest.mark.req("worktree-cleanup/changes-to-generated-files-alone-do-not-keep-a-lane")
+@pytest.mark.req("worktree-leftovers/changes-to-generated-files-alone-do-not-keep-a-lane")
 def test_changes_to_generated_files_alone_do_not_keep_a_lane_but_a_real_edit_does(repo):
     (repo / "uv.lock").write_text("v1\n")
     git(repo, "add", "uv.lock")
@@ -1456,7 +1456,7 @@ def test_changes_to_generated_files_alone_do_not_keep_a_lane_but_a_real_edit_doe
     assert (mixed / "uv.lock").read_text() == "regenerated\n"
 
 
-@pytest.mark.req("worktree-cleanup/a-folder-whose-worktree-record-is-gone-is-moved-aside")
+@pytest.mark.req("worktree-leftovers/a-folder-whose-worktree-record-is-gone-is-moved-aside")
 def test_a_folder_whose_worktree_record_is_gone_is_moved_aside(repo):
     orphan = repo / "worktrees" / "infinite-rpg"
     orphan.mkdir(parents=True)
@@ -1467,14 +1467,14 @@ def test_a_folder_whose_worktree_record_is_gone_is_moved_aside(repo):
     assert not orphan.exists() and (aside / "work.txt").read_text() == "keep\n"
 
 
-@pytest.mark.req("worktree-cleanup/each-leftover-removal-can-be-switched-off")
+@pytest.mark.req("worktree-leftovers/each-leftover-removal-can-be-switched-off")
 def test_a_mistyped_leftover_switch_stops_the_run(repo, tmp_path, monkeypatch, capsys):
     aes_settings(tmp_path, monkeypatch, "empty_folders: sometimes")
     assert sweep(repo, "--apply") == 2
     assert "empty_folders must be true or false" in capsys.readouterr().out
 
 
-@pytest.mark.req("worktree-cleanup/a-launcher-locked-lane-a-process-uses-is-kept")
+@pytest.mark.req("worktree-leftovers/a-launcher-locked-lane-a-process-uses-is-kept")
 def test_a_clean_launcher_locked_lane_a_process_uses_is_kept(repo, capsys):
     path = locked_detached(repo, "ui-open launcher", "in-use")
     # Another session, as another agent or terminal would be: the sweep skips only its own session.
@@ -1488,7 +1488,7 @@ def test_a_clean_launcher_locked_lane_a_process_uses_is_kept(repo, capsys):
     assert f"launcher lock, but process {proc.pid} uses it" in capsys.readouterr().out
 
 
-@pytest.mark.req("worktree-cleanup/a-report-only-run-lists-leftovers-and-writes-no-bundle")
+@pytest.mark.req("worktree-leftovers/a-report-only-run-lists-leftovers-and-writes-no-bundle")
 def test_a_report_only_run_lists_leftovers_and_writes_no_bundle(repo, tmp_path, capsys):
     ahead = clone(repo, "ahead")
     (ahead / "a.txt").write_text("only here\n")
@@ -1508,7 +1508,7 @@ def test_a_report_only_run_lists_leftovers_and_writes_no_bundle(repo, tmp_path, 
     assert f"removable empty folder tree {empty.parent}" in out and f"movable broken registration {orphan}" in out
 
 
-@pytest.mark.req("worktree-cleanup/a-clone-whose-remote-branch-was-deleted-is-bundled-first")
+@pytest.mark.req("worktree-leftovers/a-clone-whose-remote-branch-was-deleted-is-bundled-first")
 def test_a_clone_whose_remote_branch_was_deleted_is_bundled_not_trusted_to_a_stale_ref(repo, tmp_path):
     path = clone(repo, "stale")
     git(path, "switch", "-q", "-c", "feature")
@@ -1523,7 +1523,7 @@ def test_a_clone_whose_remote_branch_was_deleted_is_bundled_not_trusted_to_a_sta
 
 
 def test_bundle_clone_does_not_overwrite_same_name_clone_bundle(repo, tmp_path):
-    from aes_addons.worktree_cleanup.leftovers import _bundle_clone
+    from aes_addons.worktree_cleanup.worktree_leftovers import _bundle_clone
 
     c1 = clone(repo, "dup")
     (c1 / "a.txt").write_text("first\n")
@@ -1548,7 +1548,7 @@ def test_bundle_clone_does_not_overwrite_same_name_clone_bundle(repo, tmp_path):
 
 
 def test_idle_minutes_fails_closed_when_git_rev_parse_fails(repo, monkeypatch):
-    from aes_addons.worktree_cleanup import gitlane
+    from aes_addons.worktree_cleanup import worktree_gitlane as gitlane
 
     monkeypatch.setattr(gitlane, "git", lambda *_a, **_kw: subprocess.CompletedProcess([], 124, "", "timed out"))
     lane = gitlane.Lane(repo, "0" * 40, "main", False, False)
@@ -1556,7 +1556,7 @@ def test_idle_minutes_fails_closed_when_git_rev_parse_fails(repo, monkeypatch):
 
 
 def test_uses_still_checks_args_when_cwd_readlink_fails(tmp_path, monkeypatch):
-    from aes_addons.worktree_cleanup import usage
+    from aes_addons.worktree_cleanup import worktree_usage as usage
 
     fake_proc = tmp_path / "proc" / "99999"
     fake_proc.mkdir(parents=True)
@@ -1568,7 +1568,7 @@ def test_uses_still_checks_args_when_cwd_readlink_fails(tmp_path, monkeypatch):
 
 
 def test_gitdir_missing_resolves_relative_path_against_entry(tmp_path):
-    from aes_addons.worktree_cleanup.leftovers import _gitdir_missing
+    from aes_addons.worktree_cleanup.worktree_leftovers import _gitdir_missing
 
     real_gitdir = tmp_path / "real-gitdir"
     real_gitdir.mkdir()
