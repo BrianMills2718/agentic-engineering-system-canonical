@@ -165,7 +165,7 @@ def export_model(root: Path, likec4: str = LIKEC4) -> dict:
             raise DiagramToolUnavailable(
                 f"LikeC4 found {arch} valid but its JSON export failed, so no contracts were "
                 f"generated:\n{exported.stdout}{exported.stderr}")
-        return json.loads(Path(out, "model.json").read_text())
+        return json.loads(Path(out, "model.json").read_text(encoding="utf-8"))
 
 
 def contracts_from_model(model: dict) -> dict[str, list[str]]:
@@ -247,7 +247,7 @@ def _has_contracts(path: Path) -> bool:
     """
     if not path.exists():
         return False
-    text = path.read_text()
+    text = path.read_text(encoding="utf-8")
     has_contract = re.search(r"^\[importlinter:contract:", text, re.MULTILINE) is not None
     roots = re.search(r"^root_packages\s*=\s*\n((?:[ \t]+\S.*\n?)+)", text, re.MULTILINE)
     return has_contract and roots is not None

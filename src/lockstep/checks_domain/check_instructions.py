@@ -85,7 +85,7 @@ def _walk(root: Path) -> list[Path]:
 
 def _long_lines(path: Path) -> set[str]:
     """Return the trimmed lines of a file that are at least MIN_LINE characters."""
-    return {s for s in (line.strip() for line in path.read_text(errors="replace").splitlines()) if len(s) >= MIN_LINE}
+    return {s for s in (line.strip() for line in path.read_text(errors="replace", encoding="utf-8").splitlines()) if len(s) >= MIN_LINE}
 
 
 def check(root: Path, chain: list[Path] | None = None) -> Result:
@@ -113,7 +113,7 @@ def check(root: Path, chain: list[Path] | None = None) -> Result:
             result.findings.append(Finding("payload_over_cap", "AGENTS.md",
                                            f"chain plus root is {result.payload_bytes} bytes against {PAYLOAD_CAP}"))
     for path in files:
-        if path.name == "CLAUDE.md" and path.read_text(errors="replace").strip() != POINTER:
+        if path.name == "CLAUDE.md" and path.read_text(errors="replace", encoding="utf-8").strip() != POINTER:
             result.findings.append(Finding("claude_md_content", path.relative_to(root).as_posix(),
                                            f"holds its own content; keep only the line {POINTER} or delete it"))
     for path in agents:

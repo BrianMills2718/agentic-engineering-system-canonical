@@ -228,7 +228,7 @@ def check_quotes(root: Path, plans: list[Plan] | None = None) -> list[Quote]:
         plans = [read_plan(root), read_plan(root, changes=True)]
     found = []
     for path in markdown_files(root):
-        text = path.read_text(errors="replace")
+        text = path.read_text(errors="replace", encoding="utf-8")
         if "lockstep quote" not in text:
             continue
         rel = path.relative_to(root).as_posix()

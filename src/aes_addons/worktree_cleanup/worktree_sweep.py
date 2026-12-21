@@ -397,7 +397,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     log_dir = args.log_dir or Path(os.environ.get("LANE_SWEEP_LOG_DIR") or default_log_dir("lane-sweep"))
     log_dir.mkdir(parents=True, exist_ok=True)
-    with (log_dir / ".worktree-cleanup.lock").open("w") as held:
+    with (log_dir / ".worktree-cleanup.lock").open("w", encoding="utf-8") as held:
         try:
             try_lock_exclusive(held)
         except BlockingIOError:
@@ -416,7 +416,7 @@ def _sweep(args: argparse.Namespace, policy: AddonSettings, archive_hours: float
         """Print a line and append it, timestamped, to the day's log."""
         with lock:
             print(line)
-            with log_file.open("a") as fh:
+            with log_file.open("a", encoding="utf-8") as fh:
                 fh.write(f"{stamp} {line}\n")
 
     repos = sorted({r.resolve() for r in args.repo}) if args.repo else repos_under(args.root)
@@ -441,7 +441,7 @@ def _sweep(args: argparse.Namespace, policy: AddonSettings, archive_hours: float
             failed += 1
     for line in kept_lines:
         print(line)
-    (log_dir / "last-report.txt").write_text("\n".join(kept_lines + report_tail) + "\n")
+    (log_dir / "last-report.txt").write_text("\n".join(kept_lines + report_tail) + "\n", encoding="utf-8")
     code = 1 if failed else 0
     for line in report_tail:
         log(line)

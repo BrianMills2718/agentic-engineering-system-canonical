@@ -80,3 +80,50 @@ def test_ast_import_contract_fallback_detects_forbidden_import(tmp_path: Path) -
     (tmp_path / "src" / "demo" / "a.py").write_text("Y = 2\n", encoding="utf-8")
     broken_ok, report_ok = _check_forbidden_contracts_ast(tmp_path)
     assert broken_ok == 0 and "KEPT" in report_ok
+
+
+def test_all_src_path_text_io_specifies_explicit_utf8_encoding() -> None:
+    """Prevent Windows cp1252 mojibake: every Path text read/write/open in `src/` must declare `encoding=`."""
+    import ast
+
+    root = Path(__file__).resolve().parents[2]
+    missing: list[str] = []
+    for path in sorted((root / "src").rglob("*.py")):
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        for node in ast.walk(tree):
+            if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)):
+                continue
+            attr = node.func.attr
+            if attr not in ("read_text", "write_text", "open"):
+                continue
+            if attr == "read_text" and len(node.args) == 1 and not node.keywords:
+                continue  # importlib.metadata.Distribution.read_text(filename)
+            if attr == "open" and isinstance(node.func.value, ast.Name) and node.func.value.id == "tarfile":
+                continue
+            if any(kw.arg == "encoding" for kw in node.keywords):
+                continue
+            if attr == "open":
+                modes = [
+                    a.value for a in node.args[:1] if isinstance(a, ast.Constant) and isinstance(a.value, str)
+                ] + [
+                    kw.value.value for kw in node.keywords
+                    if kw.arg == "mode" and isinstance(kw.value, ast.Constant) and isinstance(kw.value.value, str)
+                ]
+                if any("b" in m for m in modes):
+                    continue
+            missing.append(f"{path.relative_to(root).as_posix()}:{node.lineno} .{attr}()")
+    assert not missing, f"src/ text IO missing explicit encoding='utf-8': {missing}"
+
+
+def test_project_check_preserves_utf8_em_dashes_under_non_utf8_locale() -> None:
+    """`lockstep check project --check` stays clean under PYTHONUTF8=0 (Windows cp1252 default locale)."""
+    import os
+
+    root = Path(__file__).resolve().parents[2]
+    env = {**os.environ, "PYTHONUTF8": "0"}
+    res = subprocess.run(
+        [sys.executable, "-m", "lockstep.cli", "check", "project", "--repo", str(root), "--check"],
+        capture_output=True, text=True, env=env, check=False,
+    )
+    assert res.returncode == 0, res.stdout + res.stderr
+

@@ -185,7 +185,7 @@ def record_tree_cli(argv: list[str]) -> int:
         print(f"record-tree: no {RUN} from make check with {RESULTS} written after it in {root}; nothing recorded")
         return 1
     run_stat = path.stat()
-    run = json.loads(path.read_text())
+    run = json.loads(path.read_text(encoding="utf-8"))
     if not run.get("commit") or results.stat().st_mtime < run_stat.st_mtime:
         print(f"record-tree: no {RUN} from make check with {RESULTS} written after it in {root}; nothing recorded")
         return 1
@@ -195,7 +195,7 @@ def record_tree_cli(argv: list[str]) -> int:
         return 1
     run["tree"] = tree
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(run) + "\n")
+    path.write_text(json.dumps(run) + "\n", encoding="utf-8")
     # Preserve run.json's original mtime so re-running record-tree on the same make check run stays valid (#1123).
     os.utime(path, ns=(run_stat.st_atime_ns, run_stat.st_mtime_ns))
     print(f"record-tree: tested tree {tree[:12]} recorded in {RUN}")
@@ -226,7 +226,7 @@ def _results(root: Path) -> tuple[dict[tuple[str, str], str] | None, str]:
     """
     if not (root / RUN).exists() or not (root / RESULTS).exists():
         return None, f"no test results; run make check ({RESULTS} and {RUN})"
-    run = json.loads((root / RUN).read_text())
+    run = json.loads((root / RUN).read_text(encoding="utf-8"))
     head = _git(root, "rev-parse", "HEAD")
     if why := _unusable(root, run, head):
         return None, why
@@ -268,7 +268,7 @@ def plan_files(root: Path) -> list[tuple[str, list[str]]]:
     files += sorted(f for f in (root / "openspec" / "changes").glob("*/proposal.md") if f.parts[-3] != "archive")
     found = []
     for path in files:
-        m = CLOSES.search(path.read_text())
+        m = CLOSES.search(path.read_text(encoding="utf-8"))
         if m:
             ids = [i.strip() for i in m.group(1).replace("\n", " ").split(",") if i.strip()]
             found.append((path.relative_to(root).as_posix(), ids))
@@ -461,7 +461,7 @@ def _layout_nodes(root: Path, node: Callable[..., dict], link: Callable[[dict, s
         defined: set[str] = set()
         if target.is_file() and path.endswith(".py"):
             try:
-                tree = ast.parse(target.read_text())
+                tree = ast.parse(target.read_text(encoding="utf-8"))
                 defined = {n.name for n in tree.body
                            if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))}
             except SyntaxError:
@@ -479,7 +479,7 @@ def _layout_nodes(root: Path, node: Callable[..., dict], link: Callable[[dict, s
 def _archived_plan_closes(root: Path) -> list[tuple[str, list[str], str]]:
     found: list[tuple[str, list[str], str]] = []
     for path in sorted((root / "openspec" / "changes" / "archive").glob("*/proposal.md")):
-        m = CLOSES.search(path.read_text())
+        m = CLOSES.search(path.read_text(encoding="utf-8"))
         if m:
             ids = [i.strip() for i in m.group(1).replace("\n", " ").split(",") if i.strip()]
             found.append((path.relative_to(root).as_posix(), ids, "archived"))

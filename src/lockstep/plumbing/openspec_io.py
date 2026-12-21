@@ -82,7 +82,7 @@ def _read_file(root: Path, spec: Path, plan: Plan) -> None:
     """Add the requirements and scenarios of one spec or delta file to plan."""
     capability, requirement, scenario = spec.parent.name, "", ""
     collecting = in_source = removing = False
-    for line in spec.read_text().splitlines():
+    for line in spec.read_text(encoding="utf-8").splitlines():
         m = _HEADING.match(line)
         if not m:
             scenario, collecting, in_source, removing = _append_body_line(
@@ -166,7 +166,7 @@ def _tool_table(root: Path) -> dict:
     pyproject = root / "pyproject.toml"
     if not pyproject.exists():
         return {}
-    tool = tomllib.loads(pyproject.read_text()).get("tool", {})
+    tool = tomllib.loads(pyproject.read_text(encoding="utf-8")).get("tool", {})
     return tool.get("lockstep") or tool.get("code2check") or {}
 
 
@@ -237,7 +237,7 @@ def _comment_implementers(root: Path) -> list[tuple[str, str, str]]:
         paths = [base] if base.is_file() else sorted(p for p in base.rglob("*") if p.is_file())
         for path in paths:
             try:
-                text = path.read_text()
+                text = path.read_text(encoding="utf-8")
             except (UnicodeDecodeError, OSError):
                 continue
             rel = path.relative_to(root).as_posix()
@@ -282,7 +282,7 @@ def req_markers(root: Path, existing: bool | None = None) -> list[tuple[str, str
     """
     found = []
     for path in sorted({path for folder in test_dirs(root) for path in folder.rglob("test_*.py")}):
-        tree = ast.parse(path.read_text(), filename=str(path))
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
         rel = path.relative_to(root).as_posix()
         def _visit(body: list[ast.stmt], prefix: str = "") -> None:
             for node in body:

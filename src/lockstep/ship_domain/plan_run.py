@@ -227,7 +227,7 @@ def accept_write(repo: Path, change: str, ref: str = "HEAD", agent: str = "claud
                                "ref": sha, "writer_worktree": str(writer_wt)}
     try:
         prompt = writer_prompt(change, run_dir / "accept")
-        (run_dir / "writer-prompt.md").write_text(prompt)
+        (run_dir / "writer-prompt.md").write_text(prompt, encoding="utf-8")
         summary["writer_exit"] = runner(agent, prompt, writer_wt, run_dir / "writer.jsonl", timeout, env=None, persist=False)
         hidden = _hidden_files(run_dir)
         summary["accept_files"] = [p.name for p in hidden]
@@ -257,7 +257,7 @@ def _peek_reads(run_dir: Path, writer_wt: str | None) -> int:
     if not t.exists():
         return 0
     marks = [RUNS] + ([writer_wt] if writer_wt else [])
-    return sum(1 for ln in t.read_text(errors="replace").splitlines() if any(m in ln for m in marks))
+    return sum(1 for ln in t.read_text(errors="replace", encoding="utf-8").splitlines() if any(m in ln for m in marks))
 
 
 def accept_check(worktree: Path, change: str, run_dir: Path, base: str | None = None,
@@ -290,7 +290,7 @@ def accept_check(worktree: Path, change: str, run_dir: Path, base: str | None = 
         summary["check_exit"] = None
     else:
         r = subprocess.run(check_cmd, shell=True, cwd=worktree, capture_output=True, text=True)
-        (run_dir / "check.log").write_text(f"$ {check_cmd}\n{r.stdout}\n{r.stderr}")
+        (run_dir / "check.log").write_text(f"$ {check_cmd}\n{r.stdout}\n{r.stderr}", encoding="utf-8")
         summary["check_exit"] = r.returncode
     summary["departures"] = departures(worktree, change, base)
     summary["peek_reads"] = _peek_reads(run_dir, summary.get("writer_worktree"))
@@ -359,7 +359,7 @@ def run_plan(repo: Path, change: str, ref: str = "HEAD", agent: str = "claude", 
     wt.parent.mkdir(parents=True, exist_ok=True)
     _git(repo, "worktree", "add", "-b", branch, str(wt), s["ref"])
     prompt = implementer_prompt(change, check_cmd)
-    (run_dir / "implementer-prompt.md").write_text(prompt)
+    (run_dir / "implementer-prompt.md").write_text(prompt, encoding="utf-8")
     s["implementer_exit"] = runner(agent, prompt, wt, run_dir / "implementer.jsonl", timeout, env=_impl_env(), persist=True)
     _save(run_dir, s)
     s = accept_check(wt, change, run_dir, s["ref"], test_cmd, check_cmd)

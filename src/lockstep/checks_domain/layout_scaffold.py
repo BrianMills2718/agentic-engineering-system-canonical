@@ -65,7 +65,7 @@ def main() -> int:
         if path.exists():
             continue
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(_layout_stub(art))
+        path.write_text(_layout_stub(art), encoding="utf-8")
         made.append(f"{rel}  ({art['id']})")
     print("scaffold: created\n  " + "\n  ".join(made) if made else "scaffold: every planned file already exists")
     return 0

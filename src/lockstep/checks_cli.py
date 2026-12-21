@@ -69,12 +69,12 @@ def _arch(root: Path, args: argparse.Namespace, cfg: Config) -> int:
         return 1
     path = root / arch.CONTRACTS
     if action == "gen":
-        path.write_text(text)
+        path.write_text(text, encoding="utf-8")
         if "[importlinter:contract:" not in text:
             print("hint: no import-linter contracts generated; add `metadata { python '<pkg.module>' }` to each LikeC4 component in docs/architecture/*.c4")
         print(f"RESULT arch-gen wrote={path.name} exit=0")
         return 0
-    current = path.read_text() if path.exists() else ""
+    current = path.read_text(encoding="utf-8") if path.exists() else ""
     stale = current != text
     if stale:
         print(f"{path.name} does not match the diagram; run: lockstep check arch gen")

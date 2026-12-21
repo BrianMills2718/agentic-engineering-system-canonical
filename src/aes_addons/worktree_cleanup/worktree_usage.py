@@ -37,7 +37,7 @@ def own_ancestors() -> set[int]:
     while pid > 1 and pid not in pids:
         pids.add(pid)
         try:
-            stat = Path(f"/proc/{pid}/stat").read_text()
+            stat = Path(f"/proc/{pid}/stat").read_text(encoding="utf-8")
             pid = int(stat.rsplit(")", 1)[1].split()[1])
         except (OSError, ValueError, IndexError):
             break
@@ -50,7 +50,7 @@ def _pth_paths(venv: Path, cache: dict[Path, list[str]]) -> list[str]:
         found: list[str] = []
         for pth in venv.glob("lib/python*/site-packages/*.pth"):
             try:
-                found += [line.strip() for line in pth.read_text(errors="replace").splitlines() if line.startswith("/")]
+                found += [line.strip() for line in pth.read_text(errors="replace", encoding="utf-8").splitlines() if line.startswith("/")]
             except OSError:
                 continue
         cache[venv] = found
@@ -92,7 +92,7 @@ def _proc_fds_and_maps(entry: Path) -> list[str]:
     except OSError:
         pass
     try:
-        paths += [line.split(None, 5)[5] for line in (entry / "maps").read_text(errors="replace").splitlines()
+        paths += [line.split(None, 5)[5] for line in (entry / "maps").read_text(errors="replace", encoding="utf-8").splitlines()
                   if len(line.split(None, 5)) == 6]
     except OSError:
         pass

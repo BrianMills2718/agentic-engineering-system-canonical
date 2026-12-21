@@ -147,7 +147,7 @@ def parts(repo: Path) -> list[Part]:
     try:
         cfg = config.load(repo)
         path = repo / config.SIDE_FILE
-        data = (yaml.safe_load(path.read_text()) or {}) if path.is_file() else {}
+        data = (yaml.safe_load(path.read_text(encoding="utf-8")) or {}) if path.is_file() else {}
     except yaml.YAMLError as exc:
         raise config.ConfigError(f"{config.SIDE_FILE} is not YAML ({exc})") from exc
     except (OSError, UnicodeDecodeError) as exc:
