@@ -11,8 +11,18 @@ import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
-DOMAINS = ("src/lockstep/ship_domain/", "src/lockstep/guard_domain/", "src/lockstep/checks_domain/")
-FIXED_DOMAINS = ("src/lockstep/ship_domain/*", "src/lockstep/guard_domain/*", "src/lockstep/checks_domain/*")
+DOMAINS = (
+    "src/lockstep/ship_domain/",
+    "src/lockstep/guard_domain/",
+    "src/lockstep/checks_domain/",
+    "src/aes_addons/worktree_cleanup/",
+)
+FIXED_DOMAINS = (
+    "src/lockstep/ship_domain/*",
+    "src/lockstep/guard_domain/*",
+    "src/lockstep/checks_domain/*",
+    "src/aes_addons/worktree_cleanup/*",
+)
 
 
 def _pretool_commands(settings: Path) -> list[str]:
@@ -30,7 +40,7 @@ def test_every_package_file_is_planned_and_the_hook_refuses_an_unplanned_one(tmp
     tracked = subprocess.run(
         ["git", "-C", str(ROOT), "ls-files", *DOMAINS], check=True, capture_output=True, text=True
     ).stdout.split()
-    behavior_files = [p for p in tracked if p.endswith(".py") and Path(p).name != "__init__.py"]
+    behavior_files = [p for p in tracked if p.endswith(".py") and Path(p).name not in ("__init__.py", "__main__.py")]
     assert behavior_files, "git lists no behavior files under src/lockstep/*_domain/"
     for rel in behavior_files:
         kebab = Path(rel).stem.replace("_", "-")

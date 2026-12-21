@@ -41,7 +41,7 @@ ship = "lockstep.ship_domain.ship_merge:main"
 # Sets the GitHub ruleset that makes a repository's default branch require ship's `ship` commit status.
 ship-ruleset = "lockstep.ship_domain.ship_status:ruleset_main"
 # Add-ons (src/aes_addons/), each switched in the AES settings file under `addons:`.
-aes-worktree-cleanup = "aes_addons.worktree_cleanup.sweep:main"
+aes-worktree-cleanup = "aes_addons.worktree_cleanup.worktree_sweep:main"
 
 # Registers the `req` marker in any project that installs Lockstep (ported from code2check).
 [project.entry-points.pytest11]

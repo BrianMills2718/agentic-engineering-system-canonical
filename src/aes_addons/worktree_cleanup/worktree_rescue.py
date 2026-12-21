@@ -3,10 +3,12 @@
 Nothing here skips a check: the secret scan, the commit hooks and the push hooks all run, and a refusal puts the
 lane back exactly as it was (every change uncommitted, the original branch checked out).
 
-Implements: worktree-cleanup/rescue-idle-uncommitted-work-to-a-pushed-branch
+Status: Active; rescues idle uncommitted work in private repos onto `gitleaks`-scanned pushed `rescue/` branches.
+
+Implements: worktree-rescue/rescue-idle-uncommitted-work-to-a-pushed-branch
 
 Requirement text (generated):
-    worktree-cleanup/rescue-idle-uncommitted-work-to-a-pushed-branch: `aes-worktree-cleanup` SHALL
+    worktree-rescue/rescue-idle-uncommitted-work-to-a-pushed-branch: `aes-worktree-cleanup` SHALL
         rescue a lane that has uncommitted changes (tracked edits or untracked files that are not
         ignored) when all hold: it passes every other keep check of "Remove finished lanes and
         report the rest" and "Archive then remove idle unmerged lanes" (ignored non-cache files
@@ -57,15 +59,15 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from aes_addons.worktree_cleanup.gitlane import (
+from aes_addons.worktree_cleanup.worktree_gitlane import (
     Lane,
     git,
     github_slug,
     idle_minutes,
     repo_is_private,
 )
-from aes_addons.worktree_cleanup.removal import REMOVE_TIMEOUT, archive_and_remove
-from aes_addons.worktree_cleanup.settings import owner
+from aes_addons.worktree_cleanup.worktree_removal import REMOVE_TIMEOUT, archive_and_remove
+from aes_addons.worktree_cleanup.worktree_settings import owner
 
 # Files git leaves in the git folder while an operation that `git add -A` would wrongly finish is under way.
 IN_PROGRESS = {"MERGE_HEAD": "merge", "rebase-merge": "rebase", "rebase-apply": "rebase",

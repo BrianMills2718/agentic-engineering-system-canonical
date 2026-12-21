@@ -198,7 +198,7 @@ Source: Brian, 2026-11-20; updated 2026-12-02 ("ok i approve all your reocmmenda
 
 ### Requirement: Lockstep governs its own package
 
-The design this repository ships says: Its opinionated approach starts with planned structure: name the behavioral units, the files that hold them, their public typed seams, the requirements they implement and the tests or other checks that establish success. Then implement inside those boundaries. In the layout route, OpenSpec owns behavior and `lockstep.yaml` owns file purpose, requirement links, test paths and optional exports. This repository SHALL govern its own domain packages directly by 1-behavior convention: its `lockstep.yaml` SHALL list `src/lockstep/ship_domain/`, `src/lockstep/guard_domain/`, and `src/lockstep/checks_domain/` under `governed:`, SHALL mark them `fixed:`, every non-`__init__.py` tracked module under those folders SHALL match an OpenSpec capability `openspec/specs/<kebab-name>/spec.md` and declare `Implements: <kebab-name>/...`, and its `.claude/settings.json` and `.codex/hooks.json` SHALL run `lockstep-hook` before edits.
+The design this repository ships says: Its opinionated approach starts with planned structure: name the behavioral units, the files that hold them, their public typed seams, the requirements they implement and the tests or other checks that establish success. Then implement inside those boundaries. In the layout route, OpenSpec owns behavior and `lockstep.yaml` owns file purpose, requirement links, test paths and optional exports. This repository SHALL govern its own domain and add-on packages directly by 1-behavior convention: its `lockstep.yaml` SHALL list `src/lockstep/ship_domain/`, `src/lockstep/guard_domain/`, `src/lockstep/checks_domain/`, and `src/aes_addons/worktree_cleanup/` under `governed:`, SHALL mark them `fixed:`, every non-`__init__.py`/`__main__.py` tracked module under those folders SHALL match an OpenSpec capability `openspec/specs/<kebab-name>/spec.md` and declare `Implements: <kebab-name>/...`, and its `.claude/settings.json` and `.codex/hooks.json` SHALL run `lockstep-hook` before edits.
 
 Source: Brian, 2026-11-23, "i approve" to turning the full system on in AES (`https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/ddf7c9e96d4392b021756f16f4fb5c4e5919be86/docs/planning/back-on-design-2026-11-23.md`); 1-behavior convention governance replacing the hand-maintained `layout:` table approved by Brian, 2026-12-21.
 
@@ -206,11 +206,11 @@ Source: Brian, 2026-11-23, "i approve" to turning the full system on in AES (`ht
 
 - **GIVEN** this repository at HEAD
 - **WHEN** its `lockstep.yaml` and client settings are read
-- **THEN** every tracked behavior module under `src/lockstep/*_domain/` matches an OpenSpec capability and declares `Implements:`, all three domain folders are governed and fixed without a hand-maintained `layout:` table, both client settings run `lockstep-hook` on PreToolUse, and the hook refuses a write to an unplanned domain module `src/lockstep/checks_domain/not_planned.py`
+- **THEN** every tracked behavior module under `src/lockstep/*_domain/` and `src/aes_addons/worktree_cleanup/` matches an OpenSpec capability and declares `Implements:`, all four governed folders are governed and fixed without a hand-maintained `layout:` table, both client settings run `lockstep-hook` on PreToolUse, and the hook refuses a write to an unplanned domain module `src/lockstep/checks_domain/not_planned.py`
 
 ### Requirement: AES plans every tracked file
 
-This repository's `lockstep.yaml` SHALL govern its domain folders (`src/lockstep/ship_domain/`, `src/lockstep/guard_domain/`, `src/lockstep/checks_domain/`) directly by OpenSpec 1-behavior convention (without a hand-maintained `layout:` list) and SHALL set `file_index: true` so `lockstep check project` generates `generated/files.md` directly from each Git-tracked file's own file-local metadata (module docstring first sentence, Markdown front-matter `description:` / `## Purpose` / `# Heading`, or comment/type fallback), linked from `wiki/index.md`.
+This repository's `lockstep.yaml` SHALL govern its domain and add-on folders (`src/lockstep/ship_domain/`, `src/lockstep/guard_domain/`, `src/lockstep/checks_domain/`, `src/aes_addons/worktree_cleanup/`) directly by OpenSpec 1-behavior convention (without a hand-maintained `layout:` list) and SHALL set `file_index: true` so `lockstep check project` generates `generated/files.md` directly from each Git-tracked file's own file-local metadata (module docstring first sentence, Markdown front-matter `description:` / `## Purpose` / `# Heading`, or comment/type fallback), linked from `wiki/index.md`.
 
 Source: Brian, 2026-11-13, AES #849 ("Every Git-tracked file must be reachable and summarized from `wiki/index.md`"); file-local index approved by Brian, 2026-12-02 ("ok i approve all your reocmmendations", D4); retiring the hand-maintained `layout:` table in favor of convention-governed domain folders approved by Brian, 2026-12-21.
 
@@ -218,7 +218,7 @@ Source: Brian, 2026-11-13, AES #849 ("Every Git-tracked file must be reachable a
 
 - **GIVEN** this repository at HEAD
 - **WHEN** its tracked files, `lockstep.yaml` and `generated/files.md` are read
-- **THEN** `lockstep.yaml` governs the three `src/lockstep/*_domain/` folders with `file_index: true` and no `layout:` table, `generated/files.md` is current with a file-local summary for every tracked file, and `wiki/index.md` links `generated/files.md`
+- **THEN** `lockstep.yaml` governs the four behavior folders (`src/lockstep/*_domain/` and `src/aes_addons/worktree_cleanup/`) with `file_index: true` and no `layout:` table, `generated/files.md` is current with a file-local summary for every tracked file, and `wiki/index.md` links `generated/files.md`
 
 ### Requirement: Generated wiki pages need no layout row
 

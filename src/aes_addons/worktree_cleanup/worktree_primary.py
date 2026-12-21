@@ -1,9 +1,11 @@
 """Fast-forward a repository's primary checkout when it is clean, idle and behind the remote default branch.
 
-Implements: worktree-cleanup/fast-forward-primary-checkouts-that-are-clean-and-idle
+Status: Active; fast-forwards clean, idle primary checkouts via `git merge --ff-only` or `canonical_lock.py --sync`.
+
+Implements: worktree-primary/fast-forward-primary-checkouts-that-are-clean-and-idle
 
 Requirement text (generated):
-    worktree-cleanup/fast-forward-primary-checkouts-that-are-clean-and-idle: After judging a
+    worktree-primary/fast-forward-primary-checkouts-that-are-clean-and-idle: After judging a
         repository's lanes, `aes-worktree-cleanup` SHALL fast-forward the repository's primary
         checkout (the main worktree, the parent of `--git-common-dir`) to the remote default branch
         with `git merge --ff-only`, and only when all hold: the checkout is on the branch that the
@@ -30,10 +32,10 @@ from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
 
-from aes_addons.worktree_cleanup.gitlane import Lane, git, primary_checkout
-from aes_addons.worktree_cleanup.removal import REMOVE_TIMEOUT
-from aes_addons.worktree_cleanup.settings import canonical_lock
-from aes_addons.worktree_cleanup.usage import busy
+from aes_addons.worktree_cleanup.worktree_gitlane import Lane, git, primary_checkout
+from aes_addons.worktree_cleanup.worktree_removal import REMOVE_TIMEOUT
+from aes_addons.worktree_cleanup.worktree_settings import canonical_lock
+from aes_addons.worktree_cleanup.worktree_usage import busy
 
 
 def judge_primary(primary: Path, base: str, ignore: set[int], nested: tuple[Path, ...]) -> tuple[str | None, str, str, str]:

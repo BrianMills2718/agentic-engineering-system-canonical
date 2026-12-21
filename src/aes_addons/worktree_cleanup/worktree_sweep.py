@@ -1,12 +1,30 @@
 """Remove finished git worktrees (lanes), rescue abandoned uncommitted work, and report the rest.
 
-Implements: worktree-cleanup/remove-finished-lanes-and-report-the-rest, worktree-cleanup/keep-lanes-git-will-not-remove-without-force,
-    worktree-cleanup/keep-lanes-that-a-systemd-user-unit-runs-from, worktree-cleanup/keep-locked-worktrees
-Implements: worktree-cleanup/archive-then-remove-idle-unmerged-lanes, worktree-cleanup/count-kept-lanes-per-repository,
-    worktree-cleanup/switch-and-tune-the-add-on-from-the-aes-settings-file, worktree-cleanup/sweep-a-repository-reached-through-a-symlink-once
+Status: Active; orchestrates worktree cleanup sweeps, locking, symlink deduplication, kept-lane counts, and CLI entry.
+
+Implements: worktree-sweep/count-kept-lanes-per-repository
+Implements: worktree-sweep/keep-lanes-git-will-not-remove-without-force
+Implements: worktree-sweep/keep-locked-worktrees
+Implements: worktree-sweep/remove-finished-lanes-and-report-the-rest
+Implements: worktree-sweep/sweep-a-repository-reached-through-a-symlink-once
 
 Requirement text (generated):
-    worktree-cleanup/remove-finished-lanes-and-report-the-rest: `aes-worktree-cleanup`
+    worktree-sweep/count-kept-lanes-per-repository: After the kept lanes, `aes-worktree-cleanup`
+        SHALL print, and append to the day's log and `last-report.txt`, one line `lanes kept per
+        repository:` naming each repository that keeps at least one lane with its count, largest
+        first, and marking each count over 8 `(more than 8)`, so a repository where lanes pile up is
+        visible in every run.
+    worktree-sweep/keep-lanes-git-will-not-remove-without-force: The sweep SHALL keep a lane whose
+        worktree contains a `.gitmodules` file and report it with the reason that git moves and
+        removes such a worktree only with --force, instead of attempting the removal and counting a
+        failure.
+    worktree-sweep/keep-locked-worktrees: `aes-worktree-cleanup` SHALL keep a worktree that git
+        reports as locked (`git worktree lock`), whatever else is true of it (the exceptions are in
+        "Remove leftovers the sweep can verify as safe"), and SHALL report it as locked, with the
+        lock's reason when one was given. A lock is how a tool marks a worktree that is not a lane,
+        such as a pinned checkout another project's Python environment imports from: with no process
+        running, such a worktree passes every other check and looks like a finished lane.
+    worktree-sweep/remove-finished-lanes-and-report-the-rest: `aes-worktree-cleanup`
         (`src/aes_addons/worktree_cleanup/`) SHALL, for every linked worktree of each repository it
         is given (default: every repository directly under `--root`, default `~/code2`), remove the
         worktree and delete its local branch only when all hold: the tree has no uncommitted changes
@@ -51,74 +69,7 @@ Requirement text (generated):
         run the sweep for its repository right after the pull request reads back MERGED, passing its
         own lane as `--merged-lane` so that lane skips only the idle wait; a failed sweep SHALL NOT
         fail the ship.
-    worktree-cleanup/keep-lanes-git-will-not-remove-without-force: The sweep SHALL keep a lane whose
-        worktree contains a `.gitmodules` file and report it with the reason that git moves and
-        removes such a worktree only with --force, instead of attempting the removal and counting a
-        failure.
-    worktree-cleanup/keep-lanes-that-a-systemd-user-unit-runs-from: `aes-worktree-cleanup` SHALL
-        keep a lane, and report it with the unit's name, when any systemd user unit names a path
-        inside it in a unit file or a drop-in (`<unit>.service.d/*.conf`), on any line (for example
-        `WorkingDirectory`, `ExecStart` or `Environment`), whether or not a process is running from
-        it. It SHALL read every folder systemd loads user units from: `~/.config/systemd/user`, the
-        transient folder `$XDG_RUNTIME_DIR/systemd/transient` (`/run/user/<uid>` when the variable
-        is unset), the runtime `$XDG_RUNTIME_DIR/systemd/user`, `~/.local/share/systemd/user` and
-        `/etc/systemd/user`. A timer's job is no process until the timer fires, and `systemd-run
-        --user --on-calendar` writes its unit only to the transient folder, so reading
-        `~/.config/systemd/user` alone lets the sweep remove a lane that a scheduled run will start
-        from.
-    worktree-cleanup/keep-locked-worktrees: `aes-worktree-cleanup` SHALL keep a worktree that git
-        reports as locked (`git worktree lock`), whatever else is true of it (the exceptions are in
-        "Remove leftovers the sweep can verify as safe"), and SHALL report it as locked, with the
-        lock's reason when one was given. A lock is how a tool marks a worktree that is not a lane,
-        such as a pinned checkout another project's Python environment imports from: with no process
-        running, such a worktree passes every other check and looks like a finished lane.
-    worktree-cleanup/archive-then-remove-idle-unmerged-lanes: `aes-worktree-cleanup` SHALL remove
-        the worktree of a lane whose content is not on the remote default branch when it passes
-        every other check of "Remove finished lanes and report the rest" (clean, ignored non-cache
-        files under 1 MiB, not in use by a process or a systemd user unit, not locked, not passed as
-        `--keep-lane`, no submodules) and has been idle for at least the archive limit: the
-        `rescue_after_hours` add-on setting (default 72 hours), overridden by
-        `$LANE_SWEEP_ARCHIVE_AFTER_HOURS` and then `--archive-after-hours`; 0 or less SHALL turn
-        this off. `--merged-lane` SHALL NOT shorten this wait. Before any move it SHALL preserve the
-        tip: when no remote-tracking branch holds the tip, it SHALL create the local ref
-        `refs/archive/<YYYYMMDD>/<lane folder name>` at the tip with `git update-ref` refusing to
-        overwrite (a name already taken by another commit gets `-<tip>` appended), write a `git
-        bundle` of that ref and the lane's branch holding only the commits not on the remote default
-        branch into the log folder, and run `git bundle verify` on it. A detached lane SHALL get the
-        local ref even when a remote-tracking branch holds its tip. When creating the ref, the
-        bundle or its verification fails, the lane SHALL be kept whole and the sweep SHALL exit 1.
-        The ref SHALL be pushed to origin only when origin's GitHub owner is the `owner:` setting
-        and GitHub, asked through that owner's gh wrapper, reports the repository private; a failed
-        push SHALL be logged and SHALL NOT stop the removal. The removal SHALL then run as in
-        "Remove finished lanes and report the rest", except that the local branch SHALL be kept. The
-        day's log SHALL name the branch, the tip, the bundle and the command `git -C <repo> worktree
-        add <path> <branch, or the archive ref when detached>` that restores the lane, and SHALL
-        list the ignored files the removal deletes, other than rebuildable caches such as `.venv`.
-        Without `--apply` the lane SHALL only be listed as archivable, with no ref and no bundle
-        written.
-    worktree-cleanup/count-kept-lanes-per-repository: After the kept lanes, `aes-worktree-cleanup`
-        SHALL print, and append to the day's log and `last-report.txt`, one line `lanes kept per
-        repository:` naming each repository that keeps at least one lane with its count, largest
-        first, and marking each count over 8 `(more than 8)`, so a repository where lanes pile up is
-        visible in every run.
-    worktree-cleanup/switch-and-tune-the-add-on-from-the-aes-settings-file: `aes-worktree-cleanup`
-        SHALL read its settings from the `addons.worktree-cleanup` mapping of the YAML file named by
-        the `settings:` key of the AES machine config (`$AES_CONFIG`, default
-        `~/.config/aes/config.yaml`; `~` expanded). The keys are `on` (default true; a YAML 1.1
-        reader turns a bare `on:` key into the boolean true, and that key SHALL be read as `on`),
-        `idle_minutes` (default 30), `rescue_after_hours` (default 72), `cache_folders` (extra
-        folder names counted as regenerable caches, default none) and `review_issue_repo`
-        (`<owner>/<name>` of the repository that gets the review issue, default none), and the
-        leftover switches of "Remove leftovers the sweep can verify as safe". A missing machine
-        config, a config with no `settings:` key, a missing settings file, or a settings file with
-        no `addons.worktree-cleanup` mapping SHALL give the defaults, so a machine with no AES
-        configuration sweeps as described here. A settings file that is not valid YAML, or a key
-        with a value of the wrong type, SHALL make the command print the file and key and exit 2
-        without changing anything. With `on: false` the command SHALL print one line saying the
-        add-on is off and exit 0, reading no repository and changing nothing. Command-line flags and
-        the `LANE_SWEEP_*` environment variables SHALL override the file. The settings SHALL be read
-        when the command runs, never at import.
-    worktree-cleanup/sweep-a-repository-reached-through-a-symlink-once: Before sweeping,
+    worktree-sweep/sweep-a-repository-reached-through-a-symlink-once: Before sweeping,
         `aes-worktree-cleanup` SHALL resolve each repository it finds under `--root` to its git
         common folder and keep only the first, by sorted path, of those that share one, so a
         repository with a second name made by a symlink is swept once, counted once and never swept
@@ -140,7 +91,7 @@ from pathlib import Path
 
 from lockstep.plumbing.os_lock import try_lock_exclusive
 
-from aes_addons.worktree_cleanup.gitlane import (
+from aes_addons.worktree_cleanup.worktree_gitlane import (
     Lane,
     content_on,
     default_branch,
@@ -150,15 +101,15 @@ from aes_addons.worktree_cleanup.gitlane import (
     merged_pr_at,
     sweep_merged_branches,
 )
-from aes_addons.worktree_cleanup.leftovers import discard_junk, junk_only, lock_verdict, tidy_folders
-from aes_addons.worktree_cleanup.primary import fast_forward_primary
-from aes_addons.worktree_cleanup.removal import (
+from aes_addons.worktree_cleanup.worktree_leftovers import discard_junk, junk_only, lock_verdict, tidy_folders
+from aes_addons.worktree_cleanup.worktree_primary import fast_forward_primary
+from aes_addons.worktree_cleanup.worktree_removal import (
     ASIDE_SUFFIX,
     archive_and_remove,
     ignored_keep_reason,
     remove,
 )
-from aes_addons.worktree_cleanup.rescue import (
+from aes_addons.worktree_cleanup.worktree_rescue import (
     NOT_PRIVATE,
     Rescue,
     dirty_idle_minutes,
@@ -166,14 +117,14 @@ from aes_addons.worktree_cleanup.rescue import (
     operation_in_progress,
     rescue_lane,
 )
-from aes_addons.worktree_cleanup.review import post_review
-from aes_addons.worktree_cleanup.settings import (
+from aes_addons.worktree_cleanup.worktree_review import post_review
+from aes_addons.worktree_cleanup.worktree_settings import (
     AddonSettings,
     SettingsError,
     addon_settings,
     default_log_dir,
 )
-from aes_addons.worktree_cleanup.usage import busy, own_ancestors, unit_uses
+from aes_addons.worktree_cleanup.worktree_usage import busy, own_ancestors, unit_uses
 
 IDLE_MINUTES_NO_COMMITS = 24 * 60
 MANY_LANES = 8

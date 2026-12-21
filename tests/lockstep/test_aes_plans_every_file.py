@@ -10,7 +10,12 @@ from lockstep.plumbing.layout_io import is_governed, under_governed
 from lockstep.checks_domain import project_docstrings as project
 
 ROOT = Path(__file__).resolve().parents[2]
-DOMAINS = ["src/lockstep/ship_domain/", "src/lockstep/guard_domain/", "src/lockstep/checks_domain/"]
+DOMAINS = [
+    "src/lockstep/ship_domain/",
+    "src/lockstep/guard_domain/",
+    "src/lockstep/checks_domain/",
+    "src/aes_addons/worktree_cleanup/",
+]
 
 
 def _git(*args: str) -> list[str]:

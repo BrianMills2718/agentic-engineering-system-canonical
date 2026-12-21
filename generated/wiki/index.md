@@ -50,7 +50,15 @@ Pass or fail at this checkout: `generated/wiki/results.md`, written by `make che
 - [status-report](status-report.md) — Status report (`lockstep status`): links requirements to implementers and tests, reads revision-bound JUnit results, checks plan `Closes:` readiness, and writes `docs/status.md` and `docs/links.json`.
 - [symbol-gate](symbol-gate.md) — Public symbol gate (`src/lockstep/guard_domain/symbol_gate.py`): enforces declared exports (`__all__` and `layout:` `exports:`) and guards derived `Requirement text (generated):` docstring blocks.
 - [ui-critic-gate](ui-critic-gate.md) — SHA-bound Cold-Start UX Critic receipt gate for structural frontend UI changes.
-- [worktree-cleanup](worktree-cleanup.md) — The worktree-cleanup add-on (`aes-worktree-cleanup`, `src/aes_addons/worktree_cleanup/`) removes finished git worktrees, saves abandoned uncommitted work to pushed `rescue/` branches before removin...
+- [worktree-gitlane](worktree-gitlane.md) — Inspects git worktrees, default branches, merged content/PR status, and atomically prunes merged orphan local branches with logged restore commands.
+- [worktree-leftovers](worktree-leftovers.md) — Verifies and removes five safe leftover worktree/folder classes (empty folders, missing gitdirs, junk-only dirty lanes, bundle clones, stale locks) under per-class switches.
+- [worktree-primary](worktree-primary.md) — Fast-forwards clean, idle primary checkouts (including `canonical_lock` read-only checkouts) to the remote default branch without resetting or rebasing.
+- [worktree-removal](worktree-removal.md) — Safely moves aside, archives (refs + verified bundles), counts regenerable/non-cache ignored files, and removes finished or idle unmerged worktrees.
+- [worktree-rescue](worktree-rescue.md) — Rescues idle uncommitted work in private owner repositories onto secret-scanned, hook-verified, pushed `rescue/` branches before removing the lane.
+- [worktree-review](worktree-review.md) — Posts a structured review comment to the configured GitHub issue after an `--apply` sweep rescues or refuses dirty idle lanes.
+- [worktree-settings](worktree-settings.md) — Reads `addons.worktree-cleanup` settings from AES machine config and `graph-config.yaml` (`gh` wrappers, owner, canonical lock, log folder) with safe defaults.
+- [worktree-sweep](worktree-sweep.md) — Sweeps linked worktrees per repository: removes finished idle lanes, keeps locked or submodule lanes, deduplicates symlinked repos, counts kept lanes, and writes daily logs.
+- [worktree-usage](worktree-usage.md) — Detects running processes, environment paths, `.pth` editable installs, and systemd user units/drop-ins using a worktree so active lanes are never removed.
 
 ## Pre-code contracts
 

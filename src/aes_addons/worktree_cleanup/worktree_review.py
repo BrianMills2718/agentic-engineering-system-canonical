@@ -1,10 +1,12 @@
 """Hand rescued work to an agent: one comment on the open `Review rescued worktrees` issue.
 
-Implements: worktree-cleanup/hand-rescued-work-to-an-agent-for-review
+Status: Active; posts rescued-work and refusal summaries to the configured review GitHub issue.
+
+Implements: worktree-review/hand-rescued-work-to-an-agent-for-review
 
 Requirement text (generated):
-    worktree-cleanup/hand-rescued-work-to-an-agent-for-review: After an `--apply` run that rescued
-        at least one lane or had a rescue refused, and when the `review_issue_repo` setting names a
+    worktree-review/hand-rescued-work-to-an-agent-for-review: After an `--apply` run that rescued at
+        least one lane or had a rescue refused, and when the `review_issue_repo` setting names a
         repository, `aes-worktree-cleanup` SHALL add one comment to the open issue in that
         repository titled `Review rescued worktrees` and labelled `owner:agent`, creating that issue
         with that label when none is open. The comment SHALL list, for each rescued lane, the
@@ -26,8 +28,8 @@ import json
 import subprocess
 from collections.abc import Callable
 
-from aes_addons.worktree_cleanup.rescue import Rescue
-from aes_addons.worktree_cleanup.settings import gh_for
+from aes_addons.worktree_cleanup.worktree_rescue import Rescue
+from aes_addons.worktree_cleanup.worktree_settings import gh_for
 
 TITLE = "Review rescued worktrees"
 LABEL = "owner:agent"

@@ -63,7 +63,7 @@ Architecture layers (`docs/architecture/lockstep.c4` → `.importlinter`):
 - `src/lockstep/checks_domain/` — 22 1-behavior commit checks, projections, routing index, and status reporting.
 - `src/lockstep/guard_domain/` — 6 1-behavior edit-guard, shell-target, symbol-gate, session-start, init, and telemetry modules.
 - `src/lockstep/ship_domain/` — 15 1-behavior merge-gate, fast-lane, sprawl, budget, regen, and headless run-plan modules.
-- `src/aes_addons/worktree_cleanup/` — optional worktree cleanup add-on.
+- `src/aes_addons/worktree_cleanup/` — 9 1-behavior worktree-cleanup add-on modules (governed by convention alongside core domains).
 
 Every behavior capability (`openspec/specs/*/spec.md`) with its 1-to-1 module link and `Status:` is indexed automatically in [generated/INDEX.md](generated/INDEX.md) and [generated/wiki/index.md](generated/wiki/index.md).
 

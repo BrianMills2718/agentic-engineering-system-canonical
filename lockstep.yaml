@@ -38,10 +38,12 @@ governed:
 - src/lockstep/ship_domain/
 - src/lockstep/guard_domain/
 - src/lockstep/checks_domain/
+- src/aes_addons/worktree_cleanup/
 fixed:
 - src/lockstep/ship_domain/*
 - src/lockstep/guard_domain/*
 - src/lockstep/checks_domain/*
+- src/aes_addons/worktree_cleanup/*
 generated_wiki: true
 file_index: true
 document_homes:
