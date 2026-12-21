@@ -72,7 +72,8 @@ Requirement text (generated):
         entry (running from the repository root via `cd ..` because Antigravity runs commands in
         `.agents/`) while preserving other named hooks, and the template SHALL include a flat
         `SessionStart` handler returning `injectSteps` via `lockstep session-start --client
-        antigravity` (falling back to `wiki/index.md`, then `generated/wiki/index.md`).
+        antigravity` (falling back to `generated/INDEX.md`, then `wiki/index.md`, then
+        `generated/wiki/index.md`).
 
 Current assessment (agent-authored):
     Static source extraction, declared target fan-out, reactive `PostToolUse`
@@ -413,7 +414,7 @@ def _is_wiki_source_edit(root: Path, edited: set[Path], *, file_index: bool = Fa
             continue
         if file_index:
             return True
-        if rel == "lockstep.yaml" or rel.endswith((".py", ".md")) or rel.startswith(("openspec/", "tests/")):
+        if rel in ("lockstep.yaml", "docs/planning/open-questions.json") or rel.endswith((".py", ".md")) or rel.startswith(("openspec/", "tests/")):
             return True
     return False
 

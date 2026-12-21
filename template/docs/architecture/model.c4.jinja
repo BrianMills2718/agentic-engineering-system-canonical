@@ -5,15 +5,21 @@ specification {
   element component
 }
 model {
+  contracts = component 'Contracts' {
+    description 'Shared typed data models and public interfaces'
+    metadata { python '{{ package_name }}.contracts' }
+  }
   cli = component 'Command line' {
     description 'Parses arguments and prints results'
     metadata { python '{{ package_name }}.cli' }
   }
   core = component 'Core' {
-    description 'What the package does'
+    description 'What the package does (1 behavior = 1 spec = 1 code file = 1 test file)'
     metadata { python '{{ package_name }}.core' }
   }
   cli -> core 'calls'
+  cli -> contracts 'uses typed contracts'
+  core -> contracts 'uses typed contracts'
 }
 views {
   view index {

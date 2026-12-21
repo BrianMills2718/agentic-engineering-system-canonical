@@ -1,9 +1,21 @@
-"""What {{ project_name }} does. Replace this starter with the first real capability.
+"""What {{ project_name }} does. Replace this starter with the first real behavior.
 
 Implements: core/reports-its-version
+Status: Starter 1-to-1 behavior implemented and tested; replace with the first real behavior.
 """
 
 from importlib.metadata import version as _installed_version
+
+from {{ package_name }}.contracts import VersionInfo
+
+
+def version_info() -> VersionInfo:
+    """Return the package name and installed version as a typed contract.
+
+    Returns:
+        A `VersionInfo` record for `{{ project_name }}`.
+    """
+    return VersionInfo(package="{{ project_name }}", version=_installed_version("{{ project_name }}"))
 
 
 def version() -> str:
@@ -12,4 +24,4 @@ def version() -> str:
     Returns:
         The version string, such as `0.1.0`.
     """
-    return _installed_version("{{ project_name }}")
+    return version_info().version

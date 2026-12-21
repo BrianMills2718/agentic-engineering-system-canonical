@@ -10,7 +10,7 @@ import yaml
 from lockstep.checks.config import CHECK_NAMES, DEFAULT_OFF, load
 from lockstep.init_repo import init_repo, owner_from_origin
 
-FILES = ("lockstep.yaml", "wiki/index.md", ".claude/settings.json", ".codex/hooks.json", "lefthook.yml")
+FILES = ("lockstep.yaml", ".claude/settings.json", ".codex/hooks.json", "lefthook.yml")
 
 
 def _git_repo(path: Path, origin: str | None = None) -> Path:
@@ -44,7 +44,7 @@ def test_fresh_repository_gets_all_four(tmp_path, capsys):
     assert cfg["planning"] == {"intent_check": "warn"}
     assert cfg["guard"] == {"mode": "warn", "derived_targets": "block"}
     assert "wiki/" in cfg["document_homes"] and "research/" in cfg["document_homes"] and "human-facing/" in cfg["document_homes"]
-    assert "generated/wiki/index.md" in (root / "wiki/index.md").read_text()
+    assert not (root / "wiki/index.md").exists()
     for rel in (".claude/settings.json", ".codex/hooks.json"):
         hook = json.loads((root / rel).read_text())["hooks"]["PreToolUse"][0]["hooks"][0]
         assert "lockstep-hook" in hook["command"] and "uvx --from git+https://" in hook["command"]
@@ -57,7 +57,7 @@ def test_fresh_repository_gets_all_four(tmp_path, capsys):
     assert ".lockstep/" in (root / ".gitignore").read_text().splitlines()
     out = capsys.readouterr().out
     assert all(f"wrote   {rel}" in out for rel in FILES)
-    assert "lockstep check project" in out and "generated/wiki/index.md" in out
+    assert "lockstep check project" in out and "generated/INDEX.md" in out and "generated/wiki/index.md" in out
     # Q27: warn clearly when core.hooksPath overrides lefthook.yml (naming pre-push).
     custom = _git_repo(tmp_path / "custom-hooks")
     subprocess.run(["git", "-C", str(custom), "config", "--local", "core.hooksPath", "/tmp/other-hooks"], check=True)

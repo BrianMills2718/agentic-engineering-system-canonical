@@ -12,13 +12,12 @@ Requirement text (generated):
         on|off`, `specs: true|false`, `wiki_index: true|false`, `stale_checkout: true|false`,
         `baseline_docs: [...]`, all defaulting to enabled with empty `baseline_docs`). When enabled,
         it SHALL include active `openspec/specs/` capability summaries, any configured
-        `baseline_docs` paths, `wiki/index.md` when present (falling back to
-        `generated/wiki/index.md` when `wiki/index.md` is absent), and a local-only `git rev-list
-        --count HEAD..<upstream>` warning (with no network call) whenever `HEAD` is behind
-        `origin/HEAD` or `origin/main`. When `session_start.mode` is `off` or no context applies, it
-        SHALL emit a clean client no-op (`""` or `"{}"`) and exit 0. `lockstep init` SHALL install
-        `SessionStart` hooks for Claude Code, Codex, and Antigravity idempotently while preserving
-        existing hooks.
+        `baseline_docs` paths, `generated/INDEX.md` when present (falling back to `wiki/index.md`,
+        then `generated/wiki/index.md`), and a local-only `git rev-list --count HEAD..<upstream>`
+        warning (with no network call) whenever `HEAD` is behind `origin/HEAD` or `origin/main`.
+        When `session_start.mode` is `off` or no context applies, it SHALL emit a clean client no-op
+        (`""` or `"{}"`) and exit 0. `lockstep init` SHALL install `SessionStart` hooks for Claude
+        Code, Codex, and Antigravity idempotently while preserving existing hooks.
     lockstep-guard/sessionstart-includes-red-criteria-rows-and-fresh-copies-start-with-criteria-list-json:
         When a repository contains `criteria-list.json` at its root, `lockstep session-start`
         (`build_context`) SHALL append a concise summary of declared criteria counts and up to 12
@@ -194,11 +193,11 @@ def _criteria_red_rows(root: Path) -> str:
 
 
 def _wiki_index_block(root: Path) -> str | None:
-    """Return the SessionStart wiki-index block preferring `wiki/index.md` over `generated/wiki/index.md`."""
-    for rel in ("wiki/index.md", "generated/wiki/index.md"):
+    """Return the SessionStart routing/wiki-index block preferring `generated/INDEX.md`, then `wiki/index.md`, then `generated/wiki/index.md`."""
+    for rel in ("generated/INDEX.md", "wiki/index.md", "generated/wiki/index.md"):
         wiki_index = root / rel
         if wiki_index.is_file():
-            return f"The project wiki index ({rel}), handed over at session start:\n\n" + wiki_index.read_text(encoding="utf-8")
+            return f"The project routing index ({rel}), handed over at session start:\n\n" + wiki_index.read_text(encoding="utf-8")
     return None
 
 

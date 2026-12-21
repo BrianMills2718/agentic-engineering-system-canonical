@@ -1,14 +1,20 @@
 # {{ project_name }} decisions
 
-Compact living summary of accepted decisions and explicitly ruled-out options for `{{ project_name }}`.
-Edit this file in place as choices change (`git log` holds history). Record major architectural choices as
-numbered ADRs beside this file (starting with [0001-use-the-code2-layout.md](0001-use-the-code2-layout.md)).
+Single living decisions file for `{{ project_name }}` (edit in place as choices change; `git log` holds history).
+Each accepted decision carries a `Source:` line and optional `Governs:` targets checked by `lockstep check sources`
+and `lockstep.decisions.read`.
 
 ## Accepted Decisions
 
-| Decision | Choice | Why | Source / Evidence |
-| --- | --- | --- | --- |
-| Repository layout | code2 layout (`openspec/`, `docs/`, `lockstep.yaml`) | Keep requirements, architecture contracts, code, and tests linked ([ADR 0001](0001-use-the-code2-layout.md)) | Copier template default |
+### Repository layout
+
+- Status: accepted
+- Governs: docs/architecture/model.c4
+- Source: inferred by agent — created from the agentic-engineering-system-canonical copier template
+
+Chosen: the code2 layout with 1-behavior = 1-spec = 1-code-file = 1-test-file plus shared typed `contracts.py`,
+auto-generated `generated/INDEX.md` routing front door, and `lockstep check` enforcement (why: keep specs,
+architecture contracts, code, and tests linked without competing manual indexes).
 
 ## Ruled Out (Do Not Re-Propose Without New Evidence)
 

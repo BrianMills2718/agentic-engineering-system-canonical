@@ -34,13 +34,6 @@ Requirement text (generated):
         acceptance check. A custom `--test-cmd` SHALL continue to receive the copied filenames as
         arguments and must run pytest with the supplied `PYTEST_ADDOPTS` environment so the check
         can read its report.
-    ship/one-driver-runs-a-plan-with-claude-or-codex: `lockstep run-plan <change> --agent
-        claude|codex` SHALL run `accept write`, then one headless implementer session in a new
-        worktree on branch `impl/<change>-<run id>`, then `accept check`, saving each session's JSON
-        event stream as its transcript, and SHALL print the `ship` command to run next without
-        running it: `uv run ship` when the repository's `pyproject.toml` depends on
-        `agentic-engineering-system` (which installs `ship`), else `ship`. The agent choice SHALL
-        change only the command that starts each session.
     ship/the-agents-are-told-to-lay-out-the-planned-files: The implementer's prompt and the
         acceptance-test writer's prompt SHALL say that when `lockstep.yaml` has `layout:` rows,
         those rows name the files the plan creates or changes, with their exports; the implementer's

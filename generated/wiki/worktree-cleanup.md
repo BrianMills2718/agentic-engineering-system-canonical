@@ -35,7 +35,7 @@ ID: `worktree-cleanup/count-ignored-files-a-repository-declares-regenerable-as-c
 
 Implemented by:
 
-- `aes_addons.worktree_cleanup.removal.declared_regenerable` — [`src/aes_addons/worktree_cleanup/removal.py:125`](../../src/aes_addons/worktree_cleanup/removal.py#L125)
+- `aes_addons.worktree_cleanup.removal.declared_regenerable` — [`src/aes_addons/worktree_cleanup/removal.py:80`](../../src/aes_addons/worktree_cleanup/removal.py#L80)
 - `aes_addons.worktree_cleanup.settings.regenerable_globs` — [`src/aes_addons/worktree_cleanup/settings.py:162`](../../src/aes_addons/worktree_cleanup/settings.py#L162)
 
 - Scenario `a-lane-holding-only-declared-regenerable-files-is-removed`: tested by `tests/aes_addons/test_worktree_cleanup.py::test_a_lane_holding_only_declared_regenerable_files_is_removed` ([`tests/aes_addons/test_worktree_cleanup.py:939`](../../tests/aes_addons/test_worktree_cleanup.py#L939))
@@ -152,7 +152,7 @@ Implemented by:
 
 - `aes_addons.worktree_cleanup.gitlane` — [`src/aes_addons/worktree_cleanup/gitlane.py:1`](../../src/aes_addons/worktree_cleanup/gitlane.py#L1)
 - `aes_addons.worktree_cleanup.removal` — [`src/aes_addons/worktree_cleanup/removal.py:1`](../../src/aes_addons/worktree_cleanup/removal.py#L1)
-- `aes_addons.worktree_cleanup.removal.ignored_keep_reason` — [`src/aes_addons/worktree_cleanup/removal.py:216`](../../src/aes_addons/worktree_cleanup/removal.py#L216)
+- `aes_addons.worktree_cleanup.removal.ignored_keep_reason` — [`src/aes_addons/worktree_cleanup/removal.py:171`](../../src/aes_addons/worktree_cleanup/removal.py#L171)
 - `aes_addons.worktree_cleanup.sweep` — [`src/aes_addons/worktree_cleanup/sweep.py:1`](../../src/aes_addons/worktree_cleanup/sweep.py#L1)
 - `aes_addons.worktree_cleanup.usage` — [`src/aes_addons/worktree_cleanup/usage.py:1`](../../src/aes_addons/worktree_cleanup/usage.py#L1)
 

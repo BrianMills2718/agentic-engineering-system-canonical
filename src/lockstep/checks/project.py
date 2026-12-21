@@ -15,18 +15,23 @@ Requirement text (generated):
         one marked `Requirement text (generated):` block in every repository by default (including
         `layout:`, `generated_wiki: true`, and `file_index: true` repositories), unless
         `lockstep.yaml` explicitly sets `project: {docstring_text: false}` (in which case existing
-        `Requirement text (generated):` blocks SHALL be stripped). Removal and line-budget counting
-        of generated blocks SHALL stay strictly bounded to lines indented deeper than the
-        `Requirement text (generated):` header, and a trailing blank line SHALL separate the block
-        from any docstring content immediately following `Implements:` so authored sections
-        (`Args:`, `Returns:`, notes) are never erased across repeated runs. `lockstep check project
-        --check` SHALL fail when a block differs from the accepted spec, writing nothing,
-        distinguishing stale `.py` requirement docstrings from other generated targets and naming
-        both `lockstep check project` and the `project: {docstring_text: false}` opt-out when `.py`
-        docstrings are stale. `PostToolUse` `lockstep refresh` SHALL also keep implementing `.py`
-        docstrings current when `openspec/specs/`, `lockstep.yaml`, or implementing Python files are
-        edited (ignoring unaccepted `openspec/changes/` drafts). It SHALL print one `rewrote <path>`
-        line per file it rewrote, preserve unrelated Python source, and remain idempotent.
+        `Requirement text (generated):` blocks SHALL be stripped). When both a module docstring and
+        one or more inner class or function docstrings in the same `.py` file declare the same
+        requirement ID in `Implements:`, `lockstep check project` SHALL project that requirement's
+        generated statement once per file (at the more specific inner symbol docstring, omitting
+        already-projected IDs from the module docstring's `Requirement text (generated):` block
+        while leaving `Implements:` intact). Removal and line-budget counting of generated blocks
+        SHALL stay strictly bounded to lines indented deeper than the `Requirement text
+        (generated):` header, and a trailing blank line SHALL separate the block from any docstring
+        content immediately following `Implements:` so authored sections (`Args:`, `Returns:`,
+        notes) are never erased across repeated runs. `lockstep check project --check` SHALL fail
+        when a block differs from the accepted spec, writing nothing, distinguishing stale `.py`
+        requirement docstrings from other generated targets and naming both `lockstep check project`
+        and the `project: {docstring_text: false}` opt-out when `.py` docstrings are stale.
+        `PostToolUse` `lockstep refresh` SHALL also keep implementing `.py` docstrings current when
+        `openspec/specs/`, `lockstep.yaml`, or implementing Python files are edited (ignoring
+        unaccepted `openspec/changes/` drafts). It SHALL print one `rewrote <path>` line per file it
+        rewrote, preserve unrelated Python source, and remain idempotent.
     lockstep-checks/status-flows-back-into-the-plan: `lockstep check project` SHALL write a
         generated status block into each plan that has a `Closes:` line, listing each ID with its
         implementers and tests, and `--check` SHALL fail when the block is stale. A block written by
@@ -35,40 +40,6 @@ Requirement text (generated):
         `fixed:` planned Python files hold `Implements:` pointers rather than committed `[[[cog`
         plan copies, so `lockstep check project` SHALL NOT report `no-copy` for pointer-only files
         under `fixed:` globs.
-    lockstep-checks/a-layout-repository-generates-one-wiki-page-per-capability: In a repository with
-        `lockstep.yaml` whose `lockstep.yaml` says `generated_wiki: true` (with or without a
-        `layout:` section), `lockstep check project` SHALL write `generated/wiki/index.md`, with one
-        line per OpenSpec capability (its summary and a link to its page), a `## Pre-code contracts`
-        section listing discovered pre-code contract files (architecture/UML diagrams such as
-        `*.c4`/`*.puml`/`*.mmd`, `docs/GOAL.md`, `docs/architecture/GOAL.md`,
-        `docs/architecture/arc42.md`, `docs/UI_MODEL.md`, `docs/REVIEW_BRIEF.md`, files under
-        `docs/model/`, `schemas/`, `docs/schemas/`, `human-facing/`, semantic-spectrum/domain-model
-        files under `docs/`, and non-normative `research/` synthesis pages excluding `research/raw/`
-        and `README.md`, with one-line file-local summaries and relative links and zero duplicated
-        prose), and `generated/wiki/<capability>.md` for each capability; when `file_index: true` is
-        set, it SHALL also write `generated/files.md` from file-local metadata without requiring
-        `layout:`. Each capability page SHALL be purely navigational: it SHALL link to `index.md`
-        and to the owning `openspec/specs/<capability>/spec.md`, and for each requirement SHALL list
-        a one-line summary (first sentence of the requirement text, without copying subsequent
-        paragraphs or full normative prose) linking to the spec, the deduplicated symbols whose
-        docstrings implement it with their `file:line`, each scenario with the tests tagged with its
-        ID, and the requirement's coverage state (unimplemented, untested, or implemented and
-        tested). The pages SHALL hold no commit hash and no pass or fail result, so they are the
-        same in every checkout; `lockstep status` gives pass or fail. A page for a capability that
-        no longer exists SHALL be removed.
-    lockstep-checks/project-check-fails-on-stale-or-unreachable-wiki-pages: `lockstep check project
-        --check` SHALL name each `generated/wiki/` page that differs from what would be written, and
-        SHALL exit 1. It SHALL also report each generated page that is more than two links from the
-        index or whose link has no summary beside it, and exit 1.
-    lockstep-checks/a-generated-wiki-shows-test-results-at-this-checkout: In a layout repository
-        whose `lockstep.yaml` says `generated_wiki: true` and whose git ignores
-        `generated/wiki/results.md`, `lockstep check project` SHALL write that page with every
-        requirement and scenario and the state `lockstep status` gives them (passing, failing,
-        skipped, not run at this revision, untested, unimplemented), a line naming the commit the
-        test results are from or why no results were used, and each plan or change whose `Closes:`
-        IDs are not all passing with those IDs. `--check` SHALL NOT report the page and a run SHALL
-        NOT remove it. When git does not ignore the path the page SHALL NOT be written. The
-        committed index SHALL name the page on one line without linking to it.
     lockstep-checks/project-syncs-openspec-capability-index-into-agents-md-markers: When a
         repository has `openspec/specs/*/spec.md` and `AGENTS.md` contains one ordered standalone
         pair of `<!-- lockstep:specs:start -->` and `<!-- lockstep:specs:end -->` markers outside
@@ -106,8 +77,8 @@ _BLOCK = re.compile(r"\A\n*<!-- (?:lockstep|code2check) status:[^\n]*-->\n.*?\n<
 _WIDTH = 100
 
 
-def _docstring_spans(tree: ast.Module) -> list[tuple[int, int, int, int, str]]:
-    """Return AST docstring line/byte-column spans and decoded values, last first."""
+def _docstring_spans(tree: ast.Module) -> list[tuple[int, int, int, int, str, bool]]:
+    """Return AST docstring line/byte-column spans, decoded values, and is_module flags, last first."""
     spans = []
     for node in ast.walk(tree):
         if isinstance(node, (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and node.body:
@@ -116,7 +87,7 @@ def _docstring_spans(tree: ast.Module) -> list[tuple[int, int, int, int, str]]:
                 value = first.value
                 assert value.end_lineno is not None and value.end_col_offset is not None
                 spans.append((value.lineno - 1, value.end_lineno - 1,
-                              value.col_offset, value.end_col_offset, str(value.value)))
+                              value.col_offset, value.end_col_offset, str(value.value), isinstance(node, ast.Module)))
     return sorted(spans, reverse=True)
 
 
@@ -199,14 +170,15 @@ def _escape_doc_text(entry: str, raw: bool, quote: str) -> str:
 
 
 def _project_docstring(lines: list[str], start: int, end: int, text: dict[str, str], raw: bool = False,
-                       *, write_text: bool = True, quote: str = '"""') -> bool:
+                       *, write_text: bool = True, quote: str = '"""', skip_ids: set[str] | None = None) -> bool:
     """Rewrite (or strip, when write_text is False) the generated block after `Implements:` in one docstring; return whether anything changed."""
     ids, stop, indent = _collect_implements(lines, start, end)
     if not ids:
         return False
     old_end = end
     end, stop = _strip_generated_blocks(lines, start, end, stop)
-    known = [i for i in ids if i in text] if write_text else []
+    omitted = skip_ids or set()
+    known = [i for i in ids if i in text and i not in omitted] if write_text else []
     if not known:
         return end != old_end
     block = ["", indent + HEADER]
@@ -226,13 +198,29 @@ def _project_docstring(lines: list[str], start: int, end: int, text: dict[str, s
     return True
 
 
+def _inner_implemented_ids(lines: list[str], spans: list[tuple[int, int, int, int, str, bool]]) -> set[str]:
+    """Requirement IDs declared by inner class/function docstrings in the same file (omitted from the module block)."""
+    found: set[str] = set()
+    for start, end, _col, _end_col, value, is_module in spans:
+        if is_module:
+            continue
+        doc_lines = value.splitlines()
+        ids, _, _ = _collect_implements(doc_lines, 0, len(doc_lines))
+        if not ids:
+            ids, _, _ = _collect_implements(lines, start, end + 1)
+        found.update(ids)
+    return found
+
+
 def _source_text(path: Path, text: dict[str, str], root: Path | None = None,
                  *, write_text: bool | None = None) -> str:
     """Return the file's content with every generated docstring block rewritten (or stripped when opted out)."""
     original = path.read_text(encoding="utf-8")
     enabled = _docstring_text_enabled(root) if write_text is None else write_text
     lines = original.split("\n")
-    for start, end, column, end_column, value in _docstring_spans(ast.parse(original, filename=str(path))):
+    spans = _docstring_spans(ast.parse(original, filename=str(path)))
+    inner_ids = _inner_implemented_ids(lines, spans)
+    for start, end, column, end_column, value, is_module in spans:
         token = lines[start].encode("utf-8")[column:].decode("utf-8")
         prefix_flags = token[: len(token) - len(token.lstrip("rRbBuUfF"))]
         raw = "r" in prefix_flags.lower()
@@ -258,7 +246,8 @@ def _source_text(path: Path, text: dict[str, str], root: Path | None = None,
                 suffix = lines[end].encode("utf-8")[end_column:].decode("utf-8")
                 lines[end:end + 1] = [before_close[:-len(quote)], " " * column + quote + suffix]
                 end += 1
-        if not _project_docstring(lines, start, end, text, raw, write_text=enabled, quote=quote):
+        if not _project_docstring(lines, start, end, text, raw, write_text=enabled, quote=quote,
+                                  skip_ids=inner_ids if is_module else None):
             lines[start:end + 1] = orig_span
     result = "\n".join(lines)
     if result != original:
@@ -482,7 +471,8 @@ def _wiki(root: Path, coverage: Report, contents: dict[Path, str], check: bool) 
     pages = wiki_contents(root, coverage)
     contents.update(pages)
     if pages and not check:
-        next(iter(pages)).parent.mkdir(parents=True, exist_ok=True)
+        for target_path in pages:
+            target_path.parent.mkdir(parents=True, exist_ok=True)
     if _file_index_enabled(root):
         if not check:
             (root / FILES_PAGE).parent.mkdir(parents=True, exist_ok=True)

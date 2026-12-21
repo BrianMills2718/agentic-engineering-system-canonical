@@ -3,7 +3,7 @@ type: Audit
 title: Repository audit — inconsistencies, concerns, recommendations and open questions
 description: Complete current-state map of AES canonical with explicit architectural inconsistencies, code/doc bugs, risks, prioritized recommendations, and open questions
 status: current
-last_checked: 2026-12-18
+last_checked: 2026-12-21
 ---
 
 # AES Canonical Audit: Inconsistencies, Concerns, Recommendations, and Open Questions
@@ -24,7 +24,7 @@ Active scope as of 2026-12-18: **4 OpenSpec capability specs** (`lockstep-checks
 | --- | --- | --- | --- |
 | **Lockstep runtime** | `src/lockstep/`, `src/aes_addons/worktree_cleanup/`, `scripts/ship.py` | **Active** | CLI (`lockstep`, `lockstep-hook`, `ship`, `ship-ruleset`, `aes-worktree-cleanup`), pytest `@pytest.mark.req` plugin, 15 configurable commit checks, 4 configurable `PreToolUse` guard features, `PostToolUse` `lockstep refresh` (with synced requirement docstrings), `SessionStart` orientation (`wiki/index.md` front door), LikeC4 → `.importlinter`, anti-sprawl + fast-lane + memory-admission + delivery-gate + default-`warn` intent-gate + UI-critic + privacy-gated `ship`, and `run-plan`. |
 | **Specifications** | `openspec/specs/{lockstep-checks,lockstep-guard,ship,worktree-cleanup}/spec.md` | **Active** | Authoritative requirements and scenarios for Lockstep checks, edit guard/init/template/hooks, `ship`, and `worktree-cleanup`. |
-| **Starter template** | `copier.yml`, `template/` (36 files) | **Active** | Copier template producing new Python repos with lean `lockstep.yaml` (standard 6+9 `document_homes:`, `planning.intent_check: warn`), `wiki/index.md`, crisp 1-page `docs/GOAL.md`, living `docs/decisions/DECISIONS.md`, `docs/planning/open-questions.json`, `research/raw/` + `research/README.md`, `criteria-list.json`, Claude/Codex/Antigravity hooks, LikeC4 `model.c4`, arc42, `openspec/specs/core/spec.md`, and Zensical docs build. |
+| **Starter template** | `copier.yml`, `template/` | **Active** | Copier template producing new Python repos with lean `lockstep.yaml` (standard 6+9 `document_homes:`, `planning.intent_check: warn`), greenfield 1-behavior-per-file + shared typed `contracts.py` starter (`core.py` with `Status:`), auto-generated `generated/INDEX.md` routing front door (no default `wiki/index.md`; `wiki/` optional for research repos only), crisp 1-page `docs/GOAL.md`, single living `docs/decisions/DECISIONS.md` (with `Governs:` & Ruled Out table, no duplicate `0001` ADR), active-only `docs/planning/open-questions.json`, `research/raw/` + `research/README.md`, `criteria-list.json`, Claude/Codex/Antigravity hooks, LikeC4 `model.c4`, arc42, `openspec/specs/core/spec.md`, and Zensical docs build. |
 | **Authored build wiki** | `wiki/{index,audit,lockstep,open-questions}.md` | **Active** | Progressive-disclosure navigation for humans and agents working on AES. |
 | **Generated navigation** | `generated/wiki/*.md`, `generated/files.md` | **Active (generated)** | Rebuilt by `lockstep refresh` / `lockstep check project`: one capability page per OpenSpec spec plus one catalog row per tracked file. |
 | **Architecture & decisions** | `docs/architecture/{GOAL,LOCKSTEP,DOCUMENTATION,SYSTEM_BOUNDARY,arc42}.md`, `docs/architecture/lockstep.c4`, `docs/decisions/0008`, `0009`, `0011`, `0013`, `0015` | **Active** | Normative intent, component contract, active Lean AES v2 boundary (external owners named cleanly), system model, accepted ADRs, and Lean AES v2 plan (`ECOSYSTEM.md` and `FEEDBACK_AND_POLICY.md` retired to git `9a1b7b9b5`). |

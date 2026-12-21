@@ -39,19 +39,19 @@ Implemented by:
 
 - `template/lockstep.yaml.jinja` — [`template/lockstep.yaml.jinja:2`](../../template/lockstep.yaml.jinja#L2)
 
-- Scenario `a-fresh-copy-has-its-homes-and-no-misplaced-document`: tested by `tests/test_template_portable.py::test_a_fresh_copy_has_its_homes_and_no_misplaced_document` ([`tests/test_template_portable.py:408`](../../tests/test_template_portable.py#L408))
+- Scenario `a-fresh-copy-has-its-homes-and-no-misplaced-document`: tested by `tests/test_template_portable.py::test_a_fresh_copy_has_its_homes_and_no_misplaced_document` ([`tests/test_template_portable.py:415`](../../tests/test_template_portable.py#L415))
 
 ## a fresh copy generates and checks its wiki
 
 ID: `lockstep-guard/a-fresh-copy-generates-and-checks-its-wiki` — Status: **implemented and tested**
 
-A repository made with `copier copy` SHALL set `generated_wiki: true` and `file_index: true` in its `lockstep.yaml`, ship `wiki/index.md` as its single progressive-disclosure front door (excluded f... ([spec](../../openspec/specs/lockstep-guard/spec.md))
+A repository made with `copier copy` SHALL set `generated_wiki: true` and `file_index: true` in its `lockstep.yaml`, use `generated/INDEX.md` as its single auto-generated routing front door (NOT sh... ([spec](../../openspec/specs/lockstep-guard/spec.md))
 
 Implemented by:
 
 - `copier.yml` — [`copier.yml:11`](../../copier.yml#L11)
 
-- Scenario `a-fresh-copy-has-the-wiki-and-checks-it`: tested by `tests/test_template_portable.py::test_a_fresh_copy_has_the_wiki_and_checks_it` ([`tests/test_template_portable.py:362`](../../tests/test_template_portable.py#L362))
+- Scenario `a-fresh-copy-has-the-wiki-and-checks-it`: tested by `tests/test_template_portable.py::test_a_fresh_copy_has_the_wiki_and_checks_it` ([`tests/test_template_portable.py:368`](../../tests/test_template_portable.py#L368))
 
 ## a fresh copy ships its planned file layout
 
@@ -63,8 +63,8 @@ Implemented by:
 
 - `template/lockstep.yaml.jinja` — [`template/lockstep.yaml.jinja:1`](../../template/lockstep.yaml.jinja#L1)
 
-- Scenario `a-fresh-copy-refuses-an-unplanned-source-file`: tested by `tests/test_template_portable.py::test_a_fresh_copy_refuses_an_unplanned_source_file` ([`tests/test_template_portable.py:219`](../../tests/test_template_portable.py#L219))
-- Scenario `a-default-copy-with-no-remote-passes-make-check`: tested by `tests/test_template_portable.py::test_a_default_copy_with_no_remote_passes_make_check` ([`tests/test_template_portable.py:311`](../../tests/test_template_portable.py#L311))
+- Scenario `a-fresh-copy-refuses-an-unplanned-source-file`: tested by `tests/test_template_portable.py::test_a_fresh_copy_refuses_an_unplanned_source_file` ([`tests/test_template_portable.py:221`](../../tests/test_template_portable.py#L221))
+- Scenario `a-default-copy-with-no-remote-passes-make-check`: tested by `tests/test_template_portable.py::test_a_default_copy_with_no_remote_passes_make_check` ([`tests/test_template_portable.py:317`](../../tests/test_template_portable.py#L317))
 
 ## a fresh copy starts each session with the wiki index
 
@@ -76,7 +76,7 @@ Implemented by:
 
 - `copier.yml` — [`copier.yml:9`](../../copier.yml#L9)
 
-- Scenario `both-clients-get-the-index-at-session-start`: tested by `tests/test_template_portable.py::test_both_clients_get_the_index_at_session_start` ([`tests/test_template_portable.py:379`](../../tests/test_template_portable.py#L379))
+- Scenario `both-clients-get-the-index-at-session-start`: tested by `tests/test_template_portable.py::test_both_clients_get_the_index_at_session_start` ([`tests/test_template_portable.py:383`](../../tests/test_template_portable.py#L383))
 
 ## a refusal lists the files the plan allows
 
@@ -130,7 +130,7 @@ Implemented by:
 
 - Scenario `antigravity-pretooluse-logs-and-enforces-derived-targets-and-requirement-handovers`: tested by `tests/lockstep/test_lockstep_hook.py::test_antigravity_pretooluse_logs_and_enforces_derived_targets_and_requirement_handovers` ([`tests/lockstep/test_lockstep_hook.py:561`](../../tests/lockstep/test_lockstep_hook.py#L561)), `tests/lockstep/test_lockstep_hook.py::test_antigravity_normalization_preserves_content_and_ignores_dot_agents_cwd` ([`tests/lockstep/test_lockstep_hook.py:785`](../../tests/lockstep/test_lockstep_hook.py#L785))
 - Scenario `antigravity-posttooluse-refreshes-generated-wiki-and-prints-valid-json`: tested by `tests/lockstep/checks/test_lockstep_doc_projection.py::test_antigravity_posttooluse_refreshes_generated_wiki_and_prints_valid_json` ([`tests/lockstep/checks/test_lockstep_doc_projection.py:503`](../../tests/lockstep/checks/test_lockstep_doc_projection.py#L503))
-- Scenario `lockstep-init-and-the-starter-template-install-antigravity-hooks-without-overwriting-others`: tested by `tests/test_template_portable.py::test_init_and_template_install_antigravity_hooks_without_overwriting_others` ([`tests/test_template_portable.py:492`](../../tests/test_template_portable.py#L492))
+- Scenario `lockstep-init-and-the-starter-template-install-antigravity-hooks-without-overwriting-others`: tested by `tests/test_template_portable.py::test_init_and_template_install_antigravity_hooks_without_overwriting_others` ([`tests/test_template_portable.py:499`](../../tests/test_template_portable.py#L499))
 
 ## commit hooks stay fast without running lockstep fast or make fast
 
@@ -152,7 +152,7 @@ In a repository with `lockstep.yaml` (with or without a `layout:` section), when
 
 Implemented by:
 
-- `lockstep.hook._derived_target_reason` — [`src/lockstep/hook.py:246`](../../src/lockstep/hook.py#L246)
+- `lockstep.hook._derived_target_reason` — [`src/lockstep/hook.py:247`](../../src/lockstep/hook.py#L247)
 
 - Scenario `editing-inside-a-projected-fact-block-is-refused-naming-the-source`: tested by `tests/lockstep/test_lockstep_hook.py::test_editing_inside_projected_fact_block_is_refused_and_outside_is_allowed` ([`tests/lockstep/test_lockstep_hook.py:453`](../../tests/lockstep/test_lockstep_hook.py#L453))
 - Scenario `editing-prose-outside-a-projected-fact-block-is-allowed`: tested by `tests/lockstep/test_lockstep_hook.py::test_editing_inside_projected_fact_block_is_refused_and_outside_is_allowed` ([`tests/lockstep/test_lockstep_hook.py:454`](../../tests/lockstep/test_lockstep_hook.py#L454))
@@ -192,7 +192,7 @@ Implemented by:
 
 ID: `lockstep-guard/fresh-copies-ship-a-portable-living-decisions-md-with-a-ruled-out-table` — Status: **implemented and tested**
 
-A repository made from the template SHALL ship `docs/decisions/DECISIONS.md` (inside the declared `docs/decisions/` document home, containing no machine-bound or owner-specific mentions, and exclud... ([spec](../../openspec/specs/lockstep-guard/spec.md))
+A repository made from the template SHALL ship `docs/decisions/DECISIONS.md` as its single living decisions file (inside the declared `docs/decisions/` document home, containing no machine-bound or... ([spec](../../openspec/specs/lockstep-guard/spec.md))
 
 Implemented by:
 
@@ -214,9 +214,9 @@ Implemented by:
 - `template/rules/ast-grep/no-subprocess-shell-true.yml.jinja` — [`template/rules/ast-grep/no-subprocess-shell-true.yml.jinja:1`](../../template/rules/ast-grep/no-subprocess-shell-true.yml.jinja#L1)
 - `template/sgconfig.yml.jinja` — [`template/sgconfig.yml.jinja:1`](../../template/sgconfig.yml.jinja#L1)
 
-- Scenario `fresh-copy-includes-ty-ast-grep-rules-ruff-import-linter-no-cache-and-diff-scoped-mutmut`: tested by `tests/test_template_portable.py::test_fresh_copy_includes_piloted_verification_stack` ([`tests/test_template_portable.py:556`](../../tests/test_template_portable.py#L556))
-- Scenario `rendered-ast-grep-rules-flag-bare-except-and-generalized-shell-true-calls`: tested by `tests/test_template_portable.py::test_rendered_ast_grep_rules_flag_bare_except_and_generalized_shell_true_calls` ([`tests/test_template_portable.py:600`](../../tests/test_template_portable.py#L600))
-- Scenario `typecheck-fast-and-lint-ast-fail-closed-with-install-hints-when-tools-are-absent`: tested by `tests/test_template_portable.py::test_typecheck_fast_and_lint_ast_fail_closed_with_install_hints_when_tools_are_absent` ([`tests/test_template_portable.py:626`](../../tests/test_template_portable.py#L626))
+- Scenario `fresh-copy-includes-ty-ast-grep-rules-ruff-import-linter-no-cache-and-diff-scoped-mutmut`: tested by `tests/test_template_portable.py::test_fresh_copy_includes_piloted_verification_stack` ([`tests/test_template_portable.py:566`](../../tests/test_template_portable.py#L566))
+- Scenario `rendered-ast-grep-rules-flag-bare-except-and-generalized-shell-true-calls`: tested by `tests/test_template_portable.py::test_rendered_ast_grep_rules_flag_bare_except_and_generalized_shell_true_calls` ([`tests/test_template_portable.py:610`](../../tests/test_template_portable.py#L610))
+- Scenario `typecheck-fast-and-lint-ast-fail-closed-with-install-hints-when-tools-are-absent`: tested by `tests/test_template_portable.py::test_typecheck_fast_and_lint_ast_fail_closed_with_install_hints_when_tools_are_absent` ([`tests/test_template_portable.py:636`](../../tests/test_template_portable.py#L636))
 
 ## fresh template agents md seeds core model and auto synced openspec index
 
@@ -228,7 +228,7 @@ Implemented by:
 
 - `lockstep.init_repo` — [`src/lockstep/init_repo.py:1`](../../src/lockstep/init_repo.py#L1)
 
-- Scenario `fresh-copy-agents-md-includes-core-model-above-ui-object-model-and-lockstep-specs-markers`: tested by `tests/test_template_portable.py::test_fresh_copy_agents_md_includes_core_model_above_ui_object_model_and_specs_markers` ([`tests/test_template_portable.py:653`](../../tests/test_template_portable.py#L653))
+- Scenario `fresh-copy-agents-md-includes-core-model-above-ui-object-model-and-lockstep-specs-markers`: tested by `tests/test_template_portable.py::test_fresh_copy_agents_md_includes_core_model_above_ui_object_model_and_specs_markers` ([`tests/test_template_portable.py:663`](../../tests/test_template_portable.py#L663))
 
 ## handing over text never approves an edit
 
@@ -324,7 +324,7 @@ Implemented by:
 
 - Scenario `a-governed-file-outside-every-fixed-glob-is-warned-about`: tested by `tests/lockstep/test_lockstep_hook.py::test_by_default_an_undeclared_governed_file_is_warned_about_and_logged_as_would_block` ([`tests/lockstep/test_lockstep_hook.py:114`](../../tests/lockstep/test_lockstep_hook.py#L114))
 - Scenario `a-file-under-a-fixed-glob-is-refused`: tested by `tests/lockstep/test_lockstep_hook.py::test_a_file_the_side_file_marks_fixed_is_still_refused` ([`tests/lockstep/test_lockstep_hook.py:123`](../../tests/lockstep/test_lockstep_hook.py#L123))
-- Scenario `a-fresh-template-copy-refuses-an-unplanned-source-file`: tested by `tests/test_template_portable.py::test_a_fresh_copy_refuses_an_unplanned_source_file` ([`tests/test_template_portable.py:220`](../../tests/test_template_portable.py#L220))
+- Scenario `a-fresh-template-copy-refuses-an-unplanned-source-file`: tested by `tests/test_template_portable.py::test_a_fresh_copy_refuses_an_unplanned_source_file` ([`tests/test_template_portable.py:222`](../../tests/test_template_portable.py#L222))
 - Scenario `guard-mode-block-refuses-an-unplanned-governed-file`: tested by `tests/lockstep/test_lockstep_hook.py::test_guard_mode_in_lockstep_yaml_sets_refuse_or_warn` ([`tests/lockstep/test_lockstep_hook.py:381`](../../tests/lockstep/test_lockstep_hook.py#L381))
 - Scenario `an-environment-variable-does-not-change-the-guard-mode`: tested by `tests/lockstep/test_lockstep_hook.py::test_a_set_pcw_mode_no_longer_changes_the_guard_mode` ([`tests/lockstep/test_lockstep_hook.py:395`](../../tests/lockstep/test_lockstep_hook.py#L395))
 - Scenario `an-unknown-guard-mode-refuses-and-is-reported`: tested by `tests/lockstep/test_lockstep_hook.py::test_an_unknown_guard_mode_refuses_and_is_reported` ([`tests/lockstep/test_lockstep_hook.py:412`](../../tests/lockstep/test_lockstep_hook.py#L412))
@@ -357,7 +357,7 @@ Implemented by:
 - `copier.yml` — [`copier.yml:19`](../../copier.yml#L19)
 
 - Scenario `sessionstart-appends-red-criteria-rows-for-claude-codex-and-antigravity`: tested by `tests/lockstep/test_polyrepo_docmeta_session_start.py::test_sessionstart_appends_red_criteria_rows_for_all_clients` ([`tests/lockstep/test_polyrepo_docmeta_session_start.py:258`](../../tests/lockstep/test_polyrepo_docmeta_session_start.py#L258))
-- Scenario `fresh-copier-copy-includes-portable-criteria-list-json-starter`: tested by `tests/test_template_portable.py::test_fresh_copier_copy_includes_portable_criteria_list_starter` ([`tests/test_template_portable.py:539`](../../tests/test_template_portable.py#L539))
+- Scenario `fresh-copier-copy-includes-portable-criteria-list-json-starter`: tested by `tests/test_template_portable.py::test_fresh_copier_copy_includes_portable_criteria_list_starter` ([`tests/test_template_portable.py:549`](../../tests/test_template_portable.py#L549))
 
 ## shell commands are judged by the paths they write
 
@@ -410,4 +410,4 @@ Implemented by:
 
 - `copier.yml` — [`copier.yml:13`](../../copier.yml#L13)
 
-- Scenario `an-update-of-an-older-copy-keeps-it-without-a-plan`: tested by `tests/test_template_portable.py::test_an_update_of_an_older_copy_keeps_it_without_a_plan` ([`tests/test_template_portable.py:255`](../../tests/test_template_portable.py#L255))
+- Scenario `an-update-of-an-older-copy-keeps-it-without-a-plan`: tested by `tests/test_template_portable.py::test_an_update_of_an_older_copy_keeps_it_without_a_plan` ([`tests/test_template_portable.py:261`](../../tests/test_template_portable.py#L261))

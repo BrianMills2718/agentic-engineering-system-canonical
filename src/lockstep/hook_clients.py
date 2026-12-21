@@ -16,7 +16,8 @@ Requirement text (generated):
         entry (running from the repository root via `cd ..` because Antigravity runs commands in
         `.agents/`) while preserving other named hooks, and the template SHALL include a flat
         `SessionStart` handler returning `injectSteps` via `lockstep session-start --client
-        antigravity` (falling back to `wiki/index.md`, then `generated/wiki/index.md`).
+        antigravity` (falling back to `generated/INDEX.md`, then `wiki/index.md`, then
+        `generated/wiki/index.md`).
     lockstep-guard/each-edit-guard-feature-is-independently-configurable-as-block-warn-or-off:
         `guard:` in `lockstep.yaml` MUST support independent `block`, `warn`, or `off` settings for
         `derived_targets`, `unplanned_files`, `document_homes`, and `symbols`, falling back to

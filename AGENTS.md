@@ -1,12 +1,14 @@
 # Agentic Engineering System — Canonical governance
 
-Start with `wiki/index.md`, then `docs/architecture/GOAL.md`. The goal is
+Start with `generated/INDEX.md` (or `wiki/index.md`), then `docs/architecture/GOAL.md`. The goal is
 **autonomous, effective coding agents**; code/documentation alignment supports it.
-Lockstep links OpenSpec specifications, code (`Implements:` pointers), tests (`@pytest.mark.req`),
-LikeC4 → `import-linter` layer contracts, navigational `generated/wiki/` + `generated/files.md`
-(`PostToolUse` `lockstep refresh`), and narrow `PreToolUse` derived-target guards. Read the component
-contract `docs/architecture/LOCKSTEP.md` and document roles
-`docs/architecture/DOCUMENTATION.md` before assessing a narrow mechanism.
+Lockstep links OpenSpec specifications, code (`Implements:` pointers with deduplicated downward
+`Requirement text (generated):` blocks and optional 1-to-1 upward `Status:` lines), tests
+(`@pytest.mark.req`), LikeC4 → `import-linter` layer contracts, auto-generated `generated/INDEX.md`
++ `generated/wiki/` + `generated/files.md` (`PostToolUse` `lockstep refresh`), and narrow
+`PreToolUse` derived-target guards. Read the component contract `docs/architecture/LOCKSTEP.md`,
+living decisions `docs/decisions/DECISIONS.md`, and document roles `docs/architecture/DOCUMENTATION.md`
+before assessing a narrow mechanism.
 These pages reconcile existing intent, not a new runtime policy.
 
 **Project brain:** read `.project-brain/now.md` first (layout: agent-skills

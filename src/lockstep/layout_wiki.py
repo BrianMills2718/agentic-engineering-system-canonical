@@ -302,6 +302,8 @@ def _file_index_page(root: Path) -> str:
     """Render `generated/files.md` directly from each tracked file's own docstring, front matter, or heading."""
     purposes = {str(r["path"]): str(r.get("purpose") or "") for r in (_data(root).get("layout") or []) if isinstance(r, dict) and r.get("path")}
     nav = []
+    if enabled(root):
+        nav.append("[generated/INDEX.md](INDEX.md)")
     if (root / "wiki/index.md").is_file():
         nav.append("[wiki/index.md](../wiki/index.md)")
     if enabled(root):
@@ -312,7 +314,7 @@ def _file_index_page(root: Path) -> str:
              "Edit the owning file, not this page; refresh with `uv run lockstep check project`." + nav_line, "",
              "| File | Summary |", "| --- | --- |"]
     for rel in sorted(_tracked_files(root)):
-        if rel == FILES_PAGE.as_posix() or (rel.startswith("generated/wiki/") and rel.endswith(".md")):
+        if rel in (FILES_PAGE.as_posix(), "generated/INDEX.md") or (rel.startswith("generated/wiki/") and rel.endswith(".md")):
             continue
         lines.append(f"| [{rel}](../{quote(rel, safe='/')}) | {_file_summary(root, rel, purposes)} |")
     return "\n".join(lines) + "\n"
@@ -330,7 +332,11 @@ def wiki_contents(root: Path, coverage: Report) -> dict[Path, str]:
     """
     if not enabled(root):
         return {}
-    return {root / WIKI_DIR / name: body for name, body in _pages(root, coverage).items()}
+    from lockstep.routing_index import ROUTING_INDEX, render_routing_index
+
+    out = {root / WIKI_DIR / name: body for name, body in _pages(root, coverage).items()}
+    out[root / ROUTING_INDEX] = render_routing_index(root, coverage)
+    return out
 
 
 def wiki_problems(root: Path, coverage: Report) -> list[str]:

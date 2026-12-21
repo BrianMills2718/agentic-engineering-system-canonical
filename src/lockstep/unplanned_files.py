@@ -56,7 +56,8 @@ def unplanned_reason(root: Path, rel: str, base: str | None = None) -> str | Non
         return f"{rel} cannot be checked against the side file: {exc}. Fix {SIDE_FILE} first."
     if artifact_for_path(root, rel) is not None:
         return None
-    if has_layout(root) and PurePosixPath(rel).parent == PurePosixPath("generated/wiki") and rel.endswith(".md"):
+    if has_layout(root) and ((PurePosixPath(rel).parent == PurePosixPath("generated/wiki") and rel.endswith(".md"))
+                             or rel in ("generated/INDEX.md", "generated/files.md")):
         return None  # generator output of `lockstep check project` (lockstep.layout_wiki), not a planned file
     if is_governed(root, rel, base):
         return (f"{rel} is not in the plan: it is under the governed folder {governing_folder(root, rel, base)}, "

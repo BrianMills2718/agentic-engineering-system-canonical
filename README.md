@@ -1,12 +1,11 @@
 # Agentic Engineering System (AES), canonical
 
 AES helps autonomous coding agents deliver software that stays true to its intent.
-As of lean AES v2 (direction: [AES direction plan](https://github.com/BrianMills2718/aes-config/blob/main/docs/plans/aes-direction.md)), this repository focuses
-on one tool: **Lockstep + OpenSpec + LikeC4 + `ship`**. Machine-wide agent rules live in `code2-workspace`,
-the Company Planning gates and add-on were retired on 2026-12-11, and the legacy feedback loop is separate from the core tool. Alignment
-between specs, code, tests, and generated views is a means to that goal.
+Under the settled core design (2026-12-21; [DECISIONS.md](docs/decisions/DECISIONS.md), [AES direction plan](https://github.com/BrianMills2718/aes-config/blob/main/docs/plans/aes-direction.md)), this repository focuses on one coherent tool — **Lockstep + OpenSpec + LikeC4 + `ship`** — organized around a **3-part core loop** and a **greenfield 1-behavior = 1-spec = 1-code-file = 1-test-file** (+ shared typed `contracts.py`) starter structure:
 
-Start at the [navigational wiki](wiki/index.md) or the [documentation reading order](docs/index.md).
+**Normative Specs (`openspec/specs/`) ↔ Code Docstrings (`Implements:` + 1-to-1 `Status:`) ↔ Generated Routing Index (`generated/INDEX.md`)**
+
+Start at the auto-generated [routing index](generated/INDEX.md) (or the curated [build wiki](wiki/index.md) and [documentation reading order](docs/index.md)):
 
 - [Repository audit (inconsistencies, concerns, recommendations)](wiki/audit.md): complete current-state map,
   architectural/code inconsistencies, risks, prioritized recommendations, and grouped open questions.
@@ -47,9 +46,9 @@ structural rules (`make lint-ast`), and diff-scoped `mutmut` (`make mutation-dif
 via `uvx` when not on `PATH` and failing closed with install hints when absent. The copy asks for a name and a one-sentence description, and a few questions `--defaults` answers; then it installs
 Lockstep and generates its docs. New copies take this repository's `main` as it stands (tag `v0.1.0` preserves the retired legacy v0.1/v0.2 engine).
 A new copy ships a lean layout-free `lockstep.yaml` (`generated_wiki: true`, `file_index: true`, `document_homes:`,
-with `layout:` rows opt-in/off by default — while the `layout` check stays `block` for `document_homes:` and the `research/` promotion wall — and `planning.intent_check: warn`): `PreToolUse` (`lockstep-hook`) refuses direct edits to
+with `layout:` rows opt-in/off by default — while the `layout` check stays `block` for `document_homes:` and the `research/` promotion wall — and `planning.intent_check: warn`), a greenfield 1-behavior-per-file starter (`openspec/specs/core/spec.md` ↔ `src/<pkg>/core.py` with `Status:` ↔ `tests/test_core.py`) with shared typed `contracts.py`, a single living `docs/decisions/DECISIONS.md` (parsed by `sources` and `decisions.read`), active-only `docs/planning/open-questions.json`, and auto-generated `generated/INDEX.md` as the routing front door (no default `wiki/index.md`; `wiki/` stays strictly optional for research/knowledge repositories): `PreToolUse` (`lockstep-hook`) refuses direct edits to
 `generated/` and `<!-- lockstep facts: -->` blocks without blocking normal `.py` edits mid-turn, while `PostToolUse`
-(`lockstep refresh`) keeps `generated/wiki/` and `generated/files.md` current automatically. `copier update` of a copy made
+(`lockstep refresh`) keeps `generated/INDEX.md`, `generated/wiki/`, `generated/files.md`, and deduplicated implementing docstrings current automatically. `copier update` of a copy made
 before `lockstep.yaml` existed adds no `lockstep.yaml` and leaves its starter files under `src/<package>/` unchanged.
 The project and Python package names can differ. The copy's `AGENTS.md` explains how to recover
 from the checks its Makefile runs.
@@ -87,12 +86,11 @@ uvx --from git+https://github.com/BrianMills2718/agentic-engineering-system-cano
 It writes only what is missing, never overwrites, and prints one line per file (`wrote` or `skipped`):
 
 - `lockstep.yaml`: the one settings file. Sets `generated_wiki: true`, `file_index: true`, `checks:` (`layout: block`, `seams`/`mutation: off`, `core-model: warn`, all others `block`), `maintainability.max_prod_lines`, `owner:` (`--owner NAME`, else git `origin` owner, else placeholder), `sources.human_pattern` (default `brian`, `--human-pattern REGEX` overrides), `planning:` (`intent_check: warn`), `guard: {mode: warn, derived_targets: block}`, and standard 6+9 `document_homes:` (with `governed:`/`layout:` rows opt-in).
-- `wiki/index.md`: progressive-disclosure front door linking `generated/wiki/index.md`, `generated/files.md`, `docs/index.md`, and `lockstep.yaml`.
-- `.claude/settings.json`, `.codex/hooks.json`, and `.agents/hooks.json`: PreToolUse (`lockstep-hook`), PostToolUse (`lockstep refresh`), and SessionStart (`lockstep session-start`) hooks for Claude Code, Codex, and Antigravity CLI. Existing files keep their other settings.
+- `.claude/settings.json`, `.codex/hooks.json`, and `.agents/hooks.json`: PreToolUse (`lockstep-hook`), PostToolUse (`lockstep refresh`), and SessionStart (`lockstep session-start`, preferring `generated/INDEX.md`) hooks for Claude Code, Codex, and Antigravity CLI. Existing files keep their other settings. (`wiki/index.md` is not created by default; `wiki/` is optional for research/knowledge repositories only.)
 - `lefthook.yml`: a `lockstep` `pre-push` command (keeping `pre-commit` fast; migrates an older `init`-generated `pre-commit` command to `pre-push`). Run `lefthook install` once (see [lefthook](https://lefthook.dev/)) so git calls it.
 - `.gitignore`: a `.lockstep/` line, for older logs. The guard logs each decision outside the checkout, to `${XDG_STATE_HOME:-~/.local/state}/lockstep/<repository>/hook-<date>.jsonl`, or to `$LOCKSTEP_LOG_DIR` when set.
 
-After staging your initial files, run `uvx --from git+https://github.com/BrianMills2718/agentic-engineering-system-canonical@<verified-sha-or-tag> lockstep check project` once so `generated/wiki/index.md` and `generated/files.md` exist before your first push.
+After staging your initial files, run `uvx --from git+https://github.com/BrianMills2718/agentic-engineering-system-canonical@<verified-sha-or-tag> lockstep check project` once so `generated/INDEX.md`, `generated/wiki/index.md`, and `generated/files.md` exist before your first push.
 
 No written file holds an absolute path: `lockstep init` pins generated hook and `lefthook.yml` `uvx --from` commands to an immutable `@<sha-or-tag>` revision (auto-resolved from PEP 610 `direct_url.json` or overridden with `--source`).
 

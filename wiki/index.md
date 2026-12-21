@@ -3,7 +3,7 @@ type: Index
 title: AES canonical wiki
 description: Progressive-disclosure entry point for AES canonical — active Lockstep tool, architecture, audit of inconsistencies/concerns/recommendations, open questions, adopted methodology, and legacy files
 status: current
-last_checked: 2026-12-18
+last_checked: 2026-12-21
 ---
 
 # Agentic Engineering System (AES)
@@ -11,10 +11,12 @@ last_checked: 2026-12-18
 This is the navigational build wiki for people and agents working on `agentic-engineering-system-canonical`.
 Every section gives a 1–2 sentence summary and links directly to the owning source.
 
-## Start here: audit, inconsistencies, concerns, recommendations, and open questions
+## Start here: routing index, audit, decisions, and open questions
 
-- **[Repository audit (inconsistencies, concerns, recommendations)](audit.md)** — Complete current-state map of everything in this repository, all 9 architectural and code/doc inconsistencies, 6 key risks/concerns, 7 prioritized recommendations, and grouped open questions.
-- **[Open questions ledger](open-questions.md)** — Full projected table of every open and resolved question (`Q1`–`Q72`), generated automatically from [docs/planning/open-questions.json](../docs/planning/open-questions.json).
+- **[Auto-generated routing index](../generated/INDEX.md)** — Single generated front door surfacing goal, active open questions, capabilities/behaviors with coverage and 1-to-1 upward docstring `Status:`, and pre-code contracts (`lockstep check project` writes it; never edit it).
+- **[Living decisions & ruled-out options](../docs/decisions/DECISIONS.md)** — Settled choices (including the 2026-12-21 core design) and explicit Ruled Out table, alongside legacy numbered ADRs below.
+- **[Repository audit (inconsistencies, concerns, recommendations)](audit.md)** — Current-state map, concerns, prioritized recommendations, and open-question links.
+- **[Open questions ledger](open-questions.md)** — Active-only open questions (`Q25`, `Q57`, `Q59`, `Q71`), projected automatically from [docs/planning/open-questions.json](../docs/planning/open-questions.json) (closed items live in git history).
 - **[Current state snapshot](../.project-brain/now.md)** — Measured counts and recent landed PRs.
 
 ## What AES is now

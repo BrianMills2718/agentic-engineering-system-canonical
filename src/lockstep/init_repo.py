@@ -19,17 +19,19 @@ Requirement text (generated):
         and `intent_check` to `warn` with comments saying what each does, a `guard:` section setting
         `mode: warn` and `derived_targets: block` with a comment saying what each does, and standard
         `document_homes:` covering the adopted `wiki_methodology` concern roots without forcing
-        `layout:` rows), `wiki/index.md` as the navigational front door when absent, a Claude Code
-        hook config in `.claude/settings.json`, a Codex hook config in `.codex/hooks.json`, neither
-        setting `PCW_MODE`, Antigravity hooks in `.agents/hooks.json`, a `lockstep` `pre-push`
-        command in `lefthook.yml` (keeping `pre-commit` free of slow Lockstep checks and migrating
-        `init`'s own exact earlier generated `pre-commit` `lockstep` command to `pre-push`), and
-        `.lockstep/` in `.gitignore`. When git's `core.hooksPath` is configured to a folder that
-        overrides `lefthook.yml`, `lockstep init` SHALL print an explicit note warning that
+        `layout:` rows), a Claude Code hook config in `.claude/settings.json`, a Codex hook config
+        in `.codex/hooks.json`, neither setting `PCW_MODE`, Antigravity hooks in
+        `.agents/hooks.json`, a `lockstep` `pre-push` command in `lefthook.yml` (keeping
+        `pre-commit` free of slow Lockstep checks and migrating `init`'s own exact earlier generated
+        `pre-commit` `lockstep` command to `pre-push`), and `.lockstep/` in `.gitignore`. `lockstep
+        init` SHALL NOT create `wiki/index.md` by default (keeping `wiki/` strictly optional for
+        research/knowledge-synthesis repositories; software repositories use `generated/INDEX.md`
+        created by `lockstep check project`). When git's `core.hooksPath` is configured to a folder
+        that overrides `lefthook.yml`, `lockstep init` SHALL print an explicit note warning that
         `lefthook.yml` hooks may not fire until `core.hooksPath` is reconciled. It SHALL print one
-        line per file it wrote or skipped, SHALL leave an existing `lockstep.yaml` and
-        `wiki/index.md` unchanged, SHALL add its hooks to existing settings or hooks files without
-        removing other keys, and a second run SHALL change nothing.
+        line per file it wrote or skipped, SHALL leave an existing `lockstep.yaml` unchanged, SHALL
+        add its hooks to existing settings or hooks files without removing other keys, and a second
+        run SHALL change nothing.
     lockstep-guard/installed-files-name-no-machine-and-read-their-settings-from-lockstep-yaml: Files
         `lockstep init` writes SHALL contain no absolute path and no `/home/`; the hook commands
         SHALL install Lockstep from a pinned git address (`@<commit-sha-or-tag>`) with `uvx` by
@@ -59,7 +61,8 @@ Requirement text (generated):
         entry (running from the repository root via `cd ..` because Antigravity runs commands in
         `.agents/`) while preserving other named hooks, and the template SHALL include a flat
         `SessionStart` handler returning `injectSteps` via `lockstep session-start --client
-        antigravity` (falling back to `wiki/index.md`, then `generated/wiki/index.md`).
+        antigravity` (falling back to `generated/INDEX.md`, then `wiki/index.md`, then
+        `generated/wiki/index.md`).
     lockstep-guard/sessionstart-hook-provides-configurable-orientation-and-stale-checkout-warning:
         `lockstep session-start --client claude|codex|antigravity [--repo PATH]` SHALL emit a short,
         deterministic orientation block formatted for the chosen client
@@ -68,13 +71,12 @@ Requirement text (generated):
         on|off`, `specs: true|false`, `wiki_index: true|false`, `stale_checkout: true|false`,
         `baseline_docs: [...]`, all defaulting to enabled with empty `baseline_docs`). When enabled,
         it SHALL include active `openspec/specs/` capability summaries, any configured
-        `baseline_docs` paths, `wiki/index.md` when present (falling back to
-        `generated/wiki/index.md` when `wiki/index.md` is absent), and a local-only `git rev-list
-        --count HEAD..<upstream>` warning (with no network call) whenever `HEAD` is behind
-        `origin/HEAD` or `origin/main`. When `session_start.mode` is `off` or no context applies, it
-        SHALL emit a clean client no-op (`""` or `"{}"`) and exit 0. `lockstep init` SHALL install
-        `SessionStart` hooks for Claude Code, Codex, and Antigravity idempotently while preserving
-        existing hooks.
+        `baseline_docs` paths, `generated/INDEX.md` when present (falling back to `wiki/index.md`,
+        then `generated/wiki/index.md`), and a local-only `git rev-list --count HEAD..<upstream>`
+        warning (with no network call) whenever `HEAD` is behind `origin/HEAD` or `origin/main`.
+        When `session_start.mode` is `off` or no context applies, it SHALL emit a clean client no-op
+        (`""` or `"{}"`) and exit 0. `lockstep init` SHALL install `SessionStart` hooks for Claude
+        Code, Codex, and Antigravity idempotently while preserving existing hooks.
     lockstep-guard/fresh-and-initialized-repositories-start-with-a-default-max-prod-lines-budget:
         `template/lockstep.yaml.jinja` and `lockstep init` (`src/lockstep/init_repo.py`) SHALL write
         an active `maintainability.max_prod_lines` setting into a newly created `lockstep.yaml`
@@ -455,24 +457,6 @@ def _gitignore(path: Path) -> str:
     return "wrote"
 
 
-def _wiki_index(path: Path) -> str:
-    """Create the progressive-disclosure `wiki/index.md` front door when absent. Returns `wrote` or `skipped`."""
-    if path.exists():
-        return "skipped"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(
-        "# Project wiki\n\n"
-        "Progressive-disclosure front door for people and agents working in this repository (Lockstep navigation). "
-        "Follow each link to its owning source.\n\n"
-        "- [Generated capability wiki](../generated/wiki/index.md) — OpenSpec capabilities, pre-code contracts, implementing code, and tagged tests.\n"
-        "- [Complete file catalog](../generated/files.md) — Every tracked file with a one-line file-local summary.\n"
-        "- [Documentation index](../docs/index.md) — Curated reading order for goal, architecture, diagrams, and decisions.\n"
-        "- [Lockstep configuration](../lockstep.yaml) — Active checks, guard modes, and `document_homes:` concern roots.\n",
-        encoding="utf-8",
-    )
-    return "wrote"
-
-
 def _hooks_path_note(root: Path) -> str | None:
     """Warn when git's `core.hooksPath` overrides `lefthook.yml` so users verify active hook execution (`Q27`)."""
     done = subprocess.run(["git", "-C", str(root), "config", "--get", "core.hooksPath"], capture_output=True, text=True)
@@ -486,8 +470,10 @@ def _hooks_path_note(root: Path) -> str | None:
 def _missing_generated_note(root: Path, source: str) -> str | None:
     """Remind users to run `lockstep check project` when enabled generated navigation files do not yet exist."""
     from lockstep.layout_wiki import FILES_PAGE, WIKI_DIR, _file_index_enabled, enabled
+    from lockstep.routing_index import ROUTING_INDEX
 
-    missing = [rel for flag, rel in ((enabled(root), f"{WIKI_DIR.as_posix()}/index.md"),
+    missing = [rel for flag, rel in ((enabled(root), ROUTING_INDEX.as_posix()),
+                                     (enabled(root), f"{WIKI_DIR.as_posix()}/index.md"),
                                      (_file_index_enabled(root), FILES_PAGE.as_posix()))
                if flag and not (root / rel).is_file()]
     if not missing:
@@ -510,7 +496,6 @@ def init_repo(root: Path, owner: str | None = None, source: str | None = None,
     else:
         config.write_text(lockstep_yaml(owner, human_pattern, max_prod_lines=default_max_prod_lines(root)), encoding="utf-8")
         results.append(("lockstep.yaml", "wrote"))
-    results.append(("wiki/index.md", _wiki_index(root / "wiki/index.md")))
     notes: list[str] = []
     results.append((".claude/settings.json", _install_hooks(root / ".claude/settings.json", source, "claude", upgrade, notes)))
     results.append((".codex/hooks.json", _install_hooks(root / ".codex/hooks.json", source, "codex", upgrade, notes)))
