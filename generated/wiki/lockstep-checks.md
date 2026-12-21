@@ -39,7 +39,7 @@ Implemented by:
 
 - `template/lefthook.yml.jinja` — [`template/lefthook.yml.jinja:1`](../../template/lefthook.yml.jinja#L1)
 
-- Scenario `a-commit-in-a-fresh-copy-rewrites-the-results-page`: tested by `tests/test_template_portable.py::test_a_commit_in_a_fresh_copy_rewrites_the_results_page` ([`tests/test_template_portable.py:115`](../../tests/test_template_portable.py#L115))
+- Scenario `a-commit-in-a-fresh-copy-rewrites-the-results-page`: tested by `tests/guard/test_starter_template.py::test_a_commit_in_a_fresh_copy_rewrites_the_results_page` ([`tests/guard/test_starter_template.py:115`](../../tests/guard/test_starter_template.py#L115))
 
 ## a generated wiki shows test results at this checkout
 
@@ -522,7 +522,7 @@ A file under `generated/wiki/` SHALL NOT be reported as unplanned in a layout re
 
 Implemented by:
 
-- `lockstep.unplanned_files.unplanned_reason` — [`src/lockstep/unplanned_files.py:37`](../../src/lockstep/unplanned_files.py#L37)
+- `lockstep.unplanned_files.unplanned_reason` — [`src/lockstep/unplanned_files.py:33`](../../src/lockstep/unplanned_files.py#L33)
 
 - Scenario `a-generated-page-is-not-unplanned`: tested by `tests/lockstep/test_lockstep_layout_wiki.py::test_generated_page_is_not_unplanned` ([`tests/lockstep/test_lockstep_layout_wiki.py:124`](../../tests/lockstep/test_lockstep_layout_wiki.py#L124))
 
@@ -537,7 +537,7 @@ Implemented by:
 - `lockstep.doc_projection` — [`src/lockstep/doc_projection.py:1`](../../src/lockstep/doc_projection.py#L1)
 
 - Scenario `refresh-only-updates-declared-facts`: tested by `tests/lockstep/checks/test_lockstep_doc_projection.py::test_refresh_only_updates_declared_facts` ([`tests/lockstep/checks/test_lockstep_doc_projection.py:216`](../../tests/lockstep/checks/test_lockstep_doc_projection.py#L216)), `tests/lockstep/checks/test_lockstep_doc_projection.py::test_empty_repository_does_not_invent_coverage` ([`tests/lockstep/checks/test_lockstep_doc_projection.py:269`](../../tests/lockstep/checks/test_lockstep_doc_projection.py#L269)), `tests/lockstep/checks/test_lockstep_doc_projection.py::test_refresh_ignores_unrelated_file_edit` ([`tests/lockstep/checks/test_lockstep_doc_projection.py:277`](../../tests/lockstep/checks/test_lockstep_doc_projection.py#L277))
-- Scenario `installed-post-edit-hook-refreshes-and-precommit-rejects-stale`: tested by `tests/lockstep/checks/test_lockstep_doc_projection.py::test_refresh_records_source_error_without_raw_tool_input` ([`tests/lockstep/checks/test_lockstep_doc_projection.py:229`](../../tests/lockstep/checks/test_lockstep_doc_projection.py#L229)), `tests/lockstep/checks/test_lockstep_doc_projection.py::test_installed_post_edit_hook_refreshes_and_precommit_rejects_stale` ([`tests/lockstep/checks/test_lockstep_doc_projection.py:291`](../../tests/lockstep/checks/test_lockstep_doc_projection.py#L291)), `tests/lockstep/checks/test_lockstep_doc_projection.py::test_refresh_updates_generated_wiki_and_file_index_on_source_edit` ([`tests/lockstep/checks/test_lockstep_doc_projection.py:442`](../../tests/lockstep/checks/test_lockstep_doc_projection.py#L442)), `tests/lockstep/test_lockstep_init.py::test_init_upgrades_recognized_lefthook_command` ([`tests/lockstep/test_lockstep_init.py:120`](../../tests/lockstep/test_lockstep_init.py#L120)), `tests/lockstep/test_lockstep_init.py::test_init_preserves_custom_lefthook_and_does_not_skip_comments` ([`tests/lockstep/test_lockstep_init.py:192`](../../tests/lockstep/test_lockstep_init.py#L192))
+- Scenario `installed-post-edit-hook-refreshes-and-precommit-rejects-stale`: tested by `tests/guard/test_init_repo.py::test_init_upgrades_recognized_lefthook_command` ([`tests/guard/test_init_repo.py:120`](../../tests/guard/test_init_repo.py#L120)), `tests/guard/test_init_repo.py::test_init_preserves_custom_lefthook_and_does_not_skip_comments` ([`tests/guard/test_init_repo.py:192`](../../tests/guard/test_init_repo.py#L192)), `tests/lockstep/checks/test_lockstep_doc_projection.py::test_refresh_records_source_error_without_raw_tool_input` ([`tests/lockstep/checks/test_lockstep_doc_projection.py:229`](../../tests/lockstep/checks/test_lockstep_doc_projection.py#L229)), `tests/lockstep/checks/test_lockstep_doc_projection.py::test_installed_post_edit_hook_refreshes_and_precommit_rejects_stale` ([`tests/lockstep/checks/test_lockstep_doc_projection.py:291`](../../tests/lockstep/checks/test_lockstep_doc_projection.py#L291)), `tests/lockstep/checks/test_lockstep_doc_projection.py::test_refresh_updates_generated_wiki_and_file_index_on_source_edit` ([`tests/lockstep/checks/test_lockstep_doc_projection.py:442`](../../tests/lockstep/checks/test_lockstep_doc_projection.py#L442))
 
 ## instructions a nested file repeats nothing from its parents
 
@@ -663,7 +663,6 @@ Installing this repository SHALL provide the Python package `lockstep` and the c
 Implemented by:
 
 - `lockstep.check` — [`src/lockstep/check.py:1`](../../src/lockstep/check.py#L1)
-- `lockstep.hook` — [`src/lockstep/hook.py:1`](../../src/lockstep/hook.py#L1)
 
 - Scenario `the-check-runs-from-an-install`: tested by `tests/lockstep/test_lockstep_package.py::test_the_lockstep_command_runs_the_check` ([`tests/lockstep/test_lockstep_package.py:15`](../../tests/lockstep/test_lockstep_package.py#L15))
 - Scenario `lockstep-help-lists-subcommands`: tested by `tests/lockstep/test_lockstep_check.py::test_lockstep_help_lists_subcommands` ([`tests/lockstep/test_lockstep_check.py:98`](../../tests/lockstep/test_lockstep_check.py#L98))

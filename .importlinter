@@ -9,15 +9,15 @@ name = lockstep.checks imports only what the diagram allows
 type = forbidden
 source_modules = lockstep.checks
 forbidden_modules =
-    lockstep.hook
+    lockstep.guard_domain.edit_guard
     lockstep.ship_domain.plan_run
     lockstep.ship_domain.ship_merge
 allow_indirect_imports = True
 
-[importlinter:contract:lockstep.hook]
-name = lockstep.hook imports only what the diagram allows
+[importlinter:contract:lockstep.guard_domain.edit_guard]
+name = lockstep.guard_domain.edit_guard imports only what the diagram allows
 type = forbidden
-source_modules = lockstep.hook
+source_modules = lockstep.guard_domain.edit_guard
 forbidden_modules =
     lockstep.checks
     lockstep.ship_domain.plan_run
@@ -30,7 +30,7 @@ type = forbidden
 source_modules = lockstep.ship_domain.plan_run
 forbidden_modules =
     lockstep.checks
-    lockstep.hook
+    lockstep.guard_domain.edit_guard
     lockstep.ship_domain.ship_merge
 allow_indirect_imports = True
 
@@ -39,5 +39,5 @@ name = lockstep.ship_domain.ship_merge imports only what the diagram allows
 type = forbidden
 source_modules = lockstep.ship_domain.ship_merge
 forbidden_modules =
-    lockstep.hook
+    lockstep.guard_domain.edit_guard
 allow_indirect_imports = True

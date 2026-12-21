@@ -4,25 +4,7 @@
 about, `guard:` settings (`mode` and per-feature overrides), `layout:` rows, `document_homes:`,
 `seams:`, `projections:`, and `session_start:` settings.
 
-Implements: lockstep-guard/each-edit-guard-feature-is-independently-configurable-as-block-warn-or-off
-
 Requirement text (generated):
-    lockstep-guard/each-edit-guard-feature-is-independently-configurable-as-block-warn-or-off:
-        `guard:` in `lockstep.yaml` MUST support independent `block`, `warn`, or `off` settings for
-        `derived_targets`, `unplanned_files`, `document_homes`, and `symbols`, falling back to
-        `guard.mode` (with `derived_targets` defaulting to `block` unless `guard.mode: off`, and
-        invalid values failing closed as `block` and reported by `side_file_problems`). Retired
-        guard keys (`context_handover`, `reads`) set to `off` SHALL be tolerated without error for
-        backward compatibility, while setting a retired guard key to `warn`, `block`, or another
-        active value SHALL be reported by `side_file_problems` naming its retirement. No environment
-        variable (including the retired `PCW_MODE`) SHALL override `lockstep.yaml` `guard:`
-        settings, and `fixed:` globs MUST remain blocking under an explicit `guard.<feature>: warn`
-        (only `off` skips `fixed:`). `lockstep status --parts` MUST show configured `guard.*`
-        settings.
-
-`guard.mode` sets the edit hook's mode for the whole project; only this file decides it, never an
-environment variable (`guard_mode`; a value other than block, warn or off reads as block). The file is data
-read with `yaml.safe_load`; nothing in it is executed.
 """
 
 from __future__ import annotations

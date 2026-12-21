@@ -16,7 +16,7 @@ model {
   }
   ls_hook = package 'Edit hook' {
     description 'lockstep-hook: guards derived targets, hands over requirement text and refuses unplanned writes'
-    metadata { python 'lockstep.hook' }
+    metadata { python 'lockstep.guard_domain.edit_guard' }
   }
   ls_ship = package 'ship' {
     description 'Runs repository checks, reads hidden acceptance evidence and merges the commit that passed'
