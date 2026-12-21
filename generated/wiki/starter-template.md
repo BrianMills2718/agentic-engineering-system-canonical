@@ -53,6 +53,18 @@ Implemented by:
 
 - Scenario `a-fresh-copy-has-the-wiki-and-checks-it`: tested by `tests/guard/test_starter_template.py::test_a_fresh_copy_has_the_wiki_and_checks_it` ([`tests/guard/test_starter_template.py:368`](../../tests/guard/test_starter_template.py#L368))
 
+## a fresh copy rewrites its results page after each commit
+
+ID: `starter-template/a-fresh-copy-rewrites-its-results-page-after-each-commit` — Status: **implemented and tested**
+
+A fresh copy of the template SHALL run `lockstep check project` from a tracked `post-commit` hook (`.githooks/post-commit`, a lefthook `post-commit` job), so that its git-ignored `generated/wiki/re... ([spec](../../openspec/specs/starter-template/spec.md))
+
+Implemented by:
+
+- `template/lefthook.yml.jinja` — [`template/lefthook.yml.jinja:1`](../../template/lefthook.yml.jinja#L1)
+
+- Scenario `a-commit-in-a-fresh-copy-rewrites-the-results-page`: tested by `tests/guard/test_starter_template.py::test_a_commit_in_a_fresh_copy_rewrites_the_results_page` ([`tests/guard/test_starter_template.py:115`](../../tests/guard/test_starter_template.py#L115))
+
 ## a fresh copy ships its planned file layout
 
 ID: `starter-template/a-fresh-copy-ships-its-planned-file-layout` — Status: **implemented and tested**

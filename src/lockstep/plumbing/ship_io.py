@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from lockstep.contracts import TimedCheck, outside_fences
-from lockstep.gitio import default_branch, git_or_empty as _git_read
+from lockstep.plumbing.git_io import default_branch, git_or_empty as _git_read
 
 PLANS_DIR = "docs/plans/"
 SMALL_PLAN = re.compile(r"^Plan size:[ \t]*small[ \t]*$", re.M)

@@ -4,40 +4,31 @@
 root_packages =
     lockstep
 
-[importlinter:contract:lockstep.checks]
-name = lockstep.checks imports only what the diagram allows
+[importlinter:contract:lockstep.contracts]
+name = lockstep.contracts imports only what the diagram allows
 type = forbidden
-source_modules = lockstep.checks
+source_modules = lockstep.contracts
 forbidden_modules =
-    lockstep.guard_domain.edit_guard
-    lockstep.ship_domain.plan_run
-    lockstep.ship_domain.ship_merge
+    lockstep.checks_domain
+    lockstep.guard_domain
+    lockstep.plumbing
+    lockstep.ship_domain
 allow_indirect_imports = True
 
-[importlinter:contract:lockstep.guard_domain.edit_guard]
-name = lockstep.guard_domain.edit_guard imports only what the diagram allows
+[importlinter:contract:lockstep.plumbing]
+name = lockstep.plumbing imports only what the diagram allows
 type = forbidden
-source_modules = lockstep.guard_domain.edit_guard
+source_modules = lockstep.plumbing
 forbidden_modules =
-    lockstep.checks
-    lockstep.ship_domain.plan_run
-    lockstep.ship_domain.ship_merge
+    lockstep.checks_domain
+    lockstep.guard_domain
+    lockstep.ship_domain
 allow_indirect_imports = True
 
-[importlinter:contract:lockstep.ship_domain.plan_run]
-name = lockstep.ship_domain.plan_run imports only what the diagram allows
+[importlinter:contract:lockstep.ship_domain]
+name = lockstep.ship_domain imports only what the diagram allows
 type = forbidden
-source_modules = lockstep.ship_domain.plan_run
+source_modules = lockstep.ship_domain
 forbidden_modules =
-    lockstep.checks
-    lockstep.guard_domain.edit_guard
-    lockstep.ship_domain.ship_merge
-allow_indirect_imports = True
-
-[importlinter:contract:lockstep.ship_domain.ship_merge]
-name = lockstep.ship_domain.ship_merge imports only what the diagram allows
-type = forbidden
-source_modules = lockstep.ship_domain.ship_merge
-forbidden_modules =
-    lockstep.guard_domain.edit_guard
+    lockstep.guard_domain
 allow_indirect_imports = True

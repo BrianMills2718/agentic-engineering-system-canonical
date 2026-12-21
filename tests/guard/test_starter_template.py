@@ -112,7 +112,7 @@ def test_a_moved_copy_and_a_worktree_still_run_the_hooks(tmp_path):
     assert "HOOK-MARKER" in _commit(tree, "in-worktree")
 
 
-@pytest.mark.req("lockstep-checks/a-commit-in-a-fresh-copy-rewrites-the-results-page", existing=True)
+@pytest.mark.req("starter-template/a-commit-in-a-fresh-copy-rewrites-the-results-page", existing=True)
 def test_a_commit_in_a_fresh_copy_rewrites_the_results_page(tmp_path):
     out = render(tmp_path)
     script = out / ".githooks" / "post-commit"
@@ -160,9 +160,9 @@ def test_default_and_workspace_copies_omit_lockstep_fast_from_pre_commit_and_kee
 
 @pytest.mark.req("starter-template/fresh-copy-ships-portable-decisions-md-with-ruled-out-table", existing=True)
 def test_fresh_copy_ships_portable_decisions_md_with_ruled_out_table(tmp_path):
-    from lockstep.checks import sources as sources_check
-    from lockstep.decisions import read as read_decisions
-    from lockstep.layout_plan import misplaced_documents
+    from lockstep.checks_domain import check_sources as sources_check
+    from lockstep.checks_domain.check_sources import read_decisions
+    from lockstep.plumbing.layout_io import misplaced_documents
 
     out = render(tmp_path)
     decisions_path = out / "docs/decisions/DECISIONS.md"
@@ -202,7 +202,7 @@ def test_a_rendered_copy_has_both_hook_files(tmp_path):
 
 @pytest.mark.req("starter-template/a-rendered-copy-s-decision-governs-a-real-file", existing=True)
 def test_a_rendered_copy_s_decision_governs_a_real_file(tmp_path):
-    from lockstep.decisions import read
+    from lockstep.checks_domain.check_sources import read_decisions as read
     out = render(tmp_path)
     assert not list((out / "docs/decisions").glob("0001-*.md"))
     (first,) = read(out)
@@ -298,7 +298,7 @@ def test_an_update_of_an_older_copy_keeps_it_without_a_plan(tmp_path):
     assert not (out / "lockstep.yaml").exists()
     assert {p.name: p.read_text() for p in (out / "src/demo").glob("*.py")} == starters
     assert "uv run lockstep layout" in (out / "AGENTS.md").read_text()
-    trace = subprocess.run([sys.executable, "-c", "import sys; from lockstep.check import cli; "
+    trace = subprocess.run([sys.executable, "-c", "import sys; from lockstep.checks_domain.check_layout import cli; "
                             "sys.argv = ['lockstep', 'check', 'trace', '--repo', '.']; raise SystemExit(cli())"],
                            cwd=out, capture_output=True, text=True, timeout=120)
     assert trace.returncode == 0, trace.stdout + trace.stderr
@@ -307,7 +307,7 @@ def test_an_update_of_an_older_copy_keeps_it_without_a_plan(tmp_path):
     (out / "src/demo/extra.py").write_text("x = 1\n")
     _git(out, "add", "-A")
     _git(out, "commit", "-qm", "change")
-    whole = subprocess.run([sys.executable, "-c", "import sys; from lockstep.check import cli; "
+    whole = subprocess.run([sys.executable, "-c", "import sys; from lockstep.checks_domain.check_layout import cli; "
                             "sys.argv = ['lockstep', 'check', '--repo', '.', '--base', 'HEAD~1']; raise SystemExit(cli())"],
                            cwd=out, capture_output=True, text=True, timeout=120)
     assert whole.returncode == 0 and "decision=allow" in whole.stdout, whole.stdout + whole.stderr
@@ -373,7 +373,7 @@ def test_a_fresh_copy_has_the_wiki_and_checks_it(tmp_path):
     makefile = (out / "Makefile").read_text(encoding="utf-8")
     fast_body = makefile.split("\nfast:\n", 1)[1].split("\ncheck:", 1)[0]
     assert "lockstep check layout" in fast_body and "lockstep check docmeta" in fast_body
-    assert "python -m lockstep.wiki_reach" in makefile and "lockstep check docmeta" in makefile
+    assert "python -m lockstep.checks_domain.project_wiki" in makefile and "lockstep check docmeta" in makefile
     for name in ("AGENTS.md", "docs/index.md", "README.md"):
         text = (out / name).read_text(encoding="utf-8")
         assert "generated/INDEX.md" in text and "generated/files.md" in text, name
@@ -417,8 +417,8 @@ def test_a_fresh_copy_has_its_homes_and_no_misplaced_document(tmp_path):
     import json
     import yaml
 
-    from lockstep.check import check as whole_tree_check
-    from lockstep.layout_plan import misplaced_documents
+    from lockstep.checks_domain.check_layout import check as whole_tree_check
+    from lockstep.plumbing.layout_io import misplaced_documents
 
     out = render(tmp_path)
     homes = yaml.safe_load((out / "lockstep.yaml").read_text(encoding="utf-8"))["document_homes"]
@@ -662,8 +662,8 @@ def test_typecheck_fast_and_lint_ast_fail_closed_with_install_hints_when_tools_a
 
 @pytest.mark.req("init-repo/fresh-copy-agents-md-includes-core-model-above-ui-object-model-and-lockstep-specs-markers", existing=True)
 def test_fresh_copy_agents_md_includes_core_model_above_ui_object_model_and_specs_markers(tmp_path):
-    from lockstep.checks import instructions
-    from lockstep.checks.project import project
+    from lockstep.checks_domain import check_instructions as instructions
+    from lockstep.checks_domain.project_docstrings import project
 
     out = render(tmp_path)
     agents_path = out / "AGENTS.md"

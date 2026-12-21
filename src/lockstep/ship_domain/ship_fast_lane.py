@@ -73,7 +73,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from lockstep.gitio import default_branch
+from lockstep.plumbing.git_io import default_branch
 from lockstep.plumbing.ship_io import DEFAULT_CHECK, merge_base
 
 FAST_CHECK_CMD = "make fast"

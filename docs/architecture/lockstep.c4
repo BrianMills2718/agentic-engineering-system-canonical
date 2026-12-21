@@ -1,43 +1,56 @@
 // Lockstep's Python packages, for `lockstep check arch gen`. A part with `python` metadata maps to a module;
 // an arrow means "may import directly". Two mapped parts with no arrow between them become an import-linter
 // forbidden contract in .importlinter, so a commit that adds such a direct import fails `make check`.
-// The rest of the `lockstep` package is one unmapped part: every mapped part goes through it, and a mapped
-// ancestor package would forbid its own children.
+// Top-level CLI wiring (`lockstep.cli`, `lockstep.checks_cli`, shims) is unmapped so it may dispatch to any domain.
 specification {
   element package
 }
 model {
-  ls_core = package 'Lockstep core' {
-    description 'The rest of package lockstep: the layout plan readers, whole-tree check, AST analysis and layout command'
+  ls_cli = package 'Lockstep CLI & shims' {
+    description 'Top-level CLI dispatchers (cli.py, checks_cli.py) and backward-compatibility shims'
   }
-  ls_checks = package 'Commit checks' {
-    description 'lockstep check <name>: trace, sources, project, status, arch and the others'
-    metadata { python 'lockstep.checks' }
+  ls_contracts = package 'Contracts' {
+    description 'Shared stdlib-only data contracts, constants, and pure validators (lockstep.contracts)'
+    metadata { python 'lockstep.contracts' }
   }
-  ls_hook = package 'Edit hook' {
-    description 'lockstep-hook: guards derived targets, hands over requirement text and refuses unplanned writes'
-    metadata { python 'lockstep.guard_domain.edit_guard' }
+  ls_plumbing = package 'Plumbing' {
+    description 'Pure shared IO, config, OpenSpec, layout, git, AST, and cross-platform adapters (zero domain imports)'
+    metadata { python 'lockstep.plumbing' }
   }
-  ls_ship = package 'ship' {
-    description 'Runs repository checks, reads hidden acceptance evidence and merges the commit that passed'
-    metadata { python 'lockstep.ship_domain.ship_merge' }
+  ls_checks = package 'Checks domain' {
+    description '1-behavior commit checks, projections, routing index, and status reporting (lockstep.checks_domain)'
+    metadata { python 'lockstep.checks_domain' }
   }
-  ls_plan_run = package 'run-plan' {
-    description 'Runs one plan in a fresh worktree and records the run'
-    metadata { python 'lockstep.ship_domain.plan_run' }
+  ls_guard = package 'Guard domain' {
+    description '1-behavior PreToolUse edit guard, shell target parser, symbol gate, session start, init, and telemetry (lockstep.guard_domain)'
+    metadata { python 'lockstep.guard_domain' }
   }
-  ls_checks -> ls_core 'imports'
-  ls_hook -> ls_core 'imports'
-  ls_core -> ls_checks 'imports'
-  ls_core -> ls_hook 'imports'
-  ls_core -> ls_plan_run 'imports'
-  ls_ship -> ls_checks 'reads planning settings from lockstep.yaml (lockstep.checks.config)'
-  ls_ship -> ls_plan_run 'validates hidden acceptance run evidence'
+  ls_ship = package 'Ship domain' {
+    description '1-behavior merge runner, gates, sprawl/budget checks, regen, and headless run-plan (lockstep.ship_domain)'
+    metadata { python 'lockstep.ship_domain' }
+  }
+  ls_plumbing -> ls_contracts 'imports shared contracts and constants'
+  ls_checks -> ls_contracts 'imports'
+  ls_checks -> ls_plumbing 'imports'
+  ls_checks -> ls_guard 'layout check uses symbol_gate for declared exports'
+  ls_checks -> ls_ship 'maintainability check uses ship_sprawl budgets'
+  ls_guard -> ls_contracts 'imports'
+  ls_guard -> ls_plumbing 'imports'
+  ls_guard -> ls_checks 'edit_guard and init_repo call check_layout, check_sources, project_wiki, routing_index'
+  ls_guard -> ls_ship 'init_repo computes default max_prod_lines via ship_sprawl'
+  ls_ship -> ls_contracts 'imports'
+  ls_ship -> ls_plumbing 'imports'
+  ls_ship -> ls_checks 'intent_gate, ship_sprawl, and ship_regen call check_changed and project_docstrings'
+  ls_cli -> ls_contracts 'imports'
+  ls_cli -> ls_plumbing 'imports'
+  ls_cli -> ls_checks 'imports'
+  ls_cli -> ls_guard 'imports'
+  ls_cli -> ls_ship 'imports'
 }
 views {
   view lockstep_packages {
     title 'Which Lockstep packages may import which'
-    include ls_core, ls_checks, ls_hook, ls_ship, ls_plan_run
+    include ls_cli, ls_contracts, ls_plumbing, ls_checks, ls_guard, ls_ship
     autoLayout TopBottom
   }
 }

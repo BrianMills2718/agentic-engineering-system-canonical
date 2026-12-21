@@ -111,7 +111,7 @@ def make_repo(tmp_path: Path, monkeypatch, first_commit: str) -> tuple[Path, Pat
     monkeypatch.setenv("SHIP_MIN_MEM_GIB", "0")
     monkeypatch.setenv("SHIP_MAX_MEM_STALL", "0")
     # No test reads the person's own settings; the plan list path is a test value.
-    import lockstep.checks.project_graph as project_graph
+    import lockstep.checks_domain.project_graph as project_graph
     monkeypatch.delenv("PROJECT_GRAPH", raising=False)
     monkeypatch.setattr(project_graph, "DEFAULT", tmp_path / "no-config" / "PROJECT_GRAPH.json")
     # A fake prior-art check in place of the bundled one; it logs its arguments and exits with FAKE_PRIOR_ART_EXIT (default 0).
@@ -799,7 +799,7 @@ def test_ship_warns_and_merges_when_prior_art_is_warn(repo, tmp_path, monkeypatc
     assert len(prior_art_calls(tmp_path)) == 1
     out = capsys.readouterr().out
     assert "ship: warning: prior-art:" in out and "not refused (lockstep.yaml checks.prior-art: warn)" in out
-    from lockstep.checks.parts import parts as report_parts
+    from lockstep.checks_domain.check_show import parts as report_parts
     by_name = {p.part: p for p in report_parts(work)}
     assert by_name["prior-art"].last.startswith("warn ")
 
@@ -1094,10 +1094,10 @@ def test_a_regenerate_that_changes_other_files_stops(repo, monkeypatch, capsys):
     assert "stray.txt" in capsys.readouterr().out and not on_remote(remote, "feature")
 
 
-@pytest.mark.req("lockstep-checks/a-bad-mode-or-unknown-check-is-an-error")
+@pytest.mark.req("check-layout/a-bad-mode-or-unknown-check-is-an-error")
 def test_non_text_planning_keys_refuse_instead_of_crashing():
     """`planning: {1: x, a: y}` raised TypeError (sorting mixed keys), escaping ship's ConfigError handler."""
-    from lockstep.checks.config import ConfigError, planning_modes
+    from lockstep.plumbing.checks_config import ConfigError, planning_modes
     with pytest.raises(ConfigError, match="unknown key"):
         planning_modes({"planning": {1: "x", "a": "y"}})
 

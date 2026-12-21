@@ -8,7 +8,7 @@ import pytest
 
 from lockstep import ship
 from lockstep.ship_domain import ship_budget
-from lockstep.checks.config import ConfigError
+from lockstep.plumbing.checks_config import ConfigError
 
 REQ = "ship/report-a-merge-check-that-overruns-its-time-budget-and-name-its-slow-steps"
 

@@ -111,9 +111,9 @@ from typing import Any
 
 import yaml
 
-from lockstep.checks.changed import compare_with
-from lockstep.checks.config import ConfigError, MODES, _addon_budget, _max_prod_lines, _size_settings
-from lockstep.gitio import git as _git
+from lockstep.checks_domain.check_changed import compare_with
+from lockstep.plumbing.checks_config import ConfigError, MODES, _addon_budget, _max_prod_lines, _size_settings
+from lockstep.plumbing.git_io import git as _git
 
 
 _BANNED_SRC_STEM = re.compile(r"(?:^|_)(evaluation|benchmark|experiment)(?:_|$)")

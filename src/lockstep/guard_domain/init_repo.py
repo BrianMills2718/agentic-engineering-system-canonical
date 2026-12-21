@@ -94,11 +94,11 @@ import sys
 from ruamel.yaml import YAML
 from ruamel.yaml.error import YAMLError
 
-from lockstep.checks.config import CHECK_NAMES, DEFAULT_OFF, DEFAULT_WARN
-from lockstep.checks.sources import DEFAULT_HUMAN_PATTERN
-from lockstep.layout_plan import standard_document_homes
+from lockstep.plumbing.checks_config import CHECK_NAMES, DEFAULT_OFF, DEFAULT_WARN
+from lockstep.checks_domain.check_sources import DEFAULT_HUMAN_PATTERN
+from lockstep.plumbing.layout_io import standard_document_homes
 from lockstep.ship_domain.ship_sprawl import default_max_prod_lines
-from lockstep.side_file import guard_mode
+from lockstep.plumbing.side_file import guard_mode
 
 SOURCE = "git+https://github.com/BrianMills2718/agentic-engineering-system-canonical"
 _PINNED_FALLBACK_REF = "v0.2.0"
@@ -442,8 +442,8 @@ def _hooks_path_note(root: Path) -> str | None:
 
 def _missing_generated_note(root: Path, source: str) -> str | None:
     """Remind users to run `lockstep check project` when enabled generated navigation files do not yet exist."""
-    from lockstep.layout_wiki import FILES_PAGE, WIKI_DIR, _file_index_enabled, enabled
-    from lockstep.routing_index import ROUTING_INDEX
+    from lockstep.checks_domain.project_wiki import FILES_PAGE, WIKI_DIR, _file_index_enabled, enabled
+    from lockstep.checks_domain.routing_index import ROUTING_INDEX
 
     missing = [rel for flag, rel in ((enabled(root), ROUTING_INDEX.as_posix()),
                                      (enabled(root), f"{WIKI_DIR.as_posix()}/index.md"),

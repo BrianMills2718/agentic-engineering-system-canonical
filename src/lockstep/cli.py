@@ -1,14 +1,4 @@
 """Thin `lockstep` CLI dispatcher without top-level imports of legacy `agentic_engineering_system`.
-
-Implements: lockstep-checks/lockstep-cli-entrypoint-does-not-import-legacy-agentic-engineering-system
-
-Requirement text (generated):
-    lockstep-checks/lockstep-cli-entrypoint-does-not-import-legacy-agentic-engineering-system: The
-        `lockstep` console entrypoint (`lockstep.cli:cli`) SHALL dispatch `check`, `refresh`,
-        `init`, `layout`, `seams`, `status`, `show`, `accept`, `run-plan`, `record-tree`,
-        `session-start`, `contract-lock`, and `criteria-coverage` lazily without top-level importing
-        `agentic_engineering_system`. Invoking the retired `plan` subcommand SHALL print a
-        retirement notice naming git `786ab0cd6` and exit 2.
 """
 
 from __future__ import annotations
@@ -37,13 +27,13 @@ _CLI_USAGE = (
 )
 
 _SUBCOMMANDS = {
-    "refresh": ("lockstep.doc_projection", "refresh_cli"),
+    "refresh": ("lockstep.checks_domain.project_facts", "refresh_cli"),
     "session-start": ("lockstep.guard_domain.session_start", "session_start_cli"),
     "telemetry": ("lockstep.guard_domain.hook_telemetry", "telemetry_cli"),
     "init": ("lockstep.guard_domain.init_repo", "init_cli"),
-    "record-tree": ("lockstep.checks.status", "record_tree_cli"),
-    "status": ("lockstep.checks.cli", "run_status"),
-    "show": ("lockstep.checks.cli", "run_show"),
+    "record-tree": ("lockstep.checks_domain.status_report", "record_tree_cli"),
+    "status": ("lockstep.checks_cli", "run_status"),
+    "show": ("lockstep.checks_cli", "run_show"),
     "contract-lock": ("lockstep.ship_domain.contract_lock", "main"),
     "criteria-coverage": ("lockstep.ship_domain.criteria_coverage", "main"),
 }
@@ -56,10 +46,10 @@ def cli() -> int:
         module, name = _SUBCOMMANDS[args[0]]
         return int(getattr(importlib.import_module(module), name)(args[1:]))
     if args and args[0] == "layout":
-        from lockstep.scaffold import layout
+        from lockstep.checks_domain.layout_scaffold import layout
         return layout(args[1:])
     if args[:2] == ["seams", "scaffold"]:
-        from lockstep.checks.seams import scaffold_cli
+        from lockstep.checks_domain.check_seams import scaffold_cli
         return scaffold_cli(args[2:])
     if args and args[0] == "accept" and len(args) > 1 and args[1] in ("write", "check"):
         from lockstep.ship_domain.plan_run import cli as plan_run_cli
@@ -81,9 +71,9 @@ def cli() -> int:
         print(_CLI_USAGE, file=sys.stderr)
         return 2
     if len(args) > 1 and not args[1].startswith("-"):
-        from lockstep.checks.cli import run as check_run
+        from lockstep.checks_cli import run as check_run
         return check_run(args[1:])
-    from lockstep.check import main as whole_tree_main
+    from lockstep.checks_domain.check_layout import main as whole_tree_main
     return whole_tree_main(args[1:])
 
 

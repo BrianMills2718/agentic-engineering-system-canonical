@@ -1,0 +1,344 @@
+"""Read the commit checks' settings from `lockstep.yaml` at the repository root.
+
+
+Keys (all optional; a missing file means every default):
+
+    checks:   {trace: block, arch: warn, docmeta: off}   # name -> block | warn | off; default block (off for DEFAULT_OFF)
+    mutation: {issue_repo: OWNER/NAME, name: AES}         # `check mutation --issue`'s issue repository (default
+                                                          # origin) and the name in its title (default origin's name)
+    sources:  {human_pattern: "brian"}                    # regex a `Source:` line must start with to count as human
+    owner:    SomeGitHubOwner                             # no default; no commit check reads it yet
+    likec4:   "1.60.0"                                    # LikeC4 version `arch` runs through npx
+    planning: {intent_check: warn}                        # the intent check's mode (warn | block | off)
+
+The file is data read with `yaml.safe_load`; nothing in it is executed.
+"""
+
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import yaml
+
+from lockstep.contracts import ConfigError, DEFAULT_HUMAN_PATTERN, LIKEC4, SIDE_FILE
+from lockstep.plumbing.git_io import default_branch
+
+CHECK_NAMES = ("trace", "arch", "test-first", "sources", "docmeta", "project", "instructions", "changed", "suppressions",
+               "prior-art", "layout", "seams", "maintainability", "mutation", "core-model")
+# Checks a repository switches on itself: absent from `checks:` means off, not block.
+DEFAULT_OFF = ("layout", "seams", "mutation")
+# Adopt-when-changed checks defaulting to warn so existing consumer repos are not broken until they opt into block.
+DEFAULT_WARN = ("core-model",)
+_RETIRED_CHECKS = frozenset({"helper-reuse"})
+MODES = ("block", "warn", "off")
+_SIZE_MODES = ("block", "report", "off")  # maintainability.file_mode / unused_mode (Brian, 2026-12-10, "Option B")
+# lockstep.yaml `planning:` keys: `gate` and `one_page_plans` are legacy knobs retained (default off) for
+# `checks/changed.py` plan-size and `status --parts` compatibility; ship planning gates retired 2026-12-11 except prior-art/intent_check.
+PLANNING_KEYS = ("gate", "one_page_plans", "intent_check")
+# Absent means off for legacy planning gates; intent_check defaults to warn everywhere (Brian, 2026-12-07).
+PLANNING_DEFAULT = "off"
+INTENT_CHECK_DEFAULT = "warn"
+
+
+
+
+@dataclass(frozen=True)
+class Config:
+    """The commit checks' settings with defaults filled in."""
+
+    modes: dict[str, str] = field(default_factory=dict)
+    human_pattern: str = DEFAULT_HUMAN_PATTERN
+    owner: str | None = None
+    likec4: str = LIKEC4
+    mutation_issue_repo: str | None = None
+    mutation_name: str | None = None
+    planning: dict[str, str] = field(
+        default_factory=lambda: {
+            k: (INTENT_CHECK_DEFAULT if k == "intent_check" else PLANNING_DEFAULT) for k in PLANNING_KEYS
+        }
+    )
+    has_layout_plan: bool = False
+    max_prod_lines: int | None = None
+    addons: tuple[str, int, dict] | None = None
+    total_mode: str = "block"
+    addons_mode: str = "block"
+    docmeta_folders: tuple[str, ...] = ("wiki",)
+    docmeta_exclude: tuple[str, ...] = ()
+    trace_untraced_modules: str = "off"
+    trace_exclude_modules: tuple[str, ...] = ()
+    prototype_exempt: bool = False
+
+    def mode(self, name: str) -> str:
+        """Return `block`, `warn` or `off` for a check (`layout` defaults to `block` when a layout/AES plan exists, else `off`; `core-model` defaults to `warn`)."""
+        if name in self.modes:
+            return self.modes[name]
+        if name == "layout":
+            return "block" if self.has_layout_plan else "off"
+        if name in DEFAULT_OFF:
+            return "off"
+        if name in DEFAULT_WARN:
+            return "warn"
+        return "block"
+
+
+def _mutation_settings(data: dict) -> tuple[str | None, object]:
+    """(mutation.issue_repo, mutation.name) from lockstep.yaml's `mutation:` mapping; raises ConfigError when malformed."""
+    mutation = data.get("mutation") or {}
+    if not isinstance(mutation, dict):
+        raise ConfigError(f"{SIDE_FILE}: mutation must be a mapping")
+    issue_repo = mutation.get("issue_repo")
+    if issue_repo is not None and (not isinstance(issue_repo, str) or "/" not in issue_repo):
+        raise ConfigError(f"{SIDE_FILE}: mutation.issue_repo must be OWNER/NAME")
+    return issue_repo, mutation.get("name")
+
+
+def planning_modes(data: object) -> dict[str, str]:
+    """`block`, `warn` or `off` for each of PLANNING_KEYS from a parsed lockstep.yaml; PLANNING_DEFAULT (`off`) when absent.
+
+    Raises:
+        ConfigError: The file or its `planning:` section is not a mapping, a key is unknown, or a mode is not one of MODES.
+    """
+    if data is None:
+        data = {}
+    if not isinstance(data, dict):
+        raise ConfigError(f"{SIDE_FILE} must hold a mapping")
+    planning = data.get("planning") or {}
+    if not isinstance(planning, dict):
+        raise ConfigError(f"{SIDE_FILE}: planning must be a mapping")
+    modes = {}
+    for key in PLANNING_KEYS:
+        default = INTENT_CHECK_DEFAULT if key == "intent_check" else PLANNING_DEFAULT
+        mode = planning.get(key, default)
+        mode = "off" if mode is False else "block" if mode is True else mode  # YAML reads bare on/off as booleans
+        if mode not in MODES:
+            raise ConfigError(f"{SIDE_FILE}: planning.{key} is {mode!r}; it must be one of {', '.join(MODES)}")
+        modes[key] = mode
+    unknown = sorted(str(k) for k in set(planning) - set(PLANNING_KEYS) - {"validator", "project_graph"})  # read elsewhere
+    if unknown:
+        raise ConfigError(f"{SIDE_FILE}: planning has unknown key {unknown[0]!r}; known: {', '.join(PLANNING_KEYS)}, validator, project_graph")
+    return modes
+
+
+def check_modes(data: object) -> dict[str, str]:
+    """Parsed `checks:` mapping from `lockstep.yaml` (name -> block|warn|off); raises ConfigError when malformed."""
+    if data is None:
+        data = {}
+    if not isinstance(data, dict):
+        raise ConfigError(f"{SIDE_FILE} must hold a mapping")
+    modes = data.get("checks") or {}
+    if not isinstance(modes, dict):
+        raise ConfigError(f"{SIDE_FILE}: checks must map a check name to block, warn or off")
+    # YAML reads a bare `off` as False and a bare `on` as True
+    modes = {name: ("off" if mode is False else "block" if mode is True else mode) for name, mode in modes.items()}
+    cleaned: dict[str, str] = {}
+    for name, mode in modes.items():
+        if name in _RETIRED_CHECKS:
+            if mode == "off":
+                continue
+            raise ConfigError(f"{SIDE_FILE}: check {name!r} was retired; remove it from checks:")
+        if name not in CHECK_NAMES:
+            raise ConfigError(f"{SIDE_FILE}: checks names unknown check {name!r}; known: {', '.join(CHECK_NAMES)}")
+        if mode not in MODES:
+            raise ConfigError(f"{SIDE_FILE}: check {name} is {mode!r}; it must be one of {', '.join(MODES)}")
+        cleaned[name] = mode
+    return cleaned
+
+
+def check_setting(repo: Path, name: str) -> str:
+    """`checks.<name>` from `lockstep.yaml` on the default branch at origin, ignoring unknown sibling check names."""
+    try:
+        data = yaml.safe_load(_on_default_branch(repo, SIDE_FILE))
+    except yaml.YAMLError as exc:
+        raise ConfigError(f"{SIDE_FILE} on the default branch is not YAML ({exc})") from exc
+    if data is None:
+        return "off" if name in DEFAULT_OFF else ("warn" if name in DEFAULT_WARN else "block")
+    if not isinstance(data, dict):
+        raise ConfigError(f"{SIDE_FILE} on the default branch must hold a mapping")
+    checks = data.get("checks") or {}
+    if not isinstance(checks, dict):
+        raise ConfigError(f"{SIDE_FILE}: checks must map a check name to block, warn or off")
+    if name not in checks:
+        return "off" if name in DEFAULT_OFF else ("warn" if name in DEFAULT_WARN else "block")
+    raw = checks[name]
+    mode = "off" if raw is False else "block" if raw is True else raw
+    if mode not in MODES:
+        raise ConfigError(f"{SIDE_FILE}: check {name} is {mode!r}; it must be one of {', '.join(MODES)}")
+    return str(mode)
+
+
+def _has_layout_plan(root: Path, data: dict) -> bool:
+    """True when `root` has a non-empty `layout:` list, `governed:` folders, or `document_homes:`."""
+    return bool(data.get("layout")) or bool(data.get("governed")) or bool(data.get("document_homes"))
+
+
+def _max_prod_lines(data: dict) -> int | None:
+    """Optional positive integer `maintainability.max_prod_lines` from lockstep.yaml; raises ConfigError if invalid."""
+    section = data.get("maintainability")
+    if section is not None and not isinstance(section, dict):
+        raise ConfigError(f"{SIDE_FILE}: maintainability must be a mapping")
+    val = (section or {}).get("max_prod_lines")
+    if val is not None and (isinstance(val, bool) or not isinstance(val, int) or val <= 0):
+        raise ConfigError(f"{SIDE_FILE}: maintainability.max_prod_lines must be a positive integer")
+    return val
+
+
+def _size_settings(data: dict) -> dict:
+    """`maintainability` total_mode, addons.mode, file_mode, unused_mode, max_file_bytes, estimate_ratio; ConfigError if invalid."""
+    sec = data.get("maintainability") or {}
+    raw_addons = sec.get("addons")
+    addons: dict = raw_addons if isinstance(raw_addons, dict) else {}
+    out = {"total_mode": sec.get("total_mode", "block"), "addons_mode": addons.get("mode", "block"),
+           "file_mode": sec.get("file_mode", "block"),
+           "unused_mode": sec.get("unused_mode", "report"), "max_file_bytes": sec.get("max_file_bytes"),
+           "estimate_ratio": sec.get("estimate_ratio", 1.5)}
+    for key, allowed in (("total_mode", ("report", "block")), ("addons_mode", ("report", "block")),
+                         ("file_mode", _SIZE_MODES), ("unused_mode", _SIZE_MODES)):
+        if out[key] not in allowed:
+            label = "addons.mode" if key == "addons_mode" else key
+            raise ConfigError(f"{SIDE_FILE}: maintainability.{label} must be one of {allowed}, got {out[key]!r}")
+    fb, ratio = out["max_file_bytes"], out["estimate_ratio"]
+    if fb is not None and (isinstance(fb, bool) or not isinstance(fb, int) or fb <= 0):
+        raise ConfigError(f"{SIDE_FILE}: maintainability.max_file_bytes must be a positive integer")
+    if isinstance(ratio, bool) or not isinstance(ratio, (int, float)) or ratio <= 0:
+        raise ConfigError(f"{SIDE_FILE}: maintainability.estimate_ratio must be a positive number")
+    return out
+
+
+def _addon_budget(data: dict) -> tuple[str, int, dict] | None:
+    """`maintainability.addons` as (root, default add-on limit, caps by add-on folder), or None; ConfigError if invalid."""
+    addons = (data.get("maintainability") or {}).get("addons")
+    if addons is None:
+        return None
+    root, caps = (addons.get("root"), addons.get("caps", {})) if isinstance(addons, dict) else (None, None)
+    limits = [addons.get("max_prod_lines", 2500), *caps.values()] if isinstance(caps, dict) else [0]
+    if not isinstance(root, str) or Path(root).is_absolute() or ".." in Path(root).parts or len(Path(root).parts) < 2 or not all(
+            isinstance(v, int) and not isinstance(v, bool) and v > 0 for v in limits):
+        raise ConfigError(f"{SIDE_FILE}: maintainability.addons must be {{root: <folder two levels deep>, max_prod_lines: <int > 0>, caps: {{<add-on>: <int > 0>}}}}")
+    return root.rstrip("/"), limits[0], dict(caps or {})
+
+
+def _rel_str_list(value: object, label: str, *, allow_empty: bool = False) -> tuple[str, ...]:
+    """Validate a list of repo-relative path/glob strings without `..` or absolute paths."""
+    if not isinstance(value, list) or (not allow_empty and not value):
+        raise ConfigError(f"{SIDE_FILE}: {label} must be a {'list' if allow_empty else 'non-empty list'} of strings")
+    out: list[str] = []
+    for item in value:
+        if not isinstance(item, str) or not item.strip() or Path(item).is_absolute() or ".." in Path(item).parts:
+            raise ConfigError(f"{SIDE_FILE}: {label} entry {item!r} must be a repository-relative path")
+        out.append(item.strip().rstrip("/"))
+    return tuple(out)
+
+
+def _docmeta_settings(data: dict) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """Return `(docmeta.folders, docmeta.exclude)` from lockstep.yaml; defaults to `(('wiki',), ())`."""
+    section = data.get("docmeta")
+    if section is None:
+        return ("wiki",), ()
+    if not isinstance(section, dict):
+        raise ConfigError(f"{SIDE_FILE}: docmeta must be a mapping")
+    unknown = sorted(str(k) for k in set(section) - {"folders", "exclude"})
+    if unknown:
+        raise ConfigError(f"{SIDE_FILE}: docmeta has unknown key {unknown[0]!r}; known: folders, exclude")
+    folders = _rel_str_list(section["folders"], "docmeta.folders") if "folders" in section else ("wiki",)
+    exclude = _rel_str_list(section["exclude"], "docmeta.exclude", allow_empty=True) if "exclude" in section else ()
+    return folders, exclude
+
+
+def _trace_settings(data: dict) -> tuple[str, tuple[str, ...]]:
+    """Return `(trace.untraced_modules, trace.exclude_modules)` from lockstep.yaml; defaults to `('off', ())`."""
+    section = data.get("trace")
+    if section is None:
+        return "off", ()
+    if not isinstance(section, dict):
+        raise ConfigError(f"{SIDE_FILE}: trace must be a mapping")
+    unknown = sorted(str(k) for k in set(section) - {"untraced_modules", "exclude_modules"})
+    if unknown:
+        raise ConfigError(f"{SIDE_FILE}: trace has unknown key {unknown[0]!r}; known: untraced_modules, exclude_modules")
+    raw = section.get("untraced_modules", "off")
+    mode = "off" if raw is False else "block" if raw is True else raw
+    if mode not in MODES:
+        raise ConfigError(f"{SIDE_FILE}: trace.untraced_modules is {mode!r}; it must be one of {', '.join(MODES)}")
+    exclude = _rel_str_list(section["exclude_modules"], "trace.exclude_modules", allow_empty=True) if "exclude_modules" in section else ()
+    return str(mode), exclude
+
+
+def load(root: Path) -> Config:
+    """Read the commit-check settings from `root/lockstep.yaml`.
+
+    Args:
+        root: Repository root.
+
+    Returns:
+        The settings; all defaults when the file or a key is absent.
+
+    Raises:
+        ConfigError: A mode is not block, warn or off, a check name is unknown, or a value has the wrong type.
+    """
+    path = root / SIDE_FILE
+    if not path.is_file():
+        return Config(has_layout_plan=False)
+    try:
+        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    except yaml.YAMLError as exc:
+        raise ConfigError(f"{SIDE_FILE} is not valid YAML ({exc})") from exc
+    modes = check_modes(data)
+    sources = data.get("sources") or {}
+    if not isinstance(sources, dict):
+        raise ConfigError(f"{SIDE_FILE}: sources must be a mapping")
+    pattern = sources.get("human_pattern", DEFAULT_HUMAN_PATTERN)
+    if not isinstance(pattern, str) or not pattern:
+        raise ConfigError(f"{SIDE_FILE}: sources.human_pattern must be a non-empty regex string")
+    planning = planning_modes(data)
+    owner = data.get("owner")
+    likec4 = data.get("likec4")
+    issue_repo, mutation_name = _mutation_settings(data)
+    max_prod_lines = _max_prod_lines(data)
+    docmeta_folders, docmeta_exclude = _docmeta_settings(data)
+    trace_untraced, trace_exclude = _trace_settings(data)
+    proto = data.get("prototype_exempt", False)
+    if not isinstance(proto, bool):
+        raise ConfigError(f"{SIDE_FILE}: prototype_exempt must be true or false, not {proto!r}")
+    return Config(
+        modes=dict(modes),
+        human_pattern=pattern,
+        owner=str(owner) if owner is not None else None,
+        likec4=(str(likec4) if str(likec4).startswith("likec4@") else f"likec4@{likec4}") if likec4 is not None else LIKEC4,
+        mutation_issue_repo=issue_repo,
+        mutation_name=str(mutation_name) if mutation_name is not None else None,
+        planning=planning,
+        has_layout_plan=_has_layout_plan(root, data),
+        max_prod_lines=max_prod_lines,
+        addons=_addon_budget(data),
+        total_mode=_size_settings(data)["total_mode"],
+        addons_mode=_size_settings(data)["addons_mode"],
+        docmeta_folders=docmeta_folders,
+        docmeta_exclude=docmeta_exclude,
+        trace_untraced_modules=trace_untraced,
+        trace_exclude_modules=trace_exclude,
+        prototype_exempt=proto,
+    )
+
+
+def planning_setting(repo: Path, key: str) -> str:
+    """`planning.<key>` from `lockstep.yaml` on the default branch at origin, never the branch being shipped, so a
+    branch cannot turn its own gate off; see planning_modes.
+
+    Raises:
+        ConfigError: That file is not YAML, or its `planning:` section is wrong (planning_modes).
+    """
+    try:
+        data = yaml.safe_load(_on_default_branch(repo, SIDE_FILE))
+    except yaml.YAMLError as exc:
+        raise ConfigError(f"{SIDE_FILE} on the default branch is not YAML ({exc})") from exc
+    return planning_modes(data)[key]
+
+
+def _on_default_branch(repo: Path, name: str) -> str:
+    """The text of file `name` on the default branch at origin; empty when it or the branch is missing."""
+    import subprocess
+
+    def read(*args: str) -> str:
+        done = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, errors="replace")
+        return done.stdout if done.returncode == 0 else ""
+    return read("show", f"{default_branch(repo)}:{name}")
+
+

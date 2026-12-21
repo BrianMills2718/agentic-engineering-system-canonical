@@ -1,4 +1,4 @@
-"""AES's `lockstep.yaml` governs `src/lockstep/` and projects a file-local catalog to `generated/files.md`."""
+"""AES's `lockstep.yaml` governs its 1-behavior domain packages and projects a file-local catalog to `generated/files.md`."""
 
 from pathlib import Path
 import subprocess
@@ -6,37 +6,35 @@ import subprocess
 import pytest
 import yaml
 
-from lockstep.aes_bridge import is_governed, under_governed
-from lockstep.checks import project
+from lockstep.plumbing.layout_io import is_governed, under_governed
+from lockstep.checks_domain import project_docstrings as project
 
 ROOT = Path(__file__).resolve().parents[2]
+DOMAINS = ["src/lockstep/ship_domain/", "src/lockstep/guard_domain/", "src/lockstep/checks_domain/"]
 
 
 def _git(*args: str) -> list[str]:
     return subprocess.run(["git", "-C", str(ROOT), *args], check=True, capture_output=True, text=True).stdout.splitlines()
 
 
-@pytest.mark.req("lockstep-checks/every-tracked-file-has-a-planned-row-and-the-catalog-page-is-current", existing=True)
+@pytest.mark.req("check-layout/every-tracked-file-has-a-planned-row-and-the-catalog-page-is-current", existing=True)
 def test_every_tracked_file_has_a_planned_row_and_the_catalog_page_is_current():
-    side = yaml.safe_load((ROOT / "lockstep.yaml").read_text())
+    side = yaml.safe_load((ROOT / "lockstep.yaml").read_text(encoding="utf-8"))
     tracked = set(_git("ls-files"))
-    pkg_files = {p for p in tracked if p.startswith("src/lockstep/")}
-    rows = {row["path"]: row for row in side.get("layout") or []}
-    assert side.get("governed") == ["src/lockstep/"], "AES governs src/lockstep/ without duplicating non-package files"
+    assert side.get("governed") == DOMAINS, "AES governs its three 1-behavior domain packages without a hand-maintained layout table"
+    assert "layout" not in side, "AES retired its hand-maintained layout: table in favor of 1-behavior convention governance"
     assert side.get("file_index") is True, "AES projects generated/files.md from file-local metadata"
-    assert set(rows) == pkg_files, f"layout rows must match src/lockstep/ only: extra={sorted(set(rows) - pkg_files)[:10]} missing={sorted(pkg_files - set(rows))[:10]}"
-    assert not [p for p in pkg_files if not str(rows[p].get("purpose") or "").strip()], "layout rows without a purpose"
-    assert is_governed(ROOT, "src/lockstep/new_module.py")
+    assert is_governed(ROOT, "src/lockstep/checks_domain/new_module.py")
     assert not [r for r in side.get("projections") or [] if r.get("target") == "generated/files.md"]
     assert "generated/files.md" not in project.project(ROOT, check=True), "generated/files.md is stale; run lockstep check project"
     catalog = (ROOT / "generated/files.md").read_text(encoding="utf-8")
     expected = {p for p in tracked if p != "generated/files.md" and not (p.startswith("generated/wiki/") and p.endswith(".md"))}
     missing_from_catalog = [p for p in sorted(expected) if f"[{p}](" not in catalog]
     assert not missing_from_catalog, f"tracked files missing from generated/files.md: {missing_from_catalog[:15]}"
-    assert "generated/files.md" in (ROOT / "wiki/index.md").read_text()
+    assert "generated/files.md" in (ROOT / "wiki/index.md").read_text(encoding="utf-8")
 
 
-@pytest.mark.req("lockstep-checks/a-governed-entry-covers-what-it-names", existing=True)
+@pytest.mark.req("check-layout/a-governed-entry-covers-what-it-names", existing=True)
 def test_a_governed_entry_covers_what_it_names():
     assert under_governed("src/a/b.py", "src/") and not under_governed("srcx/b.py", "src/")
     assert under_governed("anything/at/all.txt", ".") and under_governed("top.json", "./")

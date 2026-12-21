@@ -7,7 +7,7 @@ import subprocess
 
 import pytest
 
-from lockstep.checks.cli import run as check_run
+from lockstep.checks_cli import run as check_run
 from lockstep.guard_domain.init_repo import init_repo
 from lockstep.guard_domain.session_start import session_start_cli
 
@@ -29,7 +29,7 @@ def _commit_all(repo: Path, msg: str = "init") -> None:
     _git(repo, "commit", "-q", "-m", msg)
 
 
-@pytest.mark.req("lockstep-checks/cross-repo-projection-reads-committed-ref-and-rejects-invalid-slugs")
+@pytest.mark.req("project-facts/cross-repo-projection-reads-committed-ref-and-rejects-invalid-slugs")
 def test_cross_repo_projection_reads_committed_ref_and_rejects_invalid_slugs(tmp_path: Path, monkeypatch, capsys) -> None:
     sibling = _init_git(tmp_path / "sibling-lib")
     (sibling / "meta.yaml").write_text("status: stable\nowner: core-team\n", encoding="utf-8")
@@ -91,7 +91,7 @@ def test_cross_repo_projection_reads_committed_ref_and_rejects_invalid_slugs(tmp
     capsys.readouterr()
 
 
-@pytest.mark.req("lockstep-checks/missing-sibling-repo-skips-with-an-explicit-warning")
+@pytest.mark.req("project-facts/missing-sibling-repo-skips-with-an-explicit-warning")
 def test_missing_sibling_repo_skips_with_an_explicit_warning(tmp_path: Path, capsys) -> None:
     consumer = tmp_path / "hub"
     consumer.mkdir()
@@ -113,7 +113,7 @@ def test_missing_sibling_repo_skips_with_an_explicit_warning(tmp_path: Path, cap
     assert (consumer / "overview.md").read_text(encoding="utf-8") == original
 
 
-@pytest.mark.req("lockstep-checks/configured-docmeta-folders-check-docs-front-matter-while-skipping-excluded-prefixes")
+@pytest.mark.req("check-docmeta/configured-docmeta-folders-check-docs-front-matter-while-skipping-excluded-prefixes")
 def test_configured_docmeta_folders_check_docs_front_matter_while_skipping_excluded_prefixes(tmp_path: Path, capsys) -> None:
     (tmp_path / "docs" / "decisions").mkdir(parents=True)
     (tmp_path / "docs" / "index.md").write_text("# Docs\n\n- [Notes](notes.md)\n", encoding="utf-8")
@@ -130,7 +130,7 @@ def test_configured_docmeta_folders_check_docs_front_matter_while_skipping_exclu
     assert "0001.md" not in out
 
 
-@pytest.mark.req("lockstep-checks/untraced-public-modules-obey-off-warn-and-block-modes")
+@pytest.mark.req("check-trace/untraced-public-modules-obey-off-warn-and-block-modes")
 def test_untraced_public_modules_obey_off_warn_and_block_modes(tmp_path: Path, capsys) -> None:
     (tmp_path / "src" / "demo").mkdir(parents=True)
     (tmp_path / "src" / "demo" / "__init__.py").write_text("", encoding="utf-8")

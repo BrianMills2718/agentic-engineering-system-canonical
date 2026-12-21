@@ -36,9 +36,9 @@ make check-full   # check plus the slow end-to-end tests
 - Current implementation truth comes from revision-bound characterization/evidence, not timeless status prose.
 - The wiki is derived progressive-disclosure navigation, not a native authority.
 - Every Git-tracked file is summarized in `generated/files.md` (`file_index: true`)
-  directly from its own docstring, YAML front matter, or first heading (with optional
-  `layout:` rows for `src/lockstep/` in this repo). Reachability alone is not summary
-  adequacy, and a dated reviewed inventory is not continuous automatic freshness.
+  directly from its own docstring, YAML front matter, or first heading. Reachability
+  alone is not summary adequacy, and a dated reviewed inventory is not continuous
+  automatic freshness.
 - Existing systems remain capability authorities until an accepted disposition selects reuse, extend, adapt, supersede, salvage, historical, not-applicable, or unresolved.
 
 ## Workflow
@@ -54,36 +54,18 @@ make check-full   # check plus the slow end-to-end tests
 ## Core Model
 
 Core primitives: OpenSpec capability (requirement + scenario), `Implements:` pointer, `@pytest.mark.req` test,
-LikeC4 layer contract, and the generated wiki. Boundaries: this repository owns Lockstep and the template;
-consumers pin it and never fork it. Out of scope: consumer repo behavior. Capabilities (synced by
-`uv run lockstep check project`):
+LikeC4 layer contract, and the generated routing index (`generated/INDEX.md`). Boundaries: this repository owns
+Lockstep and the starter template; consumers pin it and never fork it. Out of scope: consumer repo behavior.
+Architecture layers (`docs/architecture/lockstep.c4` → `.importlinter`):
 
-<!-- lockstep:specs:start -->
-- [contract-lock](openspec/specs/contract-lock/spec.md) — User-contract test deletion/weakening guard (`contract-lock`) and merge-base deletion-guard runner inside `ship`.
-- [criteria-coverage](openspec/specs/criteria-coverage/spec.md) — Criteria-list coverage check ensuring every active listed ask maps to a requirement or dated cut (`criteria-coverage`).
-- [delivery-gate](openspec/specs/delivery-gate/spec.md) — Criteria delivery-evidence verification (`surface_link`, independent `judged_by`) and SHA-bound cold-delivery receipts.
-- [edit-guard](openspec/specs/edit-guard/spec.md) — Narrow PreToolUse edit guard (`lockstep-hook`): read-only derived targets, `document_homes:`, unplanned governed files, and multi-client payloads.
-- [hook-telemetry](openspec/specs/hook-telemetry/spec.md) — Cross-client hook lifecycle telemetry logging (`PreToolUse`, `PostToolUse`, `SessionStart`) and `lockstep telemetry` aggregation.
-- [init-repo](openspec/specs/init-repo/spec.md) — Repository bootstrap (`lockstep init`): installs Claude/Codex/Antigravity hooks, `lockstep.yaml`, and default budgets without overwriting user files.
-- [intent-gate](openspec/specs/intent-gate/spec.md) — Opt-in pre-implementation intent-alignment gate on OpenSpec proposals in `ship`.
-- [lockstep-checks](openspec/specs/lockstep-checks/spec.md) — Lockstep validation, traceability, plan format, doc-fact projection, and packaging checks.
-- [plan-run](openspec/specs/plan-run/spec.md) — Headless plan execution (`lockstep run-plan`, `accept write`, `accept check`) with hidden acceptance tests and departure reports.
-- [prior-art](openspec/specs/prior-art/spec.md) — Prior-art record validation (`proposal.md` inline `## Prior art` or `prior-art.json`) for OpenSpec changes adding requirements.
-- [privacy-gate](openspec/specs/privacy-gate/spec.md) — Public-repository commit privacy-read gate and owner-based `gh` CLI routing.
-- [project-graph](openspec/specs/project-graph/spec.md) — Resolving the cross-repository project graph path from `PROJECT_GRAPH` or default-branch `lockstep.yaml`.
-- [session-start](openspec/specs/session-start/spec.md) — Configurable `SessionStart` orientation hook injecting `generated/INDEX.md`, baseline docs, stale checkout warnings, and red criteria rows.
-- [shell-targets](openspec/specs/shell-targets/spec.md) — Shell command parser identifying write/redirect/inline-script target paths for `edit-guard` and read-only checks for `lockstep refresh`.
-- [ship-budget](openspec/specs/ship-budget/spec.md) — Merge-check time budget streaming, slow-step reporting, and `ship.check_budget` validation and repair.
-- [ship-check-choice](openspec/specs/ship-check-choice/spec.md) — Default-branch `ship.check` and `ship.check_override` resolution, verdict logging, and replay.
-- [ship-fast-lane](openspec/specs/ship-fast-lane/spec.md) — Doc-only fast lane, transient merge-race retry, push hook dedup, memory admission wait, and post-check default-branch freshness retry.
-- [ship-merge](openspec/specs/ship-merge/spec.md) — Local-check merge gate (`ship`): catch-up rebase, check-slot locking, pre-check gates, PR push/merge, and post-merge lane sweep.
-- [ship-regen](openspec/specs/ship-regen/spec.md) — Automatic regeneration and generated-text-only commit of stale Lockstep output before `ship` checks.
-- [ship-sprawl](openspec/specs/ship-sprawl/spec.md) — Anti-sprawl merge gates: `max_prod_lines` budgets, single-file byte caps, unused definitions, size-estimate reports, and eval-harness guards.
-- [ship-status](openspec/specs/ship-status/spec.md) — Posting the `ship` GitHub commit status and managing the repository `ship` ruleset (`ship-ruleset`).
-- [starter-template](openspec/specs/starter-template/spec.md) — Portable Copier starter template (`copier.yml` + `template/`): greenfield 1-behavior layout, `contracts.py`, `DECISIONS.md`, and verification hooks.
-- [ui-critic-gate](openspec/specs/ui-critic-gate/spec.md) — SHA-bound Cold-Start UX Critic receipt gate for structural frontend UI changes.
-- [worktree-cleanup](openspec/specs/worktree-cleanup/spec.md) — The worktree-cleanup add-on (`aes-worktree-cleanup`, `src/aes_addons/worktree_cleanup/`) removes finished git worktrees, saves abandoned uncommitted work to...
-<!-- lockstep:specs:end -->
+- `src/lockstep/contracts.py` — stdlib-only shared data contracts, constants, and pure validators.
+- `src/lockstep/plumbing/` — pure IO, config, OpenSpec, layout, git, AST, and cross-platform adapters (zero domain imports).
+- `src/lockstep/checks_domain/` — 22 1-behavior commit checks, projections, routing index, and status reporting.
+- `src/lockstep/guard_domain/` — 6 1-behavior edit-guard, shell-target, symbol-gate, session-start, init, and telemetry modules.
+- `src/lockstep/ship_domain/` — 15 1-behavior merge-gate, fast-lane, sprawl, budget, regen, and headless run-plan modules.
+- `src/aes_addons/worktree_cleanup/` — optional worktree cleanup add-on.
+
+Every behavior capability (`openspec/specs/*/spec.md`) with its 1-to-1 module link and `Status:` is indexed automatically in [generated/INDEX.md](generated/INDEX.md) and [generated/wiki/index.md](generated/wiki/index.md).
 
 ## Repository shape
 

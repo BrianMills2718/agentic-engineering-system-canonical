@@ -436,8 +436,8 @@ def accept_refusal(run: "Run", repo: Path, branch: str) -> str | None:
 
 def _check_prior_art_gate(run: Run, repo: Path) -> str | None:
     """Run and record the ship `prior-art` gate under `checks.prior-art` from the default branch."""
-    from lockstep.checks.config import check_setting
-    from lockstep.checks.gate_records import record_gate_verdict
+    from lockstep.plumbing.checks_config import check_setting
+    from lockstep.plumbing.gate_records import record_gate_verdict
     prior_mode = check_setting(repo, "prior-art")
     if prior_mode == "off":
         run.say("ship: prior-art: off (lockstep.yaml checks.prior-art: off)")

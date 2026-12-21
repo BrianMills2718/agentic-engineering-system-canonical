@@ -180,4 +180,4 @@ compare enabled targets conservatively because scripts can write paths not evide
 This is source-copy freshness, not proof that an authored description is true
 of its implementation. Narrative explanation and behavioral adequacy still need
 their own source review. The contract is
-[lockstep-checks](openspec/specs/lockstep-checks/spec.md).
+[project-facts](openspec/specs/project-facts/spec.md).

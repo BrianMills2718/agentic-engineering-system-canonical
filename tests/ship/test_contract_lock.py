@@ -235,7 +235,7 @@ def test_a_base_that_is_not_a_commit_cannot_pass(tmp_path: Path) -> None:
     assert _run_lock(repo, "--base", "HEAD").returncode == 0
 
 
-@pytest.mark.req("lockstep-checks/the-cli-dispatches-the-deletion-guards")
+@pytest.mark.req("check-layout/the-cli-dispatches-the-deletion-guards")
 def test_lockstep_cli_runs_the_contract_lock(tmp_path: Path) -> None:
     """`lockstep contract-lock` is how the shared commit hook calls it."""
     repo = _init_repo(tmp_path)
@@ -244,7 +244,7 @@ def test_lockstep_cli_runs_the_contract_lock(tmp_path: Path) -> None:
     assert res.returncode == 2 and "cannot run" in res.stderr
 
 
-@pytest.mark.req("lockstep-checks/retired-plan-subcommand-exits-2-naming-git-786ab0cd6")
+@pytest.mark.req("check-layout/retired-plan-subcommand-exits-2-naming-git-786ab0cd6")
 def test_lockstep_cli_retired_plan_subcommand_names_commit() -> None:
     """Retired `lockstep plan` exits 2 naming git 786ab0cd6 instead of printing generic usage."""
     res = subprocess.run([sys.executable, "-c", "import sys; from lockstep.cli import cli; sys.argv=['lockstep', *sys.argv[1:]]; raise SystemExit(cli())",

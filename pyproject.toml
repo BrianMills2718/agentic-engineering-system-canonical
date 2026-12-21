@@ -64,7 +64,7 @@ git_describe_command = "git describe --dirty --tags --long --match 'v[0-9]*'"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 # a linked worktree shares the main checkout's venv; import this tree's source
-pythonpath = ["src", "tests/lockstep"]
+pythonpath = ["src", "tests/lockstep", "tests/checks"]
 markers = ["req(capability_scenario): source requirement and scenario exercised", "slow: end-to-end test taking tens of seconds; skipped by make check, run by make check-full"]
 
 [tool.lockstep]
@@ -81,12 +81,12 @@ comment_sources = ["copier.yml", "template"]
 paths_to_mutate = ["src/lockstep/"]
 # its own tests (tests/lockstep/test_lockstep_layout_plan.py) need git, so they are deselected below and its
 # mutants would all look untested
-do_not_mutate = ["src/lockstep/layout_plan.py", "src/lockstep/checks/maintainability.py"]
-pytest_add_cli_args_test_selection = ["tests/lockstep/", "tests/ship/", "tests/guard/"]
+do_not_mutate = ["src/lockstep/plumbing/layout_io.py", "src/lockstep/checks_domain/check_maintainability.py"]
+pytest_add_cli_args_test_selection = ["tests/lockstep/", "tests/ship/", "tests/guard/", "tests/checks/"]
 pytest_add_cli_args = [
   "-m", "not slow", "-p", "no:cacheprovider",
-  "--deselect", "tests/lockstep/checks/test_lockstep_check_plugin.py::test_plugin_and_the_ini_marker_can_both_register",
-  "--deselect", "tests/lockstep/checks/test_lockstep_doc_projection.py::test_installed_post_edit_hook_refreshes_and_precommit_rejects_stale",
+  "--deselect", "tests/checks/test_pytest_plugin.py::test_plugin_and_the_ini_marker_can_both_register",
+  "--deselect", "tests/checks/test_project_facts.py::test_installed_post_edit_hook_refreshes_and_precommit_rejects_stale",
   "--deselect", "tests/lockstep/test_aes_plans_every_file.py",
   "--deselect", "tests/lockstep/test_lockstep_governs_its_own_package.py",
   "--deselect", "tests/lockstep/test_lockstep_layout_plan.py",
