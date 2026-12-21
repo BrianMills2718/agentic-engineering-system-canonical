@@ -148,7 +148,7 @@ def _format_gate(repo: Path, prefixes: tuple[str, ...], check_args: list[str], l
 
 
 def _check_prior_art(repo: Path, base: str) -> int:
-    prior_art = repo / "src" / "lockstep" / "prior_art.py"
+    prior_art = repo / "src" / "lockstep" / "ship_domain" / "prior_art.py"
     if base:
         diff = _git(repo, "diff", "--name-only", "--diff-filter=d", base, "HEAD", "--", "openspec/changes")
         files = [f for f in diff.stdout.splitlines() if f]

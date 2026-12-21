@@ -6,9 +6,24 @@ One navigational page per OpenSpec capability: a one-line summary linking to the
 
 Pass or fail at this checkout: `generated/wiki/results.md`, written by `make check` and not committed (absent in a fresh clone until the check runs).
 
+- [contract-lock](contract-lock.md) — User-contract test deletion/weakening guard (`contract-lock`) and merge-base deletion-guard runner inside `ship`.
+- [criteria-coverage](criteria-coverage.md) — Criteria-list coverage check ensuring every active listed ask maps to a requirement or dated cut (`criteria-coverage`).
+- [delivery-gate](delivery-gate.md) — Criteria delivery-evidence verification (`surface_link`, independent `judged_by`) and SHA-bound cold-delivery receipts.
+- [intent-gate](intent-gate.md) — Opt-in pre-implementation intent-alignment gate on OpenSpec proposals in `ship`.
 - [lockstep-checks](lockstep-checks.md) — Lockstep validation, traceability, plan format, doc-fact projection, and packaging checks.
 - [lockstep-guard](lockstep-guard.md) — Edit-time PreToolUse guard, repository initialization, and Copier starter template.
-- [ship](ship.md) — Local-check merge gate (`ship`), plan-run orchestration, and prior-art check.
+- [plan-run](plan-run.md) — Headless plan execution (`lockstep run-plan`, `accept write`, `accept check`) with hidden acceptance tests and departure reports.
+- [prior-art](prior-art.md) — Prior-art record validation (`proposal.md` inline `## Prior art` or `prior-art.json`) for OpenSpec changes adding requirements.
+- [privacy-gate](privacy-gate.md) — Public-repository commit privacy-read gate and owner-based `gh` CLI routing.
+- [project-graph](project-graph.md) — Resolving the cross-repository project graph path from `PROJECT_GRAPH` or default-branch `lockstep.yaml`.
+- [ship-budget](ship-budget.md) — Merge-check time budget streaming, slow-step reporting, and `ship.check_budget` validation and repair.
+- [ship-check-choice](ship-check-choice.md) — Default-branch `ship.check` and `ship.check_override` resolution, verdict logging, and replay.
+- [ship-fast-lane](ship-fast-lane.md) — Doc-only fast lane, transient merge-race retry, push hook dedup, memory admission wait, and post-check default-branch freshness retry.
+- [ship-merge](ship-merge.md) — Local-check merge gate (`ship`): catch-up rebase, check-slot locking, pre-check gates, PR push/merge, and post-merge lane sweep.
+- [ship-regen](ship-regen.md) — Automatic regeneration and generated-text-only commit of stale Lockstep output before `ship` checks.
+- [ship-sprawl](ship-sprawl.md) — Anti-sprawl merge gates: `max_prod_lines` budgets, single-file byte caps, unused definitions, size-estimate reports, and eval-harness guards.
+- [ship-status](ship-status.md) — Posting the `ship` GitHub commit status and managing the repository `ship` ruleset (`ship-ruleset`).
+- [ui-critic-gate](ui-critic-gate.md) — SHA-bound Cold-Start UX Critic receipt gate for structural frontend UI changes.
 - [worktree-cleanup](worktree-cleanup.md) — The worktree-cleanup add-on (`aes-worktree-cleanup`, `src/aes_addons/worktree_cleanup/`) removes finished git worktrees, saves abandoned uncommitted work to pushed `rescue/` branches before removin...
 
 ## Pre-code contracts

@@ -41,7 +41,7 @@ def rewrite(pairs: dict[str, tuple[str, str]]) -> str:
     return f"{sys.executable} -c {shlex.quote('import pathlib; ' + body)}"
 
 
-@pytest.mark.req("ship/a-regenerate-command-that-fails-partway-leaves-the-tree-as-it-was")
+@pytest.mark.req("ship-regen/a-regenerate-command-that-fails-partway-leaves-the-tree-as-it-was", existing=True)
 def test_a_regenerate_command_that_fails_partway_leaves_the_tree_as_it_was(repo, monkeypatch, capsys):
     work, remote, _ = repo
     regen_setting(work, None)
@@ -52,7 +52,7 @@ def test_a_regenerate_command_that_fails_partway_leaves_the_tree_as_it_was(repo,
     assert "exit 3" in capsys.readouterr().out and not on_remote(remote, "feature")
 
 
-@pytest.mark.req("ship/a-write-outside-generated-text-refuses-and-is-put-back")
+@pytest.mark.req("ship-regen/a-write-outside-generated-text-refuses-and-is-put-back", existing=True)
 def test_a_write_outside_generated_text_refuses_and_is_put_back(repo, monkeypatch, capsys):
     work, remote, _ = repo
     regen_setting(work, None)
@@ -64,7 +64,7 @@ def test_a_write_outside_generated_text_refuses_and_is_put_back(repo, monkeypatc
     assert no_regen_commit(work) and git(work, "status", "--porcelain") == "" and not on_remote(remote, "feature")
 
 
-@pytest.mark.req("ship/a-hand-written-line-changed-next-to-a-generated-block-refuses")
+@pytest.mark.req("ship-regen/a-hand-written-line-changed-next-to-a-generated-block-refuses", existing=True)
 def test_a_hand_written_line_changed_next_to_a_generated_block_refuses(repo, monkeypatch, capsys):
     work, remote, _ = repo
     regen_setting(work, None)
@@ -76,7 +76,7 @@ def test_a_hand_written_line_changed_next_to_a_generated_block_refuses(repo, mon
     assert no_regen_commit(work) and not on_remote(remote, "feature")
 
 
-@pytest.mark.req("ship/changes-only-inside-marked-blocks-are-committed")
+@pytest.mark.req("ship-regen/changes-only-inside-marked-blocks-are-committed", existing=True)
 def test_changes_only_inside_marked_blocks_are_committed(repo, monkeypatch):
     work, remote, _ = repo
     regen_setting(work, None)
@@ -92,7 +92,7 @@ def test_changes_only_inside_marked_blocks_are_committed(repo, monkeypatch):
     assert sorted(changed) == sorted(HAND_FILES) and on_remote(remote, "feature")
 
 
-@pytest.mark.req("ship/the-real-generator-s-output-counts-as-generated-text")
+@pytest.mark.req("ship-regen/the-real-generator-s-output-counts-as-generated-text", existing=True)
 def test_the_real_generator_s_output_counts_as_generated_text(repo, monkeypatch):
     work, remote, _ = repo
     regen_setting(work, None)
@@ -109,7 +109,7 @@ def test_the_real_generator_s_output_counts_as_generated_text(repo, monkeypatch)
     assert "Requirement text (generated):" in git(work, "show", "HEAD:src/greeter/__init__.py") and on_remote(remote, "feature")
 
 
-@pytest.mark.req("ship/an-environment-variable-cannot-replace-the-regenerate-command")
+@pytest.mark.req("ship-regen/an-environment-variable-cannot-replace-the-regenerate-command", existing=True)
 def test_an_environment_variable_cannot_replace_the_regenerate_command(repo, monkeypatch, tmp_path):
     work, remote, _ = repo
     regen_setting(work, None)

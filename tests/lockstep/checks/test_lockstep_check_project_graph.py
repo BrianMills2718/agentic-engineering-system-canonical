@@ -42,13 +42,13 @@ def _on_main(work: Path, text: str) -> None:
     _git(work, "fetch", "-q", "origin")
 
 
-@pytest.mark.req("ship/planning-project-graph-on-the-default-branch-names-the-graph")
+@pytest.mark.req("project-graph/planning-project-graph-on-the-default-branch-names-the-graph", existing=True)
 def test_the_default_branch_setting_names_the_graph(repo, tmp_path):
     _on_main(repo, "planning:\n  project_graph: ~/settings/PROJECT_GRAPH.json\n")
     assert pg.project_graph(repo) == (Path.home() / "settings" / "PROJECT_GRAPH.json", "lockstep.yaml planning.project_graph")
 
 
-@pytest.mark.req("ship/planning-project-graph-on-the-default-branch-names-the-graph")
+@pytest.mark.req("project-graph/planning-project-graph-on-the-default-branch-names-the-graph", existing=True)
 def test_a_branch_cannot_name_its_own_graph(repo):
     _git(repo, "checkout", "-q", "-b", "feature")
     (repo / "lockstep.yaml").write_text("planning:\n  project_graph: /elsewhere/PROJECT_GRAPH.json\n")
@@ -57,21 +57,21 @@ def test_a_branch_cannot_name_its_own_graph(repo):
     assert pg.project_graph(repo) == (pg.DEFAULT, "default")
 
 
-@pytest.mark.req("ship/the-environment-wins-over-lockstep-yaml")
+@pytest.mark.req("project-graph/the-environment-wins-over-lockstep-yaml", existing=True)
 def test_the_environment_wins_over_lockstep_yaml(repo, tmp_path, monkeypatch):
     _on_main(repo, "planning:\n  project_graph: ~/settings/PROJECT_GRAPH.json\n")
     monkeypatch.setenv("PROJECT_GRAPH", str(tmp_path / "env" / "PROJECT_GRAPH.json"))
     assert pg.project_graph(repo) == (tmp_path / "env" / "PROJECT_GRAPH.json", "$PROJECT_GRAPH")
 
 
-@pytest.mark.req("ship/with-neither-the-old-default-is-used")
+@pytest.mark.req("project-graph/with-neither-the-old-default-is-used", existing=True)
 def test_with_neither_the_old_default_is_used(repo):
     assert pg.project_graph(repo) == (pg.DEFAULT, "default")
     _on_main(repo, "planning:\n  gate: warn\n")
     assert pg.project_graph(repo) == (pg.DEFAULT, "default")
 
 
-@pytest.mark.req("ship/an-unusable-planning-project-graph-is-refused")
+@pytest.mark.req("project-graph/an-unusable-planning-project-graph-is-refused", existing=True)
 @pytest.mark.parametrize("value, phrase", [
     ("git@github.com:o/settings.git", "git address"),
     ("https://example.com/PROJECT_GRAPH.json", "git address"),
@@ -87,7 +87,7 @@ def test_an_unusable_value_is_refused(repo, value, phrase):
     assert phrase in str(raised.value)
 
 
-@pytest.mark.req("ship/an-unusable-planning-project-graph-is-refused")
+@pytest.mark.req("project-graph/an-unusable-planning-project-graph-is-refused", existing=True)
 def test_the_side_file_check_names_an_unusable_value(tmp_path):
     (tmp_path / "lockstep.yaml").write_text(
         "schema: lockstep.side.v1\nplanning:\n  project_graph: settings/PROJECT_GRAPH.json\n")
@@ -98,6 +98,6 @@ def test_the_side_file_check_names_an_unusable_value(tmp_path):
     assert not any("project_graph" in p for p in side_file_problems(tmp_path, {}))
 
 
-@pytest.mark.req("ship/planning-project-graph-on-the-default-branch-names-the-graph")
+@pytest.mark.req("project-graph/planning-project-graph-on-the-default-branch-names-the-graph", existing=True)
 def test_the_planning_modes_accept_the_key():
     assert planning_modes({"planning": {"project_graph": "~/s/PROJECT_GRAPH.json"}}) == planning_modes({})

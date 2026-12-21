@@ -522,7 +522,7 @@ def test_normative_markers_under_research_are_reported(lay):
 @pytest.mark.req("lockstep-checks/docstring-text-immediately-after-implements-is-preserved-across-repeated-runs")
 def test_docstring_text_immediately_after_implements_is_preserved(lay):
     from lockstep.checks.project import project
-    from lockstep.ship_sprawl import count_prod_lines
+    from lockstep.ship_domain.ship_sprawl import count_prod_lines
 
     (lay / "openspec/specs/greeting/spec.md").write_text(SPEC, encoding="utf-8")
     (lay / "src/greeter").mkdir(parents=True, exist_ok=True)

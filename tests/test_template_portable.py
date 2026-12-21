@@ -550,7 +550,7 @@ def test_init_and_template_install_antigravity_hooks_without_overwriting_others(
 def test_fresh_copier_copy_includes_portable_criteria_list_starter(tmp_path):
     import json
 
-    from lockstep import delivery_gate
+    from lockstep.ship_domain import delivery_gate
 
     out = render(tmp_path)
     cpath = out / "criteria-list.json"

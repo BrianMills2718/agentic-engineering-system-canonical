@@ -37,5 +37,5 @@ def flag_checks_warn_when_absent(monkeypatch):
     """Most ship tests pass `--check true` in a throwaway repository with no committed check; they test other gates, so
     an absent `ship.check_override` means `warn` in them. The real default (`block`, Brian 2026-12-10) has its own
     tests, which undo this (tests/test_ship.py, `real_override_default`)."""
-    import lockstep.ship_check_choice as choice
+    import lockstep.ship_domain.ship_check_choice as choice
     monkeypatch.setattr(choice, "DEFAULT_OVERRIDE", "warn")

@@ -59,9 +59,24 @@ consumers pin it and never fork it. Out of scope: consumer repo behavior. Capabi
 `uv run lockstep check project`):
 
 <!-- lockstep:specs:start -->
+- [contract-lock](openspec/specs/contract-lock/spec.md) — User-contract test deletion/weakening guard (`contract-lock`) and merge-base deletion-guard runner inside `ship`.
+- [criteria-coverage](openspec/specs/criteria-coverage/spec.md) — Criteria-list coverage check ensuring every active listed ask maps to a requirement or dated cut (`criteria-coverage`).
+- [delivery-gate](openspec/specs/delivery-gate/spec.md) — Criteria delivery-evidence verification (`surface_link`, independent `judged_by`) and SHA-bound cold-delivery receipts.
+- [intent-gate](openspec/specs/intent-gate/spec.md) — Opt-in pre-implementation intent-alignment gate on OpenSpec proposals in `ship`.
 - [lockstep-checks](openspec/specs/lockstep-checks/spec.md) — Lockstep validation, traceability, plan format, doc-fact projection, and packaging checks.
 - [lockstep-guard](openspec/specs/lockstep-guard/spec.md) — Edit-time PreToolUse guard, repository initialization, and Copier starter template.
-- [ship](openspec/specs/ship/spec.md) — Local-check merge gate (`ship`), plan-run orchestration, and prior-art check.
+- [plan-run](openspec/specs/plan-run/spec.md) — Headless plan execution (`lockstep run-plan`, `accept write`, `accept check`) with hidden acceptance tests and departure reports.
+- [prior-art](openspec/specs/prior-art/spec.md) — Prior-art record validation (`proposal.md` inline `## Prior art` or `prior-art.json`) for OpenSpec changes adding requirements.
+- [privacy-gate](openspec/specs/privacy-gate/spec.md) — Public-repository commit privacy-read gate and owner-based `gh` CLI routing.
+- [project-graph](openspec/specs/project-graph/spec.md) — Resolving the cross-repository project graph path from `PROJECT_GRAPH` or default-branch `lockstep.yaml`.
+- [ship-budget](openspec/specs/ship-budget/spec.md) — Merge-check time budget streaming, slow-step reporting, and `ship.check_budget` validation and repair.
+- [ship-check-choice](openspec/specs/ship-check-choice/spec.md) — Default-branch `ship.check` and `ship.check_override` resolution, verdict logging, and replay.
+- [ship-fast-lane](openspec/specs/ship-fast-lane/spec.md) — Doc-only fast lane, transient merge-race retry, push hook dedup, memory admission wait, and post-check default-branch freshness retry.
+- [ship-merge](openspec/specs/ship-merge/spec.md) — Local-check merge gate (`ship`): catch-up rebase, check-slot locking, pre-check gates, PR push/merge, and post-merge lane sweep.
+- [ship-regen](openspec/specs/ship-regen/spec.md) — Automatic regeneration and generated-text-only commit of stale Lockstep output before `ship` checks.
+- [ship-sprawl](openspec/specs/ship-sprawl/spec.md) — Anti-sprawl merge gates: `max_prod_lines` budgets, single-file byte caps, unused definitions, size-estimate reports, and eval-harness guards.
+- [ship-status](openspec/specs/ship-status/spec.md) — Posting the `ship` GitHub commit status and managing the repository `ship` ruleset (`ship-ruleset`).
+- [ui-critic-gate](openspec/specs/ui-critic-gate/spec.md) — SHA-bound Cold-Start UX Critic receipt gate for structural frontend UI changes.
 - [worktree-cleanup](openspec/specs/worktree-cleanup/spec.md) — The worktree-cleanup add-on (`aes-worktree-cleanup`, `src/aes_addons/worktree_cleanup/`) removes finished git worktrees, saves abandoned uncommitted work to...
 <!-- lockstep:specs:end -->
 

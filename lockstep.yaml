@@ -1,74 +1,73 @@
-# Lockstep governs its own package: every file under src/lockstep/ is a layout row, and the edit hook refuses an unplanned one (openspec lockstep-checks/lockstep-governs-its-own-package).
 schema: lockstep.side.v1
 owner: BrianMills2718
-# Checks off by default that AES switches on (`lockstep check <name>`).
 checks:
   layout: block
   maintainability: block
   mutation: block
 ship:
-  check: "uv run --all-extras python -m lockstep.plumbing.verify"
-  check_budget: {seconds: 120, mode: report}
-# Ignored files this repository's own `make check` rewrites (`lockstep check project` and the trace step); the
-# worktree-cleanup add-on counts them as caches, so they do not keep a finished lane (1.06 MB together on 2026-12-11).
+  check: uv run --all-extras python -m lockstep.plumbing.verify
+  check_budget:
+    seconds: 120
+    mode: report
 addons:
   worktree-cleanup:
-    regenerable: [.trace-now.txt, docs/links.json, docs/status.md, generated/wiki/results.md]
+    regenerable:
+    - .trace-now.txt
+    - docs/links.json
+    - docs/status.md
+    - generated/wiki/results.md
 maintainability:
   max_prod_lines: 15000
-  # Source: Brian, 2026-12-10, "Option B": the total only reports; ship blocks a file too big for one read and
-  # functions nothing uses. 80000 bytes: the Claude Code read tool's 25,000-token cap at ~4 bytes/token (~100 KB)
-  # minus headroom (worked out, not measured; aes-config docs/plans/aes-direction.md "Size limits come from the tools").
   total_mode: report
   max_file_bytes: 80000
   file_mode: block
   unused_mode: block
-  # Add-ons (one folder each under the root) count outside the core budget, each against its own limit.
   addons:
     root: src/aes_addons
     max_prod_lines: 2500
-# `lockstep check mutation --issue` (gates-nightly): the issue sits in the workspace repository, titled for AES.
 mutation:
   issue_repo: BrianMills2718/code2-workspace
   name: AES
-governed: ["src/lockstep/"]
-fixed: ["src/lockstep/*"]
-# `lockstep check project` writes generated/wiki/ (navigational capability pages) and generated/files.md (file-local summaries).
+governed:
+- src/lockstep/
+fixed:
+- src/lockstep/*
 generated_wiki: true
 file_index: true
 document_homes:
-  wiki/: "Navigational build wiki (progressive-disclosure index and curated guides)"
-  docs/index.md: "The reading order: the front page of the documentation"
-  docs/GOAL.md: "What this repository is for (1-page forward-intent contract)"
-  docs/REVIEW_BRIEF.md: "Self-contained current-state briefing (deliverable, domain bar, methodology, verified evidence, known limits)"
-  docs/UI_MODEL.md: "UI Object Model contract for frontend repositories (alias alongside human-facing/)"
-  docs/architecture/: "Design: what the system should be (arc42, LikeC4 or UML diagrams, contracts)"
-  docs/decisions/: "Decision records: one accepted choice each, with its reason"
-  docs/model/: "Domain models, semantic spectra, and system model traces"
-  docs/planning/: "Planning ledgers and open questions"
-  docs/reference/: "The API reference page built from docstrings"
-  docs/specs/: "Generated: the documentation site's copy of openspec/specs (make docs-specs); never edit"
-  openspec/: "Normative requirements (openspec/specs/) and change proposals (openspec/changes/)"
-  generated/: "Generator output, rebuilt from its inputs; never edit"
-  research/: "Non-normative research: immutable research/raw/ inputs and synthesis (human promotion required for openspec/specs/)"
-  proposals/: "Design and architecture proposals before promotion into openspec/"
-  experiments/: "Bounded scratchpads and empirical experiments"
-  evidence/: "Retained observations: what a run or check showed, at which commit"
-  evals/: "Evaluation suites, golden sets, and scoring rubrics"
-  human-facing/: "Human-facing UX contracts, UI Object Models, and stakeholder briefs"
-  deployment/: "Deployment topology, environments, and release runbooks"
-  operations/: "Operational procedures, monitoring, and incident runbooks"
-  datasets/: "Dataset manifests, schemas, and provenance notes"
-  template/: "Copier starter template files"
+  wiki/: Navigational build wiki (progressive-disclosure index and curated guides)
+  docs/index.md: 'The reading order: the front page of the documentation'
+  docs/GOAL.md: What this repository is for (1-page forward-intent contract)
+  docs/REVIEW_BRIEF.md: Self-contained current-state briefing (deliverable, domain bar, methodology, verified evidence, known limits)
+  docs/UI_MODEL.md: UI Object Model contract for frontend repositories (alias alongside human-facing/)
+  docs/architecture/: 'Design: what the system should be (arc42, LikeC4 or UML diagrams, contracts)'
+  docs/decisions/: 'Decision records: one accepted choice each, with its reason'
+  docs/model/: Domain models, semantic spectra, and system model traces
+  docs/planning/: Planning ledgers and open questions
+  docs/reference/: The API reference page built from docstrings
+  docs/specs/: 'Generated: the documentation site''s copy of openspec/specs (make docs-specs); never edit'
+  openspec/: Normative requirements (openspec/specs/) and change proposals (openspec/changes/)
+  generated/: Generator output, rebuilt from its inputs; never edit
+  research/: 'Non-normative research: immutable research/raw/ inputs and synthesis (human promotion required for openspec/specs/)'
+  proposals/: Design and architecture proposals before promotion into openspec/
+  experiments/: Bounded scratchpads and empirical experiments
+  evidence/: 'Retained observations: what a run or check showed, at which commit'
+  evals/: Evaluation suites, golden sets, and scoring rubrics
+  human-facing/: Human-facing UX contracts, UI Object Models, and stakeholder briefs
+  deployment/: Deployment topology, environments, and release runbooks
+  operations/: Operational procedures, monitoring, and incident runbooks
+  datasets/: Dataset manifests, schemas, and provenance notes
+  template/: Copier starter template files
 layout:
 - path: src/lockstep/__init__.py
-  purpose: 'Lockstep (package `lockstep` in AES canonical since 2026-11-11; before that repository lockstep, package `pcw`): keep a plan, code docstrings and a wiki in step'
+  purpose: 'Lockstep (package `lockstep` in AES canonical since 2026-11-11; before that repository lockstep, package `pcw`): keep a plan, code
+    docstrings and a wiki in step'
   implements:
   - lockstep-checks/lockstep-governs-its-own-package
   - lockstep-checks/aes-plans-every-tracked-file
   tests: []
 - path: src/lockstep/aes_bridge.py
-  purpose: 'Read the Lockstep layout plan (`lockstep.yaml` + OpenSpec) and committed git blobs'
+  purpose: Read the Lockstep layout plan (`lockstep.yaml` + OpenSpec) and committed git blobs
   implements:
   - lockstep-checks/the-plan-is-openspec-plus-layout-rows
   tests:
@@ -92,14 +91,6 @@ layout:
   - lockstep-checks/prior-art-and-layout-checks-obey-lockstep-yaml-modes
   tests:
   - tests/lockstep/test_lockstep_check.py
-- path: src/lockstep/cli.py
-  purpose: 'Thin `lockstep` CLI dispatcher without top-level imports of legacy `agentic_engineering_system`'
-  implements:
-  - lockstep-checks/lockstep-cli-entrypoint-does-not-import-legacy-agentic-engineering-system
-  tests:
-  - tests/lockstep/checks/test_lockstep_check_maintainability.py
-  exports:
-  - 'cli() -> int'
 - path: src/lockstep/checks/__init__.py
   purpose: 'Lockstep''s commit checks, ported from code2check at code2-template 6ce00a9: `lockstep check <name>`'
   implements: []
@@ -147,29 +138,27 @@ layout:
   - tests/lockstep/checks/test_lockstep_check_seams.py
   - tests/lockstep/checks/test_lockstep_checks_config.py
 - path: src/lockstep/checks/config.py
-  purpose: Read the commit checks' settings from `lockstep.yaml` at the repository root
-  size_estimate: 380
+  purpose: Read the commit checks' settings from `lockstep.yaml` at the repository root.
   implements:
+  - lockstep-checks/core-model-spec-changes-check-for-core-model-in-agents-md
+  - lockstep-checks/docmeta-folders-and-exclusions-are-configurable
   - lockstep-checks/each-check-can-be-set-to-block-warn-or-off-in-lockstep-yaml
   - lockstep-checks/prior-art-and-layout-checks-obey-lockstep-yaml-modes
-  - lockstep-checks/docmeta-folders-and-exclusions-are-configurable
   - lockstep-checks/trace-can-flag-untraced-public-source-modules
-  - lockstep-checks/core-model-spec-changes-check-for-core-model-in-agents-md
-  - ship/ship-prior-art-gate-obeys-checks-prior-art-from-the-default-branch
+  tests:
+  - tests/lockstep/checks/test_lockstep_check_core_model.py
+  - tests/lockstep/checks/test_lockstep_checks_config.py
+  - tests/lockstep/checks/test_lockstep_check_seams.py
   exports:
-  - ConfigError
   - Config
   - 'planning_modes(data: object) -> dict[str, str]'
   - 'check_modes(data: object) -> dict[str, str]'
   - 'check_setting(repo: Path, name: str) -> str'
   - 'load(root: Path) -> Config'
   - 'planning_setting(repo: Path, key: str) -> str'
-  tests:
-  - tests/lockstep/checks/test_lockstep_check_core_model.py
-  - tests/lockstep/checks/test_lockstep_checks_config.py
-  - tests/lockstep/checks/test_lockstep_check_seams.py
 - path: src/lockstep/checks/core_model.py
-  purpose: 'AGENTS.md OpenSpec capability index sync (`<!-- lockstep:specs:start -->`...`<!-- lockstep:specs:end -->`) and adopt-when-changed `## Core Model` check'
+  purpose: AGENTS.md OpenSpec capability index sync (`<!-- lockstep:specs:start -->`...`<!-- lockstep:specs:end -->`) and adopt-when-changed `##
+    Core Model` check
   implements:
   - lockstep-checks/project-syncs-openspec-capability-index-into-agents-md-markers
   - lockstep-checks/core-model-spec-changes-check-for-core-model-in-agents-md
@@ -184,12 +173,6 @@ layout:
   - 'check(root: Path, base: str=''origin/main'', *, prototype_exempt: bool=False) -> Result'
   tests:
   - tests/lockstep/checks/test_lockstep_check_core_model.py
-- path: src/lockstep/checks/gate_records.py
-  purpose: Record each run of the intent check and the prior-art gate as one JSON line beside ship's day log
-  exports:
-  - 'record_gate_verdict(log: Path, repo: Path, gate: str, mode: str, outcome: str, reason: str | None, *, on_error: Callable[[str], None], extra: dict[str, object] | None=None) -> None'
-  tests:
-  - tests/test_ship.py
 - path: src/lockstep/checks/docmeta.py
   purpose: 'Docmeta check: the OKF front matter of every page under `wiki/` is complete, fresh and findable'
   implements:
@@ -204,6 +187,13 @@ layout:
   tests:
   - tests/lockstep/checks/test_lockstep_check_docmeta.py
   - tests/lockstep/checks/test_lockstep_checks_config.py
+- path: src/lockstep/checks/gate_records.py
+  purpose: Record each run of the intent check and the prior-art gate as one JSON line beside ship's day log
+  exports:
+  - 'record_gate_verdict(log: Path, repo: Path, gate: str, mode: str, outcome: str, reason: str | None, *, on_error: Callable[[str], None], extra:
+    dict[str, object] | None=None) -> None'
+  tests:
+  - tests/test_ship.py
 - path: src/lockstep/checks/instructions.py
   purpose: 'Instructions check: the agent instruction files of one repository obey the size, filename and delta-only rules'
   implements:
@@ -213,6 +203,20 @@ layout:
   - lockstep-checks/instructions-count-line-and-exit-status
   tests:
   - tests/lockstep/checks/test_lockstep_check_instructions.py
+- path: src/lockstep/checks/maintainability.py
+  purpose: 'Maintainability check (off unless switched on): fail on findings a branch adds (blind except, more complex function, more duplicate
+    code, large file that grew), comparing with the merge base; old findings never block'
+  size_estimate: 280
+  implements:
+  - lockstep-checks/maintainability-only-findings-the-branch-adds-fail
+  - lockstep-checks/maintainability-defaults-to-block-with-500-line-file-cap-and-honors-warn-or-off
+  - lockstep-checks/maintainability-enforces-an-opt-in-max-prod-lines-repository-budget
+  exports:
+  - 'run(root: Path, base_rev: str=''origin/main'', folders: tuple[str, ...]=(''src'', ''scripts''), max_lines: int=500, max_prod_lines: int |
+    None=None, addons: tuple | None=None, total_mode: str=''block'', addons_mode: str=''block'') -> int'
+  - 'main(argv: list[str] | None=None) -> int'
+  tests:
+  - tests/lockstep/checks/test_lockstep_check_maintainability.py
 - path: src/lockstep/checks/markers.py
   purpose: Find `Implements:` docstring lines in source (and comment lines in configured non-Python files) and `req` markers in tests
   implements:
@@ -221,18 +225,33 @@ layout:
   - lockstep-checks/trace-comment-lines-in-configured-files-implement-requirements
   tests:
   - tests/lockstep/checks/test_lockstep_check_trace.py
-- path: src/lockstep/checks/plugin.py
-  purpose: pytest plugin that registers the `req` marker and reports a skipped test without a reasoned `skip_ok` as failed
+- path: src/lockstep/checks/mutation.py
+  purpose: 'Mutation check (off unless switched on; needs mutmut): run mutmut, list surviving mutants by module, keep one owner:agent issue in
+    the configured repository'
   implements:
-  - lockstep-checks/the-pytest-plugin-ships-as-a-pytest11-entry-point
-  - lockstep-checks/a-skipped-test-fails-unless-it-says-why-skipping-is-right
-  tests:
-  - tests/lockstep/checks/test_lockstep_check_plugin.py
-  - tests/lockstep/checks/test_lockstep_check_skips.py
+  - lockstep-checks/mutation-lists-surviving-mutants-per-repository
+  - lockstep-checks/mutation-survivors-are-a-report-and-a-broken-run-is-a-failure
+  - lockstep-checks/mutation-one-agent-issue-carries-the-survivors
+  - lockstep-checks/mutation-off-unless-switched-on-and-set-per-repository
   exports:
-  - pytest_configure(config: object) -> None
-  - 'pytest_runtest_makereport(item: pytest.Item, call: pytest.CallInfo[None]) -> Generator[None, Any, None]'
-  - 'pytest_make_collect_report(collector: pytest.Collector) -> Generator[None, Any, None]'
+  - 'title(name: str) -> str'
+  - 'state_dir(tree: Path) -> Path'
+  - 'find_mutmut(tree: Path) -> Path | None'
+  - 'keep_agent_issue(repo: str, title_: str, body: str, key: list[str], state: Path, anything: bool) -> str'
+  - 'module_of(key: str) -> str'
+  - 'parse_results(text: str) -> dict[str, str]'
+  - 'summary_line(status: dict[str, str], secs: int, name: str='''') -> str'
+  - 'issue_body(by_module: dict[str, list[str]], diffs: dict[str, str], line: str, name: str='''', tree: Path | str=''.'') -> str'
+  - 'run_mutmut(cmd: list[str], cwd: Path, env: dict, timeout: int) -> tuple[int | None, str, int]'
+  - 'set_aside_broken(tree: Path) -> list[str]'
+  - 'read_status(mutmut: Path, tree: Path, env: dict) -> tuple[int, dict[str, str]]'
+  - 'stalled(progress: Path, stopped: bool, unchecked: int) -> int | None'
+  - 'recheck(mutmut: Path, keys: list[str], tree: Path, env: dict) -> tuple[dict[str, str], str]'
+  - 'show_diffs(mutmut: Path, keys: list[str], tree: Path, env: dict) -> dict[str, str]'
+  - 'run(tree: Path, timeout: int=TIMEOUT, issue: bool=False, issue_repo: str | None=None, name: str | None=None) -> int'
+  - 'main(argv: list[str] | None=None) -> int'
+  tests:
+  - tests/lockstep/checks/test_lockstep_check_mutation.py
 - path: src/lockstep/checks/parts.py
   purpose: '`lockstep status --parts`: each AES part''s mode from lockstep.yaml and the newest planning-gate record'
   implements:
@@ -246,16 +265,18 @@ layout:
   - 'table(rows: list[Part]) -> str'
   tests:
   - tests/lockstep/checks/test_lockstep_check_parts.py
-- path: src/lockstep/checks/project_graph.py
-  purpose: 'Where ship finds the project graph: $PROJECT_GRAPH, else planning.project_graph on the default branch, else the old default'
+- path: src/lockstep/checks/plugin.py
+  purpose: pytest plugin that registers the `req` marker and reports a skipped test without a reasoned `skip_ok` as failed
   implements:
-  - ship/the-project-graph-is-named-in-lockstep-yaml
-  exports:
-  - 'project_graph_problem(value: object) -> str | None'
-  - 'project_graph(repo: Path) -> tuple[Path, str]'
+  - lockstep-checks/the-pytest-plugin-ships-as-a-pytest11-entry-point
+  - lockstep-checks/a-skipped-test-fails-unless-it-says-why-skipping-is-right
   tests:
-  - tests/lockstep/checks/test_lockstep_check_project_graph.py
-  - tests/test_ship.py
+  - tests/lockstep/checks/test_lockstep_check_plugin.py
+  - tests/lockstep/checks/test_lockstep_check_skips.py
+  exports:
+  - pytest_configure(config: object) -> None
+  - 'pytest_runtest_makereport(item: pytest.Item, call: pytest.CallInfo[None]) -> Generator[None, Any, None]'
+  - 'pytest_make_collect_report(collector: pytest.Collector) -> Generator[None, Any, None]'
 - path: src/lockstep/checks/project.py
   purpose: 'Projection: write each requirement''s text into the docstrings that implement it, and each plan''s coverage into the plan'
   implements:
@@ -276,6 +297,16 @@ layout:
   - 'missing_copies(root: Path) -> list[str]'
   - 'project(root: Path, check: bool=False, *, skipped_external: list[str] | None=None) -> list[str]'
   - 'wiki_problems(root: Path) -> list[str]'
+- path: src/lockstep/checks/project_graph.py
+  purpose: 'Where the project graph is: `$PROJECT_GRAPH`, else `planning.project_graph` in `lockstep.yaml` on the default'
+  implements:
+  - project-graph/the-project-graph-is-named-in-lockstep-yaml
+  tests:
+  - tests/lockstep/checks/test_lockstep_check_project_graph.py
+  - tests/test_ship.py
+  exports:
+  - 'project_graph_problem(value: object) -> str | None'
+  - 'project_graph(repo: Path) -> tuple[Path, str]'
 - path: src/lockstep/checks/quotes.py
   purpose: 'Marked quotes: passages of requirement text copied into Markdown documents, compared with the specs'
   implements:
@@ -309,55 +340,6 @@ layout:
   - lockstep-checks/sources-the-statement-comes-before-its-source-line
   tests:
   - tests/lockstep/checks/test_lockstep_check_sources.py
-- path: src/lockstep/checks/suppressions.py
-  purpose: 'Suppressions check: an added `# noqa`, `# type: ignore` or import-linter ignore names its reason'
-  implements:
-  - lockstep-checks/suppressions-an-added-suppression-comment-names-its-reason
-  - lockstep-checks/suppressions-an-added-import-linter-ignore-names-its-reason
-  - lockstep-checks/suppressions-count-line-and-exit-status
-  exports:
-  - Result
-  - 'check(root: Path, base: str) -> Result'
-  tests:
-  - tests/lockstep/checks/test_lockstep_check_suppressions.py
-- path: src/lockstep/checks/maintainability.py
-  purpose: 'Maintainability check (off unless switched on): fail on findings a branch adds (blind except, more complex function, more duplicate code, large file that grew), comparing with the merge base; old findings never block'
-  size_estimate: 280
-  implements:
-  - lockstep-checks/maintainability-only-findings-the-branch-adds-fail
-  - lockstep-checks/maintainability-defaults-to-block-with-500-line-file-cap-and-honors-warn-or-off
-  - lockstep-checks/maintainability-enforces-an-opt-in-max-prod-lines-repository-budget
-  exports:
-  - 'run(root: Path, base_rev: str=''origin/main'', folders: tuple[str, ...]=(''src'', ''scripts''), max_lines: int=500, max_prod_lines: int | None=None, addons: tuple | None=None, total_mode: str=''block'', addons_mode: str=''block'') -> int'
-  - 'main(argv: list[str] | None=None) -> int'
-  tests:
-  - tests/lockstep/checks/test_lockstep_check_maintainability.py
-- path: src/lockstep/checks/mutation.py
-  purpose: 'Mutation check (off unless switched on; needs mutmut): run mutmut, list surviving mutants by module, keep one owner:agent issue in the configured repository'
-  implements:
-  - lockstep-checks/mutation-lists-surviving-mutants-per-repository
-  - lockstep-checks/mutation-survivors-are-a-report-and-a-broken-run-is-a-failure
-  - lockstep-checks/mutation-one-agent-issue-carries-the-survivors
-  - lockstep-checks/mutation-off-unless-switched-on-and-set-per-repository
-  exports:
-  - 'title(name: str) -> str'
-  - 'state_dir(tree: Path) -> Path'
-  - 'find_mutmut(tree: Path) -> Path | None'
-  - 'keep_agent_issue(repo: str, title_: str, body: str, key: list[str], state: Path, anything: bool) -> str'
-  - 'module_of(key: str) -> str'
-  - 'parse_results(text: str) -> dict[str, str]'
-  - 'summary_line(status: dict[str, str], secs: int, name: str='''') -> str'
-  - 'issue_body(by_module: dict[str, list[str]], diffs: dict[str, str], line: str, name: str='''', tree: Path | str=''.'') -> str'
-  - 'run_mutmut(cmd: list[str], cwd: Path, env: dict, timeout: int) -> tuple[int | None, str, int]'
-  - 'set_aside_broken(tree: Path) -> list[str]'
-  - 'read_status(mutmut: Path, tree: Path, env: dict) -> tuple[int, dict[str, str]]'
-  - 'stalled(progress: Path, stopped: bool, unchecked: int) -> int | None'
-  - 'recheck(mutmut: Path, keys: list[str], tree: Path, env: dict) -> tuple[dict[str, str], str]'
-  - 'show_diffs(mutmut: Path, keys: list[str], tree: Path, env: dict) -> dict[str, str]'
-  - 'run(tree: Path, timeout: int=TIMEOUT, issue: bool=False, issue_repo: str | None=None, name: str | None=None) -> int'
-  - 'main(argv: list[str] | None=None) -> int'
-  tests:
-  - tests/lockstep/checks/test_lockstep_check_mutation.py
 - path: src/lockstep/checks/spec.py
   purpose: Read OpenSpec spec files into requirement and scenario IDs
   implements:
@@ -365,7 +347,8 @@ layout:
   tests:
   - tests/lockstep/checks/test_lockstep_check_changed.py
 - path: src/lockstep/checks/status.py
-  purpose: 'Status report: each requirement''s implementers, each scenario''s tests and whether they passed at this revision, and the IDs each plan has still to close'
+  purpose: 'Status report: each requirement''s implementers, each scenario''s tests and whether they passed at this revision, and the IDs each
+    plan has still to close'
   implements:
   - lockstep-checks/status-links-each-requirement-to-its-code-and-tests
   - lockstep-checks/status-reads-test-results-from-this-revision
@@ -386,6 +369,17 @@ layout:
   - 'report(root: Path, use_results: bool=True) -> Report'
   - 'markdown(result: Report) -> str'
   - 'links(result: Report, root: Path | None=None) -> dict'
+- path: src/lockstep/checks/suppressions.py
+  purpose: 'Suppressions check: an added `# noqa`, `# type: ignore` or import-linter ignore names its reason'
+  implements:
+  - lockstep-checks/suppressions-an-added-suppression-comment-names-its-reason
+  - lockstep-checks/suppressions-an-added-import-linter-ignore-names-its-reason
+  - lockstep-checks/suppressions-count-line-and-exit-status
+  exports:
+  - Result
+  - 'check(root: Path, base: str) -> Result'
+  tests:
+  - tests/lockstep/checks/test_lockstep_check_suppressions.py
 - path: src/lockstep/checks/test_first.py
   purpose: 'Test-first check: a test for a scenario new since the base revision must fail on the base source,'
   implements:
@@ -413,6 +407,23 @@ layout:
   - Finding
   - 'check(root: Path) -> list[Finding]'
   - 'untraced_modules(root: Path, exclude: tuple[str, ...]=()) -> list[Finding]'
+- path: src/lockstep/cli.py
+  purpose: Thin `lockstep` CLI dispatcher without top-level imports of legacy `agentic_engineering_system`
+  implements:
+  - lockstep-checks/lockstep-cli-entrypoint-does-not-import-legacy-agentic-engineering-system
+  tests:
+  - tests/lockstep/checks/test_lockstep_check_maintainability.py
+  exports:
+  - cli() -> int
+- path: src/lockstep/contracts.py
+  purpose: Shared Lockstep data contracts, constants, and pure text helpers (stdlib only; zero internal imports).
+  implements: []
+  tests:
+  - tests/ship/test_ship_merge.py
+  exports:
+  - ConfigError
+  - TimedCheck
+  - 'outside_fences(text: str) -> str'
 - path: src/lockstep/decisions.py
   purpose: Read decision records and what each one governs, from the lines they already carry
   implements: []
@@ -454,7 +465,7 @@ layout:
   - tests/lockstep/test_lockstep_criteria_coverage.py
   - tests/test_intent_gate.py
   exports:
-  - 'git_env() -> dict[str, str]'
+  - git_env() -> dict[str, str]
   - 'git(repo: Path, *args: str) -> str'
   - 'git_read(repo: Path, *args: str) -> str | None'
   - 'git_or_empty(repo: Path, *args: str) -> str'
@@ -476,7 +487,7 @@ layout:
   tests:
   - tests/lockstep/test_lockstep_hook.py
 - path: src/lockstep/hook_clients.py
-  purpose: 'Client-specific PreToolUse payload normalization and verdict formatting (Claude, Codex, OpenHands, Antigravity)'
+  purpose: Client-specific PreToolUse payload normalization and verdict formatting (Claude, Codex, OpenHands, Antigravity)
   implements:
   - lockstep-guard/antigravity-cli-hooks-run-lockstep-guard-refresh-and-session-start
   - lockstep-guard/each-edit-guard-feature-is-independently-configurable-as-block-warn-or-off
@@ -512,97 +523,135 @@ layout:
   - 'layout_rows(root: Path) -> list[dict]'
   - 'governed(root: Path) -> list[str]'
   - 'layout_problems(root: Path) -> list[str]'
-  - 'standard_document_homes() -> dict[str, str]'
+  - standard_document_homes() -> dict[str, str]
   - 'research_promotion_problems(root: Path) -> list[str]'
   - 'document_homes(root: Path) -> dict[str, str]'
   - 'misplaced_document(root: Path, rel: str) -> str | None'
   - 'misplaced_documents(root: Path) -> list[str]'
   - 'target_from_layout(root: Path) -> dict'
   - 'layout_context(root: Path, subject: str) -> dict'
+- path: src/lockstep/layout_wiki.py
+  purpose: Render the generated wiki of a layout repository (generated/wiki/index.md and one page per capability) from the requirements, Implements
+    blocks, test tags and layout rows Lockstep already reads
+  implements:
+  - lockstep-checks/a-layout-repository-generates-one-wiki-page-per-capability
+  - lockstep-checks/project-check-fails-on-stale-or-unreachable-wiki-pages
+  - lockstep-checks/a-generated-wiki-shows-test-results-at-this-checkout
+  tests:
+  - tests/lockstep/test_lockstep_layout_wiki.py
+  exports:
+  - 'enabled(root: Path) -> bool'
+  - 'wiki_contents(root: Path, coverage: Report) -> dict[Path, str]'
+  - 'wiki_problems(root: Path, coverage: Report) -> list[str]'
+  - 'orphan_pages(root: Path, keep: set[Path]) -> list[Path]'
+  - 'results_page(status: Report) -> str'
 - path: src/lockstep/openspec_text.py
-  purpose: 'Read OpenSpec requirements for `lockstep.layout_plan`'
+  purpose: Read OpenSpec requirements for `lockstep.layout_plan`
   implements:
   - lockstep-checks/the-plan-is-openspec-plus-layout-rows
   tests:
   - tests/lockstep/test_lockstep_openspec_text.py
-- path: src/lockstep/plan_run.py
-  purpose: Run one OpenSpec plan with hidden acceptance tests and a departure report (spec ship)
+- path: src/lockstep/plumbing/__init__.py
+  purpose: Cross-platform OS, shell, and verification plumbing shared across Lockstep domains
+  implements: []
+  tests: []
+- path: src/lockstep/plumbing/os_lock.py
+  purpose: Cross-platform non-blocking exclusive file lock (`msvcrt` on Windows, `fcntl` on POSIX)
+  implements: []
+  tests:
+  - tests/lockstep/test_plumbing_cross_platform.py
+  exports:
+  - 'try_lock_exclusive(handle: IO[str]) -> None'
+- path: src/lockstep/plumbing/plan_io.py
+  purpose: Pure git, subprocess, prompt, and JUnit IO helpers for `plan_run` (no domain behavior imports).
+  implements: []
+  tests:
+  - tests/ship/test_plan_run.py
   exports:
   - Runner
-  - 'repo_name(repo: Path) -> str'
+  - 'git_run(repo: Path, *args: str, check: bool=True) -> str'
+  - 'main_checkout(repo: Path) -> Path'
   - 'runs_root(repo: Path) -> Path'
-  - 'departures(repo: Path, change: str, base: str) -> dict[str, Any]'
-  - 'agent_command(agent: str, prompt: str, cwd: Path, persist: bool) -> tuple[list[str], Path]'
-  - 'default_runner(agent: str, prompt: str, cwd: Path, transcript: Path, timeout: int, env: dict[str, str] | None=None, persist: bool=True) -> int'
+  - 'agent_command(agent: str, prompt: str, cwd: Path, persist: bool=True) -> tuple[list[str], Path]'
+  - 'default_runner(agent: str, prompt: str, cwd: Path, transcript: Path, timeout: int, env: dict[str, str] | None=None, persist: bool=True) ->
+    int'
   - 'writer_prompt(change: str, accept_dir: Path) -> str'
   - 'implementer_prompt(change: str, check_cmd: str) -> str'
-  - 'acceptance_passed(result: object) -> bool'
+  - 'junit_counts(report: Path, cwd: Path, files: list[str]) -> dict[str, int]'
+  - 'run_hidden_tests(cwd: Path, test_cmd: str, files: list[str], log: Path) -> dict[str, Any]'
+  - 'hidden_files(run_dir: Path) -> list[Path]'
+  - 'save_summary(run_dir: Path, summary: dict[str, Any]) -> None'
   - 'load_acceptance_record(run_dir: Path) -> dict[str, Any]'
-  - 'latest_acceptance_record(repo: Path, branch: str, base: str, rebased_from: str | None) -> tuple[tuple[str, dict[str, Any], Path] | None, list[Path]]'
-  - 'acceptance_record_refusal(run_id: str, record: dict[str, Any], head: str) -> str | None'
-  - 'accept_write(repo: Path, change: str, ref: str=''HEAD'', agent: str=''claude'', runner: Runner=default_runner, test_cmd: str=DEFAULT_TEST_CMD, timeout: int=DEFAULT_TIMEOUT) -> dict[str, Any]'
-  - 'accept_check(worktree: Path, change: str, run_dir: Path, base: str | None=None, test_cmd: str=DEFAULT_TEST_CMD, check_cmd: str=DEFAULT_CHECK_CMD) -> dict[str, Any]'
-  - 'exit_code(summary: dict[str, Any]) -> int'
-  - 'ship_command(repo: Path) -> str'
-  - 'run_plan(repo: Path, change: str, ref: str=''HEAD'', agent: str=''claude'', runner: Runner=default_runner, test_cmd: str=DEFAULT_TEST_CMD, check_cmd: str=DEFAULT_CHECK_CMD, timeout: int=DEFAULT_TIMEOUT) -> dict[str, Any]'
-  - 'cli(argv: list[str]) -> int'
-  implements:
-  - ship/a-departure-report-compares-the-change-with-its-plan
-  - ship/hidden-acceptance-tests-are-written-before-and-run-after-implementation
-  - ship/one-driver-runs-a-plan-with-claude-or-codex
-  - ship/the-agents-are-told-to-lay-out-the-planned-files
+- path: src/lockstep/plumbing/shell_exec.py
+  purpose: Cross-platform command builder (`bash -o pipefail -c` on POSIX; direct argv or Git Bash on Windows)
+  implements: []
   tests:
-  - tests/lockstep/test_lockstep_plan_run.py
+  - tests/lockstep/test_plumbing_cross_platform.py
+  exports:
+  - 'shell_command(cmd: str) -> list[str]'
+- path: src/lockstep/plumbing/ship_io.py
+  purpose: Pure IO, git, gh, state-file, and environment helpers for `ship` (no domain behavior imports).
+  implements: []
+  tests:
+  - tests/ship/test_ship_merge.py
+  exports:
+  - 'default_log_dir(name: str) -> Path'
+  - state_dir() -> Path
+  - 'already_passed(tree: str, check: str) -> dict | None'
+  - 'record_pass(repo: Path, tree: str, check: str, head: str) -> None'
+  - 'run_timed(cmd: list[str] | str, cwd: Path, env: dict[str, str]) -> TimedCheck'
+  - 'timed_step(run: Any, name: str, cmd: list[str] | str, env: dict[str, str] | None) -> subprocess.CompletedProcess[str]'
+  - Run
+  - 'git(repo: Path, *args: str) -> str'
+  - 'merge_base(repo: Path) -> str'
+  - 'passing_read(text: str) -> bool'
+  - 'one_page_plan_gaps(text: str) -> list[str] | None'
+  - 'committed_plan_pages(repo: Path) -> list[str]'
+  - 'one_page_plans(repo: Path, paths: list[str] | None=None) -> dict[str, list[str]]'
+  - 'incomplete_pages(pages: dict[str, list[str]]) -> str'
+  - 'is_makefile_check(check: str) -> bool'
+  - 'prepare_environment(run: Any, repo: Path, check: str=DEFAULT_CHECK) -> str | None'
+  - 'read_json(result: subprocess.CompletedProcess) -> Any'
+  - 'requires_linear_history(run: Run, branch: str, gh: str=''gh'') -> bool'
+  - 'choose_method(run: Run, requested: str | None, gh: str=''gh'') -> str | None'
+  - 'push_and_merge(run: Run, branch: str, head: str, method: str, *, gh: str=''gh'', push_env_fn: Callable[[], dict[str, str]], merge_pr_fn:
+    Callable[[Run, str, str, str, str], subprocess.CompletedProcess[str]], post: Callable[[str], None] | None=None) -> int'
+- path: src/lockstep/plumbing/verify.py
+  purpose: Cross-platform repository check runner (`python -m lockstep.plumbing.verify`)
+  implements: []
+  tests:
+  - tests/lockstep/test_plumbing_cross_platform.py
+  - tests/test_check_trace_gate.py
+  exports:
+  - 'main(argv: list[str] | None=None) -> int'
 - path: src/lockstep/prior-art.schema.json
   purpose: JSON schema for the per-feature prior-art record (prior-art.json) that ship requires.
   implements: []
   tests: []
-- path: src/lockstep/prior_art.py
-  purpose: Refuse an OpenSpec change that adds a requirement but has no decided prior-art record
+- path: src/lockstep/python_ast.py
+  purpose: Python AST analysis for Lockstep export declarations and symbol gating
   implements:
-  - ship/a-change-that-adds-a-requirement-carries-a-prior-art-record
-  - ship/a-candidate-cannot-be-left-undecided-and-the-decision-must-follow-from-the-candidates
-  - ship/only-a-change-that-adds-a-requirement-from-the-start-date-needs-a-record
+  - lockstep-checks/layout-sync-updates-exports-from-python-ast-without-hand-editing-yaml
+  - lockstep-checks/symbol-gate-honors-all-when-present
   tests:
-  - tests/lockstep/test_lockstep_prior_art.py
-- path: src/lockstep/contract_lock.py
-  purpose: Refuse deleting, skipping, or weakening a user-visible contract test without a quoted, dated approval
-  implements:
-  - ship/lock-applies-only-when-contract-tests-exist
-  - ship/new-contract-tests-and-stronger-assertions-pass
-  - ship/deleting-or-weakening-a-contract-test-requires-dated-approval
-  tests:
-  - tests/lockstep/test_lockstep_contract_lock.py
+  - tests/lockstep/test_lockstep_symbol_gate.py
+  - tests/lockstep/test_lockstep_scaffold.py
   exports:
-  - 'is_contract_path(rel: str) -> bool'
-  - 'valid_approvals(text: str) -> set[tuple[str, str]]'
-  - 'has_new_approval(base_text: str, curr_text: str) -> bool'
-  - 'parse_python_tests(source: str) -> dict[str, tuple[bool, list[str]]]'
-  - 'check_python_file(rel: str, base_text: str, curr_text: str) -> list[str]'
-  - 'parse_js_tests(source: str) -> dict[str, tuple[bool, int]]'
-  - 'check_js_file(rel: str, base_text: str, curr_text: str) -> list[str]'
-  - 'has_retirement_record(repo: Path, rel: str) -> bool'
-  - 'base_contract_files(repo: Path, base_ref: str) -> list[str]'
-  - 'check_repo(repo: Path, base_ref: str=''HEAD'') -> list[str]'
-  - 'main(argv: list[str] | None=None) -> int'
-- path: src/lockstep/criteria_coverage.py
-  purpose: Refuse a listed ask with no written requirement behind it, or dropped without a quoted, dated cut
+  - Symbol
+  - PythonFacts
+  - 'module_name(path: str) -> str'
+  - 'render_signature(args: ast.arguments, returns: ast.expr | None) -> str'
+  - 'parse_export(entry: str) -> tuple[str, str | None]'
+  - 'analyze(path: str, source: str, modules: dict[str, str]) -> PythonFacts'
+- path: src/lockstep/routing_index.py
+  purpose: 'Render the committed `generated/INDEX.md` routing front door from owning docs, specs, and 1-to-1 docstring Status: lines'
   implements:
-  - ship/coverage-is-opted-into-for-each-list
-  - ship/every-listed-item-has-a-written-requirement-or-an-approved-cut
-  - ship/a-recorded-item-is-not-dropped-or-reworded-silently
+  - lockstep-checks/generated-routing-index-surfaces-goal-open-questions-and-1-to-1-upward-docstring-status
   tests:
-  - tests/lockstep/test_lockstep_criteria_coverage.py
+  - tests/lockstep/test_lockstep_layout_wiki.py
   exports:
-  - 'main(argv: list[str] | None=None) -> int'
-- path: src/lockstep/deletion_guards.py
-  purpose: Run the contract lock and criteria coverage against the merge base inside ship
-  implements:
-  - ship/ship-runs-the-deletion-guards-against-the-merge-base
-  exports:
-  - 'refusal(repo: Path, say: Callable[[str], None]) -> str | None'
-  tests:
-  - tests/test_ship.py
+  - 'extract_docstring_status(path: Path) -> str'
+  - 'render_routing_index(root: Path, coverage: Report) -> str'
 - path: src/lockstep/scaffold.py
   purpose: '`python -m lockstep.scaffold`: create every file the plan declares that does not exist yet and sync exports from AST'
   implements:
@@ -612,7 +661,7 @@ layout:
   - tests/lockstep/test_lockstep_scaffold.py
   - tests/lockstep/checks/test_lockstep_check_seams.py
   exports:
-  - 'main() -> int'
+  - main() -> int
   - 'sync_exports(argv: list[str] | None=None) -> int'
   - 'layout(argv: list[str] | None=None) -> int'
 - path: src/lockstep/session_start.py
@@ -641,209 +690,64 @@ layout:
   - 'command_writes(head: str) -> list[str]'
   - 'written_paths(command: str, cwd: Path) -> list[Path]'
   - 'is_readonly_shell(command: str) -> bool'
-- path: src/lockstep/ship_planning.py
-  purpose: Ship's shared helpers (default check, environment, base merge point) and the one-page-plan text reader kept for code2-workspace's pre-push hook; no ship gate runs the reader
-  exports:
-  - 'merge_base(repo: Path) -> str'
-  - 'outside_fences(text: str) -> str'
-  - 'passing_read(text: str) -> bool'
-  - 'one_page_plan_gaps(text: str) -> list[str] | None'
-  - 'committed_plan_pages(repo: Path) -> list[str]'
-  - 'one_page_plans(repo: Path, paths: list[str] | None=None) -> dict[str, list[str]]'
-  - 'incomplete_pages(pages: dict[str, list[str]]) -> str'
-  - 'is_makefile_check(check: str) -> bool'
-  - 'prepare_environment(run: Any, repo: Path, check: str=DEFAULT_CHECK) -> str | None'
-  tests:
-  - tests/test_ship.py
-- path: src/lockstep/ship_sprawl.py
-  purpose: Anti-sprawl merge gates for ship (line budgets reported by default, one-read file size, unused functions, size estimates, no-eval-in-src)
-  size_estimate: 336
-  implements:
-  - ship/enforce-max-prod-lines-repository-budget-before-running-the-check
-  - ship/refuse-newly-added-evaluation-or-benchmark-harnesses-under-src
-  - ship/refuse-a-production-file-too-big-for-one-read
-  - ship/refuse-functions-nothing-uses
-  - ship/report-files-over-their-size-estimate
-  tests:
-  - tests/test_ship_sprawl.py
-  exports:
-  - 'budget_findings(head: dict[str, int], base: dict[str, int], max_prod_lines: int | None, addons: tuple | None, grow: int=1) -> list[str]'
-  - 'count_prod_lines(text: str) -> int'
-  - 'default_max_prod_lines(repo: Path) -> int'
-  - 'sprawl_refusal(run: Any, repo: Path) -> str | None'
-- path: src/lockstep/ship_unused.py
-  purpose: Read a git tree's files in one call and find top-level functions and classes nothing in production names (ship's unused-function gate)
-  size_estimate: 63
-  implements:
-  - ship/refuse-functions-nothing-uses
-  tests:
-  - tests/test_ship_sprawl.py
-  exports:
-  - 'tree_blobs(repo: Path, rev: str, roots: tuple[str, ...]) -> dict[str, bytes]'
-  - 'unused_definitions(blobs: dict[str, bytes], prod: set[str]) -> set[tuple[str, str]]'
-- path: src/lockstep/ship_check_choice.py
-  purpose: "Which check ship runs: ship.check from the default branch, else the Makefile check target, else a refusal; a differing --check follows ship.check_override"
-  implements:
-  - ship/ship-chooses-the-repository-s-own-check
-  - ship/a-check-flag-that-differs-from-the-repository-s-check-follows-ship-check-override
-  - ship/every-ship-run-records-which-check-it-used
-  tests:
-  - tests/test_ship.py
-  exports:
-  - 'parse_check_settings(data: Any) -> tuple[str | None, str]'
-  - 'has_make_check_target(repo: Path) -> bool'
-  - 'decide(flag: str | None, own: str | None, source: str | None, mode: str, added: str | None=None) -> dict[str, Any]'
-  - 'choose_check(run: Any, repo: Path, args: Any) -> str | None'
-  - 'accept_rerun(repo: Path, change: str, run_dir: Path) -> tuple[str | None, str | None]'
-- path: src/lockstep/ship_status.py
-  purpose: "The `ship` commit status posted on the checked head before the merge, and `ship-ruleset`, which sets a GitHub ruleset requiring it"
-  implements:
-  - ship/ship-posts-a-commit-status-on-the-checked-commit
-  - ship/a-command-sets-the-ship-ruleset-on-a-repository
-  tests:
-  - tests/test_ship.py
-  - tests/test_ship_status.py
-  exports:
-  - 'parse_post_status(data: Any) -> bool'
-  - 'post_status(run: Any, head: str, check: str, gh: str="gh") -> None'
-  - 'ruleset_body() -> dict[str, Any]'
-  - 'ruleset_main(argv: list[str] | None=None) -> int'
-- path: src/lockstep/ship_budget.py
-  purpose: "Time budget for ship's merge check (ship.check_budget): timestamped streaming and an overrun report naming the slow steps"
-  implements:
-  - ship/report-a-merge-check-that-overruns-its-time-budget-and-name-its-slow-steps
-  - ship/refuse-a-malformed-check-budget-at-the-merge-that-adds-it
-  - ship/a-lockstep-yaml-only-change-may-repair-a-malformed-default-branch-check-budget
-  tests:
-  - tests/test_ship_budget.py
-  exports:
-  - TimedCheck
-  - 'parse_budget(data: Any) -> tuple[float, str]'
-  - 'budget_setting(repo: Path) -> tuple[float, str]'
-  - 'run_timed(cmd: list[str] | str, cwd: Path, env: dict[str, str]) -> TimedCheck'
-  - 'slow_steps(stamps: list[tuple[float, str]], elapsed: float, top: int=TOP_GAPS) -> list[tuple[float, str]]'
-  - 'timed_step(run: Any, name: str, cmd: list[str] | str, env: dict[str, str] | None) -> subprocess.CompletedProcess[str]'
-  - 'report_budget(run: Any, repo: Path) -> str | None'
-- path: src/lockstep/ship_regen.py
-  purpose: "Before the check, regenerate stale generated pages and commit them (only generated text; else put the tree back and refuse) unless ship.regenerate is off on the default branch"
-  implements:
-  - ship/ship-regenerates-stale-generated-pages-before-the-check
-  tests:
-  - tests/test_ship.py
-  - tests/test_user_contract_ship_regen.py
-  exports:
-  - 'parse_regenerate_setting(data: Any) -> bool'
-  - 'commit_regenerated(run: Any, repo: Path, command: str) -> str | None'
-  - 'regenerate_stale(run: Any, repo: Path, command: str) -> str | None'
-- path: src/lockstep/ship_fast.py
-  purpose: Stdlib-only speed and resilience helpers for ship (doc-only fast lane, merge retry, push dedup, sweep PYTHONPATH, memory admission)
-  implements:
-  - ship/run-fast-checks-on-a-separate-lane-for-doc-only-branches
-  - ship/retry-transient-base-branch-modified-merge-races
-  - ship/skip-duplicate-pre-push-lockstep-fast-and-pass-pythonpath-to-lane-sweep
-  - ship/gate-ship-checks-on-memory-admission-and-cap-pytest-xdist-auto-workers
-  - ship/rebase-and-recheck-when-the-default-branch-moves-during-the-check
-  tests:
-  - tests/test_ship_fast.py
-  - tests/test_ship.py
-  exports:
-  - 'resolve_doc_fast_check(run: Any, repo: Path, check_cmd: str, committed: bool=False) -> tuple[str, bool]'
-  - 'merge_pr_with_retry(run: Any, number: str, method: str, head: str, gh: str=''gh'') -> subprocess.CompletedProcess[str]'
-  - 'push_env() -> dict[str, str]'
-  - 'sweep_env(ship_file: Path) -> dict[str, str]'
-  - 'memory_pressure(meminfo: Path=Path(''/proc/meminfo''), psi: Path=Path(''/proc/pressure/memory'')) -> str | None'
-  - 'wait_for_memory(run: Any, wait: float, poll: float, *, pressure_fn: Callable[[], str | None]=memory_pressure) -> str | None'
-  - 'check_env() -> dict[str, str]'
-  - 'default_branch_ref(repo: Path) -> tuple[str, str]'
-  - 'remote_ref_sha(repo: Path, remote_ref: str) -> str | None'
-  - 'is_ancestor(repo: Path, ancestor: str, descendant: str=''HEAD'') -> bool'
-  - 'post_check_default_status(repo: Path, head: str, checked_tip: str | None, fetch_ok: bool) -> tuple[str, str, str]'
-  - 'verify_post_check_freshness(run: Any, repo: Path, branch: str, head: str, *, run_check: Callable[[str, bool], str | None], catch_up_fn: Callable[[], str | None], recheck_gates: Callable[[str], str | None], head_fn: Callable[[], str]) -> tuple[str, str | None]'
-- path: src/lockstep/ship_run.py
-  purpose: "The ship run record (`Run`: prints each step and appends it to the day's log), its log folder, and `git`; a leaf module re-exported by lockstep.ship"
-  exports:
-  - 'default_log_dir(name: str) -> Path'
-  - Run
-  - 'git(repo: Path, *args: str) -> str'
-  tests:
-  - tests/test_ship.py
-- path: src/lockstep/ship_gates.py
-  purpose: "Ship's pre-check gates: the prior-art check and the hidden acceptance run (the Company Planning gates were retired with their add-on)"
-  implements:
-  - ship/refuse-a-branch-whose-hidden-acceptance-run-failed-or-is-out-of-date
-  - ship/refuse-a-merge-whose-openspec-change-lacks-a-prior-art-record
-  - ship/ship-prior-art-gate-obeys-checks-prior-art-from-the-default-branch
-  exports:
-  - 'prior_art_refusal(run: Run, repo: Path) -> str | None'
-  - 'accept_refusal(run: ''Run'', repo: Path, branch: str) -> str | None'
-  tests:
-  - tests/test_ship.py
-- path: src/lockstep/ship_merge.py
-  purpose: "Ship's merge step: choose a merge method the repository allows, route gh by owner, and push, open, merge and read back the pull request"
-  implements:
-  - ship/merge-with-a-method-the-repository-allows
-  - ship/route-gh-by-repository-owner
-  exports:
-  - 'read_json(result: subprocess.CompletedProcess)'
-  - 'requires_linear_history(run: Run, branch: str, gh: str=''gh'') -> bool'
-  - 'choose_method(run: Run, requested: str | None, gh: str=''gh'') -> str | None'
-  tests:
-  - tests/test_ship.py
 - path: src/lockstep/ship.py
-  purpose: Run a repository's check and merge its pull request only if the check passed
-  implements:
-  - ship/enforce-criteria-delivery-evidence-and-report-row-counts-in-ship
-  - ship/install-ship-as-a-command-from-the-public-repository
-  - ship/merge-only-the-commit-whose-check-passed
-  - ship/rebase-a-branch-that-is-behind-the-default-branch-before-checking-it
-  - ship/prepare-a-fresh-worktree-s-environment-before-the-check
-  - ship/skip-a-check-that-already-passed-on-the-same-tree
-  - ship/keep-its-own-lane-when-the-caller-still-needs-it
-  - ship/limit-how-many-checks-run-at-once
-  - ship/regenerate-a-status-page-conflict-and-rerun-hidden-tests-after-ship-s-own-rebase
-  - ship/do-not-delete-the-caller-s-live-working-directory
-  - ship/gate-ship-checks-on-memory-admission-and-cap-pytest-xdist-auto-workers
-  - ship/rebase-and-recheck-when-the-default-branch-moves-during-the-check
+  purpose: Backward-compatible module alias to `lockstep.ship_domain.ship_merge`.
+  implements: []
   tests:
-  - tests/test_ship.py
-- path: src/lockstep/passed_checks.py
-  purpose: ship's record of trees whose check passed, so the same check is not run twice on the same tree
+  - tests/ship/test_ship_merge.py
+- path: src/lockstep/ship_domain/__init__.py
+  purpose: 'Ship domain: 1-behavior-per-file merge orchestration, gates, and acceptance-run modules.'
+  implements: []
+  tests: []
+- path: src/lockstep/ship_domain/contract_lock.py
+  purpose: Refuse a commit that silently deletes, skips, or weakens a user-visible contract test.
   implements:
-  - ship/skip-a-check-that-already-passed-on-the-same-tree
+  - contract-lock/deleting-or-weakening-a-contract-test-requires-dated-approval
+  - contract-lock/lock-applies-only-when-contract-tests-exist
+  - contract-lock/new-contract-tests-and-stronger-assertions-pass
+  - contract-lock/ship-runs-the-deletion-guards-against-the-merge-base
+  tests:
+  - tests/ship/test_contract_lock.py
   exports:
-  - state_dir() -> Path
-  - 'already_passed(tree: str, check: str) -> dict | None'
-  - 'record_pass(repo: Path, tree: str, check: str, head: str) -> None'
-  tests:
-  - tests/test_ship.py
-- path: src/lockstep/privacy_gate.py
-  purpose: Refuse to publish a commit of a public repository that no privacy check read, and record reads and overrides
+  - 'is_contract_path(rel: str) -> bool'
+  - 'valid_approvals(text: str) -> set[tuple[str, str]]'
+  - 'has_new_approval(base_text: str, curr_text: str) -> bool'
+  - 'parse_python_tests(source: str) -> dict[str, tuple[bool, list[str]]]'
+  - 'check_python_file(rel: str, base_text: str, curr_text: str) -> list[str]'
+  - 'parse_js_tests(source: str) -> dict[str, tuple[bool, int]]'
+  - 'check_js_file(rel: str, base_text: str, curr_text: str) -> list[str]'
+  - 'has_retirement_record(repo: Path, rel: str) -> bool'
+  - 'base_contract_files(repo: Path, base_ref: str) -> list[str]'
+  - 'check_repo(repo: Path, base_ref: str=''HEAD'') -> list[str]'
+  - 'main(argv: list[str] | None=None) -> int'
+  - 'deletion_guards_refusal(repo: Path, say: Callable[[str], None]) -> str | None'
+- path: src/lockstep/ship_domain/criteria_coverage.py
+  purpose: Refuse a commit when a listed ask has no written requirement behind it and no quoted, dated cut.
   implements:
-  - ship/publish-only-commits-a-privacy-check-read
-  - ship/route-gh-by-repository-owner
+  - criteria-coverage/a-recorded-item-is-not-dropped-or-reworded-silently
+  - criteria-coverage/coverage-is-opted-into-for-each-list
+  - criteria-coverage/every-listed-item-has-a-written-requirement-or-an-approved-cut
+  tests:
+  - tests/ship/test_criteria_coverage.py
   exports:
-  - 'add_arguments(parser: argparse.ArgumentParser) -> None'
-  - 'record_command(repo: Path, sha: str, by: str | None, say: Callable[[str], None], fail: Callable[[str], int]) -> int'
-  - 'keeping_reads(repo: Path, rebase: Callable[[], str | None], say: Callable[[str], None]) -> str | None'
-  - 'gh_for_repo(repo: Path, slug: str | None=None) -> str'
-  - 'refusal(repo: Path, head: str, override: str | None, say: Callable[[str], None]) -> str | None'
-  tests:
-  - tests/test_ship.py
-- path: src/lockstep/delivery_gate.py
-  purpose: Enforce criteria-list.json delivery evidence and content-hashed cold-auditor receipts in ship
+  - 'main(argv: list[str] | None=None) -> int'
+- path: src/lockstep/ship_domain/delivery_gate.py
+  purpose: Enforce `criteria-list.json` delivery evidence and cold-auditor receipts in `ship`.
   implements:
-  - ship/enforce-criteria-delivery-evidence-and-report-row-counts-in-ship
+  - delivery-gate/enforce-criteria-delivery-evidence-and-report-row-counts-in-ship
+  tests:
+  - tests/ship/test_ship_merge.py
   exports:
   - 'inspect_criteria(repo: Path, ref: str | None=None) -> tuple[dict[str, int], list[str], dict[str, dict[str, Any]], str]'
   - 'add_arguments(parser: argparse.ArgumentParser) -> None'
   - 'record_command(repo: Path, sha: str, by: str | None, say: Callable[[str], None], fail: Callable[[str], int]) -> int'
   - 'refusal(repo: Path, head: str, override: str | None, say: Callable[[str], None]) -> str | None'
-  tests:
-  - tests/test_ship.py
-- path: src/lockstep/intent_gate.py
-  purpose: Opt-in pre-implementation intent-alignment check and cold-read proposal receipt gate for ship
+- path: src/lockstep/ship_domain/intent_gate.py
+  purpose: Opt-in pre-implementation intent-alignment gate for `ship`.
   implements:
-  - ship/opt-in-pre-implementation-intent-alignment-check-in-ship
+  - intent-gate/opt-in-pre-implementation-intent-alignment-check-in-ship
+  tests:
+  - tests/ship/test_intent_gate.py
   exports:
   - 'changed_proposals(repo: Path, head: str) -> list[str]'
   - 'inspect_proposals(repo: Path, head: str) -> tuple[list[str], list[str], str]'
@@ -851,20 +755,193 @@ layout:
   - 'record_command(repo: Path, sha: str, by: str | None, say: Callable[[str], None], fail: Callable[[str], int]) -> int'
   - 'refusal(repo: Path, head: str, override: str | None, say: Callable[[str], None]) -> str | None'
   - 'check_gate(run: Any, repo: Path, head: str, override: str | None) -> str | None'
-  tests:
-  - tests/test_intent_gate.py
-- path: src/lockstep/ui_critic_gate.py
-  purpose: SHA-bound Cold-Start UX Critic receipt gate for structural frontend UI changes in ship
+- path: src/lockstep/ship_domain/plan_run.py
+  purpose: Run one OpenSpec plan with hidden acceptance tests and a departure report (spec ship).
   implements:
-  - ship/enforce-sha-bound-cold-start-ux-critic-receipt-for-structural-ui-changes
+  - plan-run/a-departure-report-compares-the-change-with-its-plan
+  - plan-run/hidden-acceptance-tests-are-written-before-and-run-after-implementation
+  - plan-run/one-driver-runs-a-plan-with-claude-or-codex
+  - plan-run/the-agents-are-told-to-lay-out-the-planned-files
+  tests:
+  - tests/ship/test_plan_run.py
+  exports:
+  - 'repo_name(repo: Path) -> str'
+  - 'departures(repo: Path, change: str, base: str) -> dict[str, Any]'
+  - 'acceptance_passed(result: object) -> bool'
+  - 'latest_acceptance_record(repo: Path, branch: str, base: str, rebased_from: str | None) -> tuple[tuple[str, dict[str, Any], Path] | None,
+    list[Path]]'
+  - 'acceptance_record_refusal(run_id: str, record: dict[str, Any], head: str) -> str | None'
+  - 'accept_write(repo: Path, change: str, ref: str=''HEAD'', agent: str=''claude'', runner: Runner=default_runner, test_cmd: str=DEFAULT_TEST_CMD,
+    timeout: int=DEFAULT_TIMEOUT) -> dict[str, Any]'
+  - 'accept_check(worktree: Path, change: str, run_dir: Path, base: str | None=None, test_cmd: str=DEFAULT_TEST_CMD, check_cmd: str=DEFAULT_CHECK_CMD)
+    -> dict[str, Any]'
+  - 'exit_code(summary: dict[str, Any]) -> int'
+  - 'ship_command(repo: Path) -> str'
+  - 'run_plan(repo: Path, change: str, ref: str=''HEAD'', agent: str=''claude'', runner: Runner=default_runner, test_cmd: str=DEFAULT_TEST_CMD,
+    check_cmd: str=DEFAULT_CHECK_CMD, timeout: int=DEFAULT_TIMEOUT) -> dict[str, Any]'
+  - 'cli(argv: list[str]) -> int'
+- path: src/lockstep/ship_domain/prior_art.py
+  purpose: Refuse an OpenSpec change that adds a requirement but has no decided prior-art record.
+  implements:
+  - prior-art/a-candidate-cannot-be-left-undecided-and-the-decision-must-follow-from-the-candidates
+  - prior-art/a-change-that-adds-a-requirement-carries-a-prior-art-record
+  - prior-art/only-a-change-that-adds-a-requirement-from-the-start-date-needs-a-record
+  tests:
+  - tests/ship/test_prior_art.py
+  exports:
+  - 'changes_in(repo: Path, files: list[str] | None) -> list[Path]'
+  - 'first_commit_date(change: Path) -> str | None'
+  - 'created_date(change: Path) -> str | None'
+  - 'adds_requirement(change: Path) -> bool'
+  - where(error) -> str
+  - 'problems(change: Path, repo: Path, validator) -> list[str]'
+  - 'main(argv: list[str] | None=None) -> int'
+- path: src/lockstep/ship_domain/privacy_gate.py
+  purpose: Refuse to publish a commit of a public repository that no privacy check read.
+  implements:
+  - privacy-gate/publish-only-commits-a-privacy-check-read
+  - privacy-gate/route-gh-by-repository-owner
+  tests:
+  - tests/ship/test_ship_merge.py
+  exports:
+  - 'add_arguments(parser: argparse.ArgumentParser) -> None'
+  - 'record_command(repo: Path, sha: str, by: str | None, say: Callable[[str], None], fail: Callable[[str], int]) -> int'
+  - 'keeping_reads(repo: Path, rebase: Callable[[], str | None], say: Callable[[str], None]) -> str | None'
+  - 'gh_for_repo(repo: Path, slug: str | None=None) -> str'
+  - 'refusal(repo: Path, head: str, override: str | None, say: Callable[[str], None]) -> str | None'
+- path: src/lockstep/ship_domain/ship_budget.py
+  purpose: 'Time budget for the merge check `ship` runs: stream the check with timestamps, report an overrun, name the slow steps.'
+  implements:
+  - ship-budget/a-lockstep-yaml-only-change-may-repair-a-malformed-default-branch-check-budget
+  - ship-budget/refuse-a-malformed-check-budget-at-the-merge-that-adds-it
+  - ship-budget/report-a-merge-check-that-overruns-its-time-budget-and-name-its-slow-steps
+  tests:
+  - tests/ship/test_ship_budget.py
+  exports:
+  - 'parse_budget(data: Any) -> tuple[float, str]'
+  - 'budget_setting(repo: Path) -> tuple[float, str]'
+  - 'slow_steps(stamps: list[tuple[float, str]], elapsed: float, top: int=TOP_GAPS) -> list[tuple[float, str]]'
+  - 'report_budget(run: Any, repo: Path) -> str | None'
+- path: src/lockstep/ship_domain/ship_check_choice.py
+  purpose: 'Which check `ship` runs: the repository''s own, from its default branch, not whatever the merging agent types.'
+  implements:
+  - ship-check-choice/a-check-flag-that-differs-from-the-repository-s-check-follows-ship-check-override
+  - ship-check-choice/every-ship-run-records-which-check-it-used
+  - ship-check-choice/ship-chooses-the-repository-s-own-check
+  tests:
+  - tests/ship/test_ship_merge.py
+  exports:
+  - 'accept_rerun(repo: Path, change: str, run_dir: Path) -> tuple[str | None, str | None]'
+  - 'parse_check_settings(data: Any) -> tuple[str | None, str]'
+  - 'has_make_check_target(repo: Path) -> bool'
+  - 'decide(flag: str | None, own: str | None, source: str | None, mode: str, added: str | None=None) -> dict[str, Any]'
+  - 'choose_check(run: Any, repo: Path, args: Any) -> str | None'
+- path: src/lockstep/ship_domain/ship_fast_lane.py
+  purpose: 'Stdlib-only speed and resilience helpers for ship: doc-only fast lane, merge retry, push dedup, and sweep PYTHONPATH.'
+  implements:
+  - ship-fast-lane/gate-ship-checks-on-memory-admission-and-cap-pytest-xdist-auto-workers
+  - ship-fast-lane/rebase-and-recheck-when-the-default-branch-moves-during-the-check
+  - ship-fast-lane/retry-transient-base-branch-modified-merge-races
+  - ship-fast-lane/run-fast-checks-on-a-separate-lane-for-doc-only-branches
+  - ship-fast-lane/skip-duplicate-pre-push-lockstep-fast-and-pass-pythonpath-to-lane-sweep
+  tests:
+  - tests/ship/test_ship_fast_lane.py
+  exports:
+  - 'resolve_doc_fast_check(run: Any, repo: Path, check_cmd: str, committed: bool=False) -> tuple[str, bool]'
+  - 'merge_pr_with_retry(run: Any, number: str, method: str, head: str, gh: str=''gh'') -> subprocess.CompletedProcess[str]'
+  - push_env() -> dict[str, str]
+  - 'sweep_env(ship_file: Path) -> dict[str, str]'
+  - 'memory_pressure(meminfo: Path=Path(''/proc/meminfo''), psi: Path=Path(''/proc/pressure/memory'')) -> str | None'
+  - 'wait_for_memory(run: Any, wait: float, poll: float, *, pressure_fn: Callable[[], str | None]=memory_pressure) -> str | None'
+  - check_env() -> dict[str, str]
+  - 'default_branch_ref(repo: Path) -> tuple[str, str]'
+  - 'remote_ref_sha(repo: Path, remote_ref: str) -> str | None'
+  - 'is_ancestor(repo: Path, ancestor: str, descendant: str=''HEAD'') -> bool'
+  - 'post_check_default_status(repo: Path, head: str, checked_tip: str | None, fetch_ok: bool) -> tuple[str, str, str]'
+  - 'verify_post_check_freshness(run: Any, repo: Path, branch: str, head: str, *, run_check: Callable[[str, bool], str | None], catch_up_fn: Callable[[],
+    str | None], recheck_gates: Callable[[str], str | None], head_fn: Callable[[], str]) -> tuple[str, str | None]'
+- path: src/lockstep/ship_domain/ship_merge.py
+  purpose: Run a repository's check and merge its pull request only if the check passed.
+  implements:
+  - ship-merge/do-not-delete-the-caller-s-live-working-directory
+  - ship-merge/install-ship-as-a-command-from-the-public-repository
+  - ship-merge/keep-its-own-lane-when-the-caller-still-needs-it
+  - ship-merge/limit-how-many-checks-run-at-once
+  - ship-merge/merge-only-the-commit-whose-check-passed
+  - ship-merge/merge-with-a-method-the-repository-allows
+  - ship-merge/prepare-a-fresh-worktree-s-environment-before-the-check
+  - ship-merge/rebase-a-branch-that-is-behind-the-default-branch-before-checking-it
+  - ship-merge/refuse-a-branch-whose-hidden-acceptance-run-failed-or-is-out-of-date
+  - ship-merge/refuse-a-merge-whose-openspec-change-lacks-a-prior-art-record
+  - ship-merge/regenerate-a-status-page-conflict-and-rerun-hidden-tests-after-ship-s-own-rebase
+  - ship-merge/ship-prior-art-gate-obeys-checks-prior-art-from-the-default-branch
+  - ship-merge/skip-a-check-that-already-passed-on-the-same-tree
+  tests:
+  - tests/ship/test_ship_merge.py
+  exports:
+  - 'check_slot(run: Run, repo: Path, *, fast: bool=False)'
+  - 'catch_up(run: Run, repo: Path, branch: str) -> str | None'
+  - 'prior_art_refusal(run: Run, repo: Path) -> str | None'
+  - 'accept_refusal(run: ''Run'', repo: Path, branch: str) -> str | None'
+  - 'main(argv: list[str] | None=None) -> int'
+  - sweep_script() -> Path | None
+  - 'sweep_lanes(run: ''Run'', repo: Path, keep: bool=False, sweep_current: bool=False) -> None'
+- path: src/lockstep/ship_domain/ship_regen.py
+  purpose: Regenerate stale generated pages before the check, so stale output never costs a refused run.
+  implements:
+  - ship-regen/ship-regenerates-stale-generated-pages-before-the-check
+  tests:
+  - tests/test_user_contract_ship_regen.py
+  exports:
+  - 'parse_regenerate_setting(data: Any) -> bool'
+  - 'commit_regenerated(run: Any, repo: Path, command: str) -> str | None'
+  - 'regenerate_stale(run: Any, repo: Path, command: str) -> str | None'
+- path: src/lockstep/ship_domain/ship_sprawl.py
+  purpose: 'Anti-sprawl merge gates for ship: line budgets (report by default), one-read file size, unused functions,'
+  implements:
+  - ship-sprawl/enforce-max-prod-lines-repository-budget-before-running-the-check
+  - ship-sprawl/refuse-a-production-file-too-big-for-one-read
+  - ship-sprawl/refuse-functions-nothing-uses
+  - ship-sprawl/refuse-newly-added-evaluation-or-benchmark-harnesses-under-src
+  - ship-sprawl/report-files-over-their-size-estimate
+  tests:
+  - tests/ship/test_ship_sprawl.py
+  exports:
+  - 'budget_findings(head: dict[str, int], base: dict[str, int], max_prod_lines: int | None, addons: tuple | None, grow: int=1) -> list[str]'
+  - 'count_prod_lines(text: str) -> int'
+  - 'default_max_prod_lines(repo: Path) -> int'
+  - 'sprawl_refusal(run: Any, repo: Path) -> str | None'
+  - 'tree_blobs(repo: Path, rev: str, roots: tuple[str, ...]) -> dict[str, bytes]'
+  - 'unused_definitions(blobs: dict[str, bytes], prod: set[str]) -> set[tuple[str, str]]'
+- path: src/lockstep/ship_domain/ship_status.py
+  purpose: The `ship` commit status on the checked head, and `ship-ruleset`, which makes a repository's default branch require it.
+  implements:
+  - ship-status/a-command-sets-the-ship-ruleset-on-a-repository
+  - ship-status/ship-posts-a-commit-status-on-the-checked-commit
+  tests:
+  - tests/ship/test_ship_status.py
+  exports:
+  - 'parse_post_status(data: Any) -> bool'
+  - 'post_status(run: Any, head: str, check: str, gh: str=''gh'') -> None'
+  - ruleset_body() -> dict[str, Any]
+  - 'ruleset_main(argv: list[str] | None=None) -> int'
+- path: src/lockstep/ship_domain/ui_critic_gate.py
+  purpose: SHA-bound Cold-Start UX Critic receipt gate for structural frontend UI changes in `ship`.
+  implements:
+  - ui-critic-gate/enforce-sha-bound-cold-start-ux-critic-receipt-for-structural-ui-changes
+  tests:
+  - tests/ship/test_ui_critic_gate.py
   exports:
   - 'is_structural_ui_file(path: str) -> bool'
   - 'changed_ui_files(repo: Path, head: str) -> list[str]'
   - 'add_arguments(parser: argparse.ArgumentParser) -> None'
   - 'record_command(repo: Path, sha: str, by: str | None, say: Callable[[str], None], fail: Callable[[str], int]) -> int'
   - 'refusal(repo: Path, head: str, override: str | None, say: Callable[[str], None]) -> str | None'
+- path: src/lockstep/ship_planning.py
+  purpose: Backward-compatible re-exports of one-page-plan readers for `code2-workspace`.
+  implements: []
   tests:
-  - tests/test_ui_critic_gate.py
+  - tests/ship/test_ship_merge.py
 - path: src/lockstep/side_file.py
   purpose: Read and check Lockstep's side file, `lockstep.yaml` beside the plan (behaviors 1.1, 2.1 and 5.1)
   implements:
@@ -879,7 +956,8 @@ layout:
   tests:
   - tests/lockstep/test_lockstep_hook.py
 - path: src/lockstep/symbol_gate.py
-  purpose: Report the public functions and classes, and the declared signatures, that a change to a planned file adds against the plan (behavior 5.5)
+  purpose: Report the public functions and classes, and the declared signatures, that a change to a planned file adds against the plan (behavior
+    5.5)
   implements:
   - lockstep-checks/every-refusal-in-a-layout-repository-names-a-layout-command
   - lockstep-checks/symbol-gate-honors-all-when-present
@@ -899,7 +977,8 @@ layout:
   - 'main_checkout(root: Path) -> Path'
   - 'log_dir(root: Path) -> Path'
   - 'append_event(root: Path, record: dict[str, Any], *, stderr_prefix: str=''lockstep-hook'') -> None'
-  - 'log_refresh(root: Path | None, client: str | None, tool: str | None, changed: list[str] | None, elapsed_ms: int, *, error: str | None=None) -> None'
+  - 'log_refresh(root: Path | None, client: str | None, tool: str | None, changed: list[str] | None, elapsed_ms: int, *, error: str | None=None)
+    -> None'
   - 'log_session_start(root: Path, client: str, context: str, elapsed_ms: int, *, error: str | None=None) -> None'
   - 'summarize(state_dir: Path, ship_log_dir: Path | None=None, days: int=7) -> dict[str, Any]'
   - 'telemetry_cli(argv: list[str]) -> int'
@@ -916,70 +995,6 @@ layout:
   - lockstep-checks/project-check-fails-on-stale-or-unreachable-wiki-pages
   tests:
   - tests/lockstep/test_lockstep_wiki_reach.py
-- path: src/lockstep/layout_wiki.py
-  purpose: Render the generated wiki of a layout repository (generated/wiki/index.md and one page per capability) from the requirements, Implements blocks, test tags and layout rows Lockstep already reads
-  implements:
-  - lockstep-checks/a-layout-repository-generates-one-wiki-page-per-capability
-  - lockstep-checks/project-check-fails-on-stale-or-unreachable-wiki-pages
-  - lockstep-checks/a-generated-wiki-shows-test-results-at-this-checkout
-  tests:
-  - tests/lockstep/test_lockstep_layout_wiki.py
-  exports:
-  - 'enabled(root: Path) -> bool'
-  - 'wiki_contents(root: Path, coverage: Report) -> dict[Path, str]'
-  - 'wiki_problems(root: Path, coverage: Report) -> list[str]'
-  - 'orphan_pages(root: Path, keep: set[Path]) -> list[Path]'
-  - 'results_page(status: Report) -> str'
-- path: src/lockstep/plumbing/__init__.py
-  purpose: 'Cross-platform OS, shell, and verification plumbing shared across Lockstep domains'
-  implements: []
-  tests: []
-- path: src/lockstep/plumbing/os_lock.py
-  purpose: 'Cross-platform non-blocking exclusive file lock (`msvcrt` on Windows, `fcntl` on POSIX)'
-  implements: []
-  tests:
-  - tests/lockstep/test_plumbing_cross_platform.py
-  exports:
-  - 'try_lock_exclusive(handle: IO[str]) -> None'
-- path: src/lockstep/plumbing/shell_exec.py
-  purpose: 'Cross-platform command builder (`bash -o pipefail -c` on POSIX; direct argv or Git Bash on Windows)'
-  implements: []
-  tests:
-  - tests/lockstep/test_plumbing_cross_platform.py
-  exports:
-  - 'shell_command(cmd: str) -> list[str]'
-- path: src/lockstep/plumbing/verify.py
-  purpose: 'Cross-platform repository check runner (`python -m lockstep.plumbing.verify`)'
-  implements: []
-  tests:
-  - tests/lockstep/test_plumbing_cross_platform.py
-  - tests/test_check_trace_gate.py
-  exports:
-  - 'main(argv: list[str] | None=None) -> int'
-- path: src/lockstep/routing_index.py
-  purpose: 'Render the committed `generated/INDEX.md` routing front door from owning docs, specs, and 1-to-1 docstring Status: lines'
-  implements:
-  - lockstep-checks/generated-routing-index-surfaces-goal-open-questions-and-1-to-1-upward-docstring-status
-  tests:
-  - tests/lockstep/test_lockstep_layout_wiki.py
-  exports:
-  - 'extract_docstring_status(path: Path) -> str'
-  - 'render_routing_index(root: Path, coverage: Report) -> str'
-- path: src/lockstep/python_ast.py
-  purpose: Python AST analysis for Lockstep export declarations and symbol gating
-  implements:
-  - lockstep-checks/layout-sync-updates-exports-from-python-ast-without-hand-editing-yaml
-  - lockstep-checks/symbol-gate-honors-all-when-present
-  tests:
-  - tests/lockstep/test_lockstep_symbol_gate.py
-  - tests/lockstep/test_lockstep_scaffold.py
-  exports:
-  - Symbol
-  - PythonFacts
-  - 'module_name(path: str) -> str'
-  - 'render_signature(args: ast.arguments, returns: ast.expr | None) -> str'
-  - 'parse_export(entry: str) -> tuple[str, str | None]'
-  - 'analyze(path: str, source: str, modules: dict[str, str]) -> PythonFacts'
 projections:
 - id: projection-component-assessment
   source: src/lockstep/doc_projection.py

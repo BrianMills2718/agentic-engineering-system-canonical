@@ -104,7 +104,7 @@ import yaml
 from lockstep.checks import (arch, changed, core_model, docmeta, instructions, maintainability, mutation, project,
                              seams, show, sources, status, suppressions, test_first, trace)
 from lockstep.checks.config import CHECK_NAMES, Config, ConfigError, load
-from lockstep.prior_art import ENFORCED_FROM
+from lockstep.ship_domain.prior_art import ENFORCED_FROM
 
 
 def _trace(root: Path, args: argparse.Namespace, cfg: Config) -> int:
@@ -472,7 +472,7 @@ def _mutation(root: Path, args: argparse.Namespace, cfg: Config) -> int:
 
 def _prior_art(root: Path, args: argparse.Namespace, cfg: Config) -> int:
     """Run the OpenSpec prior-art check under its configured mode."""
-    from lockstep.prior_art import main as prior_art_main
+    from lockstep.ship_domain.prior_art import main as prior_art_main
     argv = ["--repo", str(root), "--since", args.since]
     if args.files is not None:
         argv += ["--files", *args.files]
