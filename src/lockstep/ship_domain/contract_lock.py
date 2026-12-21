@@ -78,7 +78,7 @@ from pathlib import Path
 import re
 import sys
 
-from lockstep.gitio import git_read as git
+from lockstep.plumbing.git_io import git_read as git
 
 CONTRACT_PATH_RE = re.compile(
     r"(?:^|/)tests/(?:test_user_contract(?:_[A-Za-z0-9_]+)?\.py|user_contract\.spec\.(?:js|mjs|ts))$"

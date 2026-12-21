@@ -53,9 +53,9 @@ from typing import Any
 import yaml
 
 from lockstep.ship_domain import ship_status
-from lockstep.contracts import ConfigError, SIDE_FILE
-from lockstep.checks.config import _on_default_branch
-from lockstep.checks.gate_records import record_gate_verdict
+from lockstep.contracts import ConfigError, SIDE_FILE, parse_check_settings as _parse_check_settings
+from lockstep.plumbing.checks_config import _on_default_branch
+from lockstep.plumbing.gate_records import record_gate_verdict
 
 DEFAULT_OVERRIDE = "block"  # ship.check_override when lockstep.yaml on the default branch omits it (Brian, 2026-12-10)
 NO_CHECK = ("this repository has no check to run: no ship.check on its default branch and no Makefile `check` target; add "
@@ -84,16 +84,7 @@ def accept_rerun(repo: Path, change: str, run_dir: Path) -> tuple[str | None, st
 
 def parse_check_settings(data: Any) -> tuple[str | None, str]:
     """`(ship.check, ship.check_override)` from parsed lockstep.yaml, default `(None, DEFAULT_OVERRIDE)`; raises ConfigError when malformed."""
-    ship = data.get("ship") if isinstance(data, dict) else None
-    if ship is not None and not isinstance(ship, dict):
-        raise ConfigError(f"{SIDE_FILE}: ship must be a mapping")
-    cmd, mode = (ship or {}).get("check"), (ship or {}).get("check_override", DEFAULT_OVERRIDE)
-    if cmd is not None and (not isinstance(cmd, str) or not cmd.strip()):
-        raise ConfigError(f"{SIDE_FILE}: ship.check must be a non-empty command text such as \"make check\", not {cmd!r}")
-    mode = "off" if mode is False else mode  # YAML 1.1 reads an unquoted `off` as False
-    if mode not in ("off", "warn", "block"):
-        raise ConfigError(f"{SIDE_FILE}: ship.check_override must be one of off, warn, block, not {mode!r}")
-    return (cmd.strip() if cmd else None), mode
+    return _parse_check_settings(data, default_override=DEFAULT_OVERRIDE)
 
 
 def has_make_check_target(repo: Path) -> bool:

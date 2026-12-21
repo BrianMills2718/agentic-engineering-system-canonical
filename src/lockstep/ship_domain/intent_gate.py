@@ -44,10 +44,10 @@ from pathlib import Path
 import re
 from typing import Any
 
-from lockstep.checks.changed import outside_fences
-from lockstep.checks.config import ConfigError, planning_setting
-from lockstep.checks.gate_records import record_gate_verdict
-from lockstep.gitio import default_merge_base, git_bytes_or_none as _git
+from lockstep.checks_domain.check_changed import outside_fences
+from lockstep.plumbing.checks_config import ConfigError, planning_setting
+from lockstep.plumbing.gate_records import record_gate_verdict
+from lockstep.plumbing.git_io import default_merge_base, git_bytes_or_none as _git
 
 _SELF_REVIEWERS = frozenset({"self", "builder", "author", "implementer"})
 _HEADING = re.compile(r"^##[ \t]+(.+?)[ \t]*$", re.MULTILINE)

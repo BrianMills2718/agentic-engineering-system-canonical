@@ -6,6 +6,20 @@ One navigational page per OpenSpec capability: a one-line summary linking to the
 
 Pass or fail at this checkout: `generated/wiki/results.md`, written by `make check` and not committed (absent in a fresh clone until the check runs).
 
+- [check-arch](check-arch.md) — Architecture check (`lockstep check arch gen` and `lockstep check arch check`): turns LikeC4 diagrams into `.importlinter` contracts and verifies Python imports match the diagram.
+- [check-changed](check-changed.md) — Changed-requirements check (`lockstep check changed`): diffs OpenSpec requirements against the branch base, checks scenario/wording declarations, quoting docs, and plan sizing.
+- [check-core-model](check-core-model.md) — Core-model check (`lockstep check core-model`): ensures OpenSpec changes maintain a concise `## Core Model` summary in `AGENTS.md`.
+- [check-docmeta](check-docmeta.md) — Document metadata check (`lockstep check docmeta`): verifies wiki page types, review freshness, successor links, topic ownership, reachability, and configurable folder exclusions.
+- [check-instructions](check-instructions.md) — Instruction-file check (`lockstep check instructions`): enforces agent instruction chain budgets, `CLAUDE.md` symlink discipline, and non-duplication across nested `AGENTS.md` files.
+- [check-layout](check-layout.md) — Whole-tree plan check (`lockstep check --repo`): enforces `lockstep.yaml` side-file validity, `governed:` folders (via either legacy `layout:` rows or 1-behavior OpenSpec capability convention), `d...
+- [check-maintainability](check-maintainability.md) — Maintainability check (`lockstep check maintainability`): enforces diff-scoped Ruff/duplication checks, 500-line file caps, and opt-in `max_prod_lines` repository and add-on budgets.
+- [check-mutation](check-mutation.md) — Mutation testing check (`lockstep check mutation`): runs opt-in `mutmut` mutation suites per repository and reports surviving mutants without breaking merges by default.
+- [check-seams](check-seams.md) — Component seams check (`lockstep check seams` and `lockstep seams scaffold`): verifies static `__all__` public interfaces, type annotations, and external import boundaries via Python AST.
+- [check-show](check-show.md) — File requirement inspector (`lockstep show <file>`) and parts summary (`lockstep status --parts`): prints what a file must keep true and lists every configured Lockstep check and guard mode.
+- [check-sources](check-sources.md) — Source provenance check (`lockstep check sources`): verifies every normative requirement and decision entry names its `Source:` after the statement.
+- [check-suppressions](check-suppressions.md) — Suppression check (`lockstep check suppressions`): requires every newly added `# noqa`, `# type: ignore`, or `.importlinter` ignore entry to include an explicit reason.
+- [check-test-first](check-test-first.md) — Test-first check (`lockstep check test-first`): verifies new or changed OpenSpec scenario tests fail against the branch base revision unless marked `existing=True`.
+- [check-trace](check-trace.md) — Traceability check (`lockstep check trace`): verifies every requirement has an `Implements:` implementer, every scenario has a `@pytest.mark.req` test, marked quotes match their requirements, and c...
 - [contract-lock](contract-lock.md) — User-contract test deletion/weakening guard (`contract-lock`) and merge-base deletion-guard runner inside `ship`.
 - [criteria-coverage](criteria-coverage.md) — Criteria-list coverage check ensuring every active listed ask maps to a requirement or dated cut (`criteria-coverage`).
 - [delivery-gate](delivery-gate.md) — Criteria delivery-evidence verification (`surface_link`, independent `judged_by`) and SHA-bound cold-delivery receipts.
@@ -13,11 +27,16 @@ Pass or fail at this checkout: `generated/wiki/results.md`, written by `make che
 - [hook-telemetry](hook-telemetry.md) — Cross-client hook lifecycle telemetry logging (`PreToolUse`, `PostToolUse`, `SessionStart`) and `lockstep telemetry` aggregation.
 - [init-repo](init-repo.md) — Repository bootstrap (`lockstep init`): installs Claude/Codex/Antigravity hooks, `lockstep.yaml`, and default budgets without overwriting user files.
 - [intent-gate](intent-gate.md) — Opt-in pre-implementation intent-alignment gate on OpenSpec proposals in `ship`.
-- [lockstep-checks](lockstep-checks.md) — Lockstep validation, traceability, plan format, doc-fact projection, and packaging checks.
+- [layout-scaffold](layout-scaffold.md) — Layout scaffolding and export sync (`lockstep layout` and `lockstep layout sync`): generates missing planned Python stubs with `Implements:` docstrings and syncs typed exports from Python AST.
 - [plan-run](plan-run.md) — Headless plan execution (`lockstep run-plan`, `accept write`, `accept check`) with hidden acceptance tests and departure reports.
 - [prior-art](prior-art.md) — Prior-art record validation (`proposal.md` inline `## Prior art` or `prior-art.json`) for OpenSpec changes adding requirements.
 - [privacy-gate](privacy-gate.md) — Public-repository commit privacy-read gate and owner-based `gh` CLI routing.
+- [project-docstrings](project-docstrings.md) — Docstring and plan projection (`lockstep check project`): writes deduplicated `Requirement text (generated):` blocks into implementing Python docstrings, plan `Closes:` status blocks, and `AGENTS.m...
+- [project-facts](project-facts.md) — Document fact projection (`lockstep refresh` and `lockstep check project`): projects structured YAML/JSON facts and record tables (including sibling repositories) into `<!-- lockstep facts: -->` Ma...
 - [project-graph](project-graph.md) — Resolving the cross-repository project graph path from `PROJECT_GRAPH` or default-branch `lockstep.yaml`.
+- [project-wiki](project-wiki.md) — Generated capability wiki and file catalog (`generated/wiki/` and `generated/files.md`): renders navigational capability pages, pre-code contract indexes, reachability checks, and file-local summar...
+- [pytest-plugin](pytest-plugin.md) — Pytest plugin (`pytest11` entry point `lockstep.checks.plugin` -> `lockstep.checks_domain.pytest_plugin`): registers `@pytest.mark.req` and `@pytest.mark.skip_ok` and fails unreasoned skips.
+- [routing-index](routing-index.md) — Generated routing front door (`generated/INDEX.md`): projects repository goal, active open questions, and 1-to-1 authored docstring `Status:` lines with spec-change staleness flags.
 - [session-start](session-start.md) — Configurable `SessionStart` orientation hook injecting `generated/INDEX.md`, baseline docs, stale checkout warnings, and red criteria rows.
 - [shell-targets](shell-targets.md) — Shell command parser identifying write/redirect/inline-script target paths for `edit-guard` and read-only checks for `lockstep refresh`.
 - [ship-budget](ship-budget.md) — Merge-check time budget streaming, slow-step reporting, and `ship.check_budget` validation and repair.
@@ -28,6 +47,8 @@ Pass or fail at this checkout: `generated/wiki/results.md`, written by `make che
 - [ship-sprawl](ship-sprawl.md) — Anti-sprawl merge gates: `max_prod_lines` budgets, single-file byte caps, unused definitions, size-estimate reports, and eval-harness guards.
 - [ship-status](ship-status.md) — Posting the `ship` GitHub commit status and managing the repository `ship` ruleset (`ship-ruleset`).
 - [starter-template](starter-template.md) — Portable Copier starter template (`copier.yml` + `template/`): greenfield 1-behavior layout, `contracts.py`, `DECISIONS.md`, and verification hooks.
+- [status-report](status-report.md) — Status report (`lockstep status`): links requirements to implementers and tests, reads revision-bound JUnit results, checks plan `Closes:` readiness, and writes `docs/status.md` and `docs/links.json`.
+- [symbol-gate](symbol-gate.md) — Public symbol gate (`src/lockstep/guard_domain/symbol_gate.py`): enforces declared exports (`__all__` and `layout:` `exports:`) and guards derived `Requirement text (generated):` docstring blocks.
 - [ui-critic-gate](ui-critic-gate.md) — SHA-bound Cold-Start UX Critic receipt gate for structural frontend UI changes.
 - [worktree-cleanup](worktree-cleanup.md) — The worktree-cleanup add-on (`aes-worktree-cleanup`, `src/aes_addons/worktree_cleanup/`) removes finished git worktrees, saves abandoned uncommitted work to pushed `rescue/` branches before removin...
 

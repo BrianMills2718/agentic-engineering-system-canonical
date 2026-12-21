@@ -12,7 +12,7 @@ a new "cut" or "changed" record of that shape; a row already cut there may be re
 the row asks is the pre-build review's job.
 
 The requirement ID rule (capability, then the heading as lowercase words joined by hyphens) is Lockstep's
-`lockstep.openspec_text.requirement_slug`. Moved from code2-workspace scripts/ on 2026-12-08 so ship can run it at merge
+`lockstep.plumbing.openspec_io.requirement_slug`. Moved from code2-workspace scripts/ on 2026-12-08 so ship can run it at merge
 time without a private checkout.
 
 Usage: lockstep criteria-coverage [--repo DIR] [--list FILE] [--base REF]
@@ -56,8 +56,8 @@ import json
 import sys
 from pathlib import Path
 
-from lockstep.gitio import git_env, git_read as _git  # noqa: F401  # tests call criteria_coverage.git_env()
-from lockstep.openspec_text import requirement_slug
+from lockstep.plumbing.git_io import git_env, git_read as _git  # noqa: F401  # tests call criteria_coverage.git_env()
+from lockstep.plumbing.openspec_io import requirement_slug
 
 DECLARATION = "criteria-list.json"
 

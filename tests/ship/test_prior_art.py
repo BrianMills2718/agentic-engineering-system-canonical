@@ -228,7 +228,7 @@ def test_real_record_against_the_real_schema():
 
 @pytest.mark.req("prior-art/complete-record", existing=True)
 def test_lockstep_command_runs_the_check(tmp_path, monkeypatch):
-    from lockstep import check
+    from lockstep.checks_domain import check_layout as check
 
     monkeypatch.setattr(sys, "argv", ["lockstep", "check", "prior-art", "--repo", str(tmp_path)])
     make_change(tmp_path, record=GOOD)

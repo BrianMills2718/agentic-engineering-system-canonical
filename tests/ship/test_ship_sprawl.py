@@ -155,7 +155,7 @@ def test_newly_added_evaluation_module_under_flat_package_is_refused(tmp_path: P
 
 @pytest.mark.req("ship-sprawl/a-feature-branch-cannot-disable-the-sprawl-gate-via-checks-maintainability", existing=True)
 def test_feature_branch_cannot_disable_sprawl_gate_and_yaml_parser_handles_flow_and_nesting(tmp_path: Path) -> None:
-    from lockstep.checks.config import _max_prod_lines
+    from lockstep.plumbing.checks_config import _max_prod_lines
     from lockstep.ship_domain.ship_sprawl import _load_yaml_mapping, _maintainability_mode
 
     assert _maintainability_mode(_load_yaml_mapping("checks: {maintainability: off}\n", "lockstep.yaml")) == "off"

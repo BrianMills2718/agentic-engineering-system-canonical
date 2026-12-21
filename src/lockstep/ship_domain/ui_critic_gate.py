@@ -44,7 +44,7 @@ from collections.abc import Callable
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from lockstep.gitio import default_merge_base, git_bytes_or_none as _git
+from lockstep.plumbing.git_io import default_merge_base, git_bytes_or_none as _git
 from lockstep.plumbing.ship_io import state_dir
 
 _SELF_REVIEWERS = frozenset({"self", "builder", "author", "implementer"})

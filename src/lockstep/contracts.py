@@ -8,7 +8,7 @@ from typing import NamedTuple
 
 SIDE_FILE = "lockstep.yaml"
 LIKEC4 = "likec4@1.60.0"
-DEFAULT_HUMAN_PATTERN = r"\bBrian\b"
+DEFAULT_HUMAN_PATTERN = "brian"
 _FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
 
 
@@ -25,16 +25,45 @@ class TimedCheck(NamedTuple):
 
 
 def outside_fences(text: str) -> str:
-    """Return `text` with fenced code blocks removed so quoted format examples do not match rules."""
+    """Return text with the lines inside fenced code blocks (and the fence lines) blanked."""
     kept: list[str] = []
     fence = ""
     for line in text.splitlines():
-        mark = _FENCE.match(line)
-        if not fence:
-            if mark:
-                fence = mark.group(1)
-            else:
-                kept.append(line)
-        elif mark and mark.group(1).startswith(fence) and not line.strip().strip(fence[0]):
-            fence = ""
+        m = _FENCE.match(line)
+        if fence:
+            if m and m.group(1)[0] == fence[0] and len(m.group(1)) >= len(fence) and not line[m.end():].strip(" \t"):
+                fence = ""
+            kept.append("")
+        elif m and (m.group(1)[0] == "~" or "`" not in line[m.end():]):
+            fence = m.group(1)
+            kept.append("")
+        else:
+            kept.append(line)
     return "\n".join(kept)
+
+def project_graph_problem(value: object) -> str | None:
+    """Why a `planning.project_graph` value cannot be used, as a phrase, or None when it is a usable path."""
+    if not isinstance(value, str) or not value.strip():
+        return f"is {value!r}; it must be a path to the project graph's .json file, such as ~/settings/PROJECT_GRAPH.json"
+    if "://" in value or value.startswith("git@"):
+        return f"is {value!r}, a git address; it must be a local path, because ship reads graph-config.yaml from disk"
+    if not value.startswith(("~", "/")):
+        return f"is {value!r}, a relative path; start it with ~ or /, since ship runs in many worktrees"
+    if not value.endswith(".json"):
+        return f"is {value!r}; it must name the graph's .json file, whose folder holds graph-config.yaml"
+    return None
+
+
+def parse_check_settings(data: object, default_override: str = "block") -> tuple[str | None, str]:
+    """`(ship.check, ship.check_override)` from parsed lockstep.yaml; raises ConfigError when malformed."""
+    ship = data.get("ship") if isinstance(data, dict) else None
+    if ship is not None and not isinstance(ship, dict):
+        raise ConfigError(f"{SIDE_FILE}: ship must be a mapping")
+    cmd = (ship or {}).get("check")
+    mode = (ship or {}).get("check_override", default_override)
+    if cmd is not None and (not isinstance(cmd, str) or not cmd.strip()):
+        raise ConfigError(f'{SIDE_FILE}: ship.check must be a non-empty command text such as "make check", not {cmd!r}')
+    mode = "off" if mode is False else mode  # YAML 1.1 reads an unquoted `off` as False
+    if mode not in ("off", "warn", "block"):
+        raise ConfigError(f"{SIDE_FILE}: ship.check_override must be one of off, warn, block, not {mode!r}")
+    return (cmd.strip() if cmd else None), mode

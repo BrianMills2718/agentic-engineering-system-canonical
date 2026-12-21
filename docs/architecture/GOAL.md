@@ -29,9 +29,9 @@ This repository owns one focused developer governance and traceability toolkit: 
 | Component | Responsibility | Owning contract |
 | --- | --- | --- |
 | **OpenSpec specs** | Authoritative behavioral requirements and scenarios (`openspec/specs/`) plus pre-implementation proposals (`openspec/changes/`) | [Lockstep contract](LOCKSTEP.md) |
-| **Lockstep checks & projections** | Link specs (`Implements:` + synced `Requirement text (generated):` docstrings), tests (`@pytest.mark.req`), LikeC4 → `import-linter` contracts, declared `projections:`, and navigational `wiki/index.md` / `generated/wiki/` / `generated/files.md` | [lockstep-checks](../../openspec/specs/lockstep-checks/spec.md) |
-| **Edit hooks & `init`** | Narrow `PreToolUse` derived-target and `document_homes:` guard, reactive `PostToolUse` `lockstep refresh`, `SessionStart` orientation, and pinned `lockstep init` / Copier template | [lockstep-guard](../../openspec/specs/lockstep-guard/spec.md) |
-| **`ship` merge gate** | Deterministic merge verification: `make check`, anti-sprawl (`max_prod_lines`, single-file cap, newly-unused code), deletion guards, `prior-art`, `publish-checker`, `criteria-list.json` delivery gate, UI-critic receipt gate, check-budget/regen/post-status, and default-`warn` `planning.intent_check` (zero LLM calls inside `ship`) | [ship](../../openspec/specs/ship/spec.md) |
+| **Lockstep checks & projections** | Link specs (`Implements:` + synced `Requirement text (generated):` docstrings), tests (`@pytest.mark.req`), LikeC4 → `import-linter` contracts, declared `projections:`, and navigational `generated/INDEX.md` / `generated/wiki/` / `generated/files.md` | [check-layout](../../openspec/specs/check-layout/spec.md) |
+| **Edit hooks & `init`** | Narrow `PreToolUse` derived-target, governed-folder, and `document_homes:` guard, reactive `PostToolUse` `lockstep refresh`, `SessionStart` orientation, and pinned `lockstep init` / Copier template | [edit-guard](../../openspec/specs/edit-guard/spec.md) |
+| **`ship` merge gate** | Deterministic merge verification: `verify.py`, anti-sprawl (`max_prod_lines`, single-file cap, newly-unused code), deletion guards, `prior-art`, `publish-checker`, `criteria-list.json` delivery gate, UI-critic receipt gate, check-budget/regen/post-status, and default-`warn` `planning.intent_check` (zero LLM calls inside `ship`) | [ship-merge](../../openspec/specs/ship-merge/spec.md) |
 
 Capabilities moved outside this repository (machine-wide agent rules, workstation ops scripts, feedback timers, optional Company Planning validators, and cross-repo ecosystem discovery) stay owned by `code2-workspace` and `company-planning`; see [SYSTEM_BOUNDARY.md](SYSTEM_BOUNDARY.md#owned-outside-this-repository).
 
@@ -73,7 +73,7 @@ The system (or any individual check/guard) fails to justify its upkeep if:
 
 ## Where does truth live?
 
-Accepted behavior lives in [openspec/specs/](../../openspec/specs/lockstep-checks/spec.md); settled choices and ruled-out options live in [docs/decisions/DECISIONS.md](../decisions/DECISIONS.md) (and existing numbered ADRs in `docs/decisions/`); active open questions live in [docs/planning/open-questions.json](../planning/open-questions.json); per-repo configuration lives in `lockstep.yaml`. Code, tests, and revision-bound evidence (`lockstep status`) own observed implementation status. `generated/INDEX.md`, `generated/wiki/`, and `generated/files.md` are derived routing views only. See [DOCUMENTATION.md](DOCUMENTATION.md).
+Accepted behavior lives in [openspec/specs/](../../generated/INDEX.md); settled choices and ruled-out options live in [docs/decisions/DECISIONS.md](../decisions/DECISIONS.md) (and existing numbered ADRs in `docs/decisions/`); active open questions live in [docs/planning/open-questions.json](../planning/open-questions.json); per-repo configuration lives in `lockstep.yaml`. Code, tests, and revision-bound evidence (`lockstep status`) own observed implementation status. `generated/INDEX.md`, `generated/wiki/`, and `generated/files.md` are derived routing views only. See [DOCUMENTATION.md](DOCUMENTATION.md).
 
 ## Non-goals
 

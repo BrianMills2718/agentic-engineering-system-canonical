@@ -32,8 +32,8 @@ from typing import Any
 import yaml
 
 from lockstep.contracts import ConfigError, SIDE_FILE
-from lockstep.checks.config import _on_default_branch
-from lockstep.checks.project import _strip_generated_blocks
+from lockstep.plumbing.checks_config import _on_default_branch
+from lockstep.checks_domain.project_docstrings import _strip_generated_blocks
 from lockstep.plumbing.shell_exec import shell_command
 
 

@@ -1,9 +1,9 @@
 """Agent edit hook (Claude Code, Codex, OpenHands, and Antigravity PreToolUse): guard derived targets and warn or refuse unplanned edits.
 
 Reads the tool call on stdin. Refuses (or warns under `guard.mode: warn`) on: direct edits to derived
-`generated/` or `<!-- lockstep facts: -->` targets, unplanned governed files (`lockstep.unplanned_files`),
+`generated/` or `<!-- lockstep facts: -->` targets, unplanned governed files (`lockstep.checks_domain.check_layout`),
 misplaced documents (`document_homes:`), shell writes to unplanned/planned files (`lockstep.shell_targets`),
-or undeclared public symbols (`lockstep.symbol_gate`). Concise requirement statements live in synced `.py`
+or undeclared public symbols (`lockstep.guard_domain.symbol_gate`). Concise requirement statements live in synced `.py`
 docstrings (`lockstep check project` / `PostToolUse` `lockstep refresh`), so normal edits receive no prose
 injection at edit time. Guard mode order: `guard.<feature>`, then `guard.mode` in `lockstep.yaml` (no environment
 variable overrides it), then defaults (`derived_targets` blocks, others warn unless matched by `fixed:` globs). Appends every decision
@@ -109,12 +109,12 @@ import time
 from collections.abc import Iterator
 from pathlib import Path
 
-from lockstep.aes_bridge import artifact_for_path, find_root
+from lockstep.plumbing.layout_io import artifact_for_path, find_root
 from lockstep.guard_domain.shell_targets import written_paths
-from lockstep.side_file import guard_feature_mode, load_side_file
-from lockstep.symbol_gate import derived_docstring_reason, text_after
+from lockstep.plumbing.side_file import guard_feature_mode, load_side_file
+from lockstep.guard_domain.symbol_gate import derived_docstring_reason, text_after
 from lockstep.guard_domain.hook_telemetry import LOG_DIR_ENV as LOG_DIR_ENV, append_event, log_dir, main_checkout as _main_checkout
-from lockstep.unplanned_files import allowed_listing, unplanned_reason
+from lockstep.checks_domain.check_layout import allowed_listing, unplanned_reason
 
 # Prefixed to the refusal text when the hook only warns (decision D7).
 WARN_PREFIX = "Lockstep would block this edit (warn mode): "
@@ -266,7 +266,7 @@ def _derived_target_reason(root: Path, rel: str, call: dict, path: Path | None =
 
 
     """
-    from lockstep.side_file import SIDE_FILE, _read
+    from lockstep.plumbing.side_file import SIDE_FILE, _read
     try:
         raw = _read(root) or {}
     except ValueError as exc:
@@ -344,7 +344,7 @@ def _first_deny(steps) -> dict | None:
 
 def _home_refusal(root: Path, rel: str, record: dict, *, has_layout: bool = False, check_ignored: bool = True) -> dict | None:
     if _feature_mode(root, "document_homes") != "off" and (not has_layout or artifact_for_path(root, rel) is None):
-        from lockstep.layout_plan import misplaced_document
+        from lockstep.plumbing.layout_io import misplaced_document
         if (not check_ignored or not _ignored(root, rel)) and (home := misplaced_document(root, rel)):
             return _refuse_or_warn(root, [rel], record, home, feature="document_homes")
     return None
@@ -372,7 +372,7 @@ def _shell_planned_outcome(call: dict, root: Path, named: list[tuple[str, str]],
 
 def decide_shell(call: dict, command: str) -> dict | None:
     """Guard shell writes: derived targets, unplanned files, planned shell writes, and document_homes (deny beats warn)."""
-    from lockstep.aes_bridge import target
+    from lockstep.plumbing.layout_io import target
 
     cwd = Path(call.get("cwd") or os.getcwd())
     root = find_root(cwd)
@@ -386,7 +386,11 @@ def decide_shell(call: dict, command: str) -> dict | None:
                                          has_layout=root is not None, check_ignored=False)) for rel in targets
         )
     if root is None:
-        return _first_deny([lambda: _shell_derived_refusal(active, targets, call), _homes])
+        return _first_deny([
+            lambda: _shell_derived_refusal(active, targets, call),
+            lambda: _shell_unplanned(call, active, targets),
+            _homes,
+        ])
     named = [(a["locator"]["exact_path"], a["id"]) for a in target(root).get("planned_artifacts") or []
              if a.get("locator", {}).get("exact_path")
              and (a["locator"]["exact_path"] in command or a["locator"]["exact_path"] in targets)]
@@ -417,13 +421,13 @@ def _edit_one(call: dict, path: Path, start: Path, root: Path | None) -> dict | 
             return _derived_outcome(active, rel, d, {"file": rel, "why": "derived_target"})
         return None
     if root is None:
-        return _first_deny([_derived, lambda: _home_refusal(active, rel, {"file": rel, "why": "document_home"})])
+        return _first_deny([_derived, lambda: _out_of_place(active, rel, has_layout=False)])
     def _symbols() -> dict | None:
         if (art := artifact_for_path(root, rel)) is not None and _feature_mode(root, "symbols") != "off":
             if added := _added_symbols(call, root, rel, path):
                 return _refuse_or_warn(root, [rel], {"file": rel, "artifact": art, "why": "symbols"}, " ".join(added), feature="symbols")
         return None
-    return _first_deny([_derived, lambda: _out_of_place(root, rel), _symbols])
+    return _first_deny([_derived, lambda: _out_of_place(root, rel, has_layout=True), _symbols])
 
 
 def decide(call: dict) -> dict | None:
@@ -432,18 +436,18 @@ def decide(call: dict) -> dict | None:
     return _first_deny((lambda p=p, s=s, r=r: _edit_one(call, p, s, r)) for p, s, r in _enabled_edit_paths(call))
 
 
-def _out_of_place(root: Path, rel: str) -> dict | None:
+def _out_of_place(root: Path, rel: str, *, has_layout: bool = True) -> dict | None:
     """The answer for a file the plan does not declare, or a document outside every home (warn or refuse); else None."""
     def _unplanned() -> dict | None:
         if _feature_mode(root, "unplanned_files") != "off" and (u := unplanned_reason(root, rel)):
             return _refuse_or_warn(root, [rel], {"file": rel, "why": "unplanned"}, _with_allowed(root, rel, u), feature="unplanned_files")
         return None
-    return _first_deny([_unplanned, lambda: _home_refusal(root, rel, {"file": rel, "why": "document_home"}, has_layout=True)])
+    return _first_deny([_unplanned, lambda: _home_refusal(root, rel, {"file": rel, "why": "document_home"}, has_layout=has_layout)])
 
 
 def _added_symbols(call: dict, root: Path, rel: str, path: Path) -> list[str]:
     """What this edit adds against the plan's exports and declared signatures."""
-    from lockstep.symbol_gate import added_symbol_problems, text_after
+    from lockstep.guard_domain.symbol_gate import added_symbol_problems, text_after
 
     after = text_after(call, path)
     if after is None:

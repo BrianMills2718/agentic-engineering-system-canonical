@@ -41,7 +41,7 @@ check: docs-specs fast
 	uv run lockstep check project
 	@# The tree of the files just tested and regenerated: committing exactly these keeps the results for that commit.
 	uv run lockstep record-tree || echo "record-tree: tree not recorded (see its message; an older Lockstep lacks it: uv lock --upgrade-package agentic-engineering-system); results then count only on a clean tree"
-	uv run python -m lockstep.wiki_reach
+	uv run python -m lockstep.checks_domain.project_wiki
 	uv run lockstep check docmeta
 	uv run zensical build --strict
 # docs/status.md is build output (ignored by git): `lockstep check project` writes it before each docs build.

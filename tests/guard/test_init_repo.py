@@ -7,7 +7,7 @@ import subprocess
 import pytest
 import yaml
 
-from lockstep.checks.config import CHECK_NAMES, DEFAULT_OFF, load
+from lockstep.plumbing.checks_config import CHECK_NAMES, DEFAULT_OFF, load
 from lockstep.guard_domain.init_repo import init_repo, owner_from_origin
 
 FILES = ("lockstep.yaml", ".claude/settings.json", ".codex/hooks.json", "lefthook.yml")
@@ -117,7 +117,7 @@ def test_an_existing_lefthook_keeps_its_commands(tmp_path):
     assert set(data["pre-push"]["commands"]) == {"lockstep"}
 
 
-@pytest.mark.req('lockstep-checks/installed-post-edit-hook-refreshes-and-precommit-rejects-stale', existing=True)
+@pytest.mark.req('project-facts/installed-post-edit-hook-refreshes-and-precommit-rejects-stale', existing=True)
 def test_init_upgrades_recognized_lefthook_command(tmp_path):
     root = _git_repo(tmp_path/'r')
     init_repo(root)
@@ -189,7 +189,7 @@ def test_init_cli_rejects_malformed_or_non_mapping_lefthook_cleanly(tmp_path, ba
     assert "error:" in capsys.readouterr().err
 
 
-@pytest.mark.req('lockstep-checks/installed-post-edit-hook-refreshes-and-precommit-rejects-stale', existing=True)
+@pytest.mark.req('project-facts/installed-post-edit-hook-refreshes-and-precommit-rejects-stale', existing=True)
 @pytest.mark.parametrize('custom', [False, True])
 def test_init_preserves_custom_lefthook_and_does_not_skip_comments(tmp_path, custom):
     root = _git_repo(tmp_path/'r')
@@ -255,7 +255,7 @@ def test_a_lockstep_yaml_copied_to_another_repository_is_read_there(tmp_path):
 
 
 def test_cli_wires_init(tmp_path, monkeypatch, capsys):
-    from lockstep import check
+    from lockstep.checks_domain import check_layout as check
     root = _git_repo(tmp_path / "r")
     monkeypatch.setattr("sys.argv", ["lockstep", "init", "--repo", str(root), "--owner", "Acme"])
     assert check.cli() == 0
@@ -270,7 +270,7 @@ def test_init_counts_brian_source_lines_as_human_by_default_and_takes_a_pattern(
     """
     import re
 
-    from lockstep.checks.sources import DEFAULT_HUMAN_PATTERN
+    from lockstep.checks_domain.check_sources import DEFAULT_HUMAN_PATTERN
 
     (tmp_path / "a").mkdir()
     init_repo(tmp_path / "a")
@@ -284,7 +284,7 @@ def test_init_counts_brian_source_lines_as_human_by_default_and_takes_a_pattern(
 
 def test_the_part_sections_are_known_keys(tmp_path):
     """`mutation` (2026-11-25) and the part sections are lockstep.yaml keys; reporting them as unknown failed the check."""
-    from lockstep.side_file import side_file_problems
+    from lockstep.plumbing.side_file import side_file_problems
     (tmp_path / "lockstep.yaml").write_text(yaml.safe_dump({
         "schema": "lockstep.side.v1", "mutation": {"name": "X"}, "planning": {"gate": "warn"}, "guard": {},
         "rules": {}, "feedback": {}}))
@@ -293,7 +293,7 @@ def test_the_part_sections_are_known_keys(tmp_path):
 
 def test_aes_own_lockstep_yaml_has_no_unknown_key():
     """AES's own lockstep.yaml (with `mutation:`) was reported as holding an unknown key."""
-    from lockstep.side_file import side_file_problems
+    from lockstep.plumbing.side_file import side_file_problems
     aes_root = Path(__file__).resolve().parents[2]
     assert (aes_root / "lockstep.yaml").is_file()
     assert not [p for p in side_file_problems(aes_root, {"outcomes": []}) if "unknown key" in p]
@@ -362,7 +362,7 @@ def test_a_custom_hook_command_is_left_alone(tmp_path, capsys):
 
 @pytest.mark.req("init-repo/lockstep-init-writes-a-default-max-prod-lines-budget", existing=True)
 def test_lockstep_init_writes_default_max_prod_lines_budget(tmp_path, capsys):
-    from lockstep.side_file import side_file_problems
+    from lockstep.plumbing.side_file import side_file_problems
     empty_repo = _git_repo(tmp_path / "empty")
     init_repo(empty_repo, owner="Acme")
     data = yaml.safe_load((empty_repo / "lockstep.yaml").read_text())

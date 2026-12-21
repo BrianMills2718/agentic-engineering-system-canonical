@@ -41,9 +41,9 @@ from typing import Any
 import yaml
 
 from lockstep.contracts import ConfigError, SIDE_FILE
-from lockstep.checks.config import _on_default_branch
+from lockstep.plumbing.checks_config import _on_default_branch
 from lockstep.contracts import TimedCheck as TimedCheck
-from lockstep.gitio import default_branch
+from lockstep.plumbing.git_io import default_branch
 from lockstep.plumbing.ship_io import run_timed as run_timed, timed_step as timed_step
 
 DEFAULT_SECONDS = 120.0

@@ -27,7 +27,7 @@ Implemented by:
 - `lockstep.guard_domain.edit_guard` — [`src/lockstep/guard_domain/edit_guard.py:1`](../../src/lockstep/guard_domain/edit_guard.py#L1)
 
 - Scenario `antigravity-pretooluse-logs-and-enforces-derived-targets-and-requirement-handovers`: tested by `tests/guard/test_edit_guard.py::test_antigravity_pretooluse_logs_and_enforces_derived_targets_and_requirement_handovers` ([`tests/guard/test_edit_guard.py:561`](../../tests/guard/test_edit_guard.py#L561)), `tests/guard/test_edit_guard.py::test_antigravity_normalization_preserves_content_and_ignores_dot_agents_cwd` ([`tests/guard/test_edit_guard.py:785`](../../tests/guard/test_edit_guard.py#L785))
-- Scenario `antigravity-posttooluse-refreshes-generated-wiki-and-prints-valid-json`: tested by `tests/lockstep/checks/test_lockstep_doc_projection.py::test_antigravity_posttooluse_refreshes_generated_wiki_and_prints_valid_json` ([`tests/lockstep/checks/test_lockstep_doc_projection.py:503`](../../tests/lockstep/checks/test_lockstep_doc_projection.py#L503))
+- Scenario `antigravity-posttooluse-refreshes-generated-wiki-and-prints-valid-json`: tested by `tests/checks/test_project_facts.py::test_antigravity_posttooluse_refreshes_generated_wiki_and_prints_valid_json` ([`tests/checks/test_project_facts.py:503`](../../tests/checks/test_project_facts.py#L503))
 - Scenario `lockstep-init-and-the-starter-template-install-antigravity-hooks-without-overwriting-others`: tested by `tests/guard/test_starter_template.py::test_init_and_template_install_antigravity_hooks_without_overwriting_others` ([`tests/guard/test_starter_template.py:499`](../../tests/guard/test_starter_template.py#L499))
 
 ## derived projection targets are read only at edit time

@@ -62,17 +62,24 @@ def _print_tail(out: str, lines: int = 20) -> None:
 
 
 def _check_doc_facts(repo: Path) -> int:
-    from lockstep.doc_projection import project_facts
-
-    stale = project_facts(repo, check=True)
-    print(f"Declared fact projections stale: {len(stale)}")
-    if stale:
-        print("\n".join(stale))
-    return 1 if stale else 0
+    code = (
+        "import sys; from pathlib import Path; "
+        "from lockstep.checks_domain.project_facts import project_facts; "
+        "stale = project_facts(Path(sys.argv[1]), check=True); "
+        "print(f'Declared fact projections stale: {len(stale)}'); "
+        "print('\\n'.join(stale)) if stale else None; "
+        "sys.exit(1 if stale else 0)"
+    )
+    res = _run_py(repo, ["-c", code, str(repo)])
+    if res.stdout:
+        print(res.stdout, end="")
+    if res.stderr:
+        print(res.stderr, end="", file=sys.stderr)
+    return res.returncode
 
 
 def _check_instructions(repo: Path) -> int:
-    res = _run_py(repo, ["-c", 'import sys; from lockstep.checks.cli import run; sys.exit(run(["instructions"]))'])
+    res = _run_py(repo, ["-c", 'import sys; from lockstep.checks_cli import run; sys.exit(run(["instructions"]))'])
     if res.stdout:
         print(res.stdout, end="")
     if res.stderr:
@@ -83,7 +90,7 @@ def _check_instructions(repo: Path) -> int:
 def _check_trace(repo: Path, accepted_path: Path, now_path: Path, trace_repo: Path) -> int:
     res = _run_py(
         repo,
-        ["-c", "import sys; from lockstep.checks.cli import run; sys.exit(run(sys.argv[1:]))",
+        ["-c", "import sys; from lockstep.checks_cli import run; sys.exit(run(sys.argv[1:]))",
          "trace", "--repo", str(trace_repo)],
     )
     findings = sorted({
@@ -105,7 +112,7 @@ def _check_trace(repo: Path, accepted_path: Path, now_path: Path, trace_repo: Pa
 
 
 def _check_copies(repo: Path) -> int:
-    res = _run_py(repo, ["-c", 'import sys; from lockstep.checks.cli import run; sys.exit(run(["project", "--check"]))'])
+    res = _run_py(repo, ["-c", 'import sys; from lockstep.checks_cli import run; sys.exit(run(["project", "--check"]))'])
     out = res.stdout + res.stderr
     if not any(line.startswith("RESULT project ") for line in out.splitlines()):
         _print_tail(out)
@@ -121,7 +128,7 @@ def _check_copies(repo: Path) -> int:
 
 
 def _check_source_order(repo: Path) -> int:
-    res = _run_py(repo, ["-c", 'import sys; from lockstep.checks.cli import run; sys.exit(run(["sources"]))'])
+    res = _run_py(repo, ["-c", 'import sys; from lockstep.checks_cli import run; sys.exit(run(["sources"]))'])
     out = res.stdout + res.stderr
     if not any(line.startswith("RESULT sources ") for line in out.splitlines()):
         _print_tail(out)
@@ -228,13 +235,30 @@ def _is_docs_only(repo: Path, base_ref: str) -> bool:
     return bool(changed) and all(DOCS_ONLY_RE.search(p) for p in changed)
 
 
-def _classify_changed_path(path: str, rows: dict[str, list[str]], selected: set[str]) -> bool:
+def _convention_test_targets(repo: Path, path: str) -> list[str]:
+    """Map `src/lockstep/<domain>_domain/<behavior>.py` to matching `tests/<domain>/test_<behavior>*.py` files."""
+    parts = Path(path).parts
+    if len(parts) == 4 and parts[0] == "src" and parts[1] == "lockstep" and parts[2].endswith("_domain") and path.endswith(".py"):
+        domain = parts[2].removesuffix("_domain")
+        stem = Path(path).stem
+        if stem == "__init__":
+            return []
+        tdir = repo / "tests" / domain
+        if tdir.is_dir():
+            return sorted(p.relative_to(repo).as_posix() for p in tdir.glob(f"test_{stem}*.py"))
+    return []
+
+
+def _classify_changed_path(repo: Path, path: str, rows: dict[str, list[str]], selected: set[str]) -> bool:
     """Add mapped test targets for `path`; return False when an unmapped code change forces the full suite."""
     if path.startswith("tests/") and Path(path).name.startswith("test_") and path.endswith(".py"):
         selected.add(path)
         return True
     if path in rows and rows[path]:
         selected.update(rows[path])
+        return True
+    if conv := _convention_test_targets(repo, path):
+        selected.update(conv)
         return True
     return path.endswith((".md", ".yaml", ".yml", ".txt", ".json")) or path.startswith(("openspec/", "generated/", "docs/", "wiki/"))
 
@@ -249,7 +273,7 @@ def _changed_test_targets(repo: Path, base_ref: str) -> list[str]:
     raw = yaml.safe_load((repo / "lockstep.yaml").read_text(encoding="utf-8")) or {}
     rows = {r["path"]: r.get("tests", []) for r in raw.get("layout", []) if isinstance(r, dict) and "path" in r}
     selected = {"tests/lockstep/test_aes_plans_every_file.py", "tests/test_check_trace_gate.py"}
-    if not all(_classify_changed_path(path, rows, selected) for path in changed):
+    if not all(_classify_changed_path(repo, path, rows, selected) for path in changed):
         return []
     return sorted(t for t in selected if (repo / t).exists())
 
@@ -283,11 +307,15 @@ def _run_tests_and_status(repo: Path, base_ref: str, scope: str) -> int:
         workers = os.environ.get("PYTEST_XDIST_AUTO_NUM_WORKERS", "2")
         print(f"Running full test suite (scope={eff_scope})...")
         status = _run_streamed(repo, ["-m", "pytest", "tests/", "-q", "--tb=short", "-n", workers, "-m", "not slow", "--junitxml=.code2check/junit.xml"])
-    from lockstep.checks.status import record_tree_cli, report
-    from lockstep.layout_wiki import RESULTS_PAGE, results_page
-
-    (repo / RESULTS_PAGE).write_text(results_page(report(repo)), encoding="utf-8")
-    if record_tree_cli([]) != 0:
+    code = (
+        "import sys; from pathlib import Path; "
+        "from lockstep.checks_domain.status_report import record_tree_cli, report; "
+        "from lockstep.checks_domain.project_wiki import RESULTS_PAGE, results_page; "
+        "r = Path(sys.argv[1]); "
+        "(r / RESULTS_PAGE).write_text(results_page(report(r)), encoding='utf-8'); "
+        "sys.exit(record_tree_cli([]))"
+    )
+    if _run_streamed(repo, ["-c", code, str(repo)]) != 0:
         return 1
     return status
 

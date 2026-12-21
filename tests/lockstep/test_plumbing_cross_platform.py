@@ -62,7 +62,7 @@ def test_verify_step_doc_facts_and_instructions_run_cleanly() -> None:
 
 
 def test_ast_import_contract_fallback_detects_forbidden_import(tmp_path: Path) -> None:
-    from lockstep.checks.arch import _check_forbidden_contracts_ast
+    from lockstep.checks_domain.check_arch import _check_forbidden_contracts_ast
 
     (tmp_path / "src" / "demo").mkdir(parents=True)
     (tmp_path / "src" / "demo" / "__init__.py").write_text("", encoding="utf-8")

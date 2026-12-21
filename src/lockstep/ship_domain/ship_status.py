@@ -36,7 +36,7 @@ import shutil
 import subprocess
 from typing import Any
 
-from lockstep.checks.config import SIDE_FILE, ConfigError
+from lockstep.plumbing.checks_config import SIDE_FILE, ConfigError
 
 CONTEXT = "ship"
 

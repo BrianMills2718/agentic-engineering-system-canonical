@@ -237,7 +237,7 @@ def test_shell_write_detection():
 
 
 def test_governed_folders_match_declared_roots(tmp_path):
-    from lockstep.aes_bridge import is_governed
+    from lockstep.plumbing.layout_io import is_governed
 
     (tmp_path / "lockstep.yaml").write_text("schema: lockstep.side.v1\ngoverned: [deploy/]\nlayout: []\n")
     assert is_governed(tmp_path, "deploy/new.py")
@@ -411,7 +411,7 @@ def test_a_set_pcw_mode_no_longer_changes_the_guard_mode(proj, monkeypatch, caps
 
 @pytest.mark.req("edit-guard/an-unknown-guard-mode-refuses-and-is-reported", existing=True)
 def test_an_unknown_guard_mode_refuses_and_is_reported(proj):
-    from lockstep.side_file import side_file_problems
+    from lockstep.plumbing.side_file import side_file_problems
     guard(proj, "strict")
     assert hook(proj, "Write", {"file_path": str(proj / "src/greeter/extra.py")})["permissionDecision"] == "deny"
     problems = side_file_problems(proj, {})
@@ -616,7 +616,7 @@ def test_context_handover_off_while_derived_targets_blocks(tmp_path, monkeypatch
                      "tool_input": {"file_path": str(root / "generated/wiki/core.md")}})
     assert denied is not None and denied["hookSpecificOutput"]["permissionDecision"] == "deny"
 
-    from lockstep.checks.parts import parts as report_parts
+    from lockstep.checks_domain.check_show import parts as report_parts
     by_name = {p.part: p.mode for p in report_parts(root)}
     assert by_name["guard.derived_targets"] == "block" and "guard.context_handover" not in by_name
 
@@ -688,7 +688,7 @@ def test_unplanned_files_and_symbols_off_mid_turn_under_fixed(tmp_path, monkeypa
                    "tool_input": {"command": "sed -n '1,5p' src/mod.py"}}) is None
 
     # side_file._read returns a deep copy so mutating it cannot corrupt subsequent reads.
-    from lockstep.side_file import _read
+    from lockstep.plumbing.side_file import _read
     first = _read(root)
     assert first is not None
     first["guard"]["unplanned_files"] = "off"
@@ -698,7 +698,7 @@ def test_unplanned_files_and_symbols_off_mid_turn_under_fixed(tmp_path, monkeypa
 
 @pytest.mark.req("edit-guard/unknown-guard-sub-key-or-mode-fails-closed-and-is-reported", existing=True)
 def test_unknown_guard_sub_key_or_mode_fails_closed_and_reported(proj, monkeypatch):
-    from lockstep.side_file import side_file_problems
+    from lockstep.plumbing.side_file import side_file_problems
     # Retired guard keys set to off are silently accepted for backward compatibility.
     _update_side(proj, guard={"derived_targets": "block", "context_handover": "off", "reads": False})
     assert side_file_problems(proj, {}) == []
@@ -902,7 +902,7 @@ def test_captured_codex_cli_0_174_0_hook_payloads_replay_cleanly(tmp_path, monke
     """Q26: replay sanitized real codex-cli 0.174.0 SessionStart/PreToolUse/PostToolUse payloads."""
     import io
     import sys
-    from lockstep.doc_projection import refresh_cli
+    from lockstep.checks_domain.project_facts import refresh_cli
     from lockstep.guard_domain.edit_guard import main as hook_main
     from lockstep.guard_domain.session_start import session_start_cli
 
@@ -987,7 +987,7 @@ def test_notebook_edit_uses_notebook_path_for_guard(tmp_path):
 
 
 def test_req_markers_preserves_enclosing_class_name(tmp_path):
-    from lockstep.checks.markers import req_markers
+    from lockstep.plumbing.openspec_io import req_markers
 
     (tmp_path / "tests").mkdir()
     (tmp_path / "tests/test_cls.py").write_text(

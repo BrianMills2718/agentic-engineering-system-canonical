@@ -53,7 +53,7 @@ Which document owns which fact, and how generated copies stay current: [DOCUMENT
 
 ## 10. Quality requirements
 
-Owned by OpenSpec: [openspec/specs](../../openspec/specs/lockstep-checks/spec.md) and the other capability specs.
+Owned by OpenSpec: [openspec/specs](../../generated/INDEX.md) (one spec per behavior across `checks_domain/`, `guard_domain/`, `ship_domain/`, and `worktree-cleanup`).
 
 ## 11. Risks and technical debt
 

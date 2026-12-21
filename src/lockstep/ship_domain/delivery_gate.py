@@ -38,7 +38,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from lockstep.gitio import default_merge_base, git_bytes_or_none as _git
+from lockstep.plumbing.git_io import default_merge_base, git_bytes_or_none as _git
 
 DECLARATION = "criteria-list.json"
 _SELF_JUDGES = {"self", "builder", "author", "implementer"}

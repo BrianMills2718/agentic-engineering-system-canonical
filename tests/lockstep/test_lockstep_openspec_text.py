@@ -1,10 +1,10 @@
-"""Tests for reading OpenSpec requirement blocks (`lockstep.openspec_text`)."""
+"""Tests for reading OpenSpec requirement blocks (`lockstep.plumbing.openspec_io`)."""
 
 from pathlib import Path
 
 import pytest
 
-from lockstep.openspec_text import read_requirements, requirement_slug
+from lockstep.plumbing.openspec_io import read_requirements, requirement_slug
 
 SHIP_SPEC = """\
 # ship Specification

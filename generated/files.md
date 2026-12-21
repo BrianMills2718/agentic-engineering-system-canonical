@@ -63,17 +63,48 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/specs/lockstep-checks/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/specs/lockstep-guard/spec.md](../openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/specs/lockstep-guard/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/tasks.md](../openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/tasks.md) | Tasks: Phase A docs reconciliation and consolidation |
-| [openspec/changes/archive/2026-12-21-refactor-guard-domain/proposal.md](../openspec/changes/archive/2026-12-21-refactor-guard-domain/proposal.md) | Refactor `guard` Domain into 1-Behavior-Per-File Specifications and Modules |
-| [openspec/changes/archive/2026-12-21-refactor-guard-domain/specs/edit-guard/spec.md](../openspec/changes/archive/2026-12-21-refactor-guard-domain/specs/edit-guard/spec.md) | edit-guard Delta Specification |
-| [openspec/changes/archive/2026-12-21-refactor-guard-domain/specs/hook-telemetry/spec.md](../openspec/changes/archive/2026-12-21-refactor-guard-domain/specs/hook-telemetry/spec.md) | hook-telemetry Delta Specification |
-| [openspec/changes/archive/2026-12-21-refactor-guard-domain/specs/init-repo/spec.md](../openspec/changes/archive/2026-12-21-refactor-guard-domain/specs/init-repo/spec.md) | init-repo Delta Specification |
-| [openspec/changes/archive/2026-12-21-refactor-guard-domain/specs/lockstep-guard/spec.md](../openspec/changes/archive/2026-12-21-refactor-guard-domain/specs/lockstep-guard/spec.md) | lockstep-guard Delta Specification |
-| [openspec/changes/archive/2026-12-21-refactor-guard-domain/specs/session-start/spec.md](../openspec/changes/archive/2026-12-21-refactor-guard-domain/specs/session-start/spec.md) | session-start Delta Specification |
-| [openspec/changes/archive/2026-12-21-refactor-guard-domain/specs/shell-targets/spec.md](../openspec/changes/archive/2026-12-21-refactor-guard-domain/specs/shell-targets/spec.md) | shell-targets Delta Specification |
-| [openspec/changes/archive/2026-12-21-refactor-guard-domain/specs/starter-template/spec.md](../openspec/changes/archive/2026-12-21-refactor-guard-domain/specs/starter-template/spec.md) | starter-template Delta Specification |
-| [openspec/changes/archive/2026-12-21-refactor-guard-domain/tasks.md](../openspec/changes/archive/2026-12-21-refactor-guard-domain/tasks.md) | Tasks |
+| [openspec/changes/archive/2026-12-21-refactor-checks-domain/proposal.md](../openspec/changes/archive/2026-12-21-refactor-checks-domain/proposal.md) | Refactor `lockstep-checks` into 1-behavior specs & retire canonical `layout:` table (PR 4) |
+| [openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/check-arch/spec.md](../openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/check-arch/spec.md) | check-arch Delta |
+| [openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/check-changed/spec.md](../openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/check-changed/spec.md) | check-changed Delta |
+| [openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/check-core-model/spec.md](../openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/check-core-model/spec.md) | check-core-model Delta |
+| [openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/check-docmeta/spec.md](../openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/check-docmeta/spec.md) | check-docmeta Delta |
+| [openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/check-instructions/spec.md](../openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/check-instructions/spec.md) | check-instructions Delta |
+| [openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/check-layout/spec.md](../openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/check-layout/spec.md) | check-layout Delta |
+| [openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/check-maintainability/spec.md](../openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/check-maintainability/spec.md) | check-maintainability Delta |
+| [openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/check-mutation/spec.md](../openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/check-mutation/spec.md) | check-mutation Delta |
+| [openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/check-seams/spec.md](../openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/check-seams/spec.md) | check-seams Delta |
+| [openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/check-show/spec.md](../openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/check-show/spec.md) | check-show Delta |
+| [openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/check-sources/spec.md](../openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/check-sources/spec.md) | check-sources Delta |
+| [openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/check-suppressions/spec.md](../openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/check-suppressions/spec.md) | check-suppressions Delta |
+| [openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/check-test-first/spec.md](../openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/check-test-first/spec.md) | check-test-first Delta |
+| [openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/check-trace/spec.md](../openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/check-trace/spec.md) | check-trace Delta |
+| [openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/layout-scaffold/spec.md](../openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/layout-scaffold/spec.md) | layout-scaffold Delta |
+| [openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/lockstep-checks/spec.md) | lockstep-checks Delta |
+| [openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/project-docstrings/spec.md](../openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/project-docstrings/spec.md) | project-docstrings Delta |
+| [openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/project-facts/spec.md](../openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/project-facts/spec.md) | project-facts Delta |
+| [openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/project-wiki/spec.md](../openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/project-wiki/spec.md) | project-wiki Delta |
+| [openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/pytest-plugin/spec.md](../openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/pytest-plugin/spec.md) | pytest-plugin Delta |
+| [openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/routing-index/spec.md](../openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/routing-index/spec.md) | routing-index Delta |
+| [openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/starter-template/spec.md](../openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/starter-template/spec.md) | starter-template Delta |
+| [openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/status-report/spec.md](../openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/status-report/spec.md) | status-report Delta |
+| [openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/symbol-gate/spec.md](../openspec/changes/archive/2026-12-21-refactor-checks-domain/specs/symbol-gate/spec.md) | symbol-gate Delta |
+| [openspec/changes/archive/2026-12-21-refactor-checks-domain/tasks.md](../openspec/changes/archive/2026-12-21-refactor-checks-domain/tasks.md) | Tasks |
 | [openspec/config.yaml](../openspec/config.yaml) | YAML configuration |
 | [openspec/specs/.gitkeep](../openspec/specs/.gitkeep) | Repository file |
+| [openspec/specs/check-arch/spec.md](../openspec/specs/check-arch/spec.md) | Architecture check (`lockstep check arch gen` and `lockstep check arch check`): turns LikeC4 diagrams into `.importlinter` contracts and verifies Python impo... |
+| [openspec/specs/check-changed/spec.md](../openspec/specs/check-changed/spec.md) | Changed-requirements check (`lockstep check changed`): diffs OpenSpec requirements against the branch base, checks scenario/wording declarations, quoting doc... |
+| [openspec/specs/check-core-model/spec.md](../openspec/specs/check-core-model/spec.md) | Core-model check (`lockstep check core-model`): ensures OpenSpec changes maintain a concise `## Core Model` summary in `AGENTS.md`. |
+| [openspec/specs/check-docmeta/spec.md](../openspec/specs/check-docmeta/spec.md) | Document metadata check (`lockstep check docmeta`): verifies wiki page types, review freshness, successor links, topic ownership, reachability, and configura... |
+| [openspec/specs/check-instructions/spec.md](../openspec/specs/check-instructions/spec.md) | Instruction-file check (`lockstep check instructions`): enforces agent instruction chain budgets, `CLAUDE.md` symlink discipline, and non-duplication across... |
+| [openspec/specs/check-layout/spec.md](../openspec/specs/check-layout/spec.md) | Whole-tree plan check (`lockstep check --repo`): enforces `lockstep.yaml` side-file validity, `governed:` folders (via either legacy `layout:` rows or 1-beha... |
+| [openspec/specs/check-maintainability/spec.md](../openspec/specs/check-maintainability/spec.md) | Maintainability check (`lockstep check maintainability`): enforces diff-scoped Ruff/duplication checks, 500-line file caps, and opt-in `max_prod_lines` repos... |
+| [openspec/specs/check-mutation/spec.md](../openspec/specs/check-mutation/spec.md) | Mutation testing check (`lockstep check mutation`): runs opt-in `mutmut` mutation suites per repository and reports surviving mutants without breaking merges... |
+| [openspec/specs/check-seams/spec.md](../openspec/specs/check-seams/spec.md) | Component seams check (`lockstep check seams` and `lockstep seams scaffold`): verifies static `__all__` public interfaces, type annotations, and external imp... |
+| [openspec/specs/check-show/spec.md](../openspec/specs/check-show/spec.md) | File requirement inspector (`lockstep show <file>`) and parts summary (`lockstep status --parts`): prints what a file must keep true and lists every configur... |
+| [openspec/specs/check-sources/spec.md](../openspec/specs/check-sources/spec.md) | Source provenance check (`lockstep check sources`): verifies every normative requirement and decision entry names its `Source:` after the statement. |
+| [openspec/specs/check-suppressions/spec.md](../openspec/specs/check-suppressions/spec.md) | Suppression check (`lockstep check suppressions`): requires every newly added `# noqa`, `# type: ignore`, or `.importlinter` ignore entry to include an expli... |
+| [openspec/specs/check-test-first/spec.md](../openspec/specs/check-test-first/spec.md) | Test-first check (`lockstep check test-first`): verifies new or changed OpenSpec scenario tests fail against the branch base revision unless marked `existing... |
+| [openspec/specs/check-trace/spec.md](../openspec/specs/check-trace/spec.md) | Traceability check (`lockstep check trace`): verifies every requirement has an `Implements:` implementer, every scenario has a `@pytest.mark.req` test, marke... |
 | [openspec/specs/contract-lock/spec.md](../openspec/specs/contract-lock/spec.md) | User-contract test deletion/weakening guard (`contract-lock`) and merge-base deletion-guard runner inside `ship`. |
 | [openspec/specs/criteria-coverage/spec.md](../openspec/specs/criteria-coverage/spec.md) | Criteria-list coverage check ensuring every active listed ask maps to a requirement or dated cut (`criteria-coverage`). |
 | [openspec/specs/delivery-gate/spec.md](../openspec/specs/delivery-gate/spec.md) | Criteria delivery-evidence verification (`surface_link`, independent `judged_by`) and SHA-bound cold-delivery receipts. |
@@ -81,11 +112,16 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [openspec/specs/hook-telemetry/spec.md](../openspec/specs/hook-telemetry/spec.md) | Cross-client hook lifecycle telemetry logging (`PreToolUse`, `PostToolUse`, `SessionStart`) and `lockstep telemetry` aggregation. |
 | [openspec/specs/init-repo/spec.md](../openspec/specs/init-repo/spec.md) | Repository bootstrap (`lockstep init`): installs Claude/Codex/Antigravity hooks, `lockstep.yaml`, and default budgets without overwriting user files. |
 | [openspec/specs/intent-gate/spec.md](../openspec/specs/intent-gate/spec.md) | Opt-in pre-implementation intent-alignment gate on OpenSpec proposals in `ship`. |
-| [openspec/specs/lockstep-checks/spec.md](../openspec/specs/lockstep-checks/spec.md) | Lockstep validation, traceability, plan format, doc-fact projection, and packaging checks. |
+| [openspec/specs/layout-scaffold/spec.md](../openspec/specs/layout-scaffold/spec.md) | Layout scaffolding and export sync (`lockstep layout` and `lockstep layout sync`): generates missing planned Python stubs with `Implements:` docstrings and s... |
 | [openspec/specs/plan-run/spec.md](../openspec/specs/plan-run/spec.md) | Headless plan execution (`lockstep run-plan`, `accept write`, `accept check`) with hidden acceptance tests and departure reports. |
 | [openspec/specs/prior-art/spec.md](../openspec/specs/prior-art/spec.md) | Prior-art record validation (`proposal.md` inline `## Prior art` or `prior-art.json`) for OpenSpec changes adding requirements. |
 | [openspec/specs/privacy-gate/spec.md](../openspec/specs/privacy-gate/spec.md) | Public-repository commit privacy-read gate and owner-based `gh` CLI routing. |
+| [openspec/specs/project-docstrings/spec.md](../openspec/specs/project-docstrings/spec.md) | Docstring and plan projection (`lockstep check project`): writes deduplicated `Requirement text (generated):` blocks into implementing Python docstrings, pla... |
+| [openspec/specs/project-facts/spec.md](../openspec/specs/project-facts/spec.md) | Document fact projection (`lockstep refresh` and `lockstep check project`): projects structured YAML/JSON facts and record tables (including sibling reposito... |
 | [openspec/specs/project-graph/spec.md](../openspec/specs/project-graph/spec.md) | Resolving the cross-repository project graph path from `PROJECT_GRAPH` or default-branch `lockstep.yaml`. |
+| [openspec/specs/project-wiki/spec.md](../openspec/specs/project-wiki/spec.md) | Generated capability wiki and file catalog (`generated/wiki/` and `generated/files.md`): renders navigational capability pages, pre-code contract indexes, re... |
+| [openspec/specs/pytest-plugin/spec.md](../openspec/specs/pytest-plugin/spec.md) | Pytest plugin (`pytest11` entry point `lockstep.checks.plugin` -> `lockstep.checks_domain.pytest_plugin`): registers `@pytest.mark.req` and `@pytest.mark.ski... |
+| [openspec/specs/routing-index/spec.md](../openspec/specs/routing-index/spec.md) | Generated routing front door (`generated/INDEX.md`): projects repository goal, active open questions, and 1-to-1 authored docstring `Status:` lines with spec... |
 | [openspec/specs/session-start/spec.md](../openspec/specs/session-start/spec.md) | Configurable `SessionStart` orientation hook injecting `generated/INDEX.md`, baseline docs, stale checkout warnings, and red criteria rows. |
 | [openspec/specs/shell-targets/spec.md](../openspec/specs/shell-targets/spec.md) | Shell command parser identifying write/redirect/inline-script target paths for `edit-guard` and read-only checks for `lockstep refresh`. |
 | [openspec/specs/ship-budget/spec.md](../openspec/specs/ship-budget/spec.md) | Merge-check time budget streaming, slow-step reporting, and `ship.check_budget` validation and repair. |
@@ -96,6 +132,8 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [openspec/specs/ship-sprawl/spec.md](../openspec/specs/ship-sprawl/spec.md) | Anti-sprawl merge gates: `max_prod_lines` budgets, single-file byte caps, unused definitions, size-estimate reports, and eval-harness guards. |
 | [openspec/specs/ship-status/spec.md](../openspec/specs/ship-status/spec.md) | Posting the `ship` GitHub commit status and managing the repository `ship` ruleset (`ship-ruleset`). |
 | [openspec/specs/starter-template/spec.md](../openspec/specs/starter-template/spec.md) | Portable Copier starter template (`copier.yml` + `template/`): greenfield 1-behavior layout, `contracts.py`, `DECISIONS.md`, and verification hooks. |
+| [openspec/specs/status-report/spec.md](../openspec/specs/status-report/spec.md) | Status report (`lockstep status`): links requirements to implementers and tests, reads revision-bound JUnit results, checks plan `Closes:` readiness, and wri... |
+| [openspec/specs/symbol-gate/spec.md](../openspec/specs/symbol-gate/spec.md) | Public symbol gate (`src/lockstep/guard_domain/symbol_gate.py`): enforces declared exports (`__all__` and `layout:` `exports:`) and guards derived `Requireme... |
 | [openspec/specs/ui-critic-gate/spec.md](../openspec/specs/ui-critic-gate/spec.md) | SHA-bound Cold-Start UX Critic receipt gate for structural frontend UI changes. |
 | [openspec/specs/worktree-cleanup/spec.md](../openspec/specs/worktree-cleanup/spec.md) | The worktree-cleanup add-on (`aes-worktree-cleanup`, `src/aes_addons/worktree_cleanup/`) removes finished git worktrees, saves abandoned uncommitted work to... |
 | [pyproject.toml](../pyproject.toml) | TOML configuration |
@@ -113,61 +151,59 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [src/aes_addons/worktree_cleanup/settings.py](../src/aes_addons/worktree_cleanup/settings.py) | Settings of the worktree-cleanup add-on: the AES settings file, the machine's graph-config, and the log folder. |
 | [src/aes_addons/worktree_cleanup/sweep.py](../src/aes_addons/worktree_cleanup/sweep.py) | Remove finished git worktrees (lanes), rescue abandoned uncommitted work, and report the rest. |
 | [src/aes_addons/worktree_cleanup/usage.py](../src/aes_addons/worktree_cleanup/usage.py) | Detect live processes and systemd user units referencing a git worktree (lane). |
-| [src/lockstep/__init__.py](../src/lockstep/__init__.py) | Lockstep: keep OpenSpec requirements, code `Implements:` pointers, generated navigation, and architecture contracts in step. |
-| [src/lockstep/aes_bridge.py](../src/lockstep/aes_bridge.py) | Read the Lockstep layout plan (`lockstep.yaml` + OpenSpec) and committed git blobs. |
-| [src/lockstep/check.py](../src/lockstep/check.py) | `lockstep check --repo PATH [--base REF] [--json]`: is a whole working tree still on its plan? |
-| [src/lockstep/checks/__init__.py](../src/lockstep/checks/__init__.py) | Lockstep's commit checks, ported from code2check at code2-template 6ce00a9: `lockstep check <name>`. |
-| [src/lockstep/checks/arch.py](../src/lockstep/checks/arch.py) | Turn the LikeC4 diagram into import-linter contracts, and check the committed ones are current. |
-| [src/lockstep/checks/changed.py](../src/lockstep/checks/changed.py) | Changed check: requirements whose text differs from a base revision, with their code, tests and plan. |
-| [src/lockstep/checks/cli.py](../src/lockstep/checks/cli.py) | `lockstep check <name> [options]`: run one commit check and apply its mode from `lockstep.yaml`. |
-| [src/lockstep/checks/config.py](../src/lockstep/checks/config.py) | Read the commit checks' settings from `lockstep.yaml` at the repository root. |
-| [src/lockstep/checks/core_model.py](../src/lockstep/checks/core_model.py) | AGENTS.md OpenSpec capability index sync and adopt-when-changed `## Core Model` check. |
-| [src/lockstep/checks/docmeta.py](../src/lockstep/checks/docmeta.py) | Docmeta check: the OKF front matter of every page under `wiki/` is complete, fresh and findable. |
-| [src/lockstep/checks/gate_records.py](../src/lockstep/checks/gate_records.py) | One JSON line per run of ship's planning gates, beside ship's day log, for a later review of whether each helped. |
-| [src/lockstep/checks/instructions.py](../src/lockstep/checks/instructions.py) | Instructions check: the agent instruction files of one repository obey the size, filename and delta-only rules. |
-| [src/lockstep/checks/maintainability.py](../src/lockstep/checks/maintainability.py) | Fail only on maintainability findings this branch adds; findings already on the base never block. |
-| [src/lockstep/checks/markers.py](../src/lockstep/checks/markers.py) | Find `Implements:` docstring lines in source and `req` markers in tests, using the Python AST. |
-| [src/lockstep/checks/mutation.py](../src/lockstep/checks/mutation.py) | `lockstep check mutation`: run mutation testing (mutmut) and list the code changes the tests let pass. |
-| [src/lockstep/checks/parts.py](../src/lockstep/checks/parts.py) | Parts report: each AES part's mode from lockstep.yaml and, for ship's planning gates, the newest recorded result. |
-| [src/lockstep/checks/plugin.py](../src/lockstep/checks/plugin.py) | pytest plugin: registers the `req` marker and never lets a skipped test count as a pass. |
-| [src/lockstep/checks/project.py](../src/lockstep/checks/project.py) | Projection: write each requirement's text into the docstrings that implement it, and each plan's coverage into the plan. |
-| [src/lockstep/checks/project_graph.py](../src/lockstep/checks/project_graph.py) | Where the project graph is: `$PROJECT_GRAPH`, else `planning.project_graph` in `lockstep.yaml` on the default branch at origin, else the old default `~/code2... |
-| [src/lockstep/checks/quotes.py](../src/lockstep/checks/quotes.py) | Marked quotes: passages of requirement text copied into Markdown documents, compared with the specs. |
-| [src/lockstep/checks/seams.py](../src/lockstep/checks/seams.py) | Static AST check and stub scaffolder for Python-native component seams (`lockstep check seams`). |
-| [src/lockstep/checks/show.py](../src/lockstep/checks/show.py) | Show what one source file must keep true: the requirements its docstrings implement, with their text and scenarios. |
-| [src/lockstep/checks/sources.py](../src/lockstep/checks/sources.py) | Sources check: every requirement and decision record says where it came from. |
-| [src/lockstep/checks/spec.py](../src/lockstep/checks/spec.py) | Read OpenSpec spec files into requirement and scenario IDs. |
-| [src/lockstep/checks/status.py](../src/lockstep/checks/status.py) | Status report: each requirement's implementers, each scenario's tests and whether they passed at this revision, and the IDs each plan has still to close. |
-| [src/lockstep/checks/suppressions.py](../src/lockstep/checks/suppressions.py) | Suppressions check: an added `# noqa`, `# type: ignore` or import-linter ignore names its reason. |
-| [src/lockstep/checks/test_first.py](../src/lockstep/checks/test_first.py) | Test-first check: a test for a scenario new since the base revision must fail on the base source, and a scenario whose text changed needs at least one test t... |
-| [src/lockstep/checks/trace.py](../src/lockstep/checks/trace.py) | Trace check: every requirement has an implementer, every scenario a test, and no ID is unknown. |
+| [src/lockstep/__init__.py](../src/lockstep/__init__.py) | Lockstep: specification-to-code traceability, edit guards, commit checks, and ship. |
+| [src/lockstep/checks/__init__.py](../src/lockstep/checks/__init__.py) | Backward-compatibility package for the `lockstep.checks.plugin` pytest11 entry point. |
+| [src/lockstep/checks/plugin.py](../src/lockstep/checks/plugin.py) | Backward-compatibility alias shim for `lockstep.checks_domain.pytest_plugin`. |
+| [src/lockstep/checks_cli.py](../src/lockstep/checks_cli.py) | `lockstep check <name> [options]`: run one commit check and apply its mode from `lockstep.yaml`. |
+| [src/lockstep/checks_domain/__init__.py](../src/lockstep/checks_domain/__init__.py) | Lockstep commit checks, projections, status reporting, and layout governance (1 behavior per module). |
+| [src/lockstep/checks_domain/check_arch.py](../src/lockstep/checks_domain/check_arch.py) | Turn the LikeC4 diagram into import-linter contracts, and check the committed ones are current. |
+| [src/lockstep/checks_domain/check_changed.py](../src/lockstep/checks_domain/check_changed.py) | Changed check: requirements whose text differs from a base revision, with their code, tests and plan. |
+| [src/lockstep/checks_domain/check_core_model.py](../src/lockstep/checks_domain/check_core_model.py) | AGENTS.md OpenSpec capability index sync and adopt-when-changed `## Core Model` check. |
+| [src/lockstep/checks_domain/check_docmeta.py](../src/lockstep/checks_domain/check_docmeta.py) | Docmeta check: the OKF front matter of every page under `wiki/` is complete, fresh and findable. |
+| [src/lockstep/checks_domain/check_instructions.py](../src/lockstep/checks_domain/check_instructions.py) | Instructions check: the agent instruction files of one repository obey the size, filename and delta-only rules. |
+| [src/lockstep/checks_domain/check_layout.py](../src/lockstep/checks_domain/check_layout.py) | `lockstep check --repo PATH [--base REF] [--json]`: is a whole working tree still on its plan? |
+| [src/lockstep/checks_domain/check_maintainability.py](../src/lockstep/checks_domain/check_maintainability.py) | Fail only on maintainability findings this branch adds; findings already on the base never block. |
+| [src/lockstep/checks_domain/check_mutation.py](../src/lockstep/checks_domain/check_mutation.py) | `lockstep check mutation`: run mutation testing (mutmut) and list the code changes the tests let pass. |
+| [src/lockstep/checks_domain/check_seams.py](../src/lockstep/checks_domain/check_seams.py) | Static AST check and stub scaffolder for Python-native component seams (`lockstep check seams`). |
+| [src/lockstep/checks_domain/check_show.py](../src/lockstep/checks_domain/check_show.py) | Show what one source file must keep true: the requirements its docstrings implement, with their text and scenarios. |
+| [src/lockstep/checks_domain/check_sources.py](../src/lockstep/checks_domain/check_sources.py) | Sources check: every requirement and decision record says where it came from. |
+| [src/lockstep/checks_domain/check_suppressions.py](../src/lockstep/checks_domain/check_suppressions.py) | Suppressions check: an added `# noqa`, `# type: ignore` or import-linter ignore names its reason. |
+| [src/lockstep/checks_domain/check_test_first.py](../src/lockstep/checks_domain/check_test_first.py) | Test-first check: a test for a scenario new since the base revision must fail on the base source, and a scenario whose text changed needs at least one test t... |
+| [src/lockstep/checks_domain/check_trace.py](../src/lockstep/checks_domain/check_trace.py) | Trace check: every requirement has an implementer, every scenario a test, and no ID is unknown. |
+| [src/lockstep/checks_domain/layout_scaffold.py](../src/lockstep/checks_domain/layout_scaffold.py) | `python -m lockstep.checks_domain.layout_scaffold`: create every file the plan declares that does not exist yet and sync exports from AST. |
+| [src/lockstep/checks_domain/project_docstrings.py](../src/lockstep/checks_domain/project_docstrings.py) | Projection: write each requirement's text into the docstrings that implement it, and each plan's coverage into the plan. |
+| [src/lockstep/checks_domain/project_facts.py](../src/lockstep/checks_domain/project_facts.py) | Project declared source-local facts into Markdown; never execute source or repository code. |
+| [src/lockstep/checks_domain/project_graph.py](../src/lockstep/checks_domain/project_graph.py) | Where the project graph is: `$PROJECT_GRAPH`, else `planning.project_graph` in `lockstep.yaml` on the default branch at origin, else the old default `~/code2... |
+| [src/lockstep/checks_domain/project_wiki.py](../src/lockstep/checks_domain/project_wiki.py) | Render the generated wiki of a layout repository (generated/wiki/index.md and one page per capability) from the requirements, implements blocks, test tags an... |
+| [src/lockstep/checks_domain/pytest_plugin.py](../src/lockstep/checks_domain/pytest_plugin.py) | pytest plugin: registers the `req` marker and never lets a skipped test count as a pass. |
+| [src/lockstep/checks_domain/routing_index.py](../src/lockstep/checks_domain/routing_index.py) | Render the committed `generated/INDEX.md` routing front door from owning docs, specs, and 1-to-1 docstring Status: lines. |
+| [src/lockstep/checks_domain/status_report.py](../src/lockstep/checks_domain/status_report.py) | Status report: each requirement's implementers, each scenario's tests and whether they passed at this revision, and the IDs each plan has still to close. |
 | [src/lockstep/cli.py](../src/lockstep/cli.py) | Thin `lockstep` CLI dispatcher without top-level imports of legacy `agentic_engineering_system`. |
 | [src/lockstep/contracts.py](../src/lockstep/contracts.py) | Shared Lockstep data contracts, constants, and pure text helpers (stdlib only; zero internal imports). |
-| [src/lockstep/decisions.py](../src/lockstep/decisions.py) | Read decision records and what each one governs, from the lines they already carry. |
-| [src/lockstep/doc_projection.py](../src/lockstep/doc_projection.py) | Project declared source-local facts into Markdown; never execute source or repository code. |
-| [src/lockstep/external_repo.py](../src/lockstep/external_repo.py) | Generic, shareable sibling-repository resolution and read-only committed-ref reading for projections. |
-| [src/lockstep/gitio.py](../src/lockstep/gitio.py) | Shared git subprocess helpers: one function per return shape, and the default-branch lookup ship and the checks use. |
 | [src/lockstep/guard_domain/__init__.py](../src/lockstep/guard_domain/__init__.py) | Guard domain: 1-behavior-per-file PreToolUse guard, shell parser, repo init, session-start, and telemetry. |
 | [src/lockstep/guard_domain/edit_guard.py](../src/lockstep/guard_domain/edit_guard.py) | Agent edit hook (Claude Code, Codex, OpenHands, and Antigravity PreToolUse): guard derived targets and warn or refuse unplanned edits. |
 | [src/lockstep/guard_domain/hook_telemetry.py](../src/lockstep/guard_domain/hook_telemetry.py) | Unified hook lifecycle telemetry writer and cross-repo `lockstep telemetry` summary. |
 | [src/lockstep/guard_domain/init_repo.py](../src/lockstep/guard_domain/init_repo.py) | `lockstep init [--repo PATH] [--owner NAME] [--source URL]`: install Lockstep in a repository. |
 | [src/lockstep/guard_domain/session_start.py](../src/lockstep/guard_domain/session_start.py) | Configurable, shareable SessionStart orientation hook for Claude Code, Codex, and Antigravity CLI. |
 | [src/lockstep/guard_domain/shell_targets.py](../src/lockstep/guard_domain/shell_targets.py) | Which paths a shell command writes: the parser the edit hook judges shell commands by (behavior 5.1). |
+| [src/lockstep/guard_domain/symbol_gate.py](../src/lockstep/guard_domain/symbol_gate.py) | Report the public functions and classes, and the declared signatures, that a change to a planned file adds against the plan (behavior 5.5). |
 | [src/lockstep/hook.py](../src/lockstep/hook.py) | Backward-compatible `__main__`-runnable alias to `lockstep.guard_domain.edit_guard`. |
-| [src/lockstep/layout_plan.py](../src/lockstep/layout_plan.py) | The layout plan: OpenSpec says what the code must do, `layout:` rows in lockstep.yaml say which files exist and why. |
-| [src/lockstep/layout_wiki.py](../src/lockstep/layout_wiki.py) | Render the generated wiki of a layout repository (generated/wiki/index.md and one page per capability) from the requirements, implements blocks, test tags an... |
-| [src/lockstep/openspec_text.py](../src/lockstep/openspec_text.py) | Read OpenSpec requirements for `lockstep.layout_plan`. |
 | [src/lockstep/plumbing/__init__.py](../src/lockstep/plumbing/__init__.py) | Cross-platform OS, shell, and verification plumbing shared across Lockstep domains. |
+| [src/lockstep/plumbing/checks_config.py](../src/lockstep/plumbing/checks_config.py) | Read the commit checks' settings from `lockstep.yaml` at the repository root. |
+| [src/lockstep/plumbing/external_repo.py](../src/lockstep/plumbing/external_repo.py) | Generic, shareable sibling-repository resolution and read-only committed-ref reading for projections. |
+| [src/lockstep/plumbing/gate_records.py](../src/lockstep/plumbing/gate_records.py) | One JSON line per run of ship's planning gates, beside ship's day log, for a later review of whether each helped. |
+| [src/lockstep/plumbing/git_io.py](../src/lockstep/plumbing/git_io.py) | Shared git subprocess helpers: one function per return shape, and the default-branch lookup ship and the checks use. |
 | [src/lockstep/plumbing/hook_clients.py](../src/lockstep/plumbing/hook_clients.py) | Client-specific PreToolUse payload normalization and verdict formatting (Claude, Codex, OpenHands, Antigravity). |
+| [src/lockstep/plumbing/layout_io.py](../src/lockstep/plumbing/layout_io.py) | Read Lockstep layout rows, `governed:` folders, `document_homes:`, committed git blobs, and 1-behavior OpenSpec convention. |
+| [src/lockstep/plumbing/openspec_io.py](../src/lockstep/plumbing/openspec_io.py) | Read OpenSpec specifications, active change deltas, `Implements:` pointers, and `@pytest.mark.req` markers. |
 | [src/lockstep/plumbing/os_lock.py](../src/lockstep/plumbing/os_lock.py) | Cross-platform non-blocking exclusive file lock (`msvcrt` on Windows, `fcntl` on POSIX). |
 | [src/lockstep/plumbing/plan_io.py](../src/lockstep/plumbing/plan_io.py) | Pure git, subprocess, prompt, and JUnit IO helpers for `plan_run` (no domain behavior imports). |
+| [src/lockstep/plumbing/python_ast.py](../src/lockstep/plumbing/python_ast.py) | Python AST analysis for Lockstep export declarations and symbol gating. |
 | [src/lockstep/plumbing/shell_exec.py](../src/lockstep/plumbing/shell_exec.py) | Cross-platform command builder (`bash -o pipefail -c` on POSIX; direct argv or Git Bash on Windows). |
 | [src/lockstep/plumbing/ship_io.py](../src/lockstep/plumbing/ship_io.py) | Pure IO, git, gh, state-file, and environment helpers for `ship` (no domain behavior imports). |
+| [src/lockstep/plumbing/side_file.py](../src/lockstep/plumbing/side_file.py) | Read and check Lockstep's side file, `lockstep.yaml` at the repository root. |
 | [src/lockstep/plumbing/verify.py](../src/lockstep/plumbing/verify.py) | Cross-platform repository check runner (`python -m lockstep.plumbing.verify`). |
 | [src/lockstep/prior-art.schema.json](../src/lockstep/prior-art.schema.json) | The record an OpenSpec change that adds a requirement must hold as prior-art.json: what must exist, where the author looked in our own work and outside it, a... |
-| [src/lockstep/python_ast.py](../src/lockstep/python_ast.py) | Python AST analysis for Lockstep export declarations and symbol gating. |
-| [src/lockstep/routing_index.py](../src/lockstep/routing_index.py) | Render the committed `generated/INDEX.md` routing front door from owning docs, specs, and 1-to-1 docstring Status: lines. |
-| [src/lockstep/scaffold.py](../src/lockstep/scaffold.py) | `python -m lockstep.scaffold`: create every file the plan declares that does not exist yet and sync exports from AST. |
 | [src/lockstep/ship.py](../src/lockstep/ship.py) | Backward-compatible module alias to `lockstep.ship_domain.ship_merge`. |
 | [src/lockstep/ship_domain/__init__.py](../src/lockstep/ship_domain/__init__.py) | Ship domain: 1-behavior-per-file merge orchestration, gates, and acceptance-run modules. |
 | [src/lockstep/ship_domain/contract_lock.py](../src/lockstep/ship_domain/contract_lock.py) | Refuse a commit that silently deletes, skips, or weakens a user-visible contract test. |
@@ -186,10 +222,6 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [src/lockstep/ship_domain/ship_status.py](../src/lockstep/ship_domain/ship_status.py) | The `ship` commit status on the checked head, and `ship-ruleset`, which makes a repository's default branch require it. |
 | [src/lockstep/ship_domain/ui_critic_gate.py](../src/lockstep/ship_domain/ui_critic_gate.py) | SHA-bound Cold-Start UX Critic receipt gate for structural frontend UI changes in `ship`. |
 | [src/lockstep/ship_planning.py](../src/lockstep/ship_planning.py) | Backward-compatible re-exports of one-page-plan readers for `code2-workspace`. |
-| [src/lockstep/side_file.py](../src/lockstep/side_file.py) | Read and check Lockstep's side file, `lockstep.yaml` at the repository root. |
-| [src/lockstep/symbol_gate.py](../src/lockstep/symbol_gate.py) | Report the public functions and classes, and the declared signatures, that a change to a planned file adds against the plan (behavior 5.5). |
-| [src/lockstep/unplanned_files.py](../src/lockstep/unplanned_files.py) | Report a file under a governed folder that `lockstep.yaml` `layout:` does not declare. |
-| [src/lockstep/wiki_reach.py](../src/lockstep/wiki_reach.py) | Check every page of a generated wiki is within two links of its front page, each link with a summary. |
 | [template/.agents/hooks.json](../template/.agents/hooks.json) | JSON data |
 | [template/.claude/settings.json](../template/.claude/settings.json) | JSON data |
 | [template/.codex/hooks.json](../template/.codex/hooks.json) | JSON data |
@@ -229,6 +261,39 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [template/tests/test_core.py.jinja](../template/tests/test_core.py.jinja) | Copier template |
 | [template/{{_copier_conf.answers_file}}.jinja](../template/%7B%7B_copier_conf.answers_file%7D%7D.jinja) | Copier template |
 | [tests/aes_addons/test_worktree_cleanup.py](../tests/aes_addons/test_worktree_cleanup.py) | Tests for the worktree-cleanup add-on against a throwaway repository, a bare remote and linked worktrees. |
+| [tests/checks/conftest.py](../tests/checks/conftest.py) | Checks-domain tests: reuse Lockstep shared project fixtures and isolate edit-guard logs. |
+| [tests/checks/lockstep_checks_support.py](../tests/checks/lockstep_checks_support.py) | Helpers that build small throwaway repositories for the commit checks to run on (from code2check's conftest). |
+| [tests/checks/test_check_arch.py](../tests/checks/test_check_arch.py) | Tests for turning the LikeC4 diagram into import-linter contracts. |
+| [tests/checks/test_check_changed.py](../tests/checks/test_check_changed.py) | Tests for the changed check: requirements whose text differs from a base revision, run on throwaway git repositories. |
+| [tests/checks/test_check_core_model.py](../tests/checks/test_check_core_model.py) | Tests for AGENTS.md OpenSpec capability index sync and adopt-when-changed Core Model check. |
+| [tests/checks/test_check_docmeta.py](../tests/checks/test_check_docmeta.py) | Tests for the docmeta check over a repository's wiki/ folder. |
+| [tests/checks/test_check_instructions.py](../tests/checks/test_check_instructions.py) | Tests for `lockstep check instructions` (the blocking instruction-file rules). |
+| [tests/checks/test_check_layout.py](../tests/checks/test_check_layout.py) | Whole-tree plan check (`lockstep check --repo PATH [--base REF] [--json]`). |
+| [tests/checks/test_check_layout_documents.py](../tests/checks/test_check_layout_documents.py) | Side-file validation and unplanned governed-file checks. |
+| [tests/checks/test_check_layout_package.py](../tests/checks/test_check_layout_package.py) | Lockstep installs from AES canonical. |
+| [tests/checks/test_check_layout_unplanned.py](../tests/checks/test_check_layout_unplanned.py) | A file the plan does not declare is reported under governed folders. |
+| [tests/checks/test_check_maintainability.py](../tests/checks/test_check_maintainability.py) | `lockstep check maintainability`: only findings this branch adds fail; old ones never do; off unless switched on. |
+| [tests/checks/test_check_mutation.py](../tests/checks/test_check_mutation.py) | `lockstep check mutation`: mutmut survivors by module, a broken run fails, one agent issue; per repository. |
+| [tests/checks/test_check_seams.py](../tests/checks/test_check_seams.py) | Tests for uniform check modes (`prior-art`, `layout`, `seams`), Python-native seams, `__all__` symbol gate, and `lockstep layout sync`. |
+| [tests/checks/test_check_show.py](../tests/checks/test_check_show.py) | Tests for `lockstep show`. |
+| [tests/checks/test_check_show_parts.py](../tests/checks/test_check_show_parts.py) | Tests for `lockstep status --parts`: each part's mode and its last planning-gate result. |
+| [tests/checks/test_check_sources.py](../tests/checks/test_check_sources.py) | Tests for the sources check. |
+| [tests/checks/test_check_sources_decisions.py](../tests/checks/test_check_sources_decisions.py) | Tests for decisions read from their existing `Governs:` and status lines. |
+| [tests/checks/test_check_suppressions.py](../tests/checks/test_check_suppressions.py) | Tests for the suppressions check: an added `# noqa`, `# type: ignore` or import-linter ignore names its reason. |
+| [tests/checks/test_check_test_first.py](../tests/checks/test_check_test_first.py) | Tests for the test-first check, run on real throwaway git repositories. |
+| [tests/checks/test_check_trace.py](../tests/checks/test_check_trace.py) | Tests for the trace check. |
+| [tests/checks/test_check_trace_quotes.py](../tests/checks/test_check_trace_quotes.py) | Tests for marked quotes of requirement text in Markdown documents, read by the trace check. |
+| [tests/checks/test_layout_scaffold.py](../tests/checks/test_layout_scaffold.py) | Missing planned Python files are scaffolded with pointer-only Implements: docstrings; existing files stay untouched. |
+| [tests/checks/test_project_docstrings.py](../tests/checks/test_project_docstrings.py) | Tests for the projection of requirement text into docstrings and status into plans. |
+| [tests/checks/test_project_facts.py](../tests/checks/test_project_facts.py) | Source-owned facts reach wiki blocks; stale copies fail without executing source. |
+| [tests/checks/test_project_graph.py](../tests/checks/test_project_graph.py) | Where ship finds the project graph: `$PROJECT_GRAPH`, else `planning.project_graph` on the default branch, else the old default (src/lockstep/checks/project_... |
+| [tests/checks/test_project_wiki.py](../tests/checks/test_project_wiki.py) | Prove the layout wiki: navigational capability pages, stale check, no pages without the switch, and unplanned exemption. |
+| [tests/checks/test_project_wiki_reach.py](../tests/checks/test_project_wiki_reach.py) | Every page of a generated wiki is within two links of its front page, each link with a summary. |
+| [tests/checks/test_pytest_plugin.py](../tests/checks/test_pytest_plugin.py) | Tests for the pytest plugin, the top-level wiring and the modes of `lockstep check project`. |
+| [tests/checks/test_pytest_plugin_skips.py](../tests/checks/test_pytest_plugin_skips.py) | Tests that Lockstep's pytest plugin never lets a skipped test count as a pass, run through a real pytest. |
+| [tests/checks/test_status_report.py](../tests/checks/test_status_report.py) | Tests for the status report. |
+| [tests/checks/test_status_report_links.py](../tests/checks/test_status_report_links.py) | Tests for the generated link file `docs/links.json` (spec lockstep-checks). |
+| [tests/checks/test_status_report_page.py](../tests/checks/test_status_report_page.py) | Tests for the generated docs status page. |
 | [tests/conftest.py](../tests/conftest.py) | Every test runs as on a clean machine: no machine-wide Git config, so no machine-wide hooks. |
 | [tests/guard/conftest.py](../tests/guard/conftest.py) | Guard-domain tests: reuse Lockstep's shared project fixtures and isolate edit-guard logs. |
 | [tests/guard/test_edit_guard.py](../tests/guard/test_edit_guard.py) | Behavior 5.1: at edit time the hook warns about an edit to a file the plan does not declare, and refuses it for a file the side file marks fixed (or everywhe... |
@@ -236,52 +301,20 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [tests/guard/test_init_repo.py](../tests/guard/test_init_repo.py) | `lockstep init` installs Lockstep in a repository: config, Claude Code and Codex hooks, lefthook. |
 | [tests/guard/test_shell_targets.py](../tests/guard/test_shell_targets.py) | Behavior 5.1 (lockstep-guard): the hook judges a shell command by the paths it writes, found the way code2check's guard finds them (ported from code2-templat... |
 | [tests/guard/test_starter_template.py](../tests/guard/test_starter_template.py) | Tests that the template in this repository renders a portable repository (spec starter-template). |
-| [tests/lockstep/checks/lockstep_checks_support.py](../tests/lockstep/checks/lockstep_checks_support.py) | Helpers that build small throwaway repositories for the commit checks to run on (from code2check's conftest). |
-| [tests/lockstep/checks/test_lockstep_check_arch.py](../tests/lockstep/checks/test_lockstep_check_arch.py) | Tests for turning the LikeC4 diagram into import-linter contracts. |
-| [tests/lockstep/checks/test_lockstep_check_changed.py](../tests/lockstep/checks/test_lockstep_check_changed.py) | Tests for the changed check: requirements whose text differs from a base revision, run on throwaway git repositories. |
-| [tests/lockstep/checks/test_lockstep_check_core_model.py](../tests/lockstep/checks/test_lockstep_check_core_model.py) | Tests for AGENTS.md OpenSpec capability index sync and adopt-when-changed Core Model check. |
-| [tests/lockstep/checks/test_lockstep_check_docmeta.py](../tests/lockstep/checks/test_lockstep_check_docmeta.py) | Tests for the docmeta check over a repository's wiki/ folder. |
-| [tests/lockstep/checks/test_lockstep_check_instructions.py](../tests/lockstep/checks/test_lockstep_check_instructions.py) | Tests for `lockstep check instructions` (the blocking instruction-file rules). |
-| [tests/lockstep/checks/test_lockstep_check_links.py](../tests/lockstep/checks/test_lockstep_check_links.py) | Tests for the generated link file `docs/links.json` (spec lockstep-checks). |
-| [tests/lockstep/checks/test_lockstep_check_maintainability.py](../tests/lockstep/checks/test_lockstep_check_maintainability.py) | `lockstep check maintainability`: only findings this branch adds fail; old ones never do; off unless switched on. |
-| [tests/lockstep/checks/test_lockstep_check_mutation.py](../tests/lockstep/checks/test_lockstep_check_mutation.py) | `lockstep check mutation`: mutmut survivors by module, a broken run fails, one agent issue; per repository. |
-| [tests/lockstep/checks/test_lockstep_check_parts.py](../tests/lockstep/checks/test_lockstep_check_parts.py) | Tests for `lockstep status --parts`: each part's mode and its last planning-gate result. |
-| [tests/lockstep/checks/test_lockstep_check_plugin.py](../tests/lockstep/checks/test_lockstep_check_plugin.py) | Tests for the pytest plugin, the top-level wiring and the modes of `lockstep check project`. |
-| [tests/lockstep/checks/test_lockstep_check_project.py](../tests/lockstep/checks/test_lockstep_check_project.py) | Tests for the projection of requirement text into docstrings and status into plans. |
-| [tests/lockstep/checks/test_lockstep_check_project_graph.py](../tests/lockstep/checks/test_lockstep_check_project_graph.py) | Where ship finds the project graph: `$PROJECT_GRAPH`, else `planning.project_graph` on the default branch, else the old default (src/lockstep/checks/project_... |
-| [tests/lockstep/checks/test_lockstep_check_quotes.py](../tests/lockstep/checks/test_lockstep_check_quotes.py) | Tests for marked quotes of requirement text in Markdown documents, read by the trace check. |
-| [tests/lockstep/checks/test_lockstep_check_seams.py](../tests/lockstep/checks/test_lockstep_check_seams.py) | Tests for uniform check modes (`prior-art`, `layout`, `seams`), Python-native seams, `__all__` symbol gate, and `lockstep layout sync`. |
-| [tests/lockstep/checks/test_lockstep_check_show.py](../tests/lockstep/checks/test_lockstep_check_show.py) | Tests for `lockstep show`. |
-| [tests/lockstep/checks/test_lockstep_check_skips.py](../tests/lockstep/checks/test_lockstep_check_skips.py) | Tests that Lockstep's pytest plugin never lets a skipped test count as a pass, run through a real pytest. |
-| [tests/lockstep/checks/test_lockstep_check_sources.py](../tests/lockstep/checks/test_lockstep_check_sources.py) | Tests for the sources check. |
-| [tests/lockstep/checks/test_lockstep_check_status.py](../tests/lockstep/checks/test_lockstep_check_status.py) | Tests for the status report. |
-| [tests/lockstep/checks/test_lockstep_check_status_page.py](../tests/lockstep/checks/test_lockstep_check_status_page.py) | Tests for the generated docs status page. |
-| [tests/lockstep/checks/test_lockstep_check_suppressions.py](../tests/lockstep/checks/test_lockstep_check_suppressions.py) | Tests for the suppressions check: an added `# noqa`, `# type: ignore` or import-linter ignore names its reason. |
-| [tests/lockstep/checks/test_lockstep_check_test_first.py](../tests/lockstep/checks/test_lockstep_check_test_first.py) | Tests for the test-first check, run on real throwaway git repositories. |
-| [tests/lockstep/checks/test_lockstep_check_trace.py](../tests/lockstep/checks/test_lockstep_check_trace.py) | Tests for the trace check. |
-| [tests/lockstep/checks/test_lockstep_checks_config.py](../tests/lockstep/checks/test_lockstep_checks_config.py) | `lockstep.yaml` sets each commit check to block, warn or off, and the other settings the checks read. |
-| [tests/lockstep/checks/test_lockstep_doc_projection.py](../tests/lockstep/checks/test_lockstep_doc_projection.py) | Source-owned facts reach wiki blocks; stale copies fail without executing source. |
-| [tests/lockstep/checks/test_lockstep_spec_reader.py](../tests/lockstep/checks/test_lockstep_spec_reader.py) | Tests for how the spec reader takes a requirement's statement text. |
+| [tests/guard/test_symbol_gate.py](../tests/guard/test_symbol_gate.py) | An added undeclared public symbol or changed declared signature is warned at edit and refused before commit. |
 | [tests/lockstep/conftest.py](../tests/lockstep/conftest.py) | Lockstep's tests: the example project is input the tests copy, not a test. |
 | [tests/lockstep/example-layout/lockstep.yaml](../tests/lockstep/example-layout/lockstep.yaml) | The smallest layout plan: OpenSpec says what the code must do, these rows say which files exist and why. |
 | [tests/lockstep/example-layout/openspec/specs/greeting/spec.md](../tests/lockstep/example-layout/openspec/specs/greeting/spec.md) | Greet a person by name. |
 | [tests/lockstep/fixtures/codex-cli-0.174.0-hooks.json](../tests/lockstep/fixtures/codex-cli-0.174.0-hooks.json) | JSON data |
 | [tests/lockstep/fixtures/prior-art-portable-ship.json](../tests/lockstep/fixtures/prior-art-portable-ship.json) | JSON data |
 | [tests/lockstep/lockstep_support.py](../tests/lockstep/lockstep_support.py) | Shared fixtures: the smallest layout example (example-layout), laid out and committed. |
-| [tests/lockstep/test_aes_plans_every_file.py](../tests/lockstep/test_aes_plans_every_file.py) | AES's `lockstep.yaml` governs `src/lockstep/` and projects a file-local catalog to `generated/files.md`. |
-| [tests/lockstep/test_lockstep_aes_bridge.py](../tests/lockstep/test_lockstep_aes_bridge.py) | Tests for layout-based `lockstep.aes_bridge` helpers and committed blob reads. |
-| [tests/lockstep/test_lockstep_check.py](../tests/lockstep/test_lockstep_check.py) | Whole-tree plan check (`lockstep check --repo PATH [--base REF] [--json]`). |
-| [tests/lockstep/test_lockstep_decisions.py](../tests/lockstep/test_lockstep_decisions.py) | Tests for decisions read from their existing `Governs:` and status lines. |
-| [tests/lockstep/test_lockstep_governs_its_own_package.py](../tests/lockstep/test_lockstep_governs_its_own_package.py) | AES's own `lockstep.yaml` plans every file in the Lockstep package, and its client settings run the edit hook. |
+| [tests/lockstep/test_aes_plans_every_file.py](../tests/lockstep/test_aes_plans_every_file.py) | AES's `lockstep.yaml` governs its 1-behavior domain packages and projects a file-local catalog to `generated/files.md`. |
+| [tests/lockstep/test_checks_config.py](../tests/lockstep/test_checks_config.py) | `lockstep.yaml` sets each commit check to block, warn or off, and the other settings the checks read. |
+| [tests/lockstep/test_lockstep_aes_bridge.py](../tests/lockstep/test_lockstep_aes_bridge.py) | Tests for layout-based `lockstep.plumbing.layout_io` helpers and committed blob reads. |
+| [tests/lockstep/test_lockstep_governs_its_own_package.py](../tests/lockstep/test_lockstep_governs_its_own_package.py) | AES's own `lockstep.yaml` governs its 1-behavior domain packages by OpenSpec convention, and its client settings run the edit hook. |
 | [tests/lockstep/test_lockstep_layout_plan.py](../tests/lockstep/test_lockstep_layout_plan.py) | Slice 2 of the one-tool design: the plan is OpenSpec plus `layout:` rows in lockstep.yaml, with no .aes/. |
-| [tests/lockstep/test_lockstep_layout_wiki.py](../tests/lockstep/test_lockstep_layout_wiki.py) | Prove the layout wiki: navigational capability pages, stale check, no pages without the switch, and unplanned exemption. |
-| [tests/lockstep/test_lockstep_openspec_text.py](../tests/lockstep/test_lockstep_openspec_text.py) | Tests for reading OpenSpec requirement blocks (`lockstep.openspec_text`). |
-| [tests/lockstep/test_lockstep_package.py](../tests/lockstep/test_lockstep_package.py) | Lockstep installs from AES canonical. |
-| [tests/lockstep/test_lockstep_scaffold.py](../tests/lockstep/test_lockstep_scaffold.py) | Missing planned Python files are scaffolded with pointer-only Implements: docstrings; existing files stay untouched. |
-| [tests/lockstep/test_lockstep_symbol_gate.py](../tests/lockstep/test_lockstep_symbol_gate.py) | An added undeclared public symbol or changed declared signature is warned at edit and refused before commit. |
-| [tests/lockstep/test_lockstep_unplanned_documents.py](../tests/lockstep/test_lockstep_unplanned_documents.py) | Side-file validation and unplanned governed-file checks. |
-| [tests/lockstep/test_lockstep_unplanned_files.py](../tests/lockstep/test_lockstep_unplanned_files.py) | A file the plan does not declare is reported under governed folders. |
-| [tests/lockstep/test_lockstep_wiki_reach.py](../tests/lockstep/test_lockstep_wiki_reach.py) | Every page of a generated wiki is within two links of its front page, each link with a summary. |
+| [tests/lockstep/test_lockstep_openspec_text.py](../tests/lockstep/test_lockstep_openspec_text.py) | Tests for reading OpenSpec requirement blocks (`lockstep.plumbing.openspec_io`). |
+| [tests/lockstep/test_openspec_io.py](../tests/lockstep/test_openspec_io.py) | Tests for how the spec reader takes a requirement's statement text. |
 | [tests/lockstep/test_plumbing_cross_platform.py](../tests/lockstep/test_plumbing_cross_platform.py) | Tests for cross-platform `lockstep.plumbing` helpers (`os_lock`, `shell_exec`, `verify`). |
 | [tests/lockstep/test_polyrepo_docmeta_session_start.py](../tests/lockstep/test_polyrepo_docmeta_session_start.py) | Tests for configurable cross-repo projections, docmeta folders, untraced modules, and SessionStart. |
 | [tests/ship/test_contract_lock.py](../tests/ship/test_contract_lock.py) | Tests for src/lockstep/contract_lock.py: refuse silent deletion or weakening of user-visible contract tests. |
