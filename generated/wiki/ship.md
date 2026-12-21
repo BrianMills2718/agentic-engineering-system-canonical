@@ -380,7 +380,7 @@ ID: `ship/one-driver-runs-a-plan-with-claude-or-codex` — Status: **implemented
 Implemented by:
 
 - `lockstep.plan_run` — [`src/lockstep/plan_run.py:1`](../../src/lockstep/plan_run.py#L1)
-- `lockstep.plan_run.ship_command` — [`src/lockstep/plan_run.py:478`](../../src/lockstep/plan_run.py#L478)
+- `lockstep.plan_run.ship_command` — [`src/lockstep/plan_run.py:476`](../../src/lockstep/plan_run.py#L476)
 
 - Scenario `each-agent-gets-its-own-command`: tested by `tests/lockstep/test_lockstep_plan_run.py::test_agent_commands` ([`tests/lockstep/test_lockstep_plan_run.py:219`](../../tests/lockstep/test_lockstep_plan_run.py#L219))
 - Scenario `the-driver-does-not-merge`: tested by `tests/lockstep/test_lockstep_plan_run.py::test_driver_does_not_merge` ([`tests/lockstep/test_lockstep_plan_run.py:230`](../../tests/lockstep/test_lockstep_plan_run.py#L230))
