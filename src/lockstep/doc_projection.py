@@ -4,8 +4,7 @@ Implements: lockstep-checks/declared-source-facts-have-one-authority,
     lockstep-checks/invalid-input-is-not-a-pass,
     lockstep-checks/installed-edit-and-merge-paths-maintain-facts,
     lockstep-checks/declared-record-arrays-project-as-rows,
-    lockstep-checks/projections-can-read-committed-facts-from-sibling-repositories,
-    lockstep-guard/antigravity-cli-hooks-run-lockstep-guard-refresh-and-session-start
+    lockstep-checks/projections-can-read-committed-facts-from-sibling-repositories
 
 Requirement text (generated):
     lockstep-checks/declared-source-facts-have-one-authority: `lockstep check project` SHALL
@@ -60,28 +59,6 @@ Requirement text (generated):
         If the sibling repository is absent locally (for example offloaded or in a single-repo
         clone), projection and `--check` SHALL skip that entry with an explicit warning rather than
         failing or silently claiming it was verified.
-    lockstep-guard/antigravity-cli-hooks-run-lockstep-guard-refresh-and-session-start:
-        `lockstep-hook --client antigravity` and `lockstep refresh --client antigravity` SHALL
-        translate Antigravity's camelCase `toolCall` payloads (`edit_file`, `write_file`,
-        `replace_file_content`, `multi_replace_file_content`, `write_to_file`, `run_command`) into
-        Lockstep's guard and refresh checks, log guard decisions, and emit Antigravity's JSON stdout
-        contract (`{"decision": "allow"|"deny", ...}` for `PreToolUse`, `{}` for `PostToolUse`).
-        Normal edits to implementing source files SHALL allow cleanly without injecting OpenSpec
-        prose at edit time (requirement statements live in synced docstrings). `lockstep init` and
-        the starter template SHALL install `.agents/hooks.json` under a named `"lockstep"` hook
-        entry (running from the repository root via `cd ..` because Antigravity runs commands in
-        `.agents/`) while preserving other named hooks, and the template SHALL include a flat
-        `SessionStart` handler returning `injectSteps` via `lockstep session-start --client
-        antigravity` (falling back to `generated/INDEX.md`, then `wiki/index.md`, then
-        `generated/wiki/index.md`).
-
-Current assessment (agent-authored):
-    Static source extraction, declared target fan-out, reactive `PostToolUse`
-    refresh (`generated/wiki/`, `generated/files.md`, and declared `projections:`)
-    for Claude Code, Codex, and Antigravity CLI, refresh traces, and read-only
-    staleness comparison are implemented. AES declares this module as the source
-    for its architecture and wiki assessment blocks. This narrative is an
-    assessment, not a substitute for measured test or native-host evidence.
 """
 from __future__ import annotations
 
@@ -492,8 +469,8 @@ def _run_refresh(root: Path, call: dict, rows: list[dict], run_facts: bool, run_
 
 def _client_edited_paths(call: dict) -> tuple[set[Path] | None, bool]:
     """Return `(edited_paths, skip)` for a client PostToolUse payload; read-only Bash calls set `skip=True`."""
-    from lockstep.hook import paths_from_call, shell_command
-    from lockstep.shell_targets import is_readonly_shell
+    from lockstep.guard_domain.edit_guard import paths_from_call, shell_command
+    from lockstep.guard_domain.shell_targets import is_readonly_shell
     paths = paths_from_call(call)
     if paths:
         cwd = Path(call.get('cwd') or os.getcwd())
@@ -510,7 +487,7 @@ def _read_client_call(client: str | None) -> dict:
     if not isinstance(call, dict):
         raise ProjectionError('hook input must be a JSON object')
     if client == 'antigravity':
-        from lockstep.hook import _normalize_antigravity
+        from lockstep.guard_domain.edit_guard import _normalize_antigravity
         return _normalize_antigravity(call)
     return call
 
@@ -536,7 +513,7 @@ def refresh_cli(argv: list[str]) -> int:
         args = parser.parse_args(argv)
     except SystemExit as exc:
         return int(exc.code or 0)
-    from lockstep.telemetry import log_refresh
+    from lockstep.guard_domain.hook_telemetry import log_refresh
     call: dict = {}
     root = None
     try:

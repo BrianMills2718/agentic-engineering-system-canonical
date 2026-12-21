@@ -2,13 +2,9 @@
 
 Used by both the edit hook (`lockstep.hook`) and the whole-tree check (`lockstep.check`).
 
-Implements: lockstep-guard/a-refusal-lists-the-files-the-plan-allows, lockstep-checks/the-plan-is-openspec-plus-layout-rows
+Implements: lockstep-checks/the-plan-is-openspec-plus-layout-rows
 
 Requirement text (generated):
-    lockstep-guard/a-refusal-lists-the-files-the-plan-allows: When the edit hook refuses (or warns
-        about) a write to a file the plan does not name, its message SHALL also list the files the
-        plan does allow, read from `lockstep.yaml` `layout:` rows: those in the refused file's
-        folder first, at most 15, then "and N more".
     lockstep-checks/the-plan-is-openspec-plus-layout-rows: In a repository whose `lockstep.yaml` has
         a `layout:` list, Lockstep SHALL take the planned files from the `layout:` rows (path,
         purpose, the OpenSpec requirements it implements, its tests, optionally its typed exports),

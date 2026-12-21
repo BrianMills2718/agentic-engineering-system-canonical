@@ -291,7 +291,7 @@ def test_refresh_ignores_unrelated_file_edit(tmp_path, monkeypatch):
 @pytest.mark.req('lockstep-checks/installed-post-edit-hook-refreshes-and-precommit-rejects-stale', existing=True)
 @pytest.mark.parametrize('client', ['claude', 'codex'])
 def test_installed_post_edit_hook_refreshes_and_precommit_rejects_stale(tmp_path, client):
-    from lockstep.init_repo import init_repo
+    from lockstep.guard_domain.init_repo import init_repo
     root = _repo(tmp_path)
     init_repo(root, owner='Acme', source='git+https://example.invalid/tool')
     rel = '.claude/settings.json' if client == 'claude' else '.codex/hooks.json'
@@ -500,7 +500,7 @@ def test_refresh_updates_generated_wiki_and_file_index_on_source_edit(tmp_path, 
     assert len(trace_file.read_text().splitlines()) == before_lines
 
 
-@pytest.mark.req('lockstep-guard/antigravity-posttooluse-refreshes-generated-wiki-and-prints-valid-json')
+@pytest.mark.req('edit-guard/antigravity-posttooluse-refreshes-generated-wiki-and-prints-valid-json', existing=True)
 def test_antigravity_posttooluse_refreshes_generated_wiki_and_prints_valid_json(tmp_path, monkeypatch, capsys):
     import io
     from lockstep.doc_projection import refresh_cli

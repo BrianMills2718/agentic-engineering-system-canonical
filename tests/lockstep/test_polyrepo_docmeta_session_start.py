@@ -8,8 +8,8 @@ import subprocess
 import pytest
 
 from lockstep.checks.cli import run as check_run
-from lockstep.init_repo import init_repo
-from lockstep.session_start import session_start_cli
+from lockstep.guard_domain.init_repo import init_repo
+from lockstep.guard_domain.session_start import session_start_cli
 
 
 def _git(repo: Path, *args: str) -> str:
@@ -164,7 +164,7 @@ def test_untraced_public_modules_obey_off_warn_and_block_modes(tmp_path: Path, c
     assert check_run(["trace", "--repo", str(tmp_path)]) == 0
 
 
-@pytest.mark.req("lockstep-guard/sessionstart-emits-active-specs-baseline-docs-wiki-index-and-stale-checkout-warning-per-client")
+@pytest.mark.req("session-start/sessionstart-emits-active-specs-baseline-docs-wiki-index-and-stale-checkout-warning-per-client", existing=True)
 def test_sessionstart_emits_orientation_and_stale_checkout_warning_per_client(tmp_path: Path, capsys) -> None:
     remote = _init_git(tmp_path / "remote")
     (remote / "README.md").write_text("base\n", encoding="utf-8")
@@ -217,7 +217,7 @@ def test_sessionstart_emits_orientation_and_stale_checkout_warning_per_client(tm
     assert json.loads(capsys.readouterr().out) == {}
 
 
-@pytest.mark.req("lockstep-guard/lockstep-init-installs-sessionstart-hooks-across-claude-codex-and-antigravity")
+@pytest.mark.req("session-start/lockstep-init-installs-sessionstart-hooks-across-claude-codex-and-antigravity", existing=True)
 def test_lockstep_init_installs_sessionstart_hooks_across_clients(tmp_path: Path) -> None:
     repo = _init_git(tmp_path / "repo")
     (repo / ".claude").mkdir()
@@ -255,7 +255,7 @@ def test_lockstep_init_installs_sessionstart_hooks_across_clients(tmp_path: Path
     assert "lockstep session-start --client antigravity" in agy["lockstep"]["SessionStart"][0]["command"]
 
 
-@pytest.mark.req("lockstep-guard/sessionstart-appends-red-criteria-rows-for-claude-codex-and-antigravity")
+@pytest.mark.req("session-start/sessionstart-appends-red-criteria-rows-for-claude-codex-and-antigravity", existing=True)
 def test_sessionstart_appends_red_criteria_rows_for_all_clients(tmp_path: Path, capsys) -> None:
     repo = _init_git(tmp_path / "criteria-repo")
     (repo / "asks.json").write_text(
@@ -286,7 +286,7 @@ def test_sessionstart_appends_red_criteria_rows_for_all_clients(tmp_path: Path, 
         assert "R3" not in msg and "R4" not in msg
 
 
-@pytest.mark.req("lockstep-guard/sessionstart-prefers-wiki-index-md-over-generated-wiki-index-md-when-both-exist")
+@pytest.mark.req("session-start/sessionstart-prefers-wiki-index-md-over-generated-wiki-index-md-when-both-exist", existing=True)
 def test_sessionstart_prefers_wiki_index_over_generated_wiki_index(tmp_path: Path, capsys) -> None:
     repo = _init_git(tmp_path / "frontdoor")
     (repo / "wiki").mkdir()

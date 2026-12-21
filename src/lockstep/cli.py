@@ -38,9 +38,9 @@ _CLI_USAGE = (
 
 _SUBCOMMANDS = {
     "refresh": ("lockstep.doc_projection", "refresh_cli"),
-    "session-start": ("lockstep.session_start", "session_start_cli"),
-    "telemetry": ("lockstep.telemetry", "telemetry_cli"),
-    "init": ("lockstep.init_repo", "init_cli"),
+    "session-start": ("lockstep.guard_domain.session_start", "session_start_cli"),
+    "telemetry": ("lockstep.guard_domain.hook_telemetry", "telemetry_cli"),
+    "init": ("lockstep.guard_domain.init_repo", "init_cli"),
     "record-tree": ("lockstep.checks.status", "record_tree_cli"),
     "status": ("lockstep.checks.cli", "run_status"),
     "show": ("lockstep.checks.cli", "run_show"),

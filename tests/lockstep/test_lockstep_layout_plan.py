@@ -401,7 +401,7 @@ def _warn_hook(call: dict, monkeypatch, capsys) -> dict:
     return json.loads(out)["hookSpecificOutput"] if out.strip() else {}
 
 
-@pytest.mark.req("lockstep-guard/writing-a-note-outside-every-home-is-warned-about")
+@pytest.mark.req("edit-guard/writing-a-note-outside-every-home-is-warned-about", existing=True)
 def test_writing_a_note_outside_every_home_is_warned_about(lay, monkeypatch, capsys):
     _with_homes(lay)
     _commit_all(lay)

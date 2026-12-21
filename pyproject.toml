@@ -35,7 +35,7 @@ mutation = ["mutmut==3.8.1"]
 [project.scripts]
 # Lockstep: OpenSpec + LikeC4 + generated navigation + narrow PreToolUse guard + ship.
 lockstep = "lockstep.cli:cli"
-lockstep-hook = "lockstep.hook:main"
+lockstep-hook = "lockstep.guard_domain.edit_guard:main"
 # The merge command (moved from scripts/ship.py on 2026-11-20 so uvx installs it from the public repository).
 ship = "lockstep.ship_domain.ship_merge:main"
 # Sets the GitHub ruleset that makes a repository's default branch require ship's `ship` commit status.
@@ -64,7 +64,7 @@ git_describe_command = "git describe --dirty --tags --long --match 'v[0-9]*'"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 # a linked worktree shares the main checkout's venv; import this tree's source
-pythonpath = ["src"]
+pythonpath = ["src", "tests/lockstep"]
 markers = ["req(capability_scenario): source requirement and scenario exercised", "slow: end-to-end test taking tens of seconds; skipped by make check, run by make check-full"]
 
 [tool.lockstep]
@@ -82,7 +82,7 @@ paths_to_mutate = ["src/lockstep/"]
 # its own tests (tests/lockstep/test_lockstep_layout_plan.py) need git, so they are deselected below and its
 # mutants would all look untested
 do_not_mutate = ["src/lockstep/layout_plan.py", "src/lockstep/checks/maintainability.py"]
-pytest_add_cli_args_test_selection = ["tests/lockstep/", "tests/ship/"]
+pytest_add_cli_args_test_selection = ["tests/lockstep/", "tests/ship/", "tests/guard/"]
 pytest_add_cli_args = [
   "-m", "not slow", "-p", "no:cacheprovider",
   "--deselect", "tests/lockstep/checks/test_lockstep_check_plugin.py::test_plugin_and_the_ini_marker_can_both_register",
