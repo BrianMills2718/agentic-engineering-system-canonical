@@ -14,8 +14,8 @@
       "evidence": "Bounded Claude/Codex hook payload capture is proved (Q26/Q27). Remaining open: verify a fresh default user session in a new template copy loads hooks and syncs without manual trust flags.",
       "sources": [
         "docs/architecture/LOCKSTEP.md",
-        "src/lockstep/checks/project.py",
-        "src/lockstep/doc_projection.py",
+        "src/lockstep/checks_domain/project_docstrings.py",
+        "src/lockstep/checks_domain/project_facts.py",
         "evidence/runs/projection-worked-20261113.json",
         "evidence/runs/projection-self-adoption-20261113.json",
         "evidence/runs/projection-native-20261113.jsonl"

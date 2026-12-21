@@ -52,3 +52,32 @@ def test_every_package_file_is_planned_and_the_hook_refuses_an_unplanned_one(tmp
     decision = json.loads(out.stdout or "{}").get("hookSpecificOutput", {})
     assert decision.get("permissionDecision") == "deny", out.stdout + out.stderr
     assert "lockstep.yaml" in decision.get("permissionDecisionReason", "")
+
+
+def test_canonical_antigravity_hooks_execute_natively_in_host_shell(tmp_path):
+    """Canonical's `.agents/hooks.json` runs natively via `cmd /c` (Windows) or `sh -c` (Unix) without failing open."""
+    cfg = json.loads((ROOT / ".agents/hooks.json").read_text(encoding="utf-8"))["lockstep"]
+    pre_cmd = cfg["PreToolUse"][0]["hooks"][0]["command"]
+    start_cmd = cfg["SessionStart"][0]["command"]
+    shell_argv = (lambda cmd: ["cmd", "/c", cmd]) if sys.platform == "win32" else (lambda cmd: ["sh", "-c", cmd])
+    env = {**os.environ, "XDG_STATE_HOME": str(tmp_path / "state")}
+    env.pop("LOCKSTEP_LOG_DIR", None)
+
+    pre_call = {
+        "hookEventName": "PreToolUse",
+        "cwd": str(ROOT),
+        "toolCall": {"name": "edit_file", "args": {"Path": str(ROOT / "generated/INDEX.md")}},
+    }
+    pre = subprocess.run(shell_argv(pre_cmd), input=json.dumps(pre_call), capture_output=True, text=True,
+                         cwd=ROOT / ".agents", env=env, timeout=30)
+    assert pre.returncode == 0, pre.stdout + pre.stderr
+    pre_out = json.loads(pre.stdout)
+    assert pre_out.get("decision") == "deny", pre_out
+
+    start = subprocess.run(shell_argv(start_cmd), input=json.dumps({"hookEventName": "SessionStart", "cwd": str(ROOT)}),
+                           capture_output=True, text=True, cwd=ROOT / ".agents", env=env, timeout=30)
+    assert start.returncode == 0, start.stdout + start.stderr
+    start_out = json.loads(start.stdout)
+    msg = start_out["injectSteps"][0]["systemMessage"]["systemMessage"]
+    assert "Repository Routing Index" in msg and "Current working baseline" not in msg
+

@@ -6,6 +6,17 @@ import re
 import subprocess
 from typing import NamedTuple
 
+__all__ = [
+    "ConfigError",
+    "DEFAULT_HUMAN_PATTERN",
+    "LIKEC4",
+    "SIDE_FILE",
+    "TimedCheck",
+    "outside_fences",
+    "parse_check_settings",
+    "project_graph_problem",
+]
+
 SIDE_FILE = "lockstep.yaml"
 LIKEC4 = "likec4@1.60.0"
 DEFAULT_HUMAN_PATTERN = "brian"

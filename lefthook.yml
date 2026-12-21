@@ -9,4 +9,4 @@ remotes:
 pre-commit:
   commands:
     aes-doc-facts:
-      run: make check-doc-facts
+      run: uv run python -m lockstep.plumbing.verify --step doc-facts

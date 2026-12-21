@@ -1,9 +1,15 @@
 schema: lockstep.side.v1
 owner: BrianMills2718
 checks:
+  core-model: block
   layout: block
   maintainability: block
   mutation: block
+  seams: block
+seams:
+- lockstep.contracts
+session_start:
+  specs: false
 ship:
   check: uv run --all-extras python -m lockstep.plumbing.verify
   check_budget:
