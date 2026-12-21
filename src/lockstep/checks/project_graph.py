@@ -3,6 +3,21 @@ branch at origin, else the old default `~/code2/aes-config/PROJECT_GRAPH.json`.
 
 Only the folder matters to `ship`: `graph-config.yaml` beside the graph names where the plan list lives. The value is a
 local file path, never a git address, because ship reads that file from disk.
+
+Status: Active; resolves project graph path from `PROJECT_GRAPH` or default-branch `lockstep.yaml`.
+
+Implements: project-graph/the-project-graph-is-named-in-lockstep-yaml
+
+Requirement text (generated):
+    project-graph/the-project-graph-is-named-in-lockstep-yaml: `ship` SHALL find the project graph,
+        whose folder holds `graph-config.yaml`, from `$PROJECT_GRAPH` when set, else from
+        `planning.project_graph` in `lockstep.yaml` on the default branch at `origin` (never from
+        the branch being shipped), else from `~/code2/aes-config/PROJECT_GRAPH.json`. When it reads
+        the plan list it SHALL print and log `ship: project graph: <folder> (<source>)`, the source
+        being `$PROJECT_GRAPH`, `lockstep.yaml planning.project_graph` or `default`. The value SHALL
+        be a local path to a `.json` file starting with `~` or `/`; any other value (a git address,
+        a relative path, a folder) SHALL be named by the side-file check and SHALL be a plan-list
+        refusal at merge time, naming the value.
 """
 
 from __future__ import annotations
@@ -35,18 +50,6 @@ def project_graph_problem(value: object) -> str | None:
 def project_graph(repo: Path) -> tuple[Path, str]:
     """The project graph's path and the source that named it.
 
-    Implements: ship/the-project-graph-is-named-in-lockstep-yaml
-
-    Requirement text (generated):
-        ship/the-project-graph-is-named-in-lockstep-yaml: `ship` SHALL find the project graph, whose
-            folder holds `graph-config.yaml`, from `$PROJECT_GRAPH` when set, else from
-            `planning.project_graph` in `lockstep.yaml` on the default branch at `origin` (never
-            from the branch being shipped), else from `~/code2/aes-config/PROJECT_GRAPH.json`. When
-            it reads the plan list it SHALL print and log `ship: project graph: <folder>
-            (<source>)`, the source being `$PROJECT_GRAPH`, `lockstep.yaml planning.project_graph`
-            or `default`. The value SHALL be a local path to a `.json` file starting with `~` or
-            `/`; any other value (a git address, a relative path, a folder) SHALL be named by the
-            side-file check and SHALL be a plan-list refusal at merge time, naming the value.
 
     Raises:
         ConfigError: `lockstep.yaml` on the default branch is not YAML, or names an unusable `planning.project_graph`.

@@ -36,7 +36,7 @@ rows in [`lockstep.yaml`](../../lockstep.yaml).
 
 ## 6. Runtime view
 
-How the Lean AES v2 loop works: [LOCKSTEP.md](LOCKSTEP.md) and the [ship spec](../../openspec/specs/ship/spec.md); machine-wide rules and feedback scripts live in `code2-workspace` (see [SYSTEM_BOUNDARY.md](SYSTEM_BOUNDARY.md#owned-outside-this-repository)).
+How the Lean AES v2 loop works: [LOCKSTEP.md](LOCKSTEP.md) and the [ship spec](../../openspec/specs/ship-merge/spec.md); machine-wide rules and feedback scripts live in `code2-workspace` (see [SYSTEM_BOUNDARY.md](SYSTEM_BOUNDARY.md#owned-outside-this-repository)).
 
 ## 7. Deployment view
 

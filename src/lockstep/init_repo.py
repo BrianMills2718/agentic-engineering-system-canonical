@@ -124,7 +124,7 @@ from ruamel.yaml.error import YAMLError
 from lockstep.checks.config import CHECK_NAMES, DEFAULT_OFF, DEFAULT_WARN
 from lockstep.checks.sources import DEFAULT_HUMAN_PATTERN
 from lockstep.layout_plan import standard_document_homes
-from lockstep.ship_sprawl import default_max_prod_lines
+from lockstep.ship_domain.ship_sprawl import default_max_prod_lines
 from lockstep.side_file import guard_mode
 
 SOURCE = "git+https://github.com/BrianMills2718/agentic-engineering-system-canonical"

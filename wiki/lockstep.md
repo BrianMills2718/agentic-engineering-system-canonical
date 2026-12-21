@@ -21,7 +21,7 @@ engine retired from `main` in Trim Slice 3 behind tag `v0.1.0`); required
 behavior lives in
 [lockstep-checks](../openspec/specs/lockstep-checks/spec.md),
 [lockstep-guard](../openspec/specs/lockstep-guard/spec.md), and
-[ship](../openspec/specs/ship/spec.md).
+[ship](../openspec/specs/ship-merge/spec.md).
 
 ## What it is
 
@@ -58,7 +58,7 @@ and the [source-local facts specification](../openspec/specs/lockstep-checks/spe
 | --- | --- |
 | How are files and behavior planned and indexed? | [Checks spec](../openspec/specs/lockstep-checks/spec.md), [layout adapter](../src/lockstep/layout_plan.py), [wiki/file index](../src/lockstep/layout_wiki.py), [scaffold](../src/lockstep/scaffold.py) |
 | How do guards and post-edit refreshes run across clients? | [Guard spec](../openspec/specs/lockstep-guard/spec.md), [hook](../src/lockstep/hook.py), [fact projector](../src/lockstep/doc_projection.py), [init](../src/lockstep/init_repo.py) |
-| What is checked before committing and merging? | [Whole-tree check](../src/lockstep/check.py), [ship](../src/lockstep/ship.py), [ship spec](../openspec/specs/ship/spec.md) |
+| What is checked before committing and merging? | [Whole-tree check](../src/lockstep/check.py), [ship](../src/lockstep/ship.py), [ship spec](../openspec/specs/ship-merge/spec.md) |
 | What does current status mean? | [Status implementation](../src/lockstep/checks/status.py), [parts report](../src/lockstep/checks/parts.py) |
 | Which examples exercise these mechanisms? | [Layout tests](../tests/lockstep/test_lockstep_layout_plan.py), [hook tests](../tests/lockstep/test_lockstep_hook.py), [whole-tree tests](../tests/lockstep/test_lockstep_check.py), [status tests](../tests/lockstep/checks/test_lockstep_check_status.py) |
 

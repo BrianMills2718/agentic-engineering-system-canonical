@@ -20,11 +20,11 @@ model {
   }
   ls_ship = package 'ship' {
     description 'Runs repository checks, reads hidden acceptance evidence and merges the commit that passed'
-    metadata { python 'lockstep.ship' }
+    metadata { python 'lockstep.ship_domain.ship_merge' }
   }
   ls_plan_run = package 'run-plan' {
     description 'Runs one plan in a fresh worktree and records the run'
-    metadata { python 'lockstep.plan_run' }
+    metadata { python 'lockstep.ship_domain.plan_run' }
   }
   ls_checks -> ls_core 'imports'
   ls_hook -> ls_core 'imports'

@@ -83,7 +83,7 @@ from pathlib import Path
 
 from lockstep.checks.changed import compare_with, extract
 from lockstep.gitio import git as _git
-from lockstep.ship_sprawl import budget_findings, count_prod_lines
+from lockstep.ship_domain.ship_sprawl import budget_findings, count_prod_lines
 
 RUFF = ["uvx", "ruff@0.14.0", "check", "--isolated", "--select", "BLE,S110,S112,C901", "--output-format", "json", "--exit-zero"]
 WINDOW = 6  # code lines in a duplicate window
@@ -191,7 +191,7 @@ def _base_findings(root: Path, base: str, folders: list[str]) -> dict:
     sha = _git(root, "rev-parse", base).strip()
     common = Path(_git(root, "rev-parse", "--git-common-dir").strip())
     common = common if common.is_absolute() else root / common
-    from lockstep import ship_sprawl
+    from lockstep.ship_domain import ship_sprawl
     script = hashlib.sha256(Path(__file__).read_bytes() + Path(ship_sprawl.__file__).read_bytes() + ",".join(folders).encode()).hexdigest()[:16]
     cached = common / "maintainability-ratchet" / f"{sha}-{script}.json"
     try:

@@ -73,7 +73,7 @@ install `ship` with `uvx --from git+https://github.com/BrianMills2718/agentic-en
 It needs `git`, `uv` and a logged-in [GitHub CLI](https://cli.github.com/). `ship` automatically routes `gh` calls
 by the repository's `origin` owner (`github_accounts:` in `graph-config.yaml` or a matching `gh-<owner>` wrapper on
 `PATH`, unless `GH_CONFIG_DIR` or `SHIP_GH` is explicitly set) and keeps the current lane when invoked from inside it
-unless `--sweep-current` is passed. Spec: [ship](openspec/specs/ship/spec.md) (covers `ship`, `plan-run`, and `prior-art-check`).
+unless `--sweep-current` is passed. Spec: [ship](openspec/specs/ship-merge/spec.md) (covers `ship`, `plan-run`, and `prior-art-check`).
 
 ## Install Lockstep in a repository
 

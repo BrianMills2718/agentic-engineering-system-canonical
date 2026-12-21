@@ -5,17 +5,6 @@ under `--mode` (default block, the shipped default), then a count. A run whose r
 (`check_source` `branch`) passes the bootstrap path. Usage:
 `python scripts/replay_check_choice.py [--mode block] [DIR]` (DIR defaults to ~/code2/.ship-logs/planning-verdicts).
 
-Implements: ship/every-ship-run-records-which-check-it-used
-
-Requirement text (generated):
-    ship/every-ship-run-records-which-check-it-used: For every run that reaches the check choice,
-        `ship` SHALL print and log which check it used and where it came from (`committed`,
-        `makefile`, `flag`, or `branch` for the bootstrap path), and SHALL append one line to
-        `planning-verdicts/<date>.jsonl` (gate `check-choice`) holding `check`, `check_source`,
-        `committed_check` (the repository's own check, or null) and `flag_overrode_check` (true when
-        a flag differed from it), with the override mode and outcome (`pass`, `warn`, `refuse` or
-        `off`). `scripts/replay_check_choice.py` SHALL replay those lines through the same decision
-        code `ship` uses, under a given override mode, and print each run that would now be refused.
 """
 from __future__ import annotations
 
@@ -25,7 +14,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from lockstep.ship_check_choice import decide  # noqa: E402  # imported after src is put on sys.path
+from lockstep.ship_domain.ship_check_choice import decide  # noqa: E402  # imported after src is put on sys.path
 
 
 def main(argv: list[str] | None = None) -> int:

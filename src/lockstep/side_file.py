@@ -218,7 +218,8 @@ def side_file_problems(root: Path, plan: dict) -> list[str]:
     if regen is not None and (not isinstance(regen, list) or not all(_text(g) for g in regen)):
         problems.append(f"{SIDE_FILE}: addons.worktree-cleanup.regenerable must be a list of path globs, such as [\"docs/links.json\"].")
     problems.extend(_planning_setting_problems(data))
-    from lockstep.ship_check_choice import ConfigError, parse_check_settings  # ship.check / ship.check_override
+    from lockstep.contracts import ConfigError
+    from lockstep.ship_domain.ship_check_choice import parse_check_settings  # ship.check / ship.check_override
     try:
         parse_check_settings(data)
     except ConfigError as exc:

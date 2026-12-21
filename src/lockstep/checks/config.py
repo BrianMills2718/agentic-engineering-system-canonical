@@ -100,8 +100,7 @@ PLANNING_DEFAULT = "off"
 INTENT_CHECK_DEFAULT = "warn"
 
 
-class ConfigError(ValueError):
-    """`lockstep.yaml` holds a value the commit checks cannot use."""
+from lockstep.contracts import ConfigError as ConfigError
 
 
 @dataclass(frozen=True)
@@ -207,19 +206,7 @@ def check_modes(data: object) -> dict[str, str]:
 
 
 def check_setting(repo: Path, name: str) -> str:
-    """`checks.<name>` from `lockstep.yaml` on the default branch at origin, ignoring unknown sibling check names.
-
-    Implements: ship/ship-prior-art-gate-obeys-checks-prior-art-from-the-default-branch
-
-    Requirement text (generated):
-        ship/ship-prior-art-gate-obeys-checks-prior-art-from-the-default-branch: `ship` MUST read
-            `checks.prior-art` from `lockstep.yaml` on the default branch at `origin` (defaulting to
-            `block`, tolerating unknown sibling check names written by newer Lockstep versions) and
-            record each run's verdict in `planning-verdicts/` (shown by `lockstep status --parts`):
-            `off` MUST skip the prior-art check, `warn` MUST run it and merge with a warning when a
-            change lacks a valid record (still refusing when the check tool itself cannot run), and
-            `block` MUST refuse merges with missing or invalid prior-art records.
-    """
+    """`checks.<name>` from `lockstep.yaml` on the default branch at origin, ignoring unknown sibling check names."""
     try:
         data = yaml.safe_load(_on_default_branch(repo, SIDE_FILE))
     except yaml.YAMLError as exc:

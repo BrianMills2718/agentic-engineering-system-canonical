@@ -56,22 +56,52 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [docs/planning/open-questions.json](../docs/planning/open-questions.json) | JSON data |
 | [docs/planning/trace-accepted.txt](../docs/planning/trace-accepted.txt) | Text file |
 | [lefthook.yml](../lefthook.yml) | YAML configuration |
-| [lockstep.yaml](../lockstep.yaml) | Lockstep governs its own package: every file under src/lockstep/ is a layout row, and the edit hook refuses an unplanned one (openspec lockstep-checks/lockst... |
+| [lockstep.yaml](../lockstep.yaml) | YAML configuration |
 | [lychee.toml](../lychee.toml) | Wiki citations link to a line on GitHub (`file.md#L9`); offline, lychee reads that as a missing heading. |
 | [openspec/changes/archive/.gitkeep](../openspec/changes/archive/.gitkeep) | Repository file |
 | [openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/proposal.md](../openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/proposal.md) | Change: Reconcile docs, CLI retirement message, open-questions register, and spec drift (Phase A) |
 | [openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/specs/lockstep-checks/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/specs/lockstep-guard/spec.md](../openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/specs/lockstep-guard/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/tasks.md](../openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/tasks.md) | Tasks: Phase A docs reconciliation and consolidation |
-| [openspec/changes/archive/2026-12-21-aes-core-design/proposal.md](../openspec/changes/archive/2026-12-21-aes-core-design/proposal.md) | Change: Reconcile AES Core Design (generated/INDEX.md, 1-to-1 upward Status:, deduplicated docstrings, DECISIONS.md parsing, greenfield 1-behavior-per-file t... |
-| [openspec/changes/archive/2026-12-21-aes-core-design/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-21-aes-core-design/specs/lockstep-checks/spec.md) | Delta for lockstep-checks |
-| [openspec/changes/archive/2026-12-21-aes-core-design/specs/lockstep-guard/spec.md](../openspec/changes/archive/2026-12-21-aes-core-design/specs/lockstep-guard/spec.md) | Delta for lockstep-guard |
-| [openspec/changes/archive/2026-12-21-aes-core-design/tasks.md](../openspec/changes/archive/2026-12-21-aes-core-design/tasks.md) | Tasks: Reconcile AES Core Design |
+| [openspec/changes/archive/2026-12-21-refactor-ship-domain/proposal.md](../openspec/changes/archive/2026-12-21-refactor-ship-domain/proposal.md) | Refactor `ship` Domain into 1-Behavior-Per-File Specifications and Modules |
+| [openspec/changes/archive/2026-12-21-refactor-ship-domain/specs/contract-lock/spec.md](../openspec/changes/archive/2026-12-21-refactor-ship-domain/specs/contract-lock/spec.md) | contract-lock Delta Specification |
+| [openspec/changes/archive/2026-12-21-refactor-ship-domain/specs/criteria-coverage/spec.md](../openspec/changes/archive/2026-12-21-refactor-ship-domain/specs/criteria-coverage/spec.md) | criteria-coverage Delta Specification |
+| [openspec/changes/archive/2026-12-21-refactor-ship-domain/specs/delivery-gate/spec.md](../openspec/changes/archive/2026-12-21-refactor-ship-domain/specs/delivery-gate/spec.md) | delivery-gate Delta Specification |
+| [openspec/changes/archive/2026-12-21-refactor-ship-domain/specs/intent-gate/spec.md](../openspec/changes/archive/2026-12-21-refactor-ship-domain/specs/intent-gate/spec.md) | intent-gate Delta Specification |
+| [openspec/changes/archive/2026-12-21-refactor-ship-domain/specs/plan-run/spec.md](../openspec/changes/archive/2026-12-21-refactor-ship-domain/specs/plan-run/spec.md) | plan-run Delta Specification |
+| [openspec/changes/archive/2026-12-21-refactor-ship-domain/specs/prior-art/spec.md](../openspec/changes/archive/2026-12-21-refactor-ship-domain/specs/prior-art/spec.md) | prior-art Delta Specification |
+| [openspec/changes/archive/2026-12-21-refactor-ship-domain/specs/privacy-gate/spec.md](../openspec/changes/archive/2026-12-21-refactor-ship-domain/specs/privacy-gate/spec.md) | privacy-gate Delta Specification |
+| [openspec/changes/archive/2026-12-21-refactor-ship-domain/specs/project-graph/spec.md](../openspec/changes/archive/2026-12-21-refactor-ship-domain/specs/project-graph/spec.md) | project-graph Delta Specification |
+| [openspec/changes/archive/2026-12-21-refactor-ship-domain/specs/ship-budget/spec.md](../openspec/changes/archive/2026-12-21-refactor-ship-domain/specs/ship-budget/spec.md) | ship-budget Delta Specification |
+| [openspec/changes/archive/2026-12-21-refactor-ship-domain/specs/ship-check-choice/spec.md](../openspec/changes/archive/2026-12-21-refactor-ship-domain/specs/ship-check-choice/spec.md) | ship-check-choice Delta Specification |
+| [openspec/changes/archive/2026-12-21-refactor-ship-domain/specs/ship-fast-lane/spec.md](../openspec/changes/archive/2026-12-21-refactor-ship-domain/specs/ship-fast-lane/spec.md) | ship-fast-lane Delta Specification |
+| [openspec/changes/archive/2026-12-21-refactor-ship-domain/specs/ship-merge/spec.md](../openspec/changes/archive/2026-12-21-refactor-ship-domain/specs/ship-merge/spec.md) | ship-merge Delta Specification |
+| [openspec/changes/archive/2026-12-21-refactor-ship-domain/specs/ship-regen/spec.md](../openspec/changes/archive/2026-12-21-refactor-ship-domain/specs/ship-regen/spec.md) | ship-regen Delta Specification |
+| [openspec/changes/archive/2026-12-21-refactor-ship-domain/specs/ship-sprawl/spec.md](../openspec/changes/archive/2026-12-21-refactor-ship-domain/specs/ship-sprawl/spec.md) | ship-sprawl Delta Specification |
+| [openspec/changes/archive/2026-12-21-refactor-ship-domain/specs/ship-status/spec.md](../openspec/changes/archive/2026-12-21-refactor-ship-domain/specs/ship-status/spec.md) | ship-status Delta Specification |
+| [openspec/changes/archive/2026-12-21-refactor-ship-domain/specs/ship/spec.md](../openspec/changes/archive/2026-12-21-refactor-ship-domain/specs/ship/spec.md) | ship Delta Specification |
+| [openspec/changes/archive/2026-12-21-refactor-ship-domain/specs/ui-critic-gate/spec.md](../openspec/changes/archive/2026-12-21-refactor-ship-domain/specs/ui-critic-gate/spec.md) | ui-critic-gate Delta Specification |
+| [openspec/changes/archive/2026-12-21-refactor-ship-domain/tasks.md](../openspec/changes/archive/2026-12-21-refactor-ship-domain/tasks.md) | Tasks |
 | [openspec/config.yaml](../openspec/config.yaml) | YAML configuration |
 | [openspec/specs/.gitkeep](../openspec/specs/.gitkeep) | Repository file |
+| [openspec/specs/contract-lock/spec.md](../openspec/specs/contract-lock/spec.md) | User-contract test deletion/weakening guard (`contract-lock`) and merge-base deletion-guard runner inside `ship`. |
+| [openspec/specs/criteria-coverage/spec.md](../openspec/specs/criteria-coverage/spec.md) | Criteria-list coverage check ensuring every active listed ask maps to a requirement or dated cut (`criteria-coverage`). |
+| [openspec/specs/delivery-gate/spec.md](../openspec/specs/delivery-gate/spec.md) | Criteria delivery-evidence verification (`surface_link`, independent `judged_by`) and SHA-bound cold-delivery receipts. |
+| [openspec/specs/intent-gate/spec.md](../openspec/specs/intent-gate/spec.md) | Opt-in pre-implementation intent-alignment gate on OpenSpec proposals in `ship`. |
 | [openspec/specs/lockstep-checks/spec.md](../openspec/specs/lockstep-checks/spec.md) | Lockstep validation, traceability, plan format, doc-fact projection, and packaging checks. |
 | [openspec/specs/lockstep-guard/spec.md](../openspec/specs/lockstep-guard/spec.md) | Edit-time PreToolUse guard, repository initialization, and Copier starter template. |
-| [openspec/specs/ship/spec.md](../openspec/specs/ship/spec.md) | Local-check merge gate (`ship`), plan-run orchestration, and prior-art check. |
+| [openspec/specs/plan-run/spec.md](../openspec/specs/plan-run/spec.md) | Headless plan execution (`lockstep run-plan`, `accept write`, `accept check`) with hidden acceptance tests and departure reports. |
+| [openspec/specs/prior-art/spec.md](../openspec/specs/prior-art/spec.md) | Prior-art record validation (`proposal.md` inline `## Prior art` or `prior-art.json`) for OpenSpec changes adding requirements. |
+| [openspec/specs/privacy-gate/spec.md](../openspec/specs/privacy-gate/spec.md) | Public-repository commit privacy-read gate and owner-based `gh` CLI routing. |
+| [openspec/specs/project-graph/spec.md](../openspec/specs/project-graph/spec.md) | Resolving the cross-repository project graph path from `PROJECT_GRAPH` or default-branch `lockstep.yaml`. |
+| [openspec/specs/ship-budget/spec.md](../openspec/specs/ship-budget/spec.md) | Merge-check time budget streaming, slow-step reporting, and `ship.check_budget` validation and repair. |
+| [openspec/specs/ship-check-choice/spec.md](../openspec/specs/ship-check-choice/spec.md) | Default-branch `ship.check` and `ship.check_override` resolution, verdict logging, and replay. |
+| [openspec/specs/ship-fast-lane/spec.md](../openspec/specs/ship-fast-lane/spec.md) | Doc-only fast lane, transient merge-race retry, push hook dedup, memory admission wait, and post-check default-branch freshness retry. |
+| [openspec/specs/ship-merge/spec.md](../openspec/specs/ship-merge/spec.md) | Local-check merge gate (`ship`): catch-up rebase, check-slot locking, pre-check gates, PR push/merge, and post-merge lane sweep. |
+| [openspec/specs/ship-regen/spec.md](../openspec/specs/ship-regen/spec.md) | Automatic regeneration and generated-text-only commit of stale Lockstep output before `ship` checks. |
+| [openspec/specs/ship-sprawl/spec.md](../openspec/specs/ship-sprawl/spec.md) | Anti-sprawl merge gates: `max_prod_lines` budgets, single-file byte caps, unused definitions, size-estimate reports, and eval-harness guards. |
+| [openspec/specs/ship-status/spec.md](../openspec/specs/ship-status/spec.md) | Posting the `ship` GitHub commit status and managing the repository `ship` ruleset (`ship-ruleset`). |
+| [openspec/specs/ui-critic-gate/spec.md](../openspec/specs/ui-critic-gate/spec.md) | SHA-bound Cold-Start UX Critic receipt gate for structural frontend UI changes. |
 | [openspec/specs/worktree-cleanup/spec.md](../openspec/specs/worktree-cleanup/spec.md) | The worktree-cleanup add-on (`aes-worktree-cleanup`, `src/aes_addons/worktree_cleanup/`) removes finished git worktrees, saves abandoned uncommitted work to... |
 | [pyproject.toml](../pyproject.toml) | TOML configuration |
 | [scripts/replay_check_choice.py](../scripts/replay_check_choice.py) | Replay past `ship` check choices (gate `check-choice` in planning-verdicts/*.jsonl) through today's decision. |
@@ -117,51 +147,50 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [src/lockstep/checks/test_first.py](../src/lockstep/checks/test_first.py) | Test-first check: a test for a scenario new since the base revision must fail on the base source, and a scenario whose text changed needs at least one test t... |
 | [src/lockstep/checks/trace.py](../src/lockstep/checks/trace.py) | Trace check: every requirement has an implementer, every scenario a test, and no ID is unknown. |
 | [src/lockstep/cli.py](../src/lockstep/cli.py) | Thin `lockstep` CLI dispatcher without top-level imports of legacy `agentic_engineering_system`. |
-| [src/lockstep/contract_lock.py](../src/lockstep/contract_lock.py) | Refuse a commit that silently deletes, skips, or weakens a user-visible contract test. |
-| [src/lockstep/criteria_coverage.py](../src/lockstep/criteria_coverage.py) | Refuse a commit when a listed ask has no written requirement behind it and no quoted, dated cut. |
+| [src/lockstep/contracts.py](../src/lockstep/contracts.py) | Shared Lockstep data contracts, constants, and pure text helpers (stdlib only; zero internal imports). |
 | [src/lockstep/decisions.py](../src/lockstep/decisions.py) | Read decision records and what each one governs, from the lines they already carry. |
-| [src/lockstep/deletion_guards.py](../src/lockstep/deletion_guards.py) | Run the contract lock and criteria coverage against the merge base inside `ship`, so a merge cannot drop a contract test or a listed ask. |
-| [src/lockstep/delivery_gate.py](../src/lockstep/delivery_gate.py) | Enforce `criteria-list.json` delivery evidence and cold-auditor receipts in `ship`. |
 | [src/lockstep/doc_projection.py](../src/lockstep/doc_projection.py) | Project declared source-local facts into Markdown; never execute source or repository code. |
 | [src/lockstep/external_repo.py](../src/lockstep/external_repo.py) | Generic, shareable sibling-repository resolution and read-only committed-ref reading for projections. |
 | [src/lockstep/gitio.py](../src/lockstep/gitio.py) | Shared git subprocess helpers: one function per return shape, and the default-branch lookup ship and the checks use. |
 | [src/lockstep/hook.py](../src/lockstep/hook.py) | Agent edit hook (Claude Code, Codex, OpenHands, and Antigravity PreToolUse): guard derived targets and warn or refuse unplanned edits. |
 | [src/lockstep/hook_clients.py](../src/lockstep/hook_clients.py) | Client-specific PreToolUse payload normalization and verdict formatting (Claude, Codex, OpenHands, Antigravity). |
 | [src/lockstep/init_repo.py](../src/lockstep/init_repo.py) | `lockstep init [--repo PATH] [--owner NAME] [--source URL]`: install Lockstep in a repository. |
-| [src/lockstep/intent_gate.py](../src/lockstep/intent_gate.py) | Opt-in pre-implementation intent-alignment gate for `ship`. |
 | [src/lockstep/layout_plan.py](../src/lockstep/layout_plan.py) | The layout plan: OpenSpec says what the code must do, `layout:` rows in lockstep.yaml say which files exist and why. |
 | [src/lockstep/layout_wiki.py](../src/lockstep/layout_wiki.py) | Render the generated wiki of a layout repository (generated/wiki/index.md and one page per capability) from the requirements, implements blocks, test tags an... |
 | [src/lockstep/openspec_text.py](../src/lockstep/openspec_text.py) | Read OpenSpec requirements for `lockstep.layout_plan`. |
-| [src/lockstep/passed_checks.py](../src/lockstep/passed_checks.py) | ship's record of trees whose check passed, one JSON line each in $SHIP_STATE_DIR/passed.jsonl. |
-| [src/lockstep/plan_run.py](../src/lockstep/plan_run.py) | Run one OpenSpec plan with hidden acceptance tests and a departure report (spec ship). |
 | [src/lockstep/plumbing/__init__.py](../src/lockstep/plumbing/__init__.py) | Cross-platform OS, shell, and verification plumbing shared across Lockstep domains. |
 | [src/lockstep/plumbing/os_lock.py](../src/lockstep/plumbing/os_lock.py) | Cross-platform non-blocking exclusive file lock (`msvcrt` on Windows, `fcntl` on POSIX). |
+| [src/lockstep/plumbing/plan_io.py](../src/lockstep/plumbing/plan_io.py) | Pure git, subprocess, prompt, and JUnit IO helpers for `plan_run` (no domain behavior imports). |
 | [src/lockstep/plumbing/shell_exec.py](../src/lockstep/plumbing/shell_exec.py) | Cross-platform command builder (`bash -o pipefail -c` on POSIX; direct argv or Git Bash on Windows). |
+| [src/lockstep/plumbing/ship_io.py](../src/lockstep/plumbing/ship_io.py) | Pure IO, git, gh, state-file, and environment helpers for `ship` (no domain behavior imports). |
 | [src/lockstep/plumbing/verify.py](../src/lockstep/plumbing/verify.py) | Cross-platform repository check runner (`python -m lockstep.plumbing.verify`). |
 | [src/lockstep/prior-art.schema.json](../src/lockstep/prior-art.schema.json) | The record an OpenSpec change that adds a requirement must hold as prior-art.json: what must exist, where the author looked in our own work and outside it, a... |
-| [src/lockstep/prior_art.py](../src/lockstep/prior_art.py) | Refuse an OpenSpec change that adds a requirement but has no decided prior-art record. |
-| [src/lockstep/privacy_gate.py](../src/lockstep/privacy_gate.py) | Refuse to publish a commit of a public repository that no privacy check read. |
 | [src/lockstep/python_ast.py](../src/lockstep/python_ast.py) | Python AST analysis for Lockstep export declarations and symbol gating. |
 | [src/lockstep/routing_index.py](../src/lockstep/routing_index.py) | Render the committed `generated/INDEX.md` routing front door from owning docs, specs, and 1-to-1 docstring Status: lines. |
 | [src/lockstep/scaffold.py](../src/lockstep/scaffold.py) | `python -m lockstep.scaffold`: create every file the plan declares that does not exist yet and sync exports from AST. |
 | [src/lockstep/session_start.py](../src/lockstep/session_start.py) | Configurable, shareable SessionStart orientation hook for Claude Code, Codex, and Antigravity CLI. |
 | [src/lockstep/shell_targets.py](../src/lockstep/shell_targets.py) | Which paths a shell command writes: the parser the edit hook judges shell commands by (behavior 5.1). |
-| [src/lockstep/ship.py](../src/lockstep/ship.py) | Run a repository's check and merge its pull request only if the check passed. |
-| [src/lockstep/ship_budget.py](../src/lockstep/ship_budget.py) | Time budget for the merge check `ship` runs: stream the check with timestamps, report an overrun, name the slow steps. |
-| [src/lockstep/ship_check_choice.py](../src/lockstep/ship_check_choice.py) | Which check `ship` runs: the repository's own, from its default branch, not whatever the merging agent types. |
-| [src/lockstep/ship_fast.py](../src/lockstep/ship_fast.py) | Stdlib-only speed and resilience helpers for ship: doc-only fast lane, merge retry, push dedup, and sweep PYTHONPATH. |
-| [src/lockstep/ship_gates.py](../src/lockstep/ship_gates.py) | Ship's pre-check gates: the prior-art check and the hidden acceptance run. |
-| [src/lockstep/ship_merge.py](../src/lockstep/ship_merge.py) | Ship's merge step: choose a merge method the repository allows, route `gh` by owner, and push, open, merge and read back the pull request pinned to the check... |
-| [src/lockstep/ship_planning.py](../src/lockstep/ship_planning.py) | Shared helpers for `ship`: default check, environment, merge base, and the one-page-plan text reader. |
-| [src/lockstep/ship_regen.py](../src/lockstep/ship_regen.py) | Regenerate stale generated pages before the check, so stale output never costs a refused run. |
-| [src/lockstep/ship_run.py](../src/lockstep/ship_run.py) | The ship run record (`Run`: prints each step and appends it to the day's log), its log folder, and `git`. |
-| [src/lockstep/ship_sprawl.py](../src/lockstep/ship_sprawl.py) | Anti-sprawl merge gates for ship: line budgets (report by default), one-read file size, unused functions, size estimates and no-eval-in-src. |
-| [src/lockstep/ship_status.py](../src/lockstep/ship_status.py) | The `ship` commit status on the checked head, and `ship-ruleset`, which makes a repository's default branch require it. |
-| [src/lockstep/ship_unused.py](../src/lockstep/ship_unused.py) | Unused-function gate helpers for ship: read a tree's files at once and find definitions nothing names. |
+| [src/lockstep/ship.py](../src/lockstep/ship.py) | Backward-compatible module alias to `lockstep.ship_domain.ship_merge`. |
+| [src/lockstep/ship_domain/__init__.py](../src/lockstep/ship_domain/__init__.py) | Ship domain: 1-behavior-per-file merge orchestration, gates, and acceptance-run modules. |
+| [src/lockstep/ship_domain/contract_lock.py](../src/lockstep/ship_domain/contract_lock.py) | Refuse a commit that silently deletes, skips, or weakens a user-visible contract test. |
+| [src/lockstep/ship_domain/criteria_coverage.py](../src/lockstep/ship_domain/criteria_coverage.py) | Refuse a commit when a listed ask has no written requirement behind it and no quoted, dated cut. |
+| [src/lockstep/ship_domain/delivery_gate.py](../src/lockstep/ship_domain/delivery_gate.py) | Enforce `criteria-list.json` delivery evidence and cold-auditor receipts in `ship`. |
+| [src/lockstep/ship_domain/intent_gate.py](../src/lockstep/ship_domain/intent_gate.py) | Opt-in pre-implementation intent-alignment gate for `ship`. |
+| [src/lockstep/ship_domain/plan_run.py](../src/lockstep/ship_domain/plan_run.py) | Run one OpenSpec plan with hidden acceptance tests and a departure report (spec ship). |
+| [src/lockstep/ship_domain/prior_art.py](../src/lockstep/ship_domain/prior_art.py) | Refuse an OpenSpec change that adds a requirement but has no decided prior-art record. |
+| [src/lockstep/ship_domain/privacy_gate.py](../src/lockstep/ship_domain/privacy_gate.py) | Refuse to publish a commit of a public repository that no privacy check read. |
+| [src/lockstep/ship_domain/ship_budget.py](../src/lockstep/ship_domain/ship_budget.py) | Time budget for the merge check `ship` runs: stream the check with timestamps, report an overrun, name the slow steps. |
+| [src/lockstep/ship_domain/ship_check_choice.py](../src/lockstep/ship_domain/ship_check_choice.py) | Which check `ship` runs: the repository's own, from its default branch, not whatever the merging agent types. |
+| [src/lockstep/ship_domain/ship_fast_lane.py](../src/lockstep/ship_domain/ship_fast_lane.py) | Stdlib-only speed and resilience helpers for ship: doc-only fast lane, merge retry, push dedup, and sweep PYTHONPATH. |
+| [src/lockstep/ship_domain/ship_merge.py](../src/lockstep/ship_domain/ship_merge.py) | Run a repository's check and merge its pull request only if the check passed. |
+| [src/lockstep/ship_domain/ship_regen.py](../src/lockstep/ship_domain/ship_regen.py) | Regenerate stale generated pages before the check, so stale output never costs a refused run. |
+| [src/lockstep/ship_domain/ship_sprawl.py](../src/lockstep/ship_domain/ship_sprawl.py) | Anti-sprawl merge gates for ship: line budgets (report by default), one-read file size, unused functions, size estimates and no-eval-in-src. |
+| [src/lockstep/ship_domain/ship_status.py](../src/lockstep/ship_domain/ship_status.py) | The `ship` commit status on the checked head, and `ship-ruleset`, which makes a repository's default branch require it. |
+| [src/lockstep/ship_domain/ui_critic_gate.py](../src/lockstep/ship_domain/ui_critic_gate.py) | SHA-bound Cold-Start UX Critic receipt gate for structural frontend UI changes in `ship`. |
+| [src/lockstep/ship_planning.py](../src/lockstep/ship_planning.py) | Backward-compatible re-exports of one-page-plan readers for `code2-workspace`. |
 | [src/lockstep/side_file.py](../src/lockstep/side_file.py) | Read and check Lockstep's side file, `lockstep.yaml` at the repository root. |
 | [src/lockstep/symbol_gate.py](../src/lockstep/symbol_gate.py) | Report the public functions and classes, and the declared signatures, that a change to a planned file adds against the plan (behavior 5.5). |
 | [src/lockstep/telemetry.py](../src/lockstep/telemetry.py) | Unified hook lifecycle telemetry writer and cross-repo `lockstep telemetry` summary. |
-| [src/lockstep/ui_critic_gate.py](../src/lockstep/ui_critic_gate.py) | SHA-bound Cold-Start UX Critic receipt gate for structural frontend UI changes in `ship`. |
 | [src/lockstep/unplanned_files.py](../src/lockstep/unplanned_files.py) | Report a file under a governed folder that `lockstep.yaml` `layout:` does not declare. |
 | [src/lockstep/wiki_reach.py](../src/lockstep/wiki_reach.py) | Check every page of a generated wiki is within two links of its front page, each link with a summary. |
 | [template/.agents/hooks.json](../template/.agents/hooks.json) | JSON data |
@@ -239,8 +268,6 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [tests/lockstep/test_aes_plans_every_file.py](../tests/lockstep/test_aes_plans_every_file.py) | AES's `lockstep.yaml` governs `src/lockstep/` and projects a file-local catalog to `generated/files.md`. |
 | [tests/lockstep/test_lockstep_aes_bridge.py](../tests/lockstep/test_lockstep_aes_bridge.py) | Tests for layout-based `lockstep.aes_bridge` helpers and committed blob reads. |
 | [tests/lockstep/test_lockstep_check.py](../tests/lockstep/test_lockstep_check.py) | Whole-tree plan check (`lockstep check --repo PATH [--base REF] [--json]`). |
-| [tests/lockstep/test_lockstep_contract_lock.py](../tests/lockstep/test_lockstep_contract_lock.py) | Tests for src/lockstep/contract_lock.py: refuse silent deletion or weakening of user-visible contract tests. |
-| [tests/lockstep/test_lockstep_criteria_coverage.py](../tests/lockstep/test_lockstep_criteria_coverage.py) | criteria_coverage: each listed ask has a written requirement or a quoted, dated cut. |
 | [tests/lockstep/test_lockstep_decisions.py](../tests/lockstep/test_lockstep_decisions.py) | Tests for decisions read from their existing `Governs:` and status lines. |
 | [tests/lockstep/test_lockstep_governs_its_own_package.py](../tests/lockstep/test_lockstep_governs_its_own_package.py) | AES's own `lockstep.yaml` plans every file in the Lockstep package, and its client settings run the edit hook. |
 | [tests/lockstep/test_lockstep_hook.py](../tests/lockstep/test_lockstep_hook.py) | Behavior 5.1: at edit time the hook warns about an edit to a file the plan does not declare, and refuses it for a file the side file marks fixed (or everywhe... |
@@ -249,8 +276,6 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [tests/lockstep/test_lockstep_layout_wiki.py](../tests/lockstep/test_lockstep_layout_wiki.py) | Prove the layout wiki: navigational capability pages, stale check, no pages without the switch, and unplanned exemption. |
 | [tests/lockstep/test_lockstep_openspec_text.py](../tests/lockstep/test_lockstep_openspec_text.py) | Tests for reading OpenSpec requirement blocks (`lockstep.openspec_text`). |
 | [tests/lockstep/test_lockstep_package.py](../tests/lockstep/test_lockstep_package.py) | Lockstep installs from AES canonical. |
-| [tests/lockstep/test_lockstep_plan_run.py](../tests/lockstep/test_lockstep_plan_run.py) | Tests for `lockstep accept write`, `accept check`, `run-plan` and the departure report (spec ship). |
-| [tests/lockstep/test_lockstep_prior_art.py](../tests/lockstep/test_lockstep_prior_art.py) | Tests for src/lockstep/prior_art.py (ported from code2-workspace tests/test_prior_art_check.py at ec500633) on throwaway repositories. |
 | [tests/lockstep/test_lockstep_scaffold.py](../tests/lockstep/test_lockstep_scaffold.py) | Missing planned Python files are scaffolded with pointer-only Implements: docstrings; existing files stay untouched. |
 | [tests/lockstep/test_lockstep_shell_targets.py](../tests/lockstep/test_lockstep_shell_targets.py) | Behavior 5.1 (lockstep-guard): the hook judges a shell command by the paths it writes, found the way code2check's guard finds them (ported from code2-templat... |
 | [tests/lockstep/test_lockstep_symbol_gate.py](../tests/lockstep/test_lockstep_symbol_gate.py) | An added undeclared public symbol or changed declared signature is warned at edit and refused before commit. |
@@ -260,15 +285,20 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [tests/lockstep/test_lockstep_wiki_reach.py](../tests/lockstep/test_lockstep_wiki_reach.py) | Every page of a generated wiki is within two links of its front page, each link with a summary. |
 | [tests/lockstep/test_plumbing_cross_platform.py](../tests/lockstep/test_plumbing_cross_platform.py) | Tests for cross-platform `lockstep.plumbing` helpers (`os_lock`, `shell_exec`, `verify`). |
 | [tests/lockstep/test_polyrepo_docmeta_session_start.py](../tests/lockstep/test_polyrepo_docmeta_session_start.py) | Tests for configurable cross-repo projections, docmeta folders, untraced modules, and SessionStart. |
+| [tests/ship/test_contract_lock.py](../tests/ship/test_contract_lock.py) | Tests for src/lockstep/contract_lock.py: refuse silent deletion or weakening of user-visible contract tests. |
+| [tests/ship/test_criteria_coverage.py](../tests/ship/test_criteria_coverage.py) | criteria_coverage: each listed ask has a written requirement or a quoted, dated cut. |
+| [tests/ship/test_intent_gate.py](../tests/ship/test_intent_gate.py) | Tests for opt-in pre-implementation intent-alignment check in `ship` (`src/lockstep/intent_gate.py`). |
+| [tests/ship/test_plan_run.py](../tests/ship/test_plan_run.py) | Tests for `lockstep accept write`, `accept check`, `run-plan` and the departure report (spec ship). |
+| [tests/ship/test_prior_art.py](../tests/ship/test_prior_art.py) | Tests for src/lockstep/ship_domain/prior_art.py (ported from code2-workspace tests/test_prior_art_check.py at ec500633) on throwaway repositories. |
+| [tests/ship/test_ship_budget.py](../tests/ship/test_ship_budget.py) | Tests for ship's check time budget: setting parsing, slow-step naming, and an overrun on a deliberately slow check. |
+| [tests/ship/test_ship_fast_lane.py](../tests/ship/test_ship_fast_lane.py) | Tests for ship's doc-only fast lane, merge retry, push dedup, and lane-sweep PYTHONPATH. |
+| [tests/ship/test_ship_merge.py](../tests/ship/test_ship_merge.py) | Tests for scripts/ship.py against a throwaway repository, a bare remote and a fake gh. |
+| [tests/ship/test_ship_sprawl.py](../tests/ship/test_ship_sprawl.py) | Tests for ship's stdlib-only anti-sprawl gates (max_prod_lines budget + no eval harnesses in src). |
+| [tests/ship/test_ship_status.py](../tests/ship/test_ship_status.py) | Tests for `ship-ruleset` (src/lockstep/ship_status.py) against a fake gh that logs each call and its input. |
+| [tests/ship/test_ui_critic_gate.py](../tests/ship/test_ui_critic_gate.py) | Tests for SHA-bound Cold-Start UX Critic gate in `ship` (`src/lockstep/ui_critic_gate.py`). |
 | [tests/test_check_trace_gate.py](../tests/test_check_trace_gate.py) | `make check-trace` fails when the trace findings and the accepted list differ in either direction. |
-| [tests/test_intent_gate.py](../tests/test_intent_gate.py) | Tests for opt-in pre-implementation intent-alignment check in `ship` (`src/lockstep/intent_gate.py`). |
-| [tests/test_ship.py](../tests/test_ship.py) | Tests for scripts/ship.py against a throwaway repository, a bare remote and a fake gh. |
-| [tests/test_ship_budget.py](../tests/test_ship_budget.py) | Tests for ship's check time budget: setting parsing, slow-step naming, and an overrun on a deliberately slow check. |
-| [tests/test_ship_fast.py](../tests/test_ship_fast.py) | Tests for ship's doc-only fast lane, merge retry, push dedup, and lane-sweep PYTHONPATH. |
-| [tests/test_ship_sprawl.py](../tests/test_ship_sprawl.py) | Tests for ship's stdlib-only anti-sprawl gates (max_prod_lines budget + no eval harnesses in src). |
-| [tests/test_ship_status.py](../tests/test_ship_status.py) | Tests for `ship-ruleset` (src/lockstep/ship_status.py) against a fake gh that logs each call and its input. |
+| [tests/test_ship.py](../tests/test_ship.py) | Compatibility fixture/helper re-exports for `tests/test_user_contract_ship_regen.py`. |
 | [tests/test_template_portable.py](../tests/test_template_portable.py) | Tests that the template in this repository renders a portable repository (spec lockstep-guard). |
-| [tests/test_ui_critic_gate.py](../tests/test_ui_critic_gate.py) | Tests for SHA-bound Cold-Start UX Critic gate in `ship` (`src/lockstep/ui_critic_gate.py`). |
 | [tests/test_user_contract_ship_regen.py](../tests/test_user_contract_ship_regen.py) | User contract: what ship does when it regenerates stale generated text (issue #1255 recommendation a). |
 | [uv.lock](../uv.lock) | Repository file |
 | [wiki/audit.md](../wiki/audit.md) | Complete current-state map of AES canonical with explicit architectural inconsistencies, code/doc bugs, risks, prioritized recommendations, and open questions |
