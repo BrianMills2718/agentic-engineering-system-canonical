@@ -23,34 +23,16 @@
       "touches": []
     },
     {
-      "id": "Q57",
-      "short": "Project Meta local-only data",
-      "question": "Three pieces of Project Meta data are on this laptop only: (1) everything under ~/archive/project-meta-local-20261117/ except the stashes (the settings file holds secrets and stays off GitHub); (2) the ignored environment file in wiki/local_mediawiki/, never copied because Safety Net blocks naming it (one manual copy, command on the private page); (3) the project-meta-policy-runtime clone's 6 stashes and 5 modified files, including friction_clusters.yaml blob 963b804, in no remote commit, with a copy in ~/archive/policy-runtime-20261117/. Is a second copy needed, and is (3) settled by that archive copy?",
-      "blocks": "losing Project Meta data with the laptop's disk",
-      "resolves_with": "An agent compares the policy-runtime clone with ~/archive/policy-runtime-20261117/ by blob id; Brian says whether laptop-only is acceptable for (1) and (2).",
-      "recommendation": "Laptop-only is acceptable for generated reports and secrets; an agent checks (3) by blob id and records the result here.",
-      "default": "All three stay laptop-only.",
-      "evidence": "https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/2b2c089f002f2eb165bdc2b55ac69adcdbc2da24/docs/planning/project-meta-local-data-20261117.md lines 12-21 and 130-148. The 42 stashes are safe on the remote as refs/archive/stash-20261117-00 to -41; restore one with `git fetch origin refs/archive/stash-20261117-05 && git stash apply FETCH_HEAD` in a Project Meta checkout. The consolidation plan (https://github.com/BrianMills2718/agentic-engineering-system-canonical/blob/01ac0f51b6bc2081e06875ea23dc04845e58291f/docs/planning/aes-consolidation-plan.md, row 11) says the policy-runtime unique files were copied and nothing discarded; the local-data page says none was compared. Moved 2026-11-24 from the retired page (Brian: \"cut whatever get us to optimal and safe then we can discuss\").",
-      "owner": "agent",
-      "status": "open",
-      "touches": [
-        "ecosystem-consolidation"
-      ],
-      "sources": [
-        "docs/planning/project-meta-local-data-20261117.md (retired 2026-11-24)"
-      ]
-    },
-    {
       "id": "Q59",
       "short": "Next switchable add-on after worktree-cleanup",
-      "question": "The second-user goal's roadmap row 3 is open: add-ons, each only after a logged failure justifies it (rule in docs/planning/minimal-core-2026-11-20.md section 8, 'Rule for add-ons'). Row 2 is done for Claude but not shown for Codex (no API quota). Which add-on is next, and is the Codex run still wanted?",
-      "blocks": "the second-user goal's last row; Claude and Codex parity of the linked chain",
-      "resolves_with": "A logged failure that names an add-on; a Codex run of the second-user check when quota allows.",
-      "recommendation": "Keep open; the first add-on (docs/links.json, 2026-11-23) is done; run Codex when quota exists.",
-      "default": "No further add-on; Codex unproven.",
-      "evidence": "Codex hook-capture half closed by Q26 (parity run tracked under Q25); worktree-cleanup shipped as first add-on (2026-12-08). Remaining open: Brian's choice of next add-on and gateway criteria (currently tracked externally in aes-config).",
+      "question": "The second-user goal's roadmap row 3 is open: add-ons, each only after a logged failure justifies it. Which add-on is next, and is a Codex parity run still wanted?",
       "owner": "agent",
       "status": "open",
+      "blocks": "the second-user goal's last row; Claude and Codex parity of the linked chain",
+      "resolves_with": "A logged failure that names an add-on; a Codex run of the second-user check when quota allows.",
+      "recommendation": "Keep open; worktree-cleanup shipped as the first switchable add-on (2026-12-08); run Codex when quota exists.",
+      "default": "No further add-on; Codex unproven.",
+      "evidence": "Codex hook-capture half closed by Q26 (parity run tracked under Q25); worktree-cleanup shipped as first add-on (2026-12-08). Remaining open: Brian's choice of next add-on and gateway criteria (tracked in aes-config).",
       "touches": [
         "lockstep-today"
       ],
@@ -60,13 +42,13 @@
     },
     {
       "id": "Q71",
-      "short": "Live dogfood outcome evaluation (TP/FP labelling)",
-      "question": "Production Python code is at 14,893 lines counted by ship_sprawl.py (14,820 in src/lockstep/ + 73 in scripts/) against maintainability.max_prod_lines: 15000 (only 107 lines of headroom), while real dogfood hook telemetry in dodaf and osint-workbench shows minimal non-setup activity and dodaf's .importlinter is stale. How should Lockstep reclaim line budget and verify real dogfood health?",
-      "blocks": "room for v2 improvements without raising the anti-sprawl ceiling and credible dogfood evidence of AES effectiveness",
-      "resolves_with": "Audit legacy side_file fields (documents/files/rubrics/actions) and optional modules against live callers to trim dead weight, and repair/observe active dogfood sessions on dodaf and osint-workbench.",
-      "recommendation": "Trim unused legacy side-file and optional scaffolding to create >=2,000 lines of headroom before building new v2 features, and inspect why dogfood repos logged minimal hook activity.",
-      "default": "107 lines of prod-line headroom remain and dogfood signal stays near-zero.",
-      "evidence": "Prod-line budget half closed (`total_mode: report`, headroom verified). Remaining open: 1-week live dogfood evaluation (`>=7d`, `>=10` tasks) with human/agent TP/FP labelling against `GOAL.md` disproof thresholds (`0` TP in `>=20` firings or `>30%` FP).",
+      "short": "Live dogfood outcome evaluation (real catches vs. false alarms)",
+      "question": "Core production Python code is at ~16,200 lines against the 15,000-line report ceiling, and real dogfood telemetry in consumer repositories needs 1 week of live usage (>= 10 substantive tasks) to prove whether checks catch real bugs without excessive false alarms. How should Lockstep trim unused legacy code and measure real dogfood outcomes?",
+      "blocks": "reclaiming core line-budget headroom and proving AES improves live coding-agent outcomes",
+      "resolves_with": "Trim unused legacy side-file scaffolding to move back under 15,000 lines, and evaluate >= 7 days / >= 10 live dogfood tasks with real-catch vs. false-alarm labelling.",
+      "recommendation": "Trim unused legacy code before expanding scope, and label real catches vs. false alarms against the keep/cut thresholds in docs/GOAL.md.",
+      "default": "Core line budget remains in report mode and live dogfood lift stays unproven.",
+      "evidence": "Core line budget currently tracked in report mode (`maintainability.total_mode: report`). Remaining open: 1-week live dogfood evaluation (>= 7 days, >= 10 tasks) measuring real catches vs. false alarms against docs/GOAL.md keep/cut thresholds (0 real catches in >= 20 firings or > 30% false-alarm rate).",
       "owner": "agent",
       "status": "open",
       "touches": [

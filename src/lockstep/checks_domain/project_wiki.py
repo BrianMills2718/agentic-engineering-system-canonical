@@ -153,12 +153,16 @@ def _label(requirement: Row, scenarios: list[Row]) -> str:
 
 
 def _first_sentence(prose: str, limit: int = 200) -> str:
-    """Return a clean one-line first-sentence summary trimmed to `limit` characters."""
+    """Return a clean one-line first-sentence summary trimmed at a word boundary within `limit` characters."""
     flat = " ".join(prose.split())
     if not flat:
         return ""
     first = re.split(r"(?<=[.!?])\s", flat)[0]
-    return first if len(first) <= limit else first[:limit - 3].rstrip() + "..."
+    if len(first) <= limit:
+        return first
+    cut = first[: limit - 3]
+    cut = cut.rsplit(" ", 1)[0] if " " in cut else cut
+    return cut.rstrip(" ,;:-") + "..."
 
 
 def _summary(root: Path, capability: str, rows: list[str], coverage: Report) -> str:
@@ -173,10 +177,14 @@ def _summary(root: Path, capability: str, rows: list[str], coverage: Report) -> 
 
 def _capability_page(root: Path, wiki_dir: Path, results_rel: str, capability: str, ids: list[str], coverage: Report, text: dict[str, str]) -> str:
     """One navigational capability page: one-line summaries linking to the spec, deduplicated code links, and tests."""
+    paths = generated_paths(root)
     spec_path = coverage.requirements[ids[0]].where
+    purpose = _summary(root, capability, ids, coverage)
+    nav = f"[Routing index]({_rel_from(root, wiki_dir, paths.index_page.as_posix())}) · [All capabilities](index.md) · Spec: [{spec_path}]({_rel_from(root, wiki_dir, spec_path)})"
     lines = [f"# {capability}", "", MARKER, "",
-             f"[All capabilities](index.md) — Spec: [{spec_path}]({_rel_from(root, wiki_dir, spec_path)}). "
-             f"Pass or fail is not shown here: read `{results_rel}` after `make check`, or run `lockstep status`.", ""]
+             f"> **Auto-generated** from `{spec_path}` and code/test links — do not edit directly. {nav}. "
+             f"Pass or fail is not shown here: run `lockstep status` (or read local `{results_rel}` after verification).", "",
+             purpose, ""]
     for ident in ids:
         row = coverage.requirements[ident]
         scenarios = [(i, s) for i, s in coverage.scenarios.items() if s.requirement == ident]
@@ -205,11 +213,15 @@ def _pages(root: Path, coverage: Report) -> dict[str, str]:
     by_capability: dict[str, list[str]] = {}
     for ident in sorted(coverage.requirements):
         by_capability.setdefault(ident.split("/", 1)[0], []).append(ident)
+    idx_href = _rel_from(root, wiki_dir, paths.index_page.as_posix())
+    files_href = _rel_from(root, wiki_dir, paths.files_page.as_posix())
     index = ["# Generated wiki", "", MARKER, "",
+             f"> **Auto-generated** from OpenSpec specs, code, and tests — do not edit directly. "
+             f"Back to [Routing index]({idx_href}) · [Complete file catalog]({files_href}).", "",
              "One navigational page per OpenSpec capability: a one-line summary linking to the owning spec, "
-             "the code that implements it, its tagged tests and its coverage state. Edit the specs, code or tests, not these pages.", "",
-             f"Pass or fail at this checkout: `{results_rel}`, written by `make check` and not "
-             "committed (absent in a fresh clone until the check runs).", ""]
+             "the code that implements it, its tagged tests and its coverage state.", "",
+             f"Pass or fail at this checkout: run `lockstep status` or check local `{results_rel}` after verification "
+             "(not committed; absent in a fresh clone until verification runs).", ""]
     out: dict[str, str] = {}
     if "index" in by_capability:
         raise ValueError(f"an OpenSpec capability named `index` would overwrite {wiki_dir.as_posix()}/index.md; rename it")

@@ -22,15 +22,15 @@ See [.project-brain/now.md](.project-brain/now.md) for the current snapshot, act
 
 ```bash
 uv venv .venv && uv pip install -e '.[dev,mutation]'   # every extra: a skipped test fails (Lockstep's pytest plugin)
-uv run --all-extras python -m lockstep.plumbing.verify # cross-platform verify (doc facts, 15 automated checks, mypy, pytest; mutation runs via lockstep check mutation)
-make check-full                                        # check plus the slow end-to-end tests
+uv run --all-extras python -m lockstep.plumbing.verify             # cross-platform verify (doc facts, 15 fast checks, mypy, pytest; mutation runs via lockstep check mutation)
+uv run --all-extras python -m lockstep.plumbing.verify --step full # verify plus the slow end-to-end tests (or `make check-full`)
 ```
 
 ## Principles
 
 - Project-agnostic architecture stays in `wiki_methodology`; link to it, do not restate it as a second authority.
 - AES-specific normative architecture lives in [docs/architecture/arc42.md](docs/architecture/arc42.md) and [docs/architecture/model.c4](docs/architecture/model.c4) (`docs/architecture/` holds only `arc42.md` and diagrams).
-- Accepted durable choices and ruled-out options live in [docs/decisions/DECISIONS.md](docs/decisions/DECISIONS.md) (alongside existing numbered ADRs in `docs/decisions/`).
+- Accepted durable choices and ruled-out options live in one uniform file: [docs/decisions/DECISIONS.md](docs/decisions/DECISIONS.md) (`docs/decisions/` holds only `DECISIONS.md` unless explicitly listed in `docs.decisions_allow_extra`).
 - Current implementation truth comes from revision-bound characterization/evidence (`lockstep status`, [docs/REVIEW_BRIEF.md](docs/REVIEW_BRIEF.md)), not timeless status prose.
 - Software repositories use auto-generated [docs/INDEX.md](docs/INDEX.md) and [docs/generated/files.md](docs/generated/files.md), never a hand-maintained `wiki/` (enforced by `checks.docs: block`).
 - Every Git-tracked file is summarized in [docs/generated/files.md](docs/generated/files.md) (`file_index: true`) directly from its own docstring, YAML front matter, or first heading.
@@ -38,11 +38,11 @@ make check-full                                        # check plus the slow end
 
 ## Workflow
 
-- Apply AES-CAP-001 through AES-CAP-005 ([arc42.md](docs/architecture/arc42.md#2-constraints)) and [Decision 0009](docs/decisions/0009-modular-product-design-without-parallel-aca-platform.md) during normal product design: adopt a sufficient existing product/framework first, use its native modules and extension points, and record the disposition in the proposal.
+- Apply AES-CAP-001 through AES-CAP-005 ([arc42.md](docs/architecture/arc42.md#2-constraints)) and [Modular product design through AES](docs/decisions/DECISIONS.md#2026-09-22--modular-product-design-through-aes-instead-of-a-parallel-platform) during normal product design: adopt a sufficient existing product/framework first, use its native modules and extension points, and record the disposition in the proposal.
 - Keep cohesive reusable behavior behind clean module seams (`lockstep.contracts`); keep consequential product policy in committed `lockstep.yaml` settings, never environment-variable overrides.
 - Every blocking check must provide a runnable recovery path or an explicit human escalation boundary, plus a negative-control test proving it refuses known-bad inputs.
 - Plan completion never closes a gap by itself; fresh observation and re-characterization determine closure.
-- Verification is provider-independent under [Decision 0008](docs/decisions/0008-provider-independent-verification-with-transitive-subjects.md): local/external execution is first-class, hosted CI is optional infrastructure.
+- Verification is provider-independent under [Provider-independent verification](docs/decisions/DECISIONS.md#2026-09-18--provider-independent-verification-and-transitive-evidence-reuse): local/external execution is first-class, hosted CI is optional infrastructure.
 - Proposed changes to the adopted methodology go through the owning methodology repository (`wiki_methodology`); this consumer does not silently redefine the standard.
 
 ## Core Model
@@ -73,4 +73,4 @@ The roots declared in [.agentic/repo.yaml](.agentic/repo.yaml) and `document_hom
 - [docs/decisions/DECISIONS.md](docs/decisions/DECISIONS.md) — living decisions log and ruled-out options.
 - [docs/REVIEW_BRIEF.md](docs/REVIEW_BRIEF.md) — self-contained current-state briefing and verified evidence.
 - [AES direction plan](https://github.com/BrianMills2718/aes-config/blob/main/docs/plans/aes-direction.md) — current direction and remaining work.
-- `BrianMills2718/wiki_methodology@0cddc6b1d75a9dbc39019cfa2ce6183aac790cbe` — adopted project-agnostic methodology authority.
+- [wiki_methodology@0cddc6b1](https://github.com/BrianMills2718/wiki_methodology/tree/0cddc6b1d75a9dbc39019cfa2ce6183aac790cbe) — adopted project-agnostic methodology authority.

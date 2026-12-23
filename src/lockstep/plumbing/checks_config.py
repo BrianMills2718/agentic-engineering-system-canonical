@@ -56,6 +56,7 @@ class DocsConfig:
     repo_kind: str = "software"
     required_files: tuple[str, ...] = DEFAULT_DOCS_REQUIRED_FILES
     architecture_allow_extra: tuple[str, ...] = ()
+    decisions_allow_extra: tuple[str, ...] = ()
     check_links: bool = True
     link_roots: tuple[str, ...] = DEFAULT_DOCS_LINK_ROOTS
     require_status: bool = True
@@ -264,7 +265,7 @@ def _docmeta_settings(data: dict) -> tuple[tuple[str, ...], tuple[str, ...]]:
     return folders, exclude
 
 
-_DOCS_KEYS = frozenset({"repo_kind", "required_files", "architecture_allow_extra", "check_links", "link_roots", "require_status"})
+_DOCS_KEYS = frozenset({"repo_kind", "required_files", "architecture_allow_extra", "decisions_allow_extra", "check_links", "link_roots", "require_status"})
 _REPO_KINDS = ("software", "research")
 
 
@@ -285,6 +286,8 @@ def parse_docs_settings(data: dict) -> DocsConfig:
                 if "required_files" in section else DEFAULT_DOCS_REQUIRED_FILES)
     extra = (_rel_str_list(section["architecture_allow_extra"], "docs.architecture_allow_extra", allow_empty=True)
              if "architecture_allow_extra" in section else ())
+    decisions_extra = (_rel_str_list(section["decisions_allow_extra"], "docs.decisions_allow_extra", allow_empty=True)
+                       if "decisions_allow_extra" in section else ())
     link_roots = (_rel_str_list(section["link_roots"], "docs.link_roots", allow_empty=True)
                   if "link_roots" in section else DEFAULT_DOCS_LINK_ROOTS)
     check_links = section.get("check_links", True)
@@ -293,7 +296,7 @@ def parse_docs_settings(data: dict) -> DocsConfig:
         raise ConfigError(f"{SIDE_FILE}: docs.check_links must be true or false, got {check_links!r}")
     if not isinstance(require_status, bool):
         raise ConfigError(f"{SIDE_FILE}: docs.require_status must be true or false, got {require_status!r}")
-    return DocsConfig(repo_kind, required, extra, check_links, link_roots, require_status)
+    return DocsConfig(repo_kind, required, extra, decisions_extra, check_links, link_roots, require_status)
 
 
 def validate_generated_dir(data: dict) -> str | None:

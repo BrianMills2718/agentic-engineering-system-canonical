@@ -334,8 +334,8 @@ def test_routing_index_projects_goal_open_questions_and_upward_status(repo):
     assert "[`test_mod.py`](../tests/test_mod.py)" in idx
     assert "[docs/decisions/DECISIONS.md](decisions/DECISIONS.md)" in idx
     assert "[docs/generated/files.md](generated/files.md)" in idx
-    # Start Reading docs are not duplicated inside Key Links & Pre-code Contracts.
-    key_links = idx.split("## Key Links & Pre-code Contracts", 1)[1]
+    # Start Reading docs are not duplicated inside Generated Views & Shared Contracts.
+    key_links = idx.split("## Generated Views & Shared Contracts", 1)[1]
     assert "docs/GOAL.md" not in key_links and "docs/architecture/arc42.md" not in key_links
     assert unplanned_reason(repo, "docs/INDEX.md") is None
     assert unplanned_reason(repo, "docs/generated/files.md") is None

@@ -2,21 +2,21 @@
 
 ## Purpose
 
-Checks standard `docs/` files, clean `docs/architecture/`, no `wiki/` in software repos, working relative Markdown links, and code `Status:` lines.
+Checks required `docs/` files, clean `architecture/` and `decisions/` folders, software-repo `wiki/` bans, relative links, and `Status:` lines.
 
 ## Requirements
 
 ### Requirement: Docs check enforces standard docs layout and clean architecture folder
 
-When `checks.docs` is enabled in `lockstep.yaml` (`off` by default when absent; configurable as `block`, `warn`, or `off`), `lockstep check docs` SHALL verify that every path listed in `docs.required_files` (defaulting to `docs/GOAL.md`, `docs/architecture/arc42.md`, `docs/architecture/model.c4`, `docs/decisions/DECISIONS.md`, and `docs/REVIEW_BRIEF.md`; setting `required_files: []` disables this sub-check) exists as a file, and that all non-ignored files recursively under `docs/architecture/` (when present) are only `arc42.md`, diagram files (`*.c4`, `*.mmd`, `*.puml`), or relative paths inside `docs/architecture/` explicitly listed in `docs.architecture_allow_extra`. Every finding SHALL name the missing or unexpected file and the recovery action (`docs.required_files` / `docs.architecture_allow_extra` or consolidating into `docs/architecture/arc42.md`), and malformed `docs:` settings SHALL exit 2.
+When `checks.docs` is enabled in `lockstep.yaml` (`off` by default when absent; configurable as `block`, `warn`, or `off`), `lockstep check docs` SHALL verify that every path listed in `docs.required_files` (defaulting to `docs/GOAL.md`, `docs/architecture/arc42.md`, `docs/architecture/model.c4`, `docs/decisions/DECISIONS.md`, and `docs/REVIEW_BRIEF.md`; setting `required_files: []` disables this sub-check) exists as a file, that all non-ignored files recursively under `docs/architecture/` (when present) are only `arc42.md`, diagram files (`*.c4`, `*.mmd`, `*.puml`), or relative paths inside `docs/architecture/` explicitly listed in `docs.architecture_allow_extra`, and that all non-ignored files recursively under `docs/decisions/` (when present) are only `DECISIONS.md` or relative paths inside `docs/decisions/` explicitly listed in `docs.decisions_allow_extra`. Every finding SHALL name the missing or unexpected file and the recovery action (`docs.required_files`, `docs.architecture_allow_extra`, `docs.decisions_allow_extra`, or consolidating into `docs/architecture/arc42.md` / `docs/decisions/DECISIONS.md`), and malformed `docs:` settings SHALL exit 2.
 
-Source: Brian, 2026-12-23: "ok do that" (approving configurable blocking enforcement of standard `docs/` structure and clean `docs/architecture/` folder in `lockstep.yaml`).
+Source: Brian, 2026-12-23: "i turst your judgemnt on the best fromatting. but i dont udnerstnad why it is that i have to keep catching this myself" (enforcing clean `docs/decisions/` with `docs.decisions_allow_extra` opt-in); earlier Brian, 2026-12-23 ("ok do that").
 
 #### Scenario: Missing required doc or extra architecture file blocks under checks docs block
 
-- **GIVEN** a repository with `checks: {docs: block}` that is missing `docs/REVIEW_BRIEF.md` and has an undeclared `docs/architecture/EXTRA.md` alongside `arc42.md` and `model.c4`
-- **WHEN** `lockstep check docs` runs, and again after `docs/REVIEW_BRIEF.md` is added and `EXTRA.md` is removed (or listed in `docs.architecture_allow_extra`)
-- **THEN** the first run exits 1 naming `docs/REVIEW_BRIEF.md` and `docs/architecture/EXTRA.md`, and the second run exits 0
+- **GIVEN** a repository with `checks: {docs: block}` that is missing `docs/REVIEW_BRIEF.md`, has an undeclared `docs/architecture/EXTRA.md` alongside `arc42.md` and `model.c4`, and has an undeclared legacy `docs/decisions/0001-old.md` alongside `DECISIONS.md`
+- **WHEN** `lockstep check docs` runs, and again after `docs/REVIEW_BRIEF.md` is added and `EXTRA.md` and `0001-old.md` are removed (or listed in `docs.architecture_allow_extra` and `docs.decisions_allow_extra`)
+- **THEN** the first run exits 1 naming `docs/REVIEW_BRIEF.md`, `docs/architecture/EXTRA.md`, and `docs/decisions/0001-old.md`, and the second run exits 0
 
 ### Requirement: Docs check forbids wiki folder in software repositories
 

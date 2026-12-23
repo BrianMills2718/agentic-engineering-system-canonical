@@ -1,3 +1,4 @@
+# Repository metadata and authority roots for agentic-engineering-system-canonical.
 schema_version: "0.1-pilot"
 repository:
   id: agentic-engineering-system-canonical
@@ -22,7 +23,7 @@ authorities:
 planning:
   active_architecture_line: Lean-AES-v2
   active_goal: https://github.com/BrianMills2718/aes-config/blob/main/docs/plans/aes-direction.md  # next.goal.md retired 2026-12-10 (git 786ab0cd6)
-  lineage_decision: docs/decisions/0011-inside-success-aes-archived-canonical-is-aes.md
+  lineage_decision: docs/decisions/DECISIONS.md
   archived_predecessor: Inside-Success/agentic-engineering-system
 
 implementation:
@@ -34,7 +35,7 @@ implementation:
 verification:
   roots:
     - tests/
-  policy: docs/decisions/0008-provider-independent-verification-with-transitive-subjects.md
+  policy: docs/decisions/DECISIONS.md
   hosted_ci: optional_manual_unfunded
 
 generated:

@@ -17,7 +17,7 @@
 
 - **Goal** ([docs/GOAL.md](GOAL.md)) — What this system is for, who it serves, and what is out of scope.
 - **Architecture (arc42)** ([docs/architecture/arc42.md](architecture/arc42.md)) — How the pieces fit together, constraints, and key design choices.
-- **Component Diagram** ([docs/architecture/model.c4](architecture/model.c4)) — Which code packages may depend on which (enforced automatically).
+- **Component Diagram** ([docs/architecture/model.c4](architecture/model.c4)) — Editable source for package import rules (see Architecture (arc42) §5 for the visual diagram).
 - **Decisions & Ruled-Out Options** ([docs/decisions/DECISIONS.md](decisions/DECISIONS.md)) — Settled choices and approaches already ruled out.
 - **Review Brief** ([docs/REVIEW_BRIEF.md](REVIEW_BRIEF.md)) — Current-state briefing, verified evidence, and known limits.
 
@@ -25,30 +25,13 @@
 
 *Projected from active (`status: "open"`) items in [docs/planning/open-questions.json](planning/open-questions.json).*
 
-- **Q25** (agent): Fresh-user default session hook loading and sync parity
-- **Q57** (agent): Project Meta local-only data
-- **Q59** (agent): Next switchable add-on after worktree-cleanup
-- **Q71** (agent): Live dogfood outcome evaluation (TP/FP labelling)
+- **Fresh-user default session hook loading and sync parity** (`Q25`, owner: agent)
+- **Next switchable add-on after worktree-cleanup** (`Q59`, owner: agent)
+- **Live dogfood outcome evaluation (real catches vs. false alarms)** (`Q71`, owner: agent)
 
 ## Capabilities & Behaviors
 
 *Grouped by code folder (heading projected from each folder's `__init__.py`). Each row projects `What it does` from the spec's `## Purpose`, `Status` from the Python file's `Status:` docstring line, and `Coverage` from `Implements:` / `@pytest.mark.req` links.*
-
-### Cleaning up git worktrees (optional add-on)
-
-*Group heading projected from [`src/aes_addons/worktree_cleanup/__init__.py`](../src/aes_addons/worktree_cleanup/__init__.py).*
-
-| Behavior | What it does (from spec) | Status (from code) | Coverage (computed) | Source links |
-| --- | --- | --- | --- | --- |
-| [worktree-gitlane](generated/wiki/worktree-gitlane.md) | Checks whether a git worktree's branch is already merged and safely deletes finished local branches with a restore log. | Active; checks merged branch status and safely prunes finished local branches. | implemented and tested | [spec](../openspec/specs/worktree-gitlane/spec.md) · [`worktree_gitlane.py`](../src/aes_addons/worktree_cleanup/worktree_gitlane.py) · [`test_worktree_cleanup.py`](../tests/aes_addons/test_worktree_cleanup.py) |
-| [worktree-leftovers](generated/wiki/worktree-leftovers.md) | Finds and cleans up broken leftover folders, stale git locks, and junk-only worktrees under individual safety switches. | Active; removes stale locks, empty directories, and junk-only leftover worktrees. | implemented and tested | [spec](../openspec/specs/worktree-leftovers/spec.md) · [`worktree_leftovers.py`](../src/aes_addons/worktree_cleanup/worktree_leftovers.py) · [`test_worktree_cleanup.py`](../tests/aes_addons/test_worktree_cleanup.py) |
-| [worktree-primary](generated/wiki/worktree-primary.md) | Fast-forwards clean, idle main checkouts to the latest remote branch without overwriting local work. | Active; fast-forwards clean idle main checkouts without rebasing or resetting. | implemented and tested | [spec](../openspec/specs/worktree-primary/spec.md) · [`worktree_primary.py`](../src/aes_addons/worktree_cleanup/worktree_primary.py) · [`test_worktree_cleanup.py`](../tests/aes_addons/test_worktree_cleanup.py) |
-| [worktree-removal](generated/wiki/worktree-removal.md) | Archives unmerged worktrees safely to git bundles before deleting them and separates regenerable caches from real work. | Active; archives unmerged worktrees into backup bundles before removal. | implemented and tested | [spec](../openspec/specs/worktree-removal/spec.md) · [`worktree_removal.py`](../src/aes_addons/worktree_cleanup/worktree_removal.py) · [`test_worktree_cleanup.py`](../tests/aes_addons/test_worktree_cleanup.py) |
-| [worktree-rescue](generated/wiki/worktree-rescue.md) | Saves uncommitted work in idle private-repo worktrees onto secret-scanned backup branches before cleanup. | Active; backs up idle uncommitted work onto secret-scanned rescue branches. | implemented and tested | [spec](../openspec/specs/worktree-rescue/spec.md) · [`worktree_rescue.py`](../src/aes_addons/worktree_cleanup/worktree_rescue.py) · [`test_worktree_cleanup.py`](../tests/aes_addons/test_worktree_cleanup.py) |
-| [worktree-review](generated/wiki/worktree-review.md) | Posts a summary comment to a GitHub issue whenever cleanup rescues or skips a dirty worktree. | Active; posts cleanup rescue and skip summaries to the configured GitHub issue. | implemented and tested | [spec](../openspec/specs/worktree-review/spec.md) · [`worktree_review.py`](../src/aes_addons/worktree_cleanup/worktree_review.py) · [`test_worktree_cleanup.py`](../tests/aes_addons/test_worktree_cleanup.py) |
-| [worktree-settings](generated/wiki/worktree-settings.md) | Loads user preferences and safety switches for the worktree-cleanup add-on with safe built-in defaults. | Active; reads user safety switches and repo cleanup config with safe defaults. | implemented and tested | [spec](../openspec/specs/worktree-settings/spec.md) · [`worktree_settings.py`](../src/aes_addons/worktree_cleanup/worktree_settings.py) · [`test_worktree_cleanup.py`](../tests/aes_addons/test_worktree_cleanup.py) |
-| [worktree-sweep](generated/wiki/worktree-sweep.md) | Coordinates full worktree cleanup sweeps across repositories while keeping active or locked worktrees untouched. | Active; runs worktree cleanup sweeps while skipping active or locked folders. | implemented and tested | [spec](../openspec/specs/worktree-sweep/spec.md) · [`worktree_sweep.py`](../src/aes_addons/worktree_cleanup/worktree_sweep.py) · [`test_worktree_cleanup.py`](../tests/aes_addons/test_worktree_cleanup.py) |
-| [worktree-usage](generated/wiki/worktree-usage.md) | Detects running processes or background services still using a worktree so active workspaces are never deleted. | Active (Linux process/systemd checks; safe no-op on Windows); protects worktrees currently in use. | implemented and tested | [spec](../openspec/specs/worktree-usage/spec.md) · [`worktree_usage.py`](../src/aes_addons/worktree_cleanup/worktree_usage.py) · [`test_worktree_cleanup.py`](../tests/aes_addons/test_worktree_cleanup.py) |
 
 ### Checking code, specs, and docs
 
@@ -60,7 +43,7 @@
 | [check-changed](generated/wiki/check-changed.md) | Lists which requirements changed on a branch and checks that their scenarios and plan notes were updated to match. | Active; verifies that changed requirements have matching scenario updates and plan entries. | implemented and tested | [spec](../openspec/specs/check-changed/spec.md) · [`check_changed.py`](../src/lockstep/checks_domain/check_changed.py) · [2 test files](generated/wiki/check-changed.md) |
 | [check-core-model](generated/wiki/check-core-model.md) | Makes sure `AGENTS.md` keeps a short Core Model summary whenever specs change. | Active; requires `## Core Model` in `AGENTS.md` when specs change. | implemented and tested | [spec](../openspec/specs/check-core-model/spec.md) · [`check_core_model.py`](../src/lockstep/checks_domain/check_core_model.py) · [`test_check_core_model.py`](../tests/checks/test_check_core_model.py) |
 | [check-docmeta](generated/wiki/check-docmeta.md) | Checks front-matter dates, types, and link reachability on research wikis (`wiki/`). | Active; checks front-matter fields, review dates, and link depth on research wikis. | implemented and tested | [spec](../openspec/specs/check-docmeta/spec.md) · [`check_docmeta.py`](../src/lockstep/checks_domain/check_docmeta.py) · [3 test files](generated/wiki/check-docmeta.md) |
-| [check-docs](generated/wiki/check-docs.md) | Checks standard `docs/` files, clean `docs/architecture/`, no `wiki/` in software repos, working relative Markdown links, and code `Status:` lines. | Active; enforces standard `docs/` files, clean `docs/architecture/`, no `wiki/` in software repos, working relative links, and code `Status:` lines. | implemented and tested | [spec](../openspec/specs/check-docs/spec.md) · [`check_docs.py`](../src/lockstep/checks_domain/check_docs.py) · [`test_check_docs.py`](../tests/checks/test_check_docs.py) |
+| [check-docs](generated/wiki/check-docs.md) | Checks required `docs/` files, clean `architecture/` and `decisions/` folders, software-repo `wiki/` bans, relative links, and `Status:` lines. | Active (block); enforces required `docs/` files, clean `architecture/` & `decisions/`, no software `wiki/`, relative links, and `Status:` lines. | implemented and tested | [spec](../openspec/specs/check-docs/spec.md) · [`check_docs.py`](../src/lockstep/checks_domain/check_docs.py) · [`test_check_docs.py`](../tests/checks/test_check_docs.py) |
 | [check-instructions](generated/wiki/check-instructions.md) | Keeps `AGENTS.md` instruction files short, non-duplicated, and properly linked to `CLAUDE.md`. | Active; enforces `AGENTS.md` size limits and `CLAUDE.md` link hygiene. | implemented and tested | [spec](../openspec/specs/check-instructions/spec.md) · [`check_instructions.py`](../src/lockstep/checks_domain/check_instructions.py) · [`test_check_instructions.py`](../tests/checks/test_check_instructions.py) |
 | [check-layout](generated/wiki/check-layout.md) | Checks that `lockstep.yaml` is valid, Markdown files sit in their declared folders, and governed code folders match their specs. | Active; validates `lockstep.yaml`, governed code folders, and `document_homes:` placement. | implemented and tested | [spec](../openspec/specs/check-layout/spec.md) · [`check_layout.py`](../src/lockstep/checks_domain/check_layout.py) · [11 test files](generated/wiki/check-layout.md) |
 | [check-maintainability](generated/wiki/check-maintainability.md) | Blocks new code bloat, duplicated blocks, overly complex functions, files over 500 lines, and repo line-budget overruns. | Active; blocks new code bloat, duplicates, and files over 500 lines. | implemented and tested | [spec](../openspec/specs/check-maintainability/spec.md) · [`check_maintainability.py`](../src/lockstep/checks_domain/check_maintainability.py) · [`test_check_maintainability.py`](../tests/checks/test_check_maintainability.py) |
@@ -115,24 +98,43 @@
 | [ship-status](generated/wiki/ship-status.md) | Posts the `ship` pass/fail commit status to GitHub and configures the branch protection ruleset. | Active; posts GitHub commit statuses and manages the `ship` branch ruleset. | implemented and tested | [spec](../openspec/specs/ship-status/spec.md) · [`ship_status.py`](../src/lockstep/ship_domain/ship_status.py) · [2 test files](generated/wiki/ship-status.md) |
 | [ui-critic-gate](generated/wiki/ui-critic-gate.md) | Requires an independent visual UX review receipt before merging structural frontend UI changes. | Active; requires a visual UX review receipt before merging structural UI changes. | implemented and tested | [spec](../openspec/specs/ui-critic-gate/spec.md) · [`ui_critic_gate.py`](../src/lockstep/ship_domain/ui_critic_gate.py) · [`test_ui_critic_gate.py`](../tests/ship/test_ui_critic_gate.py) |
 
-### Repository root
+### Cleaning up git worktrees (optional add-on)
+
+*Group heading projected from [`src/aes_addons/worktree_cleanup/__init__.py`](../src/aes_addons/worktree_cleanup/__init__.py).*
 
 | Behavior | What it does (from spec) | Status (from code) | Coverage (computed) | Source links |
 | --- | --- | --- | --- | --- |
-| [starter-template](generated/wiki/starter-template.md) | Copier starter template that creates a new Python repository pre-wired with 1-behavior layout, `docs/`, and Lockstep checks. | — (8 files; see [details](generated/wiki/starter-template.md)) | implemented and tested | [spec](../openspec/specs/starter-template/spec.md) · [8 files, 1 test files](generated/wiki/starter-template.md) |
+| [worktree-gitlane](generated/wiki/worktree-gitlane.md) | Checks whether a git worktree's branch is already merged and safely deletes finished local branches with a restore log. | Active; checks merged branch status and safely prunes finished local branches. | implemented and tested | [spec](../openspec/specs/worktree-gitlane/spec.md) · [`worktree_gitlane.py`](../src/aes_addons/worktree_cleanup/worktree_gitlane.py) · [`test_worktree_cleanup.py`](../tests/aes_addons/test_worktree_cleanup.py) |
+| [worktree-leftovers](generated/wiki/worktree-leftovers.md) | Finds and cleans up broken leftover folders, stale git locks, and junk-only worktrees under individual safety switches. | Active; removes stale locks, empty directories, and junk-only leftover worktrees. | implemented and tested | [spec](../openspec/specs/worktree-leftovers/spec.md) · [`worktree_leftovers.py`](../src/aes_addons/worktree_cleanup/worktree_leftovers.py) · [`test_worktree_cleanup.py`](../tests/aes_addons/test_worktree_cleanup.py) |
+| [worktree-primary](generated/wiki/worktree-primary.md) | Fast-forwards clean, idle main checkouts to the latest remote branch without overwriting local work. | Active; fast-forwards clean idle main checkouts without rebasing or resetting. | implemented and tested | [spec](../openspec/specs/worktree-primary/spec.md) · [`worktree_primary.py`](../src/aes_addons/worktree_cleanup/worktree_primary.py) · [`test_worktree_cleanup.py`](../tests/aes_addons/test_worktree_cleanup.py) |
+| [worktree-removal](generated/wiki/worktree-removal.md) | Archives unmerged worktrees safely to git bundles before deleting them and separates regenerable caches from real work. | Active; archives unmerged worktrees into backup bundles before removal. | implemented and tested | [spec](../openspec/specs/worktree-removal/spec.md) · [`worktree_removal.py`](../src/aes_addons/worktree_cleanup/worktree_removal.py) · [`test_worktree_cleanup.py`](../tests/aes_addons/test_worktree_cleanup.py) |
+| [worktree-rescue](generated/wiki/worktree-rescue.md) | Saves uncommitted work in idle private-repo worktrees onto secret-scanned backup branches before cleanup. | Active; backs up idle uncommitted work onto secret-scanned rescue branches. | implemented and tested | [spec](../openspec/specs/worktree-rescue/spec.md) · [`worktree_rescue.py`](../src/aes_addons/worktree_cleanup/worktree_rescue.py) · [`test_worktree_cleanup.py`](../tests/aes_addons/test_worktree_cleanup.py) |
+| [worktree-review](generated/wiki/worktree-review.md) | Posts a summary comment to a GitHub issue whenever cleanup rescues or skips a dirty worktree. | Active; posts cleanup rescue and skip summaries to the configured GitHub issue. | implemented and tested | [spec](../openspec/specs/worktree-review/spec.md) · [`worktree_review.py`](../src/aes_addons/worktree_cleanup/worktree_review.py) · [`test_worktree_cleanup.py`](../tests/aes_addons/test_worktree_cleanup.py) |
+| [worktree-settings](generated/wiki/worktree-settings.md) | Loads user preferences and safety switches for the worktree-cleanup add-on with safe built-in defaults. | Active; reads user safety switches and repo cleanup config with safe defaults. | implemented and tested | [spec](../openspec/specs/worktree-settings/spec.md) · [`worktree_settings.py`](../src/aes_addons/worktree_cleanup/worktree_settings.py) · [`test_worktree_cleanup.py`](../tests/aes_addons/test_worktree_cleanup.py) |
+| [worktree-sweep](generated/wiki/worktree-sweep.md) | Coordinates full worktree cleanup sweeps across repositories while keeping active or locked worktrees untouched. | Active; runs worktree cleanup sweeps while skipping active or locked folders. | implemented and tested | [spec](../openspec/specs/worktree-sweep/spec.md) · [`worktree_sweep.py`](../src/aes_addons/worktree_cleanup/worktree_sweep.py) · [`test_worktree_cleanup.py`](../tests/aes_addons/test_worktree_cleanup.py) |
+| [worktree-usage](generated/wiki/worktree-usage.md) | Detects running processes or background services still using a worktree so active workspaces are never deleted. | Active (Linux process/systemd checks; safe no-op on Windows); protects worktrees currently in use. | implemented and tested | [spec](../openspec/specs/worktree-usage/spec.md) · [`worktree_usage.py`](../src/aes_addons/worktree_cleanup/worktree_usage.py) · [`test_worktree_cleanup.py`](../tests/aes_addons/test_worktree_cleanup.py) |
+
+### Repository root
+
+*Capabilities implemented by root or template files rather than a Python package folder.*
+
+| Behavior | What it does (from spec) | Status (from code) | Coverage (computed) | Source links |
+| --- | --- | --- | --- | --- |
+| [starter-template](generated/wiki/starter-template.md) | Copier starter template that creates a new Python repository pre-wired with 1-behavior layout, `docs/`, and Lockstep checks. | — (8 files; see [details](generated/wiki/starter-template.md)) | implemented and tested | [spec](../openspec/specs/starter-template/spec.md) · [8 files, 1 test file](generated/wiki/starter-template.md) |
 
 ## Fact Projections
 
-*Declared in [lockstep.yaml](../lockstep.yaml) and auto-updated inside hand-written docs by `lockstep check project`.*
+*Auto-updated blocks inside hand-written docs (from [lockstep.yaml](../lockstep.yaml) `projections:` and `lockstep check arch gen`).*
 
 | Projection | Source (edit here) | Target doc (auto-updated) |
 | --- | --- | --- |
 | `projection-component-assessment` | [`src/lockstep/checks_domain/project_facts.py`](../src/lockstep/checks_domain/project_facts.py) | [docs/architecture/arc42.md](architecture/arc42.md) |
 | `projection-open-questions` | [`docs/planning/open-questions.json`](planning/open-questions.json) | [docs/REVIEW_BRIEF.md](REVIEW_BRIEF.md) |
+| `arch-diagram` | [`docs/architecture/model.c4`](architecture/model.c4) | [docs/architecture/arc42.md](architecture/arc42.md) |
 
-## Key Links & Pre-code Contracts
+## Generated Views & Shared Contracts
 
-*Auto-discovered generated views, shared contracts, and additional pre-code contracts not listed above.*
+*Auto-discovered generated catalogs, shared contracts, and any additional pre-code contracts not listed above.*
 
 - **Complete file catalog (auto-generated):** [docs/generated/files.md](generated/files.md)
 - **Per-capability detail pages (auto-generated):** [docs/generated/wiki/index.md](generated/wiki/index.md)
