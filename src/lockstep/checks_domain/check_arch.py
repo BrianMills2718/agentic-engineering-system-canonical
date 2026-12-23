@@ -7,6 +7,7 @@ Implements: check-arch/arch-a-likec4-run-ends-without-its-caller
 Implements: check-arch/arch-code-imports-match-the-diagram
 Implements: check-arch/arch-committed-contracts-match-the-diagram
 Implements: check-arch/arch-diagram-becomes-import-contracts
+Implements: check-arch/arch-mermaid-diagram-block-projects-from-model-c4-into-arc42-md
 
 Requirement text (generated):
     check-arch/arch-a-diagram-check-that-cannot-run-fails-as-a-tool-failure: `lockstep check arch`
@@ -34,6 +35,15 @@ Requirement text (generated):
         import-linter forbidden contract per diagram element that has `python` metadata, forbidding
         direct imports of every other mapped element it has no relation to. When LikeC4 reports the
         diagram invalid, it SHALL stop with LikeC4's errors and write no contracts.
+    check-arch/arch-mermaid-diagram-block-projects-from-model-c4-into-arc42-md: When
+        `docs/architecture/arc42.md` contains an ordered `<!-- lockstep arch-diagram -->` and `<!--
+        /lockstep arch-diagram -->` marker pair, `lockstep check arch gen` SHALL project a
+        deterministic Mermaid flowchart rendered from the validated LikeC4 JSON model (showing each
+        component, its Python module when mapped, and each allowed relation, with a visible
+        `*Generated from ...; edit ..., not this block.*` caption) into that marked block alongside
+        `.importlinter`, and `lockstep check arch check` SHALL fail with exit 1 when that block is
+        out of date with `docs/architecture/*.c4`. When `arc42.md` has no `<!-- lockstep
+        arch-diagram -->` markers, `arch gen` and `arch check` SHALL leave `arc42.md` untouched.
 """
 
 import json
@@ -53,6 +63,9 @@ from lockstep.plumbing.openspec_io import source_dirs
 LIKEC4 = "likec4@1.60.0"
 NPX_TIMEOUT_SECONDS = 600
 CONTRACTS = ".importlinter"
+DIAGRAM_DOC = Path("docs/architecture/arc42.md")
+DIAGRAM_START = "<!-- lockstep arch-diagram -->"
+DIAGRAM_END = "<!-- /lockstep arch-diagram -->"
 HEADER = "# Generated from docs/architecture/*.c4 by `lockstep check arch gen`. Do not edit by hand.\n"
 
 
@@ -218,6 +231,126 @@ def render(forbidden: dict[str, list[str]], root: str | None = None) -> str:
             "",
         ]
     return "\n".join(lines)
+
+
+def render_mermaid(model: dict) -> str:
+    """Render a deterministic Mermaid flowchart from a validated LikeC4 JSON export."""
+    elements = model.get("elements") or {}
+    relations = model.get("relations") or {}
+    lines = ["flowchart TD"]
+    for eid in sorted(elements):
+        el = elements[eid]
+        safe_id = re.sub(r"[^A-Za-z0-9_]", "_", eid)
+        title = str(el.get("title") or eid).strip()
+        meta = el.get("metadata") if isinstance(el.get("metadata"), dict) else {}
+        py_mod = str(meta.get("python") or "").strip()
+        label = f"{title} ({py_mod})" if py_mod else title
+        lines.append(f'    {safe_id}["{label.replace(chr(34), chr(39))}"]')
+    edges: list[tuple[str, str, str]] = []
+    for rel in relations.values():
+        src = str((rel.get("source") or {}).get("model") or "")
+        tgt = str((rel.get("target") or {}).get("model") or "")
+        if not src or not tgt:
+            continue
+        title = " ".join(str(rel.get("title") or "").split())
+        if len(title) > 48:
+            title = title[:45].rstrip() + "..."
+        edges.append((src, tgt, title))
+    for src, tgt, title in sorted(set(edges)):
+        src_id = re.sub(r"[^A-Za-z0-9_]", "_", src)
+        tgt_id = re.sub(r"[^A-Za-z0-9_]", "_", tgt)
+        if title:
+            lines.append(f'    {src_id} -->|"{title.replace(chr(34), chr(39))}"| {tgt_id}')
+        else:
+            lines.append(f"    {src_id} --> {tgt_id}")
+    return "\n".join(lines)
+
+
+def has_arch_diagram_markers(root: Path) -> bool:
+    """True when `docs/architecture/arc42.md` holds an ordered `<!-- lockstep arch-diagram -->` marker pair."""
+    doc = root / DIAGRAM_DOC
+    if not doc.is_file():
+        return False
+    text = doc.read_text(encoding="utf-8")
+    return DIAGRAM_START in text and DIAGRAM_END in text and text.index(DIAGRAM_START) < text.index(DIAGRAM_END)
+
+
+def sync_arch_diagram(root: Path, model: dict, *, check: bool = False) -> bool:
+    """Update or check the `<!-- lockstep arch-diagram -->` Mermaid block in `docs/architecture/arc42.md`.
+
+    Returns True when the block differs from what `model` renders (writing the updated file only when `not check`).
+    """
+    if not has_arch_diagram_markers(root):
+        return False
+    doc = root / DIAGRAM_DOC
+    text = doc.read_text(encoding="utf-8")
+    c4_files = sorted((root / "docs/architecture").glob("*.c4")) if (root / "docs/architecture").is_dir() else []
+    src_name = c4_files[0].name if c4_files else "model.c4"
+    block = (
+        f"{DIAGRAM_START}\n\n"
+        f"*Generated from [{src_name}]({src_name}) by `lockstep check arch gen`; edit `{src_name}`, not this block.*\n\n"
+        f"```mermaid\n{render_mermaid(model)}\n```\n\n"
+        f"{DIAGRAM_END}"
+    )
+    updated = text[: text.index(DIAGRAM_START)] + block + text[text.index(DIAGRAM_END) + len(DIAGRAM_END) :]
+    if updated == text:
+        return False
+    if not check:
+        doc.write_text(updated, encoding="utf-8")
+    return True
+
+
+def run_arch_action(root: Path, action: str, likec4: str = LIKEC4) -> int:
+    """Run `arch gen` or `arch check`, updating/verifying `.importlinter` and optional `arc42.md` Mermaid block."""
+    has_diagram = has_arch_diagram_markers(root)
+    model: dict | None = None
+    try:
+        if has_diagram:
+            model = export_model(root, likec4)
+            text = render(contracts_from_model(model))
+        else:
+            text = generate(root, likec4)
+    except DiagramToolUnavailable as err:
+        print(err)
+        print(f"RESULT arch-{action} tool_unavailable=1 exit=1")
+        return 1
+    except DiagramInvalid as err:
+        print(err)
+        print(f"RESULT arch-{action} invalid_diagram=1 exit=1")
+        return 1
+    path = root / CONTRACTS
+    if action == "gen":
+        path.write_text(text, encoding="utf-8")
+        if model is not None:
+            sync_arch_diagram(root, model, check=False)
+        if "[importlinter:contract:" not in text:
+            print("hint: no import-linter contracts generated; add `metadata { python '<pkg.module>' }` to each LikeC4 component in docs/architecture/*.c4")
+        print(f"RESULT arch-gen wrote={path.name} exit=0")
+        return 0
+    return _finish_arch_check(root, path, text, model)
+
+
+def _finish_arch_check(root: Path, path: Path, text: str, model: dict | None) -> int:
+    current = path.read_text(encoding="utf-8") if path.exists() else ""
+    stale_contracts = current != text
+    stale_diagram = sync_arch_diagram(root, model, check=True) if model is not None else False
+    if stale_contracts or stale_diagram:
+        if stale_contracts:
+            print(f"{path.name} does not match the diagram; run: lockstep check arch gen")
+        if stale_diagram:
+            print(f"{DIAGRAM_DOC.as_posix()} does not match the diagram; run: lockstep check arch gen")
+        print("RESULT arch-check stale=1 exit=1")
+        return 1
+    try:
+        broken, report = lint_imports(root)
+    except ImportLinterMissing as err:
+        print(err)
+        print("RESULT arch-check stale=0 import_linter_missing=1 exit=1")
+        return 1
+    if broken:
+        print(report)
+    print(f"RESULT arch-check stale=0 broken_contracts={broken} exit={int(bool(broken))}")
+    return int(bool(broken))
 
 
 def generate(root: Path, likec4: str = LIKEC4) -> str:

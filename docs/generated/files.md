@@ -56,6 +56,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [lockstep.yaml](../../lockstep.yaml) | YAML configuration |
 | [lychee.toml](../../lychee.toml) | Wiki citations link to a line on GitHub (`file.md#L9`); offline, lychee reads that as a missing heading. |
 | [openspec/changes/2026-12-23-canonical-docs-conformance/proposal.md](../../openspec/changes/2026-12-23-canonical-docs-conformance/proposal.md) | Proposal: Bring AES Canonical into Full Self-Conformance with `checks.docs: block` and Plain-English `docs/INDEX.md` |
+| [openspec/changes/arch-mermaid-diagram/proposal.md](../../openspec/changes/arch-mermaid-diagram/proposal.md) | Proposal: Auto-Project Mermaid Architecture Diagram from `model.c4` into `arc42.md` |
 | [openspec/changes/archive/.gitkeep](../../openspec/changes/archive/.gitkeep) | Repository file |
 | [openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/proposal.md](../../openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/proposal.md) | Change: Reconcile docs, CLI retirement message, open-questions register, and spec drift (Phase A) |
 | [openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/specs/lockstep-checks/spec.md](../../openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/specs/lockstep-checks/spec.md) | Markdown document |

@@ -56,41 +56,8 @@ def _trace(root: Path, args: argparse.Namespace, cfg: Config) -> int:
 
 
 def _arch(root: Path, args: argparse.Namespace, cfg: Config) -> int:
-    """Write or compare the import contracts and return the exit status."""
-    action = args.action
-    try:
-        text = arch.generate(root, cfg.likec4)
-    except arch.DiagramToolUnavailable as err:
-        print(err)
-        print(f"RESULT arch-{action} tool_unavailable=1 exit=1")
-        return 1
-    except arch.DiagramInvalid as err:
-        print(err)
-        print(f"RESULT arch-{action} invalid_diagram=1 exit=1")
-        return 1
-    path = root / arch.CONTRACTS
-    if action == "gen":
-        path.write_text(text, encoding="utf-8")
-        if "[importlinter:contract:" not in text:
-            print("hint: no import-linter contracts generated; add `metadata { python '<pkg.module>' }` to each LikeC4 component in docs/architecture/*.c4")
-        print(f"RESULT arch-gen wrote={path.name} exit=0")
-        return 0
-    current = path.read_text(encoding="utf-8") if path.exists() else ""
-    stale = current != text
-    if stale:
-        print(f"{path.name} does not match the diagram; run: lockstep check arch gen")
-        print("RESULT arch-check stale=1 exit=1")
-        return 1
-    try:
-        broken, report = arch.lint_imports(root)
-    except arch.ImportLinterMissing as err:
-        print(err)
-        print("RESULT arch-check stale=0 import_linter_missing=1 exit=1")
-        return 1
-    if broken:
-        print(report)
-    print(f"RESULT arch-check stale=0 broken_contracts={broken} exit={int(bool(broken))}")
-    return int(bool(broken))
+    """Write or compare the import contracts (and optional arc42 Mermaid block) and return the exit status."""
+    return arch.run_arch_action(root, args.action, cfg.likec4)
 
 
 def _test_first(root: Path, args: argparse.Namespace, cfg: Config) -> int:
