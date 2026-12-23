@@ -12,7 +12,7 @@ amends:
 
 # Decision 0011 - This repository is the Agentic Engineering System; `Inside-Success/agentic-engineering-system` is archived
 
-Governs: .agentic/repo.yaml, docs/architecture/GOAL.md
+Governs: .agentic/repo.yaml, docs/GOAL.md
 
 Source: Brian, 2026-09-26: "ok i agree with that ... archive the non canonical version" (this record's front matter accepted_by)
 

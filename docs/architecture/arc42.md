@@ -89,7 +89,7 @@ Generated from [src/lockstep/checks_domain/project_facts.py](../../src/lockstep/
 
 1. **Session start (`SessionStart`):** `.agents/hooks.json`, `.claude/settings.json`, and `.codex/hooks.json` invoke `lockstep session-start`, delivering `docs/INDEX.md` (with case-exact checks on Windows/macOS and fallbacks for legacy repos), red `criteria-list.json` rows, and local-only stale-checkout warnings.
 2. **During editing (`PreToolUse` / `PostToolUse`):** `lockstep-hook` blocks direct edits to `docs/INDEX.md`, `docs/generated/`, `<!-- lockstep facts: -->` blocks, `Requirement text (generated):` blocks, misplaced docs outside `document_homes:`, and unplanned governed files (`fixed:`). After each edit, `lockstep refresh` updates affected docstrings, fact blocks, `docs/INDEX.md`, `docs/generated/wiki/`, and `docs/generated/files.md`.
-3. **Before push & merge (`pre-push` / `ship`):** `ship` regenerates stale generated text if safe (`ship_regen`), checks privacy and intent receipts, runs `python -m lockstep.plumbing.verify` (all 16 commit checks, `mypy`, and `pytest`), checks sprawl and deletion guards, posts the commit status, and merges via GitHub PR.
+3. **Before push & merge (`pre-push` / `ship`):** `ship` regenerates stale generated text if safe (`ship_regen`), checks privacy and intent receipts, runs `python -m lockstep.plumbing.verify` (all 15 automated commit checks, `mypy`, and `pytest`; `mutation` runs separately via `lockstep check mutation`), checks sprawl and deletion guards, posts the commit status, and merges via GitHub PR.
 
 ## 7. Deployment View
 

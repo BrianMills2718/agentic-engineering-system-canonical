@@ -22,7 +22,7 @@ See [.project-brain/now.md](.project-brain/now.md) for the current snapshot, act
 
 ```bash
 uv venv .venv && uv pip install -e '.[dev,mutation]'   # every extra: a skipped test fails (Lockstep's pytest plugin)
-uv run --all-extras python -m lockstep.plumbing.verify # cross-platform verify (doc facts, all 16 checks, mypy, pytest)
+uv run --all-extras python -m lockstep.plumbing.verify # cross-platform verify (doc facts, 15 automated checks, mypy, pytest; mutation runs via lockstep check mutation)
 make check-full                                        # check plus the slow end-to-end tests
 ```
 

@@ -17,7 +17,7 @@ status: current
 
 - **Front door & normative docs:** [docs/INDEX.md](INDEX.md) (auto-generated, grouped in plain English), [docs/GOAL.md](GOAL.md), [docs/architecture/arc42.md](architecture/arc42.md), [docs/architecture/model.c4](architecture/model.c4), [docs/decisions/DECISIONS.md](decisions/DECISIONS.md), and this brief.
 - **1-behavior = 1-spec = 1-file structure across the entire codebase:** All 53 Python behavior modules across `src/lockstep/guard_domain/` (6), `src/lockstep/checks_domain/` (23), `src/lockstep/ship_domain/` (15), and `src/aes_addons/worktree_cleanup/` (9) map 1-to-1 to `openspec/specs/<behavior>/spec.md` with plain-English `Status:` docstrings projected into [docs/INDEX.md](INDEX.md), plus stdlib-only `src/lockstep/contracts.py` and zero-domain-import `src/lockstep/plumbing/`.
-- **Canonical enforces its own standards at `block`:** All 16 commit checks in `lockstep.yaml` (including `layout`, `docs`, `core-model`, `seams`, `maintainability`, `arch`, `trace`, `sources`, `test-first`, `changed`, `suppressions`, `prior-art`) run via `python -m lockstep.plumbing.verify` and `ship` natively on Windows and Linux without WSL.
+- **Canonical enforces its own standards at `block`:** All 15 automated commit checks (`project`/doc-facts, `instructions`, `trace`, `sources`, `arch`, `docmeta`, `docs`, `test-first`, `changed`, `suppressions`, `core-model`, `layout`, `prior-art`, `maintainability`, `seams`) run via `python -m lockstep.plumbing.verify` and `ship` natively on Windows and Linux without WSL (`mutation` is configured at `block` and runs separately via `lockstep check mutation`).
 
 ## 3. Methodology & System Design
 
@@ -30,7 +30,7 @@ status: current
 - **Automated verification (on PR `#1290` `66847c2a` and refreshed on this branch before shipping):**
   - `uv run --all-extras python -m lockstep.plumbing.verify` (native Windows): `891 passed, 109 skip_ok`, `mypy src/` 0 issues across 83 source files, `arch-check` 0 broken contracts, `seams` 0 findings, `maintainability` 0 findings (every module ≤500 prod lines), `check-trace` 0 findings.
   - `lockstep check docs` on canonical itself: verified 0 findings (`docs: block`) covering required `docs/` files, clean `docs/architecture/`, zero `wiki/` files, zero broken relative Markdown links, and 100% `Status:` coverage on all 53 governed behavior modules.
-- **Live host hook check (Windows native):** `.agents/hooks.json` verified live via `cmd /c` (`PreToolUse` denies `docs/INDEX.md` in ~8 ms; `SessionStart` injects `docs/INDEX.md` without duplicate spec dumps; `PostToolUse` `lockstep refresh` runs UTF-8 cleanly under `PYTHONUTF8=0`).
+- **Live host hook check (Windows native):** `.agents/hooks.json` verified live via `cmd /c` (`PreToolUse` denies `docs/INDEX.md`; `SessionStart` injects `docs/INDEX.md` without duplicate spec dumps; `PostToolUse` `lockstep refresh` runs UTF-8 cleanly under `PYTHONUTF8=0`; `~8 ms` `PreToolUse` latency measured on PR `#1290` `66847c2a`).
 - **Honest benchmark status:** Controlled synthetic benchmarks (`ledgerflow`, `v2-large`, `v3-stress`) have **not yet proved** outcome lift over plain coding; live dogfood evaluation (`Q71`) against pre-declared keep/cut thresholds (`0` true positives in `>= 20` firings or `> 30%` false-positive rate) remains open.
 
 ## 5. Known Limits & Open Questions for Review

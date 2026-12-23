@@ -209,7 +209,7 @@ SLOT_POLL = 2.0        # seconds between looks at the slots
 
 
 GENERATED = ("docs/status.md", "docs/links.json")
-REGENERATE = "uv run lockstep check project"             # fixed: no environment override
+REGENERATE = "uv run python -m lockstep.cli check project" # fixed: no environment override; avoids Windows .exe shim blocks
 
 
 def _read_slot_label(handle, slot: int) -> str:
