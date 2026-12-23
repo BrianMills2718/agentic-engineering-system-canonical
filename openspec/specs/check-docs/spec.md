@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Checks standard `docs/` files, clean `docs/architecture/` and `docs/decisions/`, no `wiki/` in software repos, working relative Markdown links, and code `Status:` lines.
+Checks required `docs/` files, clean `architecture/` and `decisions/` folders, software-repo `wiki/` bans, relative links, and `Status:` lines.
 
 ## Requirements
 

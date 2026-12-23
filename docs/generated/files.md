@@ -66,7 +66,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [openspec/specs/check-changed/spec.md](../../openspec/specs/check-changed/spec.md) | Lists which requirements changed on a branch and checks that their scenarios and plan notes were updated to match. |
 | [openspec/specs/check-core-model/spec.md](../../openspec/specs/check-core-model/spec.md) | Makes sure `AGENTS.md` keeps a short Core Model summary whenever specs change. |
 | [openspec/specs/check-docmeta/spec.md](../../openspec/specs/check-docmeta/spec.md) | Checks front-matter dates, types, and link reachability on research wikis (`wiki/`). |
-| [openspec/specs/check-docs/spec.md](../../openspec/specs/check-docs/spec.md) | Checks standard `docs/` files, clean `docs/architecture/` and `docs/decisions/`, no `wiki/` in software repos, working relative Markdown links, and code... |
+| [openspec/specs/check-docs/spec.md](../../openspec/specs/check-docs/spec.md) | Checks required `docs/` files, clean `architecture/` and `decisions/` folders, software-repo `wiki/` bans, relative links, and `Status:` lines. |
 | [openspec/specs/check-instructions/spec.md](../../openspec/specs/check-instructions/spec.md) | Keeps `AGENTS.md` instruction files short, non-duplicated, and properly linked to `CLAUDE.md`. |
 | [openspec/specs/check-layout/spec.md](../../openspec/specs/check-layout/spec.md) | Checks that `lockstep.yaml` is valid, Markdown files sit in their declared folders, and governed code folders match their specs. |
 | [openspec/specs/check-maintainability/spec.md](../../openspec/specs/check-maintainability/spec.md) | Blocks new code bloat, duplicated blocks, overly complex functions, files over 500 lines, and repo line-budget overruns. |

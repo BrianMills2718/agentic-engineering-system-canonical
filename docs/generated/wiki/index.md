@@ -12,7 +12,7 @@ Pass or fail at this checkout: run `lockstep status` or check local `docs/genera
 - [check-changed](check-changed.md) — Lists which requirements changed on a branch and checks that their scenarios and plan notes were updated to match.
 - [check-core-model](check-core-model.md) — Makes sure `AGENTS.md` keeps a short Core Model summary whenever specs change.
 - [check-docmeta](check-docmeta.md) — Checks front-matter dates, types, and link reachability on research wikis (`wiki/`).
-- [check-docs](check-docs.md) — Checks standard `docs/` files, clean `docs/architecture/` and `docs/decisions/`, no `wiki/` in software repos, working relative Markdown links, and code `Status:` lines.
+- [check-docs](check-docs.md) — Checks required `docs/` files, clean `architecture/` and `decisions/` folders, software-repo `wiki/` bans, relative links, and `Status:` lines.
 - [check-instructions](check-instructions.md) — Keeps `AGENTS.md` instruction files short, non-duplicated, and properly linked to `CLAUDE.md`.
 - [check-layout](check-layout.md) — Checks that `lockstep.yaml` is valid, Markdown files sit in their declared folders, and governed code folders match their specs.
 - [check-maintainability](check-maintainability.md) — Blocks new code bloat, duplicated blocks, overly complex functions, files over 500 lines, and repo line-budget overruns.

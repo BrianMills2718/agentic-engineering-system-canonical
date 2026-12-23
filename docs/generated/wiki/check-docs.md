@@ -4,7 +4,7 @@
 
 > **Auto-generated** from `openspec/specs/check-docs/spec.md` and code/test links — do not edit directly. [Routing index](../../INDEX.md) · [All capabilities](index.md) · Spec: [openspec/specs/check-docs/spec.md](../../../openspec/specs/check-docs/spec.md). Pass or fail is not shown here: run `lockstep status` (or read local `docs/generated/wiki/results.md` after verification).
 
-Checks standard `docs/` files, clean `docs/architecture/` and `docs/decisions/`, no `wiki/` in software repos, working relative Markdown links, and code `Status:` lines.
+Checks required `docs/` files, clean `architecture/` and `decisions/` folders, software-repo `wiki/` bans, relative links, and `Status:` lines.
 
 ## docs check blocks broken relative markdown links
 
