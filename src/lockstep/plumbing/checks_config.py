@@ -60,6 +60,7 @@ class DocsConfig:
     check_links: bool = True
     link_roots: tuple[str, ...] = DEFAULT_DOCS_LINK_ROOTS
     require_status: bool = True
+    require_status_review: bool = False
 
 
 @dataclass(frozen=True)
@@ -265,7 +266,7 @@ def _docmeta_settings(data: dict) -> tuple[tuple[str, ...], tuple[str, ...]]:
     return folders, exclude
 
 
-_DOCS_KEYS = frozenset({"repo_kind", "required_files", "architecture_allow_extra", "decisions_allow_extra", "check_links", "link_roots", "require_status"})
+_DOCS_KEYS = frozenset({"repo_kind", "required_files", "architecture_allow_extra", "decisions_allow_extra", "check_links", "link_roots", "require_status", "require_status_review"})
 _REPO_KINDS = ("software", "research")
 
 
@@ -292,11 +293,14 @@ def parse_docs_settings(data: dict) -> DocsConfig:
                   if "link_roots" in section else DEFAULT_DOCS_LINK_ROOTS)
     check_links = section.get("check_links", True)
     require_status = section.get("require_status", True)
+    require_status_review = section.get("require_status_review", False)
     if not isinstance(check_links, bool):
         raise ConfigError(f"{SIDE_FILE}: docs.check_links must be true or false, got {check_links!r}")
     if not isinstance(require_status, bool):
         raise ConfigError(f"{SIDE_FILE}: docs.require_status must be true or false, got {require_status!r}")
-    return DocsConfig(repo_kind, required, extra, decisions_extra, check_links, link_roots, require_status)
+    if not isinstance(require_status_review, bool):
+        raise ConfigError(f"{SIDE_FILE}: docs.require_status_review must be true or false, got {require_status_review!r}")
+    return DocsConfig(repo_kind, required, extra, decisions_extra, check_links, link_roots, require_status, require_status_review)
 
 
 def validate_generated_dir(data: dict) -> str | None:

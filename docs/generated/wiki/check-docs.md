@@ -53,3 +53,15 @@ Implemented by:
 - `lockstep.checks_domain.check_docs` — [`src/lockstep/checks_domain/check_docs.py:1`](../../../src/lockstep/checks_domain/check_docs.py#L1)
 
 - Scenario `governed-behavior-module-without-status-line-blocks-until-status-is-added`: tested by `tests/checks/test_check_docs.py::test_governed_behavior_module_requires_status_docstring` ([`tests/checks/test_check_docs.py:104`](../../../tests/checks/test_check_docs.py#L104))
+
+## docs check requires status review when governed code changes
+
+ID: `check-docs/docs-check-requires-status-review-when-governed-code-changes` — Status: **implemented and tested**
+
+When `checks.docs` is enabled and `docs.require_status_review` is `true` in `lockstep.yaml` (`false` by default when absent), `lockstep check docs` SHALL compare every modified... ([spec](../../../openspec/specs/check-docs/spec.md))
+
+Implemented by:
+
+- `lockstep.checks_domain.check_docs` — [`src/lockstep/checks_domain/check_docs.py:1`](../../../src/lockstep/checks_domain/check_docs.py#L1)
+
+- Scenario `modified-governed-code-without-status-update-or-attestation-blocks-until-reviewed`: tested by `tests/checks/test_check_docs.py::test_modified_governed_code_requires_status_review_or_attestation` ([`tests/checks/test_check_docs.py:131`](../../../tests/checks/test_check_docs.py#L131))

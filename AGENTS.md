@@ -54,10 +54,10 @@ Architecture layers ([docs/architecture/model.c4](docs/architecture/model.c4) �
 
 - `src/lockstep/contracts.py` — stdlib-only shared data contracts, constants, and pure validators.
 - `src/lockstep/plumbing/` — pure IO, config, OpenSpec, layout, git, AST, and cross-platform adapters (zero domain imports).
-- `src/lockstep/checks_domain/` — 23 1-behavior commit checks, projections, routing index, and status reporting.
-- `src/lockstep/guard_domain/` — 6 1-behavior edit-guard, shell-target, symbol-gate, session-start, init, and telemetry modules.
-- `src/lockstep/ship_domain/` — 15 1-behavior merge-gate, fast-lane, sprawl, budget, regen, and headless run-plan modules.
-- `src/aes_addons/worktree_cleanup/` — 9 1-behavior worktree-cleanup add-on modules (governed by convention alongside core domains).
+- `src/lockstep/checks_domain/` — 1-behavior commit checks, projections, routing index, and status reporting (live counts in `docs/INDEX.md`).
+- `src/lockstep/guard_domain/` — 1-behavior edit-guard, shell-target, symbol-gate, session-start, init, and telemetry modules.
+- `src/lockstep/ship_domain/` — 1-behavior merge-gate, fast-lane, sprawl, budget, regen, and headless run-plan modules.
+- `src/aes_addons/worktree_cleanup/` — 1-behavior worktree-cleanup add-on modules (governed by convention alongside core domains).
 
 Every behavior capability (`openspec/specs/*/spec.md`) with its 1-to-1 module link and plain-English `Status:` is indexed automatically in [docs/INDEX.md](docs/INDEX.md) and [docs/generated/wiki/index.md](docs/generated/wiki/index.md).
 

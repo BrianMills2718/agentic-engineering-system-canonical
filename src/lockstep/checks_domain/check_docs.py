@@ -1,11 +1,12 @@
 """Documentation standards and relative Markdown link check (`lockstep check docs`).
 
-Status: Active (block); enforces required `docs/` files, clean `architecture/` & `decisions/`, no software `wiki/`, relative links, and `Status:` lines.
+Status: Active (block); enforces required `docs/` files, clean `architecture/` & `decisions/`, no software `wiki/`, relative links, `Status:` lines, and status review on code edits.
 
 Implements: check-docs/docs-check-enforces-standard-docs-layout-and-clean-architecture-folder
 Implements: check-docs/docs-check-forbids-wiki-folder-in-software-repositories
 Implements: check-docs/docs-check-blocks-broken-relative-markdown-links
 Implements: check-docs/docs-check-requires-status-docstring-on-governed-behavior-modules
+Implements: check-docs/docs-check-requires-status-review-when-governed-code-changes
 
 Requirement text (generated):
     check-docs/docs-check-enforces-standard-docs-layout-and-clean-architecture-folder: When
@@ -46,11 +47,23 @@ Requirement text (generated):
         non-`__init__.py`/`__main__.py` Python module under `lockstep.yaml`'s `governed:` folders
         declares a non-empty `Status:` line in its module docstring, reporting each missing module
         with recovery guidance.
+    check-docs/docs-check-requires-status-review-when-governed-code-changes: When `checks.docs` is
+        enabled and `docs.require_status_review` is `true` in `lockstep.yaml` (`false` by default
+        when absent), `lockstep check docs` SHALL compare every modified
+        non-`__init__.py`/`__main__.py` Python module under `governed:` against the branch's merge
+        base (`origin/HEAD`/`origin/main` or local `main`/`master` when on a feature branch),
+        ignoring docstring-only or auto-synced `Requirement text (generated):` changes via
+        docstring-stripped AST comparison. When a module's executable code changed while its
+        `Status:` line stayed identical, `lockstep check docs` SHALL report `status_not_reviewed`
+        and exit 1 unless the author either updated `Status:` in that module or recorded
+        `Status-unchanged: <reason>` (at least 3 words) in a branch commit message or an active
+        `openspec/changes/*/proposal.md`.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+import ast
 from pathlib import Path
 import re
 import subprocess
@@ -59,6 +72,7 @@ from urllib.parse import unquote
 from lockstep.checks_domain.routing_index import extract_docstring_status
 from lockstep.contracts import outside_fences
 from lockstep.plumbing.checks_config import DocsConfig
+from lockstep.plumbing.git_io import default_merge_base, git_read
 from lockstep.plumbing.layout_io import governed_roots, under_governed
 
 _DIAGRAM_EXTS = frozenset({".c4", ".mmd", ".puml"})
@@ -66,6 +80,7 @@ _INLINE_CODE = re.compile(r"(`+)(?!`)(.*?)(?<!`)\1")
 _MD_LINK = re.compile(r"!?\[[^\]\n]*\]\(\s*<?([^)\s>]+)>?(?:\s+[\"'][^\"']*[\"'])?\s*\)")
 _REF_LINK = re.compile(r"^[ \t]{0,3}\[[^\]]+\]:[ \t]*<?(\S+?)>?(?:[ \t]+.*)?$", re.MULTILINE)
 _URI_SCHEME = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:")
+_STATUS_UNCHANGED = re.compile(r"(?im)^[ \t]*status-unchanged:[ \t]*(.+?)[ \t]*$")
 _SKIP_DIRS = frozenset({".git", ".venv", "__pycache__", ".pytest_cache", ".lockstep", ".code2check", "node_modules"})
 
 
@@ -238,6 +253,95 @@ def _check_governed_status(root: Path, cfg: DocsConfig) -> list[Finding]:
     return findings
 
 
+def _strip_docstrings_ast(source: str) -> str | None:
+    """Return a canonical AST dump with module/class/function docstrings removed, or None on syntax error."""
+    try:
+        tree = ast.parse(source)
+    except SyntaxError:
+        return None
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and node.body:
+            first = node.body[0]
+            if isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant) and isinstance(first.value.value, str):
+                node.body = node.body[1:]
+    return ast.dump(tree, include_attributes=False)
+
+
+def _status_from_source(source: str) -> str:
+    """Extract the `Status:` line from raw Python source text without reading from disk."""
+    try:
+        doc = ast.get_docstring(ast.parse(source))
+    except SyntaxError:
+        return ""
+    if not doc:
+        return ""
+    for line in doc.splitlines():
+        s = line.strip()
+        if s.lower().startswith("status:"):
+            return " ".join(s.split(":", 1)[1].split())
+    return ""
+
+
+def _review_base_ref(root: Path) -> str | None:
+    """Return merge base against origin default branch, or local `main`/`master` when on a feature branch."""
+    if base := default_merge_base(root, "HEAD"):
+        return base
+    branch = (git_read(root, "rev-parse", "--abbrev-ref", "HEAD") or "").strip()
+    for ref in ("main", "master"):
+        if branch and branch != ref:
+            if mb := git_read(root, "merge-base", ref, "HEAD"):
+                return mb.strip()
+    return None
+
+
+def _has_status_unchanged_attestation(root: Path, base: str) -> bool:
+    """True when a branch commit message or active proposal carries `Status-unchanged: <3+ word reason>`."""
+    texts = [git_read(root, "log", f"{base}..HEAD", "--format=%B") or ""]
+    changes = root / "openspec" / "changes"
+    if changes.is_dir():
+        for prop in sorted(changes.glob("*/proposal.md")):
+            if prop.parent.name != "archive":
+                texts.append(prop.read_text(encoding="utf-8", errors="replace"))
+    for text in texts:
+        for match in _STATUS_UNCHANGED.finditer(text):
+            if len(match.group(1).split()) >= 3:
+                return True
+    return False
+
+
+def _check_status_review(root: Path, cfg: DocsConfig) -> list[Finding]:
+    """Require `Status:` update or `Status-unchanged: <reason>` when governed Python code changes since base."""
+    if not cfg.require_status_review:
+        return []
+    roots = governed_roots(root)
+    base = _review_base_ref(root) if roots else None
+    if not roots or not base or _has_status_unchanged_attestation(root, base):
+        return []
+    changed = (git_read(root, "diff", "--name-only", base) or "").splitlines()
+    findings: list[Finding] = []
+    for rel in sorted({c.strip() for c in changed if c.strip()}):
+        if not rel.endswith(".py") or Path(rel).name in ("__init__.py", "__main__.py"):
+            continue
+        if not any(under_governed(rel, g) for g in roots) or not (root / rel).is_file():
+            continue
+        base_src = git_read(root, "show", f"{base}:{rel}")
+        if base_src is None:
+            continue
+        cur_src = (root / rel).read_text(encoding="utf-8", errors="replace")
+        if _strip_docstrings_ast(base_src) == _strip_docstrings_ast(cur_src):
+            continue
+        base_status, cur_status = _status_from_source(base_src), _status_from_source(cur_src)
+        if base_status and base_status == cur_status:
+            findings.append(Finding(
+                "status_not_reviewed",
+                rel,
+                f"governed module `{rel}` changed code since base while its `Status:` line stayed identical; "
+                "update `Status:` in its module docstring, or if behavior did not change add "
+                "`Status-unchanged: <reason>` (3+ words) to your commit message or active proposal",
+            ))
+    return findings
+
+
 def check(root: Path, cfg: DocsConfig | None = None) -> Result:
     """Run all configured documentation-standards checks for `root` and return findings."""
     active = cfg or DocsConfig()
@@ -246,5 +350,6 @@ def check(root: Path, cfg: DocsConfig | None = None) -> Result:
         *_check_software_wiki(root, active),
         *_check_markdown_links(root, active),
         *_check_governed_status(root, active),
+        *_check_status_review(root, active),
     ]
     return Result(findings)

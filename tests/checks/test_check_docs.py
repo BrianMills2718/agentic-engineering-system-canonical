@@ -126,3 +126,48 @@ def test_docs_check_defaults_to_off_for_legacy_repos(tmp_path, capsys):
     _write(tmp_path, "lockstep.yaml", "schema: lockstep.side.v1\n")
     assert run(["docs", "--repo", str(tmp_path)]) == 0
     assert "docs: skipped (off)" in capsys.readouterr().out
+
+
+@pytest.mark.req("check-docs/modified-governed-code-without-status-update-or-attestation-blocks-until-reviewed")
+def test_modified_governed_code_requires_status_review_or_attestation(tmp_path, capsys):
+    repo = _make_clean_repo(tmp_path)
+    _write(
+        repo,
+        "lockstep.yaml",
+        "schema: lockstep.side.v1\nchecks:\n  docs: block\ndocs:\n  require_status_review: true\ngoverned:\n  - src/pkg/\n",
+    )
+    _write(repo, "src/pkg/__init__.py", '"""Package."""\n')
+    _write(repo, "src/pkg/feature.py", '"""Feature.\n\nStatus: Active; initial behavior.\n"""\n\ndef run():\n    return 1\n')
+    subprocess.run(["git", "-C", str(repo), "add", "-A"], check=True)
+    subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "init"], check=True)
+    subprocess.run(["git", "-C", str(repo), "checkout", "-qb", "feat/change"], check=True)
+
+    # Docstring-only change (e.g. Requirement text sync) does not trigger status_not_reviewed.
+    _write(
+        repo,
+        "src/pkg/feature.py",
+        '"""Feature.\n\nStatus: Active; initial behavior.\n\nRequirement text (generated):\n    synced\n"""\n\ndef run():\n    return 1\n',
+    )
+    assert run(["docs", "--repo", str(repo)]) == 0
+    capsys.readouterr()
+
+    # Real code change without updating Status: blocks with status_not_reviewed.
+    _write(repo, "src/pkg/feature.py", '"""Feature.\n\nStatus: Active; initial behavior.\n"""\n\ndef run():\n    return 2\n')
+    assert run(["docs", "--repo", str(repo)]) == 1
+    out = capsys.readouterr().out
+    assert "status_not_reviewed" in out and "src/pkg/feature.py" in out
+
+    # Explicit Status-unchanged: attestation (3+ words) in commit message passes cleanly.
+    subprocess.run(["git", "-C", str(repo), "add", "-A"], check=True)
+    subprocess.run(
+        ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm",
+         "refactor: adjust return value\n\nStatus-unchanged: internal return tweak without user-facing behavior change"],
+        check=True,
+    )
+    assert run(["docs", "--repo", str(repo)]) == 0
+    capsys.readouterr()
+
+    # Updating Status: directly also passes without needing Status-unchanged:.
+    subprocess.run(["git", "-C", str(repo), "checkout", "-qb", "feat/updated", "main"], check=True)
+    _write(repo, "src/pkg/feature.py", '"""Feature.\n\nStatus: Active; returns 2 now.\n"""\n\ndef run():\n    return 2\n')
+    assert run(["docs", "--repo", str(repo)]) == 0

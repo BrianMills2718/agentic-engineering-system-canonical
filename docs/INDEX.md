@@ -31,11 +31,13 @@
 
 ## Capabilities & Behaviors
 
+**54 capabilities** (54 implemented and tested; computed automatically from `openspec/specs/`, code, and tests).
+
 *Grouped by code folder (heading projected from each folder's `__init__.py`). Each row projects `What it does` from the spec's `## Purpose`, `Status` from the Python file's `Status:` docstring line, and `Coverage` from `Implements:` / `@pytest.mark.req` links.*
 
 ### Checking code, specs, and docs
 
-*Group heading projected from [`src/lockstep/checks_domain/__init__.py`](../src/lockstep/checks_domain/__init__.py).*
+*23 behaviors · group heading projected from [`src/lockstep/checks_domain/__init__.py`](../src/lockstep/checks_domain/__init__.py).*
 
 | Behavior | What it does (from spec) | Status (from code) | Coverage (computed) | Source links |
 | --- | --- | --- | --- | --- |
@@ -43,7 +45,7 @@
 | [check-changed](generated/wiki/check-changed.md) | Lists which requirements changed on a branch and checks that their scenarios and plan notes were updated to match. | Active; verifies that changed requirements have matching scenario updates and plan entries. | implemented and tested | [spec](../openspec/specs/check-changed/spec.md) · [`check_changed.py`](../src/lockstep/checks_domain/check_changed.py) · [2 test files](generated/wiki/check-changed.md) |
 | [check-core-model](generated/wiki/check-core-model.md) | Makes sure `AGENTS.md` keeps a short Core Model summary whenever specs change. | Active; requires `## Core Model` in `AGENTS.md` when specs change. | implemented and tested | [spec](../openspec/specs/check-core-model/spec.md) · [`check_core_model.py`](../src/lockstep/checks_domain/check_core_model.py) · [`test_check_core_model.py`](../tests/checks/test_check_core_model.py) |
 | [check-docmeta](generated/wiki/check-docmeta.md) | Checks front-matter dates, types, and link reachability on research wikis (`wiki/`). | Active; checks front-matter fields, review dates, and link depth on research wikis. | implemented and tested | [spec](../openspec/specs/check-docmeta/spec.md) · [`check_docmeta.py`](../src/lockstep/checks_domain/check_docmeta.py) · [3 test files](generated/wiki/check-docmeta.md) |
-| [check-docs](generated/wiki/check-docs.md) | Checks required `docs/` files, clean `architecture/` and `decisions/` folders, software-repo `wiki/` bans, relative links, and `Status:` lines. | Active (block); enforces required `docs/` files, clean `architecture/` & `decisions/`, no software `wiki/`, relative links, and `Status:` lines. | implemented and tested | [spec](../openspec/specs/check-docs/spec.md) · [`check_docs.py`](../src/lockstep/checks_domain/check_docs.py) · [`test_check_docs.py`](../tests/checks/test_check_docs.py) |
+| [check-docs](generated/wiki/check-docs.md) | Checks required `docs/` files, clean `architecture/` and `decisions/` folders, software-repo `wiki/` bans, relative links, and `Status:` lines. | Active (block); enforces required `docs/` files, clean `architecture/` & `decisions/`, no software `wiki/`, relative links, `Status:` lines, and status revie... | implemented and tested | [spec](../openspec/specs/check-docs/spec.md) · [`check_docs.py`](../src/lockstep/checks_domain/check_docs.py) · [`test_check_docs.py`](../tests/checks/test_check_docs.py) |
 | [check-instructions](generated/wiki/check-instructions.md) | Keeps `AGENTS.md` instruction files short, non-duplicated, and properly linked to `CLAUDE.md`. | Active; enforces `AGENTS.md` size limits and `CLAUDE.md` link hygiene. | implemented and tested | [spec](../openspec/specs/check-instructions/spec.md) · [`check_instructions.py`](../src/lockstep/checks_domain/check_instructions.py) · [`test_check_instructions.py`](../tests/checks/test_check_instructions.py) |
 | [check-layout](generated/wiki/check-layout.md) | Checks that `lockstep.yaml` is valid, Markdown files sit in their declared folders, and governed code folders match their specs. | Active; validates `lockstep.yaml`, governed code folders, and `document_homes:` placement. | implemented and tested | [spec](../openspec/specs/check-layout/spec.md) · [`check_layout.py`](../src/lockstep/checks_domain/check_layout.py) · [11 test files](generated/wiki/check-layout.md) |
 | [check-maintainability](generated/wiki/check-maintainability.md) | Blocks new code bloat, duplicated blocks, overly complex functions, files over 500 lines, and repo line-budget overruns. | Active; blocks new code bloat, duplicates, and files over 500 lines. | implemented and tested | [spec](../openspec/specs/check-maintainability/spec.md) · [`check_maintainability.py`](../src/lockstep/checks_domain/check_maintainability.py) · [`test_check_maintainability.py`](../tests/checks/test_check_maintainability.py) |
@@ -60,12 +62,12 @@
 | [project-graph](generated/wiki/project-graph.md) | Finds the local project-graph settings file used to coordinate repositories across the workspace. | Active; locates the workspace project-graph configuration file. | implemented and tested | [spec](../openspec/specs/project-graph/spec.md) · [`project_graph.py`](../src/lockstep/checks_domain/project_graph.py) · [`test_project_graph.py`](../tests/checks/test_project_graph.py) |
 | [project-wiki](generated/wiki/project-wiki.md) | Generates one detail page per behavior (`docs/generated/wiki/`) and the complete file catalog (`docs/generated/files.md`). | Active; builds per-behavior detail pages (`docs/generated/wiki/`) and the complete file catalog (`docs/generated/files.md`). | implemented and tested | [spec](../openspec/specs/project-wiki/spec.md) · [`project_wiki.py`](../src/lockstep/checks_domain/project_wiki.py) · [`test_project_wiki.py`](../tests/checks/test_project_wiki.py) |
 | [pytest-plugin](generated/wiki/pytest-plugin.md) | Connects pytest to Lockstep markers (`@pytest.mark.req`) and fails any test that skips without a stated reason. | Active; registers Lockstep pytest markers and blocks unreasoned test skips. | implemented and tested | [spec](../openspec/specs/pytest-plugin/spec.md) · [`pytest_plugin.py`](../src/lockstep/checks_domain/pytest_plugin.py) · [2 test files](generated/wiki/pytest-plugin.md) |
-| [routing-index](generated/wiki/routing-index.md) | Generates `docs/INDEX.md` as the plain-English front door showing goal, architecture links, open questions, and grouped behaviors. | Active; builds the grouped plain-English `docs/INDEX.md` front door. | implemented and tested | [spec](../openspec/specs/routing-index/spec.md) · [`routing_index.py`](../src/lockstep/checks_domain/routing_index.py) · [`test_project_wiki.py`](../tests/checks/test_project_wiki.py) |
+| [routing-index](generated/wiki/routing-index.md) | Generates `docs/INDEX.md` as the plain-English front door showing goal, architecture links, open questions, and grouped behaviors. | Active; builds source-labeled `docs/INDEX.md` with computed capability counts and fact-projection links. | implemented and tested | [spec](../openspec/specs/routing-index/spec.md) · [`routing_index.py`](../src/lockstep/checks_domain/routing_index.py) · [`test_project_wiki.py`](../tests/checks/test_project_wiki.py) |
 | [status-report](generated/wiki/status-report.md) | Reports which requirements are implemented, tested, and passing at the current commit, and writes `docs/status.md`. | Active; reports live requirement/test status at the current commit and writes `docs/status.md`. | implemented and tested | [spec](../openspec/specs/status-report/spec.md) · [`status_report.py`](../src/lockstep/checks_domain/status_report.py) · [4 test files](generated/wiki/status-report.md) |
 
 ### Guarding edits, hooks, and repo setup
 
-*Group heading projected from [`src/lockstep/guard_domain/__init__.py`](../src/lockstep/guard_domain/__init__.py).*
+*6 behaviors · group heading projected from [`src/lockstep/guard_domain/__init__.py`](../src/lockstep/guard_domain/__init__.py).*
 
 | Behavior | What it does (from spec) | Status (from code) | Coverage (computed) | Source links |
 | --- | --- | --- | --- | --- |
@@ -78,7 +80,7 @@
 
 ### Merging changes safely (ship)
 
-*Group heading projected from [`src/lockstep/ship_domain/__init__.py`](../src/lockstep/ship_domain/__init__.py).*
+*15 behaviors · group heading projected from [`src/lockstep/ship_domain/__init__.py`](../src/lockstep/ship_domain/__init__.py).*
 
 | Behavior | What it does (from spec) | Status (from code) | Coverage (computed) | Source links |
 | --- | --- | --- | --- | --- |
@@ -100,7 +102,7 @@
 
 ### Cleaning up git worktrees (optional add-on)
 
-*Group heading projected from [`src/aes_addons/worktree_cleanup/__init__.py`](../src/aes_addons/worktree_cleanup/__init__.py).*
+*9 behaviors · group heading projected from [`src/aes_addons/worktree_cleanup/__init__.py`](../src/aes_addons/worktree_cleanup/__init__.py).*
 
 | Behavior | What it does (from spec) | Status (from code) | Coverage (computed) | Source links |
 | --- | --- | --- | --- | --- |
@@ -116,7 +118,7 @@
 
 ### Repository root
 
-*Capabilities implemented by root or template files rather than a Python package folder.*
+*1 behavior · implemented by root or template files rather than a Python package folder.*
 
 | Behavior | What it does (from spec) | Status (from code) | Coverage (computed) | Source links |
 | --- | --- | --- | --- | --- |
