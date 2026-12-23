@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Criteria delivery-evidence verification (`surface_link`, independent `judged_by`) and SHA-bound cold-delivery receipts.
+Checks that completed user-facing criteria include real delivery proof and an independent review before merge.
 
 ## Requirements
 

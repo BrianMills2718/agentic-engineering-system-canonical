@@ -3,7 +3,7 @@
 Each new planned Python file gets a concise module docstring holding its purpose and
 `Implements:` pointer line, plus stubs for declared exports. Existing files are never touched.
 
-Status: Active; scaffolds missing planned Python files and syncs layout exports from Python AST.
+Status: Active; creates missing starter Python files from `layout:` rows and syncs declared exports.
 
 Implements: layout-scaffold/layout-sync-updates-exports-from-python-ast-without-hand-editing-yaml
 

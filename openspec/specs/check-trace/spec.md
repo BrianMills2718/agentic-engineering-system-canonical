@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Traceability check (`lockstep check trace`): verifies every requirement has an `Implements:` implementer, every scenario has a `@pytest.mark.req` test, marked quotes match their requirements, and configurable source/test/comment/untraced-module rules hold.
+Checks that every requirement is linked to code, every scenario has a test, and quoted requirements in docs still match.
 
 ## Requirements
 

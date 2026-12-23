@@ -1,6 +1,6 @@
 """pytest plugin: registers the `req` marker and never lets a skipped test count as a pass.
 
-Status: Active; registers `@pytest.mark.req` and `@pytest.mark.skip_ok` markers and rejects unreasoned skips.
+Status: Active; registers Lockstep pytest markers and blocks unreasoned test skips.
 
 Implements: pytest-plugin/a-skipped-test-fails-unless-it-says-why-skipping-is-right
 Implements: pytest-plugin/the-pytest-plugin-ships-as-a-pytest11-entry-point

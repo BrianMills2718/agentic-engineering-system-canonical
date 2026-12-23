@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Local-check merge gate (`ship`): catch-up rebase, check-slot locking, pre-check gates, PR push/merge, and post-merge lane sweep.
+Runs all pre-merge checks, rebases onto main, opens and merges the GitHub pull request, and cleans up the branch.
 
 ## Requirements
 

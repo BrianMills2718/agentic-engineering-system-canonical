@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Public-repository commit privacy-read gate and owner-based `gh` CLI routing.
+Blocks pushing unread commits to public GitHub repos until a privacy check has been recorded for the exact commit.
 
 ## Requirements
 

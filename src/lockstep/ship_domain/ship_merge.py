@@ -8,7 +8,7 @@ Steps (printed and appended to `$SHIP_LOG_DIR/<date>.log`): clean non-default br
 sprawl, and public privacy gates; prepare fresh worktree env and run check (`make check`, cached by tree hash
 unless `--recheck`); verify clean tree/HEAD; push, open/merge PR pinned to HEAD, read back MERGED, and sweep lanes.
 
-Status: Cross-platform native Windows + Linux merge gate active; orchestrates all pre-check gates, check-slot locks, and PR merge.
+Status: Active on Windows and Linux; runs all merge gates and merges pull requests safely.
 
 Implements: ship-merge/do-not-delete-the-caller-s-live-working-directory
 Implements: ship-merge/install-ship-as-a-command-from-the-public-repository
@@ -209,7 +209,7 @@ SLOT_POLL = 2.0        # seconds between looks at the slots
 
 
 GENERATED = ("docs/status.md", "docs/links.json")
-REGENERATE = "uv run lockstep check project"             # fixed: no environment override
+REGENERATE = "uv run python -m lockstep.cli check project" # fixed: no environment override; avoids Windows .exe shim blocks
 
 
 def _read_slot_label(handle, slot: int) -> str:

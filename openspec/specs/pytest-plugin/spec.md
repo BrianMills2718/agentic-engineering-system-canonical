@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Pytest plugin (`pytest11` entry point `lockstep.checks.plugin` -> `lockstep.checks_domain.pytest_plugin`): registers `@pytest.mark.req` and `@pytest.mark.skip_ok` and fails unreasoned skips.
+Connects pytest to Lockstep markers (`@pytest.mark.req`) and fails any test that skips without a stated reason.
 
 ## Requirements
 

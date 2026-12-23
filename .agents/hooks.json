@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd .. && uv run --quiet --no-sync lockstep-hook --client antigravity",
+            "command": "cd .. && uv run --quiet --no-sync python -m lockstep.hook --client antigravity",
             "timeout": 30
           }
         ]
@@ -18,7 +18,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd .. && uv run --quiet --no-sync lockstep refresh --client antigravity",
+            "command": "cd .. && uv run --quiet --no-sync python -m lockstep.cli refresh --client antigravity",
             "timeout": 30
           }
         ]
@@ -27,7 +27,7 @@
     "SessionStart": [
       {
         "type": "command",
-        "command": "cd .. && uv run --quiet --no-sync lockstep session-start --client antigravity",
+        "command": "cd .. && uv run --quiet --no-sync python -m lockstep.cli session-start --client antigravity",
         "timeout": 10
       }
     ]

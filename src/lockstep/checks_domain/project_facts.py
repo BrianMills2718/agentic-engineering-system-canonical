@@ -1,6 +1,6 @@
 """Project declared source-local facts into Markdown; never execute source or repository code.
 
-Status: Active; projects declared YAML/JSON fact tables into Markdown and runs `PostToolUse` `lockstep refresh`.
+Status: Active; updates declared Markdown fact tables and runs automatic post-edit refreshes.
 
 Implements: project-facts/declared-record-arrays-project-as-rows
 Implements: project-facts/declared-source-facts-have-one-authority

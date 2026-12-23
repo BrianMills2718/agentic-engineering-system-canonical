@@ -1,6 +1,6 @@
 """Render the committed routing front door (`docs/INDEX.md`, or legacy `generated/INDEX.md`) from owning docs, specs, and 1-to-1 docstring Status: lines.
 
-Status: Active; builds the grouped plain-English `docs/INDEX.md` front door with goal, architecture links, open questions, and 1-to-1 code `Status:`.
+Status: Active; builds the grouped plain-English `docs/INDEX.md` front door.
 
 Implements: routing-index/generated-routing-index-surfaces-goal-open-questions-and-1-to-1-upward-docstring-status
 

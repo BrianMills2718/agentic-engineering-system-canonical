@@ -1,6 +1,6 @@
 """Show what one source file must keep true: the requirements its docstrings implement, with their text and scenarios.
 
-Status: Active; prints per-file requirements/tests (`lockstep show`) and active part modes (`lockstep status --parts`).
+Status: Active; runs `lockstep show` for one file and `lockstep status --parts` for all check modes.
 
 Implements: check-show/project-status-and-show-are-lockstep-commands
 Implements: check-show/show-prints-what-a-file-must-keep-true

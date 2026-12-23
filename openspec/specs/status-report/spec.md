@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Status report (`lockstep status`): links requirements to implementers and tests, reads revision-bound JUnit results, checks plan `Closes:` readiness, and writes `docs/status.md` and `docs/links.json`.
+Reports which requirements are implemented, tested, and passing at the current commit, and writes `docs/status.md`.
 
 ## Requirements
 

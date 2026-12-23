@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Safely moves aside, archives (refs + verified bundles), counts regenerable/non-cache ignored files, and removes finished or idle unmerged worktrees.
+Archives unmerged worktrees safely to git bundles before deleting them and separates regenerable caches from real work.
 
 ## Requirements
 

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Repository bootstrap (`lockstep init`): installs Claude/Codex/Antigravity hooks, `lockstep.yaml`, and default budgets without overwriting user files.
+Sets up Lockstep (`lockstep.yaml`, git hooks, and editor hooks) in an existing repository without overwriting your files.
 
 ## Requirements
 

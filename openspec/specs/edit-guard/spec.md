@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Narrow PreToolUse edit guard (`lockstep-hook`): read-only derived targets, `document_homes:`, unplanned governed files, and multi-client payloads.
+Stops agents from hand-editing generated files, misplaced docs, or unplanned code files before the edit happens.
 
 ## Requirements
 

@@ -1,6 +1,6 @@
 """Turn the LikeC4 diagram into import-linter contracts, and check the committed ones are current.
 
-Status: Active; generates `.importlinter` contracts from LikeC4 and verifies Python import boundaries.
+Status: Active; builds `.importlinter` rules from `model.c4` and blocks forbidden imports.
 
 Implements: check-arch/arch-a-diagram-check-that-cannot-run-fails-as-a-tool-failure
 Implements: check-arch/arch-a-likec4-run-ends-without-its-caller

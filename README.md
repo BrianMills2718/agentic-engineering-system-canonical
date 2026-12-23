@@ -1,183 +1,106 @@
 # Agentic Engineering System (AES), canonical
 
 AES helps autonomous coding agents deliver software that stays true to its intent.
-Under the settled core design (2026-12-21; [DECISIONS.md](docs/decisions/DECISIONS.md), [AES direction plan](https://github.com/BrianMills2718/aes-config/blob/main/docs/plans/aes-direction.md)), this repository focuses on one coherent tool — **Lockstep + OpenSpec + LikeC4 + `ship`** — organized around a **3-part core loop** and a **greenfield 1-behavior = 1-spec = 1-code-file = 1-test-file** (+ shared typed `contracts.py`) starter structure:
+Under the settled core design ([DECISIONS.md](docs/decisions/DECISIONS.md), [AES direction plan](https://github.com/BrianMills2718/aes-config/blob/main/docs/plans/aes-direction.md)), this repository focuses on one coherent tool — **Lockstep + OpenSpec + LikeC4 + `ship`** — organized around a **3-part core loop** and a **1-behavior = 1-spec = 1-code-file = 1-test-file** (+ shared typed `contracts.py`) structure:
 
-**Normative Specs (`openspec/specs/`) ↔ Code Docstrings (`Implements:` + 1-to-1 `Status:`) ↔ Generated Routing Index (`generated/INDEX.md`)**
+**Normative Specs (`openspec/specs/`) ↔ Code Docstrings (`Implements:` + 1-to-1 `Status:`) ↔ Generated Routing Index (`docs/INDEX.md`)**
 
-Start at the auto-generated [routing index](generated/INDEX.md) (or the curated [build wiki](wiki/index.md) and [documentation reading order](docs/index.md)):
+Start at the auto-generated [routing index (docs/INDEX.md)](docs/INDEX.md):
 
-- [Repository audit (inconsistencies, concerns, recommendations)](wiki/audit.md): complete current-state map,
-  architectural/code inconsistencies, risks, prioritized recommendations, and grouped open questions.
-- [AES purpose and thesis](docs/architecture/GOAL.md): the complete system and its boundaries.
-- [Lockstep](docs/architecture/LOCKSTEP.md): plan behavior, files, typed interfaces and tests;
-  project requirements and observed implementation status; navigate the linked sources.
-- [Documentation roles](docs/architecture/DOCUMENTATION.md): normative, research, decisions,
-  plans, evidence, generated views, PRDs and wiki navigation.
-- [System boundary](docs/architecture/SYSTEM_BOUNDARY.md): active Lockstep clauses and capabilities owned outside this repository (`code2-workspace`, `company-planning`).
-- [Current state](.project-brain/now.md) and [discussion ledger](wiki/open-questions.md):
-  distinguish intended behavior, implementation, dated observations and open gaps.
+- [Goal & thesis (docs/GOAL.md)](docs/GOAL.md): what this system is for, its core loop, and its falsifiable thesis.
+- [Architecture (docs/architecture/arc42.md)](docs/architecture/arc42.md) & [component diagram (docs/architecture/model.c4)](docs/architecture/model.c4): constraints, boundaries, Lockstep mechanisms, enforceable package imports, and honest risks.
+- [Decisions & ruled-out options (docs/decisions/DECISIONS.md)](docs/decisions/DECISIONS.md): settled choices and approaches already ruled out.
+- [Review brief (docs/REVIEW_BRIEF.md)](docs/REVIEW_BRIEF.md) & [current state (.project-brain/now.md)](.project-brain/now.md): current-state briefing, verified runs, and active open questions.
+- [Complete file catalog (docs/generated/files.md)](docs/generated/files.md) & [per-capability pages (docs/generated/wiki/index.md)](docs/generated/wiki/index.md): auto-generated navigation rebuilt from specs and code.
 
-Lockstep ships from `src/lockstep/` here. The legacy `aes` / `pcw` / `cog` engine retired
-from `main` in Trim Slice 3 (2026-12-05, preserved at tag `v0.1.0`); the earlier retirement
-record (`docs/retired/2026-11-12.md`, git `b9c9c714c`) explains this repository's historical
-governance.
+Lockstep ships from `src/lockstep/` (plus switchable add-ons in `src/aes_addons/`). The legacy `aes` / `pcw` / `cog` engine retired from `main` in Trim Slice 3 (2026-12-05, preserved at tag `v0.1.0`).
 
 ## Install and test
 
-- Python 3.11 or newer is required ([pyproject.toml:9](pyproject.toml#L9)).
-- Install with uv: `uv venv .venv && uv pip install -e ".[dev,mutation]"` (all extras: Lockstep fails a test that skips for a missing tool) ([pyproject.toml:9](pyproject.toml#L9)).
-- `make check` runs declared fact freshness, instruction checks, trace/plan-copy/source-order checks, code2 format checks (arch, sources, docmeta, test-first, changed, suppressions, whole-tree, prior-art, md-cap, maintainability, seams), mypy, and pytest without slow tests ([Makefile:39-89](Makefile#L39-L89)).
-- `make check-full` adds the slow end-to-end tests ([Makefile:170-172](Makefile#L170-L172)).
+- Python 3.11 or newer is required ([pyproject.toml](pyproject.toml)).
+- Install with uv: `uv venv .venv && uv pip install -e ".[dev,mutation]"` (all extras: Lockstep fails a test that skips for a missing tool).
+- Run all checks natively on Windows or Linux: `uv run --all-extras python -m lockstep.plumbing.verify` (or `make check`). Runs declared fact freshness, instruction checks, trace/plan-copy/source-order checks, all commit format checks (`arch`, `sources`, `docmeta`, `docs`, `test-first`, `changed`, `suppressions`, `core-model`, whole-tree `layout`, `prior-art`, `maintainability`, `seams`), `mypy`, and `pytest` without slow tests.
+- `make check-full` adds the slow end-to-end tests.
 
 ## Make a repository
 
-This repository holds the starter template (`copier.yml` and [template/](template/)). Make a new repository with:
+This repository holds the starter template ([copier.yml](copier.yml) and [template/](template/)). Make a new repository with:
 
 ```
 uvx copier copy --trust gh:BrianMills2718/agentic-engineering-system-canonical <dir>
 ```
 
 It needs `git`, [uv](https://docs.astral.sh/uv/), [OpenSpec](https://github.com/Fission-AI/OpenSpec) (`openspec`),
-[lefthook](https://github.com/evilmartians/lefthook), [gitleaks](https://github.com/gitleaks/gitleaks) and
+[lefthook](https://github.com/evilmartians/lefthook), [gitleaks](https://github.com/gitleaks/gitleaks), and
 [Node.js](https://nodejs.org/) (`npx`); `ship` and `run-plan` also need a logged-in GitHub CLI and Claude Code or
 Codex. The template also wires `ruff`, `import-linter --no-cache`, Astral `ty` (`make typecheck-fast`), `ast-grep`
-structural rules (`make lint-ast`), and diff-scoped `mutmut` (`make mutation-diff`), auto-resolving `ty`/`ast-grep`
-via `uvx` when not on `PATH` and failing closed with install hints when absent. The copy asks for a name and a one-sentence description, and a few questions `--defaults` answers; then it installs
-Lockstep and generates its docs. New copies take this repository's `main` as it stands (tag `v0.1.0` preserves the retired legacy v0.1/v0.2 engine).
-A new copy ships a lean layout-free `lockstep.yaml` (`generated_wiki: true`, `file_index: true`, `document_homes:`,
-with `layout:` rows opt-in/off by default — while the `layout` check stays `block` for `document_homes:` and the `research/` promotion wall — and `planning.intent_check: warn`), a greenfield 1-behavior-per-file starter (`openspec/specs/core/spec.md` ↔ `src/<pkg>/core.py` with `Status:` ↔ `tests/test_core.py`) with shared typed `contracts.py`, a single living `docs/decisions/DECISIONS.md` (parsed by `sources` and `decisions.read`), active-only `docs/planning/open-questions.json`, and auto-generated `generated/INDEX.md` as the routing front door (no default `wiki/index.md`; `wiki/` stays strictly optional for research/knowledge repositories): `PreToolUse` (`lockstep-hook`) refuses direct edits to
-`generated/` and `<!-- lockstep facts: -->` blocks without blocking normal `.py` edits mid-turn, while `PostToolUse`
-(`lockstep refresh`) keeps `generated/INDEX.md`, `generated/wiki/`, `generated/files.md`, and deduplicated implementing docstrings current automatically. `copier update` of a copy made
-before `lockstep.yaml` existed adds no `lockstep.yaml` and leaves its starter files under `src/<package>/` unchanged.
-The project and Python package names can differ. The copy's `AGENTS.md` explains how to recover
-from the checks its Makefile runs.
-Spec: [lockstep-guard](openspec/specs/edit-guard/spec.md); why this layout:
-[decision 0015](docs/decisions/0015-off-the-shelf-documentation-stack.md).
+structural rules (`make lint-ast`), and diff-scoped `mutmut` (`make mutation-diff`).
+
+A fresh copy ships:
+- A lean `lockstep.yaml` with `generated_wiki: true`, `file_index: true`, `checks.docs: block`, `checks.maintainability: block`, `planning.intent_check: warn`, and standard `document_homes:` (with `layout:`/`governed:` opt-in).
+- A greenfield 1-behavior-per-file starter (`openspec/specs/core/spec.md` ↔ `src/<pkg>/core.py` with `Status:` ↔ `tests/test_core.py`) plus shared typed `contracts.py`.
+- Standard normative docs (`docs/GOAL.md`, `docs/architecture/arc42.md`, `docs/architecture/model.c4`, `docs/decisions/DECISIONS.md`, `docs/REVIEW_BRIEF.md`, `docs/GUIDE.md`, active-only `docs/planning/open-questions.json`) and auto-generated `docs/INDEX.md` + `docs/generated/files.md` + `docs/generated/wiki/` (no hand-maintained `wiki/` in software repos).
+- Native `PreToolUse`, `PostToolUse`, and `SessionStart` hooks across Claude Code, Codex, and Antigravity CLI (`lockstep-hook`, `lockstep refresh`, `lockstep session-start`).
+
+Spec: [starter-template](openspec/specs/starter-template/spec.md); why this stack: [Decision 0015](docs/decisions/0015-off-the-shelf-documentation-stack.md).
 
 ## Run one plan and merge it
 
-A repository made from the template already depends on this package. To have an agent build one OpenSpec change and
-merge it:
+A repository made from the template already depends on this package. To run a headless plan or merge a branch:
 
 ```
 uv run lockstep run-plan <change> --agent claude    # or --agent codex
 cd <the worktree it prints> && uv run ship
 ```
 
-`run-plan` has a separate session write hidden acceptance tests from the plan, runs the implementer, then runs those
-tests, `make check` and a departure report (files changed outside `tasks.md`). `ship` merges only when `make check`
-passed on that commit, the newest hidden-test run for the branch passed at that commit, and every OpenSpec change
-that adds a requirement carries a decided `## Prior art` section in `proposal.md` or `prior-art.json` (`lockstep check prior-art`). Outside such a repository,
-install `ship` with `uvx --from git+https://github.com/BrianMills2718/agentic-engineering-system-canonical ship`.
-It needs `git`, `uv` and a logged-in [GitHub CLI](https://cli.github.com/). `ship` automatically routes `gh` calls
-by the repository's `origin` owner (`github_accounts:` in `graph-config.yaml` or a matching `gh-<owner>` wrapper on
-`PATH`, unless `GH_CONFIG_DIR` or `SHIP_GH` is explicitly set) and keeps the current lane when invoked from inside it
-unless `--sweep-current` is passed. Spec: [ship](openspec/specs/ship-merge/spec.md) (covers `ship`, `plan-run`, and `prior-art-check`).
+`ship` runs locally on Windows and Linux without WSL, regenerates stale generated text when safe, verifies checks, privacy, intent receipts, sprawl budgets, and deletion guards, posts the `ship` commit status, and merges via GitHub PR. Spec: [ship-merge](openspec/specs/ship-merge/spec.md).
 
-## Install Lockstep in a repository
+## Install Lockstep in an existing repository
 
-In the root of any git repository (needs [uv](https://docs.astral.sh/uv/); the repository is public):
+In the root of any git repository (needs [uv](https://docs.astral.sh/uv/)):
 
 ```
 uvx --from git+https://github.com/BrianMills2718/agentic-engineering-system-canonical lockstep init
 ```
 
-It writes only what is missing, never overwrites, and prints one line per file (`wrote` or `skipped`):
+It writes only what is missing, never overwrites existing files, pins hook commands to an immutable `@<sha-or-tag>` revision, and prints one line per file (`wrote` or `skipped`):
 
-- `lockstep.yaml`: the one settings file. Sets `generated_wiki: true`, `file_index: true`, `checks:` (`layout: block`, `seams`/`mutation: off`, `core-model: warn`, all others `block`), `maintainability.max_prod_lines`, `owner:` (`--owner NAME`, else git `origin` owner, else placeholder), `sources.human_pattern` (default `brian`, `--human-pattern REGEX` overrides), `planning:` (`intent_check: warn`), `guard: {mode: warn, derived_targets: block}`, and standard 6+9 `document_homes:` (with `governed:`/`layout:` rows opt-in).
-- `.claude/settings.json`, `.codex/hooks.json`, and `.agents/hooks.json`: PreToolUse (`lockstep-hook`), PostToolUse (`lockstep refresh`), and SessionStart (`lockstep session-start`, preferring `generated/INDEX.md`) hooks for Claude Code, Codex, and Antigravity CLI. Existing files keep their other settings. (`wiki/index.md` is not created by default; `wiki/` is optional for research/knowledge repositories only.)
-- `lefthook.yml`: a `lockstep` `pre-push` command (keeping `pre-commit` fast; migrates an older `init`-generated `pre-commit` command to `pre-push`). Run `lefthook install` once (see [lefthook](https://lefthook.dev/)) so git calls it.
-- `.gitignore`: a `.lockstep/` line, for older logs. The guard logs each decision outside the checkout, to `${XDG_STATE_HOME:-~/.local/state}/lockstep/<repository>/hook-<date>.jsonl`, or to `$LOCKSTEP_LOG_DIR` when set.
+- `lockstep.yaml`: settings for all 16 commit checks (`block`, `warn`, or `off`; `seams`, `mutation`, and `docs` default to `off` for existing repos until opted in), `guard:`, `planning:`, `maintainability.max_prod_lines`, and `document_homes:`.
+- `.claude/settings.json`, `.codex/hooks.json`, and `.agents/hooks.json`: PreToolUse (`lockstep-hook`), PostToolUse (`lockstep refresh`), and SessionStart (`lockstep session-start`, preferring `docs/INDEX.md`) hooks.
+- `lefthook.yml`: a `lockstep` `pre-push` command (keeping `pre-commit` fast).
+- `.gitignore`: `.lockstep/` for older logs (new guard logs live outside the checkout in `${XDG_STATE_HOME:-~/.local/state}/lockstep/<repo>/`).
 
-After staging your initial files, run `uvx --from git+https://github.com/BrianMills2718/agentic-engineering-system-canonical@<verified-sha-or-tag> lockstep check project` once so `generated/INDEX.md`, `generated/wiki/index.md`, and `generated/files.md` exist before your first push.
+After staging your initial files, run `uv run lockstep check project` once to generate `docs/INDEX.md`, `docs/generated/wiki/index.md`, and `docs/generated/files.md`.
 
-No written file holds an absolute path: `lockstep init` pins generated hook and `lefthook.yml` `uvx --from` commands to an immutable `@<sha-or-tag>` revision (auto-resolved from PEP 610 `direct_url.json` or overridden with `--source`).
+### Commit checks (`lockstep check <name>`)
 
-To switch a check, edit `lockstep.yaml`:
+All 16 checks are configurable in `lockstep.yaml` under `checks:` (`block`, `warn`, or `off`):
+`trace`, `arch`, `test-first`, `sources`, `docmeta`, `docs`, `project`, `instructions`, `changed`, `suppressions`, `prior-art`, `layout`, `seams`, `maintainability`, `mutation`, `core-model`.
 
 ```yaml
 checks:
+  docs: block     # enforce standard docs/ files, clean docs/architecture/, no wiki/ in software repos, relative links, governed Status:
   trace: warn     # prints a warning and passes
   docmeta: off    # skipped
 ```
 
-`lockstep check <name>` runs one check (`trace`, `arch`, `test-first`, `sources`, `docmeta`, `project`, `instructions`, `changed`, `suppressions`, `prior-art`, `layout`, `seams`, `maintainability`, `mutation`, `core-model`), each configurable as `block`, `warn`, or `off` in `checks:` (`seams` and `mutation` are opt-in/`off` by default; `core-model` defaults to `warn`; `layout` defaults to `block` when `layout:`/`governed:`/`document_homes:` is present and `off` otherwise; `ship` also reads `checks.prior-art` from the default branch). Additional CLI entry points include `lockstep telemetry --days 7` (hook & ship telemetry summary) and `ship-ruleset --repo OWNER/NAME [--dry-run|--remove]` (GitHub ruleset helper). `lockstep check` with no name judges the whole tree against the plan (also honoring `checks.layout`); `lockstep layout` creates planned pointer-only stubs and `lockstep layout sync` proposes (or with `--write`, atomically updates) `exports:` from typed Python AST signatures. For Python-native upfront interface planning without YAML signatures, run `lockstep seams scaffold` to create stub packages and set `checks.seams: block` (or `warn`) with `seams: [pkg.component]` (or `seams: arch`) so `lockstep check seams` verifies static `__all__`, typed functions/class methods/data-shape fields, and no external imports or non-`__all__` attribute access across seam boundaries while keeping intra-package refactors free. Under `guard:`, every edit-hook behavior (`derived_targets`, `unplanned_files`, `document_homes`, `symbols`) can be set independently to `block`, `warn`, or `off` (falling back to `guard.mode`; only `lockstep.yaml` sets the mode, never an environment variable); concise requirement statements live directly in implementing `.py` docstrings (`Requirement text (generated):`, synced by `lockstep check project` and `PostToolUse` `lockstep refresh`, excluded from line budgets, opt-out via `project: {docstring_text: false}`). Copy a `lockstep.yaml` into another repository and change `owner:` and it works there. Design: `proposals/one-planning-tool/DESIGN.md` (git `b9c9c714c`).
-
-## Lineage
-
-Replaced `Inside-Success/agentic-engineering-system` ([Decision 0011](docs/decisions/0011-inside-success-aes-archived-canonical-is-aes.md#L44-L47)) and adopts `BrianMills2718/wiki_methodology@0cddc6b1` ([AGENTS.md](AGENTS.md)).
+Other CLI commands: `lockstep status [--parts|--json|--md]`, `lockstep show <file>`, `lockstep layout`, `lockstep seams scaffold`, `lockstep telemetry --days 7`, and `ship-ruleset`.
 
 ## Project source-owned facts
 
-Artifact descriptions, lifecycle status, native evidence fields and Python
-interfaces can be displayed without a second handwritten copy. Declare each
-projection in `lockstep.yaml`:
+Artifact descriptions, lifecycle status, native evidence fields, and Python signatures can be projected statically into Markdown without executing project code:
 
 ```yaml
 projections:
-  - id: plan-61
-    source: docs/plans/61.md
-    target: wiki/index.md
-    fields: [description, status]
   - id: public-api
     source: src/api.py
     symbol: greet
-    target: docs/reference.md
+    target: docs/architecture/arc42.md
     fields: [description, signature]
-  - id: last-check
-    source: docs/evidence/check.json
-    target: docs/reference.md
-    fields: [result]
-# Optional when source files are outside the docs site's published directory:
-source_base_url: https://github.com/OWNER/REPO/blob/main/
 ```
 
-Put each marker pair in its target, preserving the id from the declaration:
+Wrap the target block in `<!-- lockstep facts: public-api -->` ... `<!-- /lockstep facts: public-api -->`, then run `lockstep refresh` or `lockstep check project`. Spec: [project-facts](openspec/specs/project-facts/spec.md).
 
-```markdown
-<!-- lockstep facts: plan-61 -->
-<!-- /lockstep facts: plan-61 -->
-```
+## Lineage
 
-Run `lockstep refresh` to update declared fact blocks plus `generated/wiki/` and `generated/files.md` when enabled, or
-`lockstep check project` to update them along with existing requirement/coverage
-projections. `lockstep check project --check` writes nothing and exits 1 for a
-stale copy. Repositories with no OpenSpec requirements do not get an empty coverage page
-or historical-plan rewrites.
-Fact blocks can share a plan file with its generated coverage block. In a
-repository with OpenSpec requirements, `docs/status.md` belongs to the full-file
-coverage renderer; use another fact target.
-
-Markdown fields come from YAML front matter; JSON and YAML fields come from
-native mapping keys. Python `description` is its docstring's first paragraph,
-`docstring` is the whole docstring, and `signature` is extracted from the named
-function or class with the AST. A dotted `symbol` names a class member. Project
-code is never imported or run. Source links are relative by default; the
-optional HTTP(S) `source_base_url` makes links portable on a docs site. Unknown
-fields, missing sources, escaping paths or malformed markers fail with exit 2
-before projection writes.
-
-`lockstep init` adds post-edit refresh hooks for Claude Code, Codex, and Antigravity CLI and a
-read-only projection check to its lefthook `pre-push` command (keeping `pre-commit` fast). It preserves
-existing hooks and can add this post-edit entry to an older installation.
-An exact previous generated `lockstep` command (in `pre-commit` or `pre-push`) is migrated/upgraded in place to `pre-push`; a custom
-`lockstep` command is preserved and gets a separate `lockstep-project` freshness
-command under `pre-push`. A conflicting custom `lockstep-project` name reports an error.
-Native client trust/enablement still applies; a generated hook declaration is
-not proof the client executed it. The merge command must also run the
-read-only check to cover bypassed or unavailable hooks.
-
-Refresh records source/target hashes, selected fact values and changed paths
-in one `.lockstep/projection-YYYY-MM-DD.jsonl` file per day. A concrete edit to
-an applicable source that fails records its error and declared source identities
-when the trace path is contained and writable, without copying raw tool input.
-An edit to
-an unrelated file is a no-op; unambiguous read-only `Bash` commands are fast-path skipped, while mutating shell events
-compare enabled targets conservatively because scripts can write paths not evident from command arguments. When neither
-`projections:` nor `generated_wiki`/`file_index` nor enabled OpenSpec docstring syncing (`project.docstring_text` not `false`) applies, refresh is a fast no-op.
-
-This is source-copy freshness, not proof that an authored description is true
-of its implementation. Narrative explanation and behavioral adequacy still need
-their own source review. The contract is
-[project-facts](openspec/specs/project-facts/spec.md).
+Replaced `Inside-Success/agentic-engineering-system` ([Decision 0011](docs/decisions/0011-inside-success-aes-archived-canonical-is-aes.md)) and adopts `BrianMills2718/wiki_methodology@0cddc6b1` ([AGENTS.md](AGENTS.md)).

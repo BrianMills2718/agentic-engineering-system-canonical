@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Core-model check (`lockstep check core-model`): ensures OpenSpec changes maintain a concise `## Core Model` summary in `AGENTS.md`.
+Makes sure `AGENTS.md` keeps a short Core Model summary whenever specs change.
 
 ## Requirements
 

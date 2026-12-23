@@ -22,7 +22,7 @@ Every declared seam is checked statically via `ast` without importing or executi
   6. Unparseable production Python files fail closed as `syntax-error` findings.
 Internal modules inside the same seam package remain unconstrained so agents can refactor freely inside a component.
 
-Status: Active; enforces Python AST `__all__` public seams, type annotations, and external import boundaries.
+Status: Active; verifies explicit `__all__` exports, type hints, and clean module boundaries.
 
 Implements: check-seams/seams-component-public-interfaces-are-declared-in-python-and-enforced-at-check-time
 

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Opt-in pre-implementation intent-alignment gate on OpenSpec proposals in `ship`.
+Checks that non-trivial proposals record the user's exact request, shortcuts left out, and a cold-read review receipt.
 
 ## Requirements
 

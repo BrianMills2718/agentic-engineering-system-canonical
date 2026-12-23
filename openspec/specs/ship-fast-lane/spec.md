@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Doc-only fast lane, transient merge-race retry, push hook dedup, memory admission wait, and post-check default-branch freshness retry.
+Speeds up doc-only merges, retries transient GitHub merge races, and waits safely when system memory is tight.
 
 ## Requirements
 

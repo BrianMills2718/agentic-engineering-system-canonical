@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Detects running processes, environment paths, `.pth` editable installs, and systemd user units/drop-ins using a worktree so active lanes are never removed.
+Detects running processes or background services still using a worktree so active workspaces are never deleted.
 
 ## Requirements
 

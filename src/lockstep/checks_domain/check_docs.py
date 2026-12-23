@@ -1,6 +1,6 @@
 """Documentation standards and relative Markdown link check (`lockstep check docs`).
 
-Status: Active; checks standard `docs/` files, clean `docs/architecture/`, software-repo `wiki/` ban, broken relative Markdown links, and `Status:` docstrings on governed 1-behavior modules.
+Status: Active; enforces standard `docs/` files, clean `docs/architecture/`, no `wiki/` in software repos, working relative links, and code `Status:` lines.
 
 Implements: check-docs/docs-check-enforces-standard-docs-layout-and-clean-architecture-folder
 Implements: check-docs/docs-check-forbids-wiki-folder-in-software-repositories

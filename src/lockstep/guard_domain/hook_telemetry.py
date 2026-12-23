@@ -1,6 +1,6 @@
 """Unified hook lifecycle telemetry writer and cross-repo `lockstep telemetry` summary.
 
-Status: Active; records per-event hook latency and decisions outside the checkout and summarizes cross-repo dogfood metrics via `lockstep telemetry`.
+Status: Active; logs hook decisions outside the repo and prints cross-repo summaries via `lockstep telemetry`.
 
 Implements: hook-telemetry/hook-lifecycle-telemetry-records-client-latency-refresh-session-start-and-aggregates-cross-repo-summaries
 

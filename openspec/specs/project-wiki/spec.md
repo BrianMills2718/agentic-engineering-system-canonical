@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Builds the generated capability detail pages and file catalog (`docs/generated/wiki/` and `docs/generated/files.md`, or legacy `generated/`): renders per-capability pages, pre-code contract indexes, reachability checks, and file-local summaries.
+Generates one detail page per behavior (`docs/generated/wiki/`) and the complete file catalog (`docs/generated/files.md`).
 
 ## Requirements
 

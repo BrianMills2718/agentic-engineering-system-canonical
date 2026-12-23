@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Inspects git worktrees, default branches, merged content/PR status, and atomically prunes merged orphan local branches with logged restore commands.
+Checks whether a git worktree's branch is already merged and safely deletes finished local branches with a restore log.
 
 ## Requirements
 

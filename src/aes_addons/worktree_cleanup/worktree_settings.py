@@ -5,7 +5,7 @@ The add-on's own switches come from `addons.worktree-cleanup` in the YAML file t
 Account wrappers, the owner and the canonical-lock tool stay in `graph-config.yaml` beside the project graph.
 Everything is read when needed, never at import.
 
-Status: Active; loads `addons.worktree-cleanup` switches, `graph-config.yaml` wrappers, and regenerable globs.
+Status: Active; reads user safety switches and repo cleanup config with safe defaults.
 
 Implements: worktree-settings/settings-come-from-config
 Implements: worktree-settings/switch-and-tune-the-add-on-from-the-aes-settings-file

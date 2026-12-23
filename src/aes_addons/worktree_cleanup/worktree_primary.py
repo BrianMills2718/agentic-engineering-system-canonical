@@ -1,6 +1,6 @@
 """Fast-forward a repository's primary checkout when it is clean, idle and behind the remote default branch.
 
-Status: Active; fast-forwards clean, idle primary checkouts via `git merge --ff-only` or `canonical_lock.py --sync`.
+Status: Active; fast-forwards clean idle main checkouts without rebasing or resetting.
 
 Implements: worktree-primary/fast-forward-primary-checkouts-that-are-clean-and-idle
 

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Instruction-file check (`lockstep check instructions`): enforces agent instruction chain budgets, `CLAUDE.md` symlink discipline, and non-duplication across nested `AGENTS.md` files.
+Keeps `AGENTS.md` instruction files short, non-duplicated, and properly linked to `CLAUDE.md`.
 
 ## Requirements
 

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Verifies and removes five safe leftover worktree/folder classes (empty folders, missing gitdirs, junk-only dirty lanes, bundle clones, stale locks) under per-class switches.
+Finds and cleans up broken leftover folders, stale git locks, and junk-only worktrees under individual safety switches.
 
 ## Requirements
 

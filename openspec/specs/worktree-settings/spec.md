@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Reads `addons.worktree-cleanup` settings from AES machine config and `graph-config.yaml` (`gh` wrappers, owner, canonical lock, log folder) with safe defaults.
+Loads user preferences and safety switches for the worktree-cleanup add-on with safe built-in defaults.
 
 ## Requirements
 

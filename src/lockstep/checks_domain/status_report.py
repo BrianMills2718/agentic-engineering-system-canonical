@@ -1,6 +1,6 @@
 """Status report: each requirement's implementers, each scenario's tests and whether they passed at this revision, and the IDs each plan has still to close.
 
-Status: Active; computes revision-bound requirement/test coverage and writes `docs/status.md` and `docs/links.json`.
+Status: Active; reports live requirement/test status at the current commit and writes `docs/status.md`.
 
 Implements: status-report/a-plan-closes-requirement-ids-only-when-they-pass
 Implements: status-report/links-show-planned-files-and-exports

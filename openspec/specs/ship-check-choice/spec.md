@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Default-branch `ship.check` and `ship.check_override` resolution, verdict logging, and replay.
+Reads the merge verification command from the main branch so a feature branch cannot weaken its own merge check.
 
 ## Requirements
 

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Portable Copier starter template (`copier.yml` + `template/`): greenfield 1-behavior layout, `contracts.py`, `DECISIONS.md`, and verification hooks.
+Copier starter template that creates a new Python repository pre-wired with 1-behavior layout, `docs/`, and Lockstep checks.
 
 ## Requirements
 

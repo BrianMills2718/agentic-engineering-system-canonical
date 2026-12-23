@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Prior-art record validation (`proposal.md` inline `## Prior art` or `prior-art.json`) for OpenSpec changes adding requirements.
+Checks that proposals adding new requirements checked existing off-the-shelf tools first before building custom code.
 
 ## Requirements
 

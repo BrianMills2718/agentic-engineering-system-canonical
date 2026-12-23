@@ -25,7 +25,7 @@ survived count per module and up to SHOWN diffs; the shown survivors are rerun b
 result until its function changes and so would not notice a test added for it. The last survivors and progress are
 kept per repository under `<git-common-dir>/lockstep-mutation/`.
 
-Status: Active; runs opt-in `mutmut` mutation suites and reports surviving mutants.
+Status: Active (opt-in); runs `mutmut` mutation tests and reports surviving mutants.
 
 Implements: check-mutation/mutation-lists-surviving-mutants-per-repository
 Implements: check-mutation/mutation-off-unless-switched-on-and-set-per-repository

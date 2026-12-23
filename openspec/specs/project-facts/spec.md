@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Document fact projection (`lockstep refresh` and `lockstep check project`): projects structured YAML/JSON facts and record tables (including sibling repositories) into `<!-- lockstep facts: -->` Markdown blocks.
+Copies structured facts from code, YAML, or JSON into Markdown tables and refreshes generated docs after edits.
 
 ## Requirements
 

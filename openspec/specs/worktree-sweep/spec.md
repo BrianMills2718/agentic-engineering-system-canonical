@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Sweeps linked worktrees per repository: removes finished idle lanes, keeps locked or submodule lanes, deduplicates symlinked repos, counts kept lanes, and writes daily logs.
+Coordinates full worktree cleanup sweeps across repositories while keeping active or locked worktrees untouched.
 
 ## Requirements
 

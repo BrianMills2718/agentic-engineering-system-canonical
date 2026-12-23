@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Changed-requirements check (`lockstep check changed`): diffs OpenSpec requirements against the branch base, checks scenario/wording declarations, quoting docs, and plan sizing.
+Lists which requirements changed on a branch and checks that their scenarios and plan notes were updated to match.
 
 ## Requirements
 

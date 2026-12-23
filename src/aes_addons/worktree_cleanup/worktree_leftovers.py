@@ -1,6 +1,6 @@
 """Leftovers a sweep can verify as safe: launcher and stale-unit locks, generated-file changes, and loose folders.
 
-Status: Active; verifies and cleans configured safe leftover worktrees, stale locks, and empty/orphaned folders.
+Status: Active; removes stale locks, empty directories, and junk-only leftover worktrees.
 
 Implements: worktree-leftovers/remove-leftovers-the-sweep-can-verify-as-safe
 

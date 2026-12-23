@@ -1,6 +1,6 @@
 """Suppressions check: an added `# noqa`, `# type: ignore` or import-linter ignore names its reason.
 
-Status: Active; enforces reasoned comments on newly added lint, type, and import-linter suppressions.
+Status: Active; blocks new linter or type-ignore comments that lack a written reason.
 
 Implements: check-suppressions/suppressions-an-added-import-linter-ignore-names-its-reason
 Implements: check-suppressions/suppressions-an-added-suppression-comment-names-its-reason

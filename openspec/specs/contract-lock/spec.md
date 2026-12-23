@@ -2,7 +2,7 @@
 
 ## Purpose
 
-User-contract test deletion/weakening guard (`contract-lock`) and merge-base deletion-guard runner inside `ship`.
+Blocks merges that delete or weaken locked user-contract tests without explicit approval.
 
 ## Requirements
 

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Posting the `ship` GitHub commit status and managing the repository `ship` ruleset (`ship-ruleset`).
+Posts the `ship` pass/fail commit status to GitHub and configures the branch protection ruleset.
 
 ## Requirements
 

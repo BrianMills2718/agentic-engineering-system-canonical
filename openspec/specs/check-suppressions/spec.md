@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Suppression check (`lockstep check suppressions`): requires every newly added `# noqa`, `# type: ignore`, or `.importlinter` ignore entry to include an explicit reason.
+Requires a plain-English reason beside any newly added linter or type-check ignore comment.
 
 ## Requirements
 

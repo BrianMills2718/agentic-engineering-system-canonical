@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Merge-check time budget streaming, slow-step reporting, and `ship.check_budget` validation and repair.
+Times verification runs during `ship` and highlights the slowest steps when checks exceed their time budget.
 
 ## Requirements
 

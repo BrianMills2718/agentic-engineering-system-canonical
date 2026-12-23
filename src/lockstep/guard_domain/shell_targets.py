@@ -11,7 +11,7 @@ writes what it names (`mv`, `touch`, `truncate`, `sed -i`, `perl -i`, `dd of=`; 
 something that writes, in which case every path it names counts. A command that only reads a file
 (`cp planned /tmp/x`, `python -c "open(p).read()"`) writes nothing.
 
-Status: Active; parses POSIX shell pipelines, redirects, and inline interpreters to identify written file paths and read-only commands.
+Status: Active; detects files written by shell commands and skips refresh on read-only commands.
 
 Implements: shell-targets/shell-commands-are-judged-by-the-paths-they-write
 

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Mutation testing check (`lockstep check mutation`): runs opt-in `mutmut` mutation suites per repository and reports surviving mutants without breaking merges by default.
+Runs optional mutation testing (`mutmut`) to find weak test assertions without blocking normal merges by default.
 
 ## Requirements
 

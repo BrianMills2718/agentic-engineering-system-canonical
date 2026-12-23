@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Layout scaffolding and export sync (`lockstep layout` and `lockstep layout sync`): generates missing planned Python stubs with `Implements:` docstrings and syncs typed exports from Python AST.
+Creates starter Python files for planned entries in `lockstep.yaml` and keeps declared public exports in sync.
 
 ## Requirements
 
