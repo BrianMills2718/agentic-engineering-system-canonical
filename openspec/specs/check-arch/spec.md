@@ -119,3 +119,15 @@ took 5 seconds on 2026-11-28, and the same machine had run test suites about 70 
 - **GIVEN** an npx whose LikeC4 writes output after the process running the check has been killed
 - **WHEN** it writes
 - **THEN** the write succeeds and it runs to its end
+
+### Requirement: Arch: Mermaid diagram block projects from model.c4 into arc42.md
+
+When `docs/architecture/arc42.md` contains an ordered `<!-- lockstep arch-diagram -->` and `<!-- /lockstep arch-diagram -->` marker pair, `lockstep check arch gen` SHALL project a deterministic Mermaid flowchart rendered from the validated LikeC4 JSON model (showing each component, its Python module when mapped, and each allowed relation, with a visible `*Generated from ...; edit ..., not this block.*` caption) into that marked block alongside `.importlinter`, and `lockstep check arch check` SHALL fail with exit 1 when that block is out of date with `docs/architecture/*.c4`. When `arc42.md` has no `<!-- lockstep arch-diagram -->` markers, `arch gen` and `arch check` SHALL leave `arc42.md` untouched.
+
+Source: Brian, 2026-12-23: "what is th .c4 file? i assuem it is suppsoe dto be a diagram but it doesnt render that way?" -> after proposing auto-projecting a rendered Mermaid diagram from `model.c4` into Section 5 of `arc42.md` -> "yes."
+
+#### Scenario: Arch: Mermaid block updates on gen and fails check when stale
+
+- **GIVEN** a repository with `docs/architecture/model.c4` and `docs/architecture/arc42.md` containing `<!-- lockstep arch-diagram -->` markers
+- **WHEN** `lockstep check arch gen` runs and later a new relation is added to the model without regenerating
+- **THEN** `arch gen` writes a Mermaid `flowchart TD` block with the model's components, relations, and visible source caption into `arc42.md`, and `arch check` exits 1 reporting `docs/architecture/arc42.md` stale until regenerated

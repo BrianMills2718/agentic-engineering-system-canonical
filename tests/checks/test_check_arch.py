@@ -127,6 +127,55 @@ def test_a_diagram_that_maps_no_packages_passes_without_running_import_linter(tm
     assert "no contracts" in report
 
 
+@pytest.mark.req("check-arch/arch-mermaid-block-updates-on-gen-and-fails-check-when-stale")
+def test_mermaid_block_updates_on_gen_and_fails_check_when_stale(repo, monkeypatch, capsys):
+    write(repo, "docs/architecture/model.c4", "// diagram\n")
+    write(
+        repo,
+        "docs/architecture/arc42.md",
+        "# Arch\n\n<!-- lockstep arch-diagram -->\nold\n<!-- /lockstep arch-diagram -->\n",
+    )
+    write(repo, "src/app/__init__.py", "")
+    write(repo, "src/app/cli.py", "")
+    write(repo, "src/app/detect.py", "")
+    write(repo, "src/app/apply.py", "")
+    model_v1 = {
+        "elements": {
+            "cli": {"id": "cli", "title": "CLI", "metadata": {"python": "app.cli"}},
+            "detect": {"id": "detect", "title": "Detect", "metadata": {"python": "app.detect"}},
+            "apply": {"id": "apply", "title": "Apply", "metadata": {"python": "app.apply"}},
+        },
+        "relations": {
+            "r1": {"source": {"model": "cli"}, "target": {"model": "detect"}, "title": "calls"},
+        },
+    }
+    monkeypatch.setattr(arch_mod, "export_model", lambda root, likec4=arch_mod.LIKEC4: model_v1)
+    assert run_check(["arch", "gen", "--repo", str(repo)]) == 0
+    arc = (repo / "docs/architecture/arc42.md").read_text(encoding="utf-8")
+    assert "```mermaid" in arc and "flowchart TD" in arc
+    assert 'cli["CLI (app.cli)"]' in arc
+    assert 'cli -->|"calls"| detect' in arc
+    assert "*Generated from [model.c4](model.c4)" in arc
+
+    # Fresh check passes; adding a new relation makes the arc42 diagram stale and exits 1.
+    monkeypatch.setattr(arch_mod, "lint_imports", lambda root: (0, "ok"))
+    assert run_check(["arch", "check", "--repo", str(repo)]) == 0
+    model_v2 = {
+        **model_v1,
+        "relations": {
+            **model_v1["relations"],
+            "r2": {"source": {"model": "cli"}, "target": {"model": "apply"}, "title": "runs"},
+        },
+    }
+    monkeypatch.setattr(arch_mod, "export_model", lambda root, likec4=arch_mod.LIKEC4: model_v2)
+    # Keep .importlinter matching model_v2 so staleness comes strictly from arc42.md.
+    (repo / ".importlinter").write_text(arch_mod.render(arch_mod.contracts_from_model(model_v2)), encoding="utf-8")
+    capsys.readouterr()
+    assert run_check(["arch", "check", "--repo", str(repo)]) == 1
+    out = capsys.readouterr().out
+    assert "docs/architecture/arc42.md" in out and "stale=1" in out
+
+
 # --- a LikeC4 that could not run is a tool failure, not a verdict on the diagram ---
 
 # npm's own output when it cannot write its cache: the 2026-11-18 nightly failure in enforced-planning,

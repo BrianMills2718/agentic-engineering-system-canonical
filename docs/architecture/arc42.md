@@ -57,7 +57,40 @@ exports.<!-- /lockstep quote -->" *(verified quote from [check-layout spec](../.
 
 ## 5. Building Block View
 
-Enforceable package boundaries live in [model.c4](model.c4). Running `uv run lockstep check arch gen` turns `model.c4` into `.importlinter`, and `lockstep check arch check` blocks commits that violate any layer boundary:
+Enforceable package boundaries live in [model.c4](model.c4). Running `uv run lockstep check arch gen` turns `model.c4` into `.importlinter` (and refreshes the visual diagram below), and `lockstep check arch check` blocks commits that violate any layer boundary:
+
+<!-- lockstep arch-diagram -->
+
+*Generated from [model.c4](model.c4) by `lockstep check arch gen`; edit `model.c4`, not this block.*
+
+```mermaid
+flowchart TD
+    ls_checks["Checks domain (lockstep.checks_domain)"]
+    ls_cli["Lockstep CLI & shims"]
+    ls_contracts["Contracts (lockstep.contracts)"]
+    ls_guard["Guard domain (lockstep.guard_domain)"]
+    ls_plumbing["Plumbing (lockstep.plumbing)"]
+    ls_ship["Ship domain (lockstep.ship_domain)"]
+    ls_checks -->|"imports"| ls_contracts
+    ls_checks -->|"layout check uses symbol_gate for declared ex..."| ls_guard
+    ls_checks -->|"imports"| ls_plumbing
+    ls_checks -->|"maintainability check uses ship_sprawl budgets"| ls_ship
+    ls_cli -->|"imports"| ls_checks
+    ls_cli -->|"imports"| ls_contracts
+    ls_cli -->|"imports"| ls_guard
+    ls_cli -->|"imports"| ls_plumbing
+    ls_cli -->|"imports"| ls_ship
+    ls_guard -->|"edit_guard and init_repo call check_layout, c..."| ls_checks
+    ls_guard -->|"imports"| ls_contracts
+    ls_guard -->|"imports"| ls_plumbing
+    ls_guard -->|"init_repo computes default max_prod_lines via..."| ls_ship
+    ls_plumbing -->|"imports shared contracts and constants"| ls_contracts
+    ls_ship -->|"intent_gate, ship_sprawl, and ship_regen call..."| ls_checks
+    ls_ship -->|"imports"| ls_contracts
+    ls_ship -->|"imports"| ls_plumbing
+```
+
+<!-- /lockstep arch-diagram -->
 
 | Layer / Package | Role | Key boundary |
 | --- | --- | --- |
