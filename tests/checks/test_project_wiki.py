@@ -324,6 +324,7 @@ def test_routing_index_projects_goal_open_questions_and_upward_status(repo):
     assert "[`src/pkg/__init__.py`](../src/pkg/__init__.py)" in idx
     assert "| Behavior | What it does (from spec) | Status (from code) | Coverage (computed) | Source links |" in idx
     assert "Assists the user in plain English." in idx
+    assert 'Projected from active (`status: "open"`) items in [docs/planning/open-questions.json](planning/open-questions.json).' in idx
     assert "Q1" in idx and "Confirm release target" in idx and "Old resolved item" not in idx
     assert "Core flow implemented and verified locally." in idx
     assert "## Fact Projections" in idx

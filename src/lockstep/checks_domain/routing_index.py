@@ -331,25 +331,25 @@ def _questions_section(root: Path, index_page: Path) -> list[str]:
 
 
 def _capabilities_section(root: Path, index_page: Path, wiki_dir: Path, coverage: Report) -> list[str]:
-    lines = [
-        "",
-        "## Capabilities & Behaviors",
-        "",
-        "*Grouped by code folder (heading projected from each folder's `__init__.py`). "
-        "Each row projects `What it does` from the spec's `## Purpose`, `Status` from the Python file's `Status:` "
-        "docstring line, and `Coverage` from `Implements:` / `@pytest.mark.req` links.*",
-        "",
-    ]
     by_cap: dict[str, list[str]] = {}
     for ident in sorted(coverage.requirements):
         by_cap.setdefault(ident.split("/", 1)[0], []).append(ident)
     if not by_cap:
-        return [*lines, "No OpenSpec capabilities declared yet under `openspec/specs/`."]
+        return ["", "## Capabilities & Behaviors", "", "No OpenSpec capabilities declared yet under `openspec/specs/`."]
     groups: dict[str, tuple[str, str | None, list[tuple[str, list[str]]]]] = {}
     for cap, ids in by_cap.items():
         impl_files = list(dict.fromkeys(_file_path_only(w) for i in ids for w in coverage.requirements[i].files))
         gkey, glabel, init_rel = _group_key_and_label(root, impl_files)
         groups.setdefault(gkey, (glabel, init_rel, []))[2].append((cap, ids))
+    group_note = "Grouped by code folder (heading projected from each folder's `__init__.py`). " if len(groups) > 1 else ""
+    lines = [
+        "",
+        "## Capabilities & Behaviors",
+        "",
+        f"*{group_note}Each row projects `What it does` from the spec's `## Purpose`, `Status` from the Python file's "
+        "`Status:` docstring line, and `Coverage` from `Implements:` / `@pytest.mark.req` links.*",
+        "",
+    ]
     header = [
         "| Behavior | What it does (from spec) | Status (from code) | Coverage (computed) | Source links |",
         "| --- | --- | --- | --- | --- |",
