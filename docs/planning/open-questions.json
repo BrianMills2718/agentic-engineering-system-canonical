@@ -33,7 +33,6 @@
       "recommendation": "Keep open; worktree-cleanup shipped as the first switchable add-on (2026-12-08); run Codex when quota exists.",
       "default": "No further add-on; Codex unproven.",
       "evidence": "Codex hook-capture half closed by Q26 (parity run tracked under Q25); worktree-cleanup shipped as first add-on (2026-12-08). Remaining open: Brian's choice of next add-on and gateway criteria (tracked in aes-config).",
-      "owner": "agent",
       "touches": [
         "lockstep-today"
       ],
