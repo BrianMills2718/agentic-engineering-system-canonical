@@ -16,7 +16,7 @@ Brian (2026-12-23):
 ## Class / Mechanism / YAGNI
 
 - **Class of failure:** LikeC4 `.c4` files are enforceable plain text, so human readers without the LikeC4 VS Code extension cannot see a visual diagram when reviewing `docs/architecture/`.
-- **Mechanism:** Add `render_mermaid()`, `render_arch_diagram_block()`, and `sync_arch_diagram()` to `src/lockstep/checks_domain/check_arch.py`, wired into `lockstep check arch gen` and `lockstep check arch check` whenever `docs/architecture/arc42.md` contains `<!-- lockstep arch-diagram -->` / `<!-- /lockstep arch-diagram -->` markers. Add the marked block in Section 5 of canonical `docs/architecture/arc42.md`.
+- **Mechanism:** Add `render_mermaid()`, `has_arch_diagram_markers()`, `sync_arch_diagram()`, and `run_arch_action()` to `src/lockstep/checks_domain/check_arch.py`, wired into `lockstep check arch gen` and `lockstep check arch check` whenever `docs/architecture/arc42.md` contains `<!-- lockstep arch-diagram -->` / `<!-- /lockstep arch-diagram -->` markers. Add the marked block in Section 5 of canonical `docs/architecture/arc42.md`.
 - **YAGNI:** Do not invoke `npx likec4` during fast `PostToolUse` `lockstep refresh` (architecture changes are infrequent and already run `lockstep check arch gen`); do not render SVG/PNG binaries into git; leave repos without `<!-- lockstep arch-diagram -->` markers untouched.
 
 ## Shortcuts / Left Out
