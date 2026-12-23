@@ -1,3 +1,4 @@
+# Markdown file-cap allowlist exempting the Copier starter template and spec fixtures.
 layout_ok:
   - path: template
     reason: >

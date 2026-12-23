@@ -6,7 +6,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 
 | File | Summary |
 | --- | --- |
-| [.agentic/repo.yaml](../../.agentic/repo.yaml) | YAML configuration |
+| [.agentic/repo.yaml](../../.agentic/repo.yaml) | Repository metadata and authority roots for agentic-engineering-system-canonical. |
 | [.agents/hooks.json](../../.agents/hooks.json) | JSON data |
 | [.agents/skills/.openspec-target](../../.agents/skills/.openspec-target) | Repository file |
 | [.agents/skills/openspec-apply-change/SKILL.md](../../.agents/skills/openspec-apply-change/SKILL.md) | Implement tasks from an OpenSpec change. |
@@ -33,44 +33,40 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [.gitignore](../../.gitignore) | Repository file |
 | [.importlinter](../../.importlinter) | Generated from docs/architecture/*.c4 by `lockstep check arch gen`. |
 | [.markdownlint-cli2.yaml](../../.markdownlint-cli2.yaml) | Generated pages stay as written; AGENTS.md keeps its existing formatting. |
-| [.md-file-cap.yaml](../../.md-file-cap.yaml) | YAML configuration |
-| [.project-brain/now.md](../../.project-brain/now.md) | Lean AES v2 live — canonical self-conformance, `checks.docs: block`, and plain-English `docs/INDEX.md` (updated 2026-12-23) |
+| [.md-file-cap.yaml](../../.md-file-cap.yaml) | Markdown file-cap allowlist exempting the Copier starter template and spec fixtures. |
+| [.project-brain/now.md](../../.project-brain/now.md) | AES canonical — self-conformance, visual diagram projection, unified `DECISIONS.md`, and `checks.docs: block` (updated 2026-12-23) |
 | [AGENTS.md](../../AGENTS.md) | Agentic Engineering System — Canonical governance |
 | [CLAUDE.md](../../CLAUDE.md) | Markdown document |
 | [Makefile](../../Makefile) | AES canonical checks. |
 | [README.md](../../README.md) | Agentic Engineering System (AES), canonical |
 | [copier.yml](../../copier.yml) | Copier template for a code2 repository. |
-| [docs/GOAL.md](../GOAL.md) | AES canonical purpose, Lean AES v2 one-tool scope, and falsifiable thesis |
+| [docs/GOAL.md](../GOAL.md) | AES canonical purpose, one-tool scope, core loop, and falsifiable thesis |
 | [docs/REVIEW_BRIEF.md](../REVIEW_BRIEF.md) | Self-contained current-state review briefing for AES canonical (deliverable, design, verified evidence, and open limits) |
-| [docs/architecture/arc42.md](../architecture/arc42.md) | AES canonical architecture in standard arc42 sections, consolidating system boundary, Lockstep mechanism, document authority, and honest risks |
+| [docs/architecture/arc42.md](../architecture/arc42.md) | AES canonical architecture in standard arc42 sections, including visual component diagram, constraints, Lockstep mechanisms, document authority, and honest... |
 | [docs/architecture/model.c4](../architecture/model.c4) | LikeC4 architecture diagram |
-| [docs/decisions/0008-provider-independent-verification-with-transitive-subjects.md](../decisions/0008-provider-independent-verification-with-transitive-subjects.md) | Verification is provider-independent and evidence is reused only while its executed subjects are unchanged |
-| [docs/decisions/0009-modular-product-design-without-parallel-aca-platform.md](../decisions/0009-modular-product-design-without-parallel-aca-platform.md) | Apply modular product design through AES instead of building a parallel platform |
-| [docs/decisions/0011-inside-success-aes-archived-canonical-is-aes.md](../decisions/0011-inside-success-aes-archived-canonical-is-aes.md) | This repository is the Agentic Engineering System and the Inside Success repository is archived |
-| [docs/decisions/0013-truth-lives-where-it-is-edited.md](../decisions/0013-truth-lives-where-it-is-edited.md) | Truth lives where it is edited, so documents are generated or checked from their owning source |
-| [docs/decisions/0015-off-the-shelf-documentation-stack.md](../decisions/0015-off-the-shelf-documentation-stack.md) | Decision (moved from code2-template decision 0001) to use off-the-shelf tools (OpenSpec, LikeC4, Zensical, import-linter) for documentation and planning. |
-| [docs/decisions/DECISIONS.md](../decisions/DECISIONS.md) | AES canonical decisions |
+| [docs/decisions/DECISIONS.md](../decisions/DECISIONS.md) | Living register of accepted AES canonical decisions and ruled-out options |
 | [docs/planning/open-questions.json](../planning/open-questions.json) | JSON data |
 | [docs/planning/trace-accepted.txt](../planning/trace-accepted.txt) | Text file |
 | [lefthook.yml](../../lefthook.yml) | YAML configuration |
-| [lockstep.yaml](../../lockstep.yaml) | YAML configuration |
+| [lockstep.yaml](../../lockstep.yaml) | Committed Lockstep governance, check modes, document homes, and projection settings for AES canonical. |
 | [lychee.toml](../../lychee.toml) | Wiki citations link to a line on GitHub (`file.md#L9`); offline, lychee reads that as a missing heading. |
-| [openspec/changes/2026-12-23-canonical-docs-conformance/proposal.md](../../openspec/changes/2026-12-23-canonical-docs-conformance/proposal.md) | Proposal: Bring AES Canonical into Full Self-Conformance with `checks.docs: block` and Plain-English `docs/INDEX.md` |
-| [openspec/changes/arch-mermaid-diagram/proposal.md](../../openspec/changes/arch-mermaid-diagram/proposal.md) | Proposal: Auto-Project Mermaid Architecture Diagram from `model.c4` into `arc42.md` |
 | [openspec/changes/archive/.gitkeep](../../openspec/changes/archive/.gitkeep) | Repository file |
 | [openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/proposal.md](../../openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/proposal.md) | Change: Reconcile docs, CLI retirement message, open-questions register, and spec drift (Phase A) |
 | [openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/specs/lockstep-checks/spec.md](../../openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/specs/lockstep-checks/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/specs/lockstep-guard/spec.md](../../openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/specs/lockstep-guard/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/tasks.md](../../openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/tasks.md) | Tasks: Phase A docs reconciliation and consolidation |
+| [openspec/changes/archive/2026-12-23-arch-mermaid-diagram/proposal.md](../../openspec/changes/archive/2026-12-23-arch-mermaid-diagram/proposal.md) | Proposal: Auto-Project Mermaid Architecture Diagram from `model.c4` into `arc42.md` |
+| [openspec/changes/archive/2026-12-23-canonical-docs-conformance/proposal.md](../../openspec/changes/archive/2026-12-23-canonical-docs-conformance/proposal.md) | Proposal: Bring AES Canonical into Full Self-Conformance with `checks.docs: block` and Plain-English `docs/INDEX.md` |
 | [openspec/changes/archive/2026-12-23-docs-enforcement-and-index/proposal.md](../../openspec/changes/archive/2026-12-23-docs-enforcement-and-index/proposal.md) | Proposal: Configurable Docs Standards Enforcement and `docs/INDEX.md` + `docs/generated/` |
-| [openspec/changes/projection-visibility/proposal.md](../../openspec/changes/projection-visibility/proposal.md) | Proposal: Projection Provenance Visibility in `docs/INDEX.md` and Rendered Docs |
-| [openspec/config.yaml](../../openspec/config.yaml) | YAML configuration |
+| [openspec/changes/archive/2026-12-23-projection-visibility/proposal.md](../../openspec/changes/archive/2026-12-23-projection-visibility/proposal.md) | Proposal: Projection Provenance Visibility in `docs/INDEX.md` and Rendered Docs |
+| [openspec/changes/decisions-enforcement-and-docs-polish/proposal.md](../../openspec/changes/decisions-enforcement-and-docs-polish/proposal.md) | Proposal: Enforce Clean `docs/decisions/`, Fold Legacy ADRs, and Polish Front-Door Docs |
+| [openspec/config.yaml](../../openspec/config.yaml) | OpenSpec schema configuration for specification-driven changes in this repository. |
 | [openspec/specs/.gitkeep](../../openspec/specs/.gitkeep) | Repository file |
 | [openspec/specs/check-arch/spec.md](../../openspec/specs/check-arch/spec.md) | Turns the component diagram (`model.c4`) into import rules and blocks code that imports across forbidden boundaries. |
 | [openspec/specs/check-changed/spec.md](../../openspec/specs/check-changed/spec.md) | Lists which requirements changed on a branch and checks that their scenarios and plan notes were updated to match. |
 | [openspec/specs/check-core-model/spec.md](../../openspec/specs/check-core-model/spec.md) | Makes sure `AGENTS.md` keeps a short Core Model summary whenever specs change. |
 | [openspec/specs/check-docmeta/spec.md](../../openspec/specs/check-docmeta/spec.md) | Checks front-matter dates, types, and link reachability on research wikis (`wiki/`). |
-| [openspec/specs/check-docs/spec.md](../../openspec/specs/check-docs/spec.md) | Checks standard `docs/` files, clean `docs/architecture/`, no `wiki/` in software repos, working relative Markdown links, and code `Status:` lines. |
+| [openspec/specs/check-docs/spec.md](../../openspec/specs/check-docs/spec.md) | Checks standard `docs/` files, clean `docs/architecture/` and `docs/decisions/`, no `wiki/` in software repos, working relative Markdown links, and code... |
 | [openspec/specs/check-instructions/spec.md](../../openspec/specs/check-instructions/spec.md) | Keeps `AGENTS.md` instruction files short, non-duplicated, and properly linked to `CLAUDE.md`. |
 | [openspec/specs/check-layout/spec.md](../../openspec/specs/check-layout/spec.md) | Checks that `lockstep.yaml` is valid, Markdown files sit in their declared folders, and governed code folders match their specs. |
 | [openspec/specs/check-maintainability/spec.md](../../openspec/specs/check-maintainability/spec.md) | Blocks new code bloat, duplicated blocks, overly complex functions, files over 500 lines, and repo line-budget overruns. |
@@ -153,13 +149,13 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [src/lockstep/checks_domain/check_show.py](../../src/lockstep/checks_domain/check_show.py) | Show what one source file must keep true: the requirements its docstrings implement, with their text and scenarios. |
 | [src/lockstep/checks_domain/check_sources.py](../../src/lockstep/checks_domain/check_sources.py) | Sources check: every requirement and decision record says where it came from. |
 | [src/lockstep/checks_domain/check_suppressions.py](../../src/lockstep/checks_domain/check_suppressions.py) | Suppressions check: an added `# noqa`, `# type: ignore` or import-linter ignore names its reason. |
-| [src/lockstep/checks_domain/check_test_first.py](../../src/lockstep/checks_domain/check_test_first.py) | Test-first check: a test for a scenario new since the base revision must fail on the base source, and a scenario whose text changed needs at least one test t... |
+| [src/lockstep/checks_domain/check_test_first.py](../../src/lockstep/checks_domain/check_test_first.py) | Test-first check: a test for a scenario new since the base revision must fail on the base source, and a scenario whose text changed needs at least one test... |
 | [src/lockstep/checks_domain/check_trace.py](../../src/lockstep/checks_domain/check_trace.py) | Trace check: every requirement has an implementer, every scenario a test, and no ID is unknown. |
 | [src/lockstep/checks_domain/layout_scaffold.py](../../src/lockstep/checks_domain/layout_scaffold.py) | `python -m lockstep.checks_domain.layout_scaffold`: create every file the plan declares that does not exist yet and sync exports from AST. |
 | [src/lockstep/checks_domain/project_docstrings.py](../../src/lockstep/checks_domain/project_docstrings.py) | Projection: write each requirement's text into the docstrings that implement it, and each plan's coverage into the plan. |
 | [src/lockstep/checks_domain/project_facts.py](../../src/lockstep/checks_domain/project_facts.py) | Project declared source-local facts into Markdown; never execute source or repository code. |
-| [src/lockstep/checks_domain/project_graph.py](../../src/lockstep/checks_domain/project_graph.py) | Where the project graph is: `$PROJECT_GRAPH`, else `planning.project_graph` in `lockstep.yaml` on the default branch at origin, else the old default `~/code2... |
-| [src/lockstep/checks_domain/project_wiki.py](../../src/lockstep/checks_domain/project_wiki.py) | Render the generated wiki of a layout repository (generated/wiki/index.md and one page per capability) from the requirements, implements blocks, test tags an... |
+| [src/lockstep/checks_domain/project_graph.py](../../src/lockstep/checks_domain/project_graph.py) | Where the project graph is: `$PROJECT_GRAPH`, else `planning.project_graph` in `lockstep.yaml` on the default branch at origin, else the old default... |
+| [src/lockstep/checks_domain/project_wiki.py](../../src/lockstep/checks_domain/project_wiki.py) | Render the generated wiki of a layout repository (generated/wiki/index.md and one page per capability) from the requirements, implements blocks, test tags... |
 | [src/lockstep/checks_domain/pytest_plugin.py](../../src/lockstep/checks_domain/pytest_plugin.py) | pytest plugin: registers the `req` marker and never lets a skipped test count as a pass. |
 | [src/lockstep/checks_domain/routing_index.py](../../src/lockstep/checks_domain/routing_index.py) | Render the committed routing front door (`docs/INDEX.md`, or legacy `generated/INDEX.md`) from owning docs, specs, and 1-to-1 docstring Status: lines. |
 | [src/lockstep/checks_domain/status_report.py](../../src/lockstep/checks_domain/status_report.py) | Status report: each requirement's implementers, each scenario's tests and whether they passed at this revision, and the IDs each plan has still to close. |
@@ -188,7 +184,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [src/lockstep/plumbing/ship_io.py](../../src/lockstep/plumbing/ship_io.py) | Pure IO, git, gh, state-file, and environment helpers for `ship` (no domain behavior imports). |
 | [src/lockstep/plumbing/side_file.py](../../src/lockstep/plumbing/side_file.py) | Read and check Lockstep's side file, `lockstep.yaml` at the repository root. |
 | [src/lockstep/plumbing/verify.py](../../src/lockstep/plumbing/verify.py) | Cross-platform repository check runner (`python -m lockstep.plumbing.verify`). |
-| [src/lockstep/prior-art.schema.json](../../src/lockstep/prior-art.schema.json) | The record an OpenSpec change that adds a requirement must hold as prior-art.json: what must exist, where the author looked in our own work and outside it, a... |
+| [src/lockstep/prior-art.schema.json](../../src/lockstep/prior-art.schema.json) | The record an OpenSpec change that adds a requirement must hold as prior-art.json: what must exist, where the author looked in our own work and outside it... |
 | [src/lockstep/ship.py](../../src/lockstep/ship.py) | Backward-compatible module alias to `lockstep.ship_domain.ship_merge`. |
 | [src/lockstep/ship_domain/__init__.py](../../src/lockstep/ship_domain/__init__.py) | Merging changes safely (ship). |
 | [src/lockstep/ship_domain/contract_lock.py](../../src/lockstep/ship_domain/contract_lock.py) | Refuse a commit that silently deletes, skips, or weakens a user-visible contract test. |
@@ -226,7 +222,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [template/docs/REVIEW_BRIEF.md.jinja](../../template/docs/REVIEW_BRIEF.md.jinja) | Review Brief: {{ project_name }} |
 | [template/docs/architecture/arc42.md.jinja](../../template/docs/architecture/arc42.md.jinja) | {{ project_name }} architecture |
 | [template/docs/architecture/model.c4.jinja](../../template/docs/architecture/model.c4.jinja) | Copier template |
-| [template/docs/decisions/DECISIONS.md.jinja](../../template/docs/decisions/DECISIONS.md.jinja) | {{ project_name }} decisions |
+| [template/docs/decisions/DECISIONS.md.jinja](../../template/docs/decisions/DECISIONS.md.jinja) | Copier template |
 | [template/docs/planning/open-questions.json](../../template/docs/planning/open-questions.json) | JSON data |
 | [template/docs/reference/api.md.jinja](../../template/docs/reference/api.md.jinja) | API reference |
 | [template/lefthook.yml.jinja](../../template/lefthook.yml.jinja) | Copier template |
@@ -272,7 +268,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [tests/checks/test_layout_scaffold.py](../../tests/checks/test_layout_scaffold.py) | Missing planned Python files are scaffolded with pointer-only Implements: docstrings; existing files stay untouched. |
 | [tests/checks/test_project_docstrings.py](../../tests/checks/test_project_docstrings.py) | Tests for the projection of requirement text into docstrings and status into plans. |
 | [tests/checks/test_project_facts.py](../../tests/checks/test_project_facts.py) | Source-owned facts reach wiki blocks; stale copies fail without executing source. |
-| [tests/checks/test_project_graph.py](../../tests/checks/test_project_graph.py) | Where ship finds the project graph: `$PROJECT_GRAPH`, else `planning.project_graph` on the default branch, else the old default (src/lockstep/checks/project_... |
+| [tests/checks/test_project_graph.py](../../tests/checks/test_project_graph.py) | Where ship finds the project graph: `$PROJECT_GRAPH`, else `planning.project_graph` on the default branch, else the old default... |
 | [tests/checks/test_project_wiki.py](../../tests/checks/test_project_wiki.py) | Prove the layout wiki: navigational capability pages, stale check, no pages without the switch, and unplanned exemption. |
 | [tests/checks/test_project_wiki_reach.py](../../tests/checks/test_project_wiki_reach.py) | Every page of a generated wiki is within two links of its front page, each link with a summary. |
 | [tests/checks/test_pytest_plugin.py](../../tests/checks/test_pytest_plugin.py) | Tests for the pytest plugin, the top-level wiring and the modes of `lockstep check project`. |
@@ -282,10 +278,10 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [tests/checks/test_status_report_page.py](../../tests/checks/test_status_report_page.py) | Tests for the generated docs status page. |
 | [tests/conftest.py](../../tests/conftest.py) | Every test runs as on a clean machine: no machine-wide Git config, so no machine-wide hooks. |
 | [tests/guard/conftest.py](../../tests/guard/conftest.py) | Guard-domain tests: reuse Lockstep's shared project fixtures and isolate edit-guard logs. |
-| [tests/guard/test_edit_guard.py](../../tests/guard/test_edit_guard.py) | Behavior 5.1: at edit time the hook warns about an edit to a file the plan does not declare, and refuses it for a file the side file marks fixed (or everywhe... |
+| [tests/guard/test_edit_guard.py](../../tests/guard/test_edit_guard.py) | Behavior 5.1: at edit time the hook warns about an edit to a file the plan does not declare, and refuses it for a file the side file marks fixed (or... |
 | [tests/guard/test_hook_telemetry.py](../../tests/guard/test_hook_telemetry.py) | Tests for unified hook lifecycle telemetry and cross-repo `lockstep telemetry` summary. |
 | [tests/guard/test_init_repo.py](../../tests/guard/test_init_repo.py) | `lockstep init` installs Lockstep in a repository: config, Claude Code and Codex hooks, lefthook. |
-| [tests/guard/test_shell_targets.py](../../tests/guard/test_shell_targets.py) | Behavior 5.1 (lockstep-guard): the hook judges a shell command by the paths it writes, found the way code2check's guard finds them (ported from code2-templat... |
+| [tests/guard/test_shell_targets.py](../../tests/guard/test_shell_targets.py) | Behavior 5.1 (lockstep-guard): the hook judges a shell command by the paths it writes, found the way code2check's guard finds them (ported from... |
 | [tests/guard/test_starter_template.py](../../tests/guard/test_starter_template.py) | Tests that the template in this repository renders a portable repository (spec starter-template). |
 | [tests/guard/test_symbol_gate.py](../../tests/guard/test_symbol_gate.py) | An added undeclared public symbol or changed declared signature is warned at edit and refused before commit. |
 | [tests/lockstep/conftest.py](../../tests/lockstep/conftest.py) | Lockstep's tests: the example project is input the tests copy, not a test. |

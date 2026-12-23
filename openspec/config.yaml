@@ -1,3 +1,4 @@
+# OpenSpec schema configuration for specification-driven changes in this repository.
 schema: spec-driven
 
 # Project context (optional)

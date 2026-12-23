@@ -38,14 +38,20 @@ def test_missing_required_doc_and_extra_architecture_file_block(tmp_path, capsys
 
     (repo / "docs/REVIEW_BRIEF.md").unlink()
     _write(repo, "docs/architecture/EXTRA.md", "# Ad-hoc doc\n")
+    _write(repo, "docs/decisions/0001-old.md", "# Legacy ADR\n")
     assert run(["docs", "--repo", str(repo)]) == 1
     out = capsys.readouterr().out
     assert "missing_required_doc" in out and "docs/REVIEW_BRIEF.md" in out
     assert "extra_architecture_doc" in out and "docs/architecture/EXTRA.md" in out
+    assert "extra_decision_doc" in out and "docs/decisions/0001-old.md" in out
 
-    # Explicit opt-in via docs.architecture_allow_extra + restoring REVIEW_BRIEF passes.
+    # Explicit opt-in via docs.architecture_allow_extra + docs.decisions_allow_extra + restoring REVIEW_BRIEF passes.
     _write(repo, "docs/REVIEW_BRIEF.md", "# Review Brief\n")
-    _write(repo, "lockstep.yaml", "schema: lockstep.side.v1\nchecks:\n  docs: block\ndocs:\n  architecture_allow_extra: [EXTRA.md]\n")
+    _write(
+        repo,
+        "lockstep.yaml",
+        "schema: lockstep.side.v1\nchecks:\n  docs: block\ndocs:\n  architecture_allow_extra: [EXTRA.md]\n  decisions_allow_extra: [0001-old.md]\n",
+    )
     assert run(["docs", "--repo", str(repo)]) == 0
     assert "RESULT docs findings=0 exit=0" in capsys.readouterr().out
 

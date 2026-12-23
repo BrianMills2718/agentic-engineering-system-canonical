@@ -168,7 +168,7 @@ def _start_reading_section(root: Path, index_page: Path) -> tuple[list[str], set
     c4_files = sorted((root / "docs/architecture").glob("*.c4")) if (root / "docs/architecture").is_dir() else []
     if c4_files:
         c4_rel = c4_files[0].relative_to(root).as_posix()
-        candidates.append((c4_rel, "Component Diagram", "Which code packages may depend on which (enforced automatically)."))
+        candidates.append((c4_rel, "Component Diagram", "Editable source for package import rules (see Architecture (arc42) §5 for the visual diagram)."))
     candidates.extend([
         ("docs/decisions/DECISIONS.md", "Decisions & Ruled-Out Options", "Settled choices and approaches already ruled out."),
         ("docs/REVIEW_BRIEF.md", "Review Brief", "Current-state briefing, verified evidence, and known limits."),
@@ -248,6 +248,7 @@ def _group_key_and_label(root: Path, impl_files: list[str]) -> tuple[str, str, s
         return "zz_root", "Repository root", None
     init_rel = f"{folder}/__init__.py"
     init_py = root / init_rel
+    sort_key = f"zy_{folder}" if "addon" in folder.lower() else folder
     if init_py.is_file():
         try:
             doc = ast.get_docstring(ast.parse(init_py.read_text(encoding="utf-8", errors="replace")))
@@ -257,9 +258,9 @@ def _group_key_and_label(root: Path, impl_files: list[str]) -> tuple[str, str, s
             first_line = _first_sentence(doc.splitlines()[0], limit=120)
             if first_line:
                 label = first_line[:-1] if first_line.endswith(".") and not first_line.endswith("...") else first_line
-                return folder, label, init_rel
+                return sort_key, label, init_rel
     leaf = Path(folder).name.replace("_", " ").replace("-", " ").strip().title()
-    return folder, leaf or folder, None
+    return sort_key, leaf or folder, None
 
 
 def _capability_row(root: Path, index_page: Path, wiki_dir: Path, cap: str, ids: list[str], coverage: Report) -> str:
@@ -295,7 +296,8 @@ def _capability_row(root: Path, index_page: Path, wiki_dir: Path, cap: str, ids:
         links_cell = f"{spec_part} · {code_part} · {test_part}"
     elif len(impl_files) > 1:
         status_cell = f"— ({len(impl_files)} files; see [details]({wiki_href}))"
-        links_cell = f"{spec_part} · [{len(impl_files)} files, {len(test_files)} test files]({wiki_href})"
+        t_unit = "test file" if len(test_files) == 1 else "test files"
+        links_cell = f"{spec_part} · [{len(impl_files)} files, {len(test_files)} {t_unit}]({wiki_href})"
     elif len(impl_files) == 1:
         status_cell = "—"
         code_part = _rel_link(root, index_page, impl_files[0], f"`{Path(impl_files[0]).name}`")
@@ -316,7 +318,7 @@ def _questions_section(root: Path, index_page: Path) -> list[str]:
     if questions:
         lines.append(f"*Projected from active (`status: \"open\"`) items in {_rel_link(root, index_page, ledger_rel)}.*")
         lines.append("")
-        lines += [f"- **{item['id']}** ({item['owner']}): {item['short']}" for item in questions[:_MAX_QUESTIONS]]
+        lines += [f"- **{item['short']}** (`{item['id']}`, owner: {item['owner']})" for item in questions[:_MAX_QUESTIONS]]
         if len(questions) > _MAX_QUESTIONS:
             lines.append(f"- *... and {len(questions) - _MAX_QUESTIONS} more active questions*")
         return lines
@@ -365,45 +367,46 @@ def _capabilities_section(root: Path, index_page: Path, wiki_dir: Path, coverage
         if init_rel:
             out.append(f"*Group heading projected from {_rel_link(root, index_page, init_rel, f'`{init_rel}`')}.*")
             out.append("")
+        elif gkey == "zz_root":
+            out.append("*Capabilities implemented by root or template files rather than a Python package folder.*")
+            out.append("")
         out += [*header, *(_capability_row(root, index_page, wiki_dir, cap, ids, coverage) for cap, ids in rows), ""]
     return out[:-1] if out and out[-1] == "" else out
 
 
 def _projections_section(root: Path, index_page: Path) -> list[str]:
-    """Summarize declared `lockstep.yaml` `projections:` entries so readers see what is auto-projected into hand-written docs."""
-    cfg = root / "lockstep.yaml"
-    if not cfg.is_file():
-        return []
-    try:
-        data = yaml.safe_load(cfg.read_text(encoding="utf-8")) or {}
-    except (OSError, yaml.YAMLError):
-        return []
-    raw = data.get("projections") if isinstance(data, dict) else None
-    if not isinstance(raw, list) or not raw:
-        return []
+    """Summarize declared `lockstep.yaml` `projections:` and optional `arch-diagram` blocks auto-updated in hand-written docs."""
+    from lockstep.checks_domain.check_arch import DIAGRAM_DOC, has_arch_diagram_markers
+
     rows: list[str] = []
-    for item in raw:
-        if not isinstance(item, dict):
-            continue
-        ident = item.get("id")
-        source = item.get("source")
-        target = item.get("target")
-        if not (isinstance(ident, str) and isinstance(source, str) and isinstance(target, str)):
-            continue
-        repo_slug = item.get("repo")
-        if isinstance(repo_slug, str) and repo_slug:
-            src_cell = f"`{repo_slug}:{source}`"
-        else:
-            src_cell = _rel_link(root, index_page, source, f"`{source}`")
-        tgt_cell = _rel_link(root, index_page, target)
-        rows.append(f"| `{_flat(ident, limit=80)}` | {src_cell} | {tgt_cell} |")
+    cfg = root / "lockstep.yaml"
+    if cfg.is_file():
+        try:
+            data = yaml.safe_load(cfg.read_text(encoding="utf-8")) or {}
+        except (OSError, yaml.YAMLError):
+            data = {}
+        raw = data.get("projections") if isinstance(data, dict) else None
+        if isinstance(raw, list):
+            for item in raw:
+                if not isinstance(item, dict):
+                    continue
+                ident, source, target = item.get("id"), item.get("source"), item.get("target")
+                if not (isinstance(ident, str) and isinstance(source, str) and isinstance(target, str)):
+                    continue
+                repo_slug = item.get("repo")
+                src_cell = f"`{repo_slug}:{source}`" if isinstance(repo_slug, str) and repo_slug else _rel_link(root, index_page, source, f"`{source}`")
+                rows.append(f"| `{_flat(ident, limit=80)}` | {src_cell} | {_rel_link(root, index_page, target)} |")
+    if has_arch_diagram_markers(root):
+        c4_files = sorted((root / "docs/architecture").glob("*.c4")) if (root / "docs/architecture").is_dir() else []
+        c4_rel = c4_files[0].relative_to(root).as_posix() if c4_files else "docs/architecture/model.c4"
+        rows.append(f"| `arch-diagram` | {_rel_link(root, index_page, c4_rel, f'`{c4_rel}`')} | {_rel_link(root, index_page, DIAGRAM_DOC.as_posix())} |")
     if not rows:
         return []
     return [
         "",
         "## Fact Projections",
         "",
-        f"*Declared in {_rel_link(root, index_page, 'lockstep.yaml')} and auto-updated inside hand-written docs by `lockstep check project`.*",
+        f"*Auto-updated blocks inside hand-written docs (from {_rel_link(root, index_page, 'lockstep.yaml')} `projections:` and `lockstep check arch gen`).*",
         "",
         "| Projection | Source (edit here) | Target doc (auto-updated) |",
         "| --- | --- | --- |",
@@ -414,11 +417,13 @@ def _projections_section(root: Path, index_page: Path) -> list[str]:
 def _links_section(root: Path, index_page: Path, files_page: Path, wiki_dir: Path, shown_docs: set[str]) -> list[str]:
     from lockstep.checks_domain.project_wiki import _file_index_enabled, _pre_code_contracts, _tracked_files
 
+    extra_contracts = [(rel, summary) for rel, summary in _pre_code_contracts(root) if rel not in shown_docs]
+    heading = "## Generated Views & Pre-code Contracts" if extra_contracts else "## Generated Views & Shared Contracts"
     lines = [
         "",
-        "## Key Links & Pre-code Contracts",
+        heading,
         "",
-        "*Auto-discovered generated views, shared contracts, and additional pre-code contracts not listed above.*",
+        "*Auto-discovered generated catalogs, shared contracts, and any additional pre-code contracts not listed above.*",
         "",
     ]
     if "docs/decisions/DECISIONS.md" not in shown_docs:
@@ -431,7 +436,6 @@ def _links_section(root: Path, index_page: Path, files_page: Path, wiki_dir: Pat
     lines.append(f"- **Per-capability detail pages (auto-generated):** {_rel_link(root, index_page, f'{wiki_dir.as_posix()}/index.md')}")
     for rel in [p for p in _tracked_files(root) if p.endswith("/contracts.py") and p.startswith("src/")]:
         lines.append(f"- **Shared contracts:** {_rel_link(root, index_page, rel)}")
-    extra_contracts = [(rel, summary) for rel, summary in _pre_code_contracts(root) if rel not in shown_docs]
     return [*lines, *(f"- {_rel_link(root, index_page, rel)} — {summary}" for rel, summary in extra_contracts)]
 
 

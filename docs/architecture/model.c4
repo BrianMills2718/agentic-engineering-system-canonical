@@ -1,6 +1,6 @@
 // Lockstep's Python packages, for `lockstep check arch gen`. A part with `python` metadata maps to a module;
 // an arrow means "may import directly". Two mapped parts with no arrow between them become an import-linter
-// forbidden contract in .importlinter, so a commit that adds such a direct import fails `make check`.
+// forbidden contract in .importlinter, so a commit that adds such a direct import fails verification.
 // Top-level CLI wiring (`lockstep.cli`, `lockstep.checks_cli`, shims) is unmapped so it may dispatch to any domain.
 specification {
   element package
@@ -32,15 +32,15 @@ model {
   ls_plumbing -> ls_contracts 'imports shared contracts and constants'
   ls_checks -> ls_contracts 'imports'
   ls_checks -> ls_plumbing 'imports'
-  ls_checks -> ls_guard 'layout check uses symbol_gate for declared exports'
+  ls_checks -> ls_guard 'checks declared exports via symbol_gate'
   ls_checks -> ls_ship 'maintainability check uses ship_sprawl budgets'
   ls_guard -> ls_contracts 'imports'
   ls_guard -> ls_plumbing 'imports'
-  ls_guard -> ls_checks 'edit_guard and init_repo call check_layout, check_sources, project_wiki, routing_index'
-  ls_guard -> ls_ship 'init_repo computes default max_prod_lines via ship_sprawl'
+  ls_guard -> ls_checks 'runs layout, source, wiki & index checks'
+  ls_guard -> ls_ship 'computes default line budget via ship_sprawl'
   ls_ship -> ls_contracts 'imports'
   ls_ship -> ls_plumbing 'imports'
-  ls_ship -> ls_checks 'intent_gate, ship_sprawl, and ship_regen call check_changed and project_docstrings'
+  ls_ship -> ls_checks 'runs changed-spec & docstring sync checks'
   ls_cli -> ls_contracts 'imports'
   ls_cli -> ls_plumbing 'imports'
   ls_cli -> ls_checks 'imports'

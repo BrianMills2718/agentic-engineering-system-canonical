@@ -1,29 +1,32 @@
+---
+description: Living register of accepted AES canonical decisions and ruled-out options
+status: current
+---
+
 # AES canonical decisions
 
-Single living decisions summary and ruled-out options register for `agentic-engineering-system-canonical`.
-Existing numbered ADRs ([0008](0008-provider-independent-verification-with-transitive-subjects.md),
-[0009](0009-modular-product-design-without-parallel-aca-platform.md),
-[0011](0011-inside-success-aes-archived-canonical-is-aes.md),
-[0013](0013-truth-lives-where-it-is-edited.md),
-[0015](0015-off-the-shelf-documentation-stack.md)) remain authoritative for their deep rationale; new choices
-are recorded directly here (`git log` holds history).
+Single living decisions log and ruled-out options register for `agentic-engineering-system-canonical`.
+Earlier standalone numbered decision files (`0008`, `0009`, `0011`, `0013`, `0015`) were folded into this
+file on 2026-12-23 so every active decision uses one uniform format (`git log` preserves their full original
+history). `lockstep check docs` enforces that `docs/decisions/` holds only `DECISIONS.md` unless extra files
+are explicitly listed under `docs.decisions_allow_extra` in `lockstep.yaml`.
 
 ## Accepted Decisions
 
 ### 2026-12-23 — Enforce standard `docs/` structure with `checks.docs: block` and move generated docs to `docs/INDEX.md` + `docs/generated/`
 
 - Status: accepted
-- Governs: docs/GOAL.md, docs/architecture/arc42.md, docs/architecture/model.c4, docs/REVIEW_BRIEF.md, src/lockstep/checks_domain/check_docs.py, src/lockstep/checks_domain/routing_index.py, template/
-- Source: Brian, 2026-12-23: "ok do that" (after "i want all of aes canonical to match its own standards. that is how i will judge that we have built what i want" and "ok but the other thing is that aes canoncial i though was suppsoed to enforce that these standards were followed?")
+- Governs: docs/GOAL.md, docs/architecture/arc42.md, docs/architecture/model.c4, docs/decisions/DECISIONS.md, docs/REVIEW_BRIEF.md, src/lockstep/checks_domain/check_docs.py, src/lockstep/checks_domain/routing_index.py, template/
+- Source: Brian, 2026-12-23: "ok do that" and "i turst your judgemnt on the best fromatting. but i dont udnerstnad why it is that i have to keep catching this myself"
 
 1. **All generated documentation lives inside `docs/`:** Default routing front door moves to `docs/INDEX.md` and generated catalog/capability pages move to `docs/generated/` (`files.md`, `wiki/*.md`), keeping documentation distinct from program runtime outputs while preserving backward-compatible legacy `generated/` detection (`generated_dir: generated` or existing `generated/` folder) for older consumer repos. Hand-written `docs/index.md` is retired (renamed to `docs/GUIDE.md` in `template/`) so `docs/INDEX.md` never collides on case-insensitive Windows/macOS filesystems.
 2. **Enforce documentation standards as a configurable blocking check (`lockstep check docs`):** Set to `block` on canonical and fresh template copies (`off` by default when absent so legacy repos do not break unasked), with every sub-rule configurable in `lockstep.yaml` under `docs:`:
-   - Required standard `docs/` files (`docs/GOAL.md`, `docs/architecture/arc42.md`, `docs/architecture/model.c4`, `docs/decisions/DECISIONS.md`, `docs/REVIEW_BRIEF.md`) and clean `docs/architecture/` (`arc42.md` + diagrams `*.c4`/`*.mmd`/`*.puml` only unless listed in `docs.architecture_allow_extra`).
+   - Required standard `docs/` files (`docs/GOAL.md`, `docs/architecture/arc42.md`, `docs/architecture/model.c4`, `docs/decisions/DECISIONS.md`, `docs/REVIEW_BRIEF.md`), clean `docs/architecture/` (`arc42.md` + diagrams `*.c4`/`*.mmd`/`*.puml` only unless listed in `docs.architecture_allow_extra`), and clean `docs/decisions/` (`DECISIONS.md` only unless listed in `docs.decisions_allow_extra`).
    - Forbid hand-maintained `wiki/` in software repositories (`docs.repo_kind: software`, default; allowed only with `docs.repo_kind: research`).
    - Block broken relative Markdown links across `docs/`, `README.md`, and `AGENTS.md`.
    - Require a non-empty plain-English `Status:` line on governed 1-behavior Python modules.
-3. **Human-readable grouped `docs/INDEX.md`:** Lead with Goal and `## Start Reading (Architecture & Decisions)` before behaviors, group behaviors by feature folder (from `__init__.py` docstrings), and show a plain-English `What it does` column from each spec's `## Purpose` alongside `Status`, `Coverage`, and compact links.
-4. **Canonical self-conformance:** Move `GOAL.md` to `docs/GOAL.md`, rename `lockstep.c4` to `model.c4`, consolidate `SYSTEM_BOUNDARY.md` + `LOCKSTEP.md` + `DOCUMENTATION.md` + `wiki/audit.md` §3 into `docs/architecture/arc42.md` and `docs/REVIEW_BRIEF.md`, remove `wiki/` and legacy `generated/`, and turn on `checks.docs: block` on canonical itself.
+3. **Human-readable grouped `docs/INDEX.md` and rendered architecture diagram:** Lead with Goal and `## Start Reading (Architecture & Decisions)` before behaviors, label every projected section and column with its source file, list declared fact and diagram projections in `## Fact Projections`, group behaviors by feature folder (core Lockstep first, optional add-ons after), and auto-project a visual Mermaid diagram from `model.c4` into Section 5 of `docs/architecture/arc42.md`.
+4. **Canonical self-conformance:** Move `GOAL.md` to `docs/GOAL.md`, rename `lockstep.c4` to `model.c4`, consolidate earlier architecture prose into `docs/architecture/arc42.md`, fold legacy numbered ADRs into `docs/decisions/DECISIONS.md`, remove `wiki/` and legacy `generated/`, and enforce `checks.docs: block` on canonical itself.
 
 ### 2026-12-21 — Settled AES core loop, greenfield 1-behavior-per-file layout, and single routing front door
 
@@ -31,21 +34,68 @@ are recorded directly here (`git log` holds history).
 - Governs: docs/GOAL.md, docs/architecture/arc42.md, src/lockstep/checks_domain/routing_index.py, template/
 - Source: Brian, 2026-12-21: "i approve. lets make sure this is all docuemtned compedniously and in line with aes cnaoncial dogfooding"
 
-Adopt one coherent, zero-rework core loop across canonical, the Copier template, `lockstep init`, and
-`aes-config/docs/plans/aes-direction.md`:
-1. **3-part core loop:** Normative specs (`openspec/specs/`) → deduplicated downward `Requirement text (generated):`
-   docstrings (once per requirement per file) ↔ upward 1-to-1 docstring `Status:` (orientation only, with spec-change
-   staleness flag; live commit-bound pass/fail stays in `lockstep status`, never committed inside generated docs or
-   `.py` files) → committed `docs/INDEX.md` routing front door (`docs/generated/files.md` for per-file catalog).
-2. **1-behavior = 1-spec = 1-code-file = 1-test-file + `contracts.py`:** Adopted across all 4 canonical behavior domains
-   and shipped in `template/` so upward `Status:` maps cleanly 1-to-1; existing multi-file brownfield capabilities
-   degrade gracefully to per-capability page pointers.
-3. **One home per document kind:** `docs/GOAL.md`, active-only `docs/planning/open-questions.json`, single living
-   `docs/decisions/DECISIONS.md`, `docs/INDEX.md` + `docs/generated/`, and `wiki/` strictly optional for
-   research/knowledge-synthesis repositories.
-4. **Parked for later (zero rework when unparked):** standardizing `lockstep run-plan` hidden acceptance tests,
-   moving `code2-workspace`/`agent-skills` harness code into `src/aes_addons/`, generated `griffe` contracts pages,
-   and brownfield 1-behavior-per-file retrofits.
+Adopt one coherent, zero-rework core loop across canonical, the Copier template, `lockstep init`, and the AES direction plan:
+1. **3-part core loop:** Normative specs (`openspec/specs/`) → deduplicated downward `Requirement text (generated):` docstrings (once per requirement per file) ↔ upward 1-to-1 docstring `Status:` (orientation only, with spec-change staleness flag; live commit-bound pass/fail stays in `lockstep status`, never committed inside generated docs or `.py` files) → committed `docs/INDEX.md` routing front door (`docs/generated/files.md` for per-file catalog).
+2. **1-behavior = 1-spec = 1-code-file = 1-test-file + `contracts.py`:** Adopted across all 4 canonical behavior domains and shipped in `template/` so upward `Status:` maps cleanly 1-to-1; existing multi-file repositories degrade gracefully to per-capability page pointers.
+3. **One home per document kind:** `docs/GOAL.md`, active-only `docs/planning/open-questions.json`, single living `docs/decisions/DECISIONS.md`, `docs/INDEX.md` + `docs/generated/`, and `wiki/` strictly optional for research/knowledge-synthesis repositories.
+4. **Parked for later (zero rework when unparked):** standardizing `lockstep run-plan` hidden acceptance tests, moving shared agent-harness add-ons into `src/aes_addons/`, auto-generated API contract pages, and retrofitting existing multi-file consumer repositories to 1-behavior-per-file.
+
+### 2026-10-15 — Off-the-shelf documentation and planning stack
+
+- Status: accepted
+- Governs: copier.yml, template/
+- Source: Brian, 2026-10-15: "we should use off the shelf stuff to accomplish the goals i was trying to handbuild previously" (moved from `code2-template` on 2026-11-21; Brian: "yes")
+
+Use mature off-the-shelf tools for each governance job rather than hand-building replacements:
+- **OpenSpec** owns requirements and executable scenarios (`openspec/specs/`, `openspec/changes/`).
+- **arc42** structures the single architecture document (`docs/architecture/arc42.md`).
+- **LikeC4** (`docs/architecture/model.c4`) owns the editable component boundary model, and **`import-linter`** enforces those boundaries on real Python imports (with a visual Mermaid diagram projected automatically into `arc42.md`).
+- **Copier** (`copier.yml`, `template/`) creates and updates starter repositories (`copier copy` / `copier update`).
+- **Lockstep** fills only the remaining gap: deterministically linking specs, code, tests, architecture contracts, and auto-generated navigation (`docs/INDEX.md`, `docs/generated/`).
+- *Wrong when:* a repository has a requirement, scenario, or diagram arrow contradicted by code or tests while all checks pass, or checks become slow enough that agents skip them.
+
+### 2026-10-10 — Truth lives where it is edited
+
+- Status: accepted
+- Governs: docs/architecture/arc42.md, docs/GOAL.md
+- Source: Brian, 2026-10-10: "the source of truth should be at the place where the edits are made. for example if you put the summary of a file in the wiki, then when the agent goes and edits the file it doesnt know to update the wiki. but if you put the summary in the file then when the agent edits the file it sees that summary and updates it so the projection in the wiki stays up to date."
+
+1. A fact about one artifact is authored inside that artifact (`description` front matter for a doc; module docstring and `Status:` line for code). Generated indexes and catalogs project from those files and never hold a second hand-written copy.
+2. A rule governing many artifacts stays authored once (`openspec/specs/`) and is projected downward into each implementing site (`Requirement text (generated):`).
+3. *Wrong when:* in a sample of 20 substantive edits, 3 or more leave the in-file summary wrong, or a fresh reader using a current generated index picks the wrong doc in 2 or more of 5 tries.
+
+### 2026-09-26 — This repository is the canonical AES; Inside-Success AES is archived
+
+- Status: accepted
+- Governs: .agentic/repo.yaml, docs/GOAL.md
+- Source: Brian, 2026-09-26: "ok i agree with that ... archive the non canonical version" (updated 2026-12-07: "i apprve all your recommendaitons on all 4 decisions")
+
+1. `BrianMills2718/agentic-engineering-system-canonical` is the single authoritative AES repository. `Inside-Success/agentic-engineering-system` is archived read-only on GitHub (kept clonable at pinned commits for legacy consumers, never revived).
+2. Useful ideas from the archived repository are harvested only when a real consumer need triggers them, never bulk-ported.
+3. Adoption of Lockstep inside Inside Success repositories is decided per repository rather than forced globally.
+4. *Wrong when:* months pass building governance machinery with no measured consumer benefit, or live dogfood counts show zero real catches and zero saved manual checks (which triggers cutting scope, not adding more machinery).
+
+### 2026-09-22 — Modular product design through AES instead of a parallel platform
+
+- Status: accepted
+- Governs: docs/architecture/arc42.md#2-constraints
+- Source: inferred by agent (Brian Mills 2026-09-22 integration instruction; no verbatim words recorded)
+
+1. Adopt sufficient off-the-shelf tools and frameworks first, and apply ordinary modular engineering (`contracts.py`, clean package seams, committed `lockstep.yaml` policy settings) instead of building a parallel framework, standalone checklist service, or semantic translation layer.
+2. Record key design choices inside existing OpenSpec proposals (which off-the-shelf tool is used, what stays shared vs. configurable, what stays local, and which checks verify it) without inventing extra paperwork forms.
+3. Clean dependency boundaries and consumer-independent setup matter more than arbitrary adapter line-count targets; ordinary product acceptance and compatibility checks are sufficient without requiring synthetic A/B studies before shipping modular code.
+4. Project-agnostic documentation methodology stays owned upstream by `wiki_methodology`.
+
+### 2026-09-18 — Provider-independent verification and transitive evidence reuse
+
+- Status: accepted
+- Governs: openspec/specs/ship-merge/spec.md
+- Source: inferred by agent (Brian Mills explicit repair approval, 2026-09-18; commit `dd171104e`; no verbatim words recorded)
+
+1. Hosted CI (such as GitHub Actions) is optional infrastructure; runner availability, billing, or queue state is never a PASS or FAIL verdict. Local or authorized external execution is first-class proof.
+2. Fresh verification binds to an exact clean Git revision, exact command, and exact verdict.
+3. Prior test evidence may be reused only when the complete transitive executed subject is unchanged (directly executed code, transitively imported modules, tests, dependencies, configuration, tools, and material environment) — never from a hand-picked file list. If current output disagrees with prior evidence, repair and run fresh.
+4. Passing automated checks never proves human utility; changed user-facing docs or UI still require direct live review.
 
 ## Ruled Out (Do Not Re-Propose Without New Evidence)
 
@@ -54,11 +104,17 @@ option unless you cite concrete new evidence that invalidates the recorded reaso
 
 | Option | Why Ruled Out | Date | Source / Evidence |
 | --- | --- | --- | --- |
+| Keeping separate numbered ADR files alongside `DECISIONS.md` | Creates competing filing systems, gaps in numbering, and stale links; `docs/decisions/DECISIONS.md` is the single living decision register (`git log` holds history) and `lockstep check docs` enforces clean `docs/decisions/` by default (`docs.decisions_allow_extra` opt-in for legacy repos) | 2026-12-23 | Brian, 2026-12-23; `src/lockstep/checks_domain/check_docs.py` |
 | Keeping both `docs/index.md` and `docs/INDEX.md` in the same repo | Collides as the exact same file on case-insensitive Windows NTFS and macOS APFS filesystems, silently clobbering hand-written prose; `docs/INDEX.md` is the sole index in `docs/` (`docs/GUIDE.md` holds template workflow notes) | 2026-12-23 | Brian, 2026-12-23 ("ok do that"); PR `#1290` live Windows NTFS test |
 | Top-level `generated/` folder for new repositories | Ambiguous with runtime program outputs; moving generated documentation into `docs/INDEX.md` + `docs/generated/` keeps all documentation inside `docs/` while keeping legacy `generated/` working for older consumers | 2026-12-23 | Brian, 2026-12-23 ("ok do that"); PR `#1290` |
 | Live test pass/fail or commit hashes inside committed `docs/INDEX.md` or `.py` docstrings | Writing test results mutates the git tree hash, invalidating `.code2check/run.json` and causing infinite check churn; live pass/fail belongs in `lockstep status` or git-ignored build output | 2026-12-21 | Brian, 2026-12-21 ("i approve"); `src/lockstep/checks_domain/status_report.py`, `src/lockstep/checks_domain/project_wiki.py` |
-| Karpathy/OKF synthesis `wiki/` as a code-navigation layer in software repositories | Violates Decision 0013 ("truth lives where it is edited") and creates overlapping front doors; `wiki/` is forbidden in software repos (`docs.repo_kind: software`) and allowed only for research repos (`docs.repo_kind: research`) | 2026-12-21 | Brian, 2026-12-21 & 2026-12-23; Decision 0013; `src/lockstep/checks_domain/check_docs.py` |
+| Hand-maintained synthesis `wiki/` as a code-navigation layer in software repositories | Violates "Truth lives where it is edited" (2026-10-10) and creates competing front doors; `wiki/` is forbidden in software repos (`docs.repo_kind: software`) and allowed only for personal research/knowledge-base repos (`docs.repo_kind: research`) | 2026-12-21 | Brian, 2026-12-21 & 2026-12-23; `src/lockstep/checks_domain/check_docs.py` |
 | Merging `docs/GOAL.md` and `open-questions.json` into `docs/discovery.md` | Creates needless migration churn; `docs/GOAL.md` + active-only `open-questions.json` + `DECISIONS.md` already work cleanly with 1-behavior-per-file code layout | 2026-12-21 | Brian, 2026-12-21 ("i approve") |
-| Company Planning merge gates and add-on (`src/aes_addons/company_planning/`) | Zero active consumers enabled `planning.gate` or `one_page_plans`; heavy paperwork with no measured catch lift | 2026-12-11 | PR `#1277`; `aes-direction.md` §3 |
+| Company Planning merge gates and add-on (`src/aes_addons/company_planning/`) | Zero active consumers enabled `planning.gate` or `one_page_plans`; heavy paperwork with no measured catch lift | 2026-12-11 | PR `#1277`; AES direction plan §3 |
 | Environment-variable overrides for repository policy (`PCW_MODE`, `SHIP_ACCEPT_RERUN`) | Silent environment overrides defeat committed, reviewable enforcement; all check/guard modes live in committed `lockstep.yaml` | 2026-12-10 | PR `#1271`; `docs/architecture/arc42.md` §8 |
-| Legacy v0.1/v0.2 `.aes/` / `cog` / `pcw` engine on `main` | Retired behind tag `v0.1.0` after collapsing under maintenance weight; replaced by Lean Lockstep + OpenSpec + LikeC4 + `ship` | 2026-12-05 | Tag `v0.1.0` (`df14b9e04`); `aes-direction.md` §3 |
+| Legacy 2026 prototype engine (`.aes/`, `cog`, `pcw`) on `main` | Retired behind tag `v0.1.0` after collapsing under maintenance weight; replaced by Lockstep + OpenSpec + LikeC4 + `ship` | 2026-12-05 | Tag `v0.1.0` (`df14b9e04`); AES direction plan §3 |
+| StrictDoc, Doorstop, or sphinx-needs for requirements | Creates a second requirements store beside OpenSpec | 2026-10-15 | Brian, 2026-10-15 (formerly ADR 0015) |
+| Structurizr for C4 architecture enforcement | Enforces C4 rules but requires JVM or Docker; runner-up to LikeC4 | 2026-10-15 | Brian, 2026-10-15 (formerly ADR 0015) |
+| Hand-written Mermaid diagrams as architecture source of truth | No enforceable import model behind the picture; Mermaid is auto-projected *from* `model.c4` instead | 2026-10-15 | Brian, 2026-10-15 & 2026-12-23 (formerly ADR 0015; PR `#1293`) |
+| `cookiecutter` for starter repositories | Cannot cleanly run `update` to carry template changes into existing repositories (unlike Copier) | 2026-10-15 | Brian, 2026-10-15 (formerly ADR 0015) |
+| `erdantic` entity diagrams | Deferred; requires Graphviz system libraries and no repository needs it yet | 2026-10-15 | Brian, 2026-10-15 (formerly ADR 0015) |

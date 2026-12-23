@@ -1,6 +1,6 @@
 """Documentation standards and relative Markdown link check (`lockstep check docs`).
 
-Status: Active; enforces standard `docs/` files, clean `docs/architecture/`, no `wiki/` in software repos, working relative links, and code `Status:` lines.
+Status: Active; enforces standard `docs/` files, clean `docs/architecture/` and `docs/decisions/`, no `wiki/` in software repos, working relative links, and code `Status:` lines.
 
 Implements: check-docs/docs-check-enforces-standard-docs-layout-and-clean-architecture-folder
 Implements: check-docs/docs-check-forbids-wiki-folder-in-software-repositories
@@ -13,13 +13,16 @@ Requirement text (generated):
         `block`, `warn`, or `off`), `lockstep check docs` SHALL verify that every path listed in
         `docs.required_files` (defaulting to `docs/GOAL.md`, `docs/architecture/arc42.md`,
         `docs/architecture/model.c4`, `docs/decisions/DECISIONS.md`, and `docs/REVIEW_BRIEF.md`;
-        setting `required_files: []` disables this sub-check) exists as a file, and that all
-        non-ignored files recursively under `docs/architecture/` (when present) are only `arc42.md`,
-        diagram files (`*.c4`, `*.mmd`, `*.puml`), or relative paths inside `docs/architecture/`
-        explicitly listed in `docs.architecture_allow_extra`. Every finding SHALL name the missing
-        or unexpected file and the recovery action (`docs.required_files` /
-        `docs.architecture_allow_extra` or consolidating into `docs/architecture/arc42.md`), and
-        malformed `docs:` settings SHALL exit 2.
+        setting `required_files: []` disables this sub-check) exists as a file, that all non-ignored
+        files recursively under `docs/architecture/` (when present) are only `arc42.md`, diagram
+        files (`*.c4`, `*.mmd`, `*.puml`), or relative paths inside `docs/architecture/` explicitly
+        listed in `docs.architecture_allow_extra`, and that all non-ignored files recursively under
+        `docs/decisions/` (when present) are only `DECISIONS.md` or relative paths inside
+        `docs/decisions/` explicitly listed in `docs.decisions_allow_extra`. Every finding SHALL
+        name the missing or unexpected file and the recovery action (`docs.required_files`,
+        `docs.architecture_allow_extra`, `docs.decisions_allow_extra`, or consolidating into
+        `docs/architecture/arc42.md` / `docs/decisions/DECISIONS.md`), and malformed `docs:`
+        settings SHALL exit 2.
     check-docs/docs-check-forbids-wiki-folder-in-software-repositories: When `checks.docs` is
         enabled in `lockstep.yaml`, `lockstep check docs` SHALL read `docs.repo_kind` (`software` by
         default, or `research`; any other value SHALL exit 2). When `docs.repo_kind` is `software`,
@@ -128,6 +131,19 @@ def _check_required_and_architecture(root: Path, cfg: DocsConfig) -> list[Findin
                 rel,
                 f"unexpected file inside `docs/architecture/` (only `arc42.md` and diagrams `*.c4`/`*.mmd`/`*.puml` belong here); "
                 f"consolidate into `docs/architecture/arc42.md` or allow `{sub}` in `docs.architecture_allow_extra` in lockstep.yaml",
+            ))
+    decisions_dir = root / "docs" / "decisions"
+    if decisions_dir.is_dir():
+        allowed_dec = set(cfg.decisions_allow_extra)
+        for rel in _non_ignored_files(root, "docs/decisions"):
+            sub = rel.removeprefix("docs/decisions/")
+            if sub == "DECISIONS.md" or sub in allowed_dec:
+                continue
+            findings.append(Finding(
+                "extra_decision_doc",
+                rel,
+                f"unexpected file inside `docs/decisions/` (keep one uniform living `DECISIONS.md`); "
+                f"fold into `docs/decisions/DECISIONS.md` or allow `{sub}` in `docs.decisions_allow_extra` in lockstep.yaml",
             ))
     return findings
 
