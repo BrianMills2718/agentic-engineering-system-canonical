@@ -298,12 +298,12 @@ def test_generated_wiki_index_links_pre_code_contracts(repo):
 def test_routing_index_projects_goal_open_questions_and_upward_status(repo):
     import json
 
-    write(repo, "lockstep.yaml", "schema: lockstep.side.v1\ngoverned: ['.']\nlayout:\n  - path: src/pkg/mod.py\n    purpose: mod\n    implements: [core/do-the-thing]\n    tests: [tests/test_mod.py]\n  - path: src/other/helper.py\n    purpose: helper\n    implements: [helper/assist]\n    tests: []\ngenerated_wiki: true\nfile_index: true\n")
+    write(repo, "lockstep.yaml", "schema: lockstep.side.v1\ngoverned: ['.']\nlayout:\n  - path: src/pkg/mod.py\n    purpose: mod\n    implements: [core/do-the-thing]\n    tests: [tests/test_mod.py]\n  - path: src/other/helper.py\n    purpose: helper\n    implements: [helper/assist]\n    tests: []\nprojections:\n  - id: q-proj\n    source: docs/planning/open-questions.json\n    target: docs/architecture/arc42.md\n    items: questions\n    fields: [id, status]\ngenerated_wiki: true\nfile_index: true\n")
     write(repo, "openspec/specs/helper/spec.md", "## Purpose\nAssists the user in plain English.\n\n## Requirements\n### Requirement: Assist\nIt SHALL assist.\n\n#### Scenario: Helps\n- **THEN** ok\n")
     write(repo, "src/pkg/__init__.py", '"""Core features."""\n')
     write(repo, "src/other/__init__.py", '"""Helper features."""\n')
     write(repo, "docs/GOAL.md", "# Goal\n\nDeliver fast deterministic checks for coding agents.\n")
-    write(repo, "docs/architecture/arc42.md", "# Architecture\n")
+    write(repo, "docs/architecture/arc42.md", "# Architecture\n\n<!-- lockstep facts: q-proj -->\n<!-- /lockstep facts: q-proj -->\n")
     write(repo, "docs/decisions/DECISIONS.md", "# Decisions\n\n## Accepted Decisions\n")
     write(repo, "docs/planning/open-questions.json", json.dumps({
         "questions": [
@@ -316,18 +316,27 @@ def test_routing_index_projects_goal_open_questions_and_upward_status(repo):
     write(repo, "tests/test_mod.py", TEST)
     project(repo)
     idx = (repo / "docs/INDEX.md").read_text(encoding="utf-8")
+    assert "Projected from the first paragraph of [docs/GOAL.md](GOAL.md)." in idx
     assert "Deliver fast deterministic checks for coding agents." in idx
     assert "## Start Reading (Architecture & Decisions)" in idx
     assert idx.index("## Start Reading (Architecture & Decisions)") < idx.index("## Capabilities & Behaviors")
     assert "### Core features" in idx and "### Helper features" in idx
+    assert "[`src/pkg/__init__.py`](../src/pkg/__init__.py)" in idx
+    assert "| Behavior | What it does (from spec) | Status (from code) | Coverage (computed) | Source links |" in idx
     assert "Assists the user in plain English." in idx
+    assert 'Projected from active (`status: "open"`) items in [docs/planning/open-questions.json](planning/open-questions.json).' in idx
     assert "Q1" in idx and "Confirm release target" in idx and "Old resolved item" not in idx
     assert "Core flow implemented and verified locally." in idx
+    assert "## Fact Projections" in idx
+    assert "`q-proj`" in idx and "[`docs/planning/open-questions.json`](planning/open-questions.json)" in idx
     assert "[spec](../openspec/specs/core/spec.md)" in idx
     assert "[`mod.py`](../src/pkg/mod.py)" in idx
     assert "[`test_mod.py`](../tests/test_mod.py)" in idx
     assert "[docs/decisions/DECISIONS.md](decisions/DECISIONS.md)" in idx
     assert "[docs/generated/files.md](generated/files.md)" in idx
+    # Start Reading docs are not duplicated inside Key Links & Pre-code Contracts.
+    key_links = idx.split("## Key Links & Pre-code Contracts", 1)[1]
+    assert "docs/GOAL.md" not in key_links and "docs/architecture/arc42.md" not in key_links
     assert unplanned_reason(repo, "docs/INDEX.md") is None
     assert unplanned_reason(repo, "docs/generated/files.md") is None
     assert project(repo, check=True) == []

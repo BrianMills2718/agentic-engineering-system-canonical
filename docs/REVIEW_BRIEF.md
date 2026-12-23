@@ -42,7 +42,7 @@ status: current
 
 <!-- lockstep facts: projection-open-questions -->
 
-Generated from [docs/planning/open-questions.json](planning/open-questions.json); edit the source, not this block.
+*Generated from [docs/planning/open-questions.json](planning/open-questions.json); edit the source, not this block.*
 
 | id | status | owner | short |
 | --- | --- | --- | --- |
