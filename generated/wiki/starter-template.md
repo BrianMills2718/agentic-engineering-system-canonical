@@ -14,8 +14,8 @@ Implemented by:
 
 - `copier.yml` — [`copier.yml:5`](../../copier.yml#L5)
 
-- Scenario `a-rendered-copy-has-both-hook-files`: tested by `tests/guard/test_starter_template.py::test_a_rendered_copy_has_both_hook_files` ([`tests/guard/test_starter_template.py:187`](../../tests/guard/test_starter_template.py#L187))
-- Scenario `a-rendered-copy-s-decision-governs-a-real-file`: tested by `tests/guard/test_starter_template.py::test_a_rendered_copy_s_decision_governs_a_real_file` ([`tests/guard/test_starter_template.py:203`](../../tests/guard/test_starter_template.py#L203))
+- Scenario `a-rendered-copy-has-both-hook-files`: tested by `tests/guard/test_starter_template.py::test_a_rendered_copy_has_both_hook_files` ([`tests/guard/test_starter_template.py:188`](../../tests/guard/test_starter_template.py#L188))
+- Scenario `a-rendered-copy-s-decision-governs-a-real-file`: tested by `tests/guard/test_starter_template.py::test_a_rendered_copy_s_decision_governs_a_real_file` ([`tests/guard/test_starter_template.py:204`](../../tests/guard/test_starter_template.py#L204))
 
 ## a copy runs its commit checks after a move and in every worktree
 
@@ -33,31 +33,31 @@ Implemented by:
 
 ID: `starter-template/a-fresh-copy-declares-where-each-kind-of-document-lives` — Status: **implemented and tested**
 
-A fresh copy of the template SHALL declare `document_homes:` in its `lockstep.yaml` covering the standard `wiki_methodology` concern roots (`wiki/`, `docs/index.md`, `docs/GOAL.md`, `docs/REVIEW_BR... ([spec](../../openspec/specs/starter-template/spec.md))
+A fresh copy of the template SHALL declare `document_homes:` in its `lockstep.yaml` covering the standard `wiki_methodology` concern roots (`docs/INDEX.md`, `docs/generated/`, `docs/GUIDE.md`, `doc... ([spec](../../openspec/specs/starter-template/spec.md))
 
 Implemented by:
 
 - `template/lockstep.yaml.jinja` — [`template/lockstep.yaml.jinja:2`](../../template/lockstep.yaml.jinja#L2)
 
-- Scenario `a-fresh-copy-has-its-homes-and-no-misplaced-document`: tested by `tests/guard/test_starter_template.py::test_a_fresh_copy_has_its_homes_and_no_misplaced_document` ([`tests/guard/test_starter_template.py:415`](../../tests/guard/test_starter_template.py#L415))
+- Scenario `a-fresh-copy-has-its-homes-and-no-misplaced-document`: tested by `tests/guard/test_starter_template.py::test_a_fresh_copy_has_its_homes_and_no_misplaced_document` ([`tests/guard/test_starter_template.py:419`](../../tests/guard/test_starter_template.py#L419))
 
 ## a fresh copy generates and checks its wiki
 
 ID: `starter-template/a-fresh-copy-generates-and-checks-its-wiki` — Status: **implemented and tested**
 
-A repository made with `copier copy` SHALL set `generated_wiki: true` and `file_index: true` in its `lockstep.yaml`, use `generated/INDEX.md` as its single auto-generated routing front door (NOT sh... ([spec](../../openspec/specs/starter-template/spec.md))
+A repository made with `copier copy` SHALL set `generated_wiki: true`, `file_index: true`, and `checks.docs: block` in its `lockstep.yaml`, use `docs/INDEX.md` as its single auto-generated routing... ([spec](../../openspec/specs/starter-template/spec.md))
 
 Implemented by:
 
 - `copier.yml` — [`copier.yml:11`](../../copier.yml#L11)
 
-- Scenario `a-fresh-copy-has-the-wiki-and-checks-it`: tested by `tests/guard/test_starter_template.py::test_a_fresh_copy_has_the_wiki_and_checks_it` ([`tests/guard/test_starter_template.py:368`](../../tests/guard/test_starter_template.py#L368))
+- Scenario `a-fresh-copy-has-the-wiki-and-checks-it`: tested by `tests/guard/test_starter_template.py::test_a_fresh_copy_has_the_wiki_and_checks_it` ([`tests/guard/test_starter_template.py:370`](../../tests/guard/test_starter_template.py#L370))
 
 ## a fresh copy rewrites its results page after each commit
 
 ID: `starter-template/a-fresh-copy-rewrites-its-results-page-after-each-commit` — Status: **implemented and tested**
 
-A fresh copy of the template SHALL run `lockstep check project` from a tracked `post-commit` hook (`.githooks/post-commit`, a lefthook `post-commit` job), so that its git-ignored `generated/wiki/re... ([spec](../../openspec/specs/starter-template/spec.md))
+A fresh copy of the template SHALL run `lockstep check project` from a tracked `post-commit` hook (`.githooks/post-commit`, a lefthook `post-commit` job), so that its git-ignored `docs/generated/wi... ([spec](../../openspec/specs/starter-template/spec.md))
 
 Implemented by:
 
@@ -69,14 +69,14 @@ Implemented by:
 
 ID: `starter-template/a-fresh-copy-ships-its-planned-file-layout` — Status: **implemented and tested**
 
-A repository made with `copier copy` SHALL include a lean `lockstep.yaml` setting `generated_wiki: true`, `file_index: true`, and `document_homes:`, without requiring `layout:` rows, `governed:`, o... ([spec](../../openspec/specs/starter-template/spec.md))
+A repository made with `copier copy` SHALL include a lean `lockstep.yaml` setting `generated_wiki: true`, `file_index: true`, `checks.docs: block`, and `document_homes:`, without requiring `layout:... ([spec](../../openspec/specs/starter-template/spec.md))
 
 Implemented by:
 
 - `template/lockstep.yaml.jinja` — [`template/lockstep.yaml.jinja:1`](../../template/lockstep.yaml.jinja#L1)
 
-- Scenario `a-fresh-copy-refuses-an-unplanned-source-file`: tested by `tests/guard/test_starter_template.py::test_a_fresh_copy_refuses_an_unplanned_source_file` ([`tests/guard/test_starter_template.py:221`](../../tests/guard/test_starter_template.py#L221))
-- Scenario `a-default-copy-with-no-remote-passes-make-check`: tested by `tests/guard/test_starter_template.py::test_a_default_copy_with_no_remote_passes_make_check` ([`tests/guard/test_starter_template.py:317`](../../tests/guard/test_starter_template.py#L317))
+- Scenario `a-fresh-copy-refuses-an-unplanned-source-file`: tested by `tests/guard/test_starter_template.py::test_a_fresh_copy_refuses_an_unplanned_source_file` ([`tests/guard/test_starter_template.py:222`](../../tests/guard/test_starter_template.py#L222))
+- Scenario `a-default-copy-with-no-remote-passes-make-check`: tested by `tests/guard/test_starter_template.py::test_a_default_copy_with_no_remote_passes_make_check` ([`tests/guard/test_starter_template.py:319`](../../tests/guard/test_starter_template.py#L319))
 
 ## a fresh copy starts each session with the wiki index
 
@@ -88,7 +88,7 @@ Implemented by:
 
 - `copier.yml` — [`copier.yml:9`](../../copier.yml#L9)
 
-- Scenario `both-clients-get-the-index-at-session-start`: tested by `tests/guard/test_starter_template.py::test_both_clients_get_the_index_at_session_start` ([`tests/guard/test_starter_template.py:383`](../../tests/guard/test_starter_template.py#L383))
+- Scenario `both-clients-get-the-index-at-session-start`: tested by `tests/guard/test_starter_template.py::test_both_clients_get_the_index_at_session_start` ([`tests/guard/test_starter_template.py:387`](../../tests/guard/test_starter_template.py#L387))
 
 ## a repository made with the defaults works for anyone
 
@@ -124,7 +124,7 @@ Implemented by:
 
 - `template/lefthook.yml.jinja` — [`template/lefthook.yml.jinja:1`](../../template/lefthook.yml.jinja#L1)
 
-- Scenario `default-and-workspace-copies-omit-lockstep-fast-from-pre-commit-and-keep-pre-push`: tested by `tests/guard/test_starter_template.py::test_default_and_workspace_copies_omit_lockstep_fast_from_pre_commit_and_keep_pre_push` ([`tests/guard/test_starter_template.py:132`](../../tests/guard/test_starter_template.py#L132))
+- Scenario `default-and-workspace-copies-omit-lockstep-fast-from-pre-commit-and-keep-pre-push`: tested by `tests/guard/test_starter_template.py::test_default_and_workspace_copies_omit_lockstep_fast_from_pre_commit_and_keep_pre_push` ([`tests/guard/test_starter_template.py:133`](../../tests/guard/test_starter_template.py#L133))
 
 ## fresh copies ship a portable living decisions md with a ruled out table
 
@@ -136,7 +136,7 @@ Implemented by:
 
 - `copier.yml` — [`copier.yml:19`](../../copier.yml#L19)
 
-- Scenario `fresh-copy-ships-portable-decisions-md-with-ruled-out-table`: tested by `tests/guard/test_starter_template.py::test_fresh_copy_ships_portable_decisions_md_with_ruled_out_table` ([`tests/guard/test_starter_template.py:161`](../../tests/guard/test_starter_template.py#L161))
+- Scenario `fresh-copy-ships-portable-decisions-md-with-ruled-out-table`: tested by `tests/guard/test_starter_template.py::test_fresh_copy_ships_portable_decisions_md_with_ruled_out_table` ([`tests/guard/test_starter_template.py:162`](../../tests/guard/test_starter_template.py#L162))
 
 ## fresh copies ship the piloted off the shelf verification stack
 
@@ -152,9 +152,9 @@ Implemented by:
 - `template/rules/ast-grep/no-subprocess-shell-true.yml.jinja` — [`template/rules/ast-grep/no-subprocess-shell-true.yml.jinja:1`](../../template/rules/ast-grep/no-subprocess-shell-true.yml.jinja#L1)
 - `template/sgconfig.yml.jinja` — [`template/sgconfig.yml.jinja:1`](../../template/sgconfig.yml.jinja#L1)
 
-- Scenario `fresh-copy-includes-ty-ast-grep-rules-ruff-import-linter-no-cache-and-diff-scoped-mutmut`: tested by `tests/guard/test_starter_template.py::test_fresh_copy_includes_piloted_verification_stack` ([`tests/guard/test_starter_template.py:566`](../../tests/guard/test_starter_template.py#L566))
-- Scenario `rendered-ast-grep-rules-flag-bare-except-and-generalized-shell-true-calls`: tested by `tests/guard/test_starter_template.py::test_rendered_ast_grep_rules_flag_bare_except_and_generalized_shell_true_calls` ([`tests/guard/test_starter_template.py:610`](../../tests/guard/test_starter_template.py#L610))
-- Scenario `typecheck-fast-and-lint-ast-fail-closed-with-install-hints-when-tools-are-absent`: tested by `tests/guard/test_starter_template.py::test_typecheck_fast_and_lint_ast_fail_closed_with_install_hints_when_tools_are_absent` ([`tests/guard/test_starter_template.py:636`](../../tests/guard/test_starter_template.py#L636))
+- Scenario `fresh-copy-includes-ty-ast-grep-rules-ruff-import-linter-no-cache-and-diff-scoped-mutmut`: tested by `tests/guard/test_starter_template.py::test_fresh_copy_includes_piloted_verification_stack` ([`tests/guard/test_starter_template.py:576`](../../tests/guard/test_starter_template.py#L576))
+- Scenario `rendered-ast-grep-rules-flag-bare-except-and-generalized-shell-true-calls`: tested by `tests/guard/test_starter_template.py::test_rendered_ast_grep_rules_flag_bare_except_and_generalized_shell_true_calls` ([`tests/guard/test_starter_template.py:620`](../../tests/guard/test_starter_template.py#L620))
+- Scenario `typecheck-fast-and-lint-ast-fail-closed-with-install-hints-when-tools-are-absent`: tested by `tests/guard/test_starter_template.py::test_typecheck_fast_and_lint_ast_fail_closed_with_install_hints_when_tools_are_absent` ([`tests/guard/test_starter_template.py:646`](../../tests/guard/test_starter_template.py#L646))
 
 ## make a repository from this repository
 
@@ -178,4 +178,4 @@ Implemented by:
 
 - `copier.yml` — [`copier.yml:13`](../../copier.yml#L13)
 
-- Scenario `an-update-of-an-older-copy-keeps-it-without-a-plan`: tested by `tests/guard/test_starter_template.py::test_an_update_of_an_older_copy_keeps_it_without_a_plan` ([`tests/guard/test_starter_template.py:261`](../../tests/guard/test_starter_template.py#L261))
+- Scenario `an-update-of-an-older-copy-keeps-it-without-a-plan`: tested by `tests/guard/test_starter_template.py::test_an_update_of_an_older_copy_keeps_it_without_a_plan` ([`tests/guard/test_starter_template.py:263`](../../tests/guard/test_starter_template.py#L263))

@@ -475,19 +475,23 @@ def test_editing_generated_wiki_file_directly_is_refused(tmp_path, monkeypatch):
     assert "openspec/specs/" in reason and "lockstep check project" in reason
 
 
-@pytest.mark.req("edit-guard/editing-a-generated-wiki-file-directly-is-refused", existing=True)
+@pytest.mark.req("edit-guard/editing-a-generated-wiki-file-directly-is-refused")
 def test_layout_free_repo_blocks_generated_edits_and_allows_normal_python_edits(tmp_path, monkeypatch):
     root = tmp_path / "lean"
     (root / "src").mkdir(parents=True)
+    (root / "docs" / "generated" / "wiki").mkdir(parents=True)
     (root / "generated" / "wiki").mkdir(parents=True)
-    (root / "lockstep.yaml").write_text("schema: lockstep.side.v1\ngenerated_wiki: true\nfile_index: true\n")
-    (root / "generated" / "wiki" / "core.md").write_text("# core\n")
+    (root / "lockstep.yaml").write_text("schema: lockstep.side.v1\ngenerated_wiki: true\nfile_index: true\n", encoding="utf-8")
+    (root / "docs" / "INDEX.md").write_text("# Index\n", encoding="utf-8")
+    (root / "docs" / "generated" / "wiki" / "core.md").write_text("# core\n", encoding="utf-8")
+    (root / "generated" / "wiki" / "core.md").write_text("# core\n", encoding="utf-8")
     subprocess.run(["git", "init", "-q", str(root)], check=True)
-    denied = hook(root, "Edit", {"file_path": str(root / "generated/wiki/core.md"),
-                                 "old_string": "# core", "new_string": "# hacked"})
-    assert denied["permissionDecision"] == "deny"
-    assert "openspec/specs/" in denied["permissionDecisionReason"]
-    shell_denied = hook(root, "Bash", {"command": "echo hacked > generated/wiki/core.md"})
+    for rel in ("docs/INDEX.md", "docs/generated/wiki/core.md", "generated/wiki/core.md"):
+        denied = hook(root, "Edit", {"file_path": str(root / rel),
+                                     "old_string": "# ", "new_string": "# hacked "})
+        assert denied["permissionDecision"] == "deny", rel
+        assert "openspec/specs/" in denied["permissionDecisionReason"], rel
+    shell_denied = hook(root, "Bash", {"command": "echo hacked > docs/generated/wiki/core.md"})
     assert shell_denied["permissionDecision"] == "deny"
     allowed = decide({"cwd": str(root), "tool_name": "Write",
                       "tool_input": {"file_path": str(root / "src/brand_new.py"), "content": '"""New module."""\n'}})

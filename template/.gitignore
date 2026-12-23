@@ -15,4 +15,4 @@ mutants/
 docs/status.md
 docs/links.json
 # Pass or fail at this checkout (`lockstep check project`); stale the moment it is committed.
-generated/wiki/results.md
+docs/generated/wiki/results.md

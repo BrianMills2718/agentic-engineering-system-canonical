@@ -2,7 +2,7 @@
 
 {{ description }}
 
-Start with the [routing index](generated/INDEX.md), [file catalog](generated/files.md), [capability pages](generated/wiki/index.md), and [documentation index](docs/index.md). Agents: [AGENTS.md](AGENTS.md).
+Start with the [routing index](docs/INDEX.md), [file catalog](docs/generated/files.md), [capability pages](docs/generated/wiki/index.md), and [workflow guide](docs/GUIDE.md). Agents: [AGENTS.md](AGENTS.md).
 
 - Check everything: `make check` (`make fast` runs on push and on `ship`'s doc-only fast lane, including `ruff`, `lint-imports --no-cache`, `ty` via `make typecheck-fast`, and `ast-grep` via `make lint-ast`; `ship` runs `make check` before merging code/spec branches). Run diff-scoped mutation testing with `make mutation-diff`.
 - Read the docs as a site: `make docs`.

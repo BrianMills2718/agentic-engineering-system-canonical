@@ -286,9 +286,12 @@ def test_sessionstart_appends_red_criteria_rows_for_all_clients(tmp_path: Path, 
         assert "R3" not in msg and "R4" not in msg
 
 
-@pytest.mark.req("session-start/sessionstart-prefers-wiki-index-md-over-generated-wiki-index-md-when-both-exist", existing=True)
+@pytest.mark.req("session-start/sessionstart-prefers-wiki-index-md-over-generated-wiki-index-md-when-both-exist")
 def test_sessionstart_prefers_wiki_index_over_generated_wiki_index(tmp_path: Path, capsys) -> None:
     repo = _init_git(tmp_path / "frontdoor")
+    (repo / "docs" / "generated" / "wiki").mkdir(parents=True)
+    (repo / "docs" / "INDEX.md").write_text("# Docs Routing Front Door\n\nDocs first.\n", encoding="utf-8")
+    (repo / "docs" / "generated" / "wiki" / "index.md").write_text("# Docs Generated Wiki\n\nDocs wiki.\n", encoding="utf-8")
     (repo / "wiki").mkdir()
     (repo / "wiki" / "index.md").write_text("# Curated Front Door\n\nStart here.\n", encoding="utf-8")
     (repo / "generated" / "wiki").mkdir(parents=True)
@@ -296,6 +299,11 @@ def test_sessionstart_prefers_wiki_index_over_generated_wiki_index(tmp_path: Pat
     (repo / "generated" / "wiki" / "index.md").write_text("# Generated Only\n\nFallback.\n", encoding="utf-8")
 
     capsys.readouterr()
+    assert session_start_cli(["--client", "claude", "--repo", str(repo)]) == 0
+    docs_first = json.loads(capsys.readouterr().out)["hookSpecificOutput"]["additionalContext"]
+    assert "docs/INDEX.md" in docs_first and "# Docs Routing Front Door" in docs_first
+
+    (repo / "docs" / "INDEX.md").unlink()
     assert session_start_cli(["--client", "claude", "--repo", str(repo)]) == 0
     first = json.loads(capsys.readouterr().out)["hookSpecificOutput"]["additionalContext"]
     assert "generated/INDEX.md" in first and "# Routing Front Door" in first
@@ -308,6 +316,11 @@ def test_sessionstart_prefers_wiki_index_over_generated_wiki_index(tmp_path: Pat
     assert "# Generated Only" not in ctx
 
     (repo / "wiki" / "index.md").unlink()
+    assert session_start_cli(["--client", "claude", "--repo", str(repo)]) == 0
+    docs_wiki = json.loads(capsys.readouterr().out)["hookSpecificOutput"]["additionalContext"]
+    assert "docs/generated/wiki/index.md" in docs_wiki and "# Docs Generated Wiki" in docs_wiki
+
+    (repo / "docs" / "generated" / "wiki" / "index.md").unlink()
     assert session_start_cli(["--client", "claude", "--repo", str(repo)]) == 0
     fallback = json.loads(capsys.readouterr().out)["hookSpecificOutput"]["additionalContext"]
     assert "generated/wiki/index.md" in fallback and "# Generated Only" in fallback

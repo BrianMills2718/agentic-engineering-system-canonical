@@ -37,21 +37,21 @@ Requirement text (generated):
         entry (running from the repository root via `cd ..` because Antigravity runs commands in
         `.agents/`) while preserving other named hooks, and the template SHALL include a flat
         `SessionStart` handler returning `injectSteps` via `lockstep session-start --client
-        antigravity` (falling back to `generated/INDEX.md`, then `wiki/index.md`, then
-        `generated/wiki/index.md`).
+        antigravity` (falling back to `docs/INDEX.md`, then `generated/INDEX.md`, then
+        `wiki/index.md`, then `docs/generated/wiki/index.md`, then `generated/wiki/index.md`).
     edit-guard/derived-projection-targets-are-read-only-at-edit-time: In a repository with
         `lockstep.yaml` (with or without a `layout:` section), when an agent edit or shell write
-        targets a tracked/non-ignored file under `generated/`, modifies lines inside a `<!--
-        lockstep facts: <id> -->` ... `<!-- /lockstep facts: <id> -->` block of a file declared as a
-        `target:` in `projections:`, or modifies lines inside an existing `Requirement text
-        (generated):` docstring block of a `.py` file (while keeping that symbol in the file), the
-        edit hook SHALL refuse (naming the owning source file or `openspec/specs/` and `uv run
-        lockstep refresh` or `uv run lockstep check project`), unless the guard is explicitly turned
-        off (`guard.mode: off` or `guard.derived_targets: off`). Editing lines outside every `<!--
-        lockstep facts: ... -->` block in a mixed Markdown file, editing the owning source file
-        itself, or creating/editing normal `.py` code and authored docstring text outside
-        `Requirement text (generated):` blocks in a layout-free `lockstep.yaml` repository SHALL NOT
-        be refused by the edit hook.
+        targets `docs/INDEX.md`, a tracked/non-ignored file under `docs/generated/`, `generated/`,
+        or a configured `generated_dir`, modifies lines inside a `<!-- lockstep facts: <id> -->` ...
+        `<!-- /lockstep facts: <id> -->` block of a file declared as a `target:` in `projections:`,
+        or modifies lines inside an existing `Requirement text (generated):` docstring block of a
+        `.py` file (while keeping that symbol in the file), the edit hook SHALL refuse (naming the
+        owning source file or `openspec/specs/` and `uv run lockstep refresh` or `uv run lockstep
+        check project`), unless the guard is explicitly turned off (`guard.mode: off` or
+        `guard.derived_targets: off`). Editing lines outside every `<!-- lockstep facts: ... -->`
+        block in a mixed Markdown file, editing the owning source file itself, or creating/editing
+        normal `.py` code and authored docstring text outside `Requirement text (generated):` blocks
+        in a layout-free `lockstep.yaml` repository SHALL NOT be refused by the edit hook.
     edit-guard/each-edit-guard-feature-is-independently-configurable-as-block-warn-or-off: `guard:`
         in `lockstep.yaml` MUST support independent `block`, `warn`, or `off` settings for
         `derived_targets`, `unplanned_files`, `document_homes`, and `symbols`, falling back to
@@ -79,7 +79,8 @@ Requirement text (generated):
         `off`; bare YAML `true` means block and `false` means off. The hook SHALL use block on
         invalid input. The side-file check SHALL name an invalid `guard.mode`. In a fresh template
         copy (where `layout:` is opt-in and absent by default), the edit hook SHALL refuse direct
-        writes to `generated/` and allow normal `.py` files without blocking mid-turn.
+        writes to `docs/INDEX.md`, `docs/generated/`, and `generated/` and allow normal `.py` files
+        without blocking mid-turn.
     edit-guard/the-edit-guard-logs-outside-the-checkout: The edit guard SHALL append its decision
         log to `hook-<date>.jsonl` in the folder named by `LOCKSTEP_LOG_DIR` when that is set, and
         otherwise in `${XDG_STATE_HOME:-~/.local/state}/lockstep/<repository name>/`, where the
@@ -109,7 +110,7 @@ import time
 from collections.abc import Iterator
 from pathlib import Path
 
-from lockstep.plumbing.layout_io import artifact_for_path, find_root
+from lockstep.plumbing.layout_io import artifact_for_path, find_root, is_generated_doc_path
 from lockstep.guard_domain.shell_targets import written_paths
 from lockstep.plumbing.side_file import guard_feature_mode, load_side_file
 from lockstep.guard_domain.symbol_gate import derived_docstring_reason, text_after
@@ -276,7 +277,7 @@ def _derived_target_reason(root: Path, rel: str, call: dict, path: Path | None =
     raw_projs = raw.get("projections")
     projs = raw_projs if isinstance(raw_projs, list) else []
     rows = [r for r in projs if isinstance(r, dict) and str(r.get("target") or "").strip("/") == rel]
-    if rel.startswith("generated/") and not _ignored(root, rel):
+    if is_generated_doc_path(rel) and not _ignored(root, rel):
         if rows:
             sources = ", ".join(dict.fromkeys(str(r.get("source")) for r in rows if r.get("source")))
             return (f"{rel} is generated from {sources}. Edit the owning source file instead, then run "

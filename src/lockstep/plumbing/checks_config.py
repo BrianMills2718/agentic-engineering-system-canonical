@@ -19,13 +19,21 @@ from pathlib import Path
 
 import yaml
 
-from lockstep.contracts import ConfigError, DEFAULT_HUMAN_PATTERN, LIKEC4, SIDE_FILE
+from lockstep.contracts import (
+    ConfigError,
+    DEFAULT_DOCS_LINK_ROOTS,
+    DEFAULT_DOCS_REQUIRED_FILES,
+    DEFAULT_HUMAN_PATTERN,
+    GENERATED_DIRS,
+    LIKEC4,
+    SIDE_FILE,
+)
 from lockstep.plumbing.git_io import default_branch
 
-CHECK_NAMES = ("trace", "arch", "test-first", "sources", "docmeta", "project", "instructions", "changed", "suppressions",
+CHECK_NAMES = ("trace", "arch", "test-first", "sources", "docmeta", "docs", "project", "instructions", "changed", "suppressions",
                "prior-art", "layout", "seams", "maintainability", "mutation", "core-model")
 # Checks a repository switches on itself: absent from `checks:` means off, not block.
-DEFAULT_OFF = ("layout", "seams", "mutation")
+DEFAULT_OFF = ("layout", "seams", "mutation", "docs")
 # Adopt-when-changed checks defaulting to warn so existing consumer repos are not broken until they opt into block.
 DEFAULT_WARN = ("core-model",)
 _RETIRED_CHECKS = frozenset({"helper-reuse"})
@@ -39,6 +47,18 @@ PLANNING_DEFAULT = "off"
 INTENT_CHECK_DEFAULT = "warn"
 
 
+
+
+@dataclass(frozen=True)
+class DocsConfig:
+    """Configurable rules for `lockstep check docs` from the `docs:` section of `lockstep.yaml`."""
+
+    repo_kind: str = "software"
+    required_files: tuple[str, ...] = DEFAULT_DOCS_REQUIRED_FILES
+    architecture_allow_extra: tuple[str, ...] = ()
+    check_links: bool = True
+    link_roots: tuple[str, ...] = DEFAULT_DOCS_LINK_ROOTS
+    require_status: bool = True
 
 
 @dataclass(frozen=True)
@@ -63,6 +83,7 @@ class Config:
     addons_mode: str = "block"
     docmeta_folders: tuple[str, ...] = ("wiki",)
     docmeta_exclude: tuple[str, ...] = ()
+    docs: DocsConfig = field(default_factory=DocsConfig)
     trace_untraced_modules: str = "off"
     trace_exclude_modules: tuple[str, ...] = ()
     prototype_exempt: bool = False
@@ -243,6 +264,49 @@ def _docmeta_settings(data: dict) -> tuple[tuple[str, ...], tuple[str, ...]]:
     return folders, exclude
 
 
+_DOCS_KEYS = frozenset({"repo_kind", "required_files", "architecture_allow_extra", "check_links", "link_roots", "require_status"})
+_REPO_KINDS = ("software", "research")
+
+
+def parse_docs_settings(data: dict) -> DocsConfig:
+    """Validate and return the `docs:` section of `lockstep.yaml`, filling defaults when absent."""
+    section = data.get("docs")
+    if section is None:
+        return DocsConfig()
+    if not isinstance(section, dict):
+        raise ConfigError(f"{SIDE_FILE}: docs must be a mapping")
+    unknown = sorted(str(k) for k in set(section) - _DOCS_KEYS)
+    if unknown:
+        raise ConfigError(f"{SIDE_FILE}: docs has unknown key {unknown[0]!r}; known: {', '.join(sorted(_DOCS_KEYS))}")
+    repo_kind = section.get("repo_kind", "software")
+    if not isinstance(repo_kind, str) or repo_kind not in _REPO_KINDS:
+        raise ConfigError(f"{SIDE_FILE}: docs.repo_kind must be one of {', '.join(_REPO_KINDS)}, got {repo_kind!r}")
+    required = (_rel_str_list(section["required_files"], "docs.required_files", allow_empty=True)
+                if "required_files" in section else DEFAULT_DOCS_REQUIRED_FILES)
+    extra = (_rel_str_list(section["architecture_allow_extra"], "docs.architecture_allow_extra", allow_empty=True)
+             if "architecture_allow_extra" in section else ())
+    link_roots = (_rel_str_list(section["link_roots"], "docs.link_roots", allow_empty=True)
+                  if "link_roots" in section else DEFAULT_DOCS_LINK_ROOTS)
+    check_links = section.get("check_links", True)
+    require_status = section.get("require_status", True)
+    if not isinstance(check_links, bool):
+        raise ConfigError(f"{SIDE_FILE}: docs.check_links must be true or false, got {check_links!r}")
+    if not isinstance(require_status, bool):
+        raise ConfigError(f"{SIDE_FILE}: docs.require_status must be true or false, got {require_status!r}")
+    return DocsConfig(repo_kind, required, extra, check_links, link_roots, require_status)
+
+
+def validate_generated_dir(data: dict) -> str | None:
+    """Validate optional `generated_dir` in `lockstep.yaml` (`docs/generated` or `generated`), else raise ConfigError."""
+    raw = data.get("generated_dir")
+    if raw is None:
+        return None
+    cleaned = raw.strip().strip("/") if isinstance(raw, str) else ""
+    if cleaned not in GENERATED_DIRS:
+        raise ConfigError(f"{SIDE_FILE}: generated_dir must be one of {', '.join(GENERATED_DIRS)}, got {raw!r}")
+    return cleaned
+
+
 def _trace_settings(data: dict) -> tuple[str, tuple[str, ...]]:
     """Return `(trace.untraced_modules, trace.exclude_modules)` from lockstep.yaml; defaults to `('off', ())`."""
     section = data.get("trace")
@@ -293,6 +357,8 @@ def load(root: Path) -> Config:
     issue_repo, mutation_name = _mutation_settings(data)
     max_prod_lines = _max_prod_lines(data)
     docmeta_folders, docmeta_exclude = _docmeta_settings(data)
+    docs_cfg = parse_docs_settings(data)
+    validate_generated_dir(data)
     trace_untraced, trace_exclude = _trace_settings(data)
     proto = data.get("prototype_exempt", False)
     if not isinstance(proto, bool):
@@ -312,6 +378,7 @@ def load(root: Path) -> Config:
         addons_mode=_size_settings(data)["addons_mode"],
         docmeta_folders=docmeta_folders,
         docmeta_exclude=docmeta_exclude,
+        docs=docs_cfg,
         trace_untraced_modules=trace_untraced,
         trace_exclude_modules=trace_exclude,
         prototype_exempt=proto,

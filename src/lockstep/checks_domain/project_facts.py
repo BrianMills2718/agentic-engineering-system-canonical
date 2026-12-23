@@ -33,8 +33,9 @@ Requirement text (generated):
         historical plans.
     project-facts/installed-edit-and-merge-paths-maintain-facts: `lockstep refresh` SHALL refresh
         declared source-local fact blocks (`projections:`), and when `lockstep.yaml` sets
-        `generated_wiki: true` or `file_index: true` SHALL also refresh `generated/wiki/` and
-        `generated/files.md` whenever `.py`, test, `openspec/`, `lockstep.yaml`, or non-generated
+        `generated_wiki: true` or `file_index: true` SHALL also refresh `docs/INDEX.md`,
+        `docs/generated/wiki/`, and `docs/generated/files.md` (or legacy `generated/` when
+        configured/present) whenever `.py`, test, `openspec/`, `lockstep.yaml`, or non-generated
         Markdown files are edited, as well as keeping implementing `.py` `Requirement text
         (generated):` docstring blocks current unless `project.docstring_text` is `false`. `lockstep
         init` and the starter template SHALL install it as a PostToolUse hook for Claude Code,
@@ -383,13 +384,13 @@ def _declared_inputs(root: Path) -> list[dict]:
 
 
 def _is_wiki_source_edit(root: Path, edited: set[Path], *, file_index: bool = False) -> bool:
-    """True when an edited path can affect generated/wiki/ or generated/files.md (and is not itself generated output)."""
+    """True when an edited path can affect generated wiki/index/files (and is not itself generated output)."""
     for path in edited:
         try:
             rel = path.relative_to(root).as_posix()
         except ValueError:
             continue
-        if rel.startswith(("generated/", ".lockstep/", ".code2check/", ".git/", ".venv/")):
+        if rel == "docs/INDEX.md" or rel.startswith(("generated/", "docs/generated/", ".lockstep/", ".code2check/", ".git/", ".venv/")):
             continue
         if file_index:
             return True
@@ -399,15 +400,19 @@ def _is_wiki_source_edit(root: Path, edited: set[Path], *, file_index: bool = Fa
 
 
 def _refresh_wiki_and_index(root: Path) -> list[str]:
-    """Refresh generated/wiki/*.md and generated/files.md when enabled in lockstep.yaml; return relative paths rewritten."""
+    """Refresh generated wiki, routing index, and file catalog when enabled in lockstep.yaml; return relative paths rewritten."""
     from lockstep.checks_domain.status_report import report
-    from lockstep.checks_domain.project_wiki import FILES_PAGE, _file_index_enabled, _file_index_page, enabled, orphan_pages, wiki_contents
+    from lockstep.checks_domain.project_wiki import MARKER, _file_index_enabled, _file_index_page, enabled, orphan_pages, wiki_contents
+    from lockstep.plumbing.layout_io import check_docs_index_case_collision, generated_paths
 
     has_wiki, has_index = enabled(root), _file_index_enabled(root)
     if not has_wiki and not has_index:
         return []
+    paths = generated_paths(root)
     pages = wiki_contents(root, report(root, use_results=False)) if has_wiki else {}
-    staged = {**pages, **({root / FILES_PAGE: _file_index_page(root)} if has_index else {})}
+    if pages:
+        check_docs_index_case_collision(root, paths.index_page, MARKER)
+    staged = {**pages, **({root / paths.files_page: _file_index_page(root)} if has_index else {})}
     gone = orphan_pages(root, set(pages)) if has_wiki else []
     for path in staged:
         path.parent.mkdir(parents=True, exist_ok=True)

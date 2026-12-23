@@ -44,9 +44,9 @@ Source: Brian, 2026-11-27 19:05; shell parity in `layout:` repositories fixed af
 
 ### Requirement: Derived projection targets are read-only at edit time
 
-In a repository with `lockstep.yaml` (with or without a `layout:` section), when an agent edit or shell write targets a tracked/non-ignored file under `generated/`, modifies lines inside a `<!-- lockstep facts: <id> -->` ... `<!-- /lockstep facts: <id> -->` block of a file declared as a `target:` in `projections:`, or modifies lines inside an existing `Requirement text (generated):` docstring block of a `.py` file (while keeping that symbol in the file), the edit hook SHALL refuse (naming the owning source file or `openspec/specs/` and `uv run lockstep refresh` or `uv run lockstep check project`), unless the guard is explicitly turned off (`guard.mode: off` or `guard.derived_targets: off`). Editing lines outside every `<!-- lockstep facts: ... -->` block in a mixed Markdown file, editing the owning source file itself, or creating/editing normal `.py` code and authored docstring text outside `Requirement text (generated):` blocks in a layout-free `lockstep.yaml` repository SHALL NOT be refused by the edit hook.
+In a repository with `lockstep.yaml` (with or without a `layout:` section), when an agent edit or shell write targets `docs/INDEX.md`, a tracked/non-ignored file under `docs/generated/`, `generated/`, or a configured `generated_dir`, modifies lines inside a `<!-- lockstep facts: <id> -->` ... `<!-- /lockstep facts: <id> -->` block of a file declared as a `target:` in `projections:`, or modifies lines inside an existing `Requirement text (generated):` docstring block of a `.py` file (while keeping that symbol in the file), the edit hook SHALL refuse (naming the owning source file or `openspec/specs/` and `uv run lockstep refresh` or `uv run lockstep check project`), unless the guard is explicitly turned off (`guard.mode: off` or `guard.derived_targets: off`). Editing lines outside every `<!-- lockstep facts: ... -->` block in a mixed Markdown file, editing the owning source file itself, or creating/editing normal `.py` code and authored docstring text outside `Requirement text (generated):` blocks in a layout-free `lockstep.yaml` repository SHALL NOT be refused by the edit hook.
 
-Source: Brian, 2026-12-07 ("yeah do it", extending derived-target protection to `Requirement text (generated):` docstring blocks); earlier Brian, 2026-12-02. Brian, 2026-12-10 ("i want all fo thee done"): every check is configured in committed settings, never by an environment variable.
+Source: Brian, 2026-12-23: "ok do that" (guard `docs/INDEX.md` and `docs/generated/` alongside legacy `generated/`); earlier Brian, 2026-12-10, 2026-12-07, and 2026-12-02.
 
 #### Scenario: Editing inside a projected fact block is refused naming the source
 
@@ -62,9 +62,9 @@ Source: Brian, 2026-12-07 ("yeah do it", extending derived-target protection to 
 
 #### Scenario: Editing a generated wiki file directly is refused
 
-- **GIVEN** a repository with `lockstep.yaml` (with or without `layout:`) and `generated/wiki/core.md`
-- **WHEN** an agent writes or edits `generated/wiki/core.md` (and separately creates or edits a normal `.py` file when `layout:` is absent)
-- **THEN** the hook denies the edit to `generated/wiki/core.md` naming `openspec/specs/` and `lockstep check project`, and allows the normal `.py` edit without blocking
+- **GIVEN** a repository with `lockstep.yaml` (with or without `layout:`), `docs/INDEX.md`, `docs/generated/wiki/core.md`, and `generated/wiki/core.md`
+- **WHEN** an agent writes or edits `docs/INDEX.md`, `docs/generated/wiki/core.md`, or `generated/wiki/core.md` (and separately creates or edits a normal `.py` file when `layout:` is absent)
+- **THEN** the hook denies direct edits to `docs/INDEX.md`, `docs/generated/wiki/core.md`, and `generated/wiki/core.md` naming `openspec/specs/` and `lockstep check project`, and allows the normal `.py` edit without blocking
 
 #### Scenario: Editing inside a generated requirement docstring block is refused while normal code edits are allowed
 
@@ -98,9 +98,9 @@ Source: Brian, 2026-11-11: "i approve single tool desing re d4" (proposals/one-p
 
 ### Requirement: Antigravity CLI hooks run lockstep guard, refresh, and session start
 
-`lockstep-hook --client antigravity` and `lockstep refresh --client antigravity` SHALL translate Antigravity's camelCase `toolCall` payloads (`edit_file`, `write_file`, `replace_file_content`, `multi_replace_file_content`, `write_to_file`, `run_command`) into Lockstep's guard and refresh checks, log guard decisions, and emit Antigravity's JSON stdout contract (`{"decision": "allow"|"deny", ...}` for `PreToolUse`, `{}` for `PostToolUse`). Normal edits to implementing source files SHALL allow cleanly without injecting OpenSpec prose at edit time (requirement statements live in synced docstrings). `lockstep init` and the starter template SHALL install `.agents/hooks.json` under a named `"lockstep"` hook entry (running from the repository root via `cd ..` because Antigravity runs commands in `.agents/`) while preserving other named hooks, and the template SHALL include a flat `SessionStart` handler returning `injectSteps` via `lockstep session-start --client antigravity` (falling back to `generated/INDEX.md`, then `wiki/index.md`, then `generated/wiki/index.md`).
+`lockstep-hook --client antigravity` and `lockstep refresh --client antigravity` SHALL translate Antigravity's camelCase `toolCall` payloads (`edit_file`, `write_file`, `replace_file_content`, `multi_replace_file_content`, `write_to_file`, `run_command`) into Lockstep's guard and refresh checks, log guard decisions, and emit Antigravity's JSON stdout contract (`{"decision": "allow"|"deny", ...}` for `PreToolUse`, `{}` for `PostToolUse`). Normal edits to implementing source files SHALL allow cleanly without injecting OpenSpec prose at edit time (requirement statements live in synced docstrings). `lockstep init` and the starter template SHALL install `.agents/hooks.json` under a named `"lockstep"` hook entry (running from the repository root via `cd ..` because Antigravity runs commands in `.agents/`) while preserving other named hooks, and the template SHALL include a flat `SessionStart` handler returning `injectSteps` via `lockstep session-start --client antigravity` (falling back to `docs/INDEX.md`, then `generated/INDEX.md`, then `wiki/index.md`, then `docs/generated/wiki/index.md`, then `generated/wiki/index.md`).
 
-Source: Brian, 2026-12-21: "i approve. lets make sure this is all docuemtned compedniously and in line with aes cnaoncial dogfooding" (Antigravity SessionStart prefers `generated/INDEX.md`); earlier Brian, 2026-12-06 and 2026-12-04.
+Source: Brian, 2026-12-23: "ok do that" (Antigravity SessionStart prefers `docs/INDEX.md` before legacy fallbacks); earlier Brian, 2026-12-21, 2026-12-06, and 2026-12-04.
 
 #### Scenario: Antigravity PreToolUse logs and enforces derived targets and requirement handovers
 
@@ -117,8 +117,8 @@ Source: Brian, 2026-12-21: "i approve. lets make sure this is all docuemtned com
 #### Scenario: Lockstep init and the starter template install Antigravity hooks without overwriting others
 
 - **GIVEN** a repository with an existing named hook in `.agents/hooks.json` and a rendered Copier template copy
-- **WHEN** `lockstep init` runs twice on the repository and the template copy's `.agents/hooks.json` is read and its `SessionStart` handler runs with `generated/INDEX.md` present and then removed (leaving `generated/wiki/index.md`)
-- **THEN** `lockstep init` merges `"lockstep"` into `.agents/hooks.json` preserving the existing hook and is idempotent on the second run, and the template copy's `SessionStart` returns `injectSteps` containing `generated/INDEX.md` first and falls back to `generated/wiki/index.md`
+- **WHEN** `lockstep init` runs twice on the repository and the template copy's `.agents/hooks.json` is read and its `SessionStart` handler runs with `docs/INDEX.md` present and then removed (leaving `docs/generated/wiki/index.md`)
+- **THEN** `lockstep init` merges `"lockstep"` into `.agents/hooks.json` preserving the existing hook and is idempotent on the second run, and the template copy's `SessionStart` returns `injectSteps` containing `docs/INDEX.md` first and falls back to `docs/generated/wiki/index.md`
 
 ### Requirement: Each edit-guard feature is independently configurable as block, warn, or off
 
@@ -153,9 +153,9 @@ guard mode is `block`, or when it is `warn` and the file matches a `fixed:` glob
 SHALL allow the write with warning context and log `would_block`. In `off` it SHALL skip edit and shell
 guard checks, including fixed-file checks. The guard mode SHALL come only from
 `guard.mode` in `lockstep.yaml`, then `warn`; no environment variable (including the retired `PCW_MODE`) SHALL change it. Each accepts `block`, `warn` or `off`; bare YAML `true`
-means block and `false` means off. The hook SHALL use block on invalid input. The side-file check SHALL name an invalid `guard.mode`. In a fresh template copy (where `layout:` is opt-in and absent by default), the edit hook SHALL refuse direct writes to `generated/` and allow normal `.py` files without blocking mid-turn.
+means block and `false` means off. The hook SHALL use block on invalid input. The side-file check SHALL name an invalid `guard.mode`. In a fresh template copy (where `layout:` is opt-in and absent by default), the edit hook SHALL refuse direct writes to `docs/INDEX.md`, `docs/generated/`, and `generated/` and allow normal `.py` files without blocking mid-turn.
 
-Source: Brian, 2026-12-10 ("i want all fo thee done"): renamed from "An unplanned file is refused where the plan marks it fixed and warned about elsewhere" when the `PCW_MODE` override was removed. Earlier source: Brian, 2026-11-07, decision D7; narrow layout-free template default approved by Brian, 2026-12-02 (`/grill-me` and `/goal`). Brian, 2026-12-10 ("i want all fo thee done"): every check is configured in committed settings, never by an environment variable.
+Source: Brian, 2026-12-23: "ok do that" (guard `docs/INDEX.md` and `docs/generated/` in fresh template copies); earlier Brian, 2026-12-10, 2026-12-02, and 2026-11-07.
 
 #### Scenario: A governed file outside every fixed glob is warned about
 
@@ -172,8 +172,8 @@ Source: Brian, 2026-12-10 ("i want all fo thee done"): renamed from "An unplanne
 #### Scenario: A fresh template copy refuses an unplanned source file
 
 - **GIVEN** a fresh copy of the template (no `layout:` section by default)
-- **WHEN** an agent writes `generated/wiki/core.md` and separately writes `src/demo/extra.py`
-- **THEN** the edit hook refuses `generated/wiki/core.md` and allows `src/demo/extra.py` without blocking
+- **WHEN** an agent writes `docs/generated/wiki/core.md` and separately writes `src/demo/extra.py`
+- **THEN** the edit hook refuses `docs/generated/wiki/core.md` and allows `src/demo/extra.py` without blocking
 
 #### Scenario: guard.mode block refuses an unplanned governed file
 

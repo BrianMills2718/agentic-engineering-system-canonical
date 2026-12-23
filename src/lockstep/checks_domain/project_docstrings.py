@@ -442,36 +442,34 @@ def _wiki(root: Path, coverage: Report, contents: dict[Path, str], check: bool) 
     Returns:
         Paths relative to root of the pages for capabilities that are gone (removed by `project` unless check).
     """
-    from lockstep.checks_domain.project_wiki import FILES_PAGE, _file_index_enabled, _file_index_page, orphan_pages, wiki_contents
+    from lockstep.checks_domain.project_wiki import MARKER, _file_index_enabled, _file_index_page, orphan_pages, wiki_contents
+    from lockstep.plumbing.layout_io import check_docs_index_case_collision, generated_paths
 
+    paths = generated_paths(root)
     pages = wiki_contents(root, coverage)
+    if pages:
+        check_docs_index_case_collision(root, paths.index_page, MARKER)
     contents.update(pages)
     if pages and not check:
         for target_path in pages:
             target_path.parent.mkdir(parents=True, exist_ok=True)
     if _file_index_enabled(root):
         if not check:
-            (root / FILES_PAGE).parent.mkdir(parents=True, exist_ok=True)
-        contents[root / FILES_PAGE] = _file_index_page(root)
+            (root / paths.files_page).parent.mkdir(parents=True, exist_ok=True)
+        contents[root / paths.files_page] = _file_index_page(root)
     gone = orphan_pages(root, set(pages))
     return [p.relative_to(root).as_posix() for p in gone]
 
 
 def _results_page(root: Path, status: Report, contents: dict[Path, str], check: bool) -> None:
-    """Stage `generated/wiki/results.md` when the wiki is on and git ignores the page; never under --check.
+    """Stage `<generated_dir>/wiki/results.md` when the wiki is on and git ignores the page; never under --check."""
+    from lockstep.checks_domain.project_wiki import enabled, results_page
+    from lockstep.plumbing.layout_io import generated_paths
 
-
-    Args:
-        root: Repository root.
-        status: The status report read with test results.
-        contents: The staged outputs, extended in place.
-        check: Report only; the page is build output, so nothing is staged.
-    """
-    from lockstep.checks_domain.project_wiki import RESULTS_PAGE, enabled, results_page
-
-    if not check and enabled(root) and _ignored(root, RESULTS_PAGE):
-        (root / RESULTS_PAGE).parent.mkdir(parents=True, exist_ok=True)
-        contents[root / RESULTS_PAGE] = results_page(status)
+    results_rel = generated_paths(root).results_page
+    if not check and enabled(root) and _ignored(root, results_rel):
+        (root / results_rel).parent.mkdir(parents=True, exist_ok=True)
+        contents[root / results_rel] = results_page(status)
 
 
 def wiki_problems(root: Path) -> list[str]:

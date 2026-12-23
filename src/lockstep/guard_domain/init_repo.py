@@ -45,8 +45,8 @@ Requirement text (generated):
         write, for each of these that is absent, `lockstep.yaml` (setting `generated_wiki: true`,
         `file_index: true`, a `checks:` map setting every commit check to `block` — including
         `layout: block` so its `document_homes:` and `research/` wall are enforced immediately —
-        except the opt-in checks `seams` and `mutation` set to `off` and `core-model` set to `warn`
-        with a comment saying what each does, `maintainability.max_prod_lines`, `owner`,
+        except the opt-in checks `seams`, `mutation`, and `docs` set to `off` and `core-model` set
+        to `warn` with a comment saying what each does, `maintainability.max_prod_lines`, `owner`,
         `sources.human_pattern`, a `planning:` section setting `gate` and `one_page_plans` to `off`
         and `intent_check` to `warn` with comments saying what each does, a `guard:` section setting
         `mode: warn` and `derived_targets: block` with a comment saying what each does, and standard
@@ -57,9 +57,9 @@ Requirement text (generated):
         `pre-commit` free of slow Lockstep checks and migrating `init`'s own exact earlier generated
         `pre-commit` `lockstep` command to `pre-push`), and `.lockstep/` in `.gitignore`. `lockstep
         init` SHALL NOT create `wiki/index.md` by default (keeping `wiki/` strictly optional for
-        research/knowledge-synthesis repositories; software repositories use `generated/INDEX.md`
-        created by `lockstep check project`). When git's `core.hooksPath` is configured to a folder
-        that overrides `lefthook.yml`, `lockstep init` SHALL print an explicit note warning that
+        research/knowledge-synthesis repositories; software repositories use `docs/INDEX.md` created
+        by `lockstep check project`). When git's `core.hooksPath` is configured to a folder that
+        overrides `lefthook.yml`, `lockstep init` SHALL print an explicit note warning that
         `lefthook.yml` hooks may not fire until `core.hooksPath` is reconciled. It SHALL print one
         line per file it wrote or skipped, SHALL leave an existing `lockstep.yaml` unchanged, SHALL
         add its hooks to existing settings or hooks files without removing other keys, and a second
@@ -149,6 +149,7 @@ def _origin_owner(root: Path) -> str | None:
 def lockstep_yaml(owner: str, human_pattern: str = DEFAULT_HUMAN_PATTERN, max_prod_lines: int = 3000) -> str:
     """The text of a fresh `lockstep.yaml`: Lean AES v2 defaults aligned with the Copier starter template."""
     notes = {"layout": "document_homes, research promotion wall, and optional layout rows",
+             "docs": "opt-in: required docs/ layout, clean docs/architecture/, software wiki/ ban, relative links, governed Status:",
              "seams": "opt-in: component __all__ typed seams and no external imports of package internals",
              "maintainability": "new broad excepts, bare except-pass, complexity, duplicate blocks, file growth",
              "mutation": "nightly mutmut run listing surviving mutants (needs mutmut)",
@@ -373,24 +374,29 @@ def _lefthook(path: Path, source: str) -> str:
     """Add a `lockstep` pre-push command to lefthook.yml (created if absent), migrating init's old pre-commit command. Returns `wrote` or `skipped`."""
     # `""` already runs the whole-tree layout check, so omit `layout` here to avoid running it twice.
     names = " ".join(name for name in CHECK_NAMES if name not in ("arch", "test-first", "project", "mutation", "layout"))
-    prev_names = " ".join(name for name in CHECK_NAMES if name not in ("arch", "test-first", "project", "mutation", "layout", "core-model"))
-    legacy_names = " ".join(name for name in CHECK_NAMES if name not in ("arch", "test-first", "project", "mutation", "core-model"))
+    prev_docs_names = " ".join(name for name in CHECK_NAMES if name not in ("arch", "test-first", "project", "mutation", "layout", "docs"))
+    prev_names = " ".join(name for name in CHECK_NAMES if name not in ("arch", "test-first", "project", "mutation", "layout", "docs", "core-model"))
+    legacy_names = " ".join(name for name in CHECK_NAMES if name not in ("arch", "test-first", "project", "mutation", "docs", "core-model"))
     # `lockstep check` with no name diffs against HEAD, which a repository's first commit does not have yet.
     skip_first = '[ -z "$c" ] && ! git rev-parse -q --verify HEAD >/dev/null && continue'
     old_run = f'for c in "" {names}; do {skip_first}; uvx --from {source} lockstep check $c || exit 1; done'
+    prev_docs_old = f'for c in "" {prev_docs_names}; do {skip_first}; uvx --from {source} lockstep check $c || exit 1; done'
     prev_old = f'for c in "" {prev_names}; do {skip_first}; uvx --from {source} lockstep check $c || exit 1; done'
     legacy_old = f'for c in "" {legacy_names}; do {skip_first}; uvx --from {source} lockstep check $c || exit 1; done'
     freshness = f'uvx --from {source} lockstep check project --check'
     run = f'{old_run} && {freshness}'
+    prev_docs_run = f'{prev_docs_old} && {freshness}'
     prev_run = f'{prev_old} && {freshness}'
     legacy_run = f'{legacy_old} && {freshness}'
     unpinned_old = f'for c in "" {names}; do {skip_first}; uvx --from {SOURCE} lockstep check $c || exit 1; done'
+    unpinned_prev_docs = f'for c in "" {prev_docs_names}; do {skip_first}; uvx --from {SOURCE} lockstep check $c || exit 1; done'
     unpinned_prev = f'for c in "" {prev_names}; do {skip_first}; uvx --from {SOURCE} lockstep check $c || exit 1; done'
     unpinned_legacy = f'for c in "" {legacy_names}; do {skip_first}; uvx --from {SOURCE} lockstep check $c || exit 1; done'
     unpinned_fresh = f'uvx --from {SOURCE} lockstep check project --check'
-    upgradable = (old_run, prev_old, prev_run, legacy_old, legacy_run, unpinned_old, unpinned_prev, unpinned_legacy,
-                  f'{unpinned_old} && {unpinned_fresh}', f'{unpinned_prev} && {unpinned_fresh}',
-                  f'{unpinned_legacy} && {unpinned_fresh}')
+    upgradable = (old_run, prev_docs_old, prev_docs_run, prev_old, prev_run, legacy_old, legacy_run,
+                  unpinned_old, unpinned_prev_docs, unpinned_prev, unpinned_legacy,
+                  f'{unpinned_old} && {unpinned_fresh}', f'{unpinned_prev_docs} && {unpinned_fresh}',
+                  f'{unpinned_prev} && {unpinned_fresh}', f'{unpinned_legacy} && {unpinned_fresh}')
     yaml, data, commands = _load_lefthook(path)
     changed = _migrate_old_pre_commit(data, (*upgradable, run))
     existing = commands.get("lockstep")
@@ -442,12 +448,13 @@ def _hooks_path_note(root: Path) -> str | None:
 
 def _missing_generated_note(root: Path, source: str) -> str | None:
     """Remind users to run `lockstep check project` when enabled generated navigation files do not yet exist."""
-    from lockstep.checks_domain.project_wiki import FILES_PAGE, WIKI_DIR, _file_index_enabled, enabled
-    from lockstep.checks_domain.routing_index import ROUTING_INDEX
+    from lockstep.checks_domain.project_wiki import _file_index_enabled, enabled
+    from lockstep.plumbing.layout_io import generated_paths
 
-    missing = [rel for flag, rel in ((enabled(root), ROUTING_INDEX.as_posix()),
-                                     (enabled(root), f"{WIKI_DIR.as_posix()}/index.md"),
-                                     (_file_index_enabled(root), FILES_PAGE.as_posix()))
+    paths = generated_paths(root)
+    missing = [rel for flag, rel in ((enabled(root), paths.index_page.as_posix()),
+                                     (enabled(root), f"{paths.wiki_dir.as_posix()}/index.md"),
+                                     (_file_index_enabled(root), paths.files_page.as_posix()))
                if flag and not (root / rel).is_file()]
     if not missing:
         return None

@@ -26,7 +26,7 @@ Implemented by:
 
 - `lockstep.guard_domain.init_repo` — [`src/lockstep/guard_domain/init_repo.py:1`](../../src/lockstep/guard_domain/init_repo.py#L1)
 
-- Scenario `fresh-copy-agents-md-includes-core-model-above-ui-object-model-and-lockstep-specs-markers`: tested by `tests/guard/test_starter_template.py::test_fresh_copy_agents_md_includes_core_model_above_ui_object_model_and_specs_markers` ([`tests/guard/test_starter_template.py:663`](../../tests/guard/test_starter_template.py#L663))
+- Scenario `fresh-copy-agents-md-includes-core-model-above-ui-object-model-and-lockstep-specs-markers`: tested by `tests/guard/test_starter_template.py::test_fresh_copy_agents_md_includes_core_model_above_ui_object_model_and_specs_markers` ([`tests/guard/test_starter_template.py:673`](../../tests/guard/test_starter_template.py#L673))
 
 ## init installs lockstep in a repository without overwriting
 

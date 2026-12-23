@@ -1,11 +1,11 @@
 # {{ project_name }} instructions
 
-Index for agents. Read the single auto-generated routing front door [generated/INDEX.md](generated/INDEX.md) first
+Index for agents. Read the single auto-generated routing front door [docs/INDEX.md](docs/INDEX.md) first
 (`uv run lockstep check project` writes it; never edit it); it surfaces [docs/GOAL.md](docs/GOAL.md), active open
 questions in [docs/planning/open-questions.json](docs/planning/open-questions.json), capabilities/behaviors with 1-to-1
 docstring `Status:` and coverage state, [docs/decisions/DECISIONS.md](docs/decisions/DECISIONS.md),
-[generated/files.md](generated/files.md), [generated/wiki/index.md](generated/wiki/index.md), and
-[docs/index.md](docs/index.md).{% if code2_workspace %} Workspace rules: `~/code2/AGENTS.md`.{% endif %}
+[docs/generated/files.md](docs/generated/files.md), [docs/generated/wiki/index.md](docs/generated/wiki/index.md), and
+[docs/GUIDE.md](docs/GUIDE.md).{% if code2_workspace %} Workspace rules: `~/code2/AGENTS.md`.{% endif %}
 
 ## Core Model
 
@@ -19,15 +19,15 @@ Capabilities (synced by `uv run lockstep check project`; never edit between the 
 - Organize greenfield code around **1 behavior = 1 spec = 1 code file = 1 test file** with shared typed data models in
   `src/{{ package_name }}/contracts.py`: `openspec/specs/<behavior>/spec.md` ↔ `src/{{ package_name }}/<behavior>.py`
   (carrying `Implements:` pointers and an optional short plain-English `Status:` line projected upward into
-  `generated/INDEX.md`) ↔ `tests/test_<behavior>.py`. Keep live test pass/fail in `lockstep status`, never committed in
-  `generated/INDEX.md` or `.py` docstrings.
+  `docs/INDEX.md`) ↔ `tests/test_<behavior>.py`. Keep live test pass/fail in `lockstep status`, never committed in
+  `docs/INDEX.md` or `.py` docstrings.
 - Each kind of document has one home, listed with what belongs there under `document_homes:` in `lockstep.yaml`
-  (standard `wiki_methodology` concern roots): auto-generated routing in `generated/` (`INDEX.md`, `files.md`, `wiki/`),
-  design/contracts in `docs/architecture/` and `docs/model/`, single living decisions in `docs/decisions/DECISIONS.md`,
+  (standard `wiki_methodology` concern roots): auto-generated routing in `docs/INDEX.md` and `docs/generated/` (`files.md`, `wiki/`),
+  design/contracts in `docs/architecture/` (`arc42.md` and diagrams only) and `docs/model/`, single living decisions in `docs/decisions/DECISIONS.md`,
   active-only open questions in `docs/planning/open-questions.json` (promote settled choices to `DECISIONS.md` and prune
   closed items), requirements and changes in `openspec/`, non-normative upstream research in `research/` (immutable inputs
   in `research/raw/`, synthesis in `research/*.md`, hard promotion wall into `openspec/specs/` — never declare requirements
-  or `Implements:` inside `research/`), optional knowledge-synthesis `wiki/` (research/knowledge repos only), proposals in
+  or `Implements:` inside `research/`), optional knowledge-synthesis `wiki/` (research/knowledge repos only; forbidden when `docs.repo_kind: software`), proposals in
   `proposals/`, experiments in `experiments/`, observations in `evidence/`, evals in `evals/`, UX contracts in
   `human-facing/` (or `docs/UI_MODEL.md`), deployment/operations in `deployment/` and `operations/`, and `datasets/`. A
   Markdown file anywhere else fails `make check`; move it, or declare a new home there.
@@ -52,9 +52,9 @@ Capabilities (synced by `uv run lockstep check project`; never edit between the 
 - Where `lockstep.yaml` opts into `layout:` rows, a plan names each planned file under `src/{{ package_name }}/`
   and `uv run lockstep layout` creates pointer-only stubs for missing files. By default `layout:` rows are off, so
   normal `.py` edits and new files are never blocked mid-turn (the `layout` check itself stays `block` for
-  `document_homes:` placement and the `research/` promotion wall); direct edits to `generated/` or
+  `document_homes:` placement and the `research/` promotion wall); direct edits to `docs/INDEX.md`, `docs/generated/`, or
   `<!-- lockstep facts: -->` blocks are refused by `PreToolUse` (`lockstep-hook`), while `PostToolUse`
-  (`lockstep refresh`) keeps `generated/wiki/` and `generated/files.md` current automatically across Claude Code
+  (`lockstep refresh`) keeps `docs/INDEX.md`, `docs/generated/wiki/`, and `docs/generated/files.md` current automatically across Claude Code
   (`.claude/settings.json`), Codex (`.codex/hooks.json`), and Antigravity CLI (`.agents/hooks.json`).
 - Write the failing test before the code, marked `@pytest.mark.req("<capability>/<scenario>")`.
 - Each module or function that implements a requirement states `Implements: <capability>/<requirement>` in its
