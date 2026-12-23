@@ -16,14 +16,15 @@ from typing import NamedTuple
 import yaml
 
 from lockstep.contracts import ConfigError, SIDE_FILE, parse_check_settings, project_graph_problem
+from lockstep.plumbing.checks_config import parse_docs_settings, validate_generated_dir
 from lockstep.plumbing.layout_io import committed_text
 
 SCHEMA = "lockstep.side.v1"
 _TOP = {"schema", "fixed",
-        "checks", "sources", "owner", "likec4", "mutation", "maintainability", "docmeta", "trace", "project",
+        "checks", "sources", "owner", "likec4", "mutation", "maintainability", "docmeta", "docs", "trace", "project",
         "planning", "guard", "rules", "feedback", "session_start",
         "layout", "governed", "document_homes", "seams", "projections", "source_base_url",
-        "generated_wiki", "file_index", "prototype_exempt", "ship", "addons"}
+        "generated_dir", "generated_wiki", "file_index", "prototype_exempt", "ship", "addons"}
 
 
 class SideFile(NamedTuple):
@@ -200,6 +201,8 @@ def side_file_problems(root: Path, plan: dict) -> list[str]:
     problems.extend(_planning_setting_problems(data))
     try:
         parse_check_settings(data)
+        parse_docs_settings(data)
+        validate_generated_dir(data)
     except ConfigError as exc:
         problems.append(f"{exc}.")
     return problems

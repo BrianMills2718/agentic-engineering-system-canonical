@@ -1,14 +1,15 @@
 {# Implements: starter-template/a-fresh-copy-ships-its-planned-file-layout #}
 {# Implements: starter-template/a-fresh-copy-declares-where-each-kind-of-document-lives #}
-# Lean AES v2 configuration: navigational generated/wiki/, file-local generated/files.md, and document homes.
+# Lean AES v2 configuration: auto-generated docs/INDEX.md, docs/generated/wiki/, docs/generated/files.md, and document homes.
 # Every check (`checks:`), guard feature (`guard:`), and planning gate (`planning:`) supports `block`, `warn`, or `off`.
 # `layout:` rows, `seams:`, and `planning:` gates are opt-in (`document_homes:` keeps `checks.layout` active unless set to `off`).
 schema: lockstep.side.v1
 generated_wiki: true
 file_index: true
-# `maintainability` defaults to `block` (diff ratchet, 500-line file-growth cap). Tune any check (`block` | `warn` | `off`):
+# `maintainability` and `docs` default to `block` on fresh copies. Tune any check (`block` | `warn` | `off`):
 checks:
   maintainability: block
+  docs: block
 #   seams: block
 #   layout: off
 maintainability:
@@ -19,7 +20,7 @@ planning:
 # not keep a finished worktree. Add any other output your own tools rebuild.
 addons:
   worktree-cleanup:
-    regenerable: [docs/links.json, docs/status.md, generated/wiki/results.md]
+    regenerable: [docs/links.json, docs/status.md, docs/generated/wiki/results.md]
 # docmeta:
 #   folders: [wiki, docs]
 #   exclude: [docs/decisions, docs/retired, docs/specs]
@@ -37,19 +38,19 @@ addons:
 # project:
 #   docstring_text: true   # default true; writes concise `Requirement text (generated):` into implementing docstrings
 document_homes:
-  wiki/: "Navigational build wiki (progressive-disclosure index and curated guides)"
-  docs/index.md: "The reading order: the front page of the documentation"
+  docs/INDEX.md: "Auto-generated routing front door (never edit; rebuilt by lockstep check project)"
+  docs/generated/: "Auto-generated file catalog and capability pages (never edit; rebuilt by lockstep check project)"
+  docs/GUIDE.md: "Workflow guide and reading notes"
   docs/GOAL.md: "What this repository is for (1-page forward-intent contract)"
   docs/REVIEW_BRIEF.md: "Self-contained current-state briefing (deliverable, domain bar, methodology, verified evidence, known limits)"
   docs/UI_MODEL.md: "UI Object Model contract for frontend repositories (alias alongside human-facing/)"
-  docs/architecture/: "Design: what the system should be (arc42, LikeC4 or UML diagrams, contracts)"
+  docs/architecture/: "Design: what the system should be (arc42, LikeC4 or UML diagrams)"
   docs/decisions/: "Decision records: one accepted choice each, with its reason"
   docs/model/: "Domain models, semantic spectra, and system model traces"
   docs/planning/: "Planning ledgers and open questions"
   docs/reference/: "The API reference page built from docstrings"
   docs/specs/: "Generated: the documentation site's copy of openspec/specs (make docs-specs); never edit"
   openspec/: "Normative requirements (openspec/specs/) and change proposals (openspec/changes/)"
-  generated/: "Generator output, rebuilt from its inputs; never edit"
   research/: "Non-normative research: immutable research/raw/ inputs and synthesis (human promotion required for openspec/specs/)"
   proposals/: "Design and architecture proposals before promotion into openspec/"
   experiments/: "Bounded scratchpads and empirical experiments"

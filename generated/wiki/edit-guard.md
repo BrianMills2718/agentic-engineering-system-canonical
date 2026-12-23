@@ -26,15 +26,15 @@ Implemented by:
 
 - `lockstep.guard_domain.edit_guard` — [`src/lockstep/guard_domain/edit_guard.py:1`](../../src/lockstep/guard_domain/edit_guard.py#L1)
 
-- Scenario `antigravity-pretooluse-logs-and-enforces-derived-targets-and-requirement-handovers`: tested by `tests/guard/test_edit_guard.py::test_antigravity_pretooluse_logs_and_enforces_derived_targets_and_requirement_handovers` ([`tests/guard/test_edit_guard.py:561`](../../tests/guard/test_edit_guard.py#L561)), `tests/guard/test_edit_guard.py::test_antigravity_normalization_preserves_content_and_ignores_dot_agents_cwd` ([`tests/guard/test_edit_guard.py:785`](../../tests/guard/test_edit_guard.py#L785))
+- Scenario `antigravity-pretooluse-logs-and-enforces-derived-targets-and-requirement-handovers`: tested by `tests/guard/test_edit_guard.py::test_antigravity_pretooluse_logs_and_enforces_derived_targets_and_requirement_handovers` ([`tests/guard/test_edit_guard.py:565`](../../tests/guard/test_edit_guard.py#L565)), `tests/guard/test_edit_guard.py::test_antigravity_normalization_preserves_content_and_ignores_dot_agents_cwd` ([`tests/guard/test_edit_guard.py:789`](../../tests/guard/test_edit_guard.py#L789))
 - Scenario `antigravity-posttooluse-refreshes-generated-wiki-and-prints-valid-json`: tested by `tests/checks/test_project_facts.py::test_antigravity_posttooluse_refreshes_generated_wiki_and_prints_valid_json` ([`tests/checks/test_project_facts.py:503`](../../tests/checks/test_project_facts.py#L503))
-- Scenario `lockstep-init-and-the-starter-template-install-antigravity-hooks-without-overwriting-others`: tested by `tests/guard/test_starter_template.py::test_init_and_template_install_antigravity_hooks_without_overwriting_others` ([`tests/guard/test_starter_template.py:499`](../../tests/guard/test_starter_template.py#L499))
+- Scenario `lockstep-init-and-the-starter-template-install-antigravity-hooks-without-overwriting-others`: tested by `tests/guard/test_starter_template.py::test_init_and_template_install_antigravity_hooks_without_overwriting_others` ([`tests/guard/test_starter_template.py:509`](../../tests/guard/test_starter_template.py#L509))
 
 ## derived projection targets are read only at edit time
 
 ID: `edit-guard/derived-projection-targets-are-read-only-at-edit-time` — Status: **implemented and tested**
 
-In a repository with `lockstep.yaml` (with or without a `layout:` section), when an agent edit or shell write targets a tracked/non-ignored file under `generated/`, modifies lines inside a `<!-- lo... ([spec](../../openspec/specs/edit-guard/spec.md))
+In a repository with `lockstep.yaml` (with or without a `layout:` section), when an agent edit or shell write targets `docs/INDEX.md`, a tracked/non-ignored file under `docs/generated/`, `generated... ([spec](../../openspec/specs/edit-guard/spec.md))
 
 Implemented by:
 
@@ -43,7 +43,7 @@ Implemented by:
 - Scenario `editing-inside-a-projected-fact-block-is-refused-naming-the-source`: tested by `tests/guard/test_edit_guard.py::test_editing_inside_projected_fact_block_is_refused_and_outside_is_allowed` ([`tests/guard/test_edit_guard.py:453`](../../tests/guard/test_edit_guard.py#L453))
 - Scenario `editing-prose-outside-a-projected-fact-block-is-allowed`: tested by `tests/guard/test_edit_guard.py::test_editing_inside_projected_fact_block_is_refused_and_outside_is_allowed` ([`tests/guard/test_edit_guard.py:454`](../../tests/guard/test_edit_guard.py#L454))
 - Scenario `editing-a-generated-wiki-file-directly-is-refused`: tested by `tests/guard/test_edit_guard.py::test_editing_generated_wiki_file_directly_is_refused` ([`tests/guard/test_edit_guard.py:468`](../../tests/guard/test_edit_guard.py#L468)), `tests/guard/test_edit_guard.py::test_layout_free_repo_blocks_generated_edits_and_allows_normal_python_edits` ([`tests/guard/test_edit_guard.py:478`](../../tests/guard/test_edit_guard.py#L478))
-- Scenario `editing-inside-a-generated-requirement-docstring-block-is-refused-while-normal-code-edits-are-allowed`: tested by `tests/guard/test_edit_guard.py::test_editing_generated_requirement_docstring_block_is_refused` ([`tests/guard/test_edit_guard.py:718`](../../tests/guard/test_edit_guard.py#L718))
+- Scenario `editing-inside-a-generated-requirement-docstring-block-is-refused-while-normal-code-edits-are-allowed`: tested by `tests/guard/test_edit_guard.py::test_editing_generated_requirement_docstring_block_is_refused` ([`tests/guard/test_edit_guard.py:722`](../../tests/guard/test_edit_guard.py#L722))
 
 ## each edit guard feature is independently configurable as block warn or off
 
@@ -55,10 +55,10 @@ Implemented by:
 
 - `lockstep.guard_domain.edit_guard` — [`src/lockstep/guard_domain/edit_guard.py:1`](../../src/lockstep/guard_domain/edit_guard.py#L1)
 
-- Scenario `context-handover-can-be-switched-off-while-derived-target-protection-blocks`: tested by `tests/guard/test_edit_guard.py::test_context_handover_off_while_derived_targets_blocks` ([`tests/guard/test_edit_guard.py:596`](../../tests/guard/test_edit_guard.py#L596))
-- Scenario `derived-targets-can-be-set-to-warn-or-off-independently`: tested by `tests/guard/test_edit_guard.py::test_derived_targets_warn_and_off_independently` ([`tests/guard/test_edit_guard.py:624`](../../tests/guard/test_edit_guard.py#L624)), `tests/guard/test_edit_guard.py::test_guard_warn_applies_to_derived_targets` ([`tests/guard/test_edit_guard.py:773`](../../tests/guard/test_edit_guard.py#L773))
-- Scenario `unplanned-files-and-symbols-can-be-switched-off-mid-turn-independently-of-layout`: tested by `tests/guard/test_edit_guard.py::test_unplanned_files_and_symbols_off_mid_turn_under_fixed` ([`tests/guard/test_edit_guard.py:643`](../../tests/guard/test_edit_guard.py#L643))
-- Scenario `unknown-guard-sub-key-or-mode-fails-closed-and-is-reported`: tested by `tests/guard/test_edit_guard.py::test_unknown_guard_sub_key_or_mode_fails_closed_and_reported` ([`tests/guard/test_edit_guard.py:699`](../../tests/guard/test_edit_guard.py#L699))
+- Scenario `context-handover-can-be-switched-off-while-derived-target-protection-blocks`: tested by `tests/guard/test_edit_guard.py::test_context_handover_off_while_derived_targets_blocks` ([`tests/guard/test_edit_guard.py:600`](../../tests/guard/test_edit_guard.py#L600))
+- Scenario `derived-targets-can-be-set-to-warn-or-off-independently`: tested by `tests/guard/test_edit_guard.py::test_derived_targets_warn_and_off_independently` ([`tests/guard/test_edit_guard.py:628`](../../tests/guard/test_edit_guard.py#L628)), `tests/guard/test_edit_guard.py::test_guard_warn_applies_to_derived_targets` ([`tests/guard/test_edit_guard.py:777`](../../tests/guard/test_edit_guard.py#L777))
+- Scenario `unplanned-files-and-symbols-can-be-switched-off-mid-turn-independently-of-layout`: tested by `tests/guard/test_edit_guard.py::test_unplanned_files_and_symbols_off_mid_turn_under_fixed` ([`tests/guard/test_edit_guard.py:647`](../../tests/guard/test_edit_guard.py#L647))
+- Scenario `unknown-guard-sub-key-or-mode-fails-closed-and-is-reported`: tested by `tests/guard/test_edit_guard.py::test_unknown_guard_sub_key_or_mode_fails_closed_and_reported` ([`tests/guard/test_edit_guard.py:703`](../../tests/guard/test_edit_guard.py#L703))
 
 ## handing over text never approves an edit
 
@@ -84,7 +84,7 @@ Implemented by:
 
 - Scenario `a-governed-file-outside-every-fixed-glob-is-warned-about`: tested by `tests/guard/test_edit_guard.py::test_by_default_an_undeclared_governed_file_is_warned_about_and_logged_as_would_block` ([`tests/guard/test_edit_guard.py:114`](../../tests/guard/test_edit_guard.py#L114))
 - Scenario `a-file-under-a-fixed-glob-is-refused`: tested by `tests/guard/test_edit_guard.py::test_a_file_the_side_file_marks_fixed_is_still_refused` ([`tests/guard/test_edit_guard.py:123`](../../tests/guard/test_edit_guard.py#L123))
-- Scenario `a-fresh-template-copy-refuses-an-unplanned-source-file`: tested by `tests/guard/test_starter_template.py::test_a_fresh_copy_refuses_an_unplanned_source_file` ([`tests/guard/test_starter_template.py:222`](../../tests/guard/test_starter_template.py#L222))
+- Scenario `a-fresh-template-copy-refuses-an-unplanned-source-file`: tested by `tests/guard/test_starter_template.py::test_a_fresh_copy_refuses_an_unplanned_source_file` ([`tests/guard/test_starter_template.py:223`](../../tests/guard/test_starter_template.py#L223))
 - Scenario `guard-mode-block-refuses-an-unplanned-governed-file`: tested by `tests/guard/test_edit_guard.py::test_guard_mode_in_lockstep_yaml_sets_refuse_or_warn` ([`tests/guard/test_edit_guard.py:381`](../../tests/guard/test_edit_guard.py#L381))
 - Scenario `an-environment-variable-does-not-change-the-guard-mode`: tested by `tests/guard/test_edit_guard.py::test_a_set_pcw_mode_no_longer_changes_the_guard_mode` ([`tests/guard/test_edit_guard.py:395`](../../tests/guard/test_edit_guard.py#L395))
 - Scenario `an-unknown-guard-mode-refuses-and-is-reported`: tested by `tests/guard/test_edit_guard.py::test_an_unknown_guard_mode_refuses_and_is_reported` ([`tests/guard/test_edit_guard.py:412`](../../tests/guard/test_edit_guard.py#L412))

@@ -29,4 +29,4 @@ Implemented by:
 - `lockstep.guard_domain.session_start` — [`src/lockstep/guard_domain/session_start.py:1`](../../src/lockstep/guard_domain/session_start.py#L1)
 
 - Scenario `sessionstart-appends-red-criteria-rows-for-claude-codex-and-antigravity`: tested by `tests/lockstep/test_polyrepo_docmeta_session_start.py::test_sessionstart_appends_red_criteria_rows_for_all_clients` ([`tests/lockstep/test_polyrepo_docmeta_session_start.py:258`](../../tests/lockstep/test_polyrepo_docmeta_session_start.py#L258))
-- Scenario `fresh-copier-copy-includes-portable-criteria-list-json-starter`: tested by `tests/guard/test_starter_template.py::test_fresh_copier_copy_includes_portable_criteria_list_starter` ([`tests/guard/test_starter_template.py:549`](../../tests/guard/test_starter_template.py#L549))
+- Scenario `fresh-copier-copy-includes-portable-criteria-list-json-starter`: tested by `tests/guard/test_starter_template.py::test_fresh_copier_copy_includes_portable_criteria_list_starter` ([`tests/guard/test_starter_template.py:559`](../../tests/guard/test_starter_template.py#L559))

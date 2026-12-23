@@ -8,16 +8,16 @@ Whole-tree plan check (`lockstep check --repo`): enforces `lockstep.yaml` side-f
 
 ### Requirement: Each check can be set to block, warn or off in lockstep.yaml
 
-`lockstep check <name>` (`trace`, `arch`, `test-first`, `sources`, `docmeta` and the others) SHALL read `checks:` in
+`lockstep check <name>` (`trace`, `arch`, `test-first`, `sources`, `docmeta`, `docs` and the others) SHALL read `checks:` in
 `lockstep.yaml` at the repository root, where each check is `block` (the default when absent or when there
-is no file), `warn` or `off`; `seams` and `mutation` SHALL instead be `off` when absent (`layout` is `block` when a layout/`document_homes:` plan exists and `off` otherwise), `core-model` SHALL be `warn` when absent,
+is no file), `warn` or `off`; `seams`, `mutation`, and `docs` SHALL instead be `off` when absent (`layout` is `block` when a layout/`document_homes:` plan exists and `off` otherwise), `core-model` SHALL be `warn` when absent,
 and a bare YAML `on` SHALL mean `block`. A failing `block` check SHALL exit 1; a failing `warn` check SHALL print a
 `warning:` line and exit 0; an `off` check SHALL not run, SHALL print `skipped (off)` and exit 0. A retired check name (such as `helper-reuse`) set to `off` SHALL be silently ignored for backward compatibility, while setting a retired check name to `warn`, `block`, or any other value, or setting an invalid mode or any unknown check name, SHALL exit 2 naming it. The file's `sources.human_pattern`
 (default `brian`), `owner` (no default) and `likec4` (default `1.60.0`) settings SHALL be read from the
 same file. `lockstep check` with no name, or only `--repo`, `--base` and `--json`, SHALL keep running the
 whole-tree plan check.
 
-Source: Brian, 2026-12-07 (Option A Phase 3: `core-model` defaults to `warn` for adopt-when-changed compatibility); earlier Brian, 2026-12-07, 2026-12-06, 2026-12-05, 2026-11-25, and 2026-11-11.
+Source: Brian, 2026-12-23: "ok do that" (add opt-in `docs` check defaulting to `off` when absent); earlier Brian, 2026-12-07, 2026-12-06, 2026-12-05, 2026-11-25, and 2026-11-11.
 
 #### Scenario: A missing lockstep.yaml means every check blocks
 
@@ -75,9 +75,9 @@ Source: Brian, 2026-12-07 (Option A Phase 3: `core-model` defaults to `warn` for
 
 #### Scenario: The three switched-on checks are off when absent
 
-- **GIVEN** a `lockstep.yaml` that does not name `layout`, `seams`, or `mutation` (and has no `layout:`/`governed:`/`document_homes:`)
+- **GIVEN** a `lockstep.yaml` that does not name `layout`, `seams`, `mutation`, or `docs` (and has no `layout:`/`governed:`/`document_homes:`)
 - **WHEN** the settings are read
-- **THEN** `layout`, `seams`, and `mutation` are `off`, `trace` and `maintainability` are `block`, retired `helper-reuse: off` is ignored while `helper-reuse: warn` or `block` exits 2 naming retirement, `mutation: on` reads as `block`, and `mutation.issue_repo` and `mutation.name` are read (an `issue_repo` that is not `OWNER/NAME` is an error)
+- **THEN** `layout`, `seams`, `mutation`, and `docs` are `off`, `trace` and `maintainability` are `block`, retired `helper-reuse: off` is ignored while `helper-reuse: warn` or `block` exits 2 naming retirement, `mutation: on` reads as `block`, and `mutation.issue_repo` and `mutation.name` are read (an `issue_repo` that is not `OWNER/NAME` is an error)
 
 #### Scenario: Core model defaults to warn when absent
 
@@ -222,15 +222,15 @@ Source: Brian, 2026-11-13, AES #849 ("Every Git-tracked file must be reachable a
 
 ### Requirement: Generated wiki pages need no layout row
 
-A file under `generated/wiki/` SHALL NOT be reported as unplanned in a layout repository, and the Markdown file cap SHALL NOT count it.
+A file under `docs/generated/wiki/` or `generated/wiki/` (as well as `docs/INDEX.md`, `docs/generated/files.md`, `generated/INDEX.md`, and `generated/files.md`) SHALL NOT be reported as unplanned in a layout repository, and the Markdown file cap SHALL NOT count it.
 
-Source: Brian, 2026-11-17, "skip generated" (the cap); the layout-row exemption inferred by agent, since the pages change with the specs.
+Source: Brian, 2026-12-23: "ok do that" (extend exemption to `docs/INDEX.md` and `docs/generated/`); earlier Brian, 2026-11-17.
 
 #### Scenario: A generated page is not unplanned
 
-- **GIVEN** a layout repository governing `.` and a file `generated/wiki/index.md` with no layout row
-- **WHEN** the whole-tree rule judges it
-- **THEN** it is not reported as unplanned, and a file `generated/other.md` with no row still is
+- **GIVEN** a layout repository governing `.` and files `docs/generated/wiki/index.md` and `generated/wiki/index.md` with no layout row
+- **WHEN** the whole-tree rule judges them
+- **THEN** neither is reported as unplanned, and a file `generated/other.md` with no row still is
 
 ### Requirement: A layout row lists what its file implements
 

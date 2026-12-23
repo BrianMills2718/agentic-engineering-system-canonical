@@ -58,7 +58,7 @@ Implemented by:
 
 ID: `check-layout/each-check-can-be-set-to-block-warn-or-off-in-lockstep-yaml` — Status: **implemented and tested**
 
-`lockstep check <name>` (`trace`, `arch`, `test-first`, `sources`, `docmeta` and the others) SHALL read `checks:` in `lockstep.yaml` at the repository root, where each check is `block` (the default... ([spec](../../openspec/specs/check-layout/spec.md))
+`lockstep check <name>` (`trace`, `arch`, `test-first`, `sources`, `docmeta`, `docs` and the others) SHALL read `checks:` in `lockstep.yaml` at the repository root, where each check is `block` (the... ([spec](../../openspec/specs/check-layout/spec.md))
 
 Implemented by:
 
@@ -94,7 +94,7 @@ Implemented by:
 
 ID: `check-layout/generated-wiki-pages-need-no-layout-row` — Status: **implemented and tested**
 
-A file under `generated/wiki/` SHALL NOT be reported as unplanned in a layout repository, and the Markdown file cap SHALL NOT count it. ([spec](../../openspec/specs/check-layout/spec.md))
+A file under `docs/generated/wiki/` or `generated/wiki/` (as well as `docs/INDEX.md`, `docs/generated/files.md`, `generated/INDEX.md`, and `generated/files.md`) SHALL NOT be reported as unplanned i... ([spec](../../openspec/specs/check-layout/spec.md))
 
 Implemented by:
 

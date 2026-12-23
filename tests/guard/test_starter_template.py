@@ -112,7 +112,7 @@ def test_a_moved_copy_and_a_worktree_still_run_the_hooks(tmp_path):
     assert "HOOK-MARKER" in _commit(tree, "in-worktree")
 
 
-@pytest.mark.req("starter-template/a-commit-in-a-fresh-copy-rewrites-the-results-page", existing=True)
+@pytest.mark.req("starter-template/a-commit-in-a-fresh-copy-rewrites-the-results-page")
 def test_a_commit_in_a_fresh_copy_rewrites_the_results_page(tmp_path):
     out = render(tmp_path)
     script = out / ".githooks" / "post-commit"
@@ -121,6 +121,7 @@ def test_a_commit_in_a_fresh_copy_rewrites_the_results_page(tmp_path):
     assert "post-commit:" in hooks and "lockstep check project" in hooks.split("post-commit:", 1)[1]
     make = (out / "Makefile").read_text()
     assert make.count("lockstep record-tree") == 2  # after the last rewrite, and on a test failure
+    assert "docs/generated/wiki/results.md" in (out / ".gitignore").read_text(encoding="utf-8").splitlines()
 
 
 def test_machine_bound_names_each_mention(tmp_path):
@@ -158,7 +159,7 @@ def test_default_and_workspace_copies_omit_lockstep_fast_from_pre_commit_and_kee
         assert "runs on commit" not in agents and "`make fast` runs on push" in agents, label
 
 
-@pytest.mark.req("starter-template/fresh-copy-ships-portable-decisions-md-with-ruled-out-table", existing=True)
+@pytest.mark.req("starter-template/fresh-copy-ships-portable-decisions-md-with-ruled-out-table")
 def test_fresh_copy_ships_portable_decisions_md_with_ruled_out_table(tmp_path):
     from lockstep.checks_domain import check_sources as sources_check
     from lockstep.checks_domain.check_sources import read_decisions
@@ -172,7 +173,7 @@ def test_fresh_copy_ships_portable_decisions_md_with_ruled_out_table(tmp_path):
     assert _OWNER.search(text) is None
     assert "## Accepted Decisions" in text
     assert "## Ruled Out (Do Not Re-Propose Without New Evidence)" in text
-    assert "decisions/DECISIONS.md" in (out / "docs/index.md").read_text(encoding="utf-8")
+    assert "decisions/DECISIONS.md" in (out / "docs/GUIDE.md").read_text(encoding="utf-8")
     assert "docs/decisions/DECISIONS.md" in (out / "AGENTS.md").read_text(encoding="utf-8")
     assert "{% if _copier_operation == 'update' %}docs/decisions/DECISIONS.md{% endif %}" in (ROOT / "copier.yml").read_text(encoding="utf-8")
     (first,) = read_decisions(out)
@@ -218,8 +219,8 @@ def _git(repo: Path, *args: str) -> None:
                    check=True, capture_output=True, text=True, env=env)
 
 
-@pytest.mark.req("starter-template/a-fresh-copy-refuses-an-unplanned-source-file", existing=True)
-@pytest.mark.req("edit-guard/a-fresh-template-copy-refuses-an-unplanned-source-file", existing=True)
+@pytest.mark.req("starter-template/a-fresh-copy-refuses-an-unplanned-source-file")
+@pytest.mark.req("edit-guard/a-fresh-template-copy-refuses-an-unplanned-source-file")
 def test_a_fresh_copy_refuses_an_unplanned_source_file(tmp_path):
     import json
     import sys
@@ -229,6 +230,7 @@ def test_a_fresh_copy_refuses_an_unplanned_source_file(tmp_path):
     out = render(tmp_path)
     plan = yaml.safe_load((out / "lockstep.yaml").read_text())
     assert plan["generated_wiki"] is True and plan["file_index"] is True
+    assert plan["checks"]["docs"] == "block"
     assert plan["planning"]["intent_check"] == "warn"
     assert "layout" not in plan and "governed" not in plan and "fixed" not in plan
     for rel in ("src/demo/__init__.py", "src/demo/contracts.py", "src/demo/core.py", "src/demo/cli.py"):
@@ -237,11 +239,11 @@ def test_a_fresh_copy_refuses_an_unplanned_source_file(tmp_path):
     assert "class VersionInfo" in (out / "src/demo/contracts.py").read_text()
     core_text = (out / "src/demo/core.py").read_text()
     assert "Implements: core/reports-its-version" in core_text and "Status:" in core_text
-    (out / "generated" / "wiki").mkdir(parents=True, exist_ok=True)
-    (out / "generated" / "INDEX.md").write_text("# Index\n")
-    (out / "generated" / "wiki" / "core.md").write_text("# core\n")
+    (out / "docs" / "generated" / "wiki").mkdir(parents=True, exist_ok=True)
+    (out / "docs" / "INDEX.md").write_text("# Index\n", encoding="utf-8")
+    (out / "docs" / "generated" / "wiki" / "core.md").write_text("# core\n", encoding="utf-8")
     env = {k: v for k, v in os.environ.items() if k != "PCW_MODE"}
-    for gen_rel in ("generated/INDEX.md", "generated/wiki/core.md"):
+    for gen_rel in ("docs/INDEX.md", "docs/generated/wiki/core.md"):
         call_gen = {"tool_name": "Write", "tool_input": {"file_path": str(out / gen_rel), "content": "# hacked\n"}}
         done = subprocess.run([sys.executable, "-c", "from lockstep.guard_domain.edit_guard import main; raise SystemExit(main())"],
                               input=json.dumps(call_gen), cwd=out, capture_output=True, text=True, env=env, timeout=60)
@@ -355,7 +357,7 @@ def test_a_default_copy_with_no_remote_passes_make_check(tmp_path):
     _git(out, "commit", "-qm", "first", "--no-verify")
     done = subprocess.run(["make", "check"], cwd=out, capture_output=True, text=True, env=env, timeout=900)
     assert done.returncode == 0, done.stdout[-3000:] + done.stderr[-3000:]
-    assert (out / "generated/wiki/index.md").is_file() and (out / "generated/files.md").is_file()
+    assert (out / "docs/generated/wiki/index.md").is_file() and (out / "docs/generated/files.md").is_file()
     (out / "src/demo/extra.py").write_text('"""A normal module added without layout rows."""\n')
     _git(out, "add", "src/demo/extra.py")
     subprocess.run(["uv", "run", "lockstep", "check", "project"], cwd=out, check=True, capture_output=True, text=True, env=env, timeout=180)
@@ -365,31 +367,33 @@ def test_a_default_copy_with_no_remote_passes_make_check(tmp_path):
     assert allowed.returncode == 0, allowed.stdout[-2000:] + allowed.stderr[-2000:]
 
 
-@pytest.mark.req("starter-template/a-fresh-copy-has-the-wiki-and-checks-it", existing=True)
+@pytest.mark.req("starter-template/a-fresh-copy-has-the-wiki-and-checks-it")
 def test_a_fresh_copy_has_the_wiki_and_checks_it(tmp_path):
     out = render(tmp_path)
     assert "generated_wiki: true" in (out / "lockstep.yaml").read_text(encoding="utf-8")
+    assert "docs: block" in (out / "lockstep.yaml").read_text(encoding="utf-8")
     assert not (out / "wiki/index.md").exists()
+    assert "index.md" not in {p.name for p in (out / "docs").iterdir()}
     makefile = (out / "Makefile").read_text(encoding="utf-8")
     fast_body = makefile.split("\nfast:\n", 1)[1].split("\ncheck:", 1)[0]
-    assert "lockstep check layout" in fast_body and "lockstep check docmeta" in fast_body
+    assert "lockstep check layout" in fast_body and "lockstep check docs" in fast_body and "lockstep check docmeta" in fast_body
     assert "python -m lockstep.checks_domain.project_wiki" in makefile and "lockstep check docmeta" in makefile
-    for name in ("AGENTS.md", "docs/index.md", "README.md"):
+    for name in ("AGENTS.md", "docs/GUIDE.md", "README.md"):
         text = (out / name).read_text(encoding="utf-8")
-        assert "generated/INDEX.md" in text and "generated/files.md" in text, name
+        assert "docs/INDEX.md" in text and "docs/generated/files.md" in text, name
     assert "pointer-only; never paste spec prose" not in (out / "AGENTS.md").read_text(encoding="utf-8")
 
 
-@pytest.mark.req("starter-template/both-clients-get-the-index-at-session-start", existing=True)
+@pytest.mark.req("starter-template/both-clients-get-the-index-at-session-start")
 def test_both_clients_get_the_index_at_session_start(tmp_path):
     import json
 
     out = render(tmp_path)
-    routing = out / "generated/INDEX.md"
+    routing = out / "docs/INDEX.md"
     routing.parent.mkdir(parents=True, exist_ok=True)
     front_door = "# Repository Routing Index\n\n- core\n"
     routing.write_text(front_door, encoding="utf-8")
-    wiki = out / "generated/wiki/index.md"  # `make check` writes it; this render skips the copier tasks
+    wiki = out / "docs/generated/wiki/index.md"  # `make check` writes it; this render skips the copier tasks
     wiki.parent.mkdir(parents=True, exist_ok=True)
     index = "# Wiki\n\n- [greeter](greeter.md): says hello\n"
     wiki.write_text(index, encoding="utf-8")
@@ -401,7 +405,7 @@ def test_both_clients_get_the_index_at_session_start(tmp_path):
         run = subprocess.run(shell_command(command), cwd=out, env=env, capture_output=True, text=True, check=True)
         got = json.loads(run.stdout)["hookSpecificOutput"]
         assert got["hookEventName"] == "SessionStart" and front_door in got["additionalContext"], settings
-    # Removing generated/INDEX.md falls back cleanly to generated/wiki/index.md.
+    # Removing docs/INDEX.md falls back cleanly to docs/generated/wiki/index.md.
     routing.unlink()
     for settings in (".claude/settings.json", ".codex/hooks.json"):
         groups = json.loads((out / settings).read_text(encoding="utf-8"))["hooks"]["SessionStart"]
@@ -412,19 +416,23 @@ def test_both_clients_get_the_index_at_session_start(tmp_path):
         assert got["hookEventName"] == "SessionStart" and index in got["additionalContext"], settings
 
 
-@pytest.mark.req("starter-template/a-fresh-copy-has-its-homes-and-no-misplaced-document", existing=True)
+@pytest.mark.req("starter-template/a-fresh-copy-has-its-homes-and-no-misplaced-document")
 def test_a_fresh_copy_has_its_homes_and_no_misplaced_document(tmp_path):
     import json
     import yaml
 
+    from lockstep.checks_cli import run as run_check
     from lockstep.checks_domain.check_layout import check as whole_tree_check
+    from lockstep.checks_domain.project_docstrings import project as project_docs
     from lockstep.plumbing.layout_io import misplaced_documents
 
     out = render(tmp_path)
     homes = yaml.safe_load((out / "lockstep.yaml").read_text(encoding="utf-8"))["document_homes"]
-    for root in ("wiki/", "research/", "proposals/", "experiments/", "evidence/", "evals/", "human-facing/",
-                 "deployment/", "operations/", "datasets/", "generated/", "docs/UI_MODEL.md", "docs/REVIEW_BRIEF.md"):
+    for root in ("docs/INDEX.md", "docs/generated/", "docs/GUIDE.md", "research/", "proposals/", "experiments/",
+                 "evidence/", "evals/", "human-facing/", "deployment/", "operations/", "datasets/",
+                 "docs/UI_MODEL.md", "docs/REVIEW_BRIEF.md"):
         assert root in homes, root
+    assert "wiki/" not in homes
     assert ".lockstep/" in (out / ".gitignore").read_text(encoding="utf-8")
     assert (out / "research/raw/.gitkeep").is_file() and (out / "research/README.md").is_file()
     assert not (out / "docs/GOAL.sources.json").exists()
@@ -433,15 +441,17 @@ def test_a_fresh_copy_has_its_homes_and_no_misplaced_document(tmp_path):
     oq = json.loads((out / "docs/planning/open-questions.json").read_text(encoding="utf-8"))
     assert oq == {"questions": []}
     agents = (out / "AGENTS.md").read_text(encoding="utf-8")
-    assert "research/" in agents and "generated/" in agents
-    # what the skipped copier tasks would write: the docs site's copy of the specs, generated wiki, and optional UI model
-    for rel in ("docs/specs/core/spec.md", "generated/wiki/index.md", "docs/UI_MODEL.md"):
+    assert "research/" in agents and "docs/generated/" in agents
+    _git(out, "init", "-q", "-b", "main")
+    project_docs(out)
+    # what the skipped copier tasks would write: the docs site's copy of the specs and optional UI model
+    for rel in ("docs/specs/core/spec.md", "docs/UI_MODEL.md"):
         (out / rel).parent.mkdir(parents=True, exist_ok=True)
         (out / rel).write_text("# x\n", encoding="utf-8")
-    _git(out, "init", "-q", "-b", "main")
     _git(out, "add", "-A")
     assert misplaced_documents(out) == []
     assert whole_tree_check(out)["decision"] == "allow"
+    assert run_check(["docs", "--repo", str(out)]) == 0
     # Negative check: a Markdown file outside every declared home must be blocked even without layout: rows.
     (out / "stray_notes.md").write_text("# stray\n", encoding="utf-8")
     _git(out, "add", "stray_notes.md")
@@ -457,7 +467,7 @@ def test_template_fetches_remote_hooks_and_links_generated_wiki(tmp_path):
         pytest.skip("lefthook is not installed")
     out = render(tmp_path)
     readme = (out / "README.md").read_text(encoding="utf-8")
-    assert "(generated/wiki/index.md)" in readme and "(generated/files.md)" in readme
+    assert "(docs/generated/wiki/index.md)" in readme and "(docs/generated/files.md)" in readme
     rem = tmp_path / "remote-hooks"
     rem.mkdir()
     _git(rem, "init", "-q", "-b", "main")
@@ -496,7 +506,7 @@ def test_template_fetches_remote_hooks_and_links_generated_wiki(tmp_path):
     assert bypass.returncode == 0 and "LOCAL-HOOK-RAN" in (bypass.stdout + bypass.stderr)
 
 
-@pytest.mark.req("edit-guard/lockstep-init-and-the-starter-template-install-antigravity-hooks-without-overwriting-others", existing=True)
+@pytest.mark.req("edit-guard/lockstep-init-and-the-starter-template-install-antigravity-hooks-without-overwriting-others")
 def test_init_and_template_install_antigravity_hooks_without_overwriting_others(tmp_path):
     import json
 
@@ -525,11 +535,11 @@ def test_init_and_template_install_antigravity_hooks_without_overwriting_others(
     cfg = json.loads((out / ".agents/hooks.json").read_text(encoding="utf-8"))["lockstep"]
     assert "--client antigravity" in cfg["PreToolUse"][0]["hooks"][0]["command"]
     assert "--client antigravity" in cfg["PostToolUse"][0]["hooks"][0]["command"]
-    routing = out / "generated/INDEX.md"
+    routing = out / "docs/INDEX.md"
     routing.parent.mkdir(parents=True, exist_ok=True)
     front_door = "# Repository Routing Index\n\n- core\n"
     routing.write_text(front_door, encoding="utf-8")
-    wiki = out / "generated/wiki/index.md"
+    wiki = out / "docs/generated/wiki/index.md"
     wiki.parent.mkdir(parents=True, exist_ok=True)
     index = "# Wiki\n\n- [core](core.md): core\n"
     wiki.write_text(index, encoding="utf-8")

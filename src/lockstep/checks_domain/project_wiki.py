@@ -9,44 +9,51 @@ Implements: project-wiki/project-check-fails-on-stale-or-unreachable-wiki-pages
 Requirement text (generated):
     project-wiki/a-generated-wiki-shows-test-results-at-this-checkout: In a layout repository whose
         `lockstep.yaml` says `generated_wiki: true` and whose git ignores
-        `generated/wiki/results.md`, `lockstep check project` SHALL write that page with every
-        requirement and scenario and the state `lockstep status` gives them (passing, failing,
-        skipped, not run at this revision, untested, unimplemented), a line naming the commit the
-        test results are from or why no results were used, and each plan or change whose `Closes:`
-        IDs are not all passing with those IDs. `--check` SHALL NOT report the page and a run SHALL
-        NOT remove it. When git does not ignore the path the page SHALL NOT be written. The
-        committed index SHALL name the page on one line without linking to it.
+        `<generated_dir>/wiki/results.md` (`docs/generated/wiki/results.md` by default, or
+        `generated/wiki/results.md` when configured/legacy), `lockstep check project` SHALL write
+        that page with every requirement and scenario and the state `lockstep status` gives them
+        (passing, failing, skipped, not run at this revision, untested, unimplemented), a line
+        naming the commit the test results are from or why no results were used, and each plan or
+        change whose `Closes:` IDs are not all passing with those IDs. `--check` SHALL NOT report
+        the page and a run SHALL NOT remove it. When git does not ignore the path the page SHALL NOT
+        be written. The committed index SHALL name the page on one line without linking to it.
     project-wiki/a-layout-repository-generates-one-wiki-page-per-capability: In a repository with
         `lockstep.yaml` whose `lockstep.yaml` says `generated_wiki: true` (with or without a
-        `layout:` section), `lockstep check project` SHALL write `generated/wiki/index.md`, with one
-        line per OpenSpec capability (its summary and a link to its page), a `## Pre-code contracts`
-        section listing discovered pre-code contract files (architecture/UML diagrams such as
-        `*.c4`/`*.puml`/`*.mmd`, `docs/GOAL.md`, `docs/architecture/GOAL.md`,
-        `docs/architecture/arc42.md`, `docs/UI_MODEL.md`, `docs/REVIEW_BRIEF.md`, files under
-        `docs/model/`, `schemas/`, `docs/schemas/`, `human-facing/`, semantic-spectrum/domain-model
-        files under `docs/`, and non-normative `research/` synthesis pages excluding `research/raw/`
-        and `README.md`, with one-line file-local summaries and relative links and zero duplicated
-        prose), and `generated/wiki/<capability>.md` for each capability; when `file_index: true` is
-        set, it SHALL also write `generated/files.md` from file-local metadata without requiring
-        `layout:`. Each capability page SHALL be purely navigational: it SHALL link to `index.md`
-        and to the owning `openspec/specs/<capability>/spec.md`, and for each requirement SHALL list
-        a one-line summary (first sentence of the requirement text, without copying subsequent
-        paragraphs or full normative prose) linking to the spec, the deduplicated symbols whose
-        docstrings implement it with their `file:line`, each scenario with the tests tagged with its
-        ID, and the requirement's coverage state (unimplemented, untested, or implemented and
-        tested). The pages SHALL hold no commit hash and no pass or fail result, so they are the
-        same in every checkout; `lockstep status` gives pass or fail. A page for a capability that
-        no longer exists SHALL be removed.
+        `layout:` section), `lockstep check project` SHALL write `<generated_dir>/wiki/index.md`
+        (`docs/generated/wiki/index.md` by default, or `generated/wiki/index.md` when
+        `generated_dir: generated` is set or an existing legacy `generated/` directory is present
+        without `docs/generated/` or `docs/INDEX.md`), with one line per OpenSpec capability (its
+        summary and a link to its page), a `## Pre-code contracts` section listing discovered
+        pre-code contract files (architecture/UML diagrams such as `*.c4`/`*.puml`/`*.mmd`,
+        `docs/GOAL.md`, `docs/architecture/GOAL.md`, `docs/architecture/arc42.md`,
+        `docs/UI_MODEL.md`, `docs/REVIEW_BRIEF.md`, files under `docs/model/`, `schemas/`,
+        `docs/schemas/`, `human-facing/`, semantic-spectrum/domain-model files under `docs/`, and
+        non-normative `research/` synthesis pages excluding `research/raw/` and `README.md`, with
+        one-line file-local summaries and relative links and zero duplicated prose), and
+        `<generated_dir>/wiki/<capability>.md` for each capability; when `file_index: true` is set,
+        it SHALL also write `<generated_dir>/files.md` (`docs/generated/files.md` by default) from
+        file-local metadata without requiring `layout:`. Each capability page SHALL be purely
+        navigational: it SHALL link to `index.md` and to the owning
+        `openspec/specs/<capability>/spec.md`, and for each requirement SHALL list a one-line
+        summary (first sentence of the requirement text, without copying subsequent paragraphs or
+        full normative prose) linking to the spec, the deduplicated symbols whose docstrings
+        implement it with their `file:line`, each scenario with the tests tagged with its ID, and
+        the requirement's coverage state (unimplemented, untested, or implemented and tested). The
+        pages SHALL hold no commit hash and no pass or fail result, so they are the same in every
+        checkout; `lockstep status` gives pass or fail. A page for a capability that no longer
+        exists SHALL be removed.
     project-wiki/project-check-fails-on-stale-or-unreachable-wiki-pages: `lockstep check project
-        --check` SHALL name each `generated/wiki/` page that differs from what would be written, and
-        SHALL exit 1. It SHALL also report each generated page that is more than two links from the
-        index or whose link has no summary beside it, and exit 1.
+        --check` SHALL name each `<generated_dir>/wiki/` page (`docs/generated/wiki/` by default, or
+        `generated/wiki/` when configured/legacy) that differs from what would be written, and SHALL
+        exit 1. It SHALL also report each generated page that is more than two links from the index
+        or whose link has no summary beside it, and exit 1.
 """
 
 from __future__ import annotations
 
 import ast
 import json
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -56,10 +63,10 @@ import yaml
 
 from lockstep.plumbing.openspec_io import read_plan
 from lockstep.checks_domain.status_report import CHANGED, Report, Row
-from lockstep.plumbing.layout_io import _data
+from lockstep.plumbing.layout_io import _data, generated_paths
 
-WIKI_DIR = Path("generated/wiki")
-FILES_PAGE = Path("generated/files.md")
+WIKI_DIR = Path("docs/generated/wiki")
+FILES_PAGE = Path("docs/generated/files.md")
 RESULTS_PAGE = WIKI_DIR / "results.md"  # build output, ignored by git: pass or fail at this checkout
 MARKER = "<!-- generated by `lockstep check project`; do not edit -->"
 _PURPOSE = re.compile(r"^## Purpose[ \t]*\n+(.+?)(?:\n\s*\n|\Z)", re.MULTILINE | re.DOTALL)
@@ -80,7 +87,7 @@ _CONTRACT_KEYWORDS = ("semantic-spectrum", "semantic_spectrum", "domain-model", 
 
 def _is_pre_code_contract(rel: str) -> bool:
     """True when `rel` is a non-code contract, diagram, schema, UI model, or research synthesis file."""
-    if rel.startswith(("template/", "tests/", "generated/", "openspec/", "research/raw/", ".")):
+    if rel == "docs/INDEX.md" or rel.startswith(("template/", "tests/", "generated/", "docs/generated/", "openspec/", "research/raw/", ".")):
         return False
     name = Path(rel).name
     if name == ".gitkeep" or name.upper() == "README.MD":
@@ -120,12 +127,16 @@ def enabled(root: Path) -> bool:
     return value
 
 
-def _link(where: str) -> str:
-    """A `file:line` as a Markdown link, relative to a page in generated/wiki/ so it is the same in every checkout."""
+def _rel_from(root: Path, base_dir: Path, rel: str) -> str:
+    return quote(os.path.relpath((root / rel).resolve(), (root / base_dir).resolve()).replace(os.sep, "/"), safe="/")
+
+
+def _link(root: Path, wiki_dir: Path, where: str) -> str:
+    """A `file:line` as a Markdown link, relative to `wiki_dir` so it is the same in every checkout."""
     path, _, number = where.rpartition(":")
     if not number.isdigit():
-        return f"[`{where}`](../../{where})"
-    return f"[`{where}`](../../{path}#L{number})"
+        return f"[`{where}`]({_rel_from(root, wiki_dir, where)})"
+    return f"[`{where}`]({_rel_from(root, wiki_dir, path)}#L{number})"
 
 
 def _label(requirement: Row, scenarios: list[Row]) -> str:
@@ -160,33 +171,35 @@ def _summary(root: Path, capability: str, rows: list[str], coverage: Report) -> 
     return f"{len(rows)} requirement(s), none described yet"
 
 
-def _capability_page(capability: str, ids: list[str], coverage: Report, text: dict[str, str]) -> str:
+def _capability_page(root: Path, wiki_dir: Path, results_rel: str, capability: str, ids: list[str], coverage: Report, text: dict[str, str]) -> str:
     """One navigational capability page: one-line summaries linking to the spec, deduplicated code links, and tests."""
     spec_path = coverage.requirements[ids[0]].where
     lines = [f"# {capability}", "", MARKER, "",
-             f"[All capabilities](index.md) — Spec: [{spec_path}](../../{quote(spec_path, safe='/')}). "
-             "Pass or fail is not shown here: read `generated/wiki/results.md` after `make check`, or run `lockstep status`.", ""]
+             f"[All capabilities](index.md) — Spec: [{spec_path}]({_rel_from(root, wiki_dir, spec_path)}). "
+             f"Pass or fail is not shown here: read `{results_rel}` after `make check`, or run `lockstep status`.", ""]
     for ident in ids:
         row = coverage.requirements[ident]
         scenarios = [(i, s) for i, s in coverage.scenarios.items() if s.requirement == ident]
         summary = _first_sentence(text.get(ident, ""))
-        spec_link = f"[spec](../../{quote(row.where, safe='/')})"
+        spec_link = f"[spec]({_rel_from(root, wiki_dir, row.where)})"
         summary_line = f"{summary} ({spec_link})" if summary else f"See {spec_link}."
         lines += [f"## {ident.split('/', 1)[1].replace('-', ' ')}", "", f"ID: `{ident}` — Status: **{_label(row, [s for _, s in scenarios])}**", "",
                   summary_line, ""]
         impls = list(dict.fromkeys(zip(row.links, row.files, strict=True)))
         lines += ["Implemented by:" if impls else "Implemented by: nothing yet", ""]
-        lines += [f"- `{symbol}` — {_link(where)}" for symbol, where in impls]
+        lines += [f"- `{symbol}` — {_link(root, wiki_dir, where)}" for symbol, where in impls]
         lines += [""] if impls else []
         for sid, scenario in scenarios:
-            tests = ", ".join(f"`{t}` ({_link(w)})" for t, w in dict.fromkeys(zip(scenario.links, scenario.files, strict=True)))
+            tests = ", ".join(f"`{t}` ({_link(root, wiki_dir, w)})" for t, w in dict.fromkeys(zip(scenario.links, scenario.files, strict=True)))
             lines.append(f"- Scenario `{sid.split('/', 1)[1]}`: " + (f"tested by {tests}" if tests else "no test"))
         lines.append("")
     return "\n".join(lines).rstrip() + "\n"
 
 
 def _pages(root: Path, coverage: Report) -> dict[str, str]:
-    """Every page, keyed by its name inside generated/wiki/: the index, then one per capability."""
+    """Every page, keyed by its name inside `<generated_dir>/wiki/`: the index, then one per capability."""
+    paths = generated_paths(root)
+    wiki_dir, results_rel = paths.wiki_dir, paths.results_page.as_posix()
     plan, pending = read_plan(root), read_plan(root, changes=True)
     text = {**plan.text, **pending.text}
     by_capability: dict[str, list[str]] = {}
@@ -195,14 +208,14 @@ def _pages(root: Path, coverage: Report) -> dict[str, str]:
     index = ["# Generated wiki", "", MARKER, "",
              "One navigational page per OpenSpec capability: a one-line summary linking to the owning spec, "
              "the code that implements it, its tagged tests and its coverage state. Edit the specs, code or tests, not these pages.", "",
-             "Pass or fail at this checkout: `generated/wiki/results.md`, written by `make check` and not "
+             f"Pass or fail at this checkout: `{results_rel}`, written by `make check` and not "
              "committed (absent in a fresh clone until the check runs).", ""]
     out: dict[str, str] = {}
     if "index" in by_capability:
-        raise ValueError("an OpenSpec capability named `index` would overwrite generated/wiki/index.md; rename it")
+        raise ValueError(f"an OpenSpec capability named `index` would overwrite {wiki_dir.as_posix()}/index.md; rename it")
     for capability, ids in by_capability.items():
         index.append(f"- [{capability}]({capability}.md) — {_summary(root, capability, ids, coverage)}")
-        out[f"{capability}.md"] = _capability_page(capability, ids, coverage, text)
+        out[f"{capability}.md"] = _capability_page(root, wiki_dir, results_rel, capability, ids, coverage, text)
     if contracts := _pre_code_contracts(root):
         index += [
             "", "## Pre-code contracts", "",
@@ -211,7 +224,7 @@ def _pages(root: Path, coverage: Report) -> dict[str, str]:
             "",
         ]
         for rel, summary in contracts:
-            index.append(f"- [{rel}](../../{quote(rel, safe='/')}) — {summary}")
+            index.append(f"- [{rel}]({_rel_from(root, wiki_dir, rel)}) — {summary}")
     out["index.md"] = "\n".join(index) + "\n"
     return out
 
@@ -311,24 +324,30 @@ def _file_summary(root: Path, rel: str, purposes: dict[str, str]) -> str:
 
 
 def _file_index_page(root: Path) -> str:
-    """Render `generated/files.md` directly from each tracked file's own docstring, front matter, or heading."""
+    """Render `<generated_dir>/files.md` directly from each tracked file's own docstring, front matter, or heading."""
+    paths = generated_paths(root)
+    files_dir = paths.files_page.parent
+    index_rel = paths.index_page.as_posix()
+    wiki_rel = paths.wiki_dir.as_posix()
+    files_rel = paths.files_page.as_posix()
     purposes = {str(r["path"]): str(r.get("purpose") or "") for r in (_data(root).get("layout") or []) if isinstance(r, dict) and r.get("path")}
     nav = []
     if enabled(root):
-        nav.append("[generated/INDEX.md](INDEX.md)")
+        nav.append(f"[{index_rel}]({_rel_from(root, files_dir, index_rel)})")
     if (root / "wiki/index.md").is_file():
-        nav.append("[wiki/index.md](../wiki/index.md)")
+        nav.append(f"[wiki/index.md]({_rel_from(root, files_dir, 'wiki/index.md')})")
     if enabled(root):
-        nav.append("[generated/wiki/index.md](wiki/index.md)")
+        nav.append(f"[{wiki_rel}/index.md]({_rel_from(root, files_dir, f'{wiki_rel}/index.md')})")
     nav_line = (" Navigation: " + ", ".join(nav) + ".") if nav else ""
     lines = ["# Every file in this repository", "", MARKER, "",
              "Tracked files with one-line summaries extracted from each file's own docstring, front matter, or heading. "
              "Edit the owning file, not this page; refresh with `uv run lockstep check project`." + nav_line, "",
              "| File | Summary |", "| --- | --- |"]
+    skip_generated = {files_rel, index_rel, paths.results_page.as_posix(), "docs/status.md", "docs/links.json"}
     for rel in sorted(_tracked_files(root)):
-        if rel in (FILES_PAGE.as_posix(), "generated/INDEX.md") or (rel.startswith("generated/wiki/") and rel.endswith(".md")):
+        if rel in skip_generated or (rel.startswith(f"{wiki_rel}/") and rel.endswith(".md")):
             continue
-        lines.append(f"| [{rel}](../{quote(rel, safe='/')}) | {_file_summary(root, rel, purposes)} |")
+        lines.append(f"| [{rel}]({_rel_from(root, files_dir, rel)}) | {_file_summary(root, rel, purposes)} |")
     return "\n".join(lines) + "\n"
 
 
@@ -344,10 +363,11 @@ def wiki_contents(root: Path, coverage: Report) -> dict[Path, str]:
     """
     if not enabled(root):
         return {}
-    from lockstep.checks_domain.routing_index import ROUTING_INDEX, render_routing_index
+    from lockstep.checks_domain.routing_index import render_routing_index
 
-    out = {root / WIKI_DIR / name: body for name, body in _pages(root, coverage).items()}
-    out[root / ROUTING_INDEX] = render_routing_index(root, coverage)
+    paths = generated_paths(root)
+    out = {root / paths.wiki_dir / name: body for name, body in _pages(root, coverage).items()}
+    out[root / paths.index_page] = render_routing_index(root, coverage)
     return out
 
 
@@ -372,12 +392,13 @@ def orphan_pages(root: Path, keep: set[Path]) -> list[Path]:
         keep: The paths `wiki_contents` returned.
 
     Returns:
-        Existing `generated/wiki/*.md` files carrying the generator's marker that are not in `keep`.
+        Existing `<generated_dir>/wiki/*.md` files carrying the generator's marker that are not in `keep`.
     """
     if not enabled(root):
         return []
-    return [p for p in sorted((root / WIKI_DIR).glob("*.md"))
-            if p not in keep and p != root / RESULTS_PAGE and MARKER in p.read_text(encoding="utf-8")]
+    paths = generated_paths(root)
+    return [p for p in sorted((root / paths.wiki_dir).glob("*.md"))
+            if p not in keep and p != root / paths.results_page and MARKER in p.read_text(encoding="utf-8")]
 
 
 def results_page(status: Report) -> str:

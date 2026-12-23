@@ -9,7 +9,7 @@ import subprocess
 
 import yaml
 
-from lockstep.contracts import outside_fences
+from lockstep.contracts import ConfigError, GENERATED_DIRS, GeneratedPaths, outside_fences
 from lockstep.plumbing.openspec_io import _comment_implementers, implementers
 from lockstep.plumbing.openspec_io import read_requirements
 
@@ -132,19 +132,22 @@ NOT_DOCUMENTS = ("README.MD", "AGENTS.MD", "CLAUDE.MD")  # instruction and front
 _NORMATIVE_REQ = re.compile(r"^ {0,3}#{3,4}[ \t]+Requirement:[ \t]*\S+", re.MULTILINE)
 _IMPLEMENTS_LINE = re.compile(r"^[ \t]*Implements:[ \t]*\S+", re.MULTILINE)
 _STANDARD_HOMES: dict[str, str] = {
-    "wiki/": "Navigational build wiki (progressive-disclosure index and curated guides)",
-    "docs/index.md": "The reading order: the front page of the documentation",
+    "wiki/": "Navigational build wiki (research/knowledge repositories only)",
+    "docs/INDEX.md": "Auto-generated routing front door (never edit; rebuilt by lockstep check project)",
+    "docs/generated/": "Auto-generated file catalog and capability pages (never edit; rebuilt by lockstep check project)",
+    "docs/GUIDE.md": "Workflow guide and reading notes",
+    "docs/index.md": "Legacy reading order front page (prefer docs/GUIDE.md to avoid Windows/macOS collision with docs/INDEX.md)",
     "docs/GOAL.md": "What this repository is for (1-page forward-intent contract)",
     "docs/REVIEW_BRIEF.md": "Self-contained current-state briefing (deliverable, domain bar, methodology, verified evidence, known limits)",
     "docs/UI_MODEL.md": "UI Object Model contract for frontend repositories (alias alongside human-facing/)",
-    "docs/architecture/": "Design: what the system should be (arc42, LikeC4 or UML diagrams, contracts)",
+    "docs/architecture/": "Design: what the system should be (arc42, LikeC4 or UML diagrams)",
     "docs/decisions/": "Decision records: one accepted choice each, with its reason",
     "docs/model/": "Domain models, semantic spectra, and system model traces",
     "docs/planning/": "Planning ledgers and open questions",
     "docs/reference/": "The API reference page built from docstrings",
     "docs/specs/": "Generated: the documentation site's copy of openspec/specs (make docs-specs); never edit",
     "openspec/": "Normative requirements (openspec/specs/) and change proposals (openspec/changes/)",
-    "generated/": "Generator output, rebuilt from its inputs; never edit",
+    "generated/": "Legacy generator output, rebuilt from its inputs; never edit",
     "research/": "Non-normative research: immutable research/raw/ inputs and synthesis (human promotion required for openspec/specs/)",
     "proposals/": "Design and architecture proposals before promotion into openspec/",
     "experiments/": "Bounded scratchpads and empirical experiments",
@@ -155,6 +158,62 @@ _STANDARD_HOMES: dict[str, str] = {
     "operations/": "Operational procedures, monitoring, and incident runbooks",
     "datasets/": "Dataset manifests, schemas, and provenance notes",
 }
+
+
+def _has_exact_docs_index(root: Path) -> bool:
+    docs_dir = root / "docs"
+    return docs_dir.is_dir() and "INDEX.md" in {p.name for p in docs_dir.iterdir()}
+
+
+def generated_paths(root: Path) -> GeneratedPaths:
+    """Resolve repo-relative generated-doc paths (`docs/INDEX.md` + `docs/generated/` by default, or legacy `generated/`)."""
+    raw = _data(root).get("generated_dir")
+    if raw is not None:
+        cleaned = raw.strip().strip("/") if isinstance(raw, str) else ""
+        if cleaned not in GENERATED_DIRS:
+            raise ConfigError(f"{SIDE_FILE}: generated_dir must be one of {', '.join(GENERATED_DIRS)}, got {raw!r}")
+        chosen = cleaned
+    elif (root / "generated").is_dir() and not (root / "docs/generated").is_dir() and not _has_exact_docs_index(root):
+        chosen = "generated"
+    else:
+        chosen = "docs/generated"
+    base = Path(chosen)
+    index_page = Path("docs/INDEX.md") if chosen == "docs/generated" else base / "INDEX.md"
+    wiki_dir = base / "wiki"
+    return GeneratedPaths(base, index_page, base / "files.md", wiki_dir, wiki_dir / "results.md")
+
+
+def is_generated_doc_path(rel: str) -> bool:
+    """True when `rel` is a Lockstep-generated doc target (`docs/INDEX.md`, `docs/generated/...`, or legacy `generated/...`)."""
+    norm = rel.strip("/")
+    return norm == "docs/INDEX.md" or norm.startswith(("docs/generated/", "generated/"))
+
+
+def is_generated_wiki_exempt(rel: str) -> bool:
+    """True for generated wiki/index/catalog outputs exempt from layout rows (while still flagging stray files like `generated/other.md`)."""
+    from pathlib import PurePosixPath
+
+    p = PurePosixPath(rel)
+    if rel in ("docs/INDEX.md", "docs/generated/files.md", "generated/INDEX.md", "generated/files.md"):
+        return True
+    return p.parent in (PurePosixPath("docs/generated/wiki"), PurePosixPath("generated/wiki")) and rel.endswith(".md")
+
+
+def check_docs_index_case_collision(root: Path, index_page: Path, marker: str) -> None:
+    """Fail closed if writing `docs/INDEX.md` would overwrite a hand-written lowercase `docs/index.md` on NTFS/APFS."""
+    if index_page != Path("docs/INDEX.md"):
+        return
+    docs_dir = root / "docs"
+    if not docs_dir.is_dir():
+        return
+    names = {p.name for p in docs_dir.iterdir()}
+    if "index.md" in names:
+        text = (docs_dir / "index.md").read_text(encoding="utf-8", errors="replace")
+        if marker not in text:
+            raise ValueError(
+                "docs/index.md exists without the Lockstep generated marker and collides with docs/INDEX.md on "
+                "case-insensitive filesystems; rename docs/index.md (e.g. to docs/GUIDE.md) or set `generated_dir: generated` in lockstep.yaml"
+            )
 
 
 def standard_document_homes() -> dict[str, str]:

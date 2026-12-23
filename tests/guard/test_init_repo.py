@@ -25,7 +25,7 @@ def _snapshot(root: Path) -> dict[str, bytes]:
     return {p.relative_to(root).as_posix(): p.read_bytes() for p in root.rglob("*") if p.is_file() and ".git/" not in p.as_posix()}
 
 
-@pytest.mark.req("init-repo/fresh-repository-gets-all-four", existing=True)
+@pytest.mark.req("init-repo/fresh-repository-gets-all-four")
 def test_fresh_repository_gets_all_four(tmp_path, capsys):
     root = _git_repo(tmp_path / "r")
     assert init_repo(root, owner="Acme") == 0
@@ -57,7 +57,7 @@ def test_fresh_repository_gets_all_four(tmp_path, capsys):
     assert ".lockstep/" in (root / ".gitignore").read_text().splitlines()
     out = capsys.readouterr().out
     assert all(f"wrote   {rel}" in out for rel in FILES)
-    assert "lockstep check project" in out and "generated/INDEX.md" in out and "generated/wiki/index.md" in out
+    assert "lockstep check project" in out and "docs/INDEX.md" in out and "docs/generated/wiki/index.md" in out
     # Q27: warn clearly when core.hooksPath overrides lefthook.yml (naming pre-push).
     custom = _git_repo(tmp_path / "custom-hooks")
     subprocess.run(["git", "-C", str(custom), "config", "--local", "core.hooksPath", "/tmp/other-hooks"], check=True)

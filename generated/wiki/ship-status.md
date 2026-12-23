@@ -29,6 +29,6 @@ Implemented by:
 
 - `lockstep.ship_domain.ship_status` — [`src/lockstep/ship_domain/ship_status.py:1`](../../src/lockstep/ship_domain/ship_status.py#L1)
 
-- Scenario `the-status-is-posted-between-push-and-merge`: tested by `tests/ship/test_ship_merge.py::test_a_ship_status_is_posted_on_the_checked_head_before_the_merge` ([`tests/ship/test_ship_merge.py:2043`](../../tests/ship/test_ship_merge.py#L2043))
-- Scenario `a-failed-post-does-not-stop-the-merge`: tested by `tests/ship/test_ship_merge.py::test_a_refused_status_post_is_logged_and_the_merge_proceeds` ([`tests/ship/test_ship_merge.py:2057`](../../tests/ship/test_ship_merge.py#L2057))
-- Scenario `the-setting-false-posts-nothing`: tested by `tests/ship/test_ship_merge.py::test_post_status_false_posts_nothing` ([`tests/ship/test_ship_merge.py:2065`](../../tests/ship/test_ship_merge.py#L2065)), `tests/ship/test_ship_merge.py::test_a_malformed_post_status_refuses_naming_it` ([`tests/ship/test_ship_merge.py:2073`](../../tests/ship/test_ship_merge.py#L2073))
+- Scenario `the-status-is-posted-between-push-and-merge`: tested by `tests/ship/test_ship_merge.py::test_a_ship_status_is_posted_on_the_checked_head_before_the_merge` ([`tests/ship/test_ship_merge.py:2058`](../../tests/ship/test_ship_merge.py#L2058))
+- Scenario `a-failed-post-does-not-stop-the-merge`: tested by `tests/ship/test_ship_merge.py::test_a_refused_status_post_is_logged_and_the_merge_proceeds` ([`tests/ship/test_ship_merge.py:2072`](../../tests/ship/test_ship_merge.py#L2072))
+- Scenario `the-setting-false-posts-nothing`: tested by `tests/ship/test_ship_merge.py::test_post_status_false_posts_nothing` ([`tests/ship/test_ship_merge.py:2080`](../../tests/ship/test_ship_merge.py#L2080)), `tests/ship/test_ship_merge.py::test_a_malformed_post_status_refuses_naming_it` ([`tests/ship/test_ship_merge.py:2088`](../../tests/ship/test_ship_merge.py#L2088))

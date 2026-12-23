@@ -197,6 +197,7 @@ def _check_format(repo: Path, base_ref: str) -> int:
         (("RESULT arch-check ",), ["check", "arch", "check"], "check-format: lockstep check arch check", 20),
         (("RESULT sources ",), ["check", "sources"], "check-format: lockstep check sources", 20),
         (("docmeta: ",), ["check", "docmeta"], "check-format: lockstep check docmeta", 20),
+        (("RESULT docs ", "docs: skipped (off)"), ["check", "docs"], "check-format: lockstep check docs", 20),
         (("RESULT test-first ",), ["check", "test-first", "--base", base_ref], "check-format: lockstep check test-first", 20),
         (("RESULT changed ",), ["check", "changed", "--base", base_ref], "check-format: lockstep check changed", 20),
         (("RESULT suppressions ",), ["check", "suppressions", "--base", base_ref], "check-format: lockstep check suppressions", 20),
@@ -313,9 +314,10 @@ def _run_tests_and_status(repo: Path, base_ref: str, scope: str) -> int:
     code = (
         "import sys; from pathlib import Path; "
         "from lockstep.checks_domain.status_report import record_tree_cli, report; "
-        "from lockstep.checks_domain.project_wiki import RESULTS_PAGE, results_page; "
-        "r = Path(sys.argv[1]); "
-        "(r / RESULTS_PAGE).write_text(results_page(report(r)), encoding='utf-8'); "
+        "from lockstep.checks_domain.project_wiki import results_page; "
+        "from lockstep.plumbing.layout_io import generated_paths; "
+        "r = Path(sys.argv[1]); p = r / generated_paths(r).results_page; p.parent.mkdir(parents=True, exist_ok=True); "
+        "p.write_text(results_page(report(r)), encoding='utf-8'); "
         "sys.exit(record_tree_cli([]))"
     )
     if _run_streamed(repo, ["-c", code, str(repo)]) != 0:

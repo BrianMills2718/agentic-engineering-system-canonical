@@ -67,19 +67,20 @@ Requirement text (generated):
         front-matter `description:` / `## Purpose` / `# Heading`, or comment/type fallback), linked
         from `wiki/index.md`.
     check-layout/each-check-can-be-set-to-block-warn-or-off-in-lockstep-yaml: `lockstep check
-        <name>` (`trace`, `arch`, `test-first`, `sources`, `docmeta` and the others) SHALL read
-        `checks:` in `lockstep.yaml` at the repository root, where each check is `block` (the
-        default when absent or when there is no file), `warn` or `off`; `seams` and `mutation` SHALL
-        instead be `off` when absent (`layout` is `block` when a layout/`document_homes:` plan
-        exists and `off` otherwise), `core-model` SHALL be `warn` when absent, and a bare YAML `on`
-        SHALL mean `block`. A failing `block` check SHALL exit 1; a failing `warn` check SHALL print
-        a `warning:` line and exit 0; an `off` check SHALL not run, SHALL print `skipped (off)` and
-        exit 0. A retired check name (such as `helper-reuse`) set to `off` SHALL be silently ignored
-        for backward compatibility, while setting a retired check name to `warn`, `block`, or any
-        other value, or setting an invalid mode or any unknown check name, SHALL exit 2 naming it.
-        The file's `sources.human_pattern` (default `brian`), `owner` (no default) and `likec4`
-        (default `1.60.0`) settings SHALL be read from the same file. `lockstep check` with no name,
-        or only `--repo`, `--base` and `--json`, SHALL keep running the whole-tree plan check.
+        <name>` (`trace`, `arch`, `test-first`, `sources`, `docmeta`, `docs` and the others) SHALL
+        read `checks:` in `lockstep.yaml` at the repository root, where each check is `block` (the
+        default when absent or when there is no file), `warn` or `off`; `seams`, `mutation`, and
+        `docs` SHALL instead be `off` when absent (`layout` is `block` when a
+        layout/`document_homes:` plan exists and `off` otherwise), `core-model` SHALL be `warn` when
+        absent, and a bare YAML `on` SHALL mean `block`. A failing `block` check SHALL exit 1; a
+        failing `warn` check SHALL print a `warning:` line and exit 0; an `off` check SHALL not run,
+        SHALL print `skipped (off)` and exit 0. A retired check name (such as `helper-reuse`) set to
+        `off` SHALL be silently ignored for backward compatibility, while setting a retired check
+        name to `warn`, `block`, or any other value, or setting an invalid mode or any unknown check
+        name, SHALL exit 2 naming it. The file's `sources.human_pattern` (default `brian`), `owner`
+        (no default) and `likec4` (default `1.60.0`) settings SHALL be read from the same file.
+        `lockstep check` with no name, or only `--repo`, `--base` and `--json`, SHALL keep running
+        the whole-tree plan check.
     check-layout/every-refusal-in-a-layout-repository-names-a-layout-command: In a layout
         repository, the whole-tree commit check SHALL judge a planned file's docstring the same way
         the edit hook does (allowing pointer-only files). A refusal for an undeclared, removed or
@@ -87,9 +88,10 @@ Requirement text (generated):
         to declare it. Every edit-hook refusal SHALL end by pointing to the layout rows in
         `lockstep.yaml` and to `uv run lockstep show <file>`, and SHALL NOT point to `python -m
         lockstep.wiki`.
-    check-layout/generated-wiki-pages-need-no-layout-row: A file under `generated/wiki/` SHALL NOT
-        be reported as unplanned in a layout repository, and the Markdown file cap SHALL NOT count
-        it.
+    check-layout/generated-wiki-pages-need-no-layout-row: A file under `docs/generated/wiki/` or
+        `generated/wiki/` (as well as `docs/INDEX.md`, `docs/generated/files.md`,
+        `generated/INDEX.md`, and `generated/files.md`) SHALL NOT be reported as unplanned in a
+        layout repository, and the Markdown file cap SHALL NOT count it.
     check-layout/lockstep-cli-entrypoint-does-not-import-legacy-agentic-engineering-system: The
         `lockstep` console entrypoint (`lockstep.cli:cli`) SHALL dispatch `check`, `refresh`,
         `init`, `layout`, `seams`, `status`, `show`, `accept`, `run-plan`, `record-tree`,
@@ -313,7 +315,7 @@ from lockstep.cli import _CLI_USAGE, _SUBCOMMANDS, cli  # noqa: F401, E402  # re
 
 from pathlib import Path, PurePosixPath
 
-from lockstep.plumbing.layout_io import _governed_at, artifact_for_path, convention_capability, has_layout, is_governed, target, under_governed
+from lockstep.plumbing.layout_io import _governed_at, artifact_for_path, convention_capability, has_layout, is_generated_wiki_exempt, is_governed, target, under_governed
 from lockstep.plumbing.side_file import SIDE_FILE, load_side_file
 
 
@@ -339,8 +341,7 @@ def unplanned_reason(root: Path, rel: str, base: str | None = None) -> str | Non
         return f"{rel} cannot be checked against the side file: {exc}. Fix {SIDE_FILE} first."
     if artifact_for_path(root, rel) is not None:
         return None
-    if ((PurePosixPath(rel).parent == PurePosixPath("generated/wiki") and rel.endswith(".md"))
-            or rel in ("generated/INDEX.md", "generated/files.md")):
+    if is_generated_wiki_exempt(rel):
         return None  # generator output of `lockstep check project` (lockstep.checks_domain.project_wiki), not a planned file
     if not is_governed(root, rel, base):
         return None

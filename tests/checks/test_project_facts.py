@@ -439,7 +439,7 @@ def test_link_field_renders_relative_links(tmp_path):
     assert run(['project', '--repo', str(root)]) == 2
 
 
-@pytest.mark.req('project-facts/installed-post-edit-hook-refreshes-and-precommit-rejects-stale', existing=True)
+@pytest.mark.req('project-facts/installed-post-edit-hook-refreshes-and-precommit-rejects-stale')
 def test_refresh_updates_generated_wiki_and_file_index_on_source_edit(tmp_path, monkeypatch):
     import io
     from lockstep.checks_domain.project_facts import refresh_cli
@@ -452,21 +452,21 @@ def test_refresh_updates_generated_wiki_and_file_index_on_source_edit(tmp_path, 
     mod = root / 'src/pkg/mod.py'
     mod.write_text('"""Initial summary."""\n')
     project.project(root)
-    assert 'Status: **unimplemented**' in (root / 'generated/wiki/core.md').read_text()
-    assert 'Initial summary.' in (root / 'generated/files.md').read_text()
+    assert 'Status: **unimplemented**' in (root / 'docs/generated/wiki/core.md').read_text(encoding='utf-8')
+    assert 'Initial summary.' in (root / 'docs/generated/files.md').read_text(encoding='utf-8')
     mod.write_text('"""Updated reactive summary.\n\nImplements: core/do-thing\n"""\n')
     monkeypatch.chdir(root)
     monkeypatch.setattr(sys, 'stdin', io.StringIO(json.dumps({
         'cwd': str(root), 'tool_name': 'Edit', 'tool_input': {'file_path': str(mod)}})))
     assert refresh_cli(['--client', 'claude']) == 0
-    assert 'Status: **implemented, a scenario has no test**' in (root / 'generated/wiki/core.md').read_text()
-    assert 'Updated reactive summary.' in (root / 'generated/files.md').read_text()
-    trace = json.loads(next((root / '.lockstep').glob('projection-*.jsonl')).read_text().splitlines()[-1])
-    assert 'generated/wiki/core.md' in trace['rewrote'] and 'generated/files.md' in trace['rewrote']
+    assert 'Status: **implemented, a scenario has no test**' in (root / 'docs/generated/wiki/core.md').read_text(encoding='utf-8')
+    assert 'Updated reactive summary.' in (root / 'docs/generated/files.md').read_text(encoding='utf-8')
+    trace = json.loads(next((root / '.lockstep').glob('projection-*.jsonl')).read_text(encoding='utf-8').splitlines()[-1])
+    assert 'docs/generated/wiki/core.md' in trace['rewrote'] and 'docs/generated/files.md' in trace['rewrote']
     targets = {o['target']: o['sha256'] for o in trace['outputs']}
-    assert 'generated/wiki/core.md' in targets and len(targets['generated/wiki/core.md']) == 64
-    assert 'generated/files.md' in targets and len(targets['generated/files.md']) == 64
-    # Editing a non-.py/.md file (e.g. pyproject.toml) also refreshes generated/files.md when file_index: true.
+    assert 'docs/generated/wiki/core.md' in targets and len(targets['docs/generated/wiki/core.md']) == 64
+    assert 'docs/generated/files.md' in targets and len(targets['docs/generated/files.md']) == 64
+    # Editing a non-.py/.md file (e.g. pyproject.toml) also refreshes docs/generated/files.md when file_index: true.
     toml = root / 'pyproject.toml'
     toml.write_text('# Project metadata updated\n[project]\nname = "demo"\n')
     subprocess.run(['git', 'init', '-q', str(root)], check=True)
@@ -474,8 +474,8 @@ def test_refresh_updates_generated_wiki_and_file_index_on_source_edit(tmp_path, 
     monkeypatch.setattr(sys, 'stdin', io.StringIO(json.dumps({
         'cwd': str(root), 'tool_name': 'Edit', 'tool_input': {'file_path': str(toml)}})))
     assert refresh_cli(['--client', 'claude']) == 0
-    assert 'pyproject.toml' in (root / 'generated/files.md').read_text()
-    # Newly created untracked (non-ignored) file is indexed into generated/files.md before git add.
+    assert 'pyproject.toml' in (root / 'docs/generated/files.md').read_text(encoding='utf-8')
+    # Newly created untracked (non-ignored) file is indexed into docs/generated/files.md before git add.
     (root / '.gitignore').write_text('ignored.tmp\n')
     (root / 'ignored.tmp').write_text('skip\n')
     fresh = root / 'src/pkg/fresh.py'
@@ -483,7 +483,7 @@ def test_refresh_updates_generated_wiki_and_file_index_on_source_edit(tmp_path, 
     monkeypatch.setattr(sys, 'stdin', io.StringIO(json.dumps({
         'cwd': str(root), 'tool_name': 'Write', 'tool_input': {'file_path': str(fresh)}})))
     assert refresh_cli(['--client', 'claude']) == 0
-    files_md = (root / 'generated/files.md').read_text()
+    files_md = (root / 'docs/generated/files.md').read_text(encoding='utf-8')
     assert 'src/pkg/fresh.py' in files_md and 'Fresh untracked module.' in files_md
     assert 'ignored.tmp' not in files_md
     # Read-only Bash commands (including 2>/dev/null, quoted | in grep, and rtk wrapper) skip refresh.
@@ -518,8 +518,8 @@ def test_antigravity_posttooluse_refreshes_generated_wiki_and_prints_valid_json(
     monkeypatch.setattr(sys, 'stdin', io.StringIO(json.dumps(payload)))
     assert refresh_cli(['--client', 'antigravity']) == 0
     assert json.loads(capsys.readouterr().out) == {}
-    assert (root / 'generated/wiki/index.md').is_file()
-    assert 'Initial module.' in (root / 'generated/files.md').read_text()
+    assert (root / 'docs/generated/wiki/index.md').is_file()
+    assert 'Initial module.' in (root / 'docs/generated/files.md').read_text(encoding='utf-8')
     assert 'Requirement text (generated):' in mod.read_text()
     assert 'core/do-thing: The tool SHALL do the thing.' in mod.read_text()
 

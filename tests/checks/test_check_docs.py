@@ -1,0 +1,122 @@
+"""Tests for `lockstep check docs`: standard docs layout, clean docs/architecture/, software wiki/ ban, relative links, and governed Status:."""
+
+from pathlib import Path
+import subprocess
+
+import pytest
+
+from lockstep.checks_cli import run
+
+
+def _write(root: Path, rel: str, text: str) -> Path:
+    path = root / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def _make_clean_repo(tmp_path: Path) -> Path:
+    """Create a minimal git repo that satisfies every default `lockstep check docs` rule."""
+    _write(tmp_path, "lockstep.yaml", "schema: lockstep.side.v1\nchecks:\n  docs: block\n")
+    _write(tmp_path, "docs/GOAL.md", "# Goal\n\nSee [architecture](architecture/arc42.md#overview).\n")
+    _write(tmp_path, "docs/architecture/arc42.md", "# Architecture\n\nSee [model](model.c4) and [decisions](../decisions/DECISIONS.md).\n")
+    _write(tmp_path, "docs/architecture/model.c4", "model {}\n")
+    _write(tmp_path, "docs/decisions/DECISIONS.md", "# Decisions\n")
+    _write(tmp_path, "docs/REVIEW_BRIEF.md", "# Review Brief\n")
+    _write(tmp_path, "README.md", "# Demo\n\nRead [Goal](docs/GOAL.md) or visit [example](https://example.invalid).\n")
+    _write(tmp_path, "AGENTS.md", "# Agents\n\nSee [decisions](docs/decisions/).\n")
+    subprocess.run(["git", "-C", str(tmp_path), "init", "-q", "-b", "main"], check=True)
+    subprocess.run(["git", "-C", str(tmp_path), "add", "-A"], check=True)
+    return tmp_path
+
+
+@pytest.mark.req("check-docs/missing-required-doc-or-extra-architecture-file-blocks-under-checks-docs-block")
+def test_missing_required_doc_and_extra_architecture_file_block(tmp_path, capsys):
+    repo = _make_clean_repo(tmp_path)
+    assert run(["docs", "--repo", str(repo)]) == 0
+    assert "RESULT docs findings=0 exit=0" in capsys.readouterr().out
+
+    (repo / "docs/REVIEW_BRIEF.md").unlink()
+    _write(repo, "docs/architecture/EXTRA.md", "# Ad-hoc doc\n")
+    assert run(["docs", "--repo", str(repo)]) == 1
+    out = capsys.readouterr().out
+    assert "missing_required_doc" in out and "docs/REVIEW_BRIEF.md" in out
+    assert "extra_architecture_doc" in out and "docs/architecture/EXTRA.md" in out
+
+    # Explicit opt-in via docs.architecture_allow_extra + restoring REVIEW_BRIEF passes.
+    _write(repo, "docs/REVIEW_BRIEF.md", "# Review Brief\n")
+    _write(repo, "lockstep.yaml", "schema: lockstep.side.v1\nchecks:\n  docs: block\ndocs:\n  architecture_allow_extra: [EXTRA.md]\n")
+    assert run(["docs", "--repo", str(repo)]) == 0
+    assert "RESULT docs findings=0 exit=0" in capsys.readouterr().out
+
+    # Invalid docs config exits 2.
+    _write(repo, "lockstep.yaml", "schema: lockstep.side.v1\nchecks:\n  docs: block\ndocs:\n  repo_kind: hybrid\n")
+    assert run(["docs", "--repo", str(repo)]) == 2
+
+
+@pytest.mark.req("check-docs/hand-maintained-wiki-blocks-in-a-software-repo-and-is-allowed-in-a-research-repo")
+def test_wiki_forbidden_in_software_repo_and_allowed_in_research_repo(tmp_path, capsys):
+    repo = _make_clean_repo(tmp_path)
+    _write(repo, "wiki/index.md", "# Stale Wiki\n")
+    assert run(["docs", "--repo", str(repo)]) == 1
+    out = capsys.readouterr().out
+    assert "wiki_in_software_repo" in out and "wiki/index.md" in out and "repo_kind: research" in out
+
+    _write(repo, "lockstep.yaml", "schema: lockstep.side.v1\nchecks:\n  docs: block\ndocs:\n  repo_kind: research\n")
+    assert run(["docs", "--repo", str(repo)]) == 0
+    assert "RESULT docs findings=0 exit=0" in capsys.readouterr().out
+
+
+@pytest.mark.req("check-docs/broken-relative-markdown-link-blocks-while-valid-links-and-fenced-examples-pass")
+def test_broken_relative_markdown_link_blocks_while_valid_and_fenced_pass(tmp_path, capsys):
+    repo = _make_clean_repo(tmp_path)
+    _write(
+        repo,
+        "docs/GOAL.md",
+        "# Goal\n\n"
+        "Valid: [arc42](architecture/arc42.md#section-1).\n"
+        "Inline code ignored: `[fake](missing_inline.md)`.\n"
+        "Broken: [missing](../openspec/specs/missing/spec.md).\n\n"
+        "```md\n[fenced](missing_fenced.md)\n```\n",
+    )
+    assert run(["docs", "--repo", str(repo)]) == 1
+    out = capsys.readouterr().out
+    assert "broken_link" in out and "docs/GOAL.md" in out and "../openspec/specs/missing/spec.md" in out
+    assert "missing_inline.md" not in out and "missing_fenced.md" not in out
+
+    # Disabling check_links via lockstep.yaml passes cleanly.
+    _write(repo, "lockstep.yaml", "schema: lockstep.side.v1\nchecks:\n  docs: block\ndocs:\n  check_links: false\n")
+    assert run(["docs", "--repo", str(repo)]) == 0
+    capsys.readouterr()
+
+    # Re-enabling check_links and fixing the link also passes cleanly.
+    _write(repo, "lockstep.yaml", "schema: lockstep.side.v1\nchecks:\n  docs: block\n")
+    _write(repo, "docs/GOAL.md", "# Goal\n\nValid: [arc42](architecture/arc42.md#section-1).\n")
+    assert run(["docs", "--repo", str(repo)]) == 0
+
+
+@pytest.mark.req("check-docs/governed-behavior-module-without-status-line-blocks-until-status-is-added")
+def test_governed_behavior_module_requires_status_docstring(tmp_path, capsys):
+    repo = _make_clean_repo(tmp_path)
+    _write(repo, "lockstep.yaml", "schema: lockstep.side.v1\nchecks:\n  docs: block\ngoverned:\n  - src/pkg/\n")
+    _write(repo, "src/pkg/__init__.py", '"""Package marker."""\n')
+    _write(repo, "src/pkg/feature.py", '"""Does a feature without status.\n\nImplements: feature/req\n"""\n')
+    assert run(["docs", "--repo", str(repo)]) == 1
+    out = capsys.readouterr().out
+    assert "missing_status" in out and "src/pkg/feature.py" in out and "__init__.py" not in out
+
+    # warn mode warns and exits 0; off skips.
+    _write(repo, "lockstep.yaml", "schema: lockstep.side.v1\nchecks:\n  docs: warn\ngoverned:\n  - src/pkg/\n")
+    assert run(["docs", "--repo", str(repo)]) == 0
+    assert "warning: docs failed" in capsys.readouterr().out
+
+    # Adding Status: passes under block.
+    _write(repo, "lockstep.yaml", "schema: lockstep.side.v1\nchecks:\n  docs: block\ngoverned:\n  - src/pkg/\n")
+    _write(repo, "src/pkg/feature.py", '"""Does a feature.\n\nStatus: Active; runs feature cleanly.\n\nImplements: feature/req\n"""\n')
+    assert run(["docs", "--repo", str(repo)]) == 0
+
+
+def test_docs_check_defaults_to_off_for_legacy_repos(tmp_path, capsys):
+    _write(tmp_path, "lockstep.yaml", "schema: lockstep.side.v1\n")
+    assert run(["docs", "--repo", str(tmp_path)]) == 0
+    assert "docs: skipped (off)" in capsys.readouterr().out

@@ -11,18 +11,18 @@ Requirement text (generated):
         project`, fixed in AES code with no environment override) on the clean tree. When it exits 0
         and changed only generated text, `ship` SHALL commit exactly those files in one commit
         before the privacy read, the gates and the check see the head, and SHALL print the paths and
-        the commit's short ID. Generated text is a whole file under `generated/`, `docs/status.md`
-        or `docs/links.json`, or a marked generated block inside another file: a `Requirement text
-        (generated):` docstring block, a `<!-- lockstep status -->` (or older `code2check status`)
-        block, a `<!-- lockstep facts: ID -->` block, or the `<!-- lockstep:specs:start -->` block.
-        A file whose text outside those blocks differs after the run, ignoring blank lines, and any
-        other new or deleted file SHALL be refused naming the files. A regenerate command that exits
-        non-zero SHALL be refused with the tail of its output. After either refusal `ship` SHALL put
-        back every tracked file the run changed and remove every untracked file it added, commit
-        nothing and push nothing. The setting SHALL be read from the default branch, never the
-        branch being shipped; a value other than `on` or `off` SHALL refuse the merge naming
-        `ship.regenerate`. The check SHALL still run unchanged, so a failure that regeneration does
-        not fix still stops the merge.
+        the commit's short ID. Generated text is a whole file under `generated/`, `docs/generated/`,
+        `docs/INDEX.md`, `docs/status.md` or `docs/links.json`, or a marked generated block inside
+        another file: a `Requirement text (generated):` docstring block, a `<!-- lockstep status
+        -->` (or older `code2check status`) block, a `<!-- lockstep facts: ID -->` block, or the
+        `<!-- lockstep:specs:start -->` block. A file whose text outside those blocks differs after
+        the run, ignoring blank lines, and any other new or deleted file SHALL be refused naming the
+        files. A regenerate command that exits non-zero SHALL be refused with the tail of its
+        output. After either refusal `ship` SHALL put back every tracked file the run changed and
+        remove every untracked file it added, commit nothing and push nothing. The setting SHALL be
+        read from the default branch, never the branch being shipped; a value other than `on` or
+        `off` SHALL refuse the merge naming `ship.regenerate`. The check SHALL still run unchanged,
+        so a failure that regeneration does not fix still stops the merge.
 """
 import re
 import subprocess
@@ -47,8 +47,12 @@ def parse_regenerate_setting(data: Any) -> bool:
     return value == "on"
 
 
-WHOLE = ("generated/", "docs/status.md", "docs/links.json")  # files that are generated output from top to bottom
+WHOLE = ("generated/", "docs/generated/", "docs/INDEX.md", "docs/status.md", "docs/links.json")  # files that are generated output from top to bottom
 MARKED = re.compile(r"<!-- (lockstep facts: [^>]*|(?:lockstep|code2check) status:[^>]*|lockstep:specs:start) -->.*?<!-- (/lockstep facts: [^>]*|/(?:lockstep|code2check) status|lockstep:specs:end) -->", re.DOTALL)
+
+
+def _is_whole_generated(rel: str) -> bool:
+    return any(rel.startswith(w) if w.endswith("/") else rel == w for w in WHOLE)
 
 
 def _hand_text(text: str) -> list[str]:
@@ -62,7 +66,7 @@ def commit_regenerated(run: Any, repo: Path, command: str) -> str | None:
     result, git = run.step("regenerate the generated pages", shell_command(command)), ["git", "-C", str(repo)]
     entries = [e for e in subprocess.run([*git, "status", "--porcelain", "-z", "--untracked-files=all"], capture_output=True, text=True).stdout.split("\0") if len(e) > 3]
     paths = [e[3:] for e in entries]
-    others = [] if result.returncode else [p for p in paths if not (p.startswith(WHOLE[0]) or p in WHOLE) and (not (repo / p).is_file() or (
+    others = [] if result.returncode else [p for p in paths if not _is_whole_generated(p) and (not (repo / p).is_file() or (
         o := subprocess.run([*git, "show", f"HEAD:{p}"], capture_output=True, text=True)).returncode or _hand_text(o.stdout) != _hand_text((repo / p).read_text(errors="replace", encoding="utf-8")))]
     if result.returncode or others:  # put back every tracked file the run changed; remove every file it added and folders left empty
         subprocess.run([*git, "restore", "--source=HEAD", "--staged", "--worktree", "--", *[e[3:] for e in entries if not e.startswith("??")]], capture_output=True)

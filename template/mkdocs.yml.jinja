@@ -1,6 +1,9 @@
 site_name: {{ project_name }}
 site_url: http://localhost:8000/
 docs_dir: docs
+exclude_docs: |
+  INDEX.md
+  generated/
 plugins:
   - search
   - mkdocstrings:
@@ -14,7 +17,8 @@ plugins:
       markdown_description: '{{ description | replace("'", "''") }}'
       sections:
         Start:
-          - index.md
+          - GUIDE.md
+          - GOAL.md
           - architecture/arc42.md
           - status.md
         Requirements:

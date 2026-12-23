@@ -1890,6 +1890,21 @@ def regen_setting(work: Path, value: str | None) -> None:
     advance_main(work, "lockstep.yaml", "ship:\n  check: \"true\"\n" + (f"  regenerate: {value}\n" if value else ""))
 
 
+@pytest.mark.req("ship-regen/docs-index-and-docs-generated-count-as-generated-text")
+def test_docs_index_and_docs_generated_count_as_generated_text(repo, monkeypatch, capsys):
+    work, remote, _ = repo
+    regen_setting(work, None)
+    monkeypatch.setattr(
+        ship,
+        "REGENERATE",
+        "mkdir -p docs/generated && printf '# Index\\n' > docs/INDEX.md && printf 'fresh\\n' > docs/generated/files.md",
+    )
+    assert ship.main(["--repo", str(work), "--check", "test -f docs/INDEX.md && test -f docs/generated/files.md"]) == 0
+    assert git(work, "show", "HEAD:docs/INDEX.md") == "# Index"
+    assert git(work, "show", "HEAD:docs/generated/files.md") == "fresh"
+    assert git(work, "status", "--porcelain") == "" and on_remote(remote, "feature")
+
+
 @pytest.mark.req("ship-regen/a-stale-generated-page-is-regenerated-and-committed", existing=True)
 def test_a_stale_generated_page_is_regenerated_and_committed_before_the_check(repo, monkeypatch, capsys):
     work, remote, _ = repo

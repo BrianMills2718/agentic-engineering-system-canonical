@@ -1,47 +1,63 @@
-"""Render the committed `generated/INDEX.md` routing front door from owning docs, specs, and 1-to-1 docstring Status: lines.
+"""Render the committed routing front door (`docs/INDEX.md`, or legacy `generated/INDEX.md`) from owning docs, specs, and 1-to-1 docstring Status: lines.
 
-Status: Active; generates `generated/INDEX.md` with goal, open questions, and 1-to-1 upward docstring `Status:`.
+Status: Active; builds the grouped plain-English `docs/INDEX.md` front door with goal, architecture links, open questions, and 1-to-1 code `Status:`.
 
 Implements: routing-index/generated-routing-index-surfaces-goal-open-questions-and-1-to-1-upward-docstring-status
 
 Requirement text (generated):
     routing-index/generated-routing-index-surfaces-goal-open-questions-and-1-to-1-upward-docstring-status:
         In a repository with `lockstep.yaml` setting `generated_wiki: true`, `lockstep check
-        project` (and `PostToolUse` `lockstep refresh`) SHALL write `generated/INDEX.md` as the
-        deterministic, committed routing front door (holding no commit hash and no live test pass or
-        fail result, directing readers to `lockstep status` for commit-bound pass/fail).
-        `generated/INDEX.md` SHALL contain: a current goal summary extracted from `docs/GOAL.md` (or
-        `docs/architecture/GOAL.md`) with a relative link; active (`status: "open"`) questions from
-        `docs/planning/open-questions.json` (highlighting human-owned open items); a
-        capabilities/behaviors table with one row per OpenSpec capability showing coverage state
-        (`unimplemented`, `untested`, `implemented and tested`, or `changed, not archived`), direct
-        links to the owning spec, code/capability page, and test files, and an upward `Status:`
-        column populated from the module docstring's `Status:` line when the capability is
-        implemented by exactly one source file (1-behavior-per-file mode) — appending `(spec changed
-        — review Status:)` when an active unarchived spec delta modifies that capability — and
-        degrading gracefully to a multi-file pointer (`— (N files; see capability page)`) when
-        multiple source files implement the capability; and navigation links to
-        `docs/decisions/DECISIONS.md` (when present, else `docs/decisions/`), `generated/files.md`,
-        `generated/wiki/index.md`, and discovered pre-code contracts (`contracts.py`, diagrams,
-        schemas). `lockstep check project --check` SHALL report `generated/INDEX.md` when stale and
-        exit 1 without writing, and `generated/INDEX.md` and `generated/files.md` SHALL NOT be
-        reported as unplanned in a layout repository.
+        project` (and `PostToolUse` `lockstep refresh`) SHALL write the routing index to
+        `docs/INDEX.md` by default (or `generated/INDEX.md` when `generated_dir: generated` is
+        configured or a legacy `generated/` directory already exists without
+        `docs/INDEX.md`/`docs/generated/`; any `generated_dir` value other than `"docs/generated"`
+        or `"generated"` SHALL exit 2, and writing `docs/INDEX.md` when a hand-written lowercase
+        `docs/index.md` without the Lockstep generated marker exists on disk SHALL fail closed with
+        exit 2 rather than clobbering it) as the deterministic, committed routing front door
+        (holding no commit hash and no live test pass or fail result, directing readers to `lockstep
+        status` for commit-bound pass/fail). The routing index SHALL contain: a current goal summary
+        extracted from `docs/GOAL.md` (or `docs/architecture/GOAL.md`) with a relative link; a top
+        `## Start Reading (Architecture & Decisions)` list linking present normative documents
+        (`docs/GOAL.md`, `docs/architecture/arc42.md`, `docs/architecture/model.c4`,
+        `docs/decisions/DECISIONS.md`, `docs/REVIEW_BRIEF.md`) before the behavior tables; active
+        (`status: "open"`) questions from `docs/planning/open-questions.json` (highlighting
+        human-owned open items); capabilities/behaviors grouped by parent code folder (using each
+        folder's `__init__.py` docstring first line or folder name when multiple groups exist) with
+        one row per OpenSpec capability showing a plain-English `What it does` summary extracted
+        from the spec's `## Purpose`, coverage state (`unimplemented`, `untested`, `implemented and
+        tested`, or `changed, not archived`), direct links to the owning spec, code/capability page,
+        and test files, and an upward `Status:` column populated from the module docstring's
+        `Status:` line when the capability is implemented by exactly one source file
+        (1-behavior-per-file mode) — appending `(spec changed — review Status:)` when an active
+        unarchived spec delta modifies that capability — and degrading gracefully to a multi-file
+        pointer (`— (N files; see capability page)`) when multiple source files implement the
+        capability; and navigation links to `docs/decisions/DECISIONS.md` (when present, else
+        `docs/decisions/`), the generated file catalog (`docs/generated/files.md` or
+        `generated/files.md`), the per-capability wiki index (`docs/generated/wiki/index.md` or
+        `generated/wiki/index.md`), and discovered pre-code contracts (`contracts.py`, diagrams,
+        schemas). `lockstep check project --check` SHALL report the routing index when stale and
+        exit 1 without writing, and `docs/INDEX.md`, `docs/generated/files.md`,
+        `generated/INDEX.md`, and `generated/files.md` SHALL NOT be reported as unplanned in a
+        layout repository.
 """
 
 from __future__ import annotations
 
 import ast
 import json
+import os
 from pathlib import Path
 import re
 from urllib.parse import quote
 
 from lockstep.checks_domain.status_report import CHANGED, Report
+from lockstep.plumbing.layout_io import generated_paths
 
-ROUTING_INDEX = Path("generated/INDEX.md")
+ROUTING_INDEX = Path("docs/INDEX.md")
 MARKER = "<!-- generated by `lockstep check project`; do not edit -->"
 _FRONTMATTER = re.compile(r"\A---\s*\n(.*?)\n---(?:\s*\n|\Z)", re.DOTALL)
 _SECTION_HEADER = re.compile(r"^[A-Za-z][A-Za-z0-9 _()-]*:$")
+_PURPOSE = re.compile(r"^## Purpose[ \t]*\n+(.+?)(?:\n\s*\n|\Z)", re.MULTILINE | re.DOTALL)
 _MAX_QUESTIONS = 15
 
 
@@ -50,8 +66,21 @@ def _flat(text: str, limit: int = 200) -> str:
     return cleaned if len(cleaned) <= limit else cleaned[: limit - 3].rstrip() + "..."
 
 
-def _rel_link(rel: str, label: str | None = None) -> str:
-    return f"[{label or rel}](../{quote(rel, safe='/')})"
+def _first_sentence(text: str, limit: int = 160) -> str:
+    flat = " ".join(text.split())
+    if not flat:
+        return ""
+    first = re.split(r"(?<=[.!?])\s", flat)[0]
+    return _flat(first, limit=limit)
+
+
+def _rel_href(root: Path, from_page: Path, target_rel: str) -> str:
+    rel = os.path.relpath((root / target_rel).resolve(), (root / from_page).parent.resolve()).replace(os.sep, "/")
+    return quote(rel, safe="/")
+
+
+def _rel_link(root: Path, from_page: Path, target_rel: str, label: str | None = None) -> str:
+    return f"[{label or target_rel}]({_rel_href(root, from_page, target_rel)})"
 
 
 def extract_docstring_status(path: Path) -> str:
@@ -84,6 +113,18 @@ def extract_docstring_status(path: Path) -> str:
     return ""
 
 
+def _spec_purpose(root: Path, spec_rel: str, ids: list[str]) -> str:
+    """Extract a concise plain-English one-sentence summary from a capability spec's `## Purpose`."""
+    spec = root / spec_rel
+    if spec.is_file():
+        raw = spec.read_text(encoding="utf-8", errors="replace")
+        if found := _PURPOSE.search(raw):
+            body = " ".join(found.group(1).split())
+            if body and not body.upper().startswith("TBD"):
+                return _first_sentence(body, limit=150)
+    return f"{len(ids)} requirement(s)"
+
+
 def _goal_summary(root: Path) -> tuple[str, str] | None:
     """Return `(relpath, concise_summary)` for `docs/GOAL.md` or `docs/architecture/GOAL.md`, else None."""
     for rel in ("docs/GOAL.md", "docs/architecture/GOAL.md"):
@@ -107,6 +148,33 @@ def _goal_summary(root: Path) -> tuple[str, str] | None:
         summary = _flat(" ".join(para), limit=220) if para else "Repository goal contract."
         return rel, summary
     return None
+
+
+def _start_reading_section(root: Path, index_page: Path) -> list[str]:
+    """Build the top `## Start Reading (Architecture & Decisions)` list for present normative docs."""
+    candidates: list[tuple[str, str, str]] = [
+        ("docs/GOAL.md", "Goal", "What this system is for, who it serves, and what is out of scope."),
+        ("docs/architecture/GOAL.md", "Goal", "What this system is for, who it serves, and what is out of scope."),
+        ("docs/architecture/arc42.md", "Architecture (arc42)", "How the pieces fit together, constraints, and key design choices."),
+    ]
+    c4_files = sorted((root / "docs/architecture").glob("*.c4")) if (root / "docs/architecture").is_dir() else []
+    if c4_files:
+        c4_rel = c4_files[0].relative_to(root).as_posix()
+        candidates.append((c4_rel, "Component Diagram", "Which code packages may depend on which (enforced automatically)."))
+    candidates.extend([
+        ("docs/decisions/DECISIONS.md", "Decisions & Ruled-Out Options", "Settled choices and approaches already ruled out."),
+        ("docs/REVIEW_BRIEF.md", "Review Brief", "Current-state briefing, verified evidence, and known limits."),
+    ])
+    items: list[str] = []
+    seen_labels: set[str] = set()
+    for rel, label, desc in candidates:
+        if label in seen_labels or not (root / rel).is_file():
+            continue
+        seen_labels.add(label)
+        items.append(f"- **{_rel_link(root, index_page, rel, label)}** — {desc}")
+    if not items:
+        return []
+    return ["", "## Start Reading (Architecture & Decisions)", "", *items]
 
 
 def _active_open_questions(root: Path) -> list[dict[str, str]]:
@@ -153,10 +221,35 @@ def _file_path_only(where: str) -> str:
     return path if number.isdigit() else where
 
 
-def _capability_row(root: Path, cap: str, ids: list[str], coverage: Report) -> str:
-    """Render one Markdown table row for `cap` with 1-to-1 upward `Status:` or multi-file pointer."""
+def _group_key_and_label(root: Path, impl_files: list[str]) -> tuple[str, str]:
+    """Derive a generic group `(sort_key, human_label)` from the implementing folder's `__init__.py` docstring or name."""
+    if not impl_files:
+        return "zz_unimplemented", "Unimplemented"
+    parents = sorted({Path(p).parent.as_posix() for p in impl_files})
+    folder = parents[0]
+    if folder in ("", "."):
+        return "zz_root", "Repository root"
+    init_py = root / folder / "__init__.py"
+    if init_py.is_file():
+        try:
+            doc = ast.get_docstring(ast.parse(init_py.read_text(encoding="utf-8", errors="replace")))
+        except (OSError, SyntaxError):
+            doc = None
+        if doc:
+            first_line = _first_sentence(doc.splitlines()[0], limit=120)
+            if first_line:
+                return folder, first_line[:-1] if first_line.endswith(".") and not first_line.endswith("...") else first_line
+    leaf = Path(folder).name.replace("_", " ").replace("-", " ").strip().title()
+    return folder, leaf or folder
+
+
+def _capability_row(root: Path, index_page: Path, wiki_dir: Path, cap: str, ids: list[str], coverage: Report) -> str:
+    """Render one Markdown table row for `cap` with `What it does`, 1-to-1 upward `Status:`, coverage, and links."""
     spec_path = coverage.requirements[ids[0]].where
+    what = _spec_purpose(root, spec_path, ids)
     cov_state = _cap_coverage(ids, coverage)
+    wiki_rel = f"{wiki_dir.as_posix()}/{cap}.md"
+    wiki_href = _rel_href(root, index_page, wiki_rel)
     impl_files = list(dict.fromkeys(_file_path_only(w) for i in ids for w in coverage.requirements[i].files))
     test_files = list(
         dict.fromkeys(
@@ -166,77 +259,99 @@ def _capability_row(root: Path, cap: str, ids: list[str], coverage: Report) -> s
             for w in s.files
         )
     )
+    spec_part = _rel_link(root, index_page, spec_path, "spec")
     if len(impl_files) == 1 and impl_files[0].endswith(".py"):
         raw_status = extract_docstring_status(root / impl_files[0])
         if raw_status and cov_state == CHANGED:
             status_cell = f"{raw_status} *(spec changed — review Status:)*"
         else:
             status_cell = raw_status or "—"
-        code_part = _rel_link(impl_files[0], f"`{impl_files[0]}`")
+        code_part = _rel_link(root, index_page, impl_files[0], f"`{Path(impl_files[0]).name}`")
         if len(test_files) == 1:
-            test_part = _rel_link(test_files[0], f"`{test_files[0]}`")
+            test_part = _rel_link(root, index_page, test_files[0], f"`{Path(test_files[0]).name}`")
         elif len(test_files) > 1:
-            test_part = f"{len(test_files)} test files ([details](wiki/{cap}.md))"
+            test_part = f"[{len(test_files)} test files]({wiki_href})"
         else:
             test_part = "no tests"
-        code_tests_cell = f"{code_part}; {test_part}"
+        links_cell = f"{spec_part} · {code_part} · {test_part}"
     elif len(impl_files) > 1:
-        status_cell = f"— ({len(impl_files)} files; see [details](wiki/{cap}.md))"
-        code_tests_cell = f"[wiki/{cap}.md](wiki/{cap}.md) ({len(impl_files)} files, {len(test_files)} test files)"
+        status_cell = f"— ({len(impl_files)} files; see [details]({wiki_href}))"
+        links_cell = f"{spec_part} · [{len(impl_files)} files, {len(test_files)} test files]({wiki_href})"
+    elif len(impl_files) == 1:
+        status_cell = "—"
+        code_part = _rel_link(root, index_page, impl_files[0], f"`{Path(impl_files[0]).name}`")
+        test_part = _rel_link(root, index_page, test_files[0], f"`{Path(test_files[0]).name}`") if len(test_files) == 1 else (
+            f"[{len(test_files)} test files]({wiki_href})" if test_files else "no tests"
+        )
+        links_cell = f"{spec_part} · {code_part} · {test_part}"
     else:
         status_cell = "—"
-        code_tests_cell = "unimplemented"
-    return f"| [{cap}](wiki/{cap}.md) | {cov_state} | {status_cell} | {_rel_link(spec_path, 'spec')} | {code_tests_cell} |"
+        links_cell = f"{spec_part} · unimplemented"
+    return f"| [{cap}]({wiki_href}) | {what} | {status_cell} | {cov_state} | {links_cell} |"
 
 
-def _questions_section(root: Path) -> list[str]:
+def _questions_section(root: Path, index_page: Path) -> list[str]:
     lines = ["", "## Open Questions", ""]
     questions = _active_open_questions(root)
     if questions:
         lines += [f"- **{item['id']}** ({item['owner']}): {item['short']}" for item in questions[:_MAX_QUESTIONS]]
         if len(questions) > _MAX_QUESTIONS:
             lines.append(f"- *... and {len(questions) - _MAX_QUESTIONS} more active questions*")
-        lines.append(f"- Full ledger: {_rel_link('docs/planning/open-questions.json')}")
+        lines.append(f"- Full ledger: {_rel_link(root, index_page, 'docs/planning/open-questions.json')}")
         return lines
     if (root / "docs/planning/open-questions.json").is_file():
-        return [*lines, f"- None active ({_rel_link('docs/planning/open-questions.json')})."]
+        return [*lines, f"- None active ({_rel_link(root, index_page, 'docs/planning/open-questions.json')})."]
     return [*lines, "- No `docs/planning/open-questions.json` ledger present."]
 
 
-def _capabilities_section(root: Path, coverage: Report) -> list[str]:
+def _capabilities_section(root: Path, index_page: Path, wiki_dir: Path, coverage: Report) -> list[str]:
     lines = ["", "## Capabilities & Behaviors", ""]
     by_cap: dict[str, list[str]] = {}
     for ident in sorted(coverage.requirements):
         by_cap.setdefault(ident.split("/", 1)[0], []).append(ident)
     if not by_cap:
         return [*lines, "No OpenSpec capabilities declared yet under `openspec/specs/`."]
-    lines += [
-        "| Capability | Coverage | Status (from code) | Spec | Code & Tests |",
+    groups: dict[str, tuple[str, list[tuple[str, list[str]]]]] = {}
+    for cap, ids in by_cap.items():
+        impl_files = list(dict.fromkeys(_file_path_only(w) for i in ids for w in coverage.requirements[i].files))
+        gkey, glabel = _group_key_and_label(root, impl_files)
+        groups.setdefault(gkey, (glabel, []))[1].append((cap, ids))
+    header = [
+        "| Behavior | What it does | Status (from code) | Coverage | Links |",
         "| --- | --- | --- | --- | --- |",
     ]
-    return [*lines, *(_capability_row(root, cap, ids, coverage) for cap, ids in by_cap.items())]
+    if len(groups) == 1:
+        _, rows = next(iter(groups.values()))
+        return [*lines, *header, *(_capability_row(root, index_page, wiki_dir, cap, ids, coverage) for cap, ids in rows)]
+    out = list(lines)
+    for gkey in sorted(groups):
+        glabel, rows = groups[gkey]
+        out += [f"### {glabel}", "", *header, *(_capability_row(root, index_page, wiki_dir, cap, ids, coverage) for cap, ids in rows), ""]
+    return out[:-1] if out and out[-1] == "" else out
 
 
-def _links_section(root: Path) -> list[str]:
+def _links_section(root: Path, index_page: Path, files_page: Path, wiki_dir: Path) -> list[str]:
     from lockstep.checks_domain.project_wiki import _file_index_enabled, _pre_code_contracts, _tracked_files
 
     lines = ["", "## Key Links & Pre-code Contracts", ""]
     if (root / "docs/decisions/DECISIONS.md").is_file():
-        lines.append(f"- **Decisions & ruled-out options:** {_rel_link('docs/decisions/DECISIONS.md')}")
+        lines.append(f"- **Decisions & ruled-out options:** {_rel_link(root, index_page, 'docs/decisions/DECISIONS.md')}")
     elif (root / "docs/decisions").is_dir():
-        lines.append(f"- **Decisions:** {_rel_link('docs/decisions/')}")
+        lines.append(f"- **Decisions:** {_rel_link(root, index_page, 'docs/decisions')}")
     if _file_index_enabled(root):
-        lines.append("- **Complete file catalog:** [generated/files.md](files.md)")
-    lines.append("- **Per-capability detail pages:** [generated/wiki/index.md](wiki/index.md)")
+        lines.append(f"- **Complete file catalog:** {_rel_link(root, index_page, files_page.as_posix())}")
+    lines.append(f"- **Per-capability detail pages:** {_rel_link(root, index_page, f'{wiki_dir.as_posix()}/index.md')}")
     for rel in [p for p in _tracked_files(root) if p.endswith("/contracts.py") and p.startswith("src/")]:
-        lines.append(f"- **Shared contracts:** {_rel_link(rel)}")
-    return [*lines, *(f"- {_rel_link(rel)} — {summary}" for rel, summary in _pre_code_contracts(root))]
+        lines.append(f"- **Shared contracts:** {_rel_link(root, index_page, rel)}")
+    return [*lines, *(f"- {_rel_link(root, index_page, rel)} — {summary}" for rel, summary in _pre_code_contracts(root))]
 
 
 def render_routing_index(root: Path, coverage: Report) -> str:
-    """Render deterministic `generated/INDEX.md` (no commit hash, no live pass/fail)."""
+    """Render deterministic routing index (`docs/INDEX.md` or legacy `generated/INDEX.md`; no commit hash or live pass/fail)."""
+    paths = generated_paths(root)
+    index_page = paths.index_page
     goal = _goal_summary(root)
-    goal_line = f"{goal[1]} ({_rel_link(goal[0])})" if goal is not None else "No `docs/GOAL.md` found yet."
+    goal_line = f"{goal[1]} ({_rel_link(root, index_page, goal[0])})" if goal is not None else "No `docs/GOAL.md` found yet."
     lines = [
         "# Repository Routing Index",
         "",
@@ -248,8 +363,9 @@ def render_routing_index(root: Path, coverage: Report) -> str:
         "## Goal",
         "",
         goal_line,
-        *_questions_section(root),
-        *_capabilities_section(root, coverage),
-        *_links_section(root),
+        *_start_reading_section(root, index_page),
+        *_questions_section(root, index_page),
+        *_capabilities_section(root, index_page, paths.wiki_dir, coverage),
+        *_links_section(root, index_page, paths.files_page, paths.wiki_dir),
     ]
     return "\n".join(lines) + "\n"

@@ -58,6 +58,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [lefthook.yml](../lefthook.yml) | YAML configuration |
 | [lockstep.yaml](../lockstep.yaml) | YAML configuration |
 | [lychee.toml](../lychee.toml) | Wiki citations link to a line on GitHub (`file.md#L9`); offline, lychee reads that as a missing heading. |
+| [openspec/changes/2026-12-23-docs-enforcement-and-index/proposal.md](../openspec/changes/2026-12-23-docs-enforcement-and-index/proposal.md) | Proposal: Configurable Docs Standards Enforcement and `docs/INDEX.md` + `docs/generated/` |
 | [openspec/changes/archive/.gitkeep](../openspec/changes/archive/.gitkeep) | Repository file |
 | [openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/proposal.md](../openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/proposal.md) | Change: Reconcile docs, CLI retirement message, open-questions register, and spec drift (Phase A) |
 | [openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/specs/lockstep-checks/spec.md](../openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/specs/lockstep-checks/spec.md) | Markdown document |
@@ -69,6 +70,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [openspec/specs/check-changed/spec.md](../openspec/specs/check-changed/spec.md) | Changed-requirements check (`lockstep check changed`): diffs OpenSpec requirements against the branch base, checks scenario/wording declarations, quoting doc... |
 | [openspec/specs/check-core-model/spec.md](../openspec/specs/check-core-model/spec.md) | Core-model check (`lockstep check core-model`): ensures OpenSpec changes maintain a concise `## Core Model` summary in `AGENTS.md`. |
 | [openspec/specs/check-docmeta/spec.md](../openspec/specs/check-docmeta/spec.md) | Document metadata check (`lockstep check docmeta`): verifies wiki page types, review freshness, successor links, topic ownership, reachability, and configura... |
+| [openspec/specs/check-docs/spec.md](../openspec/specs/check-docs/spec.md) | Checks that a repository keeps the standard `docs/` files and clean `docs/architecture/` folder, does not keep a hand-maintained `wiki/` in a software repo,... |
 | [openspec/specs/check-instructions/spec.md](../openspec/specs/check-instructions/spec.md) | Instruction-file check (`lockstep check instructions`): enforces agent instruction chain budgets, `CLAUDE.md` symlink discipline, and non-duplication across... |
 | [openspec/specs/check-layout/spec.md](../openspec/specs/check-layout/spec.md) | Whole-tree plan check (`lockstep check --repo`): enforces `lockstep.yaml` side-file validity, `governed:` folders (via either legacy `layout:` rows or 1-beha... |
 | [openspec/specs/check-maintainability/spec.md](../openspec/specs/check-maintainability/spec.md) | Maintainability check (`lockstep check maintainability`): enforces diff-scoped Ruff/duplication checks, 500-line file caps, and opt-in `max_prod_lines` repos... |
@@ -93,9 +95,9 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [openspec/specs/project-docstrings/spec.md](../openspec/specs/project-docstrings/spec.md) | Docstring and plan projection (`lockstep check project`): writes deduplicated `Requirement text (generated):` blocks into implementing Python docstrings, pla... |
 | [openspec/specs/project-facts/spec.md](../openspec/specs/project-facts/spec.md) | Document fact projection (`lockstep refresh` and `lockstep check project`): projects structured YAML/JSON facts and record tables (including sibling reposito... |
 | [openspec/specs/project-graph/spec.md](../openspec/specs/project-graph/spec.md) | Resolving the cross-repository project graph path from `PROJECT_GRAPH` or default-branch `lockstep.yaml`. |
-| [openspec/specs/project-wiki/spec.md](../openspec/specs/project-wiki/spec.md) | Generated capability wiki and file catalog (`generated/wiki/` and `generated/files.md`): renders navigational capability pages, pre-code contract indexes, re... |
+| [openspec/specs/project-wiki/spec.md](../openspec/specs/project-wiki/spec.md) | Builds the generated capability detail pages and file catalog (`docs/generated/wiki/` and `docs/generated/files.md`, or legacy `generated/`): renders per-cap... |
 | [openspec/specs/pytest-plugin/spec.md](../openspec/specs/pytest-plugin/spec.md) | Pytest plugin (`pytest11` entry point `lockstep.checks.plugin` -> `lockstep.checks_domain.pytest_plugin`): registers `@pytest.mark.req` and `@pytest.mark.ski... |
-| [openspec/specs/routing-index/spec.md](../openspec/specs/routing-index/spec.md) | Generated routing front door (`generated/INDEX.md`): projects repository goal, active open questions, and 1-to-1 authored docstring `Status:` lines with spec... |
+| [openspec/specs/routing-index/spec.md](../openspec/specs/routing-index/spec.md) | Builds the auto-generated front door (`docs/INDEX.md`, or legacy `generated/INDEX.md`) showing the repo goal, architecture/decision links, open questions, an... |
 | [openspec/specs/session-start/spec.md](../openspec/specs/session-start/spec.md) | Configurable `SessionStart` orientation hook injecting `generated/INDEX.md`, baseline docs, stale checkout warnings, and red criteria rows. |
 | [openspec/specs/shell-targets/spec.md](../openspec/specs/shell-targets/spec.md) | Shell command parser identifying write/redirect/inline-script target paths for `edit-guard` and read-only checks for `lockstep refresh`. |
 | [openspec/specs/ship-budget/spec.md](../openspec/specs/ship-budget/spec.md) | Merge-check time budget streaming, slow-step reporting, and `ship.check_budget` validation and repair. |
@@ -142,6 +144,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [src/lockstep/checks_domain/check_changed.py](../src/lockstep/checks_domain/check_changed.py) | Changed check: requirements whose text differs from a base revision, with their code, tests and plan. |
 | [src/lockstep/checks_domain/check_core_model.py](../src/lockstep/checks_domain/check_core_model.py) | AGENTS.md OpenSpec capability index sync and adopt-when-changed `## Core Model` check. |
 | [src/lockstep/checks_domain/check_docmeta.py](../src/lockstep/checks_domain/check_docmeta.py) | Docmeta check: the OKF front matter of every page under `wiki/` is complete, fresh and findable. |
+| [src/lockstep/checks_domain/check_docs.py](../src/lockstep/checks_domain/check_docs.py) | Documentation standards and relative Markdown link check (`lockstep check docs`). |
 | [src/lockstep/checks_domain/check_instructions.py](../src/lockstep/checks_domain/check_instructions.py) | Instructions check: the agent instruction files of one repository obey the size, filename and delta-only rules. |
 | [src/lockstep/checks_domain/check_layout.py](../src/lockstep/checks_domain/check_layout.py) | `lockstep check --repo PATH [--base REF] [--json]`: is a whole working tree still on its plan? |
 | [src/lockstep/checks_domain/check_maintainability.py](../src/lockstep/checks_domain/check_maintainability.py) | Fail only on maintainability findings this branch adds; findings already on the base never block. |
@@ -158,7 +161,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [src/lockstep/checks_domain/project_graph.py](../src/lockstep/checks_domain/project_graph.py) | Where the project graph is: `$PROJECT_GRAPH`, else `planning.project_graph` in `lockstep.yaml` on the default branch at origin, else the old default `~/code2... |
 | [src/lockstep/checks_domain/project_wiki.py](../src/lockstep/checks_domain/project_wiki.py) | Render the generated wiki of a layout repository (generated/wiki/index.md and one page per capability) from the requirements, implements blocks, test tags an... |
 | [src/lockstep/checks_domain/pytest_plugin.py](../src/lockstep/checks_domain/pytest_plugin.py) | pytest plugin: registers the `req` marker and never lets a skipped test count as a pass. |
-| [src/lockstep/checks_domain/routing_index.py](../src/lockstep/checks_domain/routing_index.py) | Render the committed `generated/INDEX.md` routing front door from owning docs, specs, and 1-to-1 docstring Status: lines. |
+| [src/lockstep/checks_domain/routing_index.py](../src/lockstep/checks_domain/routing_index.py) | Render the committed routing front door (`docs/INDEX.md`, or legacy `generated/INDEX.md`) from owning docs, specs, and 1-to-1 docstring Status: lines. |
 | [src/lockstep/checks_domain/status_report.py](../src/lockstep/checks_domain/status_report.py) | Status report: each requirement's implementers, each scenario's tests and whether they passed at this revision, and the IDs each plan has still to close. |
 | [src/lockstep/cli.py](../src/lockstep/cli.py) | Thin `lockstep` CLI dispatcher without top-level imports of legacy `agentic_engineering_system`. |
 | [src/lockstep/contracts.py](../src/lockstep/contracts.py) | Shared Lockstep data contracts, constants, and pure text helpers (stdlib only; zero internal imports). |
@@ -219,11 +222,11 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [template/README.md.jinja](../template/README.md.jinja) | {{ project_name }} |
 | [template/criteria-list.json](../template/criteria-list.json) | JSON data |
 | [template/docs/GOAL.md.jinja](../template/docs/GOAL.md.jinja) | {{ project_name }} goal |
+| [template/docs/GUIDE.md.jinja](../template/docs/GUIDE.md.jinja) | {{ project_name }} |
 | [template/docs/REVIEW_BRIEF.md.jinja](../template/docs/REVIEW_BRIEF.md.jinja) | Review Brief: {{ project_name }} |
 | [template/docs/architecture/arc42.md.jinja](../template/docs/architecture/arc42.md.jinja) | {{ project_name }} architecture |
 | [template/docs/architecture/model.c4.jinja](../template/docs/architecture/model.c4.jinja) | Copier template |
 | [template/docs/decisions/DECISIONS.md.jinja](../template/docs/decisions/DECISIONS.md.jinja) | {{ project_name }} decisions |
-| [template/docs/index.md.jinja](../template/docs/index.md.jinja) | {{ project_name }} |
 | [template/docs/planning/open-questions.json](../template/docs/planning/open-questions.json) | JSON data |
 | [template/docs/reference/api.md.jinja](../template/docs/reference/api.md.jinja) | API reference |
 | [template/lefthook.yml.jinja](../template/lefthook.yml.jinja) | Copier template |
@@ -249,6 +252,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [tests/checks/test_check_changed.py](../tests/checks/test_check_changed.py) | Tests for the changed check: requirements whose text differs from a base revision, run on throwaway git repositories. |
 | [tests/checks/test_check_core_model.py](../tests/checks/test_check_core_model.py) | Tests for AGENTS.md OpenSpec capability index sync and adopt-when-changed Core Model check. |
 | [tests/checks/test_check_docmeta.py](../tests/checks/test_check_docmeta.py) | Tests for the docmeta check over a repository's wiki/ folder. |
+| [tests/checks/test_check_docs.py](../tests/checks/test_check_docs.py) | Tests for `lockstep check docs`: standard docs layout, clean docs/architecture/, software wiki/ ban, relative links, and governed Status:. |
 | [tests/checks/test_check_instructions.py](../tests/checks/test_check_instructions.py) | Tests for `lockstep check instructions` (the blocking instruction-file rules). |
 | [tests/checks/test_check_layout.py](../tests/checks/test_check_layout.py) | Whole-tree plan check (`lockstep check --repo PATH [--base REF] [--json]`). |
 | [tests/checks/test_check_layout_documents.py](../tests/checks/test_check_layout_documents.py) | Side-file validation and unplanned governed-file checks. |

@@ -78,15 +78,15 @@ Source: Brian, 2026-12-21: "i approve. lets make sure this is all docuemtned com
 
 ### Requirement: A fresh copy ships its planned file layout
 
-A repository made with `copier copy` SHALL include a lean `lockstep.yaml` setting `generated_wiki: true`, `file_index: true`, and `document_homes:`, without requiring `layout:` rows, `governed:`, or `fixed:` by default (`layout:` and `planning:` are opt-in). Its greenfield starter package SHALL follow the 1-behavior = 1-spec = 1-code-file = 1-test-file pattern with shared typed data contracts in `src/<package>/contracts.py`: `openspec/specs/core/spec.md` ↔ `src/<package>/core.py` (holding a concise docstring, `Implements: core/reports-its-version`, and a `Status:` line projected upward into `generated/INDEX.md`, with no cog block) ↔ `tests/test_core.py`, plus `src/<package>/cli.py` and `docs/architecture/model.c4` allowing `cli -> core`, `cli -> contracts`, and `core -> contracts`. Its edit hook SHALL refuse direct edits to `generated/` (including `generated/INDEX.md` and `generated/wiki/`) while allowing new or edited `.py` files without blocking mid-turn, its `PostToolUse` hook SHALL run `lockstep refresh`, and its `make check` SHALL enforce OpenSpec `trace`, `sources`, `project --check`, LikeC4 `arch` (`lint-imports` and `arch check`), `test-first`, `changed`, `suppressions`, `maintainability`, `wiki_reach`, `docmeta`, and `zensical build --strict`.
+A repository made with `copier copy` SHALL include a lean `lockstep.yaml` setting `generated_wiki: true`, `file_index: true`, `checks.docs: block`, and `document_homes:`, without requiring `layout:` rows, `governed:`, or `fixed:` by default (`layout:` and `planning:` are opt-in). Its greenfield starter package SHALL follow the 1-behavior = 1-spec = 1-code-file = 1-test-file pattern with shared typed data contracts in `src/<package>/contracts.py`: `openspec/specs/core/spec.md` ↔ `src/<package>/core.py` (holding a concise docstring, `Implements: core/reports-its-version`, and a `Status:` line projected upward into `docs/INDEX.md`, with no cog block) ↔ `tests/test_core.py`, plus `src/<package>/cli.py` and `docs/architecture/model.c4` allowing `cli -> core`, `cli -> contracts`, and `core -> contracts`. Its edit hook SHALL refuse direct edits to `docs/INDEX.md` and `docs/generated/` (including `docs/generated/wiki/`) while allowing new or edited `.py` files without blocking mid-turn, its `PostToolUse` hook SHALL run `lockstep refresh`, and its `make check` SHALL enforce OpenSpec `trace`, `sources`, `project --check`, `docs`, LikeC4 `arch` (`lint-imports` and `arch check`), `test-first`, `changed`, `suppressions`, `maintainability`, `wiki_reach`, `docmeta`, and `zensical build --strict`.
 
-Source: Brian, 2026-12-21: "i approve. lets make sure this is all docuemtned compedniously and in line with aes cnaoncial dogfooding" (greenfield 1-behavior-per-file + shared typed `contracts.py` + `Status:` starter); earlier Brian, 2026-12-02.
+Source: Brian, 2026-12-23: "ok do that" (new template copies enable `checks.docs: block` and use `docs/INDEX.md` + `docs/generated/`); earlier Brian, 2026-12-21 and 2026-12-02.
 
 #### Scenario: A fresh copy refuses an unplanned source file
 
 - **GIVEN** the template rendered with its defaults
-- **WHEN** its `lockstep.yaml` and starter package are read and the edit hook is asked about writing `generated/INDEX.md`, `generated/wiki/core.md`, and `src/demo/extra.py`
-- **THEN** `lockstep.yaml` sets `generated_wiki: true` and `file_index: true` with no `layout:` section, `src/demo/contracts.py` defines the shared typed contract, starter files carry no cog block, `src/demo/core.py` carries `Implements: core/reports-its-version` and a `Status:` line, the edit hook denies direct writes to `generated/INDEX.md` and `generated/wiki/core.md`, and allows writing `src/demo/extra.py` without blocking
+- **WHEN** its `lockstep.yaml` and starter package are read and the edit hook is asked about writing `docs/INDEX.md`, `docs/generated/wiki/core.md`, and `src/demo/extra.py`
+- **THEN** `lockstep.yaml` sets `generated_wiki: true`, `file_index: true`, and `checks.docs: block` with no `layout:` section, `src/demo/contracts.py` defines the shared typed contract, starter files carry no cog block, `src/demo/core.py` carries `Implements: core/reports-its-version` and a `Status:` line, the edit hook denies direct writes to `docs/INDEX.md` and `docs/generated/wiki/core.md`, and allows writing `src/demo/extra.py` without blocking
 
 #### Scenario: A default copy with no remote passes make check
 
@@ -111,39 +111,39 @@ Source: inferred by agent (cold review finding 1 of https://github.com/BrianMill
 
 ### Requirement: A fresh copy generates and checks its wiki
 
-A repository made with `copier copy` SHALL set `generated_wiki: true` and `file_index: true` in its `lockstep.yaml`, use `generated/INDEX.md` as its single auto-generated routing front door (NOT shipping a default `wiki/index.md`, leaving `wiki/` strictly optional for research/knowledge-synthesis repositories), hold committed `generated/INDEX.md`, `generated/wiki/` pages, and `generated/files.md` written by its `lockstep check project`, and run `lockstep check project --check`, `python -m lockstep.wiki_reach` and `lockstep check docmeta` in its `make check`. Its `AGENTS.md`, `README.md`, and `docs/index.md` SHALL point to `generated/INDEX.md` as the primary front door (alongside `generated/files.md` and `generated/wiki/index.md`).
+A repository made with `copier copy` SHALL set `generated_wiki: true`, `file_index: true`, and `checks.docs: block` in its `lockstep.yaml`, use `docs/INDEX.md` as its single auto-generated routing front door (NOT shipping a default `wiki/index.md` or colliding lowercase `docs/index.md`, leaving `wiki/` strictly optional for research/knowledge-synthesis repositories and placing workflow notes in `docs/GUIDE.md`), hold committed `docs/INDEX.md`, `docs/generated/wiki/` pages, and `docs/generated/files.md` written by its `lockstep check project`, and run `lockstep check project --check`, `lockstep check docs`, `python -m lockstep.checks_domain.project_wiki` and `lockstep check docmeta` in its `make check`. Its `AGENTS.md`, `README.md`, and `docs/GUIDE.md` SHALL point to `docs/INDEX.md` as the primary front door (alongside `docs/generated/files.md` and `docs/generated/wiki/index.md`).
 
-Source: Brian, 2026-12-21: "i approve. lets make sure this is all docuemtned compedniously and in line with aes cnaoncial dogfooding" (replace default `wiki/index.md` in software repos with auto-generated `generated/INDEX.md`; keep `wiki/` optional for research repos); earlier Brian, 2026-12-06.
+Source: Brian, 2026-12-23: "ok do that" (move generated docs to `docs/INDEX.md` + `docs/generated/`, rename `docs/index.md` to `docs/GUIDE.md` to prevent Windows/macOS case collisions, and enforce `checks.docs: block` in template); earlier Brian, 2026-12-21 and 2026-12-06.
 
 #### Scenario: A fresh copy has the wiki and checks it
 
 - **GIVEN** the template rendered with its defaults
 - **WHEN** its files are read
-- **THEN** its `lockstep.yaml` sets `generated_wiki: true`, `wiki/index.md` is not created by default, its Makefile runs `python -m lockstep.wiki_reach` and `lockstep check docmeta`, and its `AGENTS.md`, `README.md`, and `docs/index.md` point to `generated/INDEX.md` and `generated/files.md`
+- **THEN** its `lockstep.yaml` sets `generated_wiki: true` and `checks.docs: block`, neither `wiki/index.md` nor lowercase `docs/index.md` is created by default, its Makefile runs `lockstep check docs`, `python -m lockstep.checks_domain.project_wiki` and `lockstep check docmeta`, and its `AGENTS.md`, `README.md`, and `docs/GUIDE.md` point to `docs/INDEX.md` and `docs/generated/files.md`
 
 ### Requirement: A fresh copy starts each session with the wiki index
 
-A repository made with `copier copy` SHALL have a `SessionStart` hook in `.claude/settings.json`, `.codex/hooks.json`, and `.agents/hooks.json` that runs `lockstep session-start --client <client>` when available and falls back to printing `generated/INDEX.md` first, else `wiki/index.md`, else `generated/wiki/index.md` as the session's added context (`hookSpecificOutput.additionalContext` with `hookEventName` `SessionStart` for Claude Code and Codex; `injectSteps` for Antigravity), and prints nothing (`""` or `"{}"`) when none exists.
+A repository made with `copier copy` SHALL have a `SessionStart` hook in `.claude/settings.json`, `.codex/hooks.json`, and `.agents/hooks.json` that runs `lockstep session-start --client <client>` when available and falls back to printing `docs/INDEX.md` first, else `generated/INDEX.md`, else `wiki/index.md`, else `docs/generated/wiki/index.md`, else `generated/wiki/index.md` as the session's added context (`hookSpecificOutput.additionalContext` with `hookEventName` `SessionStart` for Claude Code and Codex; `injectSteps` for Antigravity), and prints nothing (`""` or `"{}"`) when none exists.
 
-Source: Brian, 2026-12-21: "i approve. lets make sure this is all docuemtned compedniously and in line with aes cnaoncial dogfooding" (`SessionStart` prefers `generated/INDEX.md`, then `wiki/index.md`, then `generated/wiki/index.md`); earlier Brian, 2026-12-06.
+Source: Brian, 2026-12-23: "ok do that" (`SessionStart` prefers `docs/INDEX.md` before legacy fallbacks); earlier Brian, 2026-12-21 and 2026-12-06.
 
 #### Scenario: Both clients get the index at session start
 
 - **GIVEN** the template rendered with its defaults
-- **WHEN** the `SessionStart` hook command of `.claude/settings.json` and of `.codex/hooks.json` runs with `generated/INDEX.md` present, and again after `generated/INDEX.md` is removed with `generated/wiki/index.md` present
-- **THEN** each prints JSON whose `hookSpecificOutput.additionalContext` holds the text of `generated/INDEX.md` first, and falls back to `generated/wiki/index.md` when `generated/INDEX.md` is absent
+- **WHEN** the `SessionStart` hook command of `.claude/settings.json` and of `.codex/hooks.json` runs with `docs/INDEX.md` present, and again after `docs/INDEX.md` is removed with `docs/generated/wiki/index.md` present
+- **THEN** each prints JSON whose `hookSpecificOutput.additionalContext` holds the text of `docs/INDEX.md` first, and falls back to `docs/generated/wiki/index.md` when `docs/INDEX.md` is absent
 
 ### Requirement: A fresh copy declares where each kind of document lives
 
-A fresh copy of the template SHALL declare `document_homes:` in its `lockstep.yaml` covering the standard `wiki_methodology` concern roots (`wiki/`, `docs/index.md`, `docs/GOAL.md`, `docs/REVIEW_BRIEF.md`, `docs/UI_MODEL.md`, `docs/architecture/`, `docs/decisions/`, `docs/model/`, `docs/planning/`, `docs/reference/`, `docs/specs/`, `openspec/`, `generated/`, `research/`, `proposals/`, `experiments/`, `evidence/`, `evals/`, `human-facing/`, `deployment/`, `operations/`, `datasets/`), ship a 1-page forward-intent `docs/GOAL.md` (with no `GOAL.sources.json` sidecar or mandatory `goal_provenance.py` instructions), ship `docs/planning/open-questions.json` (excluded on `copier update`), ship `research/raw/.gitkeep` and `research/README.md` explaining the human-promotion wall into `openspec/specs/`, and list the homes and synced-docstring workflow in its `AGENTS.md`, so that its own `make check` reports no misplaced document when it is created.
+A fresh copy of the template SHALL declare `document_homes:` in its `lockstep.yaml` covering the standard `wiki_methodology` concern roots (`docs/INDEX.md`, `docs/generated/`, `docs/GUIDE.md`, `docs/GOAL.md`, `docs/REVIEW_BRIEF.md`, `docs/UI_MODEL.md`, `docs/architecture/`, `docs/decisions/`, `docs/model/`, `docs/planning/`, `docs/reference/`, `docs/specs/`, `openspec/`, `research/`, `proposals/`, `experiments/`, `evidence/`, `evals/`, `human-facing/`, `deployment/`, `operations/`, `datasets/`), ship a 1-page forward-intent `docs/GOAL.md` (with no `GOAL.sources.json` sidecar or mandatory `goal_provenance.py` instructions), ship `docs/planning/open-questions.json` (excluded on `copier update`), ship `research/raw/.gitkeep` and `research/README.md` explaining the human-promotion wall into `openspec/specs/`, and list the homes and synced-docstring workflow in its `AGENTS.md`, so that its own `make check` reports no misplaced document and passes `lockstep check docs` when it is created.
 
-Source: Brian, 2026-12-06: "i apprve all yoru recomemdnaitons" (3A + 4A: crisp 1-page GOAL.md, standard concern roots, and non-normative upstream research/ scaffold).
+Source: Brian, 2026-12-23: "ok do that" (fresh software template declares `docs/INDEX.md` and `docs/generated/` homes and passes `lockstep check docs`); earlier Brian, 2026-12-06.
 
 #### Scenario: A fresh copy has its homes and no misplaced document
 
 - **GIVEN** a fresh copy of the template
-- **WHEN** its layout is checked
-- **THEN** `lockstep.yaml` declares the standard concern roots (`wiki/`, `research/`, `proposals/`, `experiments/`, `evidence/`, `evals/`, `human-facing/`, `deployment/`, `operations/`, `datasets/`, `generated/`), `research/raw/.gitkeep`, `research/README.md`, and `docs/planning/open-questions.json` exist, `docs/GOAL.sources.json` does not exist, `docs/GOAL.md` is a 1-page forward-intent contract without `goal_provenance.py`, and no document is reported outside its home
+- **WHEN** its layout and docs checks run
+- **THEN** `lockstep.yaml` declares the standard concern roots (`docs/INDEX.md`, `docs/generated/`, `research/`, `proposals/`, `experiments/`, `evidence/`, `evals/`, `human-facing/`, `deployment/`, `operations/`, `datasets/`), `research/raw/.gitkeep`, `research/README.md`, and `docs/planning/open-questions.json` exist, `docs/GOAL.sources.json` does not exist, `docs/GOAL.md` is a 1-page forward-intent contract without `goal_provenance.py`, and neither `misplaced_documents` nor `lockstep check docs` reports a problem
 
 ### Requirement: Commit hooks stay fast without running lockstep-fast or make fast
 
@@ -159,15 +159,15 @@ Source: Brian, 2026-12-06: "i apprve your recommendation" (Policy `lean-commit-h
 
 ### Requirement: Fresh copies ship a portable living DECISIONS.md with a Ruled Out table
 
-A repository made from the template SHALL ship `docs/decisions/DECISIONS.md` as its single living decisions file (inside the declared `docs/decisions/` document home, containing no machine-bound or owner-specific mentions, no duplicate numbered `0001-*.md` starter ADR, and excluded from `copier update` so existing repositories keep their own decision log) containing accepted decisions (each carrying a `Source:` attribution and `Governs:` where applicable) and an explicit `## Ruled Out (Do Not Re-Propose Without New Evidence)` table. `docs/index.md`, `AGENTS.md`, and `generated/INDEX.md` SHALL link `docs/decisions/DECISIONS.md` concisely, and `lockstep.decisions.read` and `lockstep.checks.sources.check` SHALL parse `DECISIONS.md` entries directly alongside legacy numbered `[0-9]*.md` ADRs.
+A repository made from the template SHALL ship `docs/decisions/DECISIONS.md` as its single living decisions file (inside the declared `docs/decisions/` document home, containing no machine-bound or owner-specific mentions, no duplicate numbered `0001-*.md` starter ADR, and excluded from `copier update` so existing repositories keep their own decision log) containing accepted decisions (each carrying a `Source:` attribution and `Governs:` where applicable) and an explicit `## Ruled Out (Do Not Re-Propose Without New Evidence)` table. `docs/GUIDE.md`, `AGENTS.md`, and `docs/INDEX.md` SHALL link `docs/decisions/DECISIONS.md` concisely, and `lockstep.decisions.read` and `lockstep.checks.sources.check` SHALL parse `DECISIONS.md` entries directly alongside legacy numbered `[0-9]*.md` ADRs.
 
-Source: Brian, 2026-12-21: "i approve. lets make sure this is all docuemtned compedniously and in line with aes cnaoncial dogfooding" (standardize fresh copies on single `docs/decisions/DECISIONS.md` with real `decisions.read` and `sources` parsing); earlier inferred by agent.
+Source: Brian, 2026-12-23: "ok do that" (rename `docs/index.md` to `docs/GUIDE.md` and `generated/INDEX.md` to `docs/INDEX.md`); earlier Brian, 2026-12-21.
 
 #### Scenario: Fresh copy ships portable DECISIONS.md with Ruled Out table
 
 - **GIVEN** a fresh repository rendered from `template/` with default copier answers
-- **WHEN** `docs/decisions/DECISIONS.md`, `docs/index.md`, `AGENTS.md`, `copier.yml`, `lockstep.decisions.read`, `lockstep.checks.sources.check`, and `misplaced_documents` are inspected
-- **THEN** `docs/decisions/DECISIONS.md` exists with zero owner or machine-bound mentions and includes `## Ruled Out (Do Not Re-Propose Without New Evidence)`, no `docs/decisions/0001-*.md` starter file is shipped, `docs/index.md` and `AGENTS.md` each link `DECISIONS.md`, `copier.yml` excludes it on `copier update`, `decisions.read` returns the starter entry from `DECISIONS.md` governing `docs/architecture/model.c4`, `sources.check` reports no missing source, and `misplaced_documents` reports no misplaced document
+- **WHEN** `docs/decisions/DECISIONS.md`, `docs/GUIDE.md`, `AGENTS.md`, `copier.yml`, `lockstep.decisions.read`, `lockstep.checks.sources.check`, and `misplaced_documents` are inspected
+- **THEN** `docs/decisions/DECISIONS.md` exists with zero owner or machine-bound mentions and includes `## Ruled Out (Do Not Re-Propose Without New Evidence)`, no `docs/decisions/0001-*.md` starter file is shipped, `docs/GUIDE.md` and `AGENTS.md` each link `DECISIONS.md`, `copier.yml` excludes it on `copier update`, `decisions.read` returns the starter entry from `DECISIONS.md` governing `docs/architecture/model.c4`, `sources.check` reports no missing source, and `misplaced_documents` reports no misplaced document
 
 ### Requirement: Fresh copies ship the piloted off-the-shelf verification stack
 
@@ -195,12 +195,12 @@ Source: inferred by agent (consolidates the piloted off-the-shelf verification s
 
 ### Requirement: A fresh copy rewrites its results page after each commit
 
-A fresh copy of the template SHALL run `lockstep check project` from a tracked `post-commit` hook (`.githooks/post-commit`, a lefthook `post-commit` job), so that its git-ignored `generated/wiki/results.md` gives pass or fail for the new commit when the commit holds the files `make check` tested.
+A fresh copy of the template SHALL run `lockstep check project` from a tracked `post-commit` hook (`.githooks/post-commit`, a lefthook `post-commit` job), so that its git-ignored `docs/generated/wiki/results.md` gives pass or fail for the new commit when the commit holds the files `make check` tested.
 
-Source: Brian, 2026-11-27 18:50: "Pass or fail only appears after make check on that exact commit, and it isn't written back into this page". Running it from a post-commit hook is inferred by agent: the pre-commit hook runs before the commit exists, so it cannot name it.
+Source: Brian, 2026-12-23: "ok do that" (move git-ignored results page to `docs/generated/wiki/results.md`); earlier Brian, 2026-11-27.
 
 #### Scenario: A commit in a fresh copy rewrites the results page
 
 - **GIVEN** a fresh copy of the template
-- **WHEN** its hooks are read
-- **THEN** `.githooks/post-commit` is executable and runs lefthook's `post-commit` jobs, and `lefthook.yml` has a `post-commit` job that runs `lockstep check project`
+- **WHEN** its hooks and `.gitignore` are read
+- **THEN** `.githooks/post-commit` is executable and runs lefthook's `post-commit` jobs, `lefthook.yml` has a `post-commit` job that runs `lockstep check project`, and `.gitignore` ignores `docs/generated/wiki/results.md`

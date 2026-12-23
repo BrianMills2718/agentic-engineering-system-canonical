@@ -22,6 +22,7 @@ from lockstep.checks_domain import (
     check_changed as changed,
     check_core_model as core_model,
     check_docmeta as docmeta,
+    check_docs as docs_check,
     check_instructions as instructions,
     check_maintainability as maintainability,
     check_mutation as mutation,
@@ -199,6 +200,16 @@ def _docmeta(root: Path, args: argparse.Namespace, cfg: Config) -> int:
     for f in result.findings:
         print(f"{f.kind:28} {f.where}  ({f.reason})")
     return int(bool(result.findings))
+
+
+def _docs(root: Path, args: argparse.Namespace, cfg: Config) -> int:
+    """Check standard docs layout, clean docs/architecture/, software wiki/ ban, relative links, and governed Status:."""
+    result = docs_check.check(root, cfg.docs)
+    for f in result.findings:
+        print(f"{f.kind:24} {f.where}  ({f.reason})")
+    failed = int(not result.ok)
+    print(f"RESULT docs findings={len(result.findings)} exit={failed}")
+    return failed
 
 
 def _instructions(root: Path, args: argparse.Namespace, cfg: Config) -> int:
@@ -467,7 +478,7 @@ def run(argv: list[str]) -> int:
         print(f"{args.name}: skipped (off)")
         return 0
     runner = {"trace": _trace, "arch": _arch, "test-first": _test_first, "sources": _sources, "docmeta": _docmeta,
-              "instructions": _instructions, "project": _project, "changed": _changed,
+              "docs": _docs, "instructions": _instructions, "project": _project, "changed": _changed,
               "suppressions": _suppressions, "prior-art": _prior_art, "layout": _layout, "seams": _seams,
               "maintainability": _maintainability,
               "mutation": _mutation, "core-model": _core_model}

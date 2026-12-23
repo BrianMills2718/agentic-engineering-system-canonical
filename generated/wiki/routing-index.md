@@ -8,13 +8,13 @@
 
 ID: `routing-index/generated-routing-index-surfaces-goal-open-questions-and-1-to-1-upward-docstring-status` — Status: **implemented and tested**
 
-In a repository with `lockstep.yaml` setting `generated_wiki: true`, `lockstep check project` (and `PostToolUse` `lockstep refresh`) SHALL write `generated/INDEX.md` as the deterministic, committed... ([spec](../../openspec/specs/routing-index/spec.md))
+In a repository with `lockstep.yaml` setting `generated_wiki: true`, `lockstep check project` (and `PostToolUse` `lockstep refresh`) SHALL write the routing index to `docs/INDEX.md` by default (or... ([spec](../../openspec/specs/routing-index/spec.md))
 
 Implemented by:
 
 - `lockstep.checks_domain.routing_index` — [`src/lockstep/checks_domain/routing_index.py:1`](../../src/lockstep/checks_domain/routing_index.py#L1)
 
-- Scenario `routing-index-projects-goal-open-questions-and-1-to-1-upward-docstring-status`: tested by `tests/checks/test_project_wiki.py::test_routing_index_projects_goal_open_questions_and_upward_status` ([`tests/checks/test_project_wiki.py:296`](../../tests/checks/test_project_wiki.py#L296))
-- Scenario `routing-index-flags-stale-1-to-1-status-when-an-active-spec-delta-changes-the-behavior`: tested by `tests/checks/test_project_wiki.py::test_routing_index_flags_stale_status_on_active_spec_delta` ([`tests/checks/test_project_wiki.py:326`](../../tests/checks/test_project_wiki.py#L326))
-- Scenario `routing-index-degrades-gracefully-when-a-capability-spans-multiple-files`: tested by `tests/checks/test_project_wiki.py::test_routing_index_degrades_gracefully_for_multifile_capability` ([`tests/checks/test_project_wiki.py:342`](../../tests/checks/test_project_wiki.py#L342))
-- Scenario `routing-index-stays-deterministic-without-live-pass-or-fail-results`: tested by `tests/checks/test_project_wiki.py::test_routing_index_stays_deterministic_without_live_pass_or_fail` ([`tests/checks/test_project_wiki.py:355`](../../tests/checks/test_project_wiki.py#L355))
+- Scenario `routing-index-projects-goal-open-questions-and-1-to-1-upward-docstring-status`: tested by `tests/checks/test_project_wiki.py::test_routing_index_projects_goal_open_questions_and_upward_status` ([`tests/checks/test_project_wiki.py:297`](../../tests/checks/test_project_wiki.py#L297))
+- Scenario `routing-index-flags-stale-1-to-1-status-when-an-active-spec-delta-changes-the-behavior`: tested by `tests/checks/test_project_wiki.py::test_routing_index_flags_stale_status_on_active_spec_delta` ([`tests/checks/test_project_wiki.py:349`](../../tests/checks/test_project_wiki.py#L349))
+- Scenario `routing-index-degrades-gracefully-when-a-capability-spans-multiple-files`: tested by `tests/checks/test_project_wiki.py::test_routing_index_degrades_gracefully_for_multifile_capability` ([`tests/checks/test_project_wiki.py:365`](../../tests/checks/test_project_wiki.py#L365))
+- Scenario `routing-index-stays-deterministic-without-live-pass-or-fail-results`: tested by `tests/checks/test_project_wiki.py::test_routing_index_stays_deterministic_without_live_pass_or_fail` ([`tests/checks/test_project_wiki.py:378`](../../tests/checks/test_project_wiki.py#L378))

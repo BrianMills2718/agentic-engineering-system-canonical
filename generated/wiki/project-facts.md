@@ -36,7 +36,7 @@ Implemented by:
 
 ID: `project-facts/installed-edit-and-merge-paths-maintain-facts` — Status: **implemented and tested**
 
-`lockstep refresh` SHALL refresh declared source-local fact blocks (`projections:`), and when `lockstep.yaml` sets `generated_wiki: true` or `file_index: true` SHALL also refresh `generated/wiki/`... ([spec](../../openspec/specs/project-facts/spec.md))
+`lockstep refresh` SHALL refresh declared source-local fact blocks (`projections:`), and when `lockstep.yaml` sets `generated_wiki: true` or `file_index: true` SHALL also refresh `docs/INDEX.md`, `... ([spec](../../openspec/specs/project-facts/spec.md))
 
 Implemented by:
 

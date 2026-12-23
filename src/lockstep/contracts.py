@@ -4,11 +4,16 @@ from __future__ import annotations
 
 import re
 import subprocess
+from pathlib import Path
 from typing import NamedTuple
 
 __all__ = [
     "ConfigError",
+    "DEFAULT_DOCS_LINK_ROOTS",
+    "DEFAULT_DOCS_REQUIRED_FILES",
     "DEFAULT_HUMAN_PATTERN",
+    "GENERATED_DIRS",
+    "GeneratedPaths",
     "LIKEC4",
     "SIDE_FILE",
     "TimedCheck",
@@ -20,7 +25,26 @@ __all__ = [
 SIDE_FILE = "lockstep.yaml"
 LIKEC4 = "likec4@1.60.0"
 DEFAULT_HUMAN_PATTERN = "brian"
+GENERATED_DIRS = ("docs/generated", "generated")
+DEFAULT_DOCS_REQUIRED_FILES = (
+    "docs/GOAL.md",
+    "docs/architecture/arc42.md",
+    "docs/architecture/model.c4",
+    "docs/decisions/DECISIONS.md",
+    "docs/REVIEW_BRIEF.md",
+)
+DEFAULT_DOCS_LINK_ROOTS = ("docs", "README.md", "AGENTS.md")
 _FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
+
+
+class GeneratedPaths(NamedTuple):
+    """Resolved repo-relative paths for Lockstep's auto-generated routing index, wiki, and file catalog."""
+
+    root_dir: Path
+    index_page: Path
+    files_page: Path
+    wiki_dir: Path
+    results_page: Path
 
 
 class ConfigError(ValueError):

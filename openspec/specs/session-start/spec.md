@@ -8,9 +8,9 @@ Configurable `SessionStart` orientation hook injecting `generated/INDEX.md`, bas
 
 ### Requirement: SessionStart hook provides configurable orientation and stale-checkout warning
 
-`lockstep session-start --client claude|codex|antigravity [--repo PATH]` SHALL emit a short, deterministic orientation block formatted for the chosen client (`hookSpecificOutput.additionalContext` for Claude Code and Codex; `injectSteps` for Antigravity) controlled by optional `session_start:` settings in `lockstep.yaml` (`mode: on|off`, `specs: true|false`, `wiki_index: true|false`, `stale_checkout: true|false`, `baseline_docs: [...]`, all defaulting to enabled with empty `baseline_docs`). When enabled, it SHALL include active `openspec/specs/` capability summaries, any configured `baseline_docs` paths, `generated/INDEX.md` when present (falling back to `wiki/index.md`, then `generated/wiki/index.md`), and a local-only `git rev-list --count HEAD..<upstream>` warning (with no network call) whenever `HEAD` is behind `origin/HEAD` or `origin/main`. When `session_start.mode` is `off` or no context applies, it SHALL emit a clean client no-op (`""` or `"{}"`) and exit 0. `lockstep init` SHALL install `SessionStart` hooks for Claude Code, Codex, and Antigravity idempotently while preserving existing hooks.
+`lockstep session-start --client claude|codex|antigravity [--repo PATH]` SHALL emit a short, deterministic orientation block formatted for the chosen client (`hookSpecificOutput.additionalContext` for Claude Code and Codex; `injectSteps` for Antigravity) controlled by optional `session_start:` settings in `lockstep.yaml` (`mode: on|off`, `specs: true|false`, `wiki_index: true|false`, `stale_checkout: true|false`, `baseline_docs: [...]`, all defaulting to enabled with empty `baseline_docs`). When enabled, it SHALL include active `openspec/specs/` capability summaries, any configured `baseline_docs` paths, `docs/INDEX.md` when present (falling back to `generated/INDEX.md`, then `wiki/index.md`, then `docs/generated/wiki/index.md`, then `generated/wiki/index.md`), and a local-only `git rev-list --count HEAD..<upstream>` warning (with no network call) whenever `HEAD` is behind `origin/HEAD` or `origin/main`. When `session_start.mode` is `off` or no context applies, it SHALL emit a clean client no-op (`""` or `"{}"`) and exit 0. `lockstep init` SHALL install `SessionStart` hooks for Claude Code, Codex, and Antigravity idempotently while preserving existing hooks.
 
-Source: Brian, 2026-12-21: "i approve. lets make sure this is all docuemtned compedniously and in line with aes cnaoncial dogfooding" (`SessionStart` prefers `generated/INDEX.md` before `wiki/index.md` and `generated/wiki/index.md`); earlier Brian, 2026-12-06 and 2026-12-05.
+Source: Brian, 2026-12-23: "ok do that" (`SessionStart` prefers `docs/INDEX.md` before legacy `generated/INDEX.md`, `wiki/index.md`, and `docs/generated/wiki/index.md` / `generated/wiki/index.md`); earlier Brian, 2026-12-21, 2026-12-06, and 2026-12-05.
 
 #### Scenario: SessionStart emits active specs, baseline docs, wiki index, and stale-checkout warning per client
 
@@ -20,9 +20,9 @@ Source: Brian, 2026-12-21: "i approve. lets make sure this is all docuemtned com
 
 #### Scenario: SessionStart prefers wiki/index.md over generated/wiki/index.md when both exist
 
-- **GIVEN** a repository with `generated/INDEX.md`, `wiki/index.md`, and `generated/wiki/index.md`
-- **WHEN** `lockstep session-start --client claude` runs with all three present, again after `generated/INDEX.md` is removed, and again after `wiki/index.md` is removed
-- **THEN** the first run includes `generated/INDEX.md`, the second run falls back to `wiki/index.md`, and the third run falls back to `generated/wiki/index.md`
+- **GIVEN** a repository with `docs/INDEX.md`, `generated/INDEX.md`, `wiki/index.md`, `docs/generated/wiki/index.md`, and `generated/wiki/index.md`
+- **WHEN** `lockstep session-start --client claude` runs as each preferred index file is removed in order
+- **THEN** it prefers `docs/INDEX.md`, then `generated/INDEX.md`, then `wiki/index.md`, then `docs/generated/wiki/index.md`, and finally `generated/wiki/index.md`
 
 #### Scenario: Lockstep init installs SessionStart hooks across Claude, Codex, and Antigravity
 
