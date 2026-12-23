@@ -99,10 +99,10 @@ flowchart TD
 | `src/lockstep/cli.py`, `checks_cli.py` | Top-level CLI entrypoints and shims (`Lockstep CLI & shims`) | May dispatch into any core package |
 | `src/lockstep/contracts.py` | Shared data contracts, constants, and pure text validators | Stdlib-only; zero internal imports; explicit `__all__` checked by `seams` |
 | `src/lockstep/plumbing/` | Shared IO, config, OpenSpec, layout, git, AST, and cross-platform adapters | May import `contracts`; zero `*_domain` imports |
-| `src/lockstep/checks_domain/` | 23 1-behavior commit checks, projections, routing index, and status reporting | Governed 1-to-1 by `openspec/specs/<kebab>/spec.md` |
-| `src/lockstep/guard_domain/` | 6 1-behavior edit guard, shell parser, symbol gate, session-start, `init`, and telemetry modules | Governed 1-to-1 by `openspec/specs/<kebab>/spec.md` |
-| `src/lockstep/ship_domain/` | 15 1-behavior merge runner, gates, sprawl/budget checks, regen, and `run-plan` modules | Governed 1-to-1 by `openspec/specs/<kebab>/spec.md` |
-| `src/aes_addons/worktree_cleanup/` | 9 1-behavior worktree-cleanup add-on modules | Separate 2,500-line maintainability budget; governed 1-to-1 by convention |
+| `src/lockstep/checks_domain/` | 1-behavior commit checks, projections, routing index, and status reporting | Governed 1-to-1 by `openspec/specs/<kebab>/spec.md` (live counts in [docs/INDEX.md](../INDEX.md)) |
+| `src/lockstep/guard_domain/` | 1-behavior edit guard, shell parser, symbol gate, session-start, `init`, and telemetry modules | Governed 1-to-1 by `openspec/specs/<kebab>/spec.md` |
+| `src/lockstep/ship_domain/` | 1-behavior merge runner, gates, sprawl/budget checks, regen, and `run-plan` modules | Governed 1-to-1 by `openspec/specs/<kebab>/spec.md` |
+| `src/aes_addons/worktree_cleanup/` | 1-behavior worktree-cleanup add-on modules | Separate 2,500-line maintainability budget; governed 1-to-1 by convention |
 
 Every Git-tracked file is summarized automatically in [docs/generated/files.md](../generated/files.md).
 
@@ -166,13 +166,13 @@ All active decisions and ruled-out options live in one uniform living file: [doc
 
 ## 10. Quality Requirements
 
-All 54 behavioral capabilities (53 1-behavior Python modules plus the Copier `starter-template`) and their executable scenarios live in `openspec/specs/` and are indexed in plain English in [docs/INDEX.md](../INDEX.md).
+All behavioral capabilities and their executable scenarios live in `openspec/specs/` and are counted and indexed automatically in plain English in [docs/INDEX.md](../INDEX.md).
 
 ## 11. Risks, Honest Benchmark Status, and Technical Debt
 
 1. **Unproven outcome lift in synthetic benchmarks:** Controlled synthetic coding-agent benchmarks (`ledgerflow`, `v2-large`, `v3-stress`) have shown **no proven quality lift over plain coding yet**, with measured overhead ranging from `+4.5%` cost / `-11.4%` turns (`v3-stress`) to `+32%` cost / `+46%` time (`v2-large`) and `+136%` on Haiku `v2-large`.
    - **Pre-declared dogfood keep/cut thresholds:** Evaluate over live usage (`>= 7` days and `>= 10` substantive tasks) tracking real catches, false alarms, misses, and human administration minutes. Any check or guard with `0` real catches across `>= 20` firings moves to `off` by default; any rule above a `30%` false-alarm rate is narrowed or downgraded to `warn`; zero silent source corruption or unresolved false blocks is tolerated.
-2. **Core production line budget:** Core `src/lockstep/` currently sits around `~16,200` production lines against its `15,000`-line report ceiling (`+8%`; tracked via `maintainability.total_mode: report`, while per-file 500-line/80 KB caps and newly-unused checks stay `block`). Trim low-value legacy compatibility code before expanding scope further.
+2. **Core production line budget:** Core `src/lockstep/` currently exceeds its `15,000`-line report ceiling (run `uv run lockstep check maintainability` for the exact current count; tracked via `maintainability.total_mode: report`, while per-file 500-line/80 KB caps and newly-unused checks stay `block`). Trim low-value legacy compatibility code before expanding scope further.
 3. **Intent-alignment gap (`planning.intent_check`):** Cold-read receipts are procedural attestations rather than proof of cognitive independence, so `planning.intent_check` remains `warn` by default while live user verification stays primary.
 4. **Open questions:** Active items live in [docs/planning/open-questions.json](../planning/open-questions.json) and are surfaced in [docs/INDEX.md](../INDEX.md) and [docs/REVIEW_BRIEF.md](../REVIEW_BRIEF.md).
 

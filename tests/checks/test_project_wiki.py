@@ -321,7 +321,7 @@ def test_routing_index_projects_goal_open_questions_and_upward_status(repo):
     assert "## Start Reading (Architecture & Decisions)" in idx
     assert idx.index("## Start Reading (Architecture & Decisions)") < idx.index("## Capabilities & Behaviors")
     assert "### Core features" in idx and "### Helper features" in idx
-    assert "[`src/pkg/__init__.py`](../src/pkg/__init__.py)" in idx
+    assert "**2 capabilities**" in idx and "*1 behavior · group heading projected from [`src/pkg/__init__.py`](../src/pkg/__init__.py).*" in idx
     assert "| Behavior | What it does (from spec) | Status (from code) | Coverage (computed) | Source links |" in idx
     assert "Assists the user in plain English." in idx
     assert 'Projected from active (`status: "open"`) items in [docs/planning/open-questions.json](planning/open-questions.json).' in idx

@@ -1,6 +1,6 @@
 """Render the committed routing front door (`docs/INDEX.md`, or legacy `generated/INDEX.md`) from owning docs, specs, and 1-to-1 docstring Status: lines.
 
-Status: Active; builds the grouped plain-English `docs/INDEX.md` front door.
+Status: Active; builds source-labeled `docs/INDEX.md` with computed capability counts and fact-projection links.
 
 Implements: routing-index/generated-routing-index-surfaces-goal-open-questions-and-1-to-1-upward-docstring-status
 
@@ -339,14 +339,22 @@ def _capabilities_section(root: Path, index_page: Path, wiki_dir: Path, coverage
     if not by_cap:
         return ["", "## Capabilities & Behaviors", "", "No OpenSpec capabilities declared yet under `openspec/specs/`."]
     groups: dict[str, tuple[str, str | None, list[tuple[str, list[str]]]]] = {}
+    state_counts: dict[str, int] = {}
     for cap, ids in by_cap.items():
+        cov = _cap_coverage(ids, coverage)
+        state_counts[cov] = state_counts.get(cov, 0) + 1
         impl_files = list(dict.fromkeys(_file_path_only(w) for i in ids for w in coverage.requirements[i].files))
         gkey, glabel, init_rel = _group_key_and_label(root, impl_files)
         groups.setdefault(gkey, (glabel, init_rel, []))[2].append((cap, ids))
+    total = len(by_cap)
+    cap_unit = "capability" if total == 1 else "capabilities"
+    breakdown = ", ".join(f"{n} {state}" for state, n in sorted(state_counts.items()))
     group_note = "Grouped by code folder (heading projected from each folder's `__init__.py`). " if len(groups) > 1 else ""
     lines = [
         "",
         "## Capabilities & Behaviors",
+        "",
+        f"**{total} {cap_unit}** ({breakdown}; computed automatically from `openspec/specs/`, code, and tests).",
         "",
         f"*{group_note}Each row projects `What it does` from the spec's `## Purpose`, `Status` from the Python file's "
         "`Status:` docstring line, and `Coverage` from `Implements:` / `@pytest.mark.req` links.*",
@@ -362,13 +370,14 @@ def _capabilities_section(root: Path, index_page: Path, wiki_dir: Path, coverage
     out = list(lines)
     for gkey in sorted(groups):
         glabel, init_rel, rows = groups[gkey]
+        b_unit = "behavior" if len(rows) == 1 else "behaviors"
         out.append(f"### {glabel}")
         out.append("")
         if init_rel:
-            out.append(f"*Group heading projected from {_rel_link(root, index_page, init_rel, f'`{init_rel}`')}.*")
+            out.append(f"*{len(rows)} {b_unit} · group heading projected from {_rel_link(root, index_page, init_rel, f'`{init_rel}`')}.*")
             out.append("")
         elif gkey == "zz_root":
-            out.append("*Capabilities implemented by root or template files rather than a Python package folder.*")
+            out.append(f"*{len(rows)} {b_unit} · implemented by root or template files rather than a Python package folder.*")
             out.append("")
         out += [*header, *(_capability_row(root, index_page, wiki_dir, cap, ids, coverage) for cap, ids in rows), ""]
     return out[:-1] if out and out[-1] == "" else out

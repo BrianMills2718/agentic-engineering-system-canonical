@@ -53,3 +53,15 @@ Source: Brian, 2026-12-23: "ok do that" (approving required plain-English `Statu
 - **GIVEN** a repository with `checks: {docs: block}` and `governed: [src/pkg/]` containing `src/pkg/feature.py` whose module docstring has no `Status:` line (and `src/pkg/__init__.py` without `Status:`)
 - **WHEN** `lockstep check docs` runs, and again after adding `Status: Active; runs feature.` to `src/pkg/feature.py`
 - **THEN** the first run exits 1 naming `src/pkg/feature.py` (ignoring `__init__.py`), and the second run exits 0
+
+### Requirement: Docs check requires Status review when governed code changes
+
+When `checks.docs` is enabled and `docs.require_status_review` is `true` in `lockstep.yaml` (`false` by default when absent), `lockstep check docs` SHALL compare every modified non-`__init__.py`/`__main__.py` Python module under `governed:` against the branch's merge base (`origin/HEAD`/`origin/main` or local `main`/`master` when on a feature branch), ignoring docstring-only or auto-synced `Requirement text (generated):` changes via docstring-stripped AST comparison. When a module's executable code changed while its `Status:` line stayed identical, `lockstep check docs` SHALL report `status_not_reviewed` and exit 1 unless the author either updated `Status:` in that module or recorded `Status-unchanged: <reason>` (at least 3 words) in a branch commit message or an active `openspec/changes/*/proposal.md`.
+
+Source: Brian, 2026-12-23: "yes i think we need to od this 'Truth lives where it is edited i' i know that theoretically an agent could do something like update code but forget to change the status (although we should maybe force an update to the status even if its a 'no significant change' message or soemthing."
+
+#### Scenario: Modified governed code without Status update or attestation blocks until reviewed
+
+- **GIVEN** a git repository with `checks: {docs: block}`, `docs: {require_status_review: true}`, and `governed: [src/pkg/]` where a feature branch modifies Python code in `src/pkg/feature.py` without changing its `Status:` line
+- **WHEN** `lockstep check docs` runs before updating `Status:`, again after a docstring-only edit, again after adding `Status-unchanged: internal refactor without behavior change` in a commit message, and again after updating `Status:`
+- **THEN** the unmodified-`Status:` code change exits 1 naming `status_not_reviewed` and `src/pkg/feature.py`, while docstring-only edits, an explicit `Status-unchanged:` attestation (3+ words), or an updated `Status:` line all exit 0

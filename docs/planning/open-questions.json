@@ -43,7 +43,7 @@
     {
       "id": "Q71",
       "short": "Live dogfood outcome evaluation (real catches vs. false alarms)",
-      "question": "Core production Python code is at ~16,200 lines against the 15,000-line report ceiling, and real dogfood telemetry in consumer repositories needs 1 week of live usage (>= 10 substantive tasks) to prove whether checks catch real bugs without excessive false alarms. How should Lockstep trim unused legacy code and measure real dogfood outcomes?",
+      "question": "Core production Python code currently exceeds the 15,000-line report ceiling (run `lockstep check maintainability` for the live count), and real dogfood telemetry in consumer repositories needs 1 week of live usage (>= 10 substantive tasks) to prove whether checks catch real bugs without excessive false alarms. How should Lockstep trim unused legacy code and measure real dogfood outcomes?",
       "blocks": "reclaiming core line-budget headroom and proving AES improves live coding-agent outcomes",
       "resolves_with": "Trim unused legacy side-file scaffolding to move back under 15,000 lines, and evaluate >= 7 days / >= 10 live dogfood tasks with real-catch vs. false-alarm labelling.",
       "recommendation": "Trim unused legacy code before expanding scope, and label real catches vs. false alarms against the keep/cut thresholds in docs/GOAL.md.",
