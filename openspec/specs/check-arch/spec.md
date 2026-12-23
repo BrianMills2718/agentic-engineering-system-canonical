@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Architecture check (`lockstep check arch gen` and `lockstep check arch check`): turns LikeC4 diagrams into `.importlinter` contracts and verifies Python imports match the diagram.
+Turns the component diagram (`model.c4`) into import rules and blocks code that imports across forbidden boundaries.
 
 ## Requirements
 

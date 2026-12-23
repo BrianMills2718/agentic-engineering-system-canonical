@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Checks that a repository keeps the standard `docs/` files and clean `docs/architecture/` folder, does not keep a hand-maintained `wiki/` in a software repo, has no broken relative Markdown links, and documents a plain-English `Status:` line in every governed 1-behavior Python file.
+Checks standard `docs/` files, clean `docs/architecture/`, no `wiki/` in software repos, working relative Markdown links, and code `Status:` lines.
 
 ## Requirements
 

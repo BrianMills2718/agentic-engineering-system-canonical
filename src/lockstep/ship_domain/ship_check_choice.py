@@ -1,6 +1,6 @@
 """Which check `ship` runs: the repository's own, from its default branch, not whatever the merging agent types.
 
-Status: Active; enforces default-branch `ship.check` and `ship.check_override` with replayable JSONL verdicts.
+Status: Active; locks merge checks to the main branch's `ship.check` setting.
 
 Implements: ship-check-choice/a-check-flag-that-differs-from-the-repository-s-check-follows-ship-check-override
 Implements: ship-check-choice/every-ship-run-records-which-check-it-used

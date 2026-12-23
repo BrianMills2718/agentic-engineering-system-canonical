@@ -9,7 +9,7 @@ injection at edit time. Guard mode order: `guard.<feature>`, then `guard.mode` i
 variable overrides it), then defaults (`derived_targets` blocks, others warn unless matched by `fixed:` globs). Appends every decision
 to `hook-<date>.jsonl` outside the checkout (`log_dir()`); `--would-block [--days 14]` summarizes would-block counts.
 
-Status: Active; enforces narrow PreToolUse derived-target, `document_homes:`, and governed-folder checks across Claude Code, Codex, and Antigravity.
+Status: Active; blocks hand-edits to generated docs, misplaced Markdown, and unplanned governed files across Claude, Codex, and Antigravity.
 
 Implements: edit-guard/a-refusal-lists-the-files-the-plan-allows
 Implements: edit-guard/antigravity-cli-hooks-run-lockstep-guard-refresh-and-session-start

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Source provenance check (`lockstep check sources`): verifies every normative requirement and decision entry names its `Source:` after the statement.
+Checks that every requirement and decision names who asked for it (human quote or agent inference) after the statement.
 
 ## Requirements
 

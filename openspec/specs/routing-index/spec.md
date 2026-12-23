@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Builds the auto-generated front door (`docs/INDEX.md`, or legacy `generated/INDEX.md`) showing the repo goal, architecture/decision links, open questions, and a grouped, plain-English table of behaviors with their code `Status:`.
+Generates `docs/INDEX.md` as the plain-English front door showing goal, architecture links, open questions, and grouped behaviors.
 
 ## Requirements
 

@@ -7,10 +7,10 @@ repository:
 adopted_methodology:
   repository: BrianMills2718/wiki_methodology
   revision: 0cddc6b1d75a9dbc39019cfa2ce6183aac790cbe
-  entrypoint: docs/index.md
+  entrypoint: docs/INDEX.md
 
 navigation:
-  wiki_entrypoint: wiki/index.md
+  wiki_entrypoint: docs/INDEX.md
 
 authorities:
   normative_roots:
@@ -28,25 +28,25 @@ planning:
 implementation:
   roots:
     - src/lockstep/
+    - src/aes_addons/
   state: ACTIVE
 
 verification:
   roots:
-    - tests/lockstep/
     - tests/
   policy: docs/decisions/0008-provider-independent-verification-with-transitive-subjects.md
   hosted_ci: optional_manual_unfunded
 
 generated:
   roots:
-    - generated/
+    - docs/generated/
 
 durable_documents:
   schema_version: "0.1"
-  goal: docs/architecture/GOAL.md
-  requirements: {not_applicable: "required behavior is written as OpenSpec specs under openspec/specs/ (Lockstep reads them and projects generated/wiki/); there is no separate requirements file"}
-  system_model: {not_applicable: "ODD.md and trace.yaml retired 2026-12-10 (git 786ab0cd6); the OpenSpec specs and lockstep.c4 describe the system"}
+  goal: docs/GOAL.md
+  requirements: {not_applicable: "required behavior is written as OpenSpec specs under openspec/specs/ (Lockstep reads them and projects docs/INDEX.md and docs/generated/wiki/); there is no separate requirements file"}
+  system_model: {not_applicable: "ODD.md and trace.yaml retired 2026-12-10 (git 786ab0cd6); the OpenSpec specs and docs/architecture/model.c4 describe the system"}
   decisions: docs/decisions/
   plans: docs/planning/
-  glossary: {not_applicable: "terms are defined inline in SYSTEM_BOUNDARY.md and code2-workspace agents/topics/glossary.md; no separate glossary file"}
-  catalog: {not_applicable: "generated/files.md is projected directly from file-local metadata (file_index: true); Repo Docs is the code documentation tool"}
+  glossary: {not_applicable: "terms are defined in docs/architecture/arc42.md and code2-workspace agents/topics/glossary.md; no separate glossary file"}
+  catalog: {not_applicable: "docs/generated/files.md is projected directly from file-local metadata (file_index: true)"}

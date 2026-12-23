@@ -4,7 +4,7 @@ Checks added or modified `openspec/changes/**/proposal.md` files for non-empty `
 and `## Shortcuts / Left Out` sections plus a content-hashed independent cold-read receipt stored in
 `$SHIP_STATE_DIR/intent.jsonl` (default `~/.local/state/ship/intent.jsonl`). Executes zero LLM calls.
 
-Status: Active; enforces opt-in proposal intent-alignment sections and independent review receipts.
+Status: Active (warn by default); checks proposal verbatim requests, shortcuts left out, and cold-read review receipts.
 
 Implements: intent-gate/opt-in-pre-implementation-intent-alignment-check-in-ship
 

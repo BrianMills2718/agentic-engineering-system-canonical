@@ -1,6 +1,6 @@
 """Git facts about a repository and its linked worktrees (lanes), and pruning of merged local branches.
 
-Status: Active; inspects git worktree state and atomically prunes merged orphan local branches with restore logs.
+Status: Active; checks merged branch status and safely prunes finished local branches.
 
 Implements: worktree-gitlane/prune-merged-orphan-local-branches
 

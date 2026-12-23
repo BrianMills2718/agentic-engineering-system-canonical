@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Anti-sprawl merge gates: `max_prod_lines` budgets, single-file byte caps, unused definitions, size-estimate reports, and eval-harness guards.
+Enforces file size caps, unused-code blocks, and total production line budgets before merging.
 
 ## Requirements
 

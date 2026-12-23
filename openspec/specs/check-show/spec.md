@@ -2,7 +2,7 @@
 
 ## Purpose
 
-File requirement inspector (`lockstep show <file>`) and parts summary (`lockstep status --parts`): prints what a file must keep true and lists every configured Lockstep check and guard mode.
+Shows which requirements a single file must obey (`lockstep show`) and lists every check's on/warn/off mode (`lockstep status --parts`).
 
 ## Requirements
 

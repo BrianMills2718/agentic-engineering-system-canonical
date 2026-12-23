@@ -1,6 +1,6 @@
 """Removing a lane without losing work: ignored-file checks, the move-aside removal, and archiving unmerged tips.
 
-Status: Active; handles safe move-aside removal, unmerged-lane archiving/bundling, and regenerable-cache sizing.
+Status: Active; archives unmerged worktrees into backup bundles before removal.
 
 Implements: worktree-removal/archive-then-remove-idle-unmerged-lanes
 Implements: worktree-removal/count-ignored-files-a-repository-declares-regenerable-as-caches

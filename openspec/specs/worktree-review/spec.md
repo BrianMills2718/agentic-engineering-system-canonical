@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Posts a structured review comment to the configured GitHub issue after an `--apply` sweep rescues or refuses dirty idle lanes.
+Posts a summary comment to a GitHub issue whenever cleanup rescues or skips a dirty worktree.
 
 ## Requirements
 

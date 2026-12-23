@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Automatic regeneration and generated-text-only commit of stale Lockstep output before `ship` checks.
+Rebuilds and commits stale generated files before merging, refusing if anything hand-written changed.
 
 ## Requirements
 

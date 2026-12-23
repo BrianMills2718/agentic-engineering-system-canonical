@@ -8,7 +8,7 @@ the departure report; `lockstep run-plan <change>` does both around one headless
 three report; none merges. Everything a run did is kept in its run folder
 (`${XDG_STATE_HOME:-~/.local/state}/lockstep-runs/<repository>/<run id>/`).
 
-Status: Active (parked for new feature work); runs headless hidden acceptance tests and departure reports.
+Status: Active (parked for rollout); runs headless coding sessions with hidden acceptance tests.
 
 Implements: plan-run/a-departure-report-compares-the-change-with-its-plan
 Implements: plan-run/hidden-acceptance-tests-are-written-before-and-run-after-implementation

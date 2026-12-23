@@ -18,7 +18,7 @@ from pathlib import Path
 import yaml
 
 DOCS_ONLY_RE = re.compile(
-    r"^(openspec/changes/archive/|generated/|wiki/|docs/retired/|docs/architecture/|\.project-brain/|AGENTS\.md$|CLAUDE\.md$)"
+    r"^(openspec/changes/archive/|generated/|docs/generated/|docs/INDEX\.md$|wiki/|docs/retired/|docs/architecture/|\.project-brain/|AGENTS\.md$|CLAUDE\.md$)"
 )
 TRACE_PAREN_RE = re.compile(r"  \(.*")
 MULTI_SPACE_RE = re.compile(r"  +")

@@ -22,7 +22,7 @@ Usage: lockstep contract-lock [--repo DIR] [--base REF]
 Exit 0 pass, 1 refuse, 2 cannot run (a named --base that is not a commit). Writes nothing.
 Moved from code2-workspace scripts/ on 2026-12-08 so ship can run it at merge time without a private checkout.
 
-Status: Active; blocks unapproved user-contract test deletions/weakenings and runs both deletion guards at `ship` time.
+Status: Active; blocks unapproved deletion or weakening of locked user-contract tests.
 
 Implements: contract-lock/deleting-or-weakening-a-contract-test-requires-dated-approval
 Implements: contract-lock/lock-applies-only-when-contract-tests-exist

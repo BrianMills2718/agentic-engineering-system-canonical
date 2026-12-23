@@ -21,7 +21,7 @@ Ported from code2-workspace scripts/prior_art_check.py at ec500633 (2026-11-20) 
 can run it on any machine (docs/planning/minimal-core-2026-11-20.md, section 7). Standard library plus jsonschema
 only, so it runs as a plain file.
 
-Status: Active; validates inline `## Prior art` sections and `prior-art.json` records against bundled JSON schema.
+Status: Active; checks that proposals adding requirements reviewed existing tools first.
 
 Implements: prior-art/a-candidate-cannot-be-left-undecided-and-the-decision-must-follow-from-the-candidates
 Implements: prior-art/a-change-that-adds-a-requirement-carries-a-prior-art-record

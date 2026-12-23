@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Headless plan execution (`lockstep run-plan`, `accept write`, `accept check`) with hidden acceptance tests and departure reports.
+Runs a coding agent in a clean worktree against hidden acceptance tests written from the spec (parked for later rollout).
 
 ## Requirements
 

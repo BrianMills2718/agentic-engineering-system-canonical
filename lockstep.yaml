@@ -2,6 +2,7 @@ schema: lockstep.side.v1
 owner: BrianMills2718
 checks:
   core-model: block
+  docs: block
   layout: block
   maintainability: block
   mutation: block
@@ -21,7 +22,7 @@ addons:
     - .trace-now.txt
     - docs/links.json
     - docs/status.md
-    - generated/wiki/results.md
+    - docs/generated/wiki/results.md
 maintainability:
   max_prod_lines: 15000
   total_mode: report
@@ -47,19 +48,18 @@ fixed:
 generated_wiki: true
 file_index: true
 document_homes:
-  wiki/: Navigational build wiki (progressive-disclosure index and curated guides)
-  docs/index.md: 'The reading order: the front page of the documentation'
+  docs/INDEX.md: Auto-generated routing front door (never edit; rebuilt by lockstep check project)
+  docs/generated/: Auto-generated file catalog and capability pages (never edit; rebuilt by lockstep check project)
   docs/GOAL.md: What this repository is for (1-page forward-intent contract)
   docs/REVIEW_BRIEF.md: Self-contained current-state briefing (deliverable, domain bar, methodology, verified evidence, known limits)
   docs/UI_MODEL.md: UI Object Model contract for frontend repositories (alias alongside human-facing/)
-  docs/architecture/: 'Design: what the system should be (arc42, LikeC4 or UML diagrams, contracts)'
+  docs/architecture/: 'Design: what the system should be (arc42.md and LikeC4/UML diagrams)'
   docs/decisions/: 'Decision records: one accepted choice each, with its reason'
   docs/model/: Domain models, semantic spectra, and system model traces
   docs/planning/: Planning ledgers and open questions
   docs/reference/: The API reference page built from docstrings
   docs/specs/: 'Generated: the documentation site''s copy of openspec/specs (make docs-specs); never edit'
   openspec/: Normative requirements (openspec/specs/) and change proposals (openspec/changes/)
-  generated/: Generator output, rebuilt from its inputs; never edit
   research/: 'Non-normative research: immutable research/raw/ inputs and synthesis (human promotion required for openspec/specs/)'
   proposals/: Design and architecture proposals before promotion into openspec/
   experiments/: Bounded scratchpads and empirical experiments
@@ -73,17 +73,12 @@ document_homes:
 projections:
 - id: projection-component-assessment
   source: src/lockstep/checks_domain/project_facts.py
-  target: docs/architecture/LOCKSTEP.md
-  fields:
-  - description
-- id: projection-component-wiki
-  source: src/lockstep/checks_domain/project_facts.py
-  target: wiki/lockstep.md
+  target: docs/architecture/arc42.md
   fields:
   - description
 - id: projection-open-questions
   source: docs/planning/open-questions.json
-  target: wiki/open-questions.md
+  target: docs/REVIEW_BRIEF.md
   items: questions
   key: id
   fields:

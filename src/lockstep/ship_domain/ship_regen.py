@@ -1,6 +1,6 @@
 """Regenerate stale generated pages before the check, so stale output never costs a refused run.
 
-Status: Active; regenerates stale Lockstep output and refuses edits outside marked generated blocks.
+Status: Active; rebuilds and commits stale generated docs before merge while protecting hand-written text.
 
 Implements: ship-regen/ship-regenerates-stale-generated-pages-before-the-check
 

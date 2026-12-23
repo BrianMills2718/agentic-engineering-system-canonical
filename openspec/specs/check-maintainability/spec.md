@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Maintainability check (`lockstep check maintainability`): enforces diff-scoped Ruff/duplication checks, 500-line file caps, and opt-in `max_prod_lines` repository and add-on budgets.
+Blocks new code bloat, duplicated blocks, overly complex functions, files over 500 lines, and repo line-budget overruns.
 
 ## Requirements
 

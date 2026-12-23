@@ -1,6 +1,6 @@
 """Time budget for the merge check `ship` runs: stream the check with timestamps, report an overrun, name the slow steps.
 
-Status: Active; streams timed check output, reports slow steps over budget, and validates `ship.check_budget`.
+Status: Active; tracks merge-check duration and reports slow steps over budget.
 
 Implements: ship-budget/a-lockstep-yaml-only-change-may-repair-a-malformed-default-branch-check-budget
 Implements: ship-budget/refuse-a-malformed-check-budget-at-the-merge-that-adds-it

@@ -1,6 +1,6 @@
 """Hand rescued work to an agent: one comment on the open `Review rescued worktrees` issue.
 
-Status: Active; posts rescued-work and refusal summaries to the configured review GitHub issue.
+Status: Active; posts cleanup rescue and skip summaries to the configured GitHub issue.
 
 Implements: worktree-review/hand-rescued-work-to-an-agent-for-review
 

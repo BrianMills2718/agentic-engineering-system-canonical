@@ -1,83 +1,76 @@
 # Agentic Engineering System — Canonical governance
 
-Start with `generated/INDEX.md` (or `wiki/index.md`), then `docs/architecture/GOAL.md`. The goal is
-**autonomous, effective coding agents**; code/documentation alignment supports it.
+Start with [docs/INDEX.md](docs/INDEX.md), then [docs/GOAL.md](docs/GOAL.md) and [docs/architecture/arc42.md](docs/architecture/arc42.md).
+The goal is **autonomous, effective coding agents**; code/documentation alignment supports it.
 Lockstep links OpenSpec specifications, code (`Implements:` pointers with deduplicated downward
-`Requirement text (generated):` blocks and optional 1-to-1 upward `Status:` lines), tests
-(`@pytest.mark.req`), LikeC4 → `import-linter` layer contracts, auto-generated `generated/INDEX.md`
-+ `generated/wiki/` + `generated/files.md` (`PostToolUse` `lockstep refresh`), and narrow
-`PreToolUse` derived-target guards. Read the component contract `docs/architecture/LOCKSTEP.md`,
-living decisions `docs/decisions/DECISIONS.md`, and document roles `docs/architecture/DOCUMENTATION.md`
+`Requirement text (generated):` blocks and 1-to-1 upward `Status:` lines), tests (`@pytest.mark.req`),
+LikeC4 → `import-linter` layer contracts, docs-standard enforcement (`lockstep check docs`), auto-generated
+`docs/INDEX.md` + `docs/generated/wiki/` + `docs/generated/files.md` (`PostToolUse` `lockstep refresh`),
+and narrow `PreToolUse` derived-target guards. Read [docs/architecture/arc42.md](docs/architecture/arc42.md),
+[docs/decisions/DECISIONS.md](docs/decisions/DECISIONS.md), and [docs/REVIEW_BRIEF.md](docs/REVIEW_BRIEF.md)
 before assessing a narrow mechanism.
-These pages reconcile existing intent, not a new runtime policy.
 
-**Project brain:** read `.project-brain/now.md` first (layout: agent-skills
-`contracts/client-config/agents/project-brain.md`). When a change moves where
-the project stands, update `now.md` in the same pull
-request; `python3 ~/code2/workspace/scripts/hive/brain_fresh.py .` exits 1 when the brain is stale.
+**Project brain:** read [.project-brain/now.md](.project-brain/now.md) first (layout: agent-skills
+`contracts/client-config/agents/project-brain.md`). When a change moves where the project stands, update
+`now.md` in the same pull request.
 
 ### Current state
 
-See [.project-brain/now.md](.project-brain/now.md) for the current snapshot, active add-ons (`src/aes_addons/worktree_cleanup/`), retired subsystems (`v0.1.0` legacy engine, `code2-workspace` ops scripts, retired Company Planning), and open evaluation work. Direction: [AES direction plan](https://github.com/BrianMills2718/aes-config/blob/main/docs/plans/aes-direction.md). Behavior changes here go through OpenSpec (`openspec/specs/`); merges go through `ship` from git worktrees (`~/code2/AGENTS.md`).
+See [.project-brain/now.md](.project-brain/now.md) for the current snapshot, active add-ons (`src/aes_addons/worktree_cleanup/`), retired subsystems (`v0.1.0` legacy engine, `code2-workspace` ops scripts, retired Company Planning), and open evaluation work. Direction: [AES direction plan](https://github.com/BrianMills2718/aes-config/blob/main/docs/plans/aes-direction.md). Behavior changes here go through OpenSpec (`openspec/specs/`); merges go through `ship` from git worktrees.
 
 ## Commands
 
 ```bash
 uv venv .venv && uv pip install -e '.[dev,mutation]'   # every extra: a skipped test fails (Lockstep's pytest plugin)
-make check        # doc facts, pytest (not slow), instructions, trace/copies/format checks, mypy
-make check-full   # check plus the slow end-to-end tests
+uv run --all-extras python -m lockstep.plumbing.verify # cross-platform verify (doc facts, all 16 checks, mypy, pytest)
+make check-full                                        # check plus the slow end-to-end tests
 ```
 
 ## Principles
 
 - Project-agnostic architecture stays in `wiki_methodology`; link to it, do not restate it as a second authority.
-- AES-specific normative target lives in `docs/architecture/` with stable clause IDs.
-- Accepted durable choices live in `docs/decisions/`.
-- Current implementation truth comes from revision-bound characterization/evidence, not timeless status prose.
-- The wiki is derived progressive-disclosure navigation, not a native authority.
-- Every Git-tracked file is summarized in `generated/files.md` (`file_index: true`)
-  directly from its own docstring, YAML front matter, or first heading. Reachability
-  alone is not summary adequacy, and a dated reviewed inventory is not continuous
-  automatic freshness.
+- AES-specific normative architecture lives in [docs/architecture/arc42.md](docs/architecture/arc42.md) and [docs/architecture/model.c4](docs/architecture/model.c4) (`docs/architecture/` holds only `arc42.md` and diagrams).
+- Accepted durable choices and ruled-out options live in [docs/decisions/DECISIONS.md](docs/decisions/DECISIONS.md) (alongside existing numbered ADRs in `docs/decisions/`).
+- Current implementation truth comes from revision-bound characterization/evidence (`lockstep status`, [docs/REVIEW_BRIEF.md](docs/REVIEW_BRIEF.md)), not timeless status prose.
+- Software repositories use auto-generated [docs/INDEX.md](docs/INDEX.md) and [docs/generated/files.md](docs/generated/files.md), never a hand-maintained `wiki/` (enforced by `checks.docs: block`).
+- Every Git-tracked file is summarized in [docs/generated/files.md](docs/generated/files.md) (`file_index: true`) directly from its own docstring, YAML front matter, or first heading.
 - Existing systems remain capability authorities until an accepted disposition selects reuse, extend, adapt, supersede, salvage, historical, not-applicable, or unresolved.
 
 ## Workflow
 
-- Apply `docs/architecture/SYSTEM_BOUNDARY.md` AES-CAP-001 through AES-CAP-005 and Decision 0009 during normal product design: adopt a sufficient existing product/framework first, use its native modules and extension points, and record the reuse/configure/adapt/local-residual disposition in the design.
-- Keep cohesive reusable behavior behind a consumer-independent boundary; keep consequential product policy in configuration/strategies and thin adapters. Do not require framework neutrality, speculative extraction, or a new interface for every function.
-- A block must provide a runnable recovery path or an explicit human escalation boundary.
+- Apply AES-CAP-001 through AES-CAP-005 ([arc42.md](docs/architecture/arc42.md#2-constraints)) and [Decision 0009](docs/decisions/0009-modular-product-design-without-parallel-aca-platform.md) during normal product design: adopt a sufficient existing product/framework first, use its native modules and extension points, and record the disposition in the proposal.
+- Keep cohesive reusable behavior behind clean module seams (`lockstep.contracts`); keep consequential product policy in committed `lockstep.yaml` settings, never environment-variable overrides.
+- Every blocking check must provide a runnable recovery path or an explicit human escalation boundary, plus a negative-control test proving it refuses known-bad inputs.
 - Plan completion never closes a gap by itself; fresh observation and re-characterization determine closure.
-- Verification is provider-independent under Decision 0008: local/external execution is first-class, hosted CI is optional infrastructure, and evidence reuse is claim-specific over the transitive executed subject.
-- Native local sessions (Claude Code, Codex, Antigravity CLI) and their subagents use local filesystem/process tools directly under task permissions; Remote MCP checks apply only to remote ChatGPT sessions.
+- Verification is provider-independent under [Decision 0008](docs/decisions/0008-provider-independent-verification-with-transitive-subjects.md): local/external execution is first-class, hosted CI is optional infrastructure.
 - Proposed changes to the adopted methodology go through the owning methodology repository (`wiki_methodology`); this consumer does not silently redefine the standard.
 
 ## Core Model
 
 Core primitives: OpenSpec capability (requirement + scenario), `Implements:` pointer, `@pytest.mark.req` test,
-LikeC4 layer contract, and the generated routing index (`generated/INDEX.md`). Boundaries: this repository owns
-Lockstep and the starter template; consumers pin it and never fork it. Out of scope: consumer repo behavior.
-Architecture layers (`docs/architecture/lockstep.c4` → `.importlinter`):
+LikeC4 layer contract (`docs/architecture/model.c4`), and the generated routing index (`docs/INDEX.md`).
+Boundaries: this repository owns Lockstep, its add-ons, and the starter template; consumers pin it and never fork it. Out of scope: consumer repo behavior.
+Architecture layers ([docs/architecture/model.c4](docs/architecture/model.c4) → `.importlinter`):
 
 - `src/lockstep/contracts.py` — stdlib-only shared data contracts, constants, and pure validators.
 - `src/lockstep/plumbing/` — pure IO, config, OpenSpec, layout, git, AST, and cross-platform adapters (zero domain imports).
-- `src/lockstep/checks_domain/` — 22 1-behavior commit checks, projections, routing index, and status reporting.
+- `src/lockstep/checks_domain/` — 23 1-behavior commit checks, projections, routing index, and status reporting.
 - `src/lockstep/guard_domain/` — 6 1-behavior edit-guard, shell-target, symbol-gate, session-start, init, and telemetry modules.
 - `src/lockstep/ship_domain/` — 15 1-behavior merge-gate, fast-lane, sprawl, budget, regen, and headless run-plan modules.
 - `src/aes_addons/worktree_cleanup/` — 9 1-behavior worktree-cleanup add-on modules (governed by convention alongside core domains).
 
-Every behavior capability (`openspec/specs/*/spec.md`) with its 1-to-1 module link and `Status:` is indexed automatically in [generated/INDEX.md](generated/INDEX.md) and [generated/wiki/index.md](generated/wiki/index.md).
+Every behavior capability (`openspec/specs/*/spec.md`) with its 1-to-1 module link and plain-English `Status:` is indexed automatically in [docs/INDEX.md](docs/INDEX.md) and [docs/generated/wiki/index.md](docs/generated/wiki/index.md).
 
 ## Repository shape
 
-The roots declared in `.agentic/repo.yaml` are a pilot contract. If the contract proves wrong, record the friction/proposal; do not create ad hoc top-level homes.
+The roots declared in [.agentic/repo.yaml](.agentic/repo.yaml) and `document_homes:` in [lockstep.yaml](lockstep.yaml) define where every document belongs; do not create ad-hoc top-level homes or extra architecture files.
 
 ## References
 
-- `wiki/index.md` — progressive-disclosure navigation only; follow links to native authority.
-- `wiki/audit.md` — explicit register of repository inconsistencies, concerns, recommendations, and grouped open questions.
-- [AES direction plan](https://github.com/BrianMills2718/aes-config/blob/main/docs/plans/aes-direction.md) — current direction and remaining work (aes-config).
-- `.agentic/repo.yaml` — repository protocol and concern roots.
-- `docs/decisions/0009-modular-product-design-without-parallel-aca-platform.md` — AES-local modular-design integration and the stop rule for standalone ACA work.
-- `docs/architecture/SYSTEM_BOUNDARY.md` — AES-specific normative target.
-- `docs/decisions/0008-provider-independent-verification-with-transitive-subjects.md` — provider-independent verification and transitive executed-subject evidence boundaries.
+- [docs/INDEX.md](docs/INDEX.md) — auto-generated plain-English routing front door (start here).
+- [docs/GOAL.md](docs/GOAL.md) — repository purpose, scope, core loop, and falsifiable thesis.
+- [docs/architecture/arc42.md](docs/architecture/arc42.md) & [docs/architecture/model.c4](docs/architecture/model.c4) — single architecture document and enforceable component diagram.
+- [docs/decisions/DECISIONS.md](docs/decisions/DECISIONS.md) — living decisions log and ruled-out options.
+- [docs/REVIEW_BRIEF.md](docs/REVIEW_BRIEF.md) — self-contained current-state briefing and verified evidence.
+- [AES direction plan](https://github.com/BrianMills2718/aes-config/blob/main/docs/plans/aes-direction.md) — current direction and remaining work.
 - `BrianMills2718/wiki_methodology@0cddc6b1d75a9dbc39019cfa2ce6183aac790cbe` — adopted project-agnostic methodology authority.

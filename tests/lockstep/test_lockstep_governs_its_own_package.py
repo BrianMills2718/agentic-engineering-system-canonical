@@ -76,7 +76,7 @@ def test_canonical_antigravity_hooks_execute_natively_in_host_shell(tmp_path):
     pre_call = {
         "hookEventName": "PreToolUse",
         "cwd": str(ROOT),
-        "toolCall": {"name": "edit_file", "args": {"Path": str(ROOT / "generated/INDEX.md")}},
+        "toolCall": {"name": "edit_file", "args": {"Path": str(ROOT / "docs/INDEX.md")}},
     }
     pre = subprocess.run(shell_argv(pre_cmd), input=json.dumps(pre_call), capture_output=True, text=True,
                          cwd=ROOT / ".agents", env=env, timeout=30)

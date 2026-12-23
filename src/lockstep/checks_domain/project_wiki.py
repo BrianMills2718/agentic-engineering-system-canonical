@@ -1,6 +1,6 @@
 """Render the generated wiki of a layout repository (generated/wiki/index.md and one page per capability) from the requirements, implements blocks, test tags and layout rows lockstep already reads.
 
-Status: Active; generates navigational `generated/wiki/` capability pages and `generated/files.md` file catalog.
+Status: Active; builds per-behavior detail pages (`docs/generated/wiki/`) and the complete file catalog (`docs/generated/files.md`).
 
 Implements: project-wiki/a-generated-wiki-shows-test-results-at-this-checkout
 Implements: project-wiki/a-layout-repository-generates-one-wiki-page-per-capability

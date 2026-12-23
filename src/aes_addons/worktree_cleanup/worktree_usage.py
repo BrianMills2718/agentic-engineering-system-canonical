@@ -1,6 +1,6 @@
 """Detect live processes and systemd user units referencing a git worktree (lane).
 
-Status: Active (Linux `/proc` + systemd checks; safe no-op guard on Windows); detects active processes and units holding a lane.
+Status: Active (Linux process/systemd checks; safe no-op on Windows); protects worktrees currently in use.
 
 Implements: worktree-usage/keep-lanes-that-a-systemd-user-unit-runs-from
 

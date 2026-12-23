@@ -2,7 +2,7 @@
 
 ## Purpose
 
-SHA-bound Cold-Start UX Critic receipt gate for structural frontend UI changes.
+Requires an independent visual UX review receipt before merging structural frontend UI changes.
 
 ## Requirements
 

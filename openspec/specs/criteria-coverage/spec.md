@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Criteria-list coverage check ensuring every active listed ask maps to a requirement or dated cut (`criteria-coverage`).
+Checks that every item in a project's `criteria-list.json` is tied to a requirement or explicitly cut.
 
 ## Requirements
 

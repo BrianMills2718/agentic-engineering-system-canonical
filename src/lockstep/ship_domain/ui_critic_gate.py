@@ -6,7 +6,7 @@ commit SHA in `$SHIP_STATE_DIR/ui_critic.jsonl` (default `~/.local/state/ship/ui
 recorded via `ship --record-ui-critic <sha> --by <reviewer>`, or an explicit
 `--ui-critic-override "<reason>"`. Executes zero LLM or browser calls.
 
-Status: Active; enforces SHA-bound Cold-Start UX Critic receipts for structural UI changes.
+Status: Active; requires a visual UX review receipt before merging structural UI changes.
 
 Implements: ui-critic-gate/enforce-sha-bound-cold-start-ux-critic-receipt-for-structural-ui-changes
 

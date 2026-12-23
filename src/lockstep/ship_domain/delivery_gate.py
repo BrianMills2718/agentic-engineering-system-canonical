@@ -4,7 +4,7 @@ A delivery read is recorded per criteria-bundle content hash in `$SHIP_STATE_DIR
 (default `~/.local/state/ship/delivery.jsonl`), scoped to the repository origin URL so rebases
 preserve valid receipts while any criteria edit invalidates stale receipts.
 
-Status: Active; verifies `surface_link`, independent `judged_by`, and SHA-bound cold-delivery receipts.
+Status: Active; verifies live delivery evidence and independent review receipts for completed criteria.
 
 Implements: delivery-gate/enforce-criteria-delivery-evidence-and-report-row-counts-in-ship
 

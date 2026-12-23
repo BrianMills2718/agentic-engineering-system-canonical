@@ -10,7 +10,7 @@ reversible: true
 
 # Decision 0009 - Apply modular product design through AES
 
-Governs: docs/architecture/SYSTEM_BOUNDARY.md#aes-cap-003--established-modular-design-not-a-parallel-platform
+Governs: docs/architecture/arc42.md#2-constraints
 
 Source: inferred by agent (front matter accepted_by: "Brian Mills (2026-09-22 integration instruction)"; the Context section paraphrases Brian's request that ACA contribute to AES rather than become a parallel programme; no verbatim words recorded)
 
@@ -29,7 +29,7 @@ or claim that the incomplete Repository Context vertical is delivered.
 
 ## Decision
 
-Apply [AES-CAP-003 through AES-CAP-005](../architecture/SYSTEM_BOUNDARY.md#aes-cap-003--established-modular-design-not-a-parallel-platform)
+Apply [AES-CAP-003 through AES-CAP-005](../architecture/arc42.md#2-constraints)
 in the existing planning, implementation, and review workflow. The clauses,
 not a new standalone checklist service, own the normative design guidance.
 

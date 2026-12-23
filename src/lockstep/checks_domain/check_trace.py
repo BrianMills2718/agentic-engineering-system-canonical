@@ -1,6 +1,6 @@
 """Trace check: every requirement has an implementer, every scenario a test, and no ID is unknown.
 
-Status: Active; verifies OpenSpec `Implements:` pointers, `@pytest.mark.req` test tags, marked quotes, and untraced modules.
+Status: Active; checks requirement-to-code links, scenario tests, and quoted requirements in docs.
 
 Implements: check-trace/trace-a-marked-quote-matches-its-requirement
 Implements: check-trace/trace-can-flag-untraced-public-source-modules

@@ -3,7 +3,7 @@
 Nothing here skips a check: the secret scan, the commit hooks and the push hooks all run, and a refusal puts the
 lane back exactly as it was (every change uncommitted, the original branch checked out).
 
-Status: Active; rescues idle uncommitted work in private repos onto `gitleaks`-scanned pushed `rescue/` branches.
+Status: Active; backs up idle uncommitted work onto secret-scanned rescue branches.
 
 Implements: worktree-rescue/rescue-idle-uncommitted-work-to-a-pushed-branch
 

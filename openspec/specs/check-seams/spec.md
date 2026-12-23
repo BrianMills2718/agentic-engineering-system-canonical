@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Component seams check (`lockstep check seams` and `lockstep seams scaffold`): verifies static `__all__` public interfaces, type annotations, and external import boundaries via Python AST.
+Checks that declared shared modules list their public exports explicitly, type-annotate them, and hide internal helpers.
 
 ## Requirements
 

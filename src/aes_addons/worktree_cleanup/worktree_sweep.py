@@ -1,6 +1,6 @@
 """Remove finished git worktrees (lanes), rescue abandoned uncommitted work, and report the rest.
 
-Status: Active; orchestrates worktree cleanup sweeps, locking, symlink deduplication, kept-lane counts, and CLI entry.
+Status: Active; runs worktree cleanup sweeps while skipping active or locked folders.
 
 Implements: worktree-sweep/count-kept-lanes-per-repository
 Implements: worktree-sweep/keep-lanes-git-will-not-remove-without-force

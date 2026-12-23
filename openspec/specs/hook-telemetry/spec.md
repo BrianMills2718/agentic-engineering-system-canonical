@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Cross-client hook lifecycle telemetry logging (`PreToolUse`, `PostToolUse`, `SessionStart`) and `lockstep telemetry` aggregation.
+Logs every agent hook decision and timing outside the repo so you can review how often rules fire.
 
 ## Requirements
 

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Document metadata check (`lockstep check docmeta`): verifies wiki page types, review freshness, successor links, topic ownership, reachability, and configurable folder exclusions.
+Checks front-matter dates, types, and link reachability on research wikis (`wiki/`).
 
 ## Requirements
 

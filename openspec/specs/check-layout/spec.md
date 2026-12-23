@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Whole-tree plan check (`lockstep check --repo`): enforces `lockstep.yaml` side-file validity, `governed:` folders (via either legacy `layout:` rows or 1-behavior OpenSpec capability convention), `document_homes:`, and check-mode configuration.
+Checks that `lockstep.yaml` is valid, Markdown files sit in their declared folders, and governed code folders match their specs.
 
 ## Requirements
 
@@ -210,15 +210,15 @@ Source: Brian, 2026-11-23, "i approve" to turning the full system on in AES (`ht
 
 ### Requirement: AES plans every tracked file
 
-This repository's `lockstep.yaml` SHALL govern its domain and add-on folders (`src/lockstep/ship_domain/`, `src/lockstep/guard_domain/`, `src/lockstep/checks_domain/`, `src/aes_addons/worktree_cleanup/`) directly by OpenSpec 1-behavior convention (without a hand-maintained `layout:` list) and SHALL set `file_index: true` so `lockstep check project` generates `generated/files.md` directly from each Git-tracked file's own file-local metadata (module docstring first sentence, Markdown front-matter `description:` / `## Purpose` / `# Heading`, or comment/type fallback), linked from `wiki/index.md`.
+This repository's `lockstep.yaml` SHALL govern its domain and add-on folders (`src/lockstep/ship_domain/`, `src/lockstep/guard_domain/`, `src/lockstep/checks_domain/`, `src/aes_addons/worktree_cleanup/`) directly by OpenSpec 1-behavior convention (without a hand-maintained `layout:` list), SHALL enable `checks.docs: block`, and SHALL set `file_index: true` so `lockstep check project` generates `docs/generated/files.md` directly from each Git-tracked file's own file-local metadata (module docstring first sentence, Markdown front-matter `description:` / `## Purpose` / `# Heading`, or comment/type fallback), linked from `docs/INDEX.md`.
 
-Source: Brian, 2026-11-13, AES #849 ("Every Git-tracked file must be reachable and summarized from `wiki/index.md`"); file-local index approved by Brian, 2026-12-02 ("ok i approve all your reocmmendations", D4); retiring the hand-maintained `layout:` table in favor of convention-governed domain folders approved by Brian, 2026-12-21.
+Source: Brian, 2026-12-23: "ok do that" (bring canonical itself into 100% compliance with `checks.docs: block`, `docs/INDEX.md`, and `docs/generated/files.md` without a hand-maintained `wiki/`); earlier Brian, 2026-12-21, 2026-12-02, and 2026-11-13.
 
 #### Scenario: Every tracked file has a planned row and the catalog page is current
 
 - **GIVEN** this repository at HEAD
-- **WHEN** its tracked files, `lockstep.yaml` and `generated/files.md` are read
-- **THEN** `lockstep.yaml` governs the four behavior folders (`src/lockstep/*_domain/` and `src/aes_addons/worktree_cleanup/`) with `file_index: true` and no `layout:` table, `generated/files.md` is current with a file-local summary for every tracked file, and `wiki/index.md` links `generated/files.md`
+- **WHEN** its tracked files, `lockstep.yaml`, `docs/INDEX.md`, `docs/generated/files.md`, and `lockstep check docs` are checked
+- **THEN** `lockstep.yaml` governs the four behavior folders (`src/lockstep/*_domain/` and `src/aes_addons/worktree_cleanup/`) with `file_index: true`, `checks.docs: block`, and no `layout:` table, `docs/generated/files.md` is current with a file-local summary for every tracked file, `docs/INDEX.md` links `docs/generated/files.md`, and `lockstep check docs` exits 0
 
 ### Requirement: Generated wiki pages need no layout row
 

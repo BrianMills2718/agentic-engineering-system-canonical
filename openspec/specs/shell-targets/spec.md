@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Shell command parser identifying write/redirect/inline-script target paths for `edit-guard` and read-only checks for `lockstep refresh`.
+Reads shell commands to tell which files a command writes to and which commands are safe read-only checks.
 
 ## Requirements
 

@@ -4,7 +4,7 @@ branch at origin, else the old default `~/code2/aes-config/PROJECT_GRAPH.json`.
 Only the folder matters to `ship`: `graph-config.yaml` beside the graph names where the plan list lives. The value is a
 local file path, never a git address, because ship reads that file from disk.
 
-Status: Active; resolves project graph path from `PROJECT_GRAPH` or default-branch `lockstep.yaml`.
+Status: Active; locates the workspace project-graph configuration file.
 
 Implements: project-graph/the-project-graph-is-named-in-lockstep-yaml
 

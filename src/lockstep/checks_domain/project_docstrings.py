@@ -1,6 +1,6 @@
 """Projection: write each requirement's text into the docstrings that implement it, and each plan's coverage into the plan.
 
-Status: Active; projects deduplicated `Requirement text (generated):` docstring blocks and plan status blocks.
+Status: Active; syncs requirement text into code docstrings and updates plan status blocks.
 
 Implements: project-docstrings/a-fixed-planned-file-without-a-plan-copy-is-reported
 Implements: project-docstrings/project-syncs-openspec-capability-index-into-agents-md-markers

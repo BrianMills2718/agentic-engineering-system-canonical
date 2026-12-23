@@ -21,7 +21,7 @@ external diff drivers and textconv turned off.
 Exit 0 allow, 1 block, 2 the check could not run. Text output is one line per checked
 file and a final `OUTCOME` line; `--json` prints the same as one object.
 
-Status: Active; enforces `lockstep.yaml` validity, convention or layout `governed:` folders, and `document_homes:`.
+Status: Active; validates `lockstep.yaml`, governed code folders, and `document_homes:` placement.
 
 Implements: check-layout/a-document-outside-its-home-is-reported
 Implements: check-layout/a-layout-row-lists-what-its-file-implements
@@ -61,11 +61,11 @@ Requirement text (generated):
     check-layout/aes-plans-every-tracked-file: This repository's `lockstep.yaml` SHALL govern its
         domain and add-on folders (`src/lockstep/ship_domain/`, `src/lockstep/guard_domain/`,
         `src/lockstep/checks_domain/`, `src/aes_addons/worktree_cleanup/`) directly by OpenSpec
-        1-behavior convention (without a hand-maintained `layout:` list) and SHALL set `file_index:
-        true` so `lockstep check project` generates `generated/files.md` directly from each
-        Git-tracked file's own file-local metadata (module docstring first sentence, Markdown
-        front-matter `description:` / `## Purpose` / `# Heading`, or comment/type fallback), linked
-        from `wiki/index.md`.
+        1-behavior convention (without a hand-maintained `layout:` list), SHALL enable `checks.docs:
+        block`, and SHALL set `file_index: true` so `lockstep check project` generates
+        `docs/generated/files.md` directly from each Git-tracked file's own file-local metadata
+        (module docstring first sentence, Markdown front-matter `description:` / `## Purpose` / `#
+        Heading`, or comment/type fallback), linked from `docs/INDEX.md`.
     check-layout/each-check-can-be-set-to-block-warn-or-off-in-lockstep-yaml: `lockstep check
         <name>` (`trace`, `arch`, `test-first`, `sources`, `docmeta`, `docs` and the others) SHALL
         read `checks:` in `lockstep.yaml` at the repository root, where each check is `block` (the

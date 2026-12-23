@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Fast-forwards clean, idle primary checkouts (including `canonical_lock` read-only checkouts) to the remote default branch without resetting or rebasing.
+Fast-forwards clean, idle main checkouts to the latest remote branch without overwriting local work.
 
 ## Requirements
 

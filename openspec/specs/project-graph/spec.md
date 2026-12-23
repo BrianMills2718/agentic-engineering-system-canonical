@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Resolving the cross-repository project graph path from `PROJECT_GRAPH` or default-branch `lockstep.yaml`.
+Finds the local project-graph settings file used to coordinate repositories across the workspace.
 
 ## Requirements
 

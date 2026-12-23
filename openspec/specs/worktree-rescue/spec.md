@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Rescues idle uncommitted work in private owner repositories onto secret-scanned, hook-verified, pushed `rescue/` branches before removing the lane.
+Saves uncommitted work in idle private-repo worktrees onto secret-scanned backup branches before cleanup.
 
 ## Requirements
 

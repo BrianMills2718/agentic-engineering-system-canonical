@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Docstring and plan projection (`lockstep check project`): writes deduplicated `Requirement text (generated):` blocks into implementing Python docstrings, plan `Closes:` status blocks, and `AGENTS.md` capability markers.
+Copies short requirement summaries from specs into code docstrings and updates plan progress blocks.
 
 ## Requirements
 

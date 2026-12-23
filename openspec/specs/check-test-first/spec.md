@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Test-first check (`lockstep check test-first`): verifies new or changed OpenSpec scenario tests fail against the branch base revision unless marked `existing=True`.
+Checks that tests for new or changed requirements actually fail on the base branch before the new code is added.
 
 ## Requirements
 

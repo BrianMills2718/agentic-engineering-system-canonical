@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Public symbol gate (`src/lockstep/guard_domain/symbol_gate.py`): enforces declared exports (`__all__` and `layout:` `exports:`) and guards derived `Requirement text (generated):` docstring blocks.
+Stops unapproved changes to public function signatures and blocks hand-edits inside auto-synced requirement comments.
 
 ## Requirements
 

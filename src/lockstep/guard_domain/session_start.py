@@ -1,6 +1,6 @@
 """Configurable, shareable SessionStart orientation hook for Claude Code, Codex, and Antigravity CLI.
 
-Status: Active; injects `generated/INDEX.md` (with `wiki/index.md` fallback), baseline docs, stale warnings, and red criteria rows at session start.
+Status: Active; sends `docs/INDEX.md`, stale-branch alerts, and open criteria when an agent session starts.
 
 Implements: session-start/sessionstart-hook-provides-configurable-orientation-and-stale-checkout-warning
 Implements: session-start/sessionstart-includes-red-criteria-rows-and-fresh-copies-start-with-criteria-list-json

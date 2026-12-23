@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Configurable `SessionStart` orientation hook injecting `generated/INDEX.md`, baseline docs, stale checkout warnings, and red criteria rows.
+Hands the agent the project index, stale-branch warnings, and unfinished goals automatically when a session starts.
 
 ## Requirements
 
