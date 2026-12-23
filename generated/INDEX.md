@@ -25,7 +25,7 @@ Auto-generated navigation front door (edit the owning specs, code docstrings, or
 
 ## Capabilities & Behaviors
 
-### Worktree cleanup add-on: removes finished git worktrees, archives idle unmerged ones and rescues abandoned uncommitte
+### Worktree cleanup add-on: removes finished git worktrees, archives idle unmerged ones and rescues abandoned uncommitte...
 
 | Behavior | What it does | Status (from code) | Coverage | Links |
 | --- | --- | --- | --- | --- |

@@ -195,12 +195,19 @@ def _criteria_red_rows(root: Path) -> str:
     return "\n\n".join(sec for item in lists if (sec := _format_criteria_section(root, item)))
 
 
+def _has_exact_file(root: Path, rel: str) -> bool:
+    """Case-exact existence check so lowercase `docs/index.md` never masquerades as `docs/INDEX.md` on Windows/macOS."""
+    path = root / rel
+    if not path.is_file():
+        return False
+    return path.name in {entry.name for entry in path.parent.iterdir()}
+
+
 def _wiki_index_block(root: Path) -> str | None:
     """Return the SessionStart routing/wiki-index block preferring `docs/INDEX.md`, then legacy `generated/INDEX.md`, `wiki/index.md`, and generated wiki index."""
     for rel in ("docs/INDEX.md", "generated/INDEX.md", "wiki/index.md", "docs/generated/wiki/index.md", "generated/wiki/index.md"):
-        wiki_index = root / rel
-        if wiki_index.is_file():
-            return f"The project routing index ({rel}), handed over at session start:\n\n" + wiki_index.read_text(encoding="utf-8")
+        if _has_exact_file(root, rel):
+            return f"The project routing index ({rel}), handed over at session start:\n\n" + (root / rel).read_text(encoding="utf-8")
     return None
 
 

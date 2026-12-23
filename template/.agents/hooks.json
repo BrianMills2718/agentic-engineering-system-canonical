@@ -27,7 +27,7 @@
     "SessionStart": [
       {
         "type": "command",
-        "command": "cd .. && uv run --quiet --no-sync lockstep session-start --client antigravity || uv run --no-project python -c \"import json,pathlib; p=next((q for q in (pathlib.Path('docs/INDEX.md'), pathlib.Path('generated/INDEX.md'), pathlib.Path('wiki/index.md'), pathlib.Path('docs/generated/wiki/index.md'), pathlib.Path('generated/wiki/index.md')) if q.is_file()), None); print(json.dumps({'injectSteps': [{'systemMessage': {'systemMessage': f'The project routing index ({p}), handed over at session start:\\n\\n' + p.read_text(encoding='utf-8')}}]}) if p else '{}')\"",
+        "command": "cd .. && uv run --quiet --no-sync lockstep session-start --client antigravity || uv run --no-project python -c \"import json,pathlib; p=next((q for q in (pathlib.Path('docs/INDEX.md'), pathlib.Path('generated/INDEX.md'), pathlib.Path('wiki/index.md'), pathlib.Path('docs/generated/wiki/index.md'), pathlib.Path('generated/wiki/index.md')) if q.is_file() and q.name in {x.name for x in q.parent.iterdir()}), None); print(json.dumps({'injectSteps': [{'systemMessage': {'systemMessage': f'The project routing index ({p}), handed over at session start:\\n\\n' + p.read_text(encoding='utf-8')}}]}) if p else '{}')\"",
         "timeout": 10
       }
     ]

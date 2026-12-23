@@ -238,7 +238,7 @@ def _group_key_and_label(root: Path, impl_files: list[str]) -> tuple[str, str]:
         if doc:
             first_line = _first_sentence(doc.splitlines()[0], limit=120)
             if first_line:
-                return folder, first_line.rstrip(".")
+                return folder, first_line[:-1] if first_line.endswith(".") and not first_line.endswith("...") else first_line
     leaf = Path(folder).name.replace("_", " ").replace("-", " ").strip().title()
     return folder, leaf or folder
 
