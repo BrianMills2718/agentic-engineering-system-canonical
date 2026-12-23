@@ -62,6 +62,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/specs/lockstep-guard/spec.md](../../openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/specs/lockstep-guard/spec.md) | Markdown document |
 | [openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/tasks.md](../../openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/tasks.md) | Tasks: Phase A docs reconciliation and consolidation |
 | [openspec/changes/archive/2026-12-23-docs-enforcement-and-index/proposal.md](../../openspec/changes/archive/2026-12-23-docs-enforcement-and-index/proposal.md) | Proposal: Configurable Docs Standards Enforcement and `docs/INDEX.md` + `docs/generated/` |
+| [openspec/changes/projection-visibility/proposal.md](../../openspec/changes/projection-visibility/proposal.md) | Proposal: Projection Provenance Visibility in `docs/INDEX.md` and Rendered Docs |
 | [openspec/config.yaml](../../openspec/config.yaml) | YAML configuration |
 | [openspec/specs/.gitkeep](../../openspec/specs/.gitkeep) | Repository file |
 | [openspec/specs/check-arch/spec.md](../../openspec/specs/check-arch/spec.md) | Turns the component diagram (`model.c4`) into import rules and blocks code that imports across forbidden boundaries. |

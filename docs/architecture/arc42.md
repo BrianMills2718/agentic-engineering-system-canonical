@@ -40,18 +40,17 @@ This repository owns one focused toolkit (**Lockstep + OpenSpec + LikeC4 + `ship
 
 ## 4. Solution Strategy
 
-<!-- lockstep quote: check-layout/lockstep-governs-its-own-package -->Its opinionated approach starts with planned structure: name the behavioral units,
-the files that hold them, their public typed seams, the requirements they implement
-and the tests or other checks that establish success. Then implement inside those
-boundaries.<!-- /lockstep quote -->
+> "<!-- lockstep quote: check-layout/lockstep-governs-its-own-package -->Its opinionated approach starts with planned structure: name the behavioral units, the files that hold them, their public typed seams, the requirements they implement and the tests or other checks that establish success. Then implement inside those boundaries.<!-- /lockstep quote -->"
+>
+> *Verified quote from [check-layout spec](../../openspec/specs/check-layout/spec.md).*
 
 The linked chain is: **requirement (`openspec/specs/`) → scenario (`@pytest.mark.req`) → single behavior module (`Implements:` + `Status:`) → architecture layer (`model.c4`) → routing front door (`docs/INDEX.md`)**.
 
 ### What Moves Down and What Moves Up
 
-- **Downward into source-local context (AES-CTX-002):** <!-- lockstep quote: check-layout/lockstep-governs-its-own-package -->In the layout route, OpenSpec owns behavior and
+- **Downward into source-local context (AES-CTX-002):** "<!-- lockstep quote: check-layout/lockstep-governs-its-own-package -->In the layout route, OpenSpec owns behavior and
 `lockstep.yaml` owns file purpose, requirement links, test paths and optional
-exports.<!-- /lockstep quote --> Canonical itself governs its 4 behavior folders directly by 1-behavior OpenSpec convention (zero hand-maintained `layout:` rows). [project_docstrings.py](../../src/lockstep/checks_domain/project_docstrings.py) and `PostToolUse` `lockstep refresh` project deduplicated concise `Requirement text (generated):` blocks directly beneath `Implements:` lines (once per requirement per file; opt out via `project: {docstring_text: false}`). Projected blocks never become authority over `openspec/specs/`.
+exports.<!-- /lockstep quote -->" *(verified quote from [check-layout spec](../../openspec/specs/check-layout/spec.md))* Canonical itself governs its 4 behavior folders directly by 1-behavior OpenSpec convention (zero hand-maintained `layout:` rows). [project_docstrings.py](../../src/lockstep/checks_domain/project_docstrings.py) and `PostToolUse` `lockstep refresh` project deduplicated concise `Requirement text (generated):` blocks directly beneath `Implements:` lines (once per requirement per file; opt out via `project: {docstring_text: false}`). Projected blocks never become authority over `openspec/specs/`.
 - **Upward into derived navigation (AES-CTX-001, AES-CTX-004):** [routing_index.py](../../src/lockstep/checks_domain/routing_index.py) renders committed `docs/INDEX.md` with the goal summary, top links to prior normative docs (`GOAL.md`, `arc42.md`, `model.c4`, `DECISIONS.md`, `REVIEW_BRIEF.md`), active open questions, behaviors grouped by feature folder with plain-English `What it does` summaries (from spec `## Purpose`) and 1-to-1 authored code `Status:` lines (flagging `(spec changed — review Status:)` on unarchived deltas). [project_wiki.py](../../src/lockstep/checks_domain/project_wiki.py) renders `docs/generated/wiki/*.md` and `docs/generated/files.md`. Committed generated files never carry commit hashes or live test pass/fail verdicts.
 - **Revision-bound test proof:** [status_report.py](../../src/lockstep/checks_domain/status_report.py) (`lockstep status`) recomputes links and reads `.code2check/junit.xml` only when `.code2check/run.json` matches the current commit/tree cleanly. Agent-written `Status:` is orientation only, never proof.
 - **No upward normative editing from docstrings:** Retired at tag `v0.1.0`; OpenSpec specs remain the single normative write surface (`Q31`, deferred).
@@ -77,7 +76,7 @@ The block below is projected statically from `src/lockstep/checks_domain/project
 
 <!-- lockstep facts: projection-component-assessment -->
 
-Generated from [src/lockstep/checks_domain/project_facts.py](../../src/lockstep/checks_domain/project_facts.py); edit the source, not this block.
+*Generated from [src/lockstep/checks_domain/project_facts.py](../../src/lockstep/checks_domain/project_facts.py); edit the source, not this block.*
 
 | Field | Value |
 | --- | --- |

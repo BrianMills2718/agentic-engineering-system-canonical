@@ -282,11 +282,11 @@ def _row_facts_and_header(root: Path, row: dict, target: Path, rendered: dict[Pa
         except ValueError as exc:
             raise ProjectionError(str(exc)) from exc
         facts = _facts(Path(row['source']), row['fields'], row.get('symbol'), ext_text, row.get('items'), row.get('key', 'id'))
-        return facts, f'Generated from `{row["repo"]}:{row["source"]}` ({used_ref}); edit the source, not this block.'
+        return facts, f'*Generated from `{row["repo"]}:{row["source"]}` ({used_ref}); edit the source, not this block.*'
     source = _path(root, row['source'])
     facts = _facts(source, row['fields'], row.get('symbol'), rendered.get(source), row.get('items'), row.get('key', 'id'))
     link = base.rstrip('/') + '/' + quote(row['source'], safe='/') if base else quote(os.path.relpath(source, target.parent).replace(os.sep, '/'), safe='/.')
-    return facts, f'Generated from [{row["source"]}]({link}); edit the source, not this block.'
+    return facts, f'*Generated from [{row["source"]}]({link}); edit the source, not this block.*'
 
 
 def render(root: Path, contents: dict[Path, str] | None = None, *, skipped_external: list[str] | None = None) -> dict[Path, str]:
