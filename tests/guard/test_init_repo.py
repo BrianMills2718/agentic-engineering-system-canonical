@@ -38,7 +38,7 @@ def test_fresh_repository_gets_all_four(tmp_path, capsys):
     assert cfg["checks"] == {"docs": False}
     loaded = load(root)
     assert loaded.profile == "lean"
-    assert [loaded.mode(n) for n in ("project", "arch", "layout")] == ["block", "block", "block"]
+    assert [loaded.mode(n) for n in ("project", "arch", "layout", "maintainability")] == ["block"] * 4
     assert [loaded.mode(n) for n in ("docs", "trace", "changed", "sources", "seams")] == ["off"] * 5
     assert "layout" not in cfg and "governed" not in cfg and "human_pattern" in cfg["sources"]
     assert loaded.planning["intent_check"] == "off"
@@ -468,3 +468,18 @@ def test_pre_push_runs_arch_check_when_importlinter_present(tmp_path, monkeypatc
     monkeypatch.setattr(checks_cli, "run", _spy_run)
     assert checks_cli.run_pre_push(["--repo", str(root)]) == 1
     assert any(cmd[:2] == ["arch", "check"] for cmd in seen)
+
+
+def test_pre_push_runs_contract_lock_and_blocks_deleted_contract_test(tmp_path):
+    from lockstep.checks_cli import run_pre_push
+
+    root = _git_repo(tmp_path / "locked")
+    assert init_repo(root, owner="Acme") == 0
+    ct = root / "tests/test_user_contract.py"
+    ct.parent.mkdir(parents=True)
+    ct.write_text("def test_core_feature():\n    assert 1 + 1 == 2\n", encoding="utf-8")
+    subprocess.run(["git", "-C", str(root), "add", "-A"], check=True)
+    subprocess.run(["git", "-C", str(root), "commit", "-q", "-m", "add contract"], check=True)
+    # Deleting the contract test without dated approval fails pre-push via contract-lock.
+    ct.write_text("# deleted\n", encoding="utf-8")
+    assert run_pre_push(["--repo", str(root)]) == 1

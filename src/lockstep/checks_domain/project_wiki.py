@@ -1,6 +1,6 @@
 """Generate `docs/INDEX.md` (via `routing_index`), the tracked file catalog (`docs/generated/files.md`), and optional git-ignored `results.md`.
 
-Status: Active; builds `docs/generated/files.md`, optional git-ignored `results.md`, and the plain-English Projection Flow Map while pruning legacy wiki pages.
+Status: Active; builds folder-grouped `docs/generated/files.md` (with Python public exports), optional `results.md`, and the Projection Flow Map.
 
 Implements: project-wiki/a-generated-wiki-shows-test-results-at-this-checkout
 Implements: project-wiki/a-layout-repository-generates-one-wiki-page-per-capability
@@ -52,13 +52,9 @@ def _is_pre_code_contract(rel: str) -> bool:
     name = Path(rel).name
     if name == ".gitkeep" or name.upper() == "README.MD":
         return False
-    if rel in _CONTRACT_FILES or Path(rel).suffix.lower() in _CONTRACT_EXTS:
-        return True
-    if rel.startswith(_CONTRACT_PREFIXES):
-        return True
-    if rel.startswith("docs/") and any(k in name.lower() for k in _CONTRACT_KEYWORDS):
-        return True
-    return rel.startswith("research/") and rel.lower().endswith(".md")
+    return (rel in _CONTRACT_FILES or Path(rel).suffix.lower() in _CONTRACT_EXTS or rel.startswith(_CONTRACT_PREFIXES)
+            or (rel.startswith("docs/") and any(k in name.lower() for k in _CONTRACT_KEYWORDS))
+            or (rel.startswith("research/") and rel.lower().endswith(".md")))
 
 
 def _pre_code_contracts(root: Path) -> list[tuple[str, str]]:
@@ -176,48 +172,58 @@ def _file_summary(root: Path, rel: str, purposes: dict[str, str]) -> str:
         raw = path.read_text(encoding="utf-8", errors="replace")
     except OSError:
         raw = ""
-    if rel.endswith(".py"):
-        summary = _py_summary(raw)
-    elif rel.endswith(".md"):
-        summary = _md_summary(raw[:65536])
-    else:
-        summary = _other_summary(path, raw[:65536])
-    if not summary:
-        summary = _first_sentence(purposes.get(rel, ""), limit=160)
-    if not summary:
-        summary = _EXT_LABELS.get(path.suffix.lower(), "Repository file")
+    summary = _py_summary(raw) if rel.endswith(".py") else (_md_summary(raw[:65536]) if rel.endswith(".md") else _other_summary(path, raw[:65536]))
+    summary = summary or _first_sentence(purposes.get(rel, ""), limit=160) or _EXT_LABELS.get(path.suffix.lower(), "Repository file")
     return summary.replace("|", "\\|")
 
 
+_CONFIG_NAMES = frozenset({"pyproject.toml", "uv.lock", "lefthook.yml", "lockstep.yaml", "Makefile", "copier.yml", "LICENSE"})
+_FILE_GROUPS = ("Source Code", "Tests", "Documentation", "Scripts & Data", "Configuration & Tooling")
+
+
+def _py_exports(text: str, limit: int = 6) -> str:
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:
+        return ""
+    names = [n.name for n in tree.body if isinstance(n, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)) and not n.name.startswith("_") and n.name != "main"]
+    return f" · Exports: {', '.join(f'`{n}`' for n in names[:limit])}" + (f" (+{len(names) - limit})" if len(names) > limit else "") if names else ""
+
+
+def _file_group(rel: str) -> str:
+    top = rel.split("/", 1)[0]
+    if top in ("src", "lib"): return "Source Code"
+    if top == "tests": return "Tests"
+    if top in ("docs", "openspec") or (rel.endswith(".md") and "/" not in rel): return "Documentation"
+    return "Configuration & Tooling" if (top.startswith(".") or rel in _CONFIG_NAMES) else "Scripts & Data"
+
+
 def _file_index_page(root: Path) -> str:
-    """Render `<generated_dir>/files.md` directly from each tracked file's own docstring, front matter, or heading."""
+    """Render folder-grouped `<generated_dir>/files.md` from each tracked file's docstring, front matter, or heading."""
     paths = generated_paths(root)
-    files_dir = paths.files_page.parent
-    index_rel = paths.index_page.as_posix()
-    wiki_rel = paths.wiki_dir.as_posix()
-    files_rel = paths.files_page.as_posix()
-    purposes = {
-        str(r["path"]): str(r.get("purpose") or "")
-        for r in (_data(root).get("layout") or [])
-        if isinstance(r, dict) and r.get("path")
-    }
-    nav = []
-    if enabled(root):
-        nav.append(f"[{index_rel}]({_rel_from(root, files_dir, index_rel)})")
-    if (root / "wiki/index.md").is_file():
-        nav.append(f"[wiki/index.md]({_rel_from(root, files_dir, 'wiki/index.md')})")
-    nav_line = (" Navigation: " + ", ".join(nav) + ".") if nav else ""
+    files_dir, index_rel, wiki_rel, files_rel = paths.files_page.parent, paths.index_page.as_posix(), paths.wiki_dir.as_posix(), paths.files_page.as_posix()
+    purposes = {str(r["path"]): str(r.get("purpose") or "") for r in (_data(root).get("layout") or []) if isinstance(r, dict) and r.get("path")}
+    nav = [f"[{p}]({_rel_from(root, files_dir, p)})" for ok, p in ((enabled(root), index_rel), ((root / "wiki/index.md").is_file(), "wiki/index.md")) if ok]
     lines = [
         "# Every file in this repository", "", MARKER, "",
-        "Tracked files with one-line summaries extracted from each file's own docstring, front matter, or heading. "
-        "Edit the owning file, not this page; refresh with `uv run lockstep check project`." + nav_line, "",
-        "| File | Summary |", "| --- | --- |",
+        "Tracked files grouped by area, with one-line summaries (and top-level Python exports) extracted from each file. "
+        "Edit the owning file, not this page; refresh with `uv run lockstep check project`." + ((" Navigation: " + ", ".join(nav) + ".") if nav else ""),
     ]
     skip_generated = {files_rel, index_rel, paths.results_page.as_posix(), "docs/status.md", "docs/links.json"}
+    buckets: dict[str, list[str]] = {g: [] for g in _FILE_GROUPS}
     for rel in sorted(_tracked_files(root)):
         if rel in skip_generated or (rel.startswith(f"{wiki_rel}/") and rel.endswith(".md")):
             continue
-        lines.append(f"| [{rel}]({_rel_from(root, files_dir, rel)}) | {_file_summary(root, rel, purposes)} |")
+        summary = _file_summary(root, rel, purposes)
+        if rel.startswith(("src/", "lib/")) and rel.endswith(".py"):
+            try:
+                summary += _py_exports((root / rel).read_text(encoding="utf-8", errors="replace"))
+            except OSError:
+                pass
+        buckets[_file_group(rel)].append(f"| [{rel}]({_rel_from(root, files_dir, rel)}) | {summary} |")
+    for grp in _FILE_GROUPS:
+        if buckets[grp]:
+            lines += ["", f"## {grp}", "", "| File | Summary |", "| --- | --- |", *buckets[grp]]
     return "\n".join(lines) + "\n"
 
 
@@ -284,13 +290,9 @@ _FLOW_NODES = {
 
 def _node_label(rel: str) -> str:
     """Plain-English Mermaid node label for common repo paths so code, specs, tests, and docs read clearly."""
-    if rel in _FLOW_NODES:
-        return _FLOW_NODES[rel]
-    if rel.endswith(".c4"):
-        return f"Architecture diagram ({Path(rel).name})"
-    if rel.startswith("src/") and rel.endswith(".py"):
-        return f"{Path(rel).name} (src/)"
-    return rel
+    if rel in _FLOW_NODES: return _FLOW_NODES[rel]
+    if rel.endswith(".c4"): return f"Architecture diagram ({Path(rel).name})"
+    return f"{Path(rel).name} (src/)" if (rel.startswith("src/") and rel.endswith(".py")) else rel
 
 
 def _spec_and_code_flows(root: Path, index_page: Path) -> tuple[list[tuple[str, str, str, str]], list[tuple[str, str, str]]]:
@@ -415,18 +417,10 @@ def render_projection_flow_map(root: Path, index_page: Path, files_page: Path) -
         mermaid_lines.append(f'    {node_ids[src]} -->|"{label.replace(chr(34), chr(39))}"| {node_ids[tgt]}')
     table_rows = [f"| {s} | {t} | {w} | {tr} |" for s, t, w, tr in rows]
     return [
-        "",
-        "## Projection Flow Map (Source → Target)",
-        "",
+        "", "## Projection Flow Map (Source → Target)", "",
         f"*Every active single-source-of-truth projection in this repository (computed from {_flow_link(root, index_page, 'lockstep.yaml')} and present files). Edit only the Source column.*",
-        "",
-        "```mermaid",
-        *mermaid_lines,
-        "```",
-        "",
-        "| Source (edit here) | Target (auto-updated) | What flows | Trigger |",
-        "| --- | --- | --- | --- |",
-        *table_rows,
+        "", "```mermaid", *mermaid_lines, "```", "",
+        "| Source (edit here) | Target (auto-updated) | What flows | Trigger |", "| --- | --- | --- | --- |", *table_rows,
     ]
 
 
