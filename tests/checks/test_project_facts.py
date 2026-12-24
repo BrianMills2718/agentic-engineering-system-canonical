@@ -583,3 +583,37 @@ def test_posttooluse_refresh_updates_implementing_docstrings_on_spec_or_code_edi
         'cwd': str(other), 'tool_name': 'Edit', 'tool_input': {'file_path': str(spec)}})))
     assert refresh_cli(['--client', 'claude']) == 0
     assert 'core/do-thing: The tool SHALL do thing v3.' in mod.read_text()
+
+
+def test_posttooluse_shell_refresh_skips_unchanged_git_worktree_and_retriggers_on_change(tmp_path, monkeypatch):
+    import io, subprocess
+    from lockstep.checks_domain.project_facts import refresh_cli
+
+    repo = tmp_path / 'stamped'
+    repo.mkdir()
+    subprocess.run(['git', '-C', str(repo), 'init', '-q'], check=True)
+    subprocess.run(['git', '-C', str(repo), 'config', 'user.email', 't@example.com'], check=True)
+    subprocess.run(['git', '-C', str(repo), 'config', 'user.name', 'T'], check=True)
+    (repo / 'lockstep.yaml').write_text('schema: lockstep.side.v1\nfile_index: true\n', encoding='utf-8')
+    (repo / 'a.py').write_text('"""First summary."""\n', encoding='utf-8')
+    subprocess.run(['git', '-C', str(repo), 'add', '.'], check=True)
+    subprocess.run(['git', '-C', str(repo), 'commit', '-q', '-m', 'init'], check=True)
+
+    payload = json.dumps({'cwd': str(repo), 'tool_name': 'Bash', 'tool_input': {'command': 'python -c "print(1)"'}})
+    monkeypatch.setattr(sys, 'stdin', io.StringIO(payload))
+    assert refresh_cli(['--client', 'claude']) == 0
+    assert (repo / 'docs/generated/files.md').is_file()
+    trace = next((repo / '.lockstep').glob('projection-*.jsonl'))
+    first_lines = len(trace.read_text(encoding='utf-8').splitlines())
+
+    # Second identical shell call with no repo changes skips full refresh (no new trace entry).
+    monkeypatch.setattr(sys, 'stdin', io.StringIO(payload))
+    assert refresh_cli(['--client', 'claude']) == 0
+    assert len(trace.read_text(encoding='utf-8').splitlines()) == first_lines
+
+    # Modifying a tracked file invalidates the stamp and refreshes docs/generated/files.md.
+    (repo / 'a.py').write_text('"""Updated summary after shell write."""\n', encoding='utf-8')
+    monkeypatch.setattr(sys, 'stdin', io.StringIO(payload))
+    assert refresh_cli(['--client', 'claude']) == 0
+    assert 'Updated summary after shell write.' in (repo / 'docs/generated/files.md').read_text(encoding='utf-8')
+    assert len(trace.read_text(encoding='utf-8').splitlines()) == first_lines + 1

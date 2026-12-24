@@ -1,6 +1,6 @@
 """Project declared source-local facts into Markdown; never execute source or repository code.
 
-Status: Active (block); updates declared fact blocks (UTF-8) and runs post-edit refreshes (resolving linked worktrees from edited paths).
+Status: Active (block); updates declared fact blocks (UTF-8) and runs fast worktree-stamped post-edit/shell refreshes.
 
 Implements: project-facts/declared-record-arrays-project-as-rows
 Implements: project-facts/declared-source-facts-have-one-authority
@@ -10,19 +10,10 @@ Implements: project-facts/projections-can-read-committed-facts-from-sibling-repo
 """
 from __future__ import annotations
 
-import argparse
-import ast
+import argparse, ast, hashlib, json, os, re, stat, sys, tempfile, time
 from datetime import date, datetime, timezone
-import hashlib
 from html import escape
-import json
-import os
 from pathlib import Path
-import re
-import stat
-import sys
-import tempfile
-import time
 from urllib.parse import quote, urlsplit
 
 import yaml
@@ -198,9 +189,8 @@ def _json_default(value: object) -> str:
 
 
 def _cell(value: object) -> str:
-    if not isinstance(value, str):
-        value = json.dumps(value, ensure_ascii=False, sort_keys=True, default=_json_default)
-    return escape(value, quote=False).replace('|', '&#124;').replace('\r\n', '\n').replace('\n', '<br>')
+    text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, sort_keys=True, default=_json_default)
+    return escape(text, quote=False).replace('|', '&#124;').replace('\r\n', '\n').replace('\n', '<br>')
 
 
 def _link_cell(root: Path, target: Path, value: object) -> str:
@@ -296,8 +286,7 @@ def project_facts(root: Path, check: bool = False, rendered: dict[Path, str] | N
 
 
 def _root(start: Path) -> Path | None:
-    start = start.resolve()
-    return next((p for p in (start, *start.parents) if (p/'lockstep.yaml').is_file()), None)
+    return next((p for p in (start.resolve(), *start.resolve().parents) if (p/'lockstep.yaml').is_file()), None)
 
 
 def _trace_path(root: Path) -> Path:
@@ -401,23 +390,18 @@ def _run_refresh(root: Path, call: dict, rows: list[dict], run_facts: bool, run_
         changed += _refresh_docstrings(root, edited)
     if run_facts:
         changed += project_facts(root, skipped_external=skipped_ext)
-        for row in rows:
-            if 'repo' not in row:
-                inputs.append({'source': row['source'], 'fields': row['fields'],
-                               'sha256': hashlib.sha256((root/row['source']).read_bytes()).hexdigest(),
-                               'facts': _facts(root/row['source'], row['fields'], row.get('symbol'), items=row.get('items'), key=row.get('key', 'id')),
-                               **({'items': row['items']} if 'items' in row else {})})
-        outputs = [{'target': row['target'], 'sha256': hashlib.sha256((root/row['target']).read_bytes()).hexdigest()} for row in rows]
+        inputs = [{'source': r['source'], 'fields': r['fields'],
+                   'sha256': hashlib.sha256((root/r['source']).read_bytes()).hexdigest(),
+                   'facts': _facts(root/r['source'], r['fields'], r.get('symbol'), items=r.get('items'), key=r.get('key', 'id')),
+                   **({'items': r['items']} if 'items' in r else {})} for r in rows if 'repo' not in r]
+        outputs = [{'target': r['target'], 'sha256': hashlib.sha256((root/r['target']).read_bytes()).hexdigest()} for r in rows]
     if run_wiki:
         changed += _refresh_wiki_and_index(root)
     seen = {o['target'] for o in outputs}
-    for rel in changed:
-        if rel not in seen and (root / rel).is_file():
-            outputs.append({'target': rel, 'sha256': hashlib.sha256((root / rel).read_bytes()).hexdigest()})
-            seen.add(rel)
-    event = {'tool': call.get('tool_name'), 'inputs': inputs, 'outputs': outputs, 'rewrote': changed, 'exit_status': 0}
-    if skipped_ext:
-        event['skipped_external'] = skipped_ext
+    outputs += [{'target': rel, 'sha256': hashlib.sha256((root / rel).read_bytes()).hexdigest()}
+                for rel in dict.fromkeys(changed) if rel not in seen and (root / rel).is_file()]
+    event = {'tool': call.get('tool_name'), 'inputs': inputs, 'outputs': outputs, 'rewrote': changed, 'exit_status': 0,
+             **({'skipped_external': skipped_ext} if skipped_ext else {})}
     _append_trace(root, event)
     return changed
 
@@ -457,6 +441,20 @@ def _finish_refresh(client: str | None, changed: list[str] | None = None) -> int
     return 0
 
 
+def _refresh_stamp(root: Path, *, write: bool = False) -> bool:
+    """When `write=False`, True if `root` matches its saved stamp; when `write=True`, save current stamp."""
+    from lockstep.plumbing.git_io import worktree_stamp
+    if not (stamped := worktree_stamp(root)):
+        return False
+    try:
+        if write:
+            stamped[0].write_text(stamped[1], encoding='utf-8')
+            return True
+        return stamped[0].is_file() and stamped[0].read_text(encoding='utf-8').strip() == stamped[1]
+    except OSError:
+        return False
+
+
 def refresh_cli(argv: list[str]) -> int:
     """PostToolUse refresh of declared facts plus `docs/INDEX.md` and `docs/generated/files.md`; no enabled target is a fast no-op."""
     t0 = time.monotonic()
@@ -479,8 +477,13 @@ def refresh_cli(argv: list[str]) -> int:
             return _finish_refresh(args.client)
         root = root.resolve()
         rows = declarations(root)
+        has_ext = any('repo' in r for r in rows)
+        if args.client and edited is None and not skip and not has_ext and _refresh_stamp(root):
+            skip = True
         run_facts, run_wiki, run_docs = (False, False, False) if skip else _refresh_targets(root, rows, edited)
         changed = _run_refresh(root, call, rows, run_facts, run_wiki, run_docs, edited) if (run_facts or run_wiki or run_docs) else None
+        if args.client and not has_ext and (edited is None or run_wiki) and not skip:
+            _refresh_stamp(root, write=True)
         log_refresh(root, args.client, call.get('tool_name'), changed, int((time.monotonic() - t0) * 1000))
         return _finish_refresh(args.client, changed)
     except (OSError, ValueError, TypeError, SyntaxError, yaml.YAMLError) as exc:
