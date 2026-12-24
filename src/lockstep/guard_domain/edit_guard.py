@@ -9,7 +9,7 @@ injection at edit time. Guard mode order: `guard.<feature>`, then `guard.mode` i
 variable overrides it), then defaults (`derived_targets` blocks, others warn unless matched by `fixed:` globs). Appends every decision
 to `hook-<date>.jsonl` outside the checkout (`log_dir()`); `--would-block [--days 14]` summarizes would-block counts.
 
-Status: Active in PreToolUse hooks (Claude, Codex, Antigravity); derived-target edits block, layout warns.
+Status: Active in PreToolUse hooks (Claude, Codex, Antigravity); blocks derived targets (including generated `.importlinter` and shell writes to marked blocks), layout warns.
 
 Implements: edit-guard/a-refusal-lists-the-files-the-plan-allows
 Implements: edit-guard/antigravity-cli-hooks-run-lockstep-guard-refresh-and-session-start
@@ -193,6 +193,17 @@ def _projected_block_reason(rel: str, rows: list[dict], call: dict, path: Path |
     return None
 
 
+def _shell_or_importlinter_reason(root: Path, rel: str, call: dict) -> str | None:
+    if rel == ".importlinter" and (root / ".importlinter").is_file():
+        if "Generated from docs/architecture/*.c4" in (root / ".importlinter").read_text(encoding="utf-8", errors="replace")[:200]:
+            return ".importlinter is generated from docs/architecture/*.c4; edit the .c4 diagram instead, then run `uv run lockstep check arch gen`."
+    if shell_command(call) is not None and (target := root / rel).is_file():
+        body = target.read_text(encoding="utf-8", errors="replace")
+        if "<!-- lockstep " in body or "Requirement text (generated):" in body:
+            return f"{rel} contains Lockstep-generated block(s); edit the owning source instead of overwriting via shell."
+    return None
+
+
 def _derived_target_reason(root: Path, rel: str, call: dict, path: Path | None = None) -> str | None:
     """Refusal reason when an edit/shell write touches a derived `generated/` file or `<!-- lockstep facts: -->` block."""
     from lockstep.plumbing.side_file import SIDE_FILE, _read
@@ -213,8 +224,8 @@ def _derived_target_reason(root: Path, rel: str, call: dict, path: Path | None =
         return (f"{rel} is generated output (never edit by hand). Edit the owning source in `openspec/specs/` or "
                 "`lockstep.yaml`, then run `uv run lockstep check project`.")
     if not rows:
-        return None if shell_command(call) is not None else (
-            _markdown_marker_reason(rel, call, path) or derived_docstring_reason(rel, call, path)
+        return _shell_or_importlinter_reason(root, rel, call) or (
+            None if shell_command(call) is not None else (_markdown_marker_reason(rel, call, path) or derived_docstring_reason(rel, call, path))
         )
     return _projected_block_reason(rel, rows, call, path)
 

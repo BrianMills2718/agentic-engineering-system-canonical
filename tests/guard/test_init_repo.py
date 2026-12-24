@@ -403,6 +403,14 @@ def test_default_source_resolves_direct_url_commit_id_and_pins(monkeypatch):
     monkeypatch.setattr(mod.importlib.metadata, "distribution", lambda _name: _NoVcsDist())
     pinned = mod._default_source()
     assert pinned.startswith(f"{mod.SOURCE}@") and len(pinned.split("@", 1)[1]) >= 4
+    repo_root = Path(mod.__file__).resolve().parents[3]
+    if (repo_root / ".git").exists():
+        expected = subprocess.run(
+            ["git", "-C", str(repo_root), "rev-parse", "-q", "--verify", "origin/main^{commit}"],
+            capture_output=True, text=True, check=False,
+        ).stdout.strip()
+        if expected:
+            assert pinned == f"{mod.SOURCE}@{expected}"
 
 
 @pytest.mark.req("init-repo/an-old-hook-command-stays-where-guard-is-not-set", existing=True)
@@ -440,3 +448,23 @@ def test_init_writes_cross_platform_pre_push_hook_and_upgrades_bash_loop(tmp_pat
     assert init_repo(legacy, owner="Acme") == 0
     upgraded = yaml.safe_load((legacy / "lefthook.yml").read_text(encoding="utf-8"))["pre-push"]["commands"]["lockstep"]["run"]
     assert upgraded == run_cmd
+
+
+def test_pre_push_runs_arch_check_when_importlinter_present(tmp_path, monkeypatch):
+    from lockstep import checks_cli
+
+    root = _git_repo(tmp_path / "archrepo")
+    assert init_repo(root, owner="Acme") == 0
+    (root / ".importlinter").write_text("[importlinter]\nroot_packages =\n    pkg\n", encoding="utf-8")
+    seen: list[list[str]] = []
+    real_run = checks_cli.run
+
+    def _spy_run(argv: list[str]) -> int:
+        seen.append(argv)
+        if argv and argv[0] == "arch":
+            return 1
+        return real_run(argv)
+
+    monkeypatch.setattr(checks_cli, "run", _spy_run)
+    assert checks_cli.run_pre_push(["--repo", str(root)]) == 1
+    assert any(cmd[:2] == ["arch", "check"] for cmd in seen)

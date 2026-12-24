@@ -16,7 +16,7 @@ The hook and lefthook commands install Lockstep from a git address with `uvx`, s
 The hook command sets no `PCW_MODE`; an earlier init's `PCW_MODE=block` command is rewritten only when lockstep.yaml
 already has a `guard:` section, so an installed repository never drops from refusing to warning unasked.
 
-Status: Active on Windows and Linux; installs `profile: lean` `lockstep.yaml`, cross-platform `lockstep pre-push`, and editor hooks non-destructively.
+Status: Active on Windows and Linux; resolves editable-repo HEAD for pinning, installs `profile: lean`, cross-platform `lockstep pre-push`, editor hooks, and warns when git hooks are inactive.
 
 Implements: init-repo/fresh-and-initialized-repositories-start-with-a-default-max-prod-lines-budget
 Implements: init-repo/fresh-template-agents-md-seeds-core-model-and-auto-synced-openspec-index
@@ -66,7 +66,7 @@ def _default_source() -> str:
                 and isinstance(url, str) and url.startswith(("https://", "http://"))):
             base = url.rstrip("/").removesuffix(".git")
             return f"git+{base}@{commit}"
-    pkg_root = Path(__file__).resolve().parents[2]
+    pkg_root = Path(__file__).resolve().parents[3]
     if (pkg_root / ".git").exists():
         for ref in ("origin/main", "HEAD"):
             done = subprocess.run(["git", "-C", str(pkg_root), "rev-parse", "-q", "--verify", f"{ref}^{{commit}}"],
@@ -362,12 +362,14 @@ def _gitignore(path: Path) -> str:
 
 
 def _hooks_path_note(root: Path) -> str | None:
-    """Warn when git's `core.hooksPath` overrides `lefthook.yml` so users verify active hook execution (`Q27`)."""
+    """Warn when git's `core.hooksPath` overrides `lefthook.yml` or when no pre-push hook is active (`Q27`)."""
     done = subprocess.run(["git", "-C", str(root), "config", "--get", "core.hooksPath"], capture_output=True, text=True, encoding="utf-8", errors="replace")
     configured = done.stdout.strip() if done.returncode == 0 else ""
     if configured and configured not in (".githooks", ".git/hooks"):
         return (f"git core.hooksPath is set to {configured!r}, which overrides lefthook.yml; "
                 "reconcile core.hooksPath or invoke `lefthook run pre-push` from that hooks folder")
+    if not configured and (root / ".git").is_dir() and not (root / ".git/hooks/pre-push").is_file():
+        return "no git pre-push hook is active; run `lefthook install` (or install `.git/hooks/pre-push`) so `lockstep pre-push` runs on `git push`"
     return None
 
 

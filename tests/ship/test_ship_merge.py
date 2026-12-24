@@ -612,6 +612,7 @@ def test_a_different_check_command_or_a_failed_check_is_not_skipped(repo, tmp_pa
     assert runs(count) == 3, "another check command is not skipped"
     assert ship.main(["--repo", str(work), "--check", check]) == 0
     assert runs(count) == 3, "the first command is now skipped"
+    assert ship.already_passed(git(work, "rev-parse", "HEAD^{tree}"), check, repo=tmp_path / "other-repo") is None
 
 
 def hold_slots(tmp_path: Path, count: int) -> list:

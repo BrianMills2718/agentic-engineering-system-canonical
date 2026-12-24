@@ -8,6 +8,8 @@ checks:
   maintainability: block
   seams: block
   trace: block
+docs:
+  require_status_review: true
 seams:
 - lockstep.contracts
 session_start:

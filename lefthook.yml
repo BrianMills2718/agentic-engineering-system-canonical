@@ -1,12 +1,9 @@
-remotes:
-  - git_url: git@github-personal:BrianMills2718/code2-workspace.git
-    ref: main
-    # lefthook never refreshes its cached copy of the shared config on its own; re-fetch it once a day.
-    refetch_frequency: 24h
-    configs:
-      - hooks/base.yml
-
 pre-commit:
   commands:
     aes-doc-facts:
       run: uv run python -m lockstep.plumbing.verify --step doc-facts
+
+pre-push:
+  commands:
+    lockstep:
+      run: uv run --all-extras python -m lockstep.cli pre-push && uv run --all-extras python -m lockstep.cli check project --check

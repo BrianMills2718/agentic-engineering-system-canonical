@@ -59,19 +59,21 @@ def _passed_record() -> Path:
     return state_dir() / "passed.jsonl"
 
 
-def already_passed(tree: str, check: str) -> dict | None:
-    """Return the newest record of `tree` passing `check`, or None."""
+def already_passed(tree: str, check: str, repo: Path | None = None) -> dict | None:
+    """Return the newest record of `tree` passing `check` (scoped to `repo` when given), or None."""
     found = None
     try:
         lines = _passed_record().read_text(encoding="utf-8").splitlines()
     except OSError:
         return None
+    repo_str = str(repo) if repo is not None else None
     for line in lines:
         try:
             entry = json.loads(line)
         except ValueError:
             continue
-        if isinstance(entry, dict) and entry.get("tree") == tree and entry.get("check") == check:
+        if (isinstance(entry, dict) and entry.get("tree") == tree and entry.get("check") == check
+                and (repo_str is None or entry.get("repo") == repo_str)):
             found = entry
     return found
 

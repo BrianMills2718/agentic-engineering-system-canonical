@@ -84,3 +84,17 @@ def test_the_copy_and_order_targets_fail_when_their_check_cannot_run() -> None:
                                 capture_output=True, text=True, check=False)
         assert broken.returncode != 0, (target, broken.stdout)
         assert "did not run" in broken.stdout, (target, broken.stdout)
+
+
+def test_verify_check_trace_fails_when_trace_subprocess_crashes(tmp_path: Path, monkeypatch) -> None:
+    from lockstep.plumbing import verify
+
+    monkeypatch.setattr(
+        verify,
+        "_run_py",
+        lambda _repo, _args: subprocess.CompletedProcess(["py"], 1, stdout="", stderr="ModuleNotFoundError: boom"),
+    )
+    accepted = tmp_path / "accepted.txt"
+    accepted.write_text("", encoding="utf-8")
+    rc = verify._check_trace(tmp_path, accepted, tmp_path / "now.txt", tmp_path)
+    assert rc == 1

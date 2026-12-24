@@ -1048,3 +1048,22 @@ def test_editing_inside_arch_diagram_or_specs_block_is_refused_and_outside_is_al
     })
     assert deny_specs is not None and deny_specs["hookSpecificOutput"]["permissionDecision"] == "deny"
     assert "lockstep:specs:start" in deny_specs["hookSpecificOutput"]["permissionDecisionReason"]
+
+    # Shell overwrite of a file with generated markers is also denied.
+    deny_shell = decide({
+        "tool_name": "Bash",
+        "cwd": str(tmp_path),
+        "tool_input": {"command": "echo hacked > docs/architecture/arc42.md"},
+    })
+    assert deny_shell is not None and deny_shell["hookSpecificOutput"]["permissionDecision"] == "deny"
+
+    # Direct edit to generated .importlinter is denied.
+    il = tmp_path / ".importlinter"
+    il.write_text("# Generated from docs/architecture/*.c4 by `lockstep check arch gen`. Do not edit by hand.\n", encoding="utf-8")
+    deny_il = decide({
+        "tool_name": "Edit",
+        "cwd": str(tmp_path),
+        "tool_input": {"file_path": str(il), "old_string": "Generated", "new_string": "Edited"},
+    })
+    assert deny_il is not None and deny_il["hookSpecificOutput"]["permissionDecision"] == "deny"
+    assert ".importlinter" in deny_il["hookSpecificOutput"]["permissionDecisionReason"]
