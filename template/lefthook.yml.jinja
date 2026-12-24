@@ -16,11 +16,11 @@ pre-commit:
   jobs:
     - name: no-env-file
       # Refuse a staged .env or .env.* file at any depth; templates (.example, .sample, .template, .dist) are allowed.
-      run: |
-        bad=$(git diff --cached --name-only --diff-filter=ACM | grep -E '(^|/)\.env($|\.)' | grep -vE '\.(example|sample|template|dist)$' || true)
-        [ -z "$bad" ] && exit 0
-        printf 'refusing to commit an environment file:\n%s\nCommit a .env.example instead.\n' "$bad" >&2
-        exit 1
+      run: >-
+        uv run --no-project python -c "import re, subprocess, sys;
+        out = subprocess.check_output(['git', 'diff', '--cached', '--name-only', '--diff-filter=ACM'], text=True, encoding='utf-8');
+        bad = [f for f in out.splitlines() if re.search(r'(^|/)\.env($|\.)', f) and not re.search(r'\.(example|sample|template|dist)$', f)];
+        bad and (print('refusing to commit an environment file:\n' + '\n'.join(bad) + '\nCommit a .env.example instead.', file=sys.stderr), sys.exit(1))"
     - name: secrets-staged
       # gitleaks (https://github.com/gitleaks/gitleaks) on the staged changes only. False positive: add the
       # finding's fingerprint to .gitleaksignore.
@@ -31,7 +31,8 @@ post-commit:
     # The commit now exists, so the ignored results page can say pass or fail for it: `make check` recorded the tree
     # it tested, and a commit of exactly those files keeps the results.
     - name: results-page
-      run: uv run lockstep check project > /dev/null
+      run: >-
+        uv run --no-project python -c "import subprocess; subprocess.run('uv run lockstep check project'.split(), stdout=subprocess.DEVNULL)"
 pre-push:
   jobs:
     # Commit hooks stay <3s (never run lockstep-fast or make fast in pre-commit). Push runs make fast; ship runs

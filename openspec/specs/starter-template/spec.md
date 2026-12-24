@@ -8,15 +8,21 @@ Copier starter template that creates a new Python repository pre-wired with 1-be
 
 ### Requirement: A repository made with the defaults works for anyone
 
-A repository made with `copier copy --defaults` SHALL have a `lefthook.yml` with no `remotes:` block, whose pre-commit jobs refuse a staged `.env` file and run `gitleaks` on the staged changes; an `AGENTS.md`, `pyproject.toml` and `lefthook.yml` that name no home-folder path (`~/`), SSH alias, person or e-mail address of the template's owner, other than the public URL Lockstep installs from; no `authors` line when `author` is empty; no local git `user.name` or `user.email` unless `git_user_name` and `git_user_email` were answered; and `.copier-answers.yml` with `code2_workspace: false`. Its `make check` SHALL exit 0.
+A repository made with `copier copy --defaults` SHALL have a `lefthook.yml` with no `remotes:` block, whose cross-platform pre-commit jobs refuse a staged `.env` file without POSIX-only `grep`/`[ -z` syntax and run `gitleaks` on the staged changes, and whose `docs/architecture/arc42.md` §5 includes `<!-- lockstep arch-diagram -->` markers pre-populated from `model.c4`; an `AGENTS.md`, `pyproject.toml` and `lefthook.yml` that name no home-folder path (`~/`), SSH alias, person or e-mail address of the template's owner, other than the public URL Lockstep installs from; no `authors` line when `author` is empty; no local git `user.name` or `user.email` unless `git_user_name` and `git_user_email` were answered; and `.copier-answers.yml` with `code2_workspace: false`. Its `make check` SHALL exit 0.
 
-Source: Brian, 2026-11-20: "the whole thing should be configurable and shareable/protable. we shoudl start with the minimal core than add on other things as needed after the first minimal core milestone". Retired Company Planning copier answers removed 2026-12-18 (Brian: "proceed" after Muse Ember docs audit).
+Source: Brian, 2026-12-23: "Yes proceed" (make template `lefthook.yml` cross-platform and include `<!-- lockstep arch-diagram -->` in `template/docs/architecture/arc42.md.jinja`); earlier Brian, 2026-11-20 and 2026-12-18.
 
 #### Scenario: Default copy has no machine-bound parts
 
 - **GIVEN** the template rendered with `--defaults`, a project name and a description
 - **WHEN** its files are read
 - **THEN** `lefthook.yml` has no `remotes:` and has the jobs `no-env-file` and `secrets-staged`, `AGENTS.md`, `pyproject.toml` and `lefthook.yml` contain no `~/`, `github-personal`, `Brian` (outside the Lockstep URL) or e-mail address, the local git config has no `user.name`, the answers file has `code2_workspace: false`, and `make check` exits 0
+
+#### Scenario: Default copy uses cross-platform hooks and embeds the arch-diagram markers
+
+- **GIVEN** the template rendered with `--defaults`, a project name, and a description
+- **WHEN** `lefthook.yml`, `docs/architecture/arc42.md`, `lockstep.yaml`, and `.agents/hooks.json` are read
+- **THEN** `lefthook.yml` contains no POSIX-only `grep -E` or `> /dev/null`, `docs/architecture/arc42.md` holds `<!-- lockstep arch-diagram -->` enclosing a Mermaid `flowchart TD` for `model.c4`, and `lockstep.yaml` and `.agents/hooks.json` omit retired `docs/index.md` / `wiki/index.md` / `generated/INDEX.md` references
 
 ### Requirement: A workspace repository keeps the shared hooks
 

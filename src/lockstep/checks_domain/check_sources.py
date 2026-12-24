@@ -4,7 +4,7 @@ A `Source:` line is either `Source: Brian, <date>: "<quote>"` or `Source: inferr
 a decision record may give `Decider:` instead. Items an agent inferred stay visible as such until Brian
 accepts or cuts them.
 
-Status: Active; checks that every requirement and decision carries a `Source:` line.
+Status: Active in verify and pre-push; scans `openspec/specs/` and `docs/decisions/DECISIONS.md`.
 
 Implements: check-sources/sources-every-normative-item-names-its-source
 Implements: check-sources/sources-the-statement-comes-before-its-source-line

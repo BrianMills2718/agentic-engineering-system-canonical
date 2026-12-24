@@ -1,25 +1,28 @@
 """Unified hook lifecycle telemetry writer and cross-repo `lockstep telemetry` summary.
 
-Status: Active; logs hook decisions outside the repo and prints cross-repo summaries via `lockstep telemetry`.
+Status: Active; logs hook decisions and `lockstep check` pass/block/warn firings outside the repo for `lockstep telemetry`.
 
 Implements: hook-telemetry/hook-lifecycle-telemetry-records-client-latency-refresh-session-start-and-aggregates-cross-repo-summaries
 
 Requirement text (generated):
     hook-telemetry/hook-lifecycle-telemetry-records-client-latency-refresh-session-start-and-aggregates-cross-repo-summaries:
-        `lockstep-hook`, `lockstep refresh --client`, and `lockstep session-start --client` SHALL
-        append one JSON line per invocation to the repository's daily `hook-<YYYY-MM-DD>.jsonl` log
-        (`$LOCKSTEP_LOG_DIR`, else `${XDG_STATE_HOME:-~/.local/state}/lockstep/<repo>/`) through
-        shared helper `src/lockstep/telemetry.py`, recording `event` (`pre_tool`, `post_refresh`, or
-        `session_start`), `client`, and non-negative integer `elapsed_ms` alongside `pre_tool`
-        decision fields, `post_refresh` `outcome` (`rewrote`, `noop`, `error`) plus
-        `rewrote`/`rewrote_count`, and `session_start` `outcome` (`emitted`, `empty`, `error`) plus
-        `context_bytes`. Write failures SHALL never fail or block a hook. `lockstep telemetry
-        [--days 7] [--state-dir DIR] [--ship-log-dir DIR] [--json]` (dispatched lazily by
-        `lockstep.cli:cli` without importing legacy `agentic_engineering_system`) SHALL aggregate
-        hook events across repositories (treating older rows lacking `event` or `client` as
-        `pre_tool` and `unknown`) alongside existing `ship` `planning-verdicts/<YYYY-MM-DD>.jsonl`
-        records, printing a summary table (or JSON) ending with `RESULT telemetry repos=<n>
-        hook_events=<m> gate_verdicts=<k> exit=0`.
+        `lockstep-hook`, `lockstep refresh --client`, `lockstep session-start --client`, and
+        `lockstep check <name>` SHALL append one JSON line per invocation to the repository's daily
+        `hook-<YYYY-MM-DD>.jsonl` log (`$LOCKSTEP_LOG_DIR`, else
+        `${XDG_STATE_HOME:-~/.local/state}/lockstep/<repo>/`) through shared helper
+        `src/lockstep/plumbing/hook_io.py`, recording `event` (`pre_tool`, `post_refresh`,
+        `session_start`, or `check_run`), `client`, and non-negative integer `elapsed_ms` alongside
+        `pre_tool` decision fields, `post_refresh` `outcome` (`rewrote`, `noop`, `error`) plus
+        `rewrote`/`rewrote_count`, `session_start` `outcome` (`emitted`, `empty`, `error`) plus
+        `context_bytes`, and `check_run` `check`, `mode`, `outcome` (`pass`, `block`, `warn`,
+        `error`), `exit_code`, and `effective_exit`. Write failures SHALL never fail or block a hook
+        or check. `lockstep telemetry [--days 7] [--state-dir DIR] [--ship-log-dir DIR] [--json]`
+        (dispatched lazily by `lockstep.cli:cli` without importing legacy
+        `agentic_engineering_system`) SHALL aggregate hook events and per-check `check_run` outcomes
+        across repositories (treating older rows lacking `event` or `client` as `pre_tool` and
+        `unknown`) alongside existing `ship` `planning-verdicts/<YYYY-MM-DD>.jsonl` records,
+        printing a summary table (or JSON) ending with `RESULT telemetry repos=<n> hook_events=<m>
+        gate_verdicts=<k> exit=0`.
 """
 
 from __future__ import annotations
@@ -111,11 +114,18 @@ def _latency_summary(samples: list[int]) -> dict[str, int] | None:
     return {"count": len(ordered), "median_ms": mid, "p95_ms": p95}
 
 
-def _summarize_repo(rows: list[dict[str, Any]], clients: Counter[str], all_ms: list[int]) -> dict[str, Any]:
+def _summarize_repo(
+    rows: list[dict[str, Any]],
+    clients: Counter[str],
+    all_ms: list[int],
+    all_checks: dict[str, Counter[str]],
+) -> dict[str, Any]:
     pre: Counter[str] = Counter()
     refresh: Counter[str] = Counter()
+    checks: dict[str, Counter[str]] = {}
     rewrote_files = 0
     ss_count = 0
+    check_runs = 0
     ss_bytes: list[int] = []
     repo_ms: list[int] = []
 
@@ -137,6 +147,12 @@ def _summarize_repo(rows: list[dict[str, Any]], clients: Counter[str], all_ms: l
             size = row.get("context_bytes")
             if isinstance(size, int) and size >= 0:
                 ss_bytes.append(size)
+        elif event == "check_run":
+            check_runs += 1
+            cname = str(row.get("check") or "unknown")
+            outcome = str(row.get("outcome") or "error")
+            checks.setdefault(cname, Counter())[outcome] += 1
+            all_checks.setdefault(cname, Counter())[outcome] += 1
         else:
             pre[str(row.get("decision") or "other")] += 1
 
@@ -145,6 +161,8 @@ def _summarize_repo(rows: list[dict[str, Any]], clients: Counter[str], all_ms: l
         "pre_tool": {k: pre[k] for k in _DECISIONS if pre[k]} | {k: v for k, v in pre.items() if k not in _DECISIONS},
         "post_refresh": {"rewrote": refresh["rewrote"], "noop": refresh["noop"], "error": refresh["error"], "rewrote_files": rewrote_files},
         "session_start": {"count": ss_count, "avg_bytes": round(sum(ss_bytes) / len(ss_bytes)) if ss_bytes else 0},
+        "check_runs": check_runs,
+        "checks": {c: dict(sorted(cnt.items())) for c, cnt in sorted(checks.items())},
         "latency": _latency_summary(repo_ms),
     }
 
@@ -164,6 +182,7 @@ def summarize(state_dir: Path, ship_log_dir: Path | None = None, days: int = 7) 
     since = dt.date.today() - dt.timedelta(days=max(days, 1) - 1)
     clients: Counter[str] = Counter()
     all_ms: list[int] = []
+    all_checks: dict[str, Counter[str]] = {}
     repos: dict[str, dict[str, Any]] = {}
     hook_events = 0
 
@@ -173,7 +192,7 @@ def summarize(state_dir: Path, ship_log_dir: Path | None = None, days: int = 7) 
             if not rows:
                 continue
             hook_events += len(rows)
-            repos[repo_dir.name] = _summarize_repo(rows, clients, all_ms)
+            repos[repo_dir.name] = _summarize_repo(rows, clients, all_ms, all_checks)
 
     gate_verdicts, gates = _summarize_gates(ship_log_dir or _default_ship_log_dir(), since)
     return {
@@ -184,6 +203,7 @@ def summarize(state_dir: Path, ship_log_dir: Path | None = None, days: int = 7) 
         "gate_verdicts": gate_verdicts,
         "clients": dict(sorted(clients.items())),
         "latency": _latency_summary(all_ms),
+        "checks": {c: dict(sorted(cnt.items())) for c, cnt in sorted(all_checks.items())},
         "repos": repos,
         "gates": gates,
     }
@@ -203,6 +223,11 @@ def _print_plain(summary: dict[str, Any]) -> None:
         ss = info["session_start"]
         lat_txt = f" p95={info['latency']['p95_ms']}ms" if info["latency"] else ""
         print(f"  {name}: pre({pre_txt}) refresh(rewrote={ref['rewrote']}/{ref['rewrote_files']}f noop={ref['noop']} err={ref['error']}) start(n={ss['count']} avg={ss['avg_bytes']}B){lat_txt}")
+    if summary.get("checks"):
+        print("check firings:")
+        for cname, counts in summary["checks"].items():
+            parts = ", ".join(f"{k}={v}" for k, v in counts.items())
+            print(f"  {cname}: {parts}")
     if summary["gates"]:
         print("ship planning verdicts:")
         for gate, counts in summary["gates"].items():

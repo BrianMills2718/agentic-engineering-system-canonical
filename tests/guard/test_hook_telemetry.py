@@ -195,3 +195,57 @@ def test_telemetry_write_errors_fail_open_and_cli_is_lazy(tmp_path):
         text=True,
     )
     assert lazy.returncode == 0, lazy.stderr
+
+
+@pytest.mark.req("hook-telemetry/commit-checks-record-pass-warn-and-block-firings-summarized-by-telemetry")
+def test_commit_checks_record_pass_warn_and_block_firings_and_summarize(tmp_path, capsys):
+    from lockstep.guard_domain.hook_telemetry import telemetry_cli
+
+    repo = _make_repo(tmp_path / "check-tel")
+    (repo / "lockstep.yaml").write_text(
+        "schema: lockstep.side.v1\nchecks:\n  trace: block\n  docs: warn\n  sources: block\ndocs:\n  repo_kind: software\n",
+        encoding="utf-8",
+    )
+    (repo / "openspec/specs/demo").mkdir(parents=True)
+    (repo / "openspec/specs/demo/spec.md").write_text(
+        "## Purpose\nDemo.\n\n## Requirements\n### Requirement: Needs source\nIt SHALL work.\n\n#### Scenario: Works\n- **THEN** ok\n",
+        encoding="utf-8",
+    )
+    state_dir = tmp_path / "state"
+    repo_log_dir = state_dir / repo.name
+    env = {**os.environ, "LOCKSTEP_LOG_DIR": str(repo_log_dir)}
+    py = sys.executable
+
+    # 1. Passing check (`docmeta`)
+    res_pass = subprocess.run([py, "-m", "lockstep.cli", "check", "docmeta", "--repo", str(repo)],
+                              capture_output=True, text=True, encoding="utf-8", env=env)
+    assert res_pass.returncode == 0
+    # 2. Warning check (`docs` fails due to software repo with wiki/ + missing docs/ files, mode warn -> exit 0)
+    res_warn = subprocess.run([py, "-m", "lockstep.cli", "check", "docs", "--repo", str(repo)],
+                              capture_output=True, text=True, encoding="utf-8", env=env)
+    assert res_warn.returncode == 0
+    # 3. Blocking check (`sources` fails due to missing Source:, mode block -> exit 1)
+    res_block = subprocess.run([py, "-m", "lockstep.cli", "check", "sources", "--repo", str(repo)],
+                               capture_output=True, text=True, encoding="utf-8", env=env)
+    assert res_block.returncode == 1
+
+    today = dt.date.today().isoformat()
+    log_file = repo_log_dir / f"hook-{today}.jsonl"
+    assert log_file.is_file()
+    rows = [json.loads(line) for line in log_file.read_text(encoding="utf-8").splitlines() if line.strip()]
+    by_check = {r["check"]: r for r in rows if r.get("event") == "check_run"}
+    assert by_check["docmeta"]["outcome"] == "pass" and by_check["docmeta"]["effective_exit"] == 0
+    assert by_check["docs"]["outcome"] == "warn" and by_check["docs"]["exit_code"] == 1 and by_check["docs"]["effective_exit"] == 0
+    assert by_check["sources"]["outcome"] == "block" and by_check["sources"]["exit_code"] == 1 and by_check["sources"]["effective_exit"] == 1
+    assert all(isinstance(r["elapsed_ms"], int) and r["elapsed_ms"] >= 0 for r in by_check.values())
+
+    rc_plain = telemetry_cli(["--days", "7", "--state-dir", str(state_dir), "--ship-log-dir", str(tmp_path / "empty")])
+    plain = capsys.readouterr().out
+    assert rc_plain == 0 and "check firings:" in plain and "sources: block=1" in plain and "docs: warn=1" in plain
+
+    rc_json = telemetry_cli(["--days", "7", "--state-dir", str(state_dir), "--ship-log-dir", str(tmp_path / "empty"), "--json"])
+    payload = json.loads(capsys.readouterr().out)
+    assert rc_json == 0
+    assert payload["checks"]["docmeta"]["pass"] == 1
+    assert payload["checks"]["docs"]["warn"] == 1
+    assert payload["checks"]["sources"]["block"] == 1

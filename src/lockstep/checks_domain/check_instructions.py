@@ -5,7 +5,7 @@ Reads files only; rewrites none. Findings: `payload_over_cap` (the chain files t
 bytes), `claude_md_content` (a `CLAUDE.md` holding anything but `@AGENTS.md`) and `duplicated` (a nested
 `AGENTS.md` repeating three or more long lines of one above it).
 
-Status: Active; enforces `AGENTS.md` size limits and `CLAUDE.md` link hygiene.
+Status: Active in verify and ship; enforces 12 KB root budget and zero duplicate lines.
 
 Implements: check-instructions/instructions-a-nested-file-repeats-nothing-from-its-parents
 Implements: check-instructions/instructions-count-line-and-exit-status

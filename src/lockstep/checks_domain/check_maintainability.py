@@ -23,7 +23,7 @@ each repository switches on in its `lockstep.yaml` since Brian, 2026-11-25 ("ia 
 Run as `lockstep check maintainability [--base REV] [--folders src,scripts] [--max-lines 500]`; defaults to
 `block` when absent from `checks:` in `lockstep.yaml` (configurable `block`, `warn`, or `off`).
 
-Status: Active; blocks new code bloat, duplicates, and files over 500 lines.
+Status: Active in verify and ship; 500-line file cap blocks, repo total is report-only in canonical.
 
 Implements: check-maintainability/maintainability-defaults-to-block-with-500-line-file-cap-and-honors-warn-or-off
 Implements: check-maintainability/maintainability-enforces-an-opt-in-max-prod-lines-repository-budget

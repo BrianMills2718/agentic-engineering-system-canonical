@@ -1,7 +1,7 @@
 """Test-first check: a test for a scenario new since the base revision must fail on the base source,
 and a scenario whose text changed needs at least one test that fails there.
 
-Status: Active; verifies new or changed scenario tests fail on the base branch.
+Status: Active in verify and ship; runs pytest against merge-base tree in a temporary worktree.
 
 Implements: check-test-first/test-first-a-changed-scenario-needs-a-test-that-fails-before-the-change
 Implements: check-test-first/test-first-a-missing-base-revision-is-reported-not-crashed

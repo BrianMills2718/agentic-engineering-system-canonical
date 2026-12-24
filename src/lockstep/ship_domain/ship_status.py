@@ -6,7 +6,7 @@ logged and does not stop the merge. `ship-ruleset --repo OWNER/NAME [--dry-run] 
 repository ruleset named `ship` on the default branch requiring that status (aes-direction.md open question 1;
 Brian, 2026-12-10).
 
-Status: Active; posts GitHub commit statuses and manages the `ship` branch ruleset.
+Status: Active in ship; requires `gh` CLI auth to post commit statuses and read branch rulesets.
 
 Implements: ship-status/a-command-sets-the-ship-ruleset-on-a-repository
 Implements: ship-status/ship-posts-a-commit-status-on-the-checked-commit

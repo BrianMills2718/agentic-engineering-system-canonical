@@ -1,6 +1,6 @@
 """Suppressions check: an added `# noqa`, `# type: ignore` or import-linter ignore names its reason.
 
-Status: Active; blocks new linter or type-ignore comments that lack a written reason.
+Status: Active in verify and ship; checks branch-added ignores only (zero legacy churn).
 
 Implements: check-suppressions/suppressions-an-added-import-linter-ignore-names-its-reason
 Implements: check-suppressions/suppressions-an-added-suppression-comment-names-its-reason

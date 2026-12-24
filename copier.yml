@@ -33,7 +33,7 @@ _tasks:
     when: "{{ git_user_email != '' }}"
   - uv lock -q --upgrade-package agentic-engineering-system
   - uv sync -q
-  - openspec init --tools claude,codex --no-animation . > /dev/null
+  - openspec init --tools claude,codex --no-animation .
   - make docs-specs
   - uv run lockstep check arch gen
   - uv run lockstep check project

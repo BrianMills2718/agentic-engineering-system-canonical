@@ -10,7 +10,7 @@ signature in the code differs from the declared one. The text is parsed the way 
 Only added problems count: one already in the text before the change is behavior 1.2's and 5.3's
 report (`make check`), so an agent is never refused for drift it did not cause.
 
-Status: Active; checks declared public exports and protects auto-synced requirement docstrings from hand-edits.
+Status: Active inside PreToolUse hooks; blocks unapproved signature edits and hand-edited docstring blocks.
 
 Implements: symbol-gate/symbol-gate-honors-all-when-present
 

@@ -5,7 +5,7 @@ rebase does not undo it while a changed message or added line does. Records are 
 $SHIP_STATE_DIR/privacy.jsonl (default ~/.local/state/ship), scoped to the origin URL. A record is the
 caller's statement that a check ran; it does not prove one did.
 
-Status: Active; blocks public merges without a recorded privacy review and picks the right GitHub account.
+Status: Active in ship; blocks public-repo pushes until a `publish-checker` receipt matches HEAD.
 
 Implements: privacy-gate/publish-only-commits-a-privacy-check-read
 Implements: privacy-gate/route-gh-by-repository-owner

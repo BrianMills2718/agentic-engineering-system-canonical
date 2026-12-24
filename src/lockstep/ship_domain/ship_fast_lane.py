@@ -1,6 +1,6 @@
 """Stdlib-only speed and resilience helpers for ship: doc-only fast lane, merge retry, push dedup, and sweep PYTHONPATH.
 
-Status: Active; handles doc-only fast merges, merge-race retries, and memory checks.
+Status: Active in ship; skips full test suite on doc-only branches and retries transient merge races.
 
 Implements: ship-fast-lane/gate-ship-checks-on-memory-admission-and-cap-pytest-xdist-auto-workers
 Implements: ship-fast-lane/rebase-and-recheck-when-the-default-branch-moves-during-the-check

@@ -1,7 +1,7 @@
 """Anti-sprawl merge gates for ship: line budgets (report by default), one-read file size, unused functions,
 size estimates and no-eval-in-src.
 
-Status: Active; enforces file-size caps, unused-code blocks, and repo line budgets.
+Status: Active in ship; blocks newly unused code and file-cap growth, reports total line budget.
 
 Implements: ship-sprawl/enforce-max-prod-lines-repository-budget-before-running-the-check
 Implements: ship-sprawl/refuse-a-production-file-too-big-for-one-read

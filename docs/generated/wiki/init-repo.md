@@ -44,6 +44,7 @@ Implemented by:
 - Scenario `a-second-run-changes-nothing`: tested by `tests/guard/test_init_repo.py::test_a_second_run_changes_nothing` ([`tests/guard/test_init_repo.py:70`](../../../tests/guard/test_init_repo.py#L70)), `tests/guard/test_init_repo.py::test_an_existing_lockstep_yaml_is_never_overwritten` ([`tests/guard/test_init_repo.py:82`](../../../tests/guard/test_init_repo.py#L82))
 - Scenario `existing-settings-keep-their-other-keys`: tested by `tests/guard/test_init_repo.py::test_existing_settings_keep_their_other_keys` ([`tests/guard/test_init_repo.py:90`](../../../tests/guard/test_init_repo.py#L90)), `tests/guard/test_init_repo.py::test_an_existing_lefthook_keeps_its_commands` ([`tests/guard/test_init_repo.py:109`](../../../tests/guard/test_init_repo.py#L109))
 - Scenario `init-migrates-its-own-old-pre-commit-lockstep-command-to-pre-push`: tested by `tests/guard/test_init_repo.py::test_init_migrates_old_pre_commit_lockstep_to_pre_push` ([`tests/guard/test_init_repo.py:140`](../../../tests/guard/test_init_repo.py#L140))
+- Scenario `init-writes-a-cross-platform-pre-push-hook-without-posix-shell-loops`: tested by `tests/guard/test_init_repo.py::test_init_writes_cross_platform_pre_push_hook_and_upgrades_bash_loop` ([`tests/guard/test_init_repo.py:417`](../../../tests/guard/test_init_repo.py#L417))
 
 ## init upgrades its own old hook command only where lockstep yaml sets the guard
 

@@ -1,6 +1,6 @@
 """Render the committed routing front door (`docs/INDEX.md`, or legacy `generated/INDEX.md`) from owning docs, specs, and 1-to-1 docstring Status: lines.
 
-Status: Active; builds source-labeled `docs/INDEX.md` with computed capability counts and fact-projection links.
+Status: Active; builds source-labeled `docs/INDEX.md` with computed capability counts, configured check modes, and fact-projection links.
 
 Implements: routing-index/generated-routing-index-surfaces-goal-open-questions-and-1-to-1-upward-docstring-status
 
@@ -29,22 +29,23 @@ Requirement text (generated):
         linking `__init__.py` when present) with one row per OpenSpec capability showing a
         plain-English `What it does (from spec)` summary extracted from the spec's `## Purpose`,
         coverage state (`unimplemented`, `untested`, `implemented and tested`, or `changed, not
-        archived`), direct links to the owning spec, code/capability page, and test files, and an
-        upward `Status (from code)` column populated from the module docstring's `Status:` line when
-        the capability is implemented by exactly one source file (1-behavior-per-file mode) —
-        appending `(spec changed — review Status:)` when an active unarchived spec delta modifies
-        that capability — and degrading gracefully to a multi-file pointer (`— (N files; see
-        capability page)`) when multiple source files implement the capability; a `## Fact
-        Projections` table listing declared `projections:` entries from `lockstep.yaml` (mapping
-        each projection's source file to its auto-updated target doc) whenever `projections:` is
-        non-empty; and navigation links to the generated file catalog (`docs/generated/files.md` or
-        `generated/files.md`), the per-capability wiki index (`docs/generated/wiki/index.md` or
-        `generated/wiki/index.md`), and discovered pre-code contracts (`contracts.py`, diagrams,
-        schemas) without duplicating normative documents already listed under `## Start Reading
-        (Architecture & Decisions)`. `lockstep check project --check` SHALL report the routing index
-        when stale and exit 1 without writing, and `docs/INDEX.md`, `docs/generated/files.md`,
-        `generated/INDEX.md`, and `generated/files.md` SHALL NOT be reported as unplanned in a
-        layout repository.
+        archived`, appending the configured `lockstep.yaml` check mode `(<mode>)` for `check-*`
+        capabilities when present), direct links to the owning spec, code/capability page, and test
+        files, and an upward `Status (from code)` column populated from the module docstring's
+        `Status:` line when the capability is implemented by exactly one source file
+        (1-behavior-per-file mode) — appending `(spec changed — review Status:)` when an active
+        unarchived spec delta modifies that capability — and degrading gracefully to a multi-file
+        pointer (`— (N files; see capability page)`) when multiple source files implement the
+        capability; a `## Fact Projections` table listing declared `projections:` entries from
+        `lockstep.yaml` (mapping each projection's source file to its auto-updated target doc)
+        whenever `projections:` is non-empty; and navigation links to the generated file catalog
+        (`docs/generated/files.md` or `generated/files.md`), the per-capability wiki index
+        (`docs/generated/wiki/index.md` or `generated/wiki/index.md`), and discovered pre-code
+        contracts (`contracts.py`, diagrams, schemas) without duplicating normative documents
+        already listed under `## Start Reading (Architecture & Decisions)`. `lockstep check project
+        --check` SHALL report the routing index when stale and exit 1 without writing, and
+        `docs/INDEX.md`, `docs/generated/files.md`, `generated/INDEX.md`, and `generated/files.md`
+        SHALL NOT be reported as unplanned in a layout repository.
 """
 
 from __future__ import annotations
@@ -59,6 +60,7 @@ from urllib.parse import quote
 import yaml
 
 from lockstep.checks_domain.status_report import CHANGED, Report
+from lockstep.plumbing.checks_config import CHECK_NAMES, ConfigError, load as load_checks_config
 from lockstep.plumbing.layout_io import generated_paths
 
 ROUTING_INDEX = Path("docs/INDEX.md")
@@ -263,11 +265,32 @@ def _group_key_and_label(root: Path, impl_files: list[str]) -> tuple[str, str, s
     return sort_key, leaf or folder, None
 
 
-def _capability_row(root: Path, index_page: Path, wiki_dir: Path, cap: str, ids: list[str], coverage: Report) -> str:
+def _check_modes(root: Path) -> dict[str, str]:
+    """Return configured `lockstep.yaml` check modes (`name -> block|warn|off`), or `{}` if unreadable."""
+    if not (root / "lockstep.yaml").is_file():
+        return {}
+    try:
+        cfg = load_checks_config(root)
+    except (ConfigError, OSError):
+        return {}
+    return {name: cfg.mode(name) for name in CHECK_NAMES}
+
+
+def _capability_row(
+    root: Path,
+    index_page: Path,
+    wiki_dir: Path,
+    cap: str,
+    ids: list[str],
+    coverage: Report,
+    check_modes: dict[str, str] | None = None,
+) -> str:
     """Render one Markdown table row for `cap` with `What it does`, 1-to-1 upward `Status:`, coverage, and links."""
     spec_path = coverage.requirements[ids[0]].where
     what = _spec_purpose(root, spec_path, ids)
     cov_state = _cap_coverage(ids, coverage)
+    mode = (check_modes or {}).get(cap.removeprefix("check-")) if cap.startswith("check-") else None
+    cov_display = f"{cov_state} ({mode})" if mode else cov_state
     wiki_rel = f"{wiki_dir.as_posix()}/{cap}.md"
     wiki_href = _rel_href(root, index_page, wiki_rel)
     impl_files = list(dict.fromkeys(_file_path_only(w) for i in ids for w in coverage.requirements[i].files))
@@ -308,7 +331,7 @@ def _capability_row(root: Path, index_page: Path, wiki_dir: Path, cap: str, ids:
     else:
         status_cell = "—"
         links_cell = f"{spec_part} · unimplemented"
-    return f"| [{cap}]({wiki_href}) | {what} | {status_cell} | {cov_state} | {links_cell} |"
+    return f"| [{cap}]({wiki_href}) | {what} | {status_cell} | {cov_display} | {links_cell} |"
 
 
 def _questions_section(root: Path, index_page: Path) -> list[str]:
@@ -346,6 +369,7 @@ def _capabilities_section(root: Path, index_page: Path, wiki_dir: Path, coverage
         impl_files = list(dict.fromkeys(_file_path_only(w) for i in ids for w in coverage.requirements[i].files))
         gkey, glabel, init_rel = _group_key_and_label(root, impl_files)
         groups.setdefault(gkey, (glabel, init_rel, []))[2].append((cap, ids))
+    check_modes = _check_modes(root)
     total = len(by_cap)
     cap_unit = "capability" if total == 1 else "capabilities"
     breakdown = ", ".join(f"{n} {state}" for state, n in sorted(state_counts.items()))
@@ -357,7 +381,7 @@ def _capabilities_section(root: Path, index_page: Path, wiki_dir: Path, coverage
         f"**{total} {cap_unit}** ({breakdown}; computed automatically from `openspec/specs/`, code, and tests).",
         "",
         f"*{group_note}Each row projects `What it does` from the spec's `## Purpose`, `Status` from the Python file's "
-        "`Status:` docstring line, and `Coverage` from `Implements:` / `@pytest.mark.req` links.*",
+        "`Status:` docstring line, and `Coverage` from `Implements:` / `@pytest.mark.req` links (plus configured `lockstep.yaml` check mode).*",
         "",
     ]
     header = [
@@ -366,7 +390,7 @@ def _capabilities_section(root: Path, index_page: Path, wiki_dir: Path, coverage
     ]
     if len(groups) == 1:
         _, _, rows = next(iter(groups.values()))
-        return [*lines, *header, *(_capability_row(root, index_page, wiki_dir, cap, ids, coverage) for cap, ids in rows)]
+        return [*lines, *header, *(_capability_row(root, index_page, wiki_dir, cap, ids, coverage, check_modes) for cap, ids in rows)]
     out = list(lines)
     for gkey in sorted(groups):
         glabel, init_rel, rows = groups[gkey]
@@ -379,7 +403,7 @@ def _capabilities_section(root: Path, index_page: Path, wiki_dir: Path, coverage
         elif gkey == "zz_root":
             out.append(f"*{len(rows)} {b_unit} · implemented by root or template files rather than a Python package folder.*")
             out.append("")
-        out += [*header, *(_capability_row(root, index_page, wiki_dir, cap, ids, coverage) for cap, ids in rows), ""]
+        out += [*header, *(_capability_row(root, index_page, wiki_dir, cap, ids, coverage, check_modes) for cap, ids in rows), ""]
     return out[:-1] if out and out[-1] == "" else out
 
 

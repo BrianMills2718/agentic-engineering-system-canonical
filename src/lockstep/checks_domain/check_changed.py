@@ -5,7 +5,7 @@ Nothing is stored: "changed" is computed on every run from the two revisions. Th
 `git archive` of `openspec/`, `docs/plans/` and the test files the listed requirements need, into a
 temporary folder; the working tree is not touched and no test is run.
 
-Status: Active; verifies that changed requirements have matching scenario updates and plan entries.
+Status: Active in verify and ship; diffs against `origin/main` (skipped when no merge base).
 
 Implements: check-changed/changed-a-changed-statement-needs-a-changed-scenario-or-a-wording-only-declaration
 Implements: check-changed/changed-and-test-first-the-base-is-where-the-branch-started

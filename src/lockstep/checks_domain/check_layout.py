@@ -21,7 +21,7 @@ external diff drivers and textconv turned off.
 Exit 0 allow, 1 block, 2 the check could not run. Text output is one line per checked
 file and a final `OUTCOME` line; `--json` prints the same as one object.
 
-Status: Active; validates `lockstep.yaml`, governed code folders, and `document_homes:` placement.
+Status: Active in verify and pre-push; `layout:` rows are opt-in while `document_homes:` blocks.
 
 Implements: check-layout/a-document-outside-its-home-is-reported
 Implements: check-layout/a-layout-row-lists-what-its-file-implements

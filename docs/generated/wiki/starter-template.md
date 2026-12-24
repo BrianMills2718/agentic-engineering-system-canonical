@@ -96,13 +96,14 @@ Implemented by:
 
 ID: `starter-template/a-repository-made-with-the-defaults-works-for-anyone` — Status: **implemented and tested**
 
-A repository made with `copier copy --defaults` SHALL have a `lefthook.yml` with no `remotes:` block, whose pre-commit jobs refuse a staged `.env` file and run `gitleaks` on the staged changes; an... ([spec](../../../openspec/specs/starter-template/spec.md))
+A repository made with `copier copy --defaults` SHALL have a `lefthook.yml` with no `remotes:` block, whose cross-platform pre-commit jobs refuse a staged `.env` file without POSIX-only `grep`/`[... ([spec](../../../openspec/specs/starter-template/spec.md))
 
 Implemented by:
 
 - `template/lefthook.yml.jinja` — [`template/lefthook.yml.jinja:1`](../../../template/lefthook.yml.jinja#L1)
 
 - Scenario `default-copy-has-no-machine-bound-parts`: tested by `tests/guard/test_starter_template.py::test_default_copy_has_no_machine_bound_parts` ([`tests/guard/test_starter_template.py:51`](../../../tests/guard/test_starter_template.py#L51))
+- Scenario `default-copy-uses-cross-platform-hooks-and-embeds-the-arch-diagram-markers`: tested by `tests/guard/test_starter_template.py::test_default_copy_uses_cross_platform_hooks_and_embeds_arch_diagram_markers` ([`tests/guard/test_starter_template.py:696`](../../../tests/guard/test_starter_template.py#L696))
 
 ## a workspace repository keeps the shared hooks
 

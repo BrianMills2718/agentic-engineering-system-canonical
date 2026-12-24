@@ -13,7 +13,9 @@ it fails and its mode is `warn`; 0 with `skipped (off)` and nothing run when `of
 import argparse
 import json
 from pathlib import Path
+import subprocess
 import sys
+import time
 
 import yaml
 
@@ -36,6 +38,7 @@ from lockstep.checks_domain import (
     status_report as status,
 )
 from lockstep.plumbing.checks_config import CHECK_NAMES, Config, ConfigError, load
+from lockstep.plumbing.hook_io import log_check_run
 from lockstep.ship_domain.prior_art import ENFORCED_FROM
 
 
@@ -449,12 +452,46 @@ def run(argv: list[str]) -> int:
               "suppressions": _suppressions, "prior-art": _prior_art, "layout": _layout, "seams": _seams,
               "maintainability": _maintainability,
               "mutation": _mutation, "core-model": _core_model}
+    started = time.monotonic()
     try:
         status = runner[args.name](root, args, cfg)
     except (ValueError, TypeError, OSError, SyntaxError, yaml.YAMLError) as err:
         print(f"error: {err}", file=sys.stderr)
+        log_check_run(root, args.name, mode, 2, 2, round((time.monotonic() - started) * 1000))
         return 2
+    effective = 0 if status == 1 and mode == "warn" else status
+    log_check_run(root, args.name, mode, status, effective, round((time.monotonic() - started) * 1000))
     if status == 1 and mode == "warn":
         print(f"warning: {args.name} failed (mode warn in lockstep.yaml); not blocking")
         return 0
     return status
+
+
+_PRE_PUSH_SKIP = frozenset({"arch", "test-first", "project", "mutation", "layout"})
+
+
+def run_pre_push(argv: list[str]) -> int:
+    """Run the default cross-platform pre-push Lockstep check suite (whole-tree layout + fast checks)."""
+    ap = argparse.ArgumentParser(prog="lockstep pre-push", description="run the default pre-push check suite")
+    ap.add_argument("--repo", type=Path, default=Path.cwd())
+    try:
+        args = ap.parse_args(argv)
+    except SystemExit as exit_:
+        return int(exit_.code or 0) if isinstance(exit_.code, int) else 2
+    root = args.repo
+    has_head = subprocess.run(
+        ["git", "-C", str(root), "rev-parse", "-q", "--verify", "HEAD"],
+        capture_output=True, text=True, encoding="utf-8", errors="replace",
+    ).returncode == 0
+    if has_head:
+        from lockstep.checks_domain.check_layout import main as whole_tree_main
+        rc = whole_tree_main(["--repo", str(root)])
+        if rc != 0:
+            return rc
+    for name in CHECK_NAMES:
+        if name in _PRE_PUSH_SKIP:
+            continue
+        rc = run([name, "--repo", str(root)])
+        if rc != 0:
+            return rc
+    return 0
