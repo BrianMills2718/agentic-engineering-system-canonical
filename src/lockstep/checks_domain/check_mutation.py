@@ -25,7 +25,7 @@ survived count per module and up to SHOWN diffs; the shown survivors are rerun b
 result until its function changes and so would not notice a test added for it. The last survivors and progress are
 kept per repository under `<git-common-dir>/lockstep-mutation/`.
 
-Status: Active (opt-in); runs `mutmut` mutation tests and reports surviving mutants.
+Status: Opt-in only (`off` in verify); run manually via `lockstep check mutation` when `mutmut` is installed.
 
 Implements: check-mutation/mutation-lists-surviving-mutants-per-repository
 Implements: check-mutation/mutation-off-unless-switched-on-and-set-per-repository
@@ -219,7 +219,7 @@ def run_mutmut(cmd: list[str], cwd: Path, env: dict, timeout: int) -> tuple[int 
     """Run mutmut in its own process group; (exit code or None when stopped at `timeout`, output, seconds)."""
     start = time.monotonic()
     proc = subprocess.Popen(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-                            start_new_session=True)
+                            encoding="utf-8", errors="replace", start_new_session=True)
     out = ""
     try:
         out, _ = proc.communicate(timeout=timeout)

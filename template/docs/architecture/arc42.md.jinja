@@ -24,6 +24,22 @@ The few choices that shape everything else, each with its reason.
 The components and which may import which: [model.c4](model.c4). The code reference is generated from
 docstrings: [API reference](../reference/api.md).
 
+<!-- lockstep arch-diagram -->
+
+*Generated from [model.c4](model.c4) by `lockstep check arch gen`; edit `model.c4`, not this block.*
+
+```mermaid
+flowchart TD
+    cli["Command line ({{ package_name }}.cli)"]
+    contracts["Contracts ({{ package_name }}.contracts)"]
+    core["Core ({{ package_name }}.core)"]
+    cli -->|"uses typed contracts"| contracts
+    cli -->|"calls"| core
+    core -->|"uses typed contracts"| contracts
+```
+
+<!-- /lockstep arch-diagram -->
+
 ## 6. Runtime view
 
 See the arrows in [model.c4](model.c4).

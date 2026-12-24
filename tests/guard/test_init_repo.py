@@ -412,3 +412,30 @@ def test_init_does_not_downgrade_old_blocking_hook_when_lockstep_yaml_was_absent
     init_repo(root, owner="Acme")
     assert all("PCW_MODE=block" in c for c in _guard_commands(root))
     assert "guard: {mode: block}" in capsys.readouterr().out
+
+
+@pytest.mark.req("init-repo/init-writes-a-cross-platform-pre-push-hook-without-posix-shell-loops")
+def test_init_writes_cross_platform_pre_push_hook_and_upgrades_bash_loop(tmp_path):
+    from lockstep.checks_cli import run_pre_push
+    from lockstep.guard_domain.init_repo import _legacy_lefthook_runs
+
+    root = _git_repo(tmp_path / "fresh")
+    assert init_repo(root, owner="Acme") == 0
+    run_cmd = yaml.safe_load((root / "lefthook.yml").read_text(encoding="utf-8"))["pre-push"]["commands"]["lockstep"]["run"]
+    assert "lockstep pre-push" in run_cmd and "lockstep check project --check" in run_cmd
+    for posix_only in ("for c in", ">/dev/null", "[ -z"):
+        assert posix_only not in run_cmd
+    assert run_pre_push(["--repo", str(root)]) == 0
+
+    # Existing repo with an older bash `for c in` loop upgrades in place cleanly.
+    legacy = _git_repo(tmp_path / "legacy")
+    assert init_repo(legacy, owner="Acme") == 0
+    source = run_cmd.split("--from ", 1)[1].split(" ", 1)[0]
+    old_bash = next(c for c in _legacy_lefthook_runs(source) if c.startswith('for c in ""') and "project --check" in c)
+    (legacy / "lefthook.yml").write_text(
+        yaml.safe_dump({"pre-push": {"commands": {"lockstep": {"run": old_bash}}}}),
+        encoding="utf-8",
+    )
+    assert init_repo(legacy, owner="Acme") == 0
+    upgraded = yaml.safe_load((legacy / "lefthook.yml").read_text(encoding="utf-8"))["pre-push"]["commands"]["lockstep"]["run"]
+    assert upgraded == run_cmd

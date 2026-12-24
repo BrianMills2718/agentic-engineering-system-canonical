@@ -693,3 +693,18 @@ def test_fresh_copy_agents_md_includes_core_model_above_ui_object_model_and_spec
     assert "lockstep check core-model --base origin/main" in makefile
 
 
+@pytest.mark.req("starter-template/default-copy-uses-cross-platform-hooks-and-embeds-the-arch-diagram-markers")
+def test_default_copy_uses_cross_platform_hooks_and_embeds_arch_diagram_markers(tmp_path):
+    out = render(tmp_path)
+    hooks = (out / "lefthook.yml").read_text(encoding="utf-8")
+    assert "grep -E" not in hooks and "> /dev/null" not in hooks
+    arc42 = (out / "docs/architecture/arc42.md").read_text(encoding="utf-8")
+    assert "<!-- lockstep arch-diagram -->" in arc42 and "<!-- /lockstep arch-diagram -->" in arc42
+    assert "```mermaid\nflowchart TD" in arc42
+    assert 'cli["Command line (demo.cli)"]' in arc42
+    lockstep_yaml = (out / "lockstep.yaml").read_text(encoding="utf-8")
+    assert "docs/index.md" not in lockstep_yaml
+    agents_hooks = (out / ".agents/hooks.json").read_text(encoding="utf-8")
+    assert "'wiki/index.md'" not in agents_hooks and "'generated/INDEX.md'" not in agents_hooks
+
+

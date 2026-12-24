@@ -394,3 +394,34 @@ def test_routing_index_stays_deterministic_without_live_pass_or_fail(repo):
     assert "| passing |" not in idx and "| failing |" not in idx
     assert "lockstep status" in idx
     assert project(repo, check=True) == []
+
+
+@pytest.mark.req("routing-index/routing-index-displays-configured-check-modes-from-lockstep-yaml")
+def test_routing_index_displays_configured_check_modes(repo):
+    write(
+        repo,
+        "lockstep.yaml",
+        "schema: lockstep.side.v1\ngenerated_wiki: true\nchecks:\n  docs: block\n  mutation: off\n",
+    )
+    write(
+        repo,
+        "openspec/specs/check-docs/spec.md",
+        "## Purpose\nChecks docs.\n\n## Requirements\n### Requirement: Check docs\nIt SHALL check docs.\n\n#### Scenario: Checks\n- **THEN** ok\n",
+    )
+    write(
+        repo,
+        "openspec/specs/check-mutation/spec.md",
+        "## Purpose\nRuns mutation.\n\n## Requirements\n### Requirement: Run mutation\nIt SHALL run mutation.\n\n#### Scenario: Runs\n- **THEN** ok\n",
+    )
+    write(repo, "src/pkg/check_docs.py", '"""Check docs.\n\nStatus: Active.\nImplements: check-docs/check-docs\n"""\n')
+    write(repo, "src/pkg/check_mutation.py", '"""Check mutation.\n\nStatus: Opt-in.\nImplements: check-mutation/run-mutation\n"""\n')
+    write(
+        repo,
+        "tests/test_checks.py",
+        'import pytest\n\n@pytest.mark.req("check-docs/checks")\ndef test_d():\n    assert True\n\n@pytest.mark.req("check-mutation/runs")\ndef test_m():\n    assert True\n',
+    )
+    project(repo)
+    idx = (repo / "docs/INDEX.md").read_text(encoding="utf-8")
+    assert "| implemented and tested (block) |" in idx
+    assert "| implemented and tested (off) |" in idx
+    assert project(repo, check=True) == []

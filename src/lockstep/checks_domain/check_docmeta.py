@@ -7,7 +7,7 @@ superseded), `last_checked` (YYYY-MM-DD, within 60 days on a current page), `sou
 `wiki/index.md` and `wiki/log.md` carry no front matter (OKF conventions) and are exempt from the
 field rules. Federation homes (plan D10's second half) are not checked here.
 
-Status: Active; checks front-matter fields, review dates, and link depth on research wikis.
+Status: Active in verify and ship; no-op when no `wiki/` folders are configured.
 
 Implements: check-docmeta/docmeta-count-line-and-exit-status
 Implements: check-docmeta/docmeta-current-pages-are-checked-within-60-days

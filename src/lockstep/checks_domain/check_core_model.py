@@ -1,6 +1,6 @@
 """AGENTS.md OpenSpec capability index sync and adopt-when-changed `## Core Model` check.
 
-Status: Active; requires `## Core Model` in `AGENTS.md` when specs change.
+Status: Active in verify and ship; defaults to `warn` on init and skips prototype-exempt repos.
 
 Implements: check-core-model/core-model-spec-changes-check-for-core-model-in-agents-md
 

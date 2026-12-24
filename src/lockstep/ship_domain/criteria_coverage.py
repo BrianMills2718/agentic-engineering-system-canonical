@@ -18,7 +18,7 @@ time without a private checkout.
 Usage: lockstep criteria-coverage [--repo DIR] [--list FILE] [--base REF]
 Exit 0 pass, 1 refuse, 2 cannot run (including a named --base that is not a commit). Writes nothing.
 
-Status: Active; checks that active `criteria-list.json` goals are covered by requirements or explicitly cut.
+Status: Active in ship; no-op when a repository does not track `criteria-list.json`.
 
 Implements: criteria-coverage/a-recorded-item-is-not-dropped-or-reworded-silently
 Implements: criteria-coverage/coverage-is-opted-into-for-each-list

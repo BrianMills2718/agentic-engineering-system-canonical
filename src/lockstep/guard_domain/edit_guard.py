@@ -9,7 +9,7 @@ injection at edit time. Guard mode order: `guard.<feature>`, then `guard.mode` i
 variable overrides it), then defaults (`derived_targets` blocks, others warn unless matched by `fixed:` globs). Appends every decision
 to `hook-<date>.jsonl` outside the checkout (`log_dir()`); `--would-block [--days 14]` summarizes would-block counts.
 
-Status: Active (block on derived targets); guards generated docs, `arch-diagram`/`lockstep:specs` blocks, misplaced docs, and unplanned files.
+Status: Active in PreToolUse hooks (Claude, Codex, Antigravity); derived-target edits block, layout warns.
 
 Implements: edit-guard/a-refusal-lists-the-files-the-plan-allows
 Implements: edit-guard/antigravity-cli-hooks-run-lockstep-guard-refresh-and-session-start

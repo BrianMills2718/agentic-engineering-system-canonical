@@ -1,6 +1,6 @@
 """Turn the LikeC4 diagram into import-linter contracts, and check the committed ones are current.
 
-Status: Active; builds `.importlinter` rules and optional `arc42.md` Mermaid diagrams from `model.c4`, blocking forbidden imports.
+Status: Active in verify and ship; generates `.importlinter` and optional `arc42.md` Mermaid block.
 
 Implements: check-arch/arch-a-diagram-check-that-cannot-run-fails-as-a-tool-failure
 Implements: check-arch/arch-a-likec4-run-ends-without-its-caller

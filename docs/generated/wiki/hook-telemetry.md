@@ -10,7 +10,7 @@ Logs every agent hook decision and timing outside the repo so you can review how
 
 ID: `hook-telemetry/hook-lifecycle-telemetry-records-client-latency-refresh-session-start-and-aggregates-cross-repo-summaries` — Status: **implemented and tested**
 
-`lockstep-hook`, `lockstep refresh --client`, and `lockstep session-start --client` SHALL append one JSON line per invocation to the repository's daily `hook-<YYYY-MM-DD>.jsonl` log... ([spec](../../../openspec/specs/hook-telemetry/spec.md))
+`lockstep-hook`, `lockstep refresh --client`, `lockstep session-start --client`, and `lockstep check <name>` SHALL append one JSON line per invocation to the repository's daily... ([spec](../../../openspec/specs/hook-telemetry/spec.md))
 
 Implemented by:
 
@@ -20,3 +20,4 @@ Implemented by:
 - Scenario `lockstep-telemetry-summarizes-hook-events-and-ship-gate-verdicts-across-repositories`: tested by `tests/guard/test_hook_telemetry.py::test_telemetry_cli_summarizes_hooks_and_ship_verdicts` ([`tests/guard/test_hook_telemetry.py:91`](../../../tests/guard/test_hook_telemetry.py#L91))
 - Scenario `legacy-hook-logs-without-event-or-client-fields-are-summarized-cleanly`: tested by `tests/guard/test_hook_telemetry.py::test_legacy_rows_without_event_or_client_summarize_cleanly` ([`tests/guard/test_hook_telemetry.py:144`](../../../tests/guard/test_hook_telemetry.py#L144))
 - Scenario `telemetry-write-errors-never-fail-a-hook-and-lockstep-cli-dispatches-lazily`: tested by `tests/guard/test_hook_telemetry.py::test_telemetry_write_errors_fail_open_and_cli_is_lazy` ([`tests/guard/test_hook_telemetry.py:163`](../../../tests/guard/test_hook_telemetry.py#L163))
+- Scenario `commit-checks-record-pass-warn-and-block-firings-summarized-by-telemetry`: tested by `tests/guard/test_hook_telemetry.py::test_commit_checks_record_pass_warn_and_block_firings_and_summarize` ([`tests/guard/test_hook_telemetry.py:200`](../../../tests/guard/test_hook_telemetry.py#L200))

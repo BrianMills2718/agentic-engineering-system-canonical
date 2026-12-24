@@ -92,7 +92,7 @@ def run_timed(cmd: list[str] | str, cwd: Path, env: dict[str, str]) -> TimedChec
     """Run `cmd` with stderr merged into stdout, stamping each output line with elapsed seconds."""
     started = time.monotonic()
     proc = subprocess.Popen(
-        cmd, cwd=cwd, env={**env, "PYTHONUNBUFFERED": "1"}, text=True, bufsize=1,
+        cmd, cwd=cwd, env={**env, "PYTHONUNBUFFERED": "1"}, text=True, encoding="utf-8", errors="replace", bufsize=1,
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
     )
     assert proc.stdout is not None

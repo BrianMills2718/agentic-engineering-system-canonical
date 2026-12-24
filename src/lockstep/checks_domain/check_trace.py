@@ -1,6 +1,6 @@
 """Trace check: every requirement has an implementer, every scenario a test, and no ID is unknown.
 
-Status: Active; checks requirement-to-code links, scenario tests, and quoted requirements in docs.
+Status: Active in verify and pre-push; `untraced_modules` reporting is configurable per repo.
 
 Implements: check-trace/trace-a-marked-quote-matches-its-requirement
 Implements: check-trace/trace-can-flag-untraced-public-source-modules

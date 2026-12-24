@@ -1,6 +1,6 @@
 """Which check `ship` runs: the repository's own, from its default branch, not whatever the merging agent types.
 
-Status: Active; locks merge checks to the main branch's `ship.check` setting.
+Status: Active in ship; blocks branch-local check overrides by reading `ship.check` from `origin/main`.
 
 Implements: ship-check-choice/a-check-flag-that-differs-from-the-repository-s-check-follows-ship-check-override
 Implements: ship-check-choice/every-ship-run-records-which-check-it-used

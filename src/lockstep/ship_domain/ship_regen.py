@@ -1,6 +1,6 @@
 """Regenerate stale generated pages before the check, so stale output never costs a refused run.
 
-Status: Active; rebuilds and commits stale generated docs before merge while protecting hand-written text.
+Status: Active in ship; auto-commits clean generated-file refreshes before running merge checks.
 
 Implements: ship-regen/ship-regenerates-stale-generated-pages-before-the-check
 

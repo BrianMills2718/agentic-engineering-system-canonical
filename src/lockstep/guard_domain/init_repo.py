@@ -6,7 +6,6 @@ Writes, each only when absent (nothing is overwritten; what was written and what
     lockstep.yaml          generated_wiki, file_index, commit checks (layout: block, seams/mutation: off),
                            max_prod_lines, owner, sources.human_pattern, planning (intent_check: warn),
                            `guard: {mode: warn, derived_targets: block}`, and standard document_homes
-    wiki/index.md          progressive-disclosure front door linking generated wiki, files, and docs
     .claude/settings.json  PreToolUse guard, PostToolUse refresh, and SessionStart orientation hooks
     .codex/hooks.json      the same three hooks for Codex (merged into an existing file)
     .agents/hooks.json     the same three hooks for Antigravity CLI (merged under `lockstep`)
@@ -17,7 +16,7 @@ The hook and lefthook commands install Lockstep from a git address with `uvx`, s
 The hook command sets no `PCW_MODE`; an earlier init's `PCW_MODE=block` command is rewritten only when lockstep.yaml
 already has a `guard:` section, so an installed repository never drops from refusing to warning unasked.
 
-Status: Active; installs `lockstep.yaml` and Claude, Codex, and Antigravity hooks without overwriting existing files.
+Status: Active on Windows and Linux; installs `lockstep.yaml`, cross-platform `lockstep pre-push`, and editor hooks non-destructively.
 
 Implements: init-repo/fresh-and-initialized-repositories-start-with-a-default-max-prod-lines-budget
 Implements: init-repo/fresh-template-agents-md-seeds-core-model-and-auto-synced-openspec-index
@@ -53,17 +52,18 @@ Requirement text (generated):
         `document_homes:` covering the adopted `wiki_methodology` concern roots without forcing
         `layout:` rows), a Claude Code hook config in `.claude/settings.json`, a Codex hook config
         in `.codex/hooks.json`, neither setting `PCW_MODE`, Antigravity hooks in
-        `.agents/hooks.json`, a `lockstep` `pre-push` command in `lefthook.yml` (keeping
-        `pre-commit` free of slow Lockstep checks and migrating `init`'s own exact earlier generated
-        `pre-commit` `lockstep` command to `pre-push`), and `.lockstep/` in `.gitignore`. `lockstep
-        init` SHALL NOT create `wiki/index.md` by default (keeping `wiki/` strictly optional for
-        research/knowledge-synthesis repositories; software repositories use `docs/INDEX.md` created
-        by `lockstep check project`). When git's `core.hooksPath` is configured to a folder that
-        overrides `lefthook.yml`, `lockstep init` SHALL print an explicit note warning that
-        `lefthook.yml` hooks may not fire until `core.hooksPath` is reconciled. It SHALL print one
-        line per file it wrote or skipped, SHALL leave an existing `lockstep.yaml` unchanged, SHALL
-        add its hooks to existing settings or hooks files without removing other keys, and a second
-        run SHALL change nothing.
+        `.agents/hooks.json`, a cross-platform `lockstep` `pre-push` command in `lefthook.yml`
+        invoking `lockstep pre-push` and `lockstep check project --check` without POSIX-only shell
+        loops (keeping `pre-commit` free of slow Lockstep checks and migrating `init`'s own exact
+        earlier generated `pre-commit` and bash-loop `pre-push` `lockstep` commands), and
+        `.lockstep/` in `.gitignore`. `lockstep init` SHALL NOT create `wiki/index.md` by default
+        (keeping `wiki/` strictly optional for research/knowledge-synthesis repositories; software
+        repositories use `docs/INDEX.md` created by `lockstep check project`). When git's
+        `core.hooksPath` is configured to a folder that overrides `lefthook.yml`, `lockstep init`
+        SHALL print an explicit note warning that `lefthook.yml` hooks may not fire until
+        `core.hooksPath` is reconciled. It SHALL print one line per file it wrote or skipped, SHALL
+        leave an existing `lockstep.yaml` unchanged, SHALL add its hooks to existing settings or
+        hooks files without removing other keys, and a second run SHALL change nothing.
     init-repo/init-upgrades-its-own-old-hook-command-only-where-lockstep-yaml-sets-the-guard: When a
         settings or hooks file holds the edit-guard command an earlier `lockstep init` wrote
         (exactly `PCW_MODE=block uvx --from <source> lockstep-hook`, with its client prefix or
@@ -370,33 +370,31 @@ def _migrate_old_pre_commit(data: dict, generated: tuple[str, ...]) -> bool:
     return True
 
 
-def _lefthook(path: Path, source: str) -> str:
-    """Add a `lockstep` pre-push command to lefthook.yml (created if absent), migrating init's old pre-commit command. Returns `wrote` or `skipped`."""
-    # `""` already runs the whole-tree layout check, so omit `layout` here to avoid running it twice.
+def _legacy_lefthook_runs(source: str) -> tuple[str, ...]:
+    """Return exact earlier generated `lefthook.yml` `lockstep` commands safe to upgrade in place."""
     names = " ".join(name for name in CHECK_NAMES if name not in ("arch", "test-first", "project", "mutation", "layout"))
     prev_docs_names = " ".join(name for name in CHECK_NAMES if name not in ("arch", "test-first", "project", "mutation", "layout", "docs"))
     prev_names = " ".join(name for name in CHECK_NAMES if name not in ("arch", "test-first", "project", "mutation", "layout", "docs", "core-model"))
     legacy_names = " ".join(name for name in CHECK_NAMES if name not in ("arch", "test-first", "project", "mutation", "docs", "core-model"))
-    # `lockstep check` with no name diffs against HEAD, which a repository's first commit does not have yet.
     skip_first = '[ -z "$c" ] && ! git rev-parse -q --verify HEAD >/dev/null && continue'
-    old_run = f'for c in "" {names}; do {skip_first}; uvx --from {source} lockstep check $c || exit 1; done'
-    prev_docs_old = f'for c in "" {prev_docs_names}; do {skip_first}; uvx --from {source} lockstep check $c || exit 1; done'
-    prev_old = f'for c in "" {prev_names}; do {skip_first}; uvx --from {source} lockstep check $c || exit 1; done'
-    legacy_old = f'for c in "" {legacy_names}; do {skip_first}; uvx --from {source} lockstep check $c || exit 1; done'
-    freshness = f'uvx --from {source} lockstep check project --check'
-    run = f'{old_run} && {freshness}'
-    prev_docs_run = f'{prev_docs_old} && {freshness}'
-    prev_run = f'{prev_old} && {freshness}'
-    legacy_run = f'{legacy_old} && {freshness}'
-    unpinned_old = f'for c in "" {names}; do {skip_first}; uvx --from {SOURCE} lockstep check $c || exit 1; done'
-    unpinned_prev_docs = f'for c in "" {prev_docs_names}; do {skip_first}; uvx --from {SOURCE} lockstep check $c || exit 1; done'
-    unpinned_prev = f'for c in "" {prev_names}; do {skip_first}; uvx --from {SOURCE} lockstep check $c || exit 1; done'
-    unpinned_legacy = f'for c in "" {legacy_names}; do {skip_first}; uvx --from {SOURCE} lockstep check $c || exit 1; done'
-    unpinned_fresh = f'uvx --from {SOURCE} lockstep check project --check'
-    upgradable = (old_run, prev_docs_old, prev_docs_run, prev_old, prev_run, legacy_old, legacy_run,
-                  unpinned_old, unpinned_prev_docs, unpinned_prev, unpinned_legacy,
-                  f'{unpinned_old} && {unpinned_fresh}', f'{unpinned_prev_docs} && {unpinned_fresh}',
-                  f'{unpinned_prev} && {unpinned_fresh}', f'{unpinned_legacy} && {unpinned_fresh}')
+    out: list[str] = []
+    for src in dict.fromkeys((source, SOURCE)):
+        fresh = f"uvx --from {src} lockstep check project --check"
+        pre_only = f"uvx --from {src} lockstep pre-push"
+        out.append(pre_only)
+        if src != source:
+            out.append(f"{pre_only} && {fresh}")
+        for grp in (names, prev_docs_names, prev_names, legacy_names):
+            loop = f'for c in "" {grp}; do {skip_first}; uvx --from {src} lockstep check $c || exit 1; done'
+            out.extend((loop, f"{loop} && {fresh}"))
+    return tuple(out)
+
+
+def _lefthook(path: Path, source: str) -> str:
+    """Add a cross-platform `lockstep` pre-push command to lefthook.yml, migrating init's old commands. Returns `wrote` or `skipped`."""
+    freshness = f"uvx --from {source} lockstep check project --check"
+    run = f"uvx --from {source} lockstep pre-push && {freshness}"
+    upgradable = _legacy_lefthook_runs(source)
     yaml, data, commands = _load_lefthook(path)
     changed = _migrate_old_pre_commit(data, (*upgradable, run))
     existing = commands.get("lockstep")

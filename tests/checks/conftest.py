@@ -6,7 +6,7 @@ import pytest
 
 
 @pytest.fixture(autouse=True)
-def _guard_log_in_tmp(tmp_path, monkeypatch):
-    """Keep edit-guard logs isolated inside tmp_path during checks tests."""
+def _guard_log_in_tmp(tmp_path_factory, monkeypatch):
+    """Keep telemetry logs isolated per-test outside `tmp_path` so repos created at `tmp_path` stay clean."""
     monkeypatch.delenv("LOCKSTEP_LOG_DIR", raising=False)
-    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path_factory.mktemp("state")))

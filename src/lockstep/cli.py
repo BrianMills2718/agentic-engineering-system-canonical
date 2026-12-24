@@ -11,6 +11,7 @@ _CLI_USAGE = (
     "commands:\n"
     "  init          install Lockstep config and hooks in a repository\n"
     "  check [NAME]  whole-tree plan check, or one commit check (trace, arch, test-first, sources, docmeta, project, ...)\n"
+    "  pre-push      run the cross-platform default pre-push Lockstep check suite\n"
     "  layout        create missing planned files from lockstep.yaml\n"
     "  layout sync   propose or (`--write`) update `exports:` in lockstep.yaml from Python AST\n"
     "  seams scaffold create stub `__init__.py` files for missing declared seams\n"
@@ -34,6 +35,7 @@ _SUBCOMMANDS = {
     "record-tree": ("lockstep.checks_domain.status_report", "record_tree_cli"),
     "status": ("lockstep.checks_cli", "run_status"),
     "show": ("lockstep.checks_cli", "run_show"),
+    "pre-push": ("lockstep.checks_cli", "run_pre_push"),
     "contract-lock": ("lockstep.ship_domain.contract_lock", "main"),
     "criteria-coverage": ("lockstep.ship_domain.criteria_coverage", "main"),
 }

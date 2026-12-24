@@ -196,6 +196,38 @@ def log_refresh(
     append_event(root, record, stderr_prefix="lockstep refresh")
 
 
+def log_check_run(
+    root: Path,
+    check_name: str,
+    mode: str,
+    exit_code: int,
+    effective_exit: int,
+    elapsed_ms: int,
+) -> None:
+    """Append one `check_run` telemetry event when `root` is a repository."""
+    if not ((root / "lockstep.yaml").is_file() or (root / ".git").exists()):
+        return
+    if exit_code == 0:
+        outcome = "pass"
+    elif exit_code == 1 and mode == "warn":
+        outcome = "warn"
+    elif exit_code == 1:
+        outcome = "block"
+    else:
+        outcome = "error"
+    record: dict[str, Any] = {
+        "event": "check_run",
+        "client": "cli",
+        "check": check_name,
+        "mode": mode,
+        "outcome": outcome,
+        "exit_code": exit_code,
+        "effective_exit": effective_exit,
+        "elapsed_ms": max(0, elapsed_ms),
+    }
+    append_event(root, record, stderr_prefix="lockstep check")
+
+
 def _marked_span(text: str, start: str, end: str) -> str | None:
     i = text.find(start)
     if i < 0:
