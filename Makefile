@@ -1,5 +1,4 @@
-# AES canonical checks. The claims, worktree, session and PR-flow targets that used to live here
-# were retired on 2026-11-12 (docs/retired/2026-11-12.md); `ship` and `claude -w` replaced them.
+# AES canonical checks (delegates to cross-platform `python -m lockstep.plumbing.verify`).
 
 PYTHON ?= $(if $(wildcard .venv/Scripts/python.exe),.venv/Scripts/python.exe,$(if $(wildcard .venv/bin/python),.venv/bin/python,python3))
 
@@ -41,5 +40,5 @@ check-format:  ## The code2 format checks: import contracts, Source lines, front
 check-doc-facts:  ## Read-only freshness of declared facts, without whole-tree projection
 	@$(PYTHON) -m lockstep.plumbing.verify --step doc-facts
 
-refresh-doc-facts:  ## Refresh declared facts using the current checkout
-	@$(PYTHON) -c "from lockstep.doc_projection import refresh_cli; raise SystemExit(refresh_cli([]))"
+refresh-doc-facts:  ## Refresh declared facts and generated projections using the current checkout
+	@$(PYTHON) -m lockstep.cli refresh

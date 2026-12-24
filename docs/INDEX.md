@@ -57,7 +57,7 @@
 | [check-trace](../openspec/specs/check-trace/spec.md) | Checks that every requirement is linked to code, every scenario has a test, and quoted requirements in docs still match. | Active in verify and pre-push; `untraced_modules` reporting is configurable per repo. | implemented and tested (block) | [spec](../openspec/specs/check-trace/spec.md) · [`check_trace.py`](../src/lockstep/checks_domain/check_trace.py) · [`test_check_trace.py`](../tests/checks/test_check_trace.py), [`test_check_trace_quotes.py`](../tests/checks/test_check_trace_quotes.py) (+2 more) |
 | [project-docstrings](../openspec/specs/project-docstrings/spec.md) | Copies short requirement summaries from specs into code docstrings and updates plan progress blocks. | Active; syncs requirement text into code docstrings and updates plan status blocks. | implemented and tested | [spec](../openspec/specs/project-docstrings/spec.md) · [`project_docstrings.py`](../src/lockstep/checks_domain/project_docstrings.py) · [`test_project_docstrings.py`](../tests/checks/test_project_docstrings.py), [`test_lockstep_layout_plan.py`](../tests/lockstep/test_lockstep_layout_plan.py) (+3 more) |
 | [project-facts](../openspec/specs/project-facts/spec.md) | Copies structured facts from code, YAML, or JSON into Markdown tables and refreshes generated docs after edits. | Active (block); updates declared fact blocks with explicit UTF-8 writes and runs automatic post-edit refreshes. | implemented and tested | [spec](../openspec/specs/project-facts/spec.md) · [`project_facts.py`](../src/lockstep/checks_domain/project_facts.py) · [`test_project_facts.py`](../tests/checks/test_project_facts.py), [`test_init_repo.py`](../tests/guard/test_init_repo.py) (+1 more) |
-| [project-wiki](../openspec/specs/project-wiki/spec.md) | Generates the complete tracked file catalog (`docs/generated/files.md`), optional git-ignored `results.md`, and the live Projection Flow Map embedd... | Active; builds `docs/generated/files.md` and optional git-ignored `results.md` while pruning legacy per-capability wiki pages. | implemented and tested | [spec](../openspec/specs/project-wiki/spec.md) · [`project_wiki.py`](../src/lockstep/checks_domain/project_wiki.py) · [`test_project_wiki.py`](../tests/checks/test_project_wiki.py) |
+| [project-wiki](../openspec/specs/project-wiki/spec.md) | Generates the tracked file catalog (`docs/generated/files.md`), optional git-ignored `results.md`, and the Projection Flow Map in `docs/INDEX.md`. | Active; builds `docs/generated/files.md`, optional git-ignored `results.md`, and the plain-English Projection Flow Map while pruning legacy wiki pages. | implemented and tested | [spec](../openspec/specs/project-wiki/spec.md) · [`project_wiki.py`](../src/lockstep/checks_domain/project_wiki.py) · [`test_project_wiki.py`](../tests/checks/test_project_wiki.py) |
 | [pytest-plugin](../openspec/specs/pytest-plugin/spec.md) | Connects pytest to Lockstep markers (`@pytest.mark.req`) and fails any test that skips without a stated reason. | Active; registers Lockstep pytest markers and blocks unreasoned test skips. | implemented and tested | [spec](../openspec/specs/pytest-plugin/spec.md) · [`pytest_plugin.py`](../src/lockstep/checks_domain/pytest_plugin.py) · [`test_pytest_plugin.py`](../tests/checks/test_pytest_plugin.py), [`test_pytest_plugin_skips.py`](../tests/checks/test_pytest_plugin_skips.py) |
 | [routing-index](../openspec/specs/routing-index/spec.md) | Generates `docs/INDEX.md` as the plain-English front door showing goal, architecture links, open questions, and grouped behaviors. | Active; builds source-labeled `docs/INDEX.md` with computed capability counts, configured check modes, and a complete Projection Flow Map. | implemented and tested | [spec](../openspec/specs/routing-index/spec.md) · [`routing_index.py`](../src/lockstep/checks_domain/routing_index.py) · [`test_project_wiki.py`](../tests/checks/test_project_wiki.py) |
 | [status-report](../openspec/specs/status-report/spec.md) | Reports which requirements are implemented, tested, and passing at the current commit, and writes `docs/status.md`. | Active; reports live requirement/test status at the current commit and writes `docs/status.md`. | implemented and tested | [spec](../openspec/specs/status-report/spec.md) · [`status_report.py`](../src/lockstep/checks_domain/status_report.py) · [`test_status_report_page.py`](../tests/checks/test_status_report_page.py), [`test_status_report.py`](../tests/checks/test_status_report.py) (+2 more) |
@@ -125,28 +125,31 @@
 
 ```mermaid
 flowchart LR
-    n0["docs/GOAL.md"]
-    n1["docs/INDEX.md"]
+    n0["Goal (docs/GOAL.md)"]
+    n1["Routing index (docs/INDEX.md)"]
     n0 -->|"Goal"| n1
-    n2["docs/planning/open-questions.json"]
+    n2["Open questions (open-questions.json)"]
     n2 -->|"Open questions"| n1
     n3["Tracked repo files"]
-    n4["docs/generated/files.md"]
+    n4["File catalog (docs/generated/files.md)"]
     n3 -->|"1-line summaries"| n4
-    n5["docs/architecture/model.c4"]
-    n6[".importlinter"]
+    n5["Architecture diagram (model.c4)"]
+    n6["Import rules (.importlinter)"]
     n5 -->|"Import rules"| n6
-    n7["docs/architecture/arc42.md"]
-    n5 -->|"Mermaid diagram"| n7
-    n8["openspec/specs/"]
-    n8 -->|"Purpose & links"| n1
-    n9["src/**/*.py"]
-    n9 -->|"Status & code links"| n1
-    n10["tests/**/*.py"]
+    n7["Python code (src/)"]
+    n6 -->|"Enforces imports"| n7
+    n8["Architecture doc (arc42.md)"]
+    n5 -->|"Mermaid diagram"| n8
+    n9["Behavior specs (openspec/specs/)"]
+    n9 -->|"Purpose & links"| n1
+    n9 -->|"Implements: links"| n7
+    n7 -->|"Status & code links"| n1
+    n10["Tests (tests/)"]
+    n10 -->|"Verifies behavior"| n7
     n10 -->|"Coverage & tests"| n1
     n11["src/lockstep/checks_domain/project_facts.py"]
-    n11 -->|"projection-component-assessment"| n7
-    n12["docs/REVIEW_BRIEF.md"]
+    n11 -->|"projection-component-assessment"| n8
+    n12["Review brief (REVIEW_BRIEF.md)"]
     n2 -->|"projection-open-questions"| n12
 ```
 
@@ -156,10 +159,12 @@ flowchart LR
 | [`docs/planning/open-questions.json`](planning/open-questions.json) | `docs/INDEX.md` | Open questions | `lockstep check project` |
 | Tracked repo files | [`docs/generated/files.md`](generated/files.md) | 1-line file summaries | `lockstep check project` |
 | [`docs/architecture/model.c4`](architecture/model.c4) | `.importlinter` | Import boundary rules | `lockstep check arch gen` |
+| Import rules (`.importlinter`) | Python code (`src/**/*.py`) | Enforces package import boundaries | `lockstep check arch check` |
 | [`docs/architecture/model.c4`](architecture/model.c4) | [`docs/architecture/arc42.md`](architecture/arc42.md) | Mermaid architecture diagram | `lockstep check arch gen` |
-| `openspec/specs/*/spec.md` | `docs/INDEX.md` | Behavior purpose & links | `lockstep check project` |
-| `src/**/*.py` (`Implements:` / `Status:`) | `docs/INDEX.md` | Upward `Status:` & code links | `lockstep check project` |
-| `tests/**/*.py` (`@pytest.mark.req`) | `docs/INDEX.md` | Coverage & test links | `lockstep check project` |
+| Behavior specs (`openspec/specs/*/spec.md`) | `docs/INDEX.md` | Behavior purpose & links | `lockstep check project` |
+| Behavior specs (`openspec/specs/*/spec.md`) | Python code (`src/**/*.py`) | `Implements:` links (verified by trace) | `lockstep check trace` |
+| Python code (`src/**/*.py`) | `docs/INDEX.md` | Upward `Status:` & code links | `lockstep check project` |
+| Tests (`tests/**/*.py`) | `docs/INDEX.md` | Coverage & test links (`@pytest.mark.req`) | `lockstep check project` |
 | [`src/lockstep/checks_domain/project_facts.py`](../src/lockstep/checks_domain/project_facts.py) | [`docs/architecture/arc42.md`](architecture/arc42.md) | Fact block `projection-component-assessment` | `lockstep check project` |
 | [`docs/planning/open-questions.json`](planning/open-questions.json) | [`docs/REVIEW_BRIEF.md`](REVIEW_BRIEF.md) | Fact block `projection-open-questions` | `lockstep check project` |
 

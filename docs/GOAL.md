@@ -36,7 +36,7 @@ The settled core design ([DECISIONS.md](decisions/DECISIONS.md)) is a **3-part l
 
 1. Define accepted behavior and scenarios in `openspec/specs/<behavior>/spec.md`, shared typed data models in `src/<pkg>/contracts.py`, and package import boundaries in `docs/architecture/model.c4`.
 2. Implement the single behavior file `src/<pkg>/<behavior>.py` with `Implements:` pointers and a plain-English `Status:` line beside the code, plus proving tests marked `@pytest.mark.req`. `lockstep check project` and the after-edit `lockstep refresh` hook:
-   - sync **downward** concise accepted requirement statements (`Requirement text (generated):`, once per requirement per file; opt out with `project: {docstring_text: false}`), and
+   - optionally sync **downward** concise accepted requirement statements (`Requirement text (generated):`, once per requirement per file; controlled by `project.docstring_text`, default `false` under `profile: lean` and `true` under `profile: full`), and
    - project **upward** the 1-to-1 docstring `Status:` (flagging `(spec changed — review Status:)` on unarchived spec deltas), goal summary (`docs/GOAL.md`), active open questions (`docs/planning/open-questions.json`), coverage state, configured check modes, and a live **Projection Flow Map** into **`docs/INDEX.md`**, plus tracked-file summaries into `docs/generated/files.md`. Existing multi-file capabilities degrade gracefully without concatenating prose.
    - Live commit-bound test pass/fail never enters committed `docs/INDEX.md` or `.py` docstrings; it stays in `lockstep status` and optional git-ignored build output (`docs/generated/wiki/results.md`).
 3. Before-edit hooks (`PreToolUse`) refuse direct hand-edits to `docs/INDEX.md`, `docs/generated/`, `<!-- lockstep facts: -->` blocks, and `Requirement text (generated):` blocks without blocking normal code edits mid-turn (`guard.mode: warn`, `guard.derived_targets: block` by default).
@@ -55,7 +55,7 @@ Source: Brian, 2026-11-06; [Truth lives where it is edited](decisions/DECISIONS.
 
 ## Out of Scope / Parked
 
-- **Parked for later (zero rework when unparked):** standardizing `lockstep run-plan` hidden acceptance tests, moving shared agent-harness add-ons into `src/aes_addons/`, auto-generated API contract pages, and retrofitting existing multi-file consumer repositories to 1-behavior-per-file.
+- **Parked for later (zero rework when unparked):** moving shared agent-harness add-ons into `src/aes_addons/`, auto-generated API contract pages, and retrofitting existing multi-file consumer repositories to 1-behavior-per-file.
 - **Not hosted here today:** machine-wide agent rules, background workstation timers, and workstation ops scripts (owned by `code2-workspace` and `agent-skills`), the retired 2026 prototype engine (preserved at git tag `v0.1.0`), and the retired Company Planning gates (removed December 2026).
 - **Shared documentation methodology:** stays owned by [wiki_methodology@0cddc6b1](https://github.com/BrianMills2718/wiki_methodology/tree/0cddc6b1d75a9dbc39019cfa2ce6183aac790cbe).
 - **Dated current-state observations:** live in [.project-brain/now.md](../.project-brain/now.md) and [REVIEW_BRIEF.md](REVIEW_BRIEF.md), not here.

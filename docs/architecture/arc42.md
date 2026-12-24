@@ -50,8 +50,8 @@ The linked chain is: **requirement (`openspec/specs/`) → scenario (`@pytest.ma
 
 - **Downward into source-local context:** For existing multi-file repositories using `layout:`, "<!-- lockstep quote: check-layout/lockstep-governs-its-own-package -->In the layout route, OpenSpec owns behavior and
 `lockstep.yaml` owns file purpose, requirement links, test paths and optional
-exports.<!-- /lockstep quote -->" *(verified quote from [check-layout spec](../../openspec/specs/check-layout/spec.md))* Canonical itself governs its 4 behavior folders directly by 1-behavior OpenSpec convention (zero hand-maintained `layout:` rows). [project_docstrings.py](../../src/lockstep/checks_domain/project_docstrings.py) and after-edit `lockstep refresh` project deduplicated concise `Requirement text (generated):` blocks directly beneath `Implements:` lines (once per requirement per file; opt out via `project: {docstring_text: false}`). Projected blocks never override `openspec/specs/`.
-- **Upward into derived navigation:** [routing_index.py](../../src/lockstep/checks_domain/routing_index.py) renders committed `docs/INDEX.md` with the goal summary, top links to prior normative docs (`GOAL.md`, `arc42.md`, `model.c4`, `DECISIONS.md`, `REVIEW_BRIEF.md`), active open questions, behaviors grouped by feature folder (core Lockstep first, optional add-ons after) with plain-English `What it does (from spec)` summaries and 1-to-1 code `Status (from code)` lines (flagging `(spec changed — review Status:)` on unarchived deltas), and a `## Fact Projections` map. [project_wiki.py](../../src/lockstep/checks_domain/project_wiki.py) renders `docs/generated/wiki/*.md` and `docs/generated/files.md`. Committed generated files never carry commit hashes or live test pass/fail verdicts.
+exports.<!-- /lockstep quote -->" *(verified quote from [check-layout spec](../../openspec/specs/check-layout/spec.md))* Canonical itself governs its 4 behavior folders directly by 1-behavior OpenSpec convention (zero hand-maintained `layout:` rows). [project_docstrings.py](../../src/lockstep/checks_domain/project_docstrings.py) and after-edit `lockstep refresh` can project deduplicated concise `Requirement text (generated):` blocks beneath `Implements:` lines (`project.docstring_text`, default `false` under `profile: lean` and `true` under `profile: full`). Projected blocks never override `openspec/specs/`.
+- **Upward into derived navigation:** [routing_index.py](../../src/lockstep/checks_domain/routing_index.py) renders committed `docs/INDEX.md` with the goal summary, top links to prior normative docs (`GOAL.md`, `arc42.md`, `model.c4`, `DECISIONS.md`, `REVIEW_BRIEF.md`), active open questions, behaviors grouped by feature folder (core Lockstep first, optional add-ons after) with plain-English `What it does (from spec)` summaries, 1-to-1 code `Status (from code)` lines (flagging `(spec changed — review Status:)` on unarchived deltas), configured check modes, and a live `## Projection Flow Map (Source → Target)` showing how specs, code, tests, architecture diagrams, and generated docs connect. [project_wiki.py](../../src/lockstep/checks_domain/project_wiki.py) renders `docs/generated/files.md` and the Projection Flow Map (per-capability `docs/generated/wiki/*.md` pages were retired in favor of direct links in `docs/INDEX.md`). Committed generated files never carry commit hashes or live test pass/fail verdicts.
 - **Revision-bound test proof:** [status_report.py](../../src/lockstep/checks_domain/status_report.py) (`lockstep status`) recomputes links and reads `.code2check/junit.xml` only when `.code2check/run.json` matches the current commit/tree cleanly. Agent-written `Status:` is orientation only, never proof.
 - **No upward normative editing from docstrings:** Deferred; OpenSpec specs remain the single normative write surface.
 
@@ -100,8 +100,8 @@ flowchart TD
 | `src/lockstep/contracts.py` | Shared data contracts, constants, and pure text validators | Stdlib-only; zero internal imports; explicit `__all__` checked by `seams` |
 | `src/lockstep/plumbing/` | Shared IO, config, OpenSpec, layout, git, AST, and cross-platform adapters | May import `contracts`; zero `*_domain` imports |
 | `src/lockstep/checks_domain/` | 1-behavior commit checks, projections, routing index, and status reporting | Governed 1-to-1 by `openspec/specs/<kebab>/spec.md` (live counts in [docs/INDEX.md](../INDEX.md)) |
-| `src/lockstep/guard_domain/` | 1-behavior edit guard, shell parser, symbol gate, session-start, `init`, and telemetry modules | Governed 1-to-1 by `openspec/specs/<kebab>/spec.md` |
-| `src/lockstep/ship_domain/` | 1-behavior merge runner, gates, sprawl/budget checks, regen, and `run-plan` modules | Governed 1-to-1 by `openspec/specs/<kebab>/spec.md` |
+| `src/lockstep/guard_domain/` | 1-behavior edit guard, shell parser, session-start, `init`, and telemetry modules | Governed 1-to-1 by `openspec/specs/<kebab>/spec.md` |
+| `src/lockstep/ship_domain/` | 1-behavior merge runner, gates, sprawl/budget checks, and regen modules | Governed 1-to-1 by `openspec/specs/<kebab>/spec.md` |
 | `src/aes_addons/worktree_cleanup/` | 1-behavior worktree-cleanup add-on modules | Separate 2,500-line maintainability budget; governed 1-to-1 by convention |
 
 Every Git-tracked file is summarized automatically in [docs/generated/files.md](../generated/files.md).
@@ -123,8 +123,8 @@ The block below is projected statically from `src/lockstep/checks_domain/project
 ## 6. Runtime View
 
 1. **Session start (`SessionStart`):** `.agents/hooks.json`, `.claude/settings.json`, and `.codex/hooks.json` invoke `lockstep session-start`, delivering `docs/INDEX.md` (with case-exact checks on Windows/macOS and fallbacks for legacy repos), open `criteria-list.json` rows, and local-only stale-checkout warnings.
-2. **During editing (`PreToolUse` / `PostToolUse`):** `lockstep-hook` blocks direct edits to `docs/INDEX.md`, `docs/generated/`, `<!-- lockstep facts: -->` blocks, `Requirement text (generated):` blocks, misplaced docs outside `document_homes:`, and unplanned governed files (`fixed:`). After each edit, `lockstep refresh` updates affected docstrings, fact blocks, `docs/INDEX.md`, `docs/generated/wiki/`, and `docs/generated/files.md`.
-3. **Before push & merge (`pre-push` / `ship`):** `ship` regenerates stale generated text if safe (`ship_regen`), checks privacy and intent receipts, runs `python -m lockstep.plumbing.verify` (all 15 fast automated commit checks, `mypy`, and `pytest`; optional `mutation` testing runs separately via `lockstep check mutation`), checks sprawl and deletion guards, posts the commit status, and merges via GitHub PR.
+2. **During editing (`PreToolUse` / `PostToolUse`):** `lockstep-hook` blocks direct edits to `docs/INDEX.md`, `docs/generated/`, `<!-- lockstep facts: -->` blocks, `<!-- lockstep arch-diagram -->` blocks, `<!-- lockstep:specs:start -->` blocks, `Requirement text (generated):` blocks, misplaced docs outside `document_homes:`, and unplanned governed files (`fixed:`). After each edit, `lockstep refresh` updates affected docstrings (when enabled), fact blocks, `docs/INDEX.md`, and `docs/generated/files.md`.
+3. **Before push & merge (`pre-push` / `ship`):** `ship` regenerates stale generated text if safe (`ship_regen`), checks privacy and intent receipts, runs `python -m lockstep.plumbing.verify` (configured checks under `profile: lean | full` + overrides, `mypy`, and `pytest`), checks sprawl and deletion guards, posts the commit status, and merges via GitHub PR.
 
 ## 7. Deployment View
 
@@ -142,7 +142,7 @@ Lockstep installs as a standard Python package from this repository (`pyproject.
 | Settled choices & ruled-out options | `docs/decisions/DECISIONS.md` | Single living file (`docs/decisions/` holds only `DECISIONS.md` unless explicitly listed in `docs.decisions_allow_extra`); every decision carries `Source:` |
 | Review & current evidence | `docs/REVIEW_BRIEF.md` & `.project-brain/now.md` | Self-contained current-state briefing; verified from fresh runs |
 | Active open questions | `docs/planning/open-questions.json` | Active items only; prune resolved items (`git log` holds history) |
-| Generated navigation | `docs/INDEX.md`, `docs/generated/files.md`, `docs/generated/wiki/` | Rebuildable output; read-only at edit time; never an independent authority |
+| Generated navigation | `docs/INDEX.md`, `docs/generated/files.md` | Rebuildable output; read-only at edit time; never an independent authority (optional `docs/generated/wiki/results.md` is git-ignored build output) |
 | Research / synthesis `wiki/` | `research/` (promotion wall) or `wiki/` (research repos only) | Software repos forbid `wiki/` (`docs.repo_kind: software`); `research/` forbids `### Requirement:` and `Implements:` |
 
 ### Control Discipline
@@ -158,7 +158,7 @@ All repository policy settings (`checks.*`, `docs.*`, `guard.*`, `ship.regenerat
 
 ### Add-on Governance Tier
 
-Switchable add-ons under `src/aes_addons/<name>/` (starting with `worktree-cleanup`) carry their own 2,500-line maintainability budget (`maintainability.addons`) outside the 15,000-line `src/lockstep/` core budget and may read optional machine-level settings (`~/.config/aes/config.yaml` / `$AES_CONFIG`, with safe defaults when absent).
+Switchable add-ons under `src/aes_addons/<name>/` (starting with `worktree-cleanup`) carry their own 2,500-line maintainability budget (`maintainability.addons`) outside the 15,200-line `src/lockstep/` core budget and may read optional machine-level settings (`~/.config/aes/config.yaml` / `$AES_CONFIG`, with safe defaults when absent).
 
 ## 9. Architecture Decisions
 
@@ -172,7 +172,7 @@ All behavioral capabilities and their executable scenarios live in `openspec/spe
 
 1. **Unproven outcome lift in synthetic benchmarks:** Controlled synthetic coding-agent benchmarks (`ledgerflow`, `v2-large`, `v3-stress`) have shown **no proven quality lift over plain coding yet**, with measured overhead ranging from `+4.5%` cost / `-11.4%` turns (`v3-stress`) to `+32%` cost / `+46%` time (`v2-large`) and `+136%` on Haiku `v2-large`.
    - **Pre-declared dogfood keep/cut thresholds:** Evaluate over live usage (`>= 7` days and `>= 10` substantive tasks) tracking real catches, false alarms, misses, and human administration minutes. Any check or guard with `0` real catches across `>= 20` firings moves to `off` by default; any rule above a `30%` false-alarm rate is narrowed or downgraded to `warn`; zero silent source corruption or unresolved false blocks is tolerated.
-2. **Core production line budget:** Core `src/lockstep/` currently exceeds its `15,000`-line report ceiling (run `uv run lockstep check maintainability` for the exact current count; tracked via `maintainability.total_mode: report`, while per-file 500-line/80 KB caps and newly-unused checks stay `block`). Trim low-value legacy compatibility code before expanding scope further.
+2. **Core production line budget (now blocking):** Core `src/lockstep/` is capped by `maintainability.total_mode: block` in `lockstep.yaml` (alongside blocking 500-line/80 KB per-file caps and newly-unused code checks), forcing future feature additions to prune or simplify existing code rather than accumulate unchecked bloat. Run `uv run lockstep check maintainability` for the exact current count.
 3. **Intent-alignment gap (`planning.intent_check`):** Cold-read receipts are procedural attestations rather than proof of cognitive independence, so `planning.intent_check` remains `warn` by default while live user verification stays primary.
 4. **Open questions:** Active items live in [docs/planning/open-questions.json](../planning/open-questions.json) and are surfaced in [docs/INDEX.md](../INDEX.md) and [docs/REVIEW_BRIEF.md](../REVIEW_BRIEF.md).
 

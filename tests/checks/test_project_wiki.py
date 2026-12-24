@@ -272,6 +272,9 @@ def test_routing_index_projects_goal_open_questions_and_upward_status(repo):
     assert "Core flow implemented and verified locally." in idx
     assert "## Projection Flow Map (Source → Target)" in idx
     assert "```mermaid\nflowchart LR" in idx
+    assert '["Python code (src/)"]' in idx and '["Tests (tests/)"]' in idx
+    assert '["Behavior specs (openspec/specs/)"]' in idx
+    assert "Verifies behavior" in idx
     assert "`q-proj`" in idx and "[`docs/planning/open-questions.json`](planning/open-questions.json)" in idx
     assert "[spec](../openspec/specs/core/spec.md)" in idx
     assert "[`mod.py`](../src/pkg/mod.py)" in idx

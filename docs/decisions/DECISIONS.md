@@ -13,19 +13,30 @@ are explicitly listed under `docs.decisions_allow_extra` in `lockstep.yaml`.
 
 ## Accepted Decisions
 
+### 2026-12-23 — Configurable `profile: lean | full`, live Projection Flow Map, ablation of redundant subsystems, and blocking core line cap
+
+- Status: accepted
+- Governs: lockstep.yaml, src/lockstep/plumbing/checks_config.py, src/lockstep/checks_domain/project_wiki.py, docs/INDEX.md, template/lockstep.yaml.jinja
+- Source: Brian, 2026-12-23: "ok but with that being said i am fine doing some ablatio if thre is realys tuff we buitl that hoesnt prpvode vue or that we have excessive docuemtnation etc" and "i approve your recomemndations"
+
+1. **Configurable `profile: lean | full` in `lockstep.yaml`:** Default canonical, `lockstep init`, and `template/` to `profile: lean` (running single-source-of-truth projections, `docs`, `arch`, and `layout` at `block` while turning heavy proposal/archive ceremony checks, `project.docstring_text`, and `planning.intent_check` off by default). Every stricter check remains one line away under `checks:` or via `profile: full` (omitting `profile:` defaults to `full` for backward compatibility).
+2. **Retire redundant/parked subsystems:** Delete the 55 generated `docs/generated/wiki/*.md` capability pages (linking directly from `docs/INDEX.md` instead) and retire parked/unused subsystems (`plan_run`, `check_mutation`, `layout_scaffold`, `symbol_gate`, `project_graph`) while keeping `git log` as backup.
+3. **Live Projection Flow Map in `docs/INDEX.md`:** Auto-generate a Mermaid flowchart and table showing every active single-source-of-truth projection and how specs, Python code (`src/`), tests (`tests/`), import rules (`.importlinter`), and generated docs connect.
+4. **Blocking core size ceiling:** Flip canonical's `maintainability.total_mode` to `block` tightly above the measured core line count so future additions force simplification rather than silent growth.
+
 ### 2026-12-23 — Enforce standard `docs/` structure with `checks.docs: block` and move generated docs to `docs/INDEX.md` + `docs/generated/`
 
 - Status: accepted
 - Governs: docs/GOAL.md, docs/architecture/arc42.md, docs/architecture/model.c4, docs/decisions/DECISIONS.md, docs/REVIEW_BRIEF.md, src/lockstep/checks_domain/check_docs.py, src/lockstep/checks_domain/routing_index.py, template/
 - Source: Brian, 2026-12-23: "ok do that" and "i turst your judgemnt on the best fromatting. but i dont udnerstnad why it is that i have to keep catching this myself"
 
-1. **All generated documentation lives inside `docs/`:** Default routing front door moves to `docs/INDEX.md` and generated catalog/capability pages move to `docs/generated/` (`files.md`, `wiki/*.md`), keeping documentation distinct from program runtime outputs while preserving backward-compatible legacy `generated/` detection (`generated_dir: generated` or existing `generated/` folder) for older consumer repos. Hand-written `docs/index.md` is retired (renamed to `docs/GUIDE.md` in `template/`) so `docs/INDEX.md` never collides on case-insensitive Windows/macOS filesystems.
+1. **All generated documentation lives inside `docs/`:** Default routing front door moves to `docs/INDEX.md` and generated catalog lives at `docs/generated/files.md`, keeping documentation distinct from program runtime outputs while preserving backward-compatible legacy `generated/` detection (`generated_dir: generated` or existing `generated/` folder) for older consumer repos. Hand-written `docs/index.md` is retired (renamed to `docs/GUIDE.md` in `template/`) so `docs/INDEX.md` never collides on case-insensitive Windows/macOS filesystems.
 2. **Enforce documentation standards as a configurable blocking check (`lockstep check docs`):** Set to `block` on canonical and fresh template copies (`off` by default when absent so legacy repos do not break unasked), with every sub-rule configurable in `lockstep.yaml` under `docs:`:
    - Required standard `docs/` files (`docs/GOAL.md`, `docs/architecture/arc42.md`, `docs/architecture/model.c4`, `docs/decisions/DECISIONS.md`, `docs/REVIEW_BRIEF.md`), clean `docs/architecture/` (`arc42.md` + diagrams `*.c4`/`*.mmd`/`*.puml` only unless listed in `docs.architecture_allow_extra`), and clean `docs/decisions/` (`DECISIONS.md` only unless listed in `docs.decisions_allow_extra`).
    - Forbid hand-maintained `wiki/` in software repositories (`docs.repo_kind: software`, default; allowed only with `docs.repo_kind: research`).
    - Block broken relative Markdown links across `docs/`, `README.md`, and `AGENTS.md`.
    - Require a non-empty plain-English `Status:` line on governed 1-behavior Python modules.
-3. **Human-readable grouped `docs/INDEX.md` and rendered architecture diagram:** Lead with Goal and `## Start Reading (Architecture & Decisions)` before behaviors, label every projected section and column with its source file, list declared fact and diagram projections in `## Fact Projections`, group behaviors by feature folder (core Lockstep first, optional add-ons after), and auto-project a visual Mermaid diagram from `model.c4` into Section 5 of `docs/architecture/arc42.md`.
+3. **Human-readable grouped `docs/INDEX.md` and rendered architecture diagram:** Lead with Goal and `## Start Reading (Architecture & Decisions)` before behaviors, label every projected section and column with its source file, include the live Projection Flow Map, group behaviors by feature folder (core Lockstep first, optional add-ons after), and auto-project a visual Mermaid diagram from `model.c4` into Section 5 of `docs/architecture/arc42.md`.
 4. **Canonical self-conformance:** Move `GOAL.md` to `docs/GOAL.md`, rename `lockstep.c4` to `model.c4`, consolidate earlier architecture prose into `docs/architecture/arc42.md`, fold legacy numbered ADRs into `docs/decisions/DECISIONS.md`, remove `wiki/` and legacy `generated/`, and enforce `checks.docs: block` on canonical itself.
 
 ### 2026-12-21 — Settled AES core loop, greenfield 1-behavior-per-file layout, and single routing front door
@@ -38,7 +49,7 @@ Adopt one coherent, zero-rework core loop across canonical, the Copier template,
 1. **3-part core loop:** Normative specs (`openspec/specs/`) → deduplicated downward `Requirement text (generated):` docstrings (once per requirement per file) ↔ upward 1-to-1 docstring `Status:` (orientation only, with spec-change staleness flag; live commit-bound pass/fail stays in `lockstep status`, never committed inside generated docs or `.py` files) → committed `docs/INDEX.md` routing front door (`docs/generated/files.md` for per-file catalog).
 2. **1-behavior = 1-spec = 1-code-file = 1-test-file + `contracts.py`:** Adopted across all 4 canonical behavior domains and shipped in `template/` so upward `Status:` maps cleanly 1-to-1; existing multi-file repositories degrade gracefully to per-capability page pointers.
 3. **One home per document kind:** `docs/GOAL.md`, active-only `docs/planning/open-questions.json`, single living `docs/decisions/DECISIONS.md`, `docs/INDEX.md` + `docs/generated/`, and `wiki/` strictly optional for research/knowledge-synthesis repositories.
-4. **Parked for later (zero rework when unparked):** standardizing `lockstep run-plan` hidden acceptance tests, moving shared agent-harness add-ons into `src/aes_addons/`, auto-generated API contract pages, and retrofitting existing multi-file consumer repositories to 1-behavior-per-file.
+4. **Parked for later (zero rework when unparked):** standardizing `lockstep run-plan` hidden acceptance tests *(retired 2026-12-23 above)*, moving shared agent-harness add-ons into `src/aes_addons/`, auto-generated API contract pages, and retrofitting existing multi-file consumer repositories to 1-behavior-per-file.
 
 ### 2026-10-15 — Off-the-shelf documentation and planning stack
 
@@ -104,6 +115,8 @@ option unless you cite concrete new evidence that invalidates the recorded reaso
 
 | Option | Why Ruled Out | Date | Source / Evidence |
 | --- | --- | --- | --- |
+| Auto-generating one `docs/generated/wiki/<cap>.md` page per capability | Duplicates links already in `docs/INDEX.md`, adds 50+ committed generated files, and bloats repo navigation; `docs/INDEX.md` links directly to the owning spec, code file, and test file | 2026-12-23 | Brian, 2026-12-23 ("i approve your recomemndations"); PR `#1298` |
+| Report-only total production line cap (`maintainability.total_mode: report`) | Passive warnings never stop feature accumulation; canonical now enforces `total_mode: block` tightly above core size | 2026-12-23 | Brian, 2026-12-23; `lockstep.yaml` |
 | Keeping separate numbered ADR files alongside `DECISIONS.md` | Creates competing filing systems, gaps in numbering, and stale links; `docs/decisions/DECISIONS.md` is the single living decision register (`git log` holds history) and `lockstep check docs` enforces clean `docs/decisions/` by default (`docs.decisions_allow_extra` opt-in for legacy repos) | 2026-12-23 | Brian, 2026-12-23; `src/lockstep/checks_domain/check_docs.py` |
 | Keeping both `docs/index.md` and `docs/INDEX.md` in the same repo | Collides as the exact same file on case-insensitive Windows NTFS and macOS APFS filesystems, silently clobbering hand-written prose; `docs/INDEX.md` is the sole index in `docs/` (`docs/GUIDE.md` holds template workflow notes) | 2026-12-23 | Brian, 2026-12-23 ("ok do that"); PR `#1290` live Windows NTFS test |
 | Top-level `generated/` folder for new repositories | Ambiguous with runtime program outputs; moving generated documentation into `docs/INDEX.md` + `docs/generated/` keeps all documentation inside `docs/` while keeping legacy `generated/` working for older consumers | 2026-12-23 | Brian, 2026-12-23 ("ok do that"); PR `#1290` |

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Generates the complete tracked file catalog (`docs/generated/files.md`), optional git-ignored `results.md`, and the live Projection Flow Map embedded in `docs/INDEX.md`.
+Generates the tracked file catalog (`docs/generated/files.md`), optional git-ignored `results.md`, and the Projection Flow Map in `docs/INDEX.md`.
 
 ## Requirements
 

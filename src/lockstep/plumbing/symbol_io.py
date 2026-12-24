@@ -1,4 +1,4 @@
-"""Pure AST symbol-export helpers shared by layout checks, scaffolding, and the edit-time symbol gate."""
+"""Pure AST symbol-export helpers shared by layout checks and the before-edit guard."""
 
 from __future__ import annotations
 

@@ -21,8 +21,8 @@ See [.project-brain/now.md](.project-brain/now.md) for the current snapshot, act
 ## Commands
 
 ```bash
-uv venv .venv && uv pip install -e '.[dev,mutation]'   # every extra: a skipped test fails (Lockstep's pytest plugin)
-uv run --all-extras python -m lockstep.plumbing.verify             # cross-platform verify (doc facts, 15 fast checks, mypy, pytest; mutation runs via lockstep check mutation)
+uv venv .venv && uv pip install -e '.[dev]'   # every extra: a skipped test fails (Lockstep's pytest plugin)
+uv run --all-extras python -m lockstep.plumbing.verify             # cross-platform verify (doc facts, configured checks, mypy, pytest)
 uv run --all-extras python -m lockstep.plumbing.verify --step full # verify plus the slow end-to-end tests (or `make check-full`)
 ```
 
@@ -55,8 +55,8 @@ Architecture layers ([docs/architecture/model.c4](docs/architecture/model.c4) �
 - `src/lockstep/contracts.py` — stdlib-only shared data contracts, constants, and pure validators.
 - `src/lockstep/plumbing/` — pure IO, config, OpenSpec, layout, git, AST, and cross-platform adapters (zero domain imports).
 - `src/lockstep/checks_domain/` — 1-behavior commit checks, projections, routing index, and status reporting (live counts in `docs/INDEX.md`).
-- `src/lockstep/guard_domain/` — 1-behavior edit-guard, shell-target, symbol-gate, session-start, init, and telemetry modules.
-- `src/lockstep/ship_domain/` — 1-behavior merge-gate, fast-lane, sprawl, budget, regen, and headless run-plan modules.
+- `src/lockstep/guard_domain/` — 1-behavior edit-guard, shell-target, session-start, init, and telemetry modules.
+- `src/lockstep/ship_domain/` — 1-behavior merge-gate, fast-lane, sprawl, budget, and regen modules.
 - `src/aes_addons/worktree_cleanup/` — 1-behavior worktree-cleanup add-on modules (governed by convention alongside core domains).
 
 Every behavior capability (`openspec/specs/*/spec.md`) with its 1-to-1 module link, plain-English `Status:`, and the live **Projection Flow Map** is indexed automatically in [docs/INDEX.md](docs/INDEX.md).

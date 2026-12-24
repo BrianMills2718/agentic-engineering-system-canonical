@@ -29,15 +29,12 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [.claude/skills/openspec-sync-specs/SKILL.md](../../.claude/skills/openspec-sync-specs/SKILL.md) | Sync delta specs from an OpenSpec change to main specs. |
 | [.claude/skills/openspec-update-change/SKILL.md](../../.claude/skills/openspec-update-change/SKILL.md) | Update an OpenSpec change by revising its existing planning artifacts and keeping them coherent with one another. |
 | [.codex/hooks.json](../../.codex/hooks.json) | JSON data |
-| [.doc-reachability-ignore](../../.doc-reachability-ignore) | OpenSpec tool-generated instructions and archived change artifacts. |
 | [.gitignore](../../.gitignore) | Repository file |
 | [.importlinter](../../.importlinter) | Generated from docs/architecture/*.c4 by `lockstep check arch gen`. |
-| [.markdownlint-cli2.yaml](../../.markdownlint-cli2.yaml) | Generated pages stay as written; AGENTS.md keeps its existing formatting. |
-| [.md-file-cap.yaml](../../.md-file-cap.yaml) | Markdown file-cap allowlist exempting the Copier starter template and spec fixtures. |
 | [.project-brain/now.md](../../.project-brain/now.md) | AES canonical — self-conformance, visual diagram projection, unified `DECISIONS.md`, and `checks.docs: block` (updated 2026-12-23) |
 | [AGENTS.md](../../AGENTS.md) | Agentic Engineering System — Canonical governance |
 | [CLAUDE.md](../../CLAUDE.md) | Markdown document |
-| [Makefile](../../Makefile) | AES canonical checks. |
+| [Makefile](../../Makefile) | AES canonical checks (delegates to cross-platform `python -m lockstep.plumbing.verify`). |
 | [README.md](../../README.md) | Agentic Engineering System (AES), canonical |
 | [copier.yml](../../copier.yml) | Copier template for a code2 repository. |
 | [docs/GOAL.md](../GOAL.md) | AES canonical purpose, one-tool scope, core loop, and falsifiable thesis |
@@ -49,19 +46,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [docs/planning/trace-accepted.txt](../planning/trace-accepted.txt) | Text file |
 | [lefthook.yml](../../lefthook.yml) | YAML configuration |
 | [lockstep.yaml](../../lockstep.yaml) | Committed Lockstep governance, profile, check modes, document homes, and projection settings for AES canonical. |
-| [lychee.toml](../../lychee.toml) | Wiki citations link to a line on GitHub (`file.md#L9`); offline, lychee reads that as a missing heading. |
-| [openspec/changes/ablation-lean-profile-flow-map/proposal.md](../../openspec/changes/ablation-lean-profile-flow-map/proposal.md) | Proposal: Bucket 1 Ablation, `profile: lean \| full`, Live Projection Flow Map, and Blocking Line Cap |
 | [openspec/changes/archive/.gitkeep](../../openspec/changes/archive/.gitkeep) | Repository file |
-| [openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/proposal.md](../../openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/proposal.md) | Change: Reconcile docs, CLI retirement message, open-questions register, and spec drift (Phase A) |
-| [openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/specs/lockstep-checks/spec.md](../../openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/specs/lockstep-checks/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/specs/lockstep-guard/spec.md](../../openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/specs/lockstep-guard/spec.md) | Markdown document |
-| [openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/tasks.md](../../openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/tasks.md) | Tasks: Phase A docs reconciliation and consolidation |
-| [openspec/changes/archive/2026-12-23-arch-mermaid-diagram/proposal.md](../../openspec/changes/archive/2026-12-23-arch-mermaid-diagram/proposal.md) | Proposal: Auto-Project Mermaid Architecture Diagram from `model.c4` into `arc42.md` |
-| [openspec/changes/archive/2026-12-23-canonical-docs-conformance/proposal.md](../../openspec/changes/archive/2026-12-23-canonical-docs-conformance/proposal.md) | Proposal: Bring AES Canonical into Full Self-Conformance with `checks.docs: block` and Plain-English `docs/INDEX.md` |
-| [openspec/changes/archive/2026-12-23-cross-platform-template-index-telemetry/proposal.md](../../openspec/changes/archive/2026-12-23-cross-platform-template-index-telemetry/proposal.md) | Proposal: Cross-Platform Template, INDEX Mode Clarity, and Check Firing Telemetry (Independent Review Priority 2 & 3) |
-| [openspec/changes/archive/2026-12-23-decisions-enforcement-and-docs-polish/proposal.md](../../openspec/changes/archive/2026-12-23-decisions-enforcement-and-docs-polish/proposal.md) | Proposal: Enforce Clean `docs/decisions/`, Fold Legacy ADRs, and Polish Front-Door Docs |
-| [openspec/changes/archive/2026-12-23-docs-enforcement-and-index/proposal.md](../../openspec/changes/archive/2026-12-23-docs-enforcement-and-index/proposal.md) | Proposal: Configurable Docs Standards Enforcement and `docs/INDEX.md` + `docs/generated/` |
-| [openspec/changes/archive/2026-12-23-projection-visibility/proposal.md](../../openspec/changes/archive/2026-12-23-projection-visibility/proposal.md) | Proposal: Projection Provenance Visibility in `docs/INDEX.md` and Rendered Docs |
 | [openspec/config.yaml](../../openspec/config.yaml) | OpenSpec schema configuration for specification-driven changes in this repository. |
 | [openspec/specs/.gitkeep](../../openspec/specs/.gitkeep) | Repository file |
 | [openspec/specs/check-arch/spec.md](../../openspec/specs/check-arch/spec.md) | Turns the component diagram (`model.c4`) into import rules and blocks code that imports across forbidden boundaries. |
@@ -89,7 +74,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [openspec/specs/privacy-gate/spec.md](../../openspec/specs/privacy-gate/spec.md) | Blocks pushing unread commits to public GitHub repos until a privacy check has been recorded for the exact commit. |
 | [openspec/specs/project-docstrings/spec.md](../../openspec/specs/project-docstrings/spec.md) | Copies short requirement summaries from specs into code docstrings and updates plan progress blocks. |
 | [openspec/specs/project-facts/spec.md](../../openspec/specs/project-facts/spec.md) | Copies structured facts from code, YAML, or JSON into Markdown tables and refreshes generated docs after edits. |
-| [openspec/specs/project-wiki/spec.md](../../openspec/specs/project-wiki/spec.md) | Generates the complete tracked file catalog (`docs/generated/files.md`), optional git-ignored `results.md`, and the live Projection Flow Map embedded in... |
+| [openspec/specs/project-wiki/spec.md](../../openspec/specs/project-wiki/spec.md) | Generates the tracked file catalog (`docs/generated/files.md`), optional git-ignored `results.md`, and the Projection Flow Map in `docs/INDEX.md`. |
 | [openspec/specs/pytest-plugin/spec.md](../../openspec/specs/pytest-plugin/spec.md) | Connects pytest to Lockstep markers (`@pytest.mark.req`) and fails any test that skips without a stated reason. |
 | [openspec/specs/routing-index/spec.md](../../openspec/specs/routing-index/spec.md) | Generates `docs/INDEX.md` as the plain-English front door showing goal, architecture links, open questions, and grouped behaviors. |
 | [openspec/specs/session-start/spec.md](../../openspec/specs/session-start/spec.md) | Hands the agent the project index, stale-branch warnings, and unfinished goals automatically when a session starts. |
@@ -177,7 +162,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [src/lockstep/plumbing/ship_io.py](../../src/lockstep/plumbing/ship_io.py) | Pure IO, git, gh, state-file, and environment helpers for `ship` (no domain behavior imports). |
 | [src/lockstep/plumbing/side_file.py](../../src/lockstep/plumbing/side_file.py) | Read and check Lockstep's side file, `lockstep.yaml` at the repository root. |
 | [src/lockstep/plumbing/sprawl_io.py](../../src/lockstep/plumbing/sprawl_io.py) | Pure production line-counting and budget helpers shared by maintainability, init-repo, and ship-sprawl. |
-| [src/lockstep/plumbing/symbol_io.py](../../src/lockstep/plumbing/symbol_io.py) | Pure AST symbol-export helpers shared by layout checks, scaffolding, and the edit-time symbol gate. |
+| [src/lockstep/plumbing/symbol_io.py](../../src/lockstep/plumbing/symbol_io.py) | Pure AST symbol-export helpers shared by layout checks and the before-edit guard. |
 | [src/lockstep/plumbing/verify.py](../../src/lockstep/plumbing/verify.py) | Cross-platform repository check runner (`python -m lockstep.plumbing.verify`). |
 | [src/lockstep/prior-art.schema.json](../../src/lockstep/prior-art.schema.json) | The record an OpenSpec change that adds a requirement must hold as prior-art.json: what must exist, where the author looked in our own work and outside it... |
 | [src/lockstep/ship.py](../../src/lockstep/ship.py) | Backward-compatible module alias to `lockstep.ship_domain.ship_merge`. |
@@ -196,7 +181,6 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [src/lockstep/ship_domain/ship_sprawl.py](../../src/lockstep/ship_domain/ship_sprawl.py) | Anti-sprawl merge gates for ship: line budgets (report by default), one-read file size, unused functions, |
 | [src/lockstep/ship_domain/ship_status.py](../../src/lockstep/ship_domain/ship_status.py) | The `ship` commit status on the checked head, and `ship-ruleset`, which makes a repository's default branch require it. |
 | [src/lockstep/ship_domain/ui_critic_gate.py](../../src/lockstep/ship_domain/ui_critic_gate.py) | SHA-bound Cold-Start UX Critic receipt gate for structural frontend UI changes in `ship`. |
-| [src/lockstep/ship_planning.py](../../src/lockstep/ship_planning.py) | Backward-compatible re-exports of one-page-plan readers for `code2-workspace`. |
 | [template/.agents/hooks.json](../../template/.agents/hooks.json) | JSON data |
 | [template/.claude/settings.json](../../template/.claude/settings.json) | JSON data |
 | [template/.codex/hooks.json](../../template/.codex/hooks.json) | JSON data |
