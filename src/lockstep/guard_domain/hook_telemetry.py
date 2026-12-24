@@ -1,6 +1,6 @@
 """Unified hook lifecycle telemetry writer and cross-repo `lockstep telemetry` summary.
 
-Status: Active; logs hook decisions and `lockstep check` pass/block/warn firings outside the repo for `lockstep telemetry`.
+Status: Active; logs hook decisions and `lockstep check` pass/block/warn firings outside the repo (excluding check_run duration from hook latency).
 
 Implements: hook-telemetry/hook-lifecycle-telemetry-records-client-latency-refresh-session-start-and-aggregates-cross-repo-summaries
 """
@@ -114,7 +114,7 @@ def _summarize_repo(
         client = str(row.get("client") or "unknown")
         clients[client] += 1
         ms = row.get("elapsed_ms")
-        if isinstance(ms, int) and ms >= 0:
+        if event != "check_run" and isinstance(ms, int) and ms >= 0:
             repo_ms.append(ms)
             all_ms.append(ms)
         if event == "post_refresh":
