@@ -573,3 +573,13 @@ def test_posttooluse_refresh_updates_implementing_docstrings_on_spec_or_code_edi
         'cwd': str(opt_root), 'tool_name': 'Edit', 'tool_input': {'file_path': str(opt_mod)}})))
     assert refresh_cli(['--client', 'claude']) == 0
     assert not (opt_root / '.lockstep').exists()
+
+    # Editing a file inside a separate worktree/repo resolves that repo even when cwd points elsewhere.
+    other = tmp_path / 'other_cwd'
+    other.mkdir()
+    (other / 'lockstep.yaml').write_text('schema: lockstep.side.v1\n')
+    spec.write_text('### Requirement: Do thing\n\nThe tool SHALL do thing v3.\n')
+    monkeypatch.setattr(sys, 'stdin', io.StringIO(json.dumps({
+        'cwd': str(other), 'tool_name': 'Edit', 'tool_input': {'file_path': str(spec)}})))
+    assert refresh_cli(['--client', 'claude']) == 0
+    assert 'core/do-thing: The tool SHALL do thing v3.' in mod.read_text()

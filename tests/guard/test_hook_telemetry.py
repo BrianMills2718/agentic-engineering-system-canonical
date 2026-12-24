@@ -249,3 +249,5 @@ def test_commit_checks_record_pass_warn_and_block_firings_and_summarize(tmp_path
     assert payload["checks"]["docmeta"]["pass"] == 1
     assert payload["checks"]["docs"]["warn"] == 1
     assert payload["checks"]["sources"]["block"] == 1
+    # check_run durations do not pollute hook latency summary (no pre_tool/post_refresh/session_start rows here).
+    assert payload["repos"][repo.name]["latency"] is None

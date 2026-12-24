@@ -1,6 +1,6 @@
 """Project declared source-local facts into Markdown; never execute source or repository code.
 
-Status: Active (block); updates declared fact blocks (UTF-8) and runs post-edit refreshes including `AGENTS.md` spec blocks.
+Status: Active (block); updates declared fact blocks (UTF-8) and runs post-edit refreshes (resolving linked worktrees from edited paths).
 
 Implements: project-facts/declared-record-arrays-project-as-rows
 Implements: project-facts/declared-source-facts-have-one-authority
@@ -472,12 +472,13 @@ def refresh_cli(argv: list[str]) -> int:
     root = None
     try:
         call = _read_client_call(args.client)
-        root = args.repo or _root(Path(call.get('cwd') or os.getcwd()))
+        edited, skip = _client_edited_paths(call) if args.client else (None, False)
+        edited_root = next((r for p in (edited or ()) if (r := _root(p.parent)) is not None), None)
+        root = args.repo or edited_root or _root(Path(call.get('cwd') or os.getcwd()))
         if root is None:
             return _finish_refresh(args.client)
         root = root.resolve()
         rows = declarations(root)
-        edited, skip = _client_edited_paths(call) if args.client else (None, False)
         run_facts, run_wiki, run_docs = (False, False, False) if skip else _refresh_targets(root, rows, edited)
         changed = _run_refresh(root, call, rows, run_facts, run_wiki, run_docs, edited) if (run_facts or run_wiki or run_docs) else None
         log_refresh(root, args.client, call.get('tool_name'), changed, int((time.monotonic() - t0) * 1000))
