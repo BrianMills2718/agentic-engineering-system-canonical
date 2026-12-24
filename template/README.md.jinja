@@ -2,7 +2,7 @@
 
 {{ description }}
 
-Start with the [routing index](docs/INDEX.md), [file catalog](docs/generated/files.md), [capability pages](docs/generated/wiki/index.md), and [workflow guide](docs/GUIDE.md). Agents: [AGENTS.md](AGENTS.md).
+Start with the [routing index](docs/INDEX.md), [file catalog](docs/generated/files.md), and [workflow guide](docs/GUIDE.md). Agents: [AGENTS.md](AGENTS.md).
 
 - Check everything: `make check` (`make fast` runs on push and on `ship`'s doc-only fast lane, including `ruff`, `lint-imports --no-cache`, `ty` via `make typecheck-fast`, and `ast-grep` via `make lint-ast`; `ship` runs `make check` before merging code/spec branches). Run diff-scoped mutation testing with `make mutation-diff`.
 - Read the docs as a site: `make docs`.
@@ -15,10 +15,7 @@ Start with the [routing index](docs/INDEX.md), [file catalog](docs/generated/fil
   trust the hook when Codex asks.
 - Decision records with `- Governs:` lines in `docs/decisions/` link to the paths, folders (ending in `/`), or
   requirement and capability IDs they govern and appear in `docs/links.json`.
-- Run one OpenSpec plan with hidden acceptance tests: `uv run lockstep run-plan <change> --agent claude` (or
-  `codex`), then merge with `uv run ship` from the worktree it prints. `ship` runs `make check`, refuses a branch
-  whose hidden tests failed, and refuses an OpenSpec change that adds a requirement without a decided
-  `## Prior art` section in `proposal.md` or `prior-art.json` (check one with `uv run lockstep check prior-art`).
+- Merge cleanly with `uv run ship` from any feature worktree. `ship` runs `make check`, checks privacy and deletion guards, and merges via GitHub PR.
 
 Needs on the machine: [uv](https://docs.astral.sh/uv/), [OpenSpec](https://github.com/Fission-AI/OpenSpec)
 (`openspec`), [lefthook](https://github.com/evilmartians/lefthook), [gitleaks](https://github.com/gitleaks/gitleaks), [Node.js](https://nodejs.org/) (`npx`, for the diagram check),

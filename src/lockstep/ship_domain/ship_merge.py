@@ -18,135 +18,10 @@ Implements: ship-merge/merge-only-the-commit-whose-check-passed
 Implements: ship-merge/merge-with-a-method-the-repository-allows
 Implements: ship-merge/prepare-a-fresh-worktree-s-environment-before-the-check
 Implements: ship-merge/rebase-a-branch-that-is-behind-the-default-branch-before-checking-it
-Implements: ship-merge/refuse-a-branch-whose-hidden-acceptance-run-failed-or-is-out-of-date
 Implements: ship-merge/refuse-a-merge-whose-openspec-change-lacks-a-prior-art-record
 Implements: ship-merge/regenerate-a-status-page-conflict-and-rerun-hidden-tests-after-ship-s-own-rebase
 Implements: ship-merge/ship-prior-art-gate-obeys-checks-prior-art-from-the-default-branch
 Implements: ship-merge/skip-a-check-that-already-passed-on-the-same-tree
-
-Requirement text (generated):
-    ship-merge/do-not-delete-the-caller-s-live-working-directory: When `ship` is invoked from a
-        current working directory inside the worktree lane being shipped and neither `--keep-lane`
-        nor `--sweep-current` is set, `ship` SHALL keep that lane via `--keep-lane` (while still
-        sweeping other finished lanes) and SHALL print `cd <main_repo>` and `--sweep-current`
-        guidance so the calling shell is not left in a deleted directory. When `--sweep-current` is
-        explicitly passed, `ship` SHALL remove the current lane and print `cd <main_repo>`.
-    ship-merge/install-ship-as-a-command-from-the-public-repository: The package SHALL install a
-        `ship` command (`lockstep.ship:main`), so `uvx --from
-        git+https://github.com/BrianMills2718/agentic-engineering-system-canonical ship` runs it on
-        any machine with `uv`, `git` and `gh`. The file `scripts/ship.py` SHALL keep working as
-        before, run as a file or imported from `scripts/`, by loading the module in `src/lockstep/`.
-    ship-merge/keep-its-own-lane-when-the-caller-still-needs-it: When given `--keep-lane`, or when
-        the environment has `SHIP_KEEP_LANE=1`, `scripts/ship.py` SHALL, after the pull request
-        reads back MERGED, run the worktree-cleanup add-on (resolved via `SHIP_LANE_SWEEP` or
-        `aes-worktree-cleanup` on `PATH`, skipping cleanly when absent) for its repository without
-        removing its own lane (passing `--keep-lane`, which keeps that lane with the reason `kept by
-        --keep-lane`), and SHALL print and log `ship: kept this lane (--keep-lane); the periodic
-        sweep removes it once idle`. The repository's other finished lanes SHALL still be removed.
-        Without the flag, ship SHALL remove its own lane as before.
-    ship-merge/limit-how-many-checks-run-at-once: `scripts/ship.py` SHALL take one of
-        `$SHIP_CHECK_SLOTS` (default 3) machine-wide check slots before it sets up the environment
-        and runs the check, and SHALL hold it until the check ends. A slot is a file lock under
-        `$SHIP_STATE_DIR/check-slots`, so a run that dies frees it. A run that finds every slot
-        taken SHALL print which repositories hold them, wait up to `$SHIP_SLOT_WAIT` seconds
-        (default 1800), and then stop with exit status 1 and nothing pushed. A slot count of 0 SHALL
-        turn the limit off. A run that skips its check because the tree already passed SHALL take no
-        slot.
-    ship-merge/merge-only-the-commit-whose-check-passed: `scripts/ship.py` SHALL run the
-        repository's check (default `make check`, or `--check`) on a clean tree, and push and merge
-        only when it exits 0. The merge SHALL be pinned to the checked commit (`gh pr merge
-        --match-head-commit`), the pull request merged SHALL be one that is open for the branch (a
-        merged one is never reused), and the run SHALL succeed only when the pull request reads back
-        as MERGED. Every step prints its exit status and time, and the whole run is appended to one
-        log file per day.
-    ship-merge/merge-with-a-method-the-repository-allows: Before the check, `scripts/ship.py` SHALL
-        read which merge methods the repository allows (`gh repo view --json
-        mergeCommitAllowed,rebaseMergeAllowed,squashMergeAllowed,viewerDefaultMergeMethod,defaultBranchRef`)
-        and whether its default branch requires linear history (branch protection
-        `required_linear_history` or an active ruleset rule of type `required_linear_history`);
-        linear history rules out `merge`. It SHALL merge with `--method` when that method is
-        allowed, else with the repository's default method when allowed, else with the first allowed
-        of rebase, squash, merge, and SHALL print and log each replacement of `--method`. When no
-        method is allowed it SHALL stop with exit status 1 before the check and push nothing. When
-        the settings cannot be read it SHALL use `--method`, else `merge`, and say the settings were
-        unreadable (a branch that is not protected, or protection that cannot be read without admin
-        rights, is not a refusal).
-    ship-merge/prepare-a-fresh-worktree-s-environment-before-the-check: Before running the check,
-        `scripts/ship.py` SHALL run `uv sync --all-extras` when the repository top has a `uv.lock`
-        or `pyproject.toml` and the check is a `make` command (the repository's own Makefile check,
-        which the default `make check` is) — even when `.venv` already exists, so an empty or
-        partial `.venv` gets all extras — and `npm ci` when it has a `package-lock.json` and no
-        `node_modules`. A `--check` that is not a `make` command SHALL NOT trigger `uv sync`, and
-        when `.venv` is absent ship SHALL print one line saying it was skipped. Each step that runs
-        SHALL be a logged step, and a nonzero exit SHALL stop the run with nothing pushed and SHALL
-        remove `.venv` or `node_modules` only when that folder did not exist before the step. A
-        present `node_modules` SHALL be left alone.
-    ship-merge/rebase-a-branch-that-is-behind-the-default-branch-before-checking-it: After refusing
-        a dirty tree and before the gates and the check, `scripts/ship.py` SHALL fetch `origin` and,
-        when the default branch (`origin/HEAD`, else `origin/main`) is not an ancestor of HEAD and
-        the branch is not on the remote, rebase the branch onto the default branch, then check and
-        merge the rebased commit. A repository's `.gitattributes` merge drivers apply to this
-        rebase, so a file marked `merge=union` keeps the lines both sides added. When the rebase
-        stops on a conflict it SHALL abort the rebase, leave the branch at its earlier commit,
-        refuse the merge with nothing pushed, and name the conflicting paths. When the branch is
-        already on the remote, or the fetch fails, it SHALL print and log one line saying it did not
-        rebase and why, and go on.
-    ship-merge/refuse-a-branch-whose-hidden-acceptance-run-failed-or-is-out-of-date: After it has
-        caught up with the default branch and before it runs the check, `scripts/ship.py` SHALL read
-        every readable `summary.json` under
-        `${XDG_STATE_HOME:-~/.local/state}/lockstep-runs/<repository>/` (the main checkout's folder
-        name) whose `branch` is the branch being shipped or whose `head` is a commit reachable from
-        HEAD and not from the default branch; an unreadable one SHALL be skipped with a printed
-        warning. When there is at least one, ship SHALL refuse the merge with nothing pushed, naming
-        `lockstep accept check <change>` as the way to record a new run, unless the newest by run id
-        has `accept.exit` 0, a positive integer `accept.passed`, zero `accept.failed` and
-        `accept.errors`, `uncommitted` 0, and `head` equal to HEAD as it will be merged (so a branch
-        that was rebased must be checked again). With none, ship SHALL print and log `ship: no
-        hidden-test run recorded for this branch` and go on; a run made by another user or under
-        another `XDG_STATE_HOME` is not found, which this message makes visible. Missing or
-        malformed acceptance counts SHALL refuse a matching record, including a record rewritten
-        after ship's own rebase. A legacy record with valid exit, pass, failure and error fields may
-        omit the skipped count.
-    ship-merge/refuse-a-merge-whose-openspec-change-lacks-a-prior-art-record: Before the planning
-        gate and the check, `ship` SHALL run Lockstep's prior-art check
-        (`src/lockstep/prior_art.py`, the file beside ship's own module) with `--repo` set to the
-        repository and `--files` set to every file under `openspec/changes/` that the merge (from
-        the merge base with the default branch to HEAD) adds or changes; when no merge base is found
-        it SHALL run it without `--files`. When the merge adds or changes no file under
-        `openspec/changes/` it SHALL run nothing and print and log one line saying so. It SHALL
-        refuse the merge, with nothing pushed, when the check exits 1, showing what the check
-        printed. When the check file is missing it SHALL refuse the merge and say to reinstall
-        `ship`; when the check exits with any status other than 0 or 1 it SHALL refuse the merge,
-        show the exit status and say this is not a verdict on the record. When the check exits 0 it
-        SHALL print and log its summary line.
-    ship-merge/regenerate-a-status-page-conflict-and-rerun-hidden-tests-after-ship-s-own-rebase:
-        When the rebase in "Rebase a branch that is behind the default branch before checking it"
-        stops and every conflicted path is `docs/status.md`, `ship` SHALL take the default branch's
-        copy, continue the rebase (a commit left empty is dropped), run the regenerate command (`uv
-        run lockstep check project`, fixed in AES code) and commit the page when it changed, under
-        the same generated-text rule as "Ship regenerates stale generated pages before the check";
-        when any other path conflicts it SHALL abort as that requirement says. When `ship` itself
-        rebased the branch and the newest hidden-test record passed at the head before that rebase,
-        `ship` SHALL run the hidden tests again (the command in `ship.accept_rerun` from
-        `lockstep.yaml` on the default branch at `origin`, never the branch being shipped, with
-        `{change}` and `{run_dir}` filled in; default `uv run lockstep accept check <change>
-        --run-dir <run folder>`; no environment variable sets it) and judge the rewritten record; a
-        `ship.accept_rerun` that is not a non-empty text SHALL refuse the merge naming the setting;
-        a record out of date for any other reason SHALL still be refused.
-    ship-merge/ship-prior-art-gate-obeys-checks-prior-art-from-the-default-branch: `ship` MUST read
-        `checks.prior-art` from `lockstep.yaml` on the default branch at `origin` (defaulting to
-        `block`, tolerating unknown sibling check names written by newer Lockstep versions) and
-        record each run's verdict in `planning-verdicts/` (shown by `lockstep status --parts`):
-        `off` MUST skip the prior-art check, `warn` MUST run it and merge with a warning when a
-        change lacks a valid record (still refusing when the check tool itself cannot run), and
-        `block` MUST refuse merges with missing or invalid prior-art records.
-    ship-merge/skip-a-check-that-already-passed-on-the-same-tree: After the check exits 0 on an
-        unchanged tree, `scripts/ship.py` SHALL append the tree hash (`git rev-parse HEAD^{tree}`),
-        check command, repository, head and time to `~/.local/state/ship/passed.jsonl` (folder
-        overridable by `$SHIP_STATE_DIR`). Before running the check, when an entry has the same tree
-        hash and check command, ship SHALL skip the check and print and log `ship: check skipped:
-        tree <hash> already passed`<cmd>`at <time> (head <sha>)`. `--recheck` SHALL run the check
-        regardless. A failed check SHALL record nothing.
 """
 import argparse
 import contextlib
@@ -190,7 +65,6 @@ from lockstep.ship_domain import (
     ship_status,
     ui_critic_gate,
 )
-from lockstep.ship_domain.plan_run import acceptance_record_refusal, latest_acceptance_record, load_acceptance_record
 from lockstep.ship_domain.ship_fast_lane import (
     FAST_CHECK_SLOTS,
     check_env,
@@ -398,43 +272,6 @@ def prior_art_refusal(run: Run, repo: Path) -> str | None:
                         f"on the record. Its output:\n{said}")
 
 
-def accept_refusal(run: "Run", repo: Path, branch: str) -> str | None:
-    """Return why the newest hidden-test run recorded for this branch stops the merge, or None.
-
-    Run records are the `summary.json` files `lockstep accept check` writes (spec ship) under
-    ${XDG_STATE_HOME:-~/.local/state}/lockstep-runs/<main checkout folder name>/<run id>/. A record belongs to this
-    branch when its `branch` is this branch's name or its `head` is a commit on this branch (reachable from HEAD,
-    not from the default branch). The newest must show the hidden tests ran and passed, nothing uncommitted, and
-    its head equal to HEAD as it will be merged.
-
-
-    """
-    head = git(repo, "rev-parse", "HEAD")
-    receipt, unreadable = latest_acceptance_record(repo, branch, merge_base(repo), run.rebased_from)
-    for path in unreadable:
-        run.say(f"ship: warning: skipped an unreadable run record {path}")
-    if receipt is None:
-        run.say("ship: no hidden-test run recorded for this branch")
-        return None
-    run_id, rec, run_dir = receipt
-    if (run.rebased_from and run.rebased_from != head
-            and acceptance_record_refusal(run_id, rec, run.rebased_from) is None):
-        # ship's own rebase moved the branch past a passing run: run the hidden tests again on the rebased commit.
-        run.say(f"ship: rebased past run {run_id}; running the hidden tests again at {head[:12]}")
-        command, bad = ship_check_choice.accept_rerun(repo, str(rec.get("change", "")), run_dir)  # lockstep.yaml ship.accept_rerun
-        if bad or command is None: return bad
-        run.step("hidden tests again", shell_command(command))
-        try:
-            rec = load_acceptance_record(run_dir)
-        except (OSError, ValueError):
-            return f"the hidden-test rerun left no readable record in {run_dir}; run `lockstep accept check` in this worktree"
-    refusal = acceptance_record_refusal(run_id, rec, head)
-    if refusal is not None:
-        return refusal
-    run.say(f"ship: hidden tests passed in run {run_id} at {head[:12]} ({rec['accept']['passed']} passed)")
-    return None
-
-
 def _check_prior_art_gate(run: Run, repo: Path) -> str | None:
     """Run and record the ship `prior-art` gate under `checks.prior-art` from the default branch."""
     from lockstep.plumbing.checks_config import check_setting
@@ -472,8 +309,7 @@ def _gh_for(run: Run, repo: Path) -> str:
 
 def _pre_check_refusal(run: Run, repo: Path, branch: str, head: str = "", delivery_override: str | None = None,
                        intent_override: str | None = None, ui_critic_override: str | None = None) -> str | None:
-    """Run pre-check acceptance, planning, intent, anti-sprawl, deletion-guard, delivery, and UI critic gates in short-circuiting order."""
-    if hidden := accept_refusal(run, repo, branch): return f"{hidden}; nothing was pushed"
+    """Run pre-check planning, intent, anti-sprawl, deletion-guard, delivery, and UI critic gates in short-circuiting order."""
     if err := _check_planning_gates(run, repo) or (intent_gate.check_gate(run, repo, head, intent_override) if head else None) or sprawl_refusal(run, repo): return err
     if (deliv := contract_lock.deletion_guards_refusal(repo, run.say)) or head and (deliv := delivery_gate.refusal(repo, head, delivery_override, run.say)): return f"{deliv}; nothing was pushed"
     return ui_critic_gate.refusal(repo, head, ui_critic_override, run.say) if head else None

@@ -23,51 +23,11 @@ each repository switches on in its `lockstep.yaml` since Brian, 2026-11-25 ("ia 
 Run as `lockstep check maintainability [--base REV] [--folders src,scripts] [--max-lines 500]`; defaults to
 `block` when absent from `checks:` in `lockstep.yaml` (configurable `block`, `warn`, or `off`).
 
-Status: Active in verify and ship; 500-line file cap blocks, repo total is report-only in canonical.
+Status: Active in verify and ship; blocks 500-line file growth and enforces the repo line ceiling (`total_mode: block` in canonical).
 
 Implements: check-maintainability/maintainability-defaults-to-block-with-500-line-file-cap-and-honors-warn-or-off
 Implements: check-maintainability/maintainability-enforces-an-opt-in-max-prod-lines-repository-budget
 Implements: check-maintainability/maintainability-only-findings-the-branch-adds-fail
-
-Requirement text (generated):
-    check-maintainability/maintainability-defaults-to-block-with-500-line-file-cap-and-honors-warn-or-off:
-        `maintainability` SHALL default to `block` when absent from `checks:` in `lockstep.yaml`
-        (using a `500`-line default file-growth cap), and SHALL honor `warn` (warning with exit 0)
-        and `off` (`maintainability: skipped (off)` with exit 0).
-    check-maintainability/maintainability-enforces-an-opt-in-max-prod-lines-repository-budget: When
-        `lockstep.yaml` sets `maintainability: {max_prod_lines: <positive int>}` and
-        `checks.maintainability` is enabled (`block` or `warn`), `lockstep check maintainability`
-        SHALL sum the non-generated line counts of all Python files under its checked production
-        folders (`src`, `scripts` by default) — excluding `Requirement text (generated):` docstring
-        blocks from both `max_prod_lines` and the 500-line per-file growth cap — and report a
-        `budget-exceeded` finding whenever the working tree exceeds `max_prod_lines` without
-        reducing the total line count below the merge base. That finding SHALL count toward the exit
-        code when `maintainability.total_mode` is `block` (the default); under `report` it SHALL be
-        printed prefixed `report:` and SHALL NOT change the exit code. A `total_mode` other than
-        `report` or `block` SHALL exit 2 as a configuration error. When `maintainability.addons:
-        {root: <folder at least two levels deep>, max_prod_lines: <positive int, default 2500>,
-        caps: {<add-on folder name>: <positive int>}}` is set, files under the root's sub-folders
-        SHALL be left out of that sum and each sub-folder SHALL be checked alone against its limit
-        (its `caps` entry, else the add-on `max_prod_lines`), its finding naming the folder and
-        counting or only reporting by its own `maintainability.addons.mode` (`block` default, or
-        `report`), not by `total_mode`. Invalid (non-integer or non-positive)
-        `maintainability.max_prod_lines` values, and an `addons` value that is not a mapping with a
-        repository-relative `root` at least two levels deep and positive integer limits, SHALL exit
-        2 as a configuration error. Source of `total_mode`: Brian, 2026-12-10, chose "Option B"
-        (AES's total-size budget stops blocking merges and only reports, set in AES's
-        `lockstep.yaml`); the `block` defaults for `total_mode` and `addons.mode`: Brian,
-        2026-12-10, "i trust your judgement on the default settings". Source of the add-on budgets:
-        Brian, 2026-12-08, harness plan step 1 (add-ons count outside the core budget, each with its
-        own cap, default 2,500 lines).
-    check-maintainability/maintainability-only-findings-the-branch-adds-fail: `lockstep check
-        maintainability --base <rev>` SHALL compare the merge base with the working tree over the
-        Python files under `--folders` (default `src,scripts`) and exit 1 only on a finding the
-        branch adds: a blind `except` or `try/except/pass` (ruff BLE, S110, S112), a function over
-        the complexity limit more complex than on the base (C901), more repeated 6-line windows of
-        code, or a file over `--max-lines` (default 500) that grew. It SHALL end with `RESULT
-        maintainability new=<n> base_findings=<n> head_findings=<n> exit=<0|1>`, SHALL exit 0 with a
-        `skipped=` line when the base is missing or no Python file changed, and SHALL exit 2 when a
-        tool fails.
 """
 from __future__ import annotations
 

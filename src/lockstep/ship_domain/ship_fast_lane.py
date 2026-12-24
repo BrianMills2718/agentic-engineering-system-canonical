@@ -7,61 +7,6 @@ Implements: ship-fast-lane/rebase-and-recheck-when-the-default-branch-moves-duri
 Implements: ship-fast-lane/retry-transient-base-branch-modified-merge-races
 Implements: ship-fast-lane/run-fast-checks-on-a-separate-lane-for-doc-only-branches
 Implements: ship-fast-lane/skip-duplicate-pre-push-lockstep-fast-and-pass-pythonpath-to-lane-sweep
-
-Requirement text (generated):
-    ship-fast-lane/gate-ship-checks-on-memory-admission-and-cap-pytest-xdist-auto-workers: Before
-        acquiring a check slot for a non-fast repository check inside `ship`, `ship` SHALL wait
-        while Linux reports memory pressure (`MemAvailable` below `$SHIP_MIN_MEM_GIB`, default `2.0`
-        GiB, or `/proc/pressure/memory` `full avg10` at or above `$SHIP_MAX_MEM_STALL`, default
-        `5.0` percent), polling up to `$SHIP_SLOT_WAIT` seconds and refusing without pushing if
-        pressure does not clear, so processes sleeping on memory pressure never hold a check slot.
-        Setting `SHIP_MIN_MEM_GIB=0` disables the available-memory threshold and
-        `SHIP_MAX_MEM_STALL=0` disables the PSI check; missing `/proc` files are treated as clear.
-        When invoking the repository check command, `ship` SHALL set `PYTEST_XDIST_AUTO_NUM_WORKERS`
-        to `$SHIP_PYTEST_WORKERS` (default `2`) unless `PYTEST_XDIST_AUTO_NUM_WORKERS` is already
-        set in the environment.
-    ship-fast-lane/rebase-and-recheck-when-the-default-branch-moves-during-the-check: After the
-        repository check passes and before pushing or merging, `ship` SHALL probe the remote default
-        branch tip SHA (`git ls-remote origin refs/heads/<default>`). When the initial fetch failed
-        and the probe cannot reach `origin`, `ship` SHALL preserve the existing offline behavior and
-        proceed; when `origin` was reachable initially and the post-check probe fails, `ship` SHALL
-        refuse with nothing pushed. When the remote default tip equals the default tip recorded
-        before the check or is already an ancestor of `HEAD`, `ship` SHALL log that post-check
-        freshness verified the default branch unchanged and proceed directly to merge without extra
-        rebasing or re-checking. When the remote default tip moved ahead and is not an ancestor of
-        `HEAD`, `ship` SHALL perform at most one (`MAX_POST_CHECK_REBASE = 1`) post-check catch-up
-        rebase inside `privacy_gate.keeping_reads`, verify that the moved default tip is now an
-        ancestor of the new `HEAD` (refusing with nothing pushed if rebasing conflicted, failed, or
-        was skipped because the branch is already on the remote), re-run pre-check and privacy gates
-        on the rebased `HEAD`, re-run the repository check on the rebased `HEAD`, and probe the
-        remote default tip once more. If the remote default tip moved again after that single retry,
-        `ship` SHALL refuse with nothing pushed, naming the moved SHA and instructing the caller to
-        re-run `ship`.
-    ship-fast-lane/retry-transient-base-branch-modified-merge-races: When `gh pr merge
-        --match-head-commit <head>` fails with output containing `Base branch was modified`, `ship`
-        SHALL retry the exact same merge command (still pinned to `<head>`) up to
-        `$SHIP_MERGE_RETRIES` times (default `2`) with `$SHIP_MERGE_RETRY_DELAY` seconds between
-        attempts (default `2.0`). Any other merge error SHALL fail immediately without retrying.
-    ship-fast-lane/run-fast-checks-on-a-separate-lane-for-doc-only-branches: When `ship` runs with
-        the default check command (`make check`), `SHIP_DOC_FAST` is not `0`, and every file changed
-        between the default branch merge-base and `HEAD` is a doc-only path — a retired OpenSpec
-        archive path (`openspec/changes/archive/...`), an immutable note or source record
-        (`raw/sources/...` or `notes/...`), or a `.md`, `.txt`, or `.rst` file outside `tests/`,
-        `template/`, and `openspec/` — `ship` SHALL route the check onto the separate lightweight
-        check-slot pool (`check-slots-fast`, capacity `$SHIP_FAST_SLOTS`, default `4`, skipping the
-        heavy `check-slots` queue and memory admission wait), running `make fast` when the
-        repository `Makefile` defines a `fast:` target or keeping `make check` on the fast lane when
-        no `fast:` target exists. Explicit `--check` commands, non-doc changes (including
-        `openspec/specs/...`, active `openspec/changes/<name>/...`, `tests/...`, `template/...`, and
-        code or config files outside `raw/sources/`, `notes/`, and `openspec/changes/archive/`), or
-        `SHIP_DOC_FAST=0` SHALL run on the normal check path.
-    ship-fast-lane/skip-duplicate-pre-push-lockstep-fast-and-pass-pythonpath-to-lane-sweep: When
-        `ship` pushes a commit whose check just passed, it SHALL set `LEFTHOOK_EXCLUDE` to include
-        `lockstep-fast`, `lockstep-full`, `lockstep`, and `lockstep-project` (preserving any
-        existing exclusions and never excluding `secrets-push`). When `ship` invokes the
-        worktree-cleanup add-on after a merge, it SHALL include the `src/` directory containing
-        `lockstep` on `PYTHONPATH` so the add-on's launcher imports `aes_addons` from the same
-        source tree as `ship` without `ModuleNotFoundError`.
 """
 from __future__ import annotations
 

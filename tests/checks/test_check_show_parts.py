@@ -38,7 +38,7 @@ def test_each_part_mode_comes_from_the_working_tree_settings(tmp_path, monkeypat
     repo = _repo(tmp_path, "checks:\n  trace: warn\nplanning:\n  gate: block\n")
     rows = _rows(capsys, repo)
     assert rows["trace"]["mode"] == "warn"
-    assert rows["mutation"]["mode"] == "off"
+    assert rows["seams"]["mode"] == "off"
     assert rows["arch"]["mode"] == "block"
     assert rows["planning.gate"]["mode"] == "block"
     assert rows["planning.one_page_plans"]["mode"] == "off"

@@ -101,20 +101,28 @@ def test_the_lockstep_command_runs_a_named_check(repo):
 @pytest.mark.req("check-layout/the-three-switched-on-checks-are-off-when-absent")
 def test_the_three_switched_on_checks_are_off_when_absent(repo, capsys):
     cfg = load(repo)
-    assert [cfg.mode(n) for n in ("layout", "seams", "mutation", "docs")] == ["off", "off", "off", "off"]
+    assert [cfg.mode(n) for n in ("layout", "seams", "docs")] == ["off", "off", "off"]
     assert cfg.mode("trace") == "block" and cfg.mode("maintainability") == "block"
-    _set(repo, "checks:\n  mutation: on\n  maintainability: warn\nmutation:\n  issue_repo: Acme/tracker\n  name: Widget\n")
+    _set(repo, "checks:\n  seams: on\n  maintainability: warn\n")
     cfg = load(repo)
-    assert (cfg.mode("mutation"), cfg.mode("maintainability"), cfg.mode("seams")) == ("block", "warn", "off")
-    assert (cfg.mutation_issue_repo, cfg.mutation_name) == ("Acme/tracker", "Widget")
-    _set(repo, "checks:\n  helper-reuse: off\n")
-    assert load(repo).mode("trace") == "block"
-    for active in ("warn", "block"):
-        _set(repo, f"checks:\n  helper-reuse: {active}\n")
-        with pytest.raises(ConfigError, match="helper-reuse.*retired"):
-            load(repo)
-    _set(repo, "mutation:\n  issue_repo: nonsense\n")
-    with pytest.raises(ConfigError, match="issue_repo"):
+    assert (cfg.mode("seams"), cfg.mode("maintainability"), cfg.mode("docs")) == ("block", "warn", "off")
+    # Retired checks (`helper-reuse`, `mutation`) are ignored when `off` and refused when active.
+    for retired in ("helper-reuse", "mutation"):
+        _set(repo, f"checks:\n  {retired}: off\n")
+        assert load(repo).mode("trace") == "block"
+        for active in ("warn", "block"):
+            _set(repo, f"checks:\n  {retired}: {active}\n")
+            with pytest.raises(ConfigError, match=f"{retired}.*retired"):
+                load(repo)
+    # `profile: lean` enables only projections + docs + arch + layout (when declared), while individual overrides still win.
+    _set(repo, "profile: lean\ndocument_homes:\n  docs/GOAL.md: goal\nchecks:\n  maintainability: block\n")
+    lean = load(repo)
+    assert lean.profile == "lean"
+    assert [lean.mode(n) for n in ("docs", "project", "arch", "layout", "maintainability")] == ["block"] * 5
+    assert [lean.mode(n) for n in ("trace", "changed", "test-first", "sources", "seams", "prior-art")] == ["off"] * 6
+    assert lean.planning["intent_check"] == "off"
+    _set(repo, "profile: bogus\n")
+    with pytest.raises(ConfigError, match="profile must be one of"):
         load(repo)
 
 

@@ -3,19 +3,6 @@
 Status: Active; checks merged branch status and safely prunes finished local branches.
 
 Implements: worktree-gitlane/prune-merged-orphan-local-branches
-
-Requirement text (generated):
-    worktree-gitlane/prune-merged-orphan-local-branches: `aes-worktree-cleanup` SHALL, for every
-        local branch in each swept repository that is not the remote default branch, not checked out
-        in any worktree (including the primary checkout), and not named under `keep/`, delete the
-        branch when `--apply` is set if and only if its content is on the remote default branch
-        (`content_on`) or GitHub reports a merged pull request for that branch whose head commit is
-        exactly the branch tip (checked in one batched `gh pr list --state merged` call per
-        repository when needed). Before deleting each branch, the sweep SHALL log the branch name,
-        its tip, and the `git -C <repo> branch <name> <tip>` restore command to the day's log, and
-        SHALL delete the ref atomically with `git update-ref -d refs/heads/<branch> <tip>`. Without
-        `--apply` it SHALL report each matching branch as removable without deleting it. Branches
-        with unmerged commits, `keep/*` branches, and checked-out branches SHALL be left untouched.
 """
 
 from __future__ import annotations

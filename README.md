@@ -11,7 +11,7 @@ Start at the auto-generated [routing index (docs/INDEX.md)](docs/INDEX.md):
 - [Architecture & visual diagram (docs/architecture/arc42.md)](docs/architecture/arc42.md#5-building-block-view): constraints, boundaries, Lockstep mechanisms, visual component diagram (auto-projected from editable [model.c4](docs/architecture/model.c4)), and honest risks.
 - [Decisions & ruled-out options (docs/decisions/DECISIONS.md)](docs/decisions/DECISIONS.md): single uniform log of settled choices and approaches already ruled out.
 - [Review brief (docs/REVIEW_BRIEF.md)](docs/REVIEW_BRIEF.md) & [current state (.project-brain/now.md)](.project-brain/now.md): current-state briefing, verified runs, and active open questions.
-- [Complete file catalog (docs/generated/files.md)](docs/generated/files.md) & [per-capability pages (docs/generated/wiki/index.md)](docs/generated/wiki/index.md): auto-generated navigation rebuilt from specs and code.
+- [Complete file catalog (docs/generated/files.md)](docs/generated/files.md): auto-generated 1-line summary of every tracked file rebuilt from file docstrings and headings.
 
 An earlier 2026 prototype engine was retired to git tag `v0.1.0`; Lockstep in `src/lockstep/` (plus optional add-ons in `src/aes_addons/`) is the current tool.
 
@@ -19,7 +19,7 @@ An earlier 2026 prototype engine was retired to git tag `v0.1.0`; Lockstep in `s
 
 - Python 3.11 or newer is required ([pyproject.toml](pyproject.toml)).
 - Install with uv: `uv venv .venv && uv pip install -e ".[dev,mutation]"` (all extras: Lockstep fails a test that skips without an explicit reason).
-- Run all checks natively on Windows or Linux: `uv run --all-extras python -m lockstep.plumbing.verify` (or `make check`). Runs 15 fast checks (doc-facts freshness, `instructions`, `trace`, `arch`, `sources`, `docmeta`, `docs`, `test-first`, `changed`, `suppressions`, `core-model`, `layout`, `prior-art`, `maintainability`, `seams`), `mypy`, and `pytest` without slow tests (optional `mutation` testing is the 16th check and runs via `lockstep check mutation`).
+- Run all checks natively on Windows or Linux: `uv run --all-extras python -m lockstep.plumbing.verify` (or `make check`). Honors `profile: lean` (projections, `docs`, `arch`, `layout`, plus any explicit check overrides in `lockstep.yaml`) or `profile: full`, followed by `mypy` and `pytest` without slow tests.
 - Full slow end-to-end suite: `uv run --all-extras python -m lockstep.plumbing.verify --step full` (or `make check-full`).
 
 ## Make a repository
@@ -35,9 +35,9 @@ It needs `git`, [uv](https://docs.astral.sh/uv/) (Python package runner), [OpenS
 [Node.js](https://nodejs.org/) (`npx`, used by LikeC4); `ship` also needs a logged-in GitHub CLI (`gh`). The template also wires `ruff` (linter), `import-linter --no-cache` (architecture import checker), Astral `ty` (fast type checker, `make typecheck-fast`), `ast-grep` (code-pattern rules, `make lint-ast`), and diff-scoped `mutmut` (mutation testing, `make mutation-diff`).
 
 A fresh copy ships:
-- A lean `lockstep.yaml` with `generated_wiki: true`, `file_index: true`, `checks.docs: block`, `checks.maintainability: block`, `planning.intent_check: warn`, and standard `document_homes:` (with `layout:`/`governed:` opt-in).
+- A lean `lockstep.yaml` (`profile: lean`) with `generated_wiki: true`, `file_index: true`, `checks.docs: block`, `checks.maintainability: block`, and standard `document_homes:` (with stricter checks and `profile: full` opt-in).
 - A greenfield 1-behavior-per-file starter (`openspec/specs/core/spec.md` ↔ `src/<pkg>/core.py` with `Status:` ↔ `tests/test_core.py`) plus shared typed `contracts.py`.
-- Standard normative docs (`docs/GOAL.md`, `docs/architecture/arc42.md`, `docs/architecture/model.c4`, `docs/decisions/DECISIONS.md`, `docs/REVIEW_BRIEF.md`, `docs/GUIDE.md`, active-only `docs/planning/open-questions.json`) and auto-generated `docs/INDEX.md` + `docs/generated/files.md` + `docs/generated/wiki/` (no hand-maintained `wiki/` in software repos).
+- Standard normative docs (`docs/GOAL.md`, `docs/architecture/arc42.md`, `docs/architecture/model.c4`, `docs/decisions/DECISIONS.md`, `docs/REVIEW_BRIEF.md`, `docs/GUIDE.md`, active-only `docs/planning/open-questions.json`) and auto-generated `docs/INDEX.md` (with live Projection Flow Map) + `docs/generated/files.md` (no hand-maintained `wiki/` in software repos).
 - Native before-edit, after-edit, and session-start hooks across Claude Code, Codex, and Antigravity CLI (`lockstep-hook`, `lockstep refresh`, `lockstep session-start`).
 
 Spec: [starter-template](openspec/specs/starter-template/spec.md); why this stack: [Off-the-shelf documentation and planning stack](docs/decisions/DECISIONS.md#2026-10-15--off-the-shelf-documentation-and-planning-stack).
@@ -50,7 +50,7 @@ A repository made from the template already depends on this package. From any fe
 uv run ship
 ```
 
-`ship` runs locally on Windows and Linux without WSL, regenerates stale generated text when safe, verifies checks, privacy, intent receipts, sprawl budgets, and deletion guards, posts the `ship` commit status, and merges via GitHub PR. Spec: [ship-merge](openspec/specs/ship-merge/spec.md). *(Headless spec-driven runs via `uv run lockstep run-plan <change> --agent claude` are implemented and parked for later rollout.)*
+`ship` runs locally on Windows and Linux without WSL, regenerates stale generated text when safe, verifies checks, privacy, sprawl budgets, and deletion guards, posts the `ship` commit status, and merges via GitHub PR. Spec: [ship-merge](openspec/specs/ship-merge/spec.md).
 
 ## Install Lockstep in an existing repository
 
@@ -62,17 +62,17 @@ uvx --from git+https://github.com/BrianMills2718/agentic-engineering-system-cano
 
 It writes only what is missing, never overwrites existing files, pins hook commands to an immutable `@<sha-or-tag>` revision, and prints one line per file (`wrote` or `skipped`):
 
-- `lockstep.yaml`: settings for all 16 commit checks (15 fast checks plus optional `mutation` testing; `seams`, `mutation`, and `docs` default to `off` for existing repos until opted in), `guard:`, `planning:`, `maintainability.max_prod_lines`, and `document_homes:`.
+- `lockstep.yaml`: `profile: lean` single-source-of-truth defaults (`project`, `arch`, and `layout` at `block`; `docs` at `off` until opted in; switch to `profile: full` or override any check under `checks:`), `guard:`, `maintainability.max_prod_lines`, and `document_homes:`.
 - `.claude/settings.json`, `.codex/hooks.json`, and `.agents/hooks.json`: before-edit (`lockstep-hook`), after-edit (`lockstep refresh`), and session-start (`lockstep session-start`, preferring `docs/INDEX.md`) hooks.
-- `lefthook.yml`: a `lockstep` `pre-push` command (keeping `pre-commit` fast).
+- `lefthook.yml`: a cross-platform `lockstep pre-push` command (keeping `pre-commit` fast).
 - `.gitignore`: `.lockstep/` for older logs (new guard logs live outside the checkout under `~/.local/state/lockstep/<repo>/` or `$LOCKSTEP_LOG_DIR`).
 
-After staging your initial files, run `uv run lockstep check project` once to generate `docs/INDEX.md`, `docs/generated/wiki/index.md`, and `docs/generated/files.md`.
+After staging your initial files, run `uv run lockstep check project` once to generate `docs/INDEX.md` and `docs/generated/files.md`.
 
 ### Commit checks (`lockstep check <name>`)
 
-All 16 checks (15 fast checks + optional `mutation` testing) are configurable in `lockstep.yaml` under `checks:` (`block`, `warn`, or `off`):
-`trace`, `arch`, `test-first`, `sources`, `docmeta`, `docs`, `project`, `instructions`, `changed`, `suppressions`, `prior-art`, `layout`, `seams`, `maintainability`, `mutation`, `core-model`.
+All 15 checks are configurable in `lockstep.yaml` via `profile: lean | full` and per-check `checks:` overrides (`block`, `warn`, or `off`):
+`trace`, `arch`, `test-first`, `sources`, `docmeta`, `docs`, `project`, `instructions`, `changed`, `suppressions`, `prior-art`, `layout`, `seams`, `maintainability`, `core-model`.
 
 ```yaml
 checks:

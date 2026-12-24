@@ -309,38 +309,6 @@ Source: inferred by agent (code2-workspace issue 472, 2026-11-17): two sessions 
 - **WHEN** ship runs
 - **THEN** it says it did not rebase because the branch is on the remote, and merges as before
 
-### Requirement: Refuse a branch whose hidden acceptance run failed or is out of date
-
-After it has caught up with the default branch and before it runs the check, `scripts/ship.py` SHALL read every readable `summary.json` under `${XDG_STATE_HOME:-~/.local/state}/lockstep-runs/<repository>/` (the main checkout's folder name) whose `branch` is the branch being shipped or whose `head` is a commit reachable from HEAD and not from the default branch; an unreadable one SHALL be skipped with a printed warning. When there is at least one, ship SHALL refuse the merge with nothing pushed, naming `lockstep accept check <change>` as the way to record a new run, unless the newest by run id has `accept.exit` 0, a positive integer `accept.passed`, zero `accept.failed` and `accept.errors`, `uncommitted` 0, and `head` equal to HEAD as it will be merged (so a branch that was rebased must be checked again). With none, ship SHALL print and log `ship: no hidden-test run recorded for this branch` and go on; a run made by another user or under another `XDG_STATE_HOME` is not found, which this message makes visible. Missing or malformed acceptance counts SHALL refuse a matching record, including a record rewritten after ship's own rebase. A legacy record with valid exit, pass, failure and error fields may omit the skipped count.
-
-Source: minimal-core-2026-11-20.md section 6 step 2, hidden tests "must pass before `ship`" (inferred by agent from the 2026-11-20 plan-fidelity test, where they were the check that measured success), under Brian, 2026-11-20: "the goal is to give a well specified plan to an agent on some proejct nad have it faithfulyy and successfully impelemnt it".
-
-Source: the positive-evidence check is inferred by agent from the all-skipped audit reproduction and Brian's 2026-11-26 instruction "make any high confidence imrpvoements".
-
-#### Scenario: A passing record at HEAD merges
-
-- **GIVEN** a run record for the branch with `accept.exit` 0, `uncommitted` 0 and `head` equal to HEAD
-- **WHEN** ship runs with a passing check
-- **THEN** it merges
-
-#### Scenario: A failing or out-of-date record is refused
-
-- **GIVEN** a run record for the branch whose hidden tests failed or did not run, or whose `head` is another commit, or which counted uncommitted files
-- **WHEN** ship runs
-- **THEN** it exits 1, names `lockstep accept check`, and the branch is not on the remote
-
-#### Scenario: No record goes on
-
-- **GIVEN** no run record for the branch
-- **WHEN** ship runs with a passing check
-- **THEN** it merges and prints `ship: no hidden-test run recorded for this branch`
-
-#### Scenario: A successful exit without a passing count is refused
-
-- **GIVEN** a matching hidden-test receipt with exit zero and zero, missing or malformed passing evidence, either from the original run or from a rerun
-- **WHEN** ship reads the receipt
-- **THEN** it refuses the merge and names `lockstep accept check` as the recovery command
-
 ### Requirement: Install ship as a command from the public repository
 
 The package SHALL install a `ship` command (`lockstep.ship:main`), so `uvx --from git+https://github.com/BrianMills2718/agentic-engineering-system-canonical ship` runs it on any machine with `uv`, `git` and `gh`. The file `scripts/ship.py` SHALL keep working as before, run as a file or imported from `scripts/`, by loading the module in `src/lockstep/`.
@@ -362,37 +330,18 @@ Source: Brian, 2026-11-20: "the whole thing should be configurable and shareable
 ### Requirement: Regenerate a status-page conflict and rerun hidden tests after ship's own rebase
 
 When the rebase in "Rebase a branch that is behind the default branch before checking it" stops and every conflicted
-path is `docs/status.md`, `ship` SHALL take the default branch's copy, continue the rebase (a commit left empty is
+path is `docs/status.md`, `docs/INDEX.md`, or under `docs/generated/`, `ship` SHALL take the default branch's copy, continue the rebase (a commit left empty is
 dropped), run the regenerate command (`uv run lockstep check project`, fixed in AES code) and commit the page
 when it changed, under the same generated-text rule as "Ship regenerates stale generated pages before the check";
-when any other path conflicts it SHALL abort as that requirement says. When `ship` itself rebased
-the branch and the newest hidden-test record passed at the head before that rebase, `ship` SHALL run the hidden tests
-again (the command in `ship.accept_rerun` from `lockstep.yaml` on the default branch at `origin`, never the branch
-being shipped, with `{change}` and `{run_dir}` filled in; default `uv run lockstep accept check <change> --run-dir
-<run folder>`; no environment variable sets it) and judge the rewritten record; a `ship.accept_rerun` that is not a
-non-empty text SHALL refuse the merge naming the setting; a record out of date for any other reason SHALL still be refused.
+when any other path conflicts it SHALL abort as that requirement says.
 
-Source: Brian, 2026-11-20: "the whole thing should be configurable and shareable/protable"; inferred by agent from the
-2026-11-21 milestone run, where two plans merged one after the other each stopped on a `docs/status.md` conflict and
-then on a hidden-test record made stale by the rebase. Brian, 2026-12-10: no environment-variable override of the regenerate command; Brian, 2026-12-10 ("i want all fo thee done"): every check is configured in committed settings, never by an environment variable.
+Source: Brian, 2026-12-23: "i approve your recomemndations" (retired parked `plan_run` hidden-test rerun while keeping generated-doc rebase conflict resolution); earlier Brian, 2026-12-10 and 2026-11-20.
 
 #### Scenario: A conflict only in the status page is regenerated
 
 - **GIVEN** a branch and its default branch that each rewrote `docs/status.md`, and nothing else in common
 - **WHEN** ship runs
 - **THEN** it rebases, the page holds the regenerate command's output, the branch keeps its other changes, and it merges
-
-#### Scenario: Hidden tests run again after ship's own rebase
-
-- **GIVEN** a passing hidden-test record at the branch head and a default branch that moved on
-- **WHEN** ship rebases the branch
-- **THEN** it runs the hidden tests again on the rebased commit and merges only when the new record passes
-
-#### Scenario: Only the default branch's accept rerun command is run
-
-- **GIVEN** a passing hidden-test record and a default branch that moved on, with `ship.accept_rerun` committed on the default branch, or set only in the shipped branch's `lockstep.yaml`
-- **WHEN** ship rebases the branch
-- **THEN** it runs the default branch's command and merges when the rewritten record passes, while a command set only on the shipped branch is not run and the out-of-date record is refused
 
 ### Requirement: Do not delete the caller's live working directory
 

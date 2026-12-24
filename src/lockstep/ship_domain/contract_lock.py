@@ -28,42 +28,6 @@ Implements: contract-lock/deleting-or-weakening-a-contract-test-requires-dated-a
 Implements: contract-lock/lock-applies-only-when-contract-tests-exist
 Implements: contract-lock/new-contract-tests-and-stronger-assertions-pass
 Implements: contract-lock/ship-runs-the-deletion-guards-against-the-merge-base
-
-Requirement text (generated):
-    contract-lock/deleting-or-weakening-a-contract-test-requires-dated-approval: Compared against
-        the base revision (`HEAD` or `--base REF`), `lockstep contract-lock` SHALL exit 1, naming
-        the file and test name, whenever an existing contract test file is deleted, an existing
-        `test_*` function (Python) or `test(...)`/`it(...)` case (JS/TS) is deleted or renamed, an
-        existing test is newly marked skipped or expected-fail (`skip`, `skipif`, `xfail`,
-        `pytest.skip`, `test.skip`, `it.skip`), or any existing statement inside an existing
-        contract test is modified or removed — unless the current file adds a new dated approval
-        comment (`# CONTRACT-CUT: "<quote>" (YYYY-MM-DD)` or `# CONTRACT-CHANGE: "<quote>"
-        (YYYY-MM-DD)` in Python; `// CONTRACT-CUT:` or `// CONTRACT-CHANGE:` in JS/TS) with a
-        non-empty quote and valid ISO date that was not present at the base revision. Deleting an
-        entire contract file requires a matching approval comment in a remaining contract file or an
-        explicit `--allow-file-delete-record` retirement doc under `docs/retired/` naming the
-        deleted file, a non-empty quote, and a valid ISO date.
-    contract-lock/lock-applies-only-when-contract-tests-exist: `lockstep contract-lock`
-        (`src/lockstep/contract_lock.py`) SHALL inspect user-visible contract test files matching
-        `tests/test_user_contract.py`, `tests/test_user_contract_*.py`, or
-        `tests/user_contract.spec.{js,mjs,ts}` (at any subdirectory depth). In a repository with no
-        such file at either the base revision (`HEAD`, or `--base REF`) or the current working
-        tree/index, it SHALL exit 0 and print nothing. A `--base` that does not resolve to a commit
-        SHALL exit 2, never pass.
-    contract-lock/new-contract-tests-and-stronger-assertions-pass: When a contract test file already
-        exists at the base revision, `lockstep contract-lock` SHALL allow adding new `test_*`
-        functions (Python) or `test(...)`/`it(...)` cases (JS/TS), adding helper code outside
-        existing test functions, and appending additional `assert` or `expect` statements to an
-        existing contract test while keeping all prior statements intact.
-    contract-lock/ship-runs-the-deletion-guards-against-the-merge-base: Before the planning gates
-        and the check, `ship` SHALL run the contract lock and criteria coverage in-process with
-        `--repo` the repository and `--base` the commit where the branch left the default branch. It
-        SHALL refuse the merge, pushing nothing, when either guard exits 1 (showing what it
-        printed), when either exits 2 or raises (saying the guard could not run, which is not a
-        verdict), and when git cannot name a merge base. A repository with no contract test and no
-        opted-in criteria list SHALL pass silently. No `checks:` setting SHALL turn this gate off,
-        and it SHALL run on every `ship`, whether or not the tree check is reused from an earlier
-        pass.
 """
 
 from __future__ import annotations

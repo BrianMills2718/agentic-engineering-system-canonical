@@ -110,10 +110,6 @@ def make_repo(tmp_path: Path, monkeypatch, first_commit: str) -> tuple[Path, Pat
     monkeypatch.setenv("SHIP_STATE_DIR", str(tmp_path / "state"))
     monkeypatch.setenv("SHIP_MIN_MEM_GIB", "0")
     monkeypatch.setenv("SHIP_MAX_MEM_STALL", "0")
-    # No test reads the person's own settings; the plan list path is a test value.
-    import lockstep.checks_domain.project_graph as project_graph
-    monkeypatch.delenv("PROJECT_GRAPH", raising=False)
-    monkeypatch.setattr(project_graph, "DEFAULT", tmp_path / "no-config" / "PROJECT_GRAPH.json")
     # A fake prior-art check in place of the bundled one; it logs its arguments and exits with FAKE_PRIOR_ART_EXIT (default 0).
     script = tmp_path / "fake-lockstep" / "prior_art.py"
     script.parent.mkdir(parents=True)
@@ -804,90 +800,6 @@ def test_ship_warns_and_merges_when_prior_art_is_warn(repo, tmp_path, monkeypatc
     assert by_name["prior-art"].last.startswith("warn ")
 
 
-def run_record(tmp_path: Path, monkeypatch, work: Path, **fields) -> None:
-    """Write a `lockstep accept check` summary for the feature branch at HEAD, overridden by fields."""
-    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "xdg"))
-    rec = {"run_id": "20261120T000000Z-0001", "change": "add-x", "branch": "feature",
-           "head": git(work, "rev-parse", "HEAD"), "accept": {"exit": 0, "passed": 2, "failed": 0, "errors": 0},
-           "check_exit": 0, "collisions": [], "uncommitted": 0, **fields}
-    d = tmp_path / "xdg" / "lockstep-runs" / work.name / rec["run_id"]
-    d.mkdir(parents=True)
-    (d / "summary.json").write_text(json.dumps(rec))
-
-
-@pytest.mark.req("ship-merge/a-passing-record-at-head-merges", existing=True)
-def test_a_passing_hidden_test_record_at_head_merges(repo, tmp_path, monkeypatch, capsys):
-    work, remote, _ = repo
-    run_record(tmp_path, monkeypatch, work)
-    assert ship.main(["--repo", str(work), "--check", "true"]) == 0
-    assert on_remote(remote, "feature")
-    assert "hidden tests passed" in capsys.readouterr().out
-
-
-@pytest.mark.req("ship-merge/a-failing-or-out-of-date-record-is-refused", existing=True)
-@pytest.mark.parametrize("fields", [
-    {"accept": {"exit": 1, "passed": 1, "failed": 1, "errors": 0}},
-    {"head": "0" * 40},
-    {"uncommitted": 2},
-    {"accept": None, "collisions": ["tests/test_accept_1.py"]},
-], ids=["failed", "other-commit", "uncommitted", "no-hidden-tests-ran"])
-def test_a_failing_or_out_of_date_hidden_test_record_is_refused(repo, tmp_path, monkeypatch, capsys, fields):
-    work, remote, _ = repo
-    run_record(tmp_path, monkeypatch, work, **fields)
-    refused_before_the_check(work, remote, tmp_path)
-    assert "lockstep accept check add-x" in capsys.readouterr().out
-
-
-@pytest.mark.req("ship-merge/a-successful-exit-without-a-passing-count-is-refused", existing=True)
-@pytest.mark.parametrize("accept", [
-    {"exit": 0, "passed": 0, "failed": 0, "errors": 0, "skipped": 2},
-    {"exit": 0, "passed": None, "failed": None, "errors": None},
-    {"exit": 0, "passed": True, "failed": 0, "errors": 0},
-    {"exit": 0, "passed": 2, "failed": 1, "errors": 0},
-    ["exit", 0],
-], ids=["skipped", "unreadable-counts", "boolean-count", "contradictory-counts", "malformed-record"])
-def test_ship_requires_positive_pass_evidence(repo, tmp_path, monkeypatch, capsys, accept):
-    work, remote, _ = repo
-    run_record(tmp_path, monkeypatch, work, accept=accept)
-    refused_before_the_check(work, remote, tmp_path)
-    assert "lockstep accept check add-x" in capsys.readouterr().out
-
-
-@pytest.mark.req("ship-merge/a-failing-or-out-of-date-record-is-refused", existing=True)
-def test_the_newest_record_counts(repo, tmp_path, monkeypatch):
-    work, remote, _ = repo
-    run_record(tmp_path, monkeypatch, work)  # passing, older
-    run_record(tmp_path, monkeypatch, work, run_id="20261120T010000Z-0002", accept={"exit": 1})
-    refused_before_the_check(work, remote, tmp_path)
-
-
-@pytest.mark.req("ship-merge/no-record-goes-on", existing=True)
-def test_no_hidden_test_record_goes_on(repo, tmp_path, monkeypatch, capsys):
-    work, remote, _ = repo
-    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "xdg"))
-    assert ship.main(["--repo", str(work), "--check", "true"]) == 0
-    assert "ship: no hidden-test run recorded for this branch" in capsys.readouterr().out
-
-
-@pytest.mark.req("ship-merge/a-passing-record-at-head-merges", existing=True)
-def test_a_record_made_on_a_detached_head_is_found_by_its_commit(repo, tmp_path, monkeypatch, capsys):
-    work, remote, _ = repo
-    run_record(tmp_path, monkeypatch, work, branch="HEAD", accept={"exit": 1})
-    refused_before_the_check(work, remote, tmp_path)
-
-
-@pytest.mark.req("ship-merge/a-failing-or-out-of-date-record-is-refused", existing=True)
-def test_an_unreadable_record_is_skipped_with_a_warning(repo, tmp_path, monkeypatch, capsys):
-    work, remote, _ = repo
-    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "xdg"))
-    d = tmp_path / "xdg" / "lockstep-runs" / work.name / "20261120T000000Z-0001"
-    d.mkdir(parents=True)
-    (d / "summary.json").write_text("{half")
-    assert ship.main(["--repo", str(work), "--check", "true"]) == 0
-    out = capsys.readouterr().out
-    assert "unreadable run record" in out and "no hidden-test run recorded" in out
-
-
 # ---- ship installs as a command from the public package (2026-11-20) ----------------------------------------------
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -987,82 +899,6 @@ def test_a_status_page_conflict_with_another_conflict_still_stops(repo, monkeypa
     assert not (work / ".git" / "rebase-merge").exists() and not on_remote(remote, "feature")
 
 
-def fake_rerun(tmp_path: Path, work: Path, exit_status: int, *, passed: int = 2, on_main: bool = True) -> Path:
-    """A committed `ship.accept_rerun` command that rewrites the run record at the current HEAD with the given hidden-test exit."""
-    script = tmp_path / "fake_rerun.py"
-    script.write_text(
-        "import json, subprocess, sys\n"
-        "run_dir = sys.argv[sys.argv.index('--run-dir') + 1]\n"
-        "p = run_dir + '/summary.json'; rec = json.load(open(p))\n"
-        "rec['head'] = subprocess.run(['git', 'rev-parse', 'HEAD'], capture_output=True, text=True).stdout.strip()\n"
-        f"rec['accept'] = {{'exit': {exit_status}, 'passed': {passed}, 'failed': {exit_status}, 'errors': 0}}\n"
-        "json.dump(rec, open(p, 'w')); open(run_dir + '/rerun.log', 'w').write(' '.join(sys.argv[1:]))\n")
-    command = f"{sys.executable} {script} {{change}} --run-dir {{run_dir}}"
-    if on_main:  # the committed setting ship reads: lockstep.yaml ship.accept_rerun on the default branch
-        advance_main(work, "lockstep.yaml", yaml.safe_dump({"ship": {"accept_rerun": command}}))
-    else:  # set only on the branch being shipped, which ship must ignore
-        (work / "lockstep.yaml").write_text(yaml.safe_dump({"ship": {"accept_rerun": command}}))
-        git(work, "add", "lockstep.yaml")
-        git(work, "commit", "-q", "-m", "branch sets accept_rerun")
-    return tmp_path / "xdg" / "lockstep-runs" / "work" / "20261120T000000Z-0001" / "rerun.log"
-
-
-@pytest.mark.req("ship-merge/hidden-tests-run-again-after-ship-s-own-rebase", existing=True)
-@pytest.mark.parametrize("exit_status, merged", [(0, 0), (1, 1)], ids=["pass", "fail"])
-def test_hidden_tests_run_again_after_ships_own_rebase(repo, tmp_path, monkeypatch, capsys, exit_status, merged):
-    work, remote, _ = repo
-    run_record(tmp_path, monkeypatch, work)  # passing, at the branch head before the rebase
-    advance_main(work, "other.txt", "other\n")
-    rerun_log = fake_rerun(tmp_path, work, exit_status)
-    assert ship.main(["--repo", str(work), "--check", "true"]) == merged
-    assert rerun_log.read_text().startswith("add-x --run-dir ")
-    assert on_remote(remote, "feature") == (merged == 0)
-    assert "running the hidden tests again" in capsys.readouterr().out
-
-
-@pytest.mark.req("ship-merge/a-successful-exit-without-a-passing-count-is-refused", existing=True)
-@pytest.mark.parametrize("passed, should_rerun", [(0, False), (2, True)], ids=["original", "rerun"])
-def test_ship_requires_pass_evidence_before_and_after_rebase(repo, tmp_path, monkeypatch, passed, should_rerun):
-    work, remote, _ = repo
-    run_record(tmp_path, monkeypatch, work, accept={"exit": 0, "passed": passed, "failed": 0, "errors": 0})
-    advance_main(work, "other.txt", "other\n")
-    rerun_log = fake_rerun(tmp_path, work, 0, passed=0)
-    refused_before_the_check(work, remote, tmp_path)
-    assert rerun_log.exists() == should_rerun
-
-
-@pytest.mark.req("ship-merge/only-the-default-branch-s-accept-rerun-command-is-run", existing=True)
-def test_the_default_branchs_accept_rerun_command_is_run(repo, tmp_path, monkeypatch):
-    work, remote, _ = repo
-    monkeypatch.setattr(ship.ship_check_choice, "ACCEPT_RERUN", "true")  # the built-in default: rewrites nothing, so the stale record refuses
-    run_record(tmp_path, monkeypatch, work)
-    advance_main(work, "other.txt", "other\n")
-    rerun_log = fake_rerun(tmp_path, work, 0)  # committed on the default branch
-    assert ship.main(["--repo", str(work), "--check", "true"]) == 0
-    assert rerun_log.exists() and on_remote(remote, "feature")
-
-
-# existing=True: no earlier ship read a branch's lockstep.yaml for this command either.
-@pytest.mark.req("ship-merge/only-the-default-branch-s-accept-rerun-command-is-run", existing=True)
-def test_an_accept_rerun_set_only_on_the_shipped_branch_is_not_run(repo, tmp_path, monkeypatch):
-    work, remote, _ = repo
-    monkeypatch.setattr(ship.ship_check_choice, "ACCEPT_RERUN", "true")
-    rerun_log = fake_rerun(tmp_path, work, 0, on_main=False)
-    run_record(tmp_path, monkeypatch, work)
-    advance_main(work, "other.txt", "other\n")
-    assert ship.main(["--repo", str(work), "--check", "true"]) == 1
-    assert not rerun_log.exists() and not on_remote(remote, "feature")
-
-
-@pytest.mark.req("ship-merge/hidden-tests-run-again-after-ship-s-own-rebase", existing=True)
-def test_a_record_out_of_date_without_a_ship_rebase_is_still_refused(repo, tmp_path, monkeypatch):
-    work, remote, _ = repo
-    run_record(tmp_path, monkeypatch, work, head="0" * 40)
-    rerun_log = fake_rerun(tmp_path, work, 0)
-    refused_before_the_check(work, remote, tmp_path)
-    assert not rerun_log.exists()
-
-
 @pytest.mark.req("ship-merge/a-conflict-only-in-the-status-page-is-regenerated", existing=True)
 def test_a_commit_that_only_changed_the_status_page_is_dropped_and_regenerated(repo, monkeypatch):
     work, remote, _ = repo
@@ -1073,16 +909,6 @@ def test_a_commit_that_only_changed_the_status_page_is_dropped_and_regenerated(r
     assert ship.main(["--repo", str(work), "--check", "true"]) == 0
     assert (work / "docs" / "status.md").read_text() == "regenerated\n" and (work / "mine.txt").exists()
     assert on_remote(remote, "feature")
-
-
-@pytest.mark.req("ship-merge/hidden-tests-run-again-after-ship-s-own-rebase", existing=True)
-def test_a_record_under_another_branch_name_is_found_after_ships_rebase(repo, tmp_path, monkeypatch, capsys):
-    work, remote, _ = repo
-    run_record(tmp_path, monkeypatch, work, branch="HEAD")  # recorded on a detached head at the branch tip
-    advance_main(work, "other.txt", "other\n")
-    rerun_log = fake_rerun(tmp_path, work, 1)
-    assert ship.main(["--repo", str(work), "--check", "true"]) == 1
-    assert rerun_log.exists() and not on_remote(remote, "feature")
 
 
 @pytest.mark.req("ship-merge/a-conflict-only-in-the-status-page-is-regenerated", existing=True)

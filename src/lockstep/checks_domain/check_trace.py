@@ -11,57 +11,6 @@ Implements: check-trace/trace-ids-from-changes-in-progress-are-known
 Implements: check-trace/trace-source-folders-are-configurable
 Implements: check-trace/trace-test-folders-are-configurable
 Implements: check-trace/trace-unknown-ids-fail
-
-Requirement text (generated):
-    check-trace/trace-a-marked-quote-matches-its-requirement: The trace check SHALL read, in every
-        Markdown file tracked by git outside `openspec/`, each passage between `<!-- lockstep quote:
-        <requirement id> -->` and `<!-- /lockstep quote -->`. It SHALL report `stale-quote` and fail
-        when the passage, with runs of whitespace counting as one space, does not appear in the text
-        of that requirement or of one of its scenarios, in `openspec/specs/` or in an active
-        change's spec delta. It SHALL report `unknown` when no spec or active change defines the ID,
-        and `unclosed-quote` when a start marker has no end marker after it in the same file. Each
-        finding SHALL name the file and line of the start marker. A marker inside a code span or a
-        fenced code block is shown as code, not used as a marker, and SHALL be skipped; a passage
-        SHALL be compared with its code words kept. In a folder that is not a git repository it
-        SHALL read every Markdown file outside `openspec/` and folders whose name starts with a dot.
-    check-trace/trace-can-flag-untraced-public-source-modules: `lockstep.yaml` MAY declare
-        `trace.untraced_modules` set to `off` (default), `warn`, or `block`, and optional
-        `trace.exclude_modules` glob patterns. When `trace.untraced_modules` is `warn` or `block`,
-        `lockstep check trace` SHALL inspect configured Python source folders for non-private
-        modules (excluding `__init__.py`, `_*.py`, and `trace.exclude_modules` matches) that define
-        at least one public class or function and have zero `Implements:` lines. Under `warn`, it
-        SHALL print each `untraced-module` finding as a warning and still exit 0 when no other trace
-        finding exists; under `block`, any `untraced-module` finding SHALL fail `lockstep check
-        trace` with exit 1.
-    check-trace/trace-comment-lines-in-configured-files-implement-requirements: The trace check
-        SHALL also read `Implements:` lines in the files, and the files under the folders, listed in
-        `[tool.lockstep] comment_sources` in `pyproject.toml`: a line whose text, after optional
-        leading space and a comment opener (`#`, `{#`, `//` or `<!--`), starts with `Implements:`,
-        naming one or more IDs separated by commas, with any closing `#}` or `-->` removed. A line
-        with no comment opener (such as a docstring line in a `.py.jinja` file) is not read. With no
-        `comment_sources`, no such file is read.
-    check-trace/trace-every-requirement-has-an-implementer: The trace check SHALL fail when an
-        OpenSpec requirement has no source module, class or function whose docstring contains a line
-        `Implements: <capability>/<requirement-slug>`.
-    check-trace/trace-every-scenario-has-a-test: The trace check SHALL fail when an OpenSpec
-        scenario has no test decorated with `@pytest.mark.req("<capability>/<scenario-slug>")`, and
-        SHALL also report a `param-req-marker` finding when a test passes `pytest.mark.req(...)`
-        inside `pytest.param(..., marks=...)` rather than as a test function decorator (so
-        requirement markers are never silently ignored).
-    check-trace/trace-ids-from-changes-in-progress-are-known: The trace check SHALL treat
-        requirement and scenario IDs defined in an active change's spec delta
-        (`openspec/changes/<name>/specs/<capability>/spec.md`, archive excluded) as known, and SHALL
-        not require them to be implemented or tested until the change is archived.
-    check-trace/trace-source-folders-are-configurable: The trace check SHALL search for
-        `Implements:` lines in the folders listed under `[tool.lockstep] (or`[tool.code2check]`, its
-        old name) source` in `pyproject.toml`, and in `src` when none are listed.
-    check-trace/trace-test-folders-are-configurable: The marker reader SHALL discover
-        `@pytest.mark.req` in `test_*.py` files under the folders listed in `[tool.lockstep]
-        (or`[tool.code2check]`, its old name) tests` in `pyproject.toml`, defaulting to `tests` when
-        omitted. Trace, status, generated plan coverage and test-first SHALL use those same roots.
-        Overlapping roots SHALL not duplicate a discovered test marker.
-    check-trace/trace-unknown-ids-fail: The trace check SHALL fail when a docstring or test marker
-        names an ID that no spec defines.
 """
 
 import ast

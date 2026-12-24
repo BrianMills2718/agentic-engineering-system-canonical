@@ -8,11 +8,10 @@ Checks that `lockstep.yaml` is valid, Markdown files sit in their declared folde
 
 ### Requirement: Each check can be set to block, warn or off in lockstep.yaml
 
-`lockstep check <name>` (`trace`, `arch`, `test-first`, `sources`, `docmeta`, `docs` and the others) SHALL read `checks:` in
-`lockstep.yaml` at the repository root, where each check is `block` (the default when absent or when there
-is no file), `warn` or `off`; `seams`, `mutation`, and `docs` SHALL instead be `off` when absent (`layout` is `block` when a layout/`document_homes:` plan exists and `off` otherwise), `core-model` SHALL be `warn` when absent,
+`lockstep check <name>` (`trace`, `arch`, `test-first`, `sources`, `docmeta`, `docs` and the others) SHALL read optional `profile:` (`lean` | `full`, defaulting to `full` when absent) and `checks:` in
+`lockstep.yaml` at the repository root, where each check is `block`, `warn`, or `off`. Under `profile: lean`, `docs`, `project`, `arch`, and `layout` (when a layout/`document_homes:` plan exists) default to `block` while all other checks default to `off` (and `project.docstring_text` and `planning.intent_check` default to `false`/`off`); under `profile: full` (or omitted), `seams` and `docs` default to `off`, `layout` defaults to `block` when a plan exists, `core-model` defaults to `warn`, and other checks default to `block`; any explicit `checks:` entry overrides the profile,
 and a bare YAML `on` SHALL mean `block`. A failing `block` check SHALL exit 1; a failing `warn` check SHALL print a
-`warning:` line and exit 0; an `off` check SHALL not run, SHALL print `skipped (off)` and exit 0. A retired check name (such as `helper-reuse`) set to `off` SHALL be silently ignored for backward compatibility, while setting a retired check name to `warn`, `block`, or any other value, or setting an invalid mode or any unknown check name, SHALL exit 2 naming it. The file's `sources.human_pattern`
+`warning:` line and exit 0; an `off` check SHALL not run, SHALL print `skipped (off)` and exit 0. A retired check name (such as `helper-reuse` or `mutation`) set to `off` SHALL be silently ignored for backward compatibility, while setting a retired check name to `warn`, `block`, or any other value, or setting an invalid profile/mode or any unknown check name, SHALL exit 2 naming it. The file's `sources.human_pattern`
 (default `brian`), `owner` (no default) and `likec4` (default `1.60.0`) settings SHALL be read from the
 same file. `lockstep check` with no name, or only `--repo`, `--base` and `--json`, SHALL keep running the
 whole-tree plan check.
@@ -116,13 +115,7 @@ SHALL create missing planned Python files with a concise module docstring holdin
 leaving existing files untouched. A `governed:` entry ending in `/` covers every path under it, `.` covers the whole
 repository, and any other entry covers that one file or a folder of that name.
 
-Source: Brian, 2026-11-11 ("i approve single tool desing re d4"); pointer-only layout docstrings approved by Brian, 2026-12-02 ("ok i approve all your reocmmendations", D2-A); legacy `.aes/target.yaml` engine retired 2026-12-05 (Policy `anti-sprawl-repo-budgets`); edit-time prose handover retired in favor of synced docstrings (`2B`, 2026-12-06).
-
-#### Scenario: The layout is laid out with first docstrings
-
-- **GIVEN** a layout row for `src/greeter/__init__.py` implementing `greeting/greet-by-name`, tested by `tests/test_greet.py`
-- **WHEN** `lockstep layout` runs
-- **THEN** the file is created with a docstring holding its purpose and `Implements: greeting/greet-by-name` (and no `[[[cog` block or copied requirement prose), plus stubs for declared exports, and an existing file is left as it is
+Source: Brian, 2026-11-11 ("i approve single tool desing re d4"); pointer-only layout docstrings approved by Brian, 2026-12-02 ("ok i approve all your reocmmendations", D2-A); legacy `.aes/target.yaml` engine retired 2026-12-05 (Policy `anti-sprawl-repo-budgets`); edit-time prose handover retired in favor of synced docstrings (`2B`, 2026-12-06); `layout` scaffolding retired 2026-12-23 (Brian: "i approve your recomemndations").
 
 #### Scenario: An unplanned file is refused against the layout
 

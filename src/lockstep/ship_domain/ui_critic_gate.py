@@ -9,29 +9,6 @@ recorded via `ship --record-ui-critic <sha> --by <reviewer>`, or an explicit
 Status: Active in ship; skipped automatically when no structural frontend UI files changed.
 
 Implements: ui-critic-gate/enforce-sha-bound-cold-start-ux-critic-receipt-for-structural-ui-changes
-
-Requirement text (generated):
-    ui-critic-gate/enforce-sha-bound-cold-start-ux-critic-receipt-for-structural-ui-changes: Before
-        running the repository check, `ship` SHALL inspect files added or modified since the merge
-        base with the default branch (`origin/main..HEAD`, or all tracked files at `HEAD` when no
-        merge base exists) for structural frontend UI source files: `*.tsx`, `*.jsx`, `*.vue`,
-        `*.svelte`, `ui/src/**/*.js`, `ui/src/**/*.ts`, `workbench/frontend/src/**/*.ts`, or
-        `workbench/frontend/src/**/*.js`, excluding test files (`*.test.*`, `*.spec.*`,
-        `*.stories.*`, `__tests__/`), style-only files (`*.css`, `*.scss`), and generated type or
-        schema files (`types/api.ts`, `openapi.json`, `*.d.ts`). When no structural UI files
-        changed, `ship` SHALL print `ship: ui-critic check: skipped (no structural UI files
-        changed)` and proceed. When at least one structural UI file changed, `ship` SHALL require a
-        recorded Cold-Start UX Critic `PASS` receipt in `$SHIP_STATE_DIR/ui_critic.jsonl` (default
-        `~/.local/state/ship/ui_critic.jsonl`) scoped to the repository origin and bound to the
-        exact `HEAD` commit SHA, recorded via `ship --record-ui-critic <sha> --by <reviewer>`
-        (refusing empty or self-reviewer names `self`, `builder`, `author`, `implementer`). When a
-        receipt matches `HEAD`, `ship` SHALL print `ship: ui-critic check: recorded for <short_sha>
-        (by <reviewer>)` and proceed; when no receipt matches `HEAD` (including after a new commit
-        advances `HEAD` past an earlier receipt), `ship` SHALL block the merge with exit code 1,
-        push nothing, and print an actionable message naming the changed UI file count, sample
-        paths, `ship --record-ui-critic <head_sha> --by cold-start-ux-critic`, and
-        `--ui-critic-override "<reason>"`. Passing `--ui-critic-override "<reason>"` SHALL record
-        the override in `ui_critic.jsonl`, log the override, and allow `ship` to proceed.
 """
 
 from __future__ import annotations

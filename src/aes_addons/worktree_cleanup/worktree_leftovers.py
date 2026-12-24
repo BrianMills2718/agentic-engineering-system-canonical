@@ -3,42 +3,6 @@
 Status: Active; removes stale locks, empty directories, and junk-only leftover worktrees.
 
 Implements: worktree-leftovers/remove-leftovers-the-sweep-can-verify-as-safe
-
-Requirement text (generated):
-    worktree-leftovers/remove-leftovers-the-sweep-can-verify-as-safe: `aes-worktree-cleanup` SHALL
-        also clear five kinds of leftover, each switched by a key of `addons.worktree-cleanup` (all
-        on by default; a switch must be `true` or `false`, a list a list of non-empty text; anything
-        else exits 2): 1. A lock whose reason is listed in `launcher_lock_reasons` (default `ui-open
-        launcher`) is a launcher lock: the tool that made it recreates the lane on demand. With
-        `launcher_locks` on, the sweep SHALL treat it as unlocked only when the lane has no
-        uncommitted changes (generated-file changes aside), its commit is on a remote-tracking
-        branch and no process uses it; otherwise it keeps the lane and says which of these failed.
-        2. A lock whose reason is `systemd unit <name> runs from here` is stale when no
-        `<name>.service` or `<name>.timer` (or bare `<name>`) file exists in the systemd user unit
-        folders. With `stale_unit_locks` on the sweep SHALL treat a stale lock as unlocked; a lock
-        naming an existing unit keeps the lane. 3. With `empty_folders` on, an entry of a
-        `worktrees` or `.worktrees` folder (directly under a swept repository or under `--root`;
-        hidden entries and symlinks excluded) whose tree holds no file and no folder changed within
-        the idle wait SHALL be removed with `rmdir`, folder by folder; a tree with any file stays.
-        4. With `standalone_clones` on, such an entry holding a `.git` folder (a full clone, not a
-        worktree) SHALL be removed when its status is clean, no process uses it, it has
-        remote-tracking branches, no stash, no non-cache ignored files of 1 MiB or more and no
-        unwritable folder. Before deciding which commits are on a remote it SHALL run `git fetch
-        --prune origin` in the clone, so a remote-tracking ref whose branch was deleted on the
-        remote does not count its commits as pushed; a failed fetch keeps the clone. When commits on
-        no remote exist, a git bundle of them SHALL first be written to the log folder and verified;
-        a failed bundle keeps the clone. The log names the restore command. 5. With
-        `generated_files` non-empty (default `uv.lock`, `node_modules`, `__pycache__` and `.vite`
-        paths), a lane whose only uncommitted changes are modified or deleted tracked files matching
-        those patterns SHALL be judged as clean, and `--apply` SHALL restore those files from `HEAD`
-        before removal. Any other change, an untracked file or an added file keeps the lane as
-        uncommitted changes. With `broken_registrations` on, an entry of those folders whose `.git`
-        file names a git folder that does not exist SHALL be moved to the hidden sibling
-        `.<name>.broken-registration`, with the restore command logged; nothing in it is deleted. A
-        stale or launcher lock is cleared only at removal (`git worktree unlock`), and locked again
-        when the removal fails. Without `--apply` the sweep SHALL list each removable empty folder
-        tree, removable clone (saying when a bundle would be written first) and movable broken
-        registration by path, and SHALL write no bundle. The final summary line counts each kind.
 """
 
 from __future__ import annotations

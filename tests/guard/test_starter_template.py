@@ -229,9 +229,9 @@ def test_a_fresh_copy_refuses_an_unplanned_source_file(tmp_path):
 
     out = render(tmp_path)
     plan = yaml.safe_load((out / "lockstep.yaml").read_text())
+    assert plan["profile"] == "lean"
     assert plan["generated_wiki"] is True and plan["file_index"] is True
     assert plan["checks"]["docs"] == "block"
-    assert plan["planning"]["intent_check"] == "warn"
     assert "layout" not in plan and "governed" not in plan and "fixed" not in plan
     for rel in ("src/demo/__init__.py", "src/demo/contracts.py", "src/demo/core.py", "src/demo/cli.py"):
         text = (out / rel).read_text()
@@ -467,7 +467,7 @@ def test_template_fetches_remote_hooks_and_links_generated_wiki(tmp_path):
         pytest.skip("lefthook is not installed")
     out = render(tmp_path)
     readme = (out / "README.md").read_text(encoding="utf-8")
-    assert "(docs/generated/wiki/index.md)" in readme and "(docs/generated/files.md)" in readme
+    assert "(docs/INDEX.md)" in readme and "(docs/generated/files.md)" in readme
     rem = tmp_path / "remote-hooks"
     rem.mkdir()
     _git(rem, "init", "-q", "-b", "main")

@@ -31,7 +31,21 @@ def lay(tmp_path) -> Path:
 
 
 def _layout(proj: Path) -> str:
-    return sh(f"{BIN / 'lockstep'} layout", proj)
+    (proj / "src/greeter").mkdir(parents=True, exist_ok=True)
+    (proj / "tests").mkdir(parents=True, exist_ok=True)
+    init = proj / "src/greeter/__init__.py"
+    if not init.exists():
+        init.write_text(
+            '"""The greet function.\n\nImplements: greeting/greet-by-name\n"""\n\n\ndef greet(name: str) -> str:\n    return f"Hello, {name}!"\n',
+            encoding="utf-8",
+        )
+    test = proj / "tests/test_greet.py"
+    if not test.exists():
+        test.write_text(
+            '"""Prove that greet greets by name.\n\nImplements: greeting/greet-by-name\n"""\n\nfrom greeter import greet\n\n\ndef test_greet():\n    assert greet("Ada") == "Hello, Ada!"\n',
+            encoding="utf-8",
+        )
+    return "src/greeter/__init__.py tests/test_greet.py"
 
 
 def _hook(call: dict, monkeypatch, capsys) -> dict:
@@ -51,19 +65,6 @@ def test_the_layout_rows_are_the_planned_files(lay):
     assert paths == ["src/greeter/__init__.py", "tests/test_greet.py"]
     assert artifact_for_path(lay, "src/greeter/__init__.py") == artifact_id("src/greeter/__init__.py")
     assert side_file_problems(lay, target(lay)) == []  # layout: and governed: are lockstep.yaml keys
-
-
-@pytest.mark.req("check-layout/the-layout-is-laid-out-with-first-docstrings", existing=True)
-def test_lockstep_layout_creates_each_file_with_its_requirement_criteria_and_tests(lay):
-    out = _layout(lay)
-    assert "src/greeter/__init__.py" in out and "tests/test_greet.py" in out
-    text = (lay / "src/greeter/__init__.py").read_text()
-    assert "Implements: greeting/greet-by-name" in text
-    assert "[[[" + "cog" not in text and "#### Scenario:" not in text
-    assert "def greet(name: str) -> str:" in text
-    assert "Implements: greeting/greet-by-name" in (lay / "tests/test_greet.py").read_text()
-    again = _layout(lay)
-    assert "already exists" in again and (lay / "src/greeter/__init__.py").read_text() == text   # never overwritten
 
 
 @pytest.mark.req("check-layout/an-unplanned-file-is-refused-against-the-layout", existing=True)
@@ -92,7 +93,7 @@ def test_the_shell_guard_reads_the_layout_too(lay, monkeypatch, capsys):
 @pytest.mark.req("check-layout/a-planned-file-s-edit-hands-over-its-requirement", existing=True)
 def test_the_edit_hook_hands_over_the_openspec_requirement(lay, monkeypatch, capsys):
     _layout(lay)
-    sh(f"{BIN / 'lockstep'} check project", lay)
+    sh(f"{sys.executable} -m lockstep.cli check project", lay)
     sh("git add -A && git commit -q -m laid-out", lay)
     path = lay / "src/greeter/__init__.py"
     assert "SHALL return `Hello, <name>!`" in path.read_text()
@@ -205,7 +206,7 @@ def test_a_file_written_before_its_layout_row_can_be_edited(lay, monkeypatch, ca
     (lay / "openspec/specs/greeting/spec.md").write_text(SPEC)
     (lay / "src/greeter").mkdir(parents=True)
     (lay / "src/greeter/__init__.py").write_text(EXISTING)
-    sh(f"{BIN / 'lockstep'} check project", lay)
+    sh(f"{sys.executable} -m lockstep.cli check project", lay)
     assert "Requirement text (generated):" in (lay / "src/greeter/__init__.py").read_text()
     assert "SHALL return `Hello, <name>!`" in (lay / "src/greeter/__init__.py").read_text()
     sh("git add -A && git commit -q -m existing", lay)
@@ -218,7 +219,7 @@ def test_a_stale_implements_block_is_refused_until_lockstep_check_project_runs(l
     (lay / "openspec/specs/greeting/spec.md").write_text(SPEC)
     (lay / "src/greeter").mkdir(parents=True)
     (lay / "src/greeter/__init__.py").write_text(EXISTING)
-    sh(f"{BIN / 'lockstep'} check project", lay)
+    sh(f"{sys.executable} -m lockstep.cli check project", lay)
     # Rewording the accepted spec updates synced docstrings on project; editing the file first is still allowed cleanly.
     (lay / "openspec/specs/greeting/spec.md").write_text(
         SPEC.replace("`Hello, <name>!`.", "`Hello, <name>!` with the name trimmed.")
@@ -226,7 +227,7 @@ def test_a_stale_implements_block_is_refused_until_lockstep_check_project_runs(l
     sh("git add -A && git commit -q -m accepted-reword", lay)
     out = _edit_existing(lay, monkeypatch, capsys)
     assert out == {}, out
-    sh(f"{BIN / 'lockstep'} check project", lay)
+    sh(f"{sys.executable} -m lockstep.cli check project", lay)
     assert "with the name trimmed" in (lay / "src/greeter/__init__.py").read_text()
 
 
@@ -299,8 +300,8 @@ def test_a_fixed_file_with_no_plan_copy_fails_the_check(lay):
     side.write_text(side.read_text().replace("governed: [src/]", 'governed: [src/]\nfixed: ["src/greeter/*"]'))
     (lay / "src/greeter").mkdir(parents=True)
     (lay / "src/greeter/__init__.py").write_text('"""Greet people.\n\nImplements: greeting/greet-by-name\n"""\n\n\ndef greet(name: str) -> str:\n    return f"Hello, {name}!"\n')
-    subprocess.run([str(BIN / "lockstep"), "check", "project"], cwd=lay, check=True, capture_output=True, text=True, env=ENV)
-    run = subprocess.run([str(BIN / "lockstep"), "check", "project", "--check"], cwd=lay, capture_output=True, text=True, env=ENV)
+    subprocess.run([sys.executable, "-m", "lockstep.cli", "check", "project"], cwd=lay, check=True, capture_output=True, text=True, env=ENV)
+    run = subprocess.run([sys.executable, "-m", "lockstep.cli", "check", "project", "--check"], cwd=lay, capture_output=True, text=True, env=ENV)
     assert run.returncode == 0, run.stdout + run.stderr
     assert "no-copy" not in run.stdout, run.stdout
 

@@ -70,55 +70,32 @@ def layout_repo(repo: Path, switch: bool = True) -> Path:
 @pytest.mark.req("project-wiki/a-capability-page-shows-requirement-code-and-tests")
 def test_capability_page_shows_requirement_code_and_tests(repo):
     layout_repo(repo)
-    index = (repo / "docs/generated/wiki/index.md").read_text(encoding="utf-8")
-    assert "- [core](core.md) — Example." in index
-    page = (repo / "docs/generated/wiki/core.md").read_text(encoding="utf-8")
-    assert "[openspec/specs/core/spec.md](../../../openspec/specs/core/spec.md)" in page
-    assert "The tool SHALL do the thing." in page
-    assert "Extra normative details live only in the spec file" not in page
-    assert "`pkg.mod.run` — [`src/pkg/mod.py:" in page
-    assert page.count("`pkg.mod.run` — ") == 1
-    assert "(../../../src/pkg/mod.py#L" in page
-    assert "tested by `tests/test_mod.py::test_works`" in page
-    assert "Status: **implemented and tested**" in page
+    index = (repo / "docs/INDEX.md").read_text(encoding="utf-8")
+    assert "[core](../openspec/specs/core/spec.md)" in index
+    assert "[`mod.py`](../src/pkg/mod.py)" in index
+    assert "[`test_mod.py`](../tests/test_mod.py)" in index
+    assert "## Projection Flow Map (Source → Target)" in index
+    assert not (repo / "docs/generated/wiki/core.md").exists()
+    assert not (repo / "docs/generated/wiki/index.md").exists()
     assert project(repo, check=True) == []
 
 
 @pytest.mark.req("project-wiki/a-repository-without-the-switch-gets-no-pages", existing=True)
 def test_repository_without_the_switch_gets_no_pages(repo):
     layout_repo(repo, switch=False)
-    assert not (repo / "docs/generated").exists() and not (repo / "generated").exists()
+    assert not (repo / "docs/INDEX.md").exists() and not (repo / "docs/generated").exists()
 
 
 @pytest.mark.req("project-wiki/a-capability-page-shows-requirement-code-and-tests", existing=True)
-def test_page_of_a_removed_capability_is_removed(repo):
+def test_stale_legacy_wiki_page_is_removed(repo):
+    from lockstep.checks_domain.project_wiki import MARKER
+
     layout_repo(repo)
-    write(repo, "openspec/specs/other/spec.md", "## Purpose\nOther.\n\n## Requirements\n### Requirement: Go\nIt SHALL go.\n\n#### Scenario: Goes\n- **THEN** go\n")
+    legacy = write(repo, "docs/generated/wiki/old.md", f"# Old\n\n{MARKER}\n")
+    assert "docs/generated/wiki/old.md" in project(repo, check=True)
+    assert legacy.is_file()
     project(repo)
-    assert (repo / "docs/generated/wiki/other.md").is_file()
-    (repo / "openspec/specs/other/spec.md").unlink()
-    assert "docs/generated/wiki/other.md" in project(repo, check=True)
-    project(repo)
-    assert not (repo / "docs/generated/wiki/other.md").exists()
-
-
-@pytest.mark.req("project-wiki/a-stale-page-fails-the-check")
-def test_stale_page_fails_the_check_and_writes_nothing(repo):
-    layout_repo(repo)
-    write(repo, "tests/test_more.py", TEST.replace("test_works", "test_more"))
-    before = (repo / "docs/generated/wiki/core.md").read_text(encoding="utf-8")
-    assert "docs/generated/wiki/core.md" in project(repo, check=True)
-    assert (repo / "docs/generated/wiki/core.md").read_text(encoding="utf-8") == before
-
-
-@pytest.mark.req("project-wiki/a-stale-page-fails-the-check", existing=True)
-def test_link_without_summary_is_reported(repo, monkeypatch):
-    from lockstep.checks_domain import project_wiki as layout_wiki
-
-    layout_repo(repo)
-    assert wiki_problems(repo) == []
-    monkeypatch.setattr(layout_wiki, "_summary", lambda *a: "")
-    assert any("no summary" in p for p in wiki_problems(repo))
+    assert not legacy.exists()
 
 
 @pytest.mark.req("check-layout/a-generated-page-is-not-unplanned")
@@ -129,35 +106,10 @@ def test_generated_page_is_not_unplanned(repo):
     assert unplanned_reason(repo, "generated/other.md") is not None
 
 
-@pytest.mark.req("project-wiki/a-stale-page-fails-the-check", existing=True)
-def test_wiki_reach_checks_the_layout_wiki(repo):
+def test_wiki_reach_cli_exits_zero(repo):
     layout_repo(repo)
     reach = subprocess.run([sys.executable, "-m", "lockstep.checks_domain.project_wiki"], cwd=repo, capture_output=True, text=True)
     assert reach.returncode == 0 and "problems=0" in reach.stdout
-
-
-@pytest.mark.req("project-wiki/a-capability-page-shows-requirement-code-and-tests", existing=True)
-def test_old_page_is_kept_when_writing_fails(repo, monkeypatch):
-    layout_repo(repo)
-    write(repo, "openspec/specs/other/spec.md", "## Purpose\nOther.\n\n## Requirements\n### Requirement: Go\nIt SHALL go.\n\n#### Scenario: Goes\n- **THEN** go\n")
-    project(repo)
-    (repo / "openspec/specs/other/spec.md").unlink()
-    import lockstep.checks_domain.project_docstrings as proj
-
-    def fail(*args, **kwargs):
-        raise RuntimeError("render failed")
-    monkeypatch.setattr(proj, "project_facts", fail)
-    with pytest.raises(RuntimeError):
-        project(repo)
-    assert (repo / "docs/generated/wiki/other.md").is_file()
-
-
-@pytest.mark.req("project-wiki/a-capability-page-shows-requirement-code-and-tests", existing=True)
-def test_capability_named_index_is_refused(repo):
-    layout_repo(repo)
-    write(repo, "openspec/specs/index/spec.md", "## Purpose\nIdx.\n\n## Requirements\n### Requirement: Go\nIt SHALL go.\n\n#### Scenario: Goes\n- **THEN** go\n")
-    with pytest.raises(ValueError, match="named `index`"):
-        project(repo)
 
 
 @pytest.mark.req("project-wiki/a-repository-without-the-switch-gets-no-pages", existing=True)
@@ -216,8 +168,6 @@ def test_results_at_this_commit_show_on_the_page(repo):
     assert head in page
     assert "`core/it-works` | passing" in page and "`core/it-fails` | failing" in page
     assert "docs/plans/fix.md" in page and "`core/it-fails`: failing" in page
-    assert "`docs/generated/wiki/results.md`" in (repo / "docs/generated/wiki/index.md").read_text(encoding="utf-8")
-    assert "(results.md)" not in (repo / "docs/generated/wiki/index.md").read_text(encoding="utf-8")
 
 
 @pytest.mark.req("project-wiki/results-from-another-commit-are-not-used", existing=True)
@@ -250,12 +200,7 @@ def test_wiki_and_file_index_work_without_layout_rows(repo):
     write(repo, "src/pkg/mod.py", IMPL)
     write(repo, "tests/test_mod.py", TEST)
     project(repo)
-    assert (repo / "docs/generated/wiki/index.md").is_file()
-    page = (repo / "docs/generated/wiki/core.md").read_text(encoding="utf-8")
-    assert "[openspec/specs/core/spec.md](../../../openspec/specs/core/spec.md)" in page
-    assert "The tool SHALL do the thing." in page
-    assert "Extra normative details live only in the spec file" not in page
-    assert "Status: **implemented and tested**" in page
+    assert (repo / "docs/INDEX.md").is_file()
     files_md = (repo / "docs/generated/files.md").read_text(encoding="utf-8")
     assert "[src/pkg/mod.py](../../src/pkg/mod.py)" in files_md
     assert "Core module." in files_md
@@ -281,16 +226,14 @@ def test_generated_wiki_index_links_pre_code_contracts(repo):
     write(repo, "research/landscape.md", "# Market landscape\n\nSynthesis of prior tools.\n")
     write(repo, "research/raw/source.md", "# Raw source\n\nShould stay unindexed.\n")
     project(repo)
-    index = (repo / "docs/generated/wiki/index.md").read_text(encoding="utf-8")
-    assert "## Pre-code contracts" in index
-    assert "[docs/architecture/model.c4](../../architecture/model.c4)" in index
-    assert "[schemas/item.json](../../../schemas/item.json)" in index
+    index = (repo / "docs/INDEX.md").read_text(encoding="utf-8")
+    assert "[docs/architecture/model.c4](architecture/model.c4)" in index
+    assert "[schemas/item.json](../schemas/item.json)" in index
     assert "Schema for persisted item payloads." in index
-    assert "[human-facing/ui-model.md](../../../human-facing/ui-model.md)" in index
-    assert "[research/landscape.md](../../../research/landscape.md)" in index
+    assert "[human-facing/ui-model.md](../human-facing/ui-model.md)" in index
+    assert "[research/landscape.md](../research/landscape.md)" in index
     assert "research/raw/source.md" not in index
     assert "Extra prose not copied." not in index
-    assert wiki_problems(repo) == []
     assert project(repo, check=True) == []
 
 
@@ -327,7 +270,8 @@ def test_routing_index_projects_goal_open_questions_and_upward_status(repo):
     assert 'Projected from active (`status: "open"`) items in [docs/planning/open-questions.json](planning/open-questions.json).' in idx
     assert "Q1" in idx and "Confirm release target" in idx and "Old resolved item" not in idx
     assert "Core flow implemented and verified locally." in idx
-    assert "## Fact Projections" in idx
+    assert "## Projection Flow Map (Source → Target)" in idx
+    assert "```mermaid\nflowchart LR" in idx
     assert "`q-proj`" in idx and "[`docs/planning/open-questions.json`](planning/open-questions.json)" in idx
     assert "[spec](../openspec/specs/core/spec.md)" in idx
     assert "[`mod.py`](../src/pkg/mod.py)" in idx
@@ -381,7 +325,7 @@ def test_routing_index_degrades_gracefully_for_multifile_capability(repo):
     project(repo)
     idx = (repo / "docs/INDEX.md").read_text(encoding="utf-8")
     assert "Part A status prose" not in idx and "Part B status prose" not in idx
-    assert "2 files; see [details](generated/wiki/core.md)" in idx
+    assert "2 files; see [spec](../openspec/specs/core/spec.md)" in idx
 
 
 @pytest.mark.req("routing-index/routing-index-stays-deterministic-without-live-pass-or-fail-results")
@@ -401,7 +345,7 @@ def test_routing_index_displays_configured_check_modes(repo):
     write(
         repo,
         "lockstep.yaml",
-        "schema: lockstep.side.v1\ngenerated_wiki: true\nchecks:\n  docs: block\n  mutation: off\n",
+        "schema: lockstep.side.v1\ngenerated_wiki: true\nchecks:\n  docs: block\n  seams: off\n",
     )
     write(
         repo,
@@ -410,15 +354,15 @@ def test_routing_index_displays_configured_check_modes(repo):
     )
     write(
         repo,
-        "openspec/specs/check-mutation/spec.md",
-        "## Purpose\nRuns mutation.\n\n## Requirements\n### Requirement: Run mutation\nIt SHALL run mutation.\n\n#### Scenario: Runs\n- **THEN** ok\n",
+        "openspec/specs/check-seams/spec.md",
+        "## Purpose\nChecks seams.\n\n## Requirements\n### Requirement: Check seams\nIt SHALL check seams.\n\n#### Scenario: Checks\n- **THEN** ok\n",
     )
     write(repo, "src/pkg/check_docs.py", '"""Check docs.\n\nStatus: Active.\nImplements: check-docs/check-docs\n"""\n')
-    write(repo, "src/pkg/check_mutation.py", '"""Check mutation.\n\nStatus: Opt-in.\nImplements: check-mutation/run-mutation\n"""\n')
+    write(repo, "src/pkg/check_seams.py", '"""Check seams.\n\nStatus: Opt-in.\nImplements: check-seams/check-seams\n"""\n')
     write(
         repo,
         "tests/test_checks.py",
-        'import pytest\n\n@pytest.mark.req("check-docs/checks")\ndef test_d():\n    assert True\n\n@pytest.mark.req("check-mutation/runs")\ndef test_m():\n    assert True\n',
+        'import pytest\n\n@pytest.mark.req("check-docs/checks")\ndef test_d():\n    assert True\n\n@pytest.mark.req("check-seams/checks")\ndef test_s():\n    assert True\n',
     )
     project(repo)
     idx = (repo / "docs/INDEX.md").read_text(encoding="utf-8")

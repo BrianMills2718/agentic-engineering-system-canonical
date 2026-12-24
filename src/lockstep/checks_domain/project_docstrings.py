@@ -6,55 +6,6 @@ Implements: project-docstrings/a-fixed-planned-file-without-a-plan-copy-is-repor
 Implements: project-docstrings/project-syncs-openspec-capability-index-into-agents-md-markers
 Implements: project-docstrings/requirement-text-is-written-into-the-implementing-docstring
 Implements: project-docstrings/status-flows-back-into-the-plan
-
-Requirement text (generated):
-    project-docstrings/a-fixed-planned-file-without-a-plan-copy-is-reported: In a layout repository,
-        `fixed:` planned Python files hold `Implements:` pointers rather than committed `[[[cog`
-        plan copies, so `lockstep check project` SHALL NOT report `no-copy` for pointer-only files
-        under `fixed:` globs.
-    project-docstrings/project-syncs-openspec-capability-index-into-agents-md-markers: When a
-        repository has `openspec/specs/*/spec.md` and `AGENTS.md` contains one ordered standalone
-        pair of `<!-- lockstep:specs:start -->` and `<!-- lockstep:specs:end -->` markers outside
-        fenced code blocks, `lockstep check project` (and `PostToolUse` `lockstep refresh`) SHALL
-        write the sorted list of capabilities as `-
-        [<capability>](openspec/specs/<capability>/spec.md)` links with each capability's 1-line `##
-        Purpose` first sentence (skipping placeholder `TBD` text cleanly) between those markers
-        while preserving all surrounding prose; `lockstep check project --check` SHALL report `stale
-        AGENTS.md` and exit 1 without writing when out of date, and malformed, unmatched, or
-        duplicate markers SHALL exit 2 without writing. When `AGENTS.md` exists with
-        `openspec/specs/*/spec.md` present, has no `lockstep:specs` markers, and contains no
-        `openspec/specs` reference anywhere in the file, `lockstep check project` (apply and
-        `--check`) SHALL emit a non-breaking `warning:` line guiding the author to add `<!--
-        lockstep:specs:start -->...<!-- lockstep:specs:end -->` or link `openspec/specs/`.
-    project-docstrings/requirement-text-is-written-into-the-implementing-docstring: `lockstep check
-        project` SHALL write the concise requirement statement of each requirement a docstring
-        implements (handling single, consecutive, comma-continued, and multiple `Implements:` blocks
-        in the same docstring), word for word from accepted specifications in `openspec/specs/`
-        (`read_plan(root)`) only — never from unaccepted draft deltas in `openspec/changes/` — in
-        one marked `Requirement text (generated):` block in every repository by default (including
-        `layout:`, `generated_wiki: true`, and `file_index: true` repositories), unless
-        `lockstep.yaml` explicitly sets `project: {docstring_text: false}` (in which case existing
-        `Requirement text (generated):` blocks SHALL be stripped). When both a module docstring and
-        one or more inner class or function docstrings in the same `.py` file declare the same
-        requirement ID in `Implements:`, `lockstep check project` SHALL project that requirement's
-        generated statement once per file (at the more specific inner symbol docstring, omitting
-        already-projected IDs from the module docstring's `Requirement text (generated):` block
-        while leaving `Implements:` intact). Removal and line-budget counting of generated blocks
-        SHALL stay strictly bounded to lines indented deeper than the `Requirement text
-        (generated):` header, and a trailing blank line SHALL separate the block from any docstring
-        content immediately following `Implements:` so authored sections (`Args:`, `Returns:`,
-        notes) are never erased across repeated runs. `lockstep check project --check` SHALL fail
-        when a block differs from the accepted spec, writing nothing, distinguishing stale `.py`
-        requirement docstrings from other generated targets and naming both `lockstep check project`
-        and the `project: {docstring_text: false}` opt-out when `.py` docstrings are stale.
-        `PostToolUse` `lockstep refresh` SHALL also keep implementing `.py` docstrings current when
-        `openspec/specs/`, `lockstep.yaml`, or implementing Python files are edited (ignoring
-        unaccepted `openspec/changes/` drafts). It SHALL print one `rewrote <path>` line per file it
-        rewrote, preserve unrelated Python source, and remain idempotent.
-    project-docstrings/status-flows-back-into-the-plan: `lockstep check project` SHALL write a
-        generated status block into each plan that has a `Closes:` line, listing each ID with its
-        implementers and tests, and `--check` SHALL fail when the block is stale. A block written by
-        code2check SHALL be replaced, not left beside the new one.
 """
 
 import ast
@@ -93,16 +44,19 @@ def _docstring_spans(tree: ast.Module) -> list[tuple[int, int, int, int, str, bo
 
 
 def _docstring_text_enabled(root: Path | None) -> bool:
-    """True unless `lockstep.yaml` explicitly sets `project: {docstring_text: false}`."""
+    """Return whether downward `Requirement text (generated):` docstring syncing is on (`False` default in `profile: lean`, `True` in `full`)."""
     if root is None or not (root / "lockstep.yaml").is_file():
         return True
+    from lockstep.plumbing.checks_config import parse_profile
     from lockstep.plumbing.layout_io import _data
-    section = _data(root).get("project")
+    data = _data(root)
+    default = parse_profile(data) != "lean"
+    section = data.get("project")
     if section is None:
-        return True
+        return default
     if not isinstance(section, dict):
         raise ValueError(f"lockstep.yaml: project must be a mapping, not {type(section).__name__}")
-    val = section.get("docstring_text", True)
+    val = section.get("docstring_text", default)
     if not isinstance(val, bool):
         raise ValueError(f"lockstep.yaml: project.docstring_text must be true or false, not {val!r}")
     return val

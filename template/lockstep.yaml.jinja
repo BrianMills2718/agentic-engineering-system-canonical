@@ -4,21 +4,22 @@
 # Every check (`checks:`), guard feature (`guard:`), and planning gate (`planning:`) supports `block`, `warn`, or `off`.
 # `layout:` rows, `seams:`, and `planning:` gates are opt-in (`document_homes:` keeps `checks.layout` active unless set to `off`).
 schema: lockstep.side.v1
+profile: lean  # lean (projections + docs/links + arch + document_homes) | full (all strict spec/proposal checks)
 generated_wiki: true
 file_index: true
-# `maintainability` and `docs` default to `block` on fresh copies. Tune any check (`block` | `warn` | `off`):
+# Override any individual check (`block` | `warn` | `off`) or switch to `profile: full`:
 checks:
-  maintainability: block
   docs: block
-docs:
-  require_status_review: true
+  maintainability: block
+# docs:
+#   require_status_review: true
 #   decisions_allow_extra: []
-#   seams: block
-#   layout: off
+# project:
+#   docstring_text: true   # default false under `profile: lean`; copies concise spec text into Python docstrings
 maintainability:
   max_prod_lines: 3000
-planning:
-  intent_check: warn         # warn | block | off: OpenSpec proposal verbatim-intent & cold-read receipt check in ship
+# planning:
+#   intent_check: warn     # default off under `profile: lean`; warn under `profile: full`
 # Ignored files `lockstep check project` rewrites; the worktree-cleanup add-on counts them as caches, so they do
 # not keep a finished worktree. Add any other output your own tools rebuild.
 addons:

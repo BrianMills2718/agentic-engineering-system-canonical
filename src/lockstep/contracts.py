@@ -19,7 +19,6 @@ __all__ = [
     "TimedCheck",
     "outside_fences",
     "parse_check_settings",
-    "project_graph_problem",
 ]
 
 SIDE_FILE = "lockstep.yaml"
@@ -75,18 +74,6 @@ def outside_fences(text: str) -> str:
         else:
             kept.append(line)
     return "\n".join(kept)
-
-def project_graph_problem(value: object) -> str | None:
-    """Why a `planning.project_graph` value cannot be used, as a phrase, or None when it is a usable path."""
-    if not isinstance(value, str) or not value.strip():
-        return f"is {value!r}; it must be a path to the project graph's .json file, such as ~/settings/PROJECT_GRAPH.json"
-    if "://" in value or value.startswith("git@"):
-        return f"is {value!r}, a git address; it must be a local path, because ship reads graph-config.yaml from disk"
-    if not value.startswith(("~", "/")):
-        return f"is {value!r}, a relative path; start it with ~ or /, since ship runs in many worktrees"
-    if not value.endswith(".json"):
-        return f"is {value!r}; it must name the graph's .json file, whose folder holds graph-config.yaml"
-    return None
 
 
 def parse_check_settings(data: object, default_override: str = "block") -> tuple[str | None, str]:

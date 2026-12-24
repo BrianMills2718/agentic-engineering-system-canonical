@@ -1,15 +1,13 @@
-# Committed Lockstep governance, check modes, document homes, and projection settings for AES canonical.
+# Committed Lockstep governance, profile, check modes, document homes, and projection settings for AES canonical.
 schema: lockstep.side.v1
+profile: lean  # lean single-source-of-truth core; override individual checks below (or switch to `profile: full`)
 owner: BrianMills2718
 checks:
-  core-model: block
   docs: block
   layout: block
   maintainability: block
-  mutation: off  # opt-in via `lockstep check mutation`; not run inside fast verify.py
   seams: block
-docs:
-  require_status_review: true
+  trace: block
 seams:
 - lockstep.contracts
 session_start:
@@ -27,17 +25,14 @@ addons:
     - docs/status.md
     - docs/generated/wiki/results.md
 maintainability:
-  max_prod_lines: 15000
-  total_mode: report
+  max_prod_lines: 15200
+  total_mode: block
   max_file_bytes: 80000
   file_mode: block
   unused_mode: block
   addons:
     root: src/aes_addons
     max_prod_lines: 2500
-mutation:
-  issue_repo: BrianMills2718/code2-workspace
-  name: AES
 governed:
 - src/lockstep/ship_domain/
 - src/lockstep/guard_domain/

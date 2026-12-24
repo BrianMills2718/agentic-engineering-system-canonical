@@ -32,16 +32,15 @@ def test_fresh_repository_gets_all_four(tmp_path, capsys):
     for rel in FILES:
         assert (root / rel).is_file(), rel
     cfg = yaml.safe_load((root / "lockstep.yaml").read_text())
+    assert cfg["profile"] == "lean"
     assert cfg["generated_wiki"] is True and cfg["file_index"] is True
-    assert set(cfg["checks"]) == set(CHECK_NAMES)
-    assert {n for n, m in cfg["checks"].items() if m is False} == (set(DEFAULT_OFF) - {"layout"})
-    assert cfg["checks"]["layout"] == "block"
-    assert cfg["checks"]["core-model"] == "warn"
-    assert {n: m for n, m in cfg["checks"].items() if m is not False and n != "core-model"} == {
-        n: "block" for n in CHECK_NAMES if n not in (set(DEFAULT_OFF) - {"layout"}) and n != "core-model"
-    }
+    assert cfg["checks"] == {"docs": False}
+    loaded = load(root)
+    assert loaded.profile == "lean"
+    assert [loaded.mode(n) for n in ("project", "arch", "layout")] == ["block", "block", "block"]
+    assert [loaded.mode(n) for n in ("docs", "trace", "changed", "sources", "seams")] == ["off"] * 5
     assert "layout" not in cfg and "governed" not in cfg and "human_pattern" in cfg["sources"]
-    assert cfg["planning"] == {"intent_check": "warn"}
+    assert loaded.planning["intent_check"] == "off"
     assert cfg["guard"] == {"mode": "warn", "derived_targets": "block"}
     assert "wiki/" in cfg["document_homes"] and "research/" in cfg["document_homes"] and "human-facing/" in cfg["document_homes"]
     assert not (root / "wiki/index.md").exists()
@@ -57,7 +56,7 @@ def test_fresh_repository_gets_all_four(tmp_path, capsys):
     assert ".lockstep/" in (root / ".gitignore").read_text().splitlines()
     out = capsys.readouterr().out
     assert all(f"wrote   {rel}" in out for rel in FILES)
-    assert "lockstep check project" in out and "docs/INDEX.md" in out and "docs/generated/wiki/index.md" in out
+    assert "lockstep check project" in out and "docs/INDEX.md" in out
     # Q27: warn clearly when core.hooksPath overrides lefthook.yml (naming pre-push).
     custom = _git_repo(tmp_path / "custom-hooks")
     subprocess.run(["git", "-C", str(custom), "config", "--local", "core.hooksPath", "/tmp/other-hooks"], check=True)
@@ -246,11 +245,11 @@ def test_owner_is_read_from_https_and_ssh_origins():
 def test_a_lockstep_yaml_copied_to_another_repository_is_read_there(tmp_path):
     a = _git_repo(tmp_path / "a")
     init_repo(a, owner="Acme")
-    text = (a / "lockstep.yaml").read_text().replace("trace: block", "trace: warn")
+    text = (a / "lockstep.yaml").read_text().replace("docs: off", "docs: warn")
     b = _git_repo(tmp_path / "b")
     (b / "lockstep.yaml").write_text(text)
     cfg = load(b)
-    assert cfg.mode("trace") == "warn" and cfg.mode("docmeta") == "block" and cfg.owner == "Acme"
+    assert cfg.mode("docs") == "warn" and cfg.mode("project") == "block" and cfg.owner == "Acme"
     assert cfg.human_pattern == yaml.safe_load(text)["sources"]["human_pattern"]
 
 

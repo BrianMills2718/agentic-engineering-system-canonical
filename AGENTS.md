@@ -2,10 +2,10 @@
 
 Start with [docs/INDEX.md](docs/INDEX.md), then [docs/GOAL.md](docs/GOAL.md) and [docs/architecture/arc42.md](docs/architecture/arc42.md).
 The goal is **autonomous, effective coding agents**; code/documentation alignment supports it.
-Lockstep links OpenSpec specifications, code (`Implements:` pointers with deduplicated downward
+Lockstep links OpenSpec specifications, code (`Implements:` pointers with optional downward
 `Requirement text (generated):` blocks and 1-to-1 upward `Status:` lines), tests (`@pytest.mark.req`),
 LikeC4 → `import-linter` layer contracts, docs-standard enforcement (`lockstep check docs`), auto-generated
-`docs/INDEX.md` + `docs/generated/wiki/` + `docs/generated/files.md` (`PostToolUse` `lockstep refresh`),
+`docs/INDEX.md` (including the live Projection Flow Map) + `docs/generated/files.md` (`PostToolUse` `lockstep refresh`),
 and narrow `PreToolUse` derived-target guards. Read [docs/architecture/arc42.md](docs/architecture/arc42.md),
 [docs/decisions/DECISIONS.md](docs/decisions/DECISIONS.md), and [docs/REVIEW_BRIEF.md](docs/REVIEW_BRIEF.md)
 before assessing a narrow mechanism.
@@ -59,7 +59,7 @@ Architecture layers ([docs/architecture/model.c4](docs/architecture/model.c4) �
 - `src/lockstep/ship_domain/` — 1-behavior merge-gate, fast-lane, sprawl, budget, regen, and headless run-plan modules.
 - `src/aes_addons/worktree_cleanup/` — 1-behavior worktree-cleanup add-on modules (governed by convention alongside core domains).
 
-Every behavior capability (`openspec/specs/*/spec.md`) with its 1-to-1 module link and plain-English `Status:` is indexed automatically in [docs/INDEX.md](docs/INDEX.md) and [docs/generated/wiki/index.md](docs/generated/wiki/index.md).
+Every behavior capability (`openspec/specs/*/spec.md`) with its 1-to-1 module link, plain-English `Status:`, and the live **Projection Flow Map** is indexed automatically in [docs/INDEX.md](docs/INDEX.md).
 
 ## Repository shape
 

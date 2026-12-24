@@ -31,12 +31,15 @@ from lockstep.contracts import (
 from lockstep.plumbing.git_io import default_branch
 
 CHECK_NAMES = ("trace", "arch", "test-first", "sources", "docmeta", "docs", "project", "instructions", "changed", "suppressions",
-               "prior-art", "layout", "seams", "maintainability", "mutation", "core-model")
-# Checks a repository switches on itself: absent from `checks:` means off, not block.
-DEFAULT_OFF = ("layout", "seams", "mutation", "docs")
-# Adopt-when-changed checks defaulting to warn so existing consumer repos are not broken until they opt into block.
+               "prior-art", "layout", "seams", "maintainability", "core-model")
+PROFILES = ("lean", "full")
+# Checks enabled at `block` by default under `profile: lean` (Single Source of Truth + Projections core).
+LEAN_ON = frozenset({"docs", "project", "arch", "layout"})
+# Checks a repository switches on itself under `profile: full`: absent from `checks:` means off, not block.
+DEFAULT_OFF = ("layout", "seams", "docs")
+# Adopt-when-changed checks defaulting to warn under `profile: full` so existing consumer repos are not broken until they opt into block.
 DEFAULT_WARN = ("core-model",)
-_RETIRED_CHECKS = frozenset({"helper-reuse"})
+_RETIRED_CHECKS = frozenset({"helper-reuse", "mutation"})
 MODES = ("block", "warn", "off")
 _SIZE_MODES = ("block", "report", "off")  # maintainability.file_mode / unused_mode (Brian, 2026-12-10, "Option B")
 # lockstep.yaml `planning:` keys: `gate` and `one_page_plans` are legacy knobs retained (default off) for
@@ -67,12 +70,11 @@ class DocsConfig:
 class Config:
     """The commit checks' settings with defaults filled in."""
 
+    profile: str = "full"
     modes: dict[str, str] = field(default_factory=dict)
     human_pattern: str = DEFAULT_HUMAN_PATTERN
     owner: str | None = None
     likec4: str = LIKEC4
-    mutation_issue_repo: str | None = None
-    mutation_name: str | None = None
     planning: dict[str, str] = field(
         default_factory=lambda: {
             k: (INTENT_CHECK_DEFAULT if k == "intent_check" else PLANNING_DEFAULT) for k in PLANNING_KEYS
@@ -91,9 +93,13 @@ class Config:
     prototype_exempt: bool = False
 
     def mode(self, name: str) -> str:
-        """Return `block`, `warn` or `off` for a check (`layout` defaults to `block` when a layout/AES plan exists, else `off`; `core-model` defaults to `warn`)."""
+        """Return `block`, `warn` or `off` for a check honoring `profile` (`lean` vs `full`) and explicit `checks:` overrides."""
         if name in self.modes:
             return self.modes[name]
+        if self.profile == "lean":
+            if name == "layout":
+                return "block" if self.has_layout_plan else "off"
+            return "block" if name in LEAN_ON else "off"
         if name == "layout":
             return "block" if self.has_layout_plan else "off"
         if name in DEFAULT_OFF:
@@ -103,15 +109,16 @@ class Config:
         return "block"
 
 
-def _mutation_settings(data: dict) -> tuple[str | None, object]:
-    """(mutation.issue_repo, mutation.name) from lockstep.yaml's `mutation:` mapping; raises ConfigError when malformed."""
-    mutation = data.get("mutation") or {}
-    if not isinstance(mutation, dict):
-        raise ConfigError(f"{SIDE_FILE}: mutation must be a mapping")
-    issue_repo = mutation.get("issue_repo")
-    if issue_repo is not None and (not isinstance(issue_repo, str) or "/" not in issue_repo):
-        raise ConfigError(f"{SIDE_FILE}: mutation.issue_repo must be OWNER/NAME")
-    return issue_repo, mutation.get("name")
+def parse_profile(data: object) -> str:
+    """Return `lean` or `full` from `lockstep.yaml`'s optional `profile:` key (defaults to `full` when absent)."""
+    if not isinstance(data, dict):
+        return "full"
+    raw = data.get("profile")
+    if raw is None:
+        return "full"
+    if not isinstance(raw, str) or raw not in PROFILES:
+        raise ConfigError(f"{SIDE_FILE}: profile must be one of {', '.join(PROFILES)}, got {raw!r}")
+    return raw
 
 
 def planning_modes(data: object) -> dict[str, str]:
@@ -127,9 +134,10 @@ def planning_modes(data: object) -> dict[str, str]:
     planning = data.get("planning") or {}
     if not isinstance(planning, dict):
         raise ConfigError(f"{SIDE_FILE}: planning must be a mapping")
+    prof = parse_profile(data)
     modes = {}
     for key in PLANNING_KEYS:
-        default = INTENT_CHECK_DEFAULT if key == "intent_check" else PLANNING_DEFAULT
+        default = ("off" if prof == "lean" else INTENT_CHECK_DEFAULT) if key == "intent_check" else PLANNING_DEFAULT
         mode = planning.get(key, default)
         mode = "off" if mode is False else "block" if mode is True else mode  # YAML reads bare on/off as booleans
         if mode not in MODES:
@@ -176,10 +184,13 @@ def check_setting(repo: Path, name: str) -> str:
         return "off" if name in DEFAULT_OFF else ("warn" if name in DEFAULT_WARN else "block")
     if not isinstance(data, dict):
         raise ConfigError(f"{SIDE_FILE} on the default branch must hold a mapping")
+    prof = parse_profile(data)
     checks = data.get("checks") or {}
     if not isinstance(checks, dict):
         raise ConfigError(f"{SIDE_FILE}: checks must map a check name to block, warn or off")
     if name not in checks:
+        if prof == "lean":
+            return "block" if name in LEAN_ON else "off"
         return "off" if name in DEFAULT_OFF else ("warn" if name in DEFAULT_WARN else "block")
     raw = checks[name]
     mode = "off" if raw is False else "block" if raw is True else raw
@@ -351,6 +362,7 @@ def load(root: Path) -> Config:
         data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     except yaml.YAMLError as exc:
         raise ConfigError(f"{SIDE_FILE} is not valid YAML ({exc})") from exc
+    prof = parse_profile(data)
     modes = check_modes(data)
     sources = data.get("sources") or {}
     if not isinstance(sources, dict):
@@ -361,7 +373,6 @@ def load(root: Path) -> Config:
     planning = planning_modes(data)
     owner = data.get("owner")
     likec4 = data.get("likec4")
-    issue_repo, mutation_name = _mutation_settings(data)
     max_prod_lines = _max_prod_lines(data)
     docmeta_folders, docmeta_exclude = _docmeta_settings(data)
     docs_cfg = parse_docs_settings(data)
@@ -371,12 +382,11 @@ def load(root: Path) -> Config:
     if not isinstance(proto, bool):
         raise ConfigError(f"{SIDE_FILE}: prototype_exempt must be true or false, not {proto!r}")
     return Config(
+        profile=prof,
         modes=dict(modes),
         human_pattern=pattern,
         owner=str(owner) if owner is not None else None,
         likec4=(str(likec4) if str(likec4).startswith("likec4@") else f"likec4@{likec4}") if likec4 is not None else LIKEC4,
-        mutation_issue_repo=issue_repo,
-        mutation_name=str(mutation_name) if mutation_name is not None else None,
         planning=planning,
         has_layout_plan=_has_layout_plan(root, data),
         max_prod_lines=max_prod_lines,

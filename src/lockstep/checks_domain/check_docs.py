@@ -7,58 +7,6 @@ Implements: check-docs/docs-check-forbids-wiki-folder-in-software-repositories
 Implements: check-docs/docs-check-blocks-broken-relative-markdown-links
 Implements: check-docs/docs-check-requires-status-docstring-on-governed-behavior-modules
 Implements: check-docs/docs-check-requires-status-review-when-governed-code-changes
-
-Requirement text (generated):
-    check-docs/docs-check-enforces-standard-docs-layout-and-clean-architecture-folder: When
-        `checks.docs` is enabled in `lockstep.yaml` (`off` by default when absent; configurable as
-        `block`, `warn`, or `off`), `lockstep check docs` SHALL verify that every path listed in
-        `docs.required_files` (defaulting to `docs/GOAL.md`, `docs/architecture/arc42.md`,
-        `docs/architecture/model.c4`, `docs/decisions/DECISIONS.md`, and `docs/REVIEW_BRIEF.md`;
-        setting `required_files: []` disables this sub-check) exists as a file, that all non-ignored
-        files recursively under `docs/architecture/` (when present) are only `arc42.md`, diagram
-        files (`*.c4`, `*.mmd`, `*.puml`), or relative paths inside `docs/architecture/` explicitly
-        listed in `docs.architecture_allow_extra`, and that all non-ignored files recursively under
-        `docs/decisions/` (when present) are only `DECISIONS.md` or relative paths inside
-        `docs/decisions/` explicitly listed in `docs.decisions_allow_extra`. Every finding SHALL
-        name the missing or unexpected file and the recovery action (`docs.required_files`,
-        `docs.architecture_allow_extra`, `docs.decisions_allow_extra`, or consolidating into
-        `docs/architecture/arc42.md` / `docs/decisions/DECISIONS.md`), and malformed `docs:`
-        settings SHALL exit 2.
-    check-docs/docs-check-forbids-wiki-folder-in-software-repositories: When `checks.docs` is
-        enabled in `lockstep.yaml`, `lockstep check docs` SHALL read `docs.repo_kind` (`software` by
-        default, or `research`; any other value SHALL exit 2). When `docs.repo_kind` is `software`,
-        any tracked or non-ignored Markdown file under `wiki/` SHALL be reported as a blocking
-        finding directing the author to remove `wiki/` (software repositories use auto-generated
-        `docs/INDEX.md` and `docs/generated/files.md`) or explicitly set `docs: {repo_kind:
-        research}` in `lockstep.yaml`. When `docs.repo_kind` is `research`, files under `wiki/`
-        SHALL be allowed.
-    check-docs/docs-check-blocks-broken-relative-markdown-links: When `checks.docs` is enabled and
-        `docs.check_links` is `true` (the default; setting `check_links: false` disables link
-        checking), `lockstep check docs` SHALL scan non-ignored Markdown files under
-        `docs.link_roots` (defaulting to `["docs", "README.md", "AGENTS.md"]`) outside fenced code
-        blocks and inline code spans, and SHALL report every relative Markdown link
-        (`[text](target)`, image link `![alt](target)`, or reference definition `[label]: target` —
-        stripping `#fragment` and `?query`, URL-decoding percent escapes, and ignoring URI schemes
-        such as `http:`, `https:`, `mailto:`, `tel:`, `data:`, and pure `#anchor` links) whose
-        target file or folder does not exist or escapes the repository root.
-    check-docs/docs-check-requires-status-docstring-on-governed-behavior-modules: When `checks.docs`
-        is enabled and `docs.require_status` is `true` (the default; setting `require_status: false`
-        disables it), `lockstep check docs` SHALL verify that every non-ignored
-        non-`__init__.py`/`__main__.py` Python module under `lockstep.yaml`'s `governed:` folders
-        declares a non-empty `Status:` line in its module docstring, reporting each missing module
-        with recovery guidance.
-    check-docs/docs-check-requires-status-review-when-governed-code-changes: When `checks.docs` is
-        enabled and `docs.require_status_review` is `true` in `lockstep.yaml` (`false` by default
-        when absent), `lockstep check docs` SHALL compare every modified
-        non-`__init__.py`/`__main__.py` Python module under `governed:` against the branch's merge
-        base (`origin/HEAD`/`origin/main` or local `main`/`master` when on a feature branch),
-        ignoring docstring-only or auto-synced `Requirement text (generated):` changes via
-        docstring-stripped AST comparison. When a module's executable code changed while its
-        `Status:` line stayed identical, `lockstep check docs` SHALL report `status_not_reviewed`
-        and exit 1 unless the author either updated `Status:` in that module or recorded a per-file
-        attestation `Status-unchanged: <path-or-filename-or-stem|all> — <reason>` (at least 3 words;
-        also accepting `-` or `:` separator) in a branch commit message or a proposal modified on
-        the current branch (unrelated unarchived proposals SHALL NOT exempt modified modules).
 """
 
 from __future__ import annotations

@@ -7,23 +7,6 @@ preserve valid receipts while any criteria edit invalidates stale receipts.
 Status: Active in ship; triggers only when `criteria-list.json` marks a user-facing criterion done.
 
 Implements: delivery-gate/enforce-criteria-delivery-evidence-and-report-row-counts-in-ship
-
-Requirement text (generated):
-    delivery-gate/enforce-criteria-delivery-evidence-and-report-row-counts-in-ship: When a
-        repository contains `criteria-list.json` at its root, `ship` SHALL read every declared
-        criteria list (top-level `files` and each entry of `lists`), print one status summary line
-        (`ship: criteria <built> built, <partly> partly, <not_built> not built[, <cut> cut]`), and
-        SHALL refuse before running the check with nothing pushed if any active (non-`cut`) row
-        whose status starts with `built` or `accepted` lacks a non-empty `surface_link` or lacks an
-        independent `judged_by` (non-empty and not `self`, `builder`, or `author`). When the branch
-        adds or updates any active row to `built` or `accepted` relative to the default branch merge
-        base, `ship` SHALL also require a recorded cold-delivery audit receipt in
-        `$SHIP_STATE_DIR/delivery.jsonl` (default `~/.local/state/ship/delivery.jsonl`) keyed on the
-        SHA-256 of the declared criteria files at `HEAD`, recorded via `ship --record-delivery-check
-        <sha> --by <auditor>` (or bypassed with `--delivery-override <reason>`, which logs the
-        override). Repositories without `criteria-list.json`, or branches with no newly-`built` or
-        newly-`accepted` rows and no unverified `built` or `accepted` rows, SHALL pass without
-        requiring a receipt.
 """
 
 from __future__ import annotations
