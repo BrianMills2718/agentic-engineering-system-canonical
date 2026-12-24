@@ -120,7 +120,7 @@ def stale_checkout_warning(root: Path) -> str | None:
         return None
     sym = subprocess.run(
         ["git", "-C", str(root), "symbolic-ref", "-q", "--short", "refs/remotes/origin/HEAD"],
-        capture_output=True, text=True,
+        capture_output=True, text=True, encoding="utf-8", errors="replace",
     )
     candidates: list[str] = []
     if sym.returncode == 0 and sym.stdout.strip():
@@ -129,7 +129,7 @@ def stale_checkout_warning(root: Path) -> str | None:
     for ref in dict.fromkeys(candidates):
         rev = subprocess.run(
             ["git", "-C", str(root), "rev-list", "--count", f"HEAD..{ref}"],
-            capture_output=True, text=True,
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
         )
         if rev.returncode == 0 and rev.stdout.strip().isdigit():
             behind = int(rev.stdout.strip())

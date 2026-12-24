@@ -97,7 +97,7 @@ def first_commit_date(change: Path) -> str | None:
     """Return the date git first committed a file in the change folder, or None when it never did."""
     try:
         out = subprocess.run(["git", "-C", str(change), "log", "--diff-filter=A", "--format=%cs", "--", "."],
-                             capture_output=True, text=True, timeout=30)
+                             capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30)
     except (OSError, subprocess.SubprocessError):
         return None
     dates = out.stdout.split() if out.returncode == 0 else []

@@ -223,7 +223,7 @@ def standard_document_homes() -> dict[str, str]:
 
 def _research_markdown_files(root: Path) -> list[str]:
     """Tracked (or disk, outside git) Markdown files under `research/` excluding `research/raw/`."""
-    listed = subprocess.run(["git", "-C", str(root), "ls-files", "-z", "--", "research"], capture_output=True, text=True)
+    listed = subprocess.run(["git", "-C", str(root), "ls-files", "-z", "--", "research"], capture_output=True, text=True, encoding="utf-8", errors="replace")
     if listed.returncode == 0:
         rels = [r for r in listed.stdout.split("\0") if r]
     elif (root / "research").is_dir():
@@ -285,7 +285,7 @@ def misplaced_documents(root: Path) -> list[str]:
     if not document_homes(root):
         return []
     listed = subprocess.run(["git", "-C", str(root), "ls-files", "-z", "--", "*.md", "*.MD"], capture_output=True,
-                            text=True)
+                            text=True, encoding="utf-8", errors="replace")
     if listed.returncode != 0:
         return [f"{SIDE_FILE} declares document_homes, but `git ls-files` failed in {root}, so no document was checked: "
                 + listed.stderr.strip()[:200]]
@@ -375,7 +375,7 @@ def committed_text(root: Path, ref: str, relpath: str) -> str | None:
     """
     def git(*args: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(["git", "-c", "core.hooksPath=/dev/null", "-C", str(root), *args],
-                              capture_output=True, text=True)
+                              capture_output=True, text=True, encoding="utf-8", errors="replace")
     if git("cat-file", "-t", f"{ref}:{relpath}").stdout.strip() != "blob":
         return None
     shown = git("show", f"{ref}:{relpath}")

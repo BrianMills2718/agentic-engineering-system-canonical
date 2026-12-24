@@ -149,7 +149,7 @@ SAFE_GIT = ["-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false"]
 
 
 def _git(repo: Path, *args: str) -> str:
-    proc = subprocess.run(["git", *SAFE_GIT, "-C", str(repo), *args], capture_output=True, text=True)
+    proc = subprocess.run(["git", *SAFE_GIT, "-C", str(repo), *args], capture_output=True, text=True, encoding="utf-8", errors="replace")
     if proc.returncode != 0:
         raise RuntimeError(f"git {' '.join(args)} failed: {proc.stderr.strip()[:300]}")
     return proc.stdout
@@ -168,7 +168,7 @@ def changed_files(repo: Path, base: str = "HEAD") -> list[tuple[str, bool]]:
 
 def _added_symbols(root: Path, base: str, rel: str) -> list[str]:
     """The undeclared public symbols and changed declared signatures this change adds to `rel`."""
-    from lockstep.guard_domain.symbol_gate import added_symbol_problems
+    from lockstep.plumbing.symbol_io import added_symbol_problems
 
     try:
         before: str | None = _git(root, "show", f"{base}:{rel}")

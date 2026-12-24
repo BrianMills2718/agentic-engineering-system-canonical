@@ -178,11 +178,11 @@ def changed_spec_files(root: Path, start: str) -> list[str]:
     """Return sorted `openspec/specs/*/spec.md` paths added or modified since `start` (including untracked files)."""
     diff = subprocess.run(
         ["git", "-C", str(root), "diff", "--name-only", "--diff-filter=AM", start, "--", "openspec/specs"],
-        capture_output=True, text=True, check=True,
+        capture_output=True, text=True, encoding="utf-8", errors="replace", check=True,
     ).stdout.splitlines()
     untracked = subprocess.run(
         ["git", "-C", str(root), "ls-files", "--others", "--exclude-standard", "--", "openspec/specs"],
-        capture_output=True, text=True, check=True,
+        capture_output=True, text=True, encoding="utf-8", errors="replace", check=True,
     ).stdout.splitlines()
     return sorted({p for p in (*diff, *untracked) if p and _is_capability_spec(p) and (root / p).is_file()})
 

@@ -28,7 +28,7 @@ class Runner(Protocol):
 
 
 def git_run(repo: Path, *args: str, check: bool = True) -> str:
-    r = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True)
+    r = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, encoding="utf-8", errors="replace")
     if check and r.returncode:
         raise RuntimeError(f"git {' '.join(args)} failed in {repo}: {r.stderr.strip()}")
     return r.stdout.strip()
@@ -143,7 +143,7 @@ def run_hidden_tests(cwd: Path, test_cmd: str, files: list[str], log: Path) -> d
         report = Path(tmp) / "report.xml"
         args = shlex.join([f"--junitxml={report.as_posix()}", f"--rootdir={cwd.as_posix()}", "-o", "junit_family=xunit1"])
         opts = f"{os.environ.get('PYTEST_ADDOPTS', '')} {args}".lstrip()
-        r = subprocess.run(shell_command(cmd), cwd=cwd, capture_output=True, text=True, env={**os.environ, "PYTEST_ADDOPTS": opts})
+        r = subprocess.run(shell_command(cmd), cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace", env={**os.environ, "PYTEST_ADDOPTS": opts})
         try:
             result: dict[str, Any] = junit_counts(report, cwd, files)
         except (OSError, ValueError, ET.ParseError):

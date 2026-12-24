@@ -143,7 +143,7 @@ class Run:
         if timed:
             return timed_step(self, name, cmd, env)
         result = subprocess.run(
-            cmd, cwd=cwd or self.repo, shell=shell, capture_output=True, text=True,
+            cmd, cwd=cwd or self.repo, shell=shell, capture_output=True, text=True, encoding="utf-8", errors="replace",
             env={**os.environ, "NO_COLOR": "1", **(env or {})},
         )
         self.say(f"ship: {name}: exit status {result.returncode} ({time.monotonic() - started:.1f} s)")
@@ -157,7 +157,7 @@ class Run:
 
 def git(repo: Path, *args: str) -> str:
     """Return git's stripped stdout, raising on failure."""
-    return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, check=True).stdout.strip()
+    return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, encoding="utf-8", errors="replace", check=True).stdout.strip()
 
 
 def merge_base(repo: Path) -> str:
@@ -195,7 +195,7 @@ def one_page_plan_gaps(text: str) -> list[str] | None:
 
 def committed_plan_pages(repo: Path) -> list[str]:
     """Every tracked `.md` file under `docs/plans/`."""
-    listed = subprocess.run(["git", "-C", str(repo), "ls-files", "-z", "--", PLANS_DIR], capture_output=True, text=True)
+    listed = subprocess.run(["git", "-C", str(repo), "ls-files", "-z", "--", PLANS_DIR], capture_output=True, text=True, encoding="utf-8", errors="replace")
     return sorted(path for path in listed.stdout.split("\0") if path.endswith(".md")) if listed.returncode == 0 else []
 
 

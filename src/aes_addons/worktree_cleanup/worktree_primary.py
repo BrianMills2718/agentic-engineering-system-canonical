@@ -91,7 +91,7 @@ def fast_forward_primary(repo: Path, base: str | None, found: list[Lane], apply:
     if not os.access(primary, os.W_OK) and tool is not None and tool.exists():
         log(f"  {primary} is read-only (canonical lock); moving it with {tool.name} --sync")
         done = subprocess.run([sys.executable, str(tool), "--sync", str(primary), "--quiet"],
-                              capture_output=True, text=True, timeout=REMOVE_TIMEOUT, check=False)
+                              capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=REMOVE_TIMEOUT, check=False)
     else:
         done = git(primary, "merge", "--ff-only", "-q", new)
     if done.returncode != 0:

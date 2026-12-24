@@ -52,7 +52,7 @@ def parse_post_status(data: Any) -> bool:
 
 def post_status(run: Any, head: str, check: str, gh: str = "gh") -> None:
     """Post the `ship` success status on `head`; a refused post is logged and the run goes on."""
-    tree = subprocess.run(["git", "-C", str(run.repo), "rev-parse", f"{head}^{{tree}}"], capture_output=True, text=True).stdout.strip()
+    tree = subprocess.run(["git", "-C", str(run.repo), "rev-parse", f"{head}^{{tree}}"], capture_output=True, text=True, encoding="utf-8", errors="replace").stdout.strip()
     description = f"{check} passed on tree {tree[:12]}"
     if len(description) > 140:  # GitHub's limit for a status description
         description = description[:137] + "..."
@@ -72,7 +72,7 @@ def ruleset_body() -> dict[str, Any]:
 
 
 def _gh(args: list[str], body: str | None = None) -> subprocess.CompletedProcess:
-    return subprocess.run([shutil.which("gh") or "gh", *args], input=body, capture_output=True, text=True)
+    return subprocess.run([shutil.which("gh") or "gh", *args], input=body, capture_output=True, text=True, encoding="utf-8", errors="replace")
 
 
 def ruleset_main(argv: list[str] | None = None) -> int:

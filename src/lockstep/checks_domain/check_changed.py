@@ -241,7 +241,7 @@ def _commit_plans(root: Path, base: str) -> list[ChangePlan]:
     if not base:
         return []
     found = subprocess.run(["git", "-C", str(root), "log", "--format=%B%x00", f"{base}..HEAD"],
-                           capture_output=True, text=True)
+                           capture_output=True, text=True, encoding="utf-8", errors="replace")
     ids: list[str] = []
     for message in found.stdout.split("\0") if found.returncode == 0 else []:
         ids += _listed(outside_fences(message), WORDING_ONLY)
@@ -279,7 +279,7 @@ def compare_with(root: Path, base: str) -> str | None:
     """
     if not base_exists(root, base):
         return None
-    found = subprocess.run(["git", "-C", str(root), "merge-base", base, "HEAD"], capture_output=True, text=True)
+    found = subprocess.run(["git", "-C", str(root), "merge-base", base, "HEAD"], capture_output=True, text=True, encoding="utf-8", errors="replace")
     return found.stdout.strip() if found.returncode == 0 and found.stdout.strip() else base
 
 

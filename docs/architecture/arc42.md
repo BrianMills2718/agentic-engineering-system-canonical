@@ -65,25 +65,25 @@ Enforceable package boundaries live in [model.c4](model.c4). Running `uv run loc
 
 ```mermaid
 flowchart TD
+    ls_addons["Optional add-ons (aes_addons)"]
     ls_checks["Checks domain (lockstep.checks_domain)"]
     ls_cli["Lockstep CLI & shims"]
     ls_contracts["Contracts (lockstep.contracts)"]
     ls_guard["Guard domain (lockstep.guard_domain)"]
     ls_plumbing["Plumbing (lockstep.plumbing)"]
     ls_ship["Ship domain (lockstep.ship_domain)"]
+    ls_addons -->|"uses cross-platform lock helpers"| ls_plumbing
     ls_checks -->|"imports"| ls_contracts
-    ls_checks -->|"checks declared exports via symbol_gate"| ls_guard
     ls_checks -->|"imports"| ls_plumbing
-    ls_checks -->|"maintainability check uses ship_sprawl budgets"| ls_ship
+    ls_cli -->|"dispatches optional add-on commands"| ls_addons
     ls_cli -->|"imports"| ls_checks
     ls_cli -->|"imports"| ls_contracts
     ls_cli -->|"imports"| ls_guard
     ls_cli -->|"imports"| ls_plumbing
     ls_cli -->|"imports"| ls_ship
-    ls_guard -->|"runs layout, source, wiki & index checks"| ls_checks
+    ls_guard -->|"runs layout and wiki checks"| ls_checks
     ls_guard -->|"imports"| ls_contracts
     ls_guard -->|"imports"| ls_plumbing
-    ls_guard -->|"computes default line budget via ship_sprawl"| ls_ship
     ls_plumbing -->|"imports shared contracts and constants"| ls_contracts
     ls_ship -->|"runs changed-spec & docstring sync checks"| ls_checks
     ls_ship -->|"imports"| ls_contracts
@@ -92,7 +92,7 @@ flowchart TD
 
 <!-- /lockstep arch-diagram -->
 
-*Note: optional switchable add-ons under `src/aes_addons/` live outside the core `lockstep` package diagram above and carry their own separate maintainability budget.*
+*Note: `docs/architecture/model.c4` enforces a strict acyclic DAG (`cli -> {guard, ship} -> checks -> plumbing -> contracts`, and `aes_addons -> plumbing`) with zero domain-to-domain cycles.*
 
 | Layer / Package | Role | Key boundary |
 | --- | --- | --- |

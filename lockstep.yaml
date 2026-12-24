@@ -6,7 +6,7 @@ checks:
   docs: block
   layout: block
   maintainability: block
-  mutation: block
+  mutation: off  # opt-in via `lockstep check mutation`; not run inside fast verify.py
   seams: block
 docs:
   require_status_review: true

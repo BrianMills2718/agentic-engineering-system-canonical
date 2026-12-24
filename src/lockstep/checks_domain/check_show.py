@@ -117,7 +117,7 @@ def verdicts_dir() -> Path:
 
 def _repo_name(repo: Path) -> str:
     """owner/name from origin, computed as record_gate_verdict computes it; the path when there is no origin."""
-    done = subprocess.run(["git", "-C", str(repo), "remote", "get-url", "origin"], capture_output=True, text=True)
+    done = subprocess.run(["git", "-C", str(repo), "remote", "get-url", "origin"], capture_output=True, text=True, encoding="utf-8", errors="replace")
     found = ORIGIN_NAME.search(done.stdout.strip()) if done.returncode == 0 else None
     return "/".join(found.groups()) if found else str(repo)
 

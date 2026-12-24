@@ -16,18 +16,18 @@ def git_env() -> dict[str, str]:
 
 def git(repo: Path, *args: str) -> str:
     """Return git's unstripped stdout in `repo`; raise CalledProcessError when git fails."""
-    return subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True, text=True).stdout
+    return subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True, text=True, encoding="utf-8", errors="replace").stdout
 
 
 def git_read(repo: Path, *args: str) -> str | None:
     """Return git's unstripped stdout in `repo` with hook GIT_ variables removed, or None when git fails."""
-    done = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, env=git_env(), check=False)
+    done = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, encoding="utf-8", errors="replace", env=git_env(), check=False)
     return done.stdout if done.returncode == 0 else None
 
 
 def git_or_empty(repo: Path, *args: str) -> str:
     """Return git's stripped stdout in `repo`, or '' when git fails."""
-    done = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, check=False)
+    done = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
     return done.stdout.strip() if done.returncode == 0 else ""
 
 
@@ -40,7 +40,7 @@ def git_bytes_or_none(repo: Path, *args: str) -> bytes | None:
 def default_branch(repo: Path) -> str:
     """Return origin's default branch as a short ref (e.g. `origin/main`), or `origin/main` when origin/HEAD is unset."""
     done = subprocess.run(["git", "-C", str(repo), "symbolic-ref", "-q", "--short", "refs/remotes/origin/HEAD"],
-                          capture_output=True, text=True, errors="replace", check=False)
+                          capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
     return (done.stdout.strip() if done.returncode == 0 else "") or "origin/main"
 
 

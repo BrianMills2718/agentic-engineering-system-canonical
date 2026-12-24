@@ -36,7 +36,7 @@ def _env_with_src(repo: Path) -> dict[str, str]:
 
 
 def _git(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, check=False)
+    return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
 
 
 def _merge_base(repo: Path, base_ref: str) -> str:
@@ -47,7 +47,7 @@ def _merge_base(repo: Path, base_ref: str) -> str:
 def _run_py(repo: Path, args: list[str]) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [sys.executable, *args], cwd=repo, env=_env_with_src(repo),
-        capture_output=True, text=True, check=False,
+        capture_output=True, text=True, encoding="utf-8", errors="replace", check=False,
     )
 
 
@@ -177,9 +177,15 @@ def _check_prior_art(repo: Path, base: str) -> int:
 
 
 def _check_md_cap(repo: Path) -> int:
-    script = Path(os.environ.get("MD_FILE_CAP") or (Path.home() / "code2" / "workspace" / "scripts" / "md_file_cap.py"))
-    if not script.is_file():
-        print("md-file-cap: skipped (workspace script absent)")
+    env_script = os.environ.get("MD_FILE_CAP")
+    candidates = [
+        Path(env_script) if env_script else None,
+        # Optional legacy POSIX workspace script (uses signal.SIGHUP and ~/code2); skip unless explicitly installed there.
+        Path.home() / "code2" / "workspace" / "scripts" / "md_file_cap.py",
+    ]
+    script = next((c for c in candidates if c is not None and c.is_file()), None)
+    if script is None:
+        print("md-file-cap: skipped (optional external workspace script not installed)")
         return 0
     res = _run_py(repo, [str(script), "--repo", ".", "--ref", "HEAD"])
     out = res.stdout + res.stderr

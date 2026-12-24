@@ -94,11 +94,11 @@ import sys
 from ruamel.yaml import YAML
 from ruamel.yaml.error import YAMLError
 
+from lockstep.contracts import DEFAULT_HUMAN_PATTERN
 from lockstep.plumbing.checks_config import CHECK_NAMES, DEFAULT_OFF, DEFAULT_WARN
-from lockstep.checks_domain.check_sources import DEFAULT_HUMAN_PATTERN
 from lockstep.plumbing.layout_io import standard_document_homes
-from lockstep.ship_domain.ship_sprawl import default_max_prod_lines
 from lockstep.plumbing.side_file import guard_mode
+from lockstep.plumbing.sprawl_io import default_max_prod_lines
 
 SOURCE = "git+https://github.com/BrianMills2718/agentic-engineering-system-canonical"
 _PINNED_FALLBACK_REF = "v0.2.0"
@@ -128,7 +128,7 @@ def _default_source() -> str:
     if (pkg_root / ".git").exists():
         for ref in ("origin/main", "HEAD"):
             done = subprocess.run(["git", "-C", str(pkg_root), "rev-parse", "-q", "--verify", f"{ref}^{{commit}}"],
-                                  capture_output=True, text=True)
+                                  capture_output=True, text=True, encoding="utf-8", errors="replace")
             sha = done.stdout.strip()
             if done.returncode == 0 and re.fullmatch(r"[0-9a-f]{40}", sha):
                 return f"{SOURCE}@{sha}"
@@ -142,7 +142,7 @@ def owner_from_origin(url: str) -> str | None:
 
 
 def _origin_owner(root: Path) -> str | None:
-    done = subprocess.run(["git", "-C", str(root), "remote", "get-url", "origin"], capture_output=True, text=True)
+    done = subprocess.run(["git", "-C", str(root), "remote", "get-url", "origin"], capture_output=True, text=True, encoding="utf-8", errors="replace")
     return owner_from_origin(done.stdout) if done.returncode == 0 else None
 
 
@@ -438,7 +438,7 @@ def _gitignore(path: Path) -> str:
 
 def _hooks_path_note(root: Path) -> str | None:
     """Warn when git's `core.hooksPath` overrides `lefthook.yml` so users verify active hook execution (`Q27`)."""
-    done = subprocess.run(["git", "-C", str(root), "config", "--get", "core.hooksPath"], capture_output=True, text=True)
+    done = subprocess.run(["git", "-C", str(root), "config", "--get", "core.hooksPath"], capture_output=True, text=True, encoding="utf-8", errors="replace")
     configured = done.stdout.strip() if done.returncode == 0 else ""
     if configured and configured not in (".githooks", ".git/hooks"):
         return (f"git core.hooksPath is set to {configured!r}, which overrides lefthook.yml; "

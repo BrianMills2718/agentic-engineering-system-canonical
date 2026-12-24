@@ -33,31 +33,16 @@ from pathlib import Path
 import sys
 from typing import Any
 
-LOG_DIR_ENV = "LOCKSTEP_LOG_DIR"
+from lockstep.plumbing.hook_io import (
+    LOG_DIR_ENV,
+    _default_state_dir,
+    append_event,
+    log_dir,
+    log_refresh,
+    main_checkout,
+)
+
 _DECISIONS = ("pass", "allow", "would_block", "deny")
-
-
-def main_checkout(root: Path) -> Path:
-    """Return the repository's primary checkout path, shared across all linked worktrees."""
-    dot_git = root / ".git"
-    if dot_git.is_file():
-        line = dot_git.read_text(encoding="utf-8", errors="replace").strip()
-        if line.startswith("gitdir:"):
-            gitdir = Path(line.removeprefix("gitdir:").strip())
-            if not gitdir.is_absolute():
-                gitdir = (root / gitdir).resolve()
-            common = gitdir.parent.parent
-            if gitdir.parent.name == "worktrees":
-                if common.name == ".git":
-                    return common.parent
-                if common.name.endswith(".git"):
-                    return common.parent / common.name.removesuffix(".git")
-    return root.resolve()
-
-
-def _default_state_dir() -> Path:
-    state = os.environ.get("XDG_STATE_HOME", "").strip() or str(Path.home() / ".local" / "state")
-    return Path(state).expanduser() / "lockstep"
 
 
 def _default_ship_log_dir() -> Path:
@@ -68,61 +53,6 @@ def _default_ship_log_dir() -> Path:
         return workspace / ".ship-logs"
     state = os.environ.get("XDG_STATE_HOME", "").strip() or str(Path.home() / ".local" / "state")
     return Path(state).expanduser() / "ship" / "logs"
-
-
-def log_dir(root: Path) -> Path:
-    """Return the hook log directory for `root` (`$LOCKSTEP_LOG_DIR`, else `$XDG_STATE_HOME/lockstep/<repo>`)."""
-    override = os.environ.get(LOG_DIR_ENV, "").strip()
-    if override:
-        folder = Path(override).expanduser()
-        return folder if folder.is_absolute() else root / folder
-    return _default_state_dir() / main_checkout(root).name
-
-
-def append_event(root: Path, record: dict[str, Any], *, stderr_prefix: str = "lockstep-hook") -> None:
-    """Append one JSONL telemetry event for `root`; I/O errors warn on stderr and never fail the hook."""
-    payload = {
-        "at": dt.datetime.now(dt.timezone.utc).isoformat(),
-        "project": str(root),
-        "repository": str(main_checkout(root)),
-        **record,
-    }
-    try:
-        folder = log_dir(root)
-        folder.mkdir(parents=True, exist_ok=True)
-        with (folder / f"hook-{dt.date.today().isoformat()}.jsonl").open("a", encoding="utf-8") as fh:
-            fh.write(json.dumps(payload) + "\n")
-    except (OSError, RuntimeError) as exc:
-        print(f"{stderr_prefix}: could not write the guard log ({exc}); set {LOG_DIR_ENV} to a writable folder",
-              file=sys.stderr)
-
-
-def log_refresh(
-    root: Path | None,
-    client: str | None,
-    tool: str | None,
-    changed: list[str] | None,
-    elapsed_ms: int,
-    *,
-    error: str | None = None,
-) -> None:
-    """Append one `post_refresh` telemetry event when invoked via a client hook inside a repository."""
-    if not client or root is None:
-        return
-    rewrote = list(changed or [])
-    outcome = "error" if error else ("rewrote" if rewrote else "noop")
-    record: dict[str, Any] = {
-        "event": "post_refresh",
-        "client": client,
-        "tool": tool,
-        "outcome": outcome,
-        "rewrote": rewrote,
-        "rewrote_count": len(rewrote),
-        "elapsed_ms": max(0, elapsed_ms),
-    }
-    if error:
-        record["error"] = error
-    append_event(root, record, stderr_prefix="lockstep refresh")
 
 
 def log_session_start(

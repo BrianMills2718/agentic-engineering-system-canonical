@@ -157,11 +157,20 @@ def test_modified_governed_code_requires_status_review_or_attestation(tmp_path, 
     out = capsys.readouterr().out
     assert "status_not_reviewed" in out and "src/pkg/feature.py" in out
 
-    # Explicit Status-unchanged: attestation (3+ words) in commit message passes cleanly.
+    # Attesting a DIFFERENT file does NOT bypass src/pkg/feature.py.
     subprocess.run(["git", "-C", str(repo), "add", "-A"], check=True)
     subprocess.run(
         ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm",
-         "refactor: adjust return value\n\nStatus-unchanged: internal return tweak without user-facing behavior change"],
+         "refactor: adjust return value\n\nStatus-unchanged: other.py — unrelated refactor without behavior change"],
+        check=True,
+    )
+    assert run(["docs", "--repo", str(repo)]) == 1
+    assert "status_not_reviewed" in capsys.readouterr().out
+
+    # Matching per-file Status-unchanged: attestation (3+ words) in commit message passes cleanly.
+    subprocess.run(
+        ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "--allow-empty", "-qm",
+         "chore: attest status\n\nStatus-unchanged: feature.py — internal return tweak without user-facing behavior change"],
         check=True,
     )
     assert run(["docs", "--repo", str(repo)]) == 0

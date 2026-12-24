@@ -98,7 +98,7 @@ def _changed_files_from_base(repo: Path) -> list[str] | None:
         return None
     done = subprocess.run(
         ["git", "-C", str(repo), "diff", "--name-only", f"{base}..HEAD"],
-        capture_output=True, text=True,
+        capture_output=True, text=True, encoding="utf-8", errors="replace",
     )
     if done.returncode != 0:
         return None
@@ -251,7 +251,7 @@ def remote_ref_sha(repo: Path, remote_ref: str) -> str | None:
     """Return the 40-char SHA of `remote_ref` on `origin`, `''` if absent on a reachable remote, or `None` on error."""
     done = subprocess.run(
         ["git", "-C", str(repo), "ls-remote", "origin", remote_ref],
-        capture_output=True, text=True,
+        capture_output=True, text=True, encoding="utf-8", errors="replace",
     )
     if done.returncode != 0:
         return None
@@ -266,7 +266,7 @@ def is_ancestor(repo: Path, ancestor: str, descendant: str = "HEAD") -> bool:
     """Return True when `ancestor` is an ancestor of `descendant` in `repo`."""
     return subprocess.run(
         ["git", "-C", str(repo), "merge-base", "--is-ancestor", ancestor, descendant],
-        capture_output=True, text=True,
+        capture_output=True, text=True, encoding="utf-8", errors="replace",
     ).returncode == 0
 
 

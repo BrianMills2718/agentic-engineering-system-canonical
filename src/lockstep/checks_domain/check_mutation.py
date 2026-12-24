@@ -88,7 +88,7 @@ def title(name: str) -> str:
 
 def _origin(tree: Path) -> tuple[str, str] | None:
     """(owner, name) of the tree's origin remote, or None."""
-    done = subprocess.run(["git", "-C", str(tree), "remote", "get-url", "origin"], capture_output=True, text=True)
+    done = subprocess.run(["git", "-C", str(tree), "remote", "get-url", "origin"], capture_output=True, text=True, encoding="utf-8", errors="replace")
     match = OWNER_NAME.search(done.stdout.strip()) if done.returncode == 0 else None
     return (match.group(1), match.group(2)) if match else None
 
@@ -96,7 +96,7 @@ def _origin(tree: Path) -> tuple[str, str] | None:
 def state_dir(tree: Path) -> Path:
     """Where this repository's last survivors and progress are kept: `<git-common-dir>/lockstep-mutation`."""
     done = subprocess.run(["git", "-C", str(tree), "rev-parse", "--path-format=absolute", "--git-common-dir"],
-                          capture_output=True, text=True)
+                          capture_output=True, text=True, encoding="utf-8", errors="replace")
     if done.returncode:
         return tree / ".lockstep-mutation"
     return Path(done.stdout.strip()) / "lockstep-mutation"
@@ -125,7 +125,7 @@ def keep_agent_issue(repo: str, title_: str, body: str, key: list[str], state: P
         last = None
     try:
         found = subprocess.run(["gh", "issue", "list", "-R", repo, "--state", "open", "--search",
-                                f'"{title_}" in:title', "--json", "number"], capture_output=True, text=True, timeout=60)
+                                f'"{title_}" in:title', "--json", "number"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60)
         if found.returncode:
             return "issue not checked (gh failed)"
         open_now = json.loads(found.stdout or "[]")
@@ -134,13 +134,13 @@ def keep_agent_issue(repo: str, title_: str, body: str, key: list[str], state: P
             done = "nothing flagged"
         elif not open_now:
             made = subprocess.run(["gh", "issue", "create", "-R", repo, "--title", title_, "--body", body,
-                                   "--label", "owner:agent"], capture_output=True, text=True, timeout=60)
+                                   "--label", "owner:agent"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60)
             ok = made.returncode == 0
             done = f"opened {made.stdout.strip()}" if ok else "issue not opened (gh failed)"
         elif key != last:
             num = str(open_now[0]["number"])
             made = subprocess.run(["gh", "issue", "comment", num, "-R", repo, "--body",
-                                   "The list changed.\n\n" + body], capture_output=True, text=True, timeout=60)
+                                   "The list changed.\n\n" + body], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60)
             ok = made.returncode == 0
             done = f"commented on #{num}" if ok else "issue comment failed"
         else:
@@ -252,7 +252,7 @@ def read_status(mutmut: Path, tree: Path, env: dict) -> tuple[int, dict[str, str
     """(exit code, mutant key -> status) from `mutmut results --all true`."""
     try:
         res = subprocess.run([str(mutmut), "results", "--all", "true"], cwd=tree, env=env, capture_output=True,
-                             text=True, timeout=600)
+                             text=True, encoding="utf-8", errors="replace", timeout=600)
     except subprocess.TimeoutExpired:
         return -1, {}
     return res.returncode, parse_results(res.stdout)
@@ -287,7 +287,7 @@ def show_diffs(mutmut: Path, keys: list[str], tree: Path, env: dict) -> dict[str
     diffs = {}
     for key in keys:
         try:
-            got = subprocess.run([str(mutmut), "show", key], cwd=tree, env=env, capture_output=True, text=True,
+            got = subprocess.run([str(mutmut), "show", key], cwd=tree, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace",
                                  timeout=60)
         except subprocess.TimeoutExpired:
             continue

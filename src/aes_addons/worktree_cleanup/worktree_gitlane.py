@@ -49,7 +49,7 @@ def git(repo: Path, *args: str, timeout: int = 60, env: dict[str, str] | None = 
     # --no-optional-locks keeps `git status` from rewriting the index, whose age is the idle signal.
     cmd = ["git", "--no-optional-locks", "-C", str(repo), *args]
     try:
-        return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, env=env, check=False)
+        return subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout, env=env, check=False)
     except subprocess.TimeoutExpired:
         # A timeout is a failed step for the caller to report, never a crash that skips the summary.
         return subprocess.CompletedProcess(cmd, 124, "", f"timed out after {timeout} seconds")
@@ -112,7 +112,7 @@ def merged_pr_at(repo: Path, branch: str | None, tip: str) -> int | None:
     gh = gh_for(slug)
     try:
         out = subprocess.run([gh, "pr", "list", "-R", slug, "--head", branch, "--state", "merged",
-                              "--json", "number,headRefOid"], capture_output=True, text=True, timeout=30, check=False)
+                              "--json", "number,headRefOid"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30, check=False)
         prs = json.loads(out.stdout or "[]") if out.returncode == 0 else []
     except (OSError, subprocess.TimeoutExpired, ValueError):
         return None
@@ -126,7 +126,7 @@ def merged_pr_heads(repo: Path) -> set[tuple[str, str]]:
         return set()
     try:
         out = subprocess.run([gh_for(slug), "pr", "list", "-R", slug, "--state", "merged", "--limit", "500",
-                              "--json", "headRefName,headRefOid"], capture_output=True, text=True, timeout=30, check=False)
+                              "--json", "headRefName,headRefOid"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30, check=False)
         prs = json.loads(out.stdout or "[]") if out.returncode == 0 else []
     except (OSError, subprocess.TimeoutExpired, ValueError):
         return set()
@@ -137,7 +137,7 @@ def repo_is_private(repo: Path, slug: str) -> bool:
     """True only when GitHub, asked through the owner's gh wrapper, says the repository is private."""
     try:
         out = subprocess.run([gh_for(slug), "repo", "view", slug, "--json", "isPrivate"],
-                             capture_output=True, text=True, timeout=30, check=False)
+                             capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30, check=False)
         return out.returncode == 0 and json.loads(out.stdout or "{}").get("isPrivate") is True
     except (OSError, subprocess.TimeoutExpired, ValueError):
         return False
