@@ -61,30 +61,21 @@ def _print_tail(out: str, lines: int = 20) -> None:
         print(tail)
 
 
-def _check_doc_facts(repo: Path) -> int:
-    code = (
-        "import sys; from pathlib import Path; "
-        "from lockstep.checks_domain.project_facts import project_facts; "
-        "stale = project_facts(Path(sys.argv[1]), check=True); "
-        "print(f'Declared fact projections stale: {len(stale)}'); "
-        "print('\\n'.join(stale)) if stale else None; "
-        "sys.exit(1 if stale else 0)"
-    )
-    res = _run_py(repo, ["-c", code, str(repo)])
-    if res.stdout:
-        print(res.stdout, end="")
-    if res.stderr:
-        print(res.stderr, end="", file=sys.stderr)
+def _emit_res(res: subprocess.CompletedProcess[str]) -> int:
+    if res.stdout: print(res.stdout, end="")
+    if res.stderr: print(res.stderr, end="", file=sys.stderr)
     return res.returncode
+
+
+def _check_doc_facts(repo: Path) -> int:
+    code = ("import sys; from pathlib import Path; from lockstep.checks_domain.project_facts import project_facts; "
+            "stale = project_facts(Path(sys.argv[1]), check=True); print(f'Declared fact projections stale: {len(stale)}'); "
+            "print('\\n'.join(stale)) if stale else None; sys.exit(1 if stale else 0)")
+    return _emit_res(_run_py(repo, ["-c", code, str(repo)]))
 
 
 def _check_instructions(repo: Path) -> int:
-    res = _run_py(repo, ["-c", 'import sys; from lockstep.checks_cli import run; sys.exit(run(["instructions"]))'])
-    if res.stdout:
-        print(res.stdout, end="")
-    if res.stderr:
-        print(res.stderr, end="", file=sys.stderr)
-    return res.returncode
+    return _emit_res(_run_py(repo, ["-c", 'import sys; from lockstep.checks_cli import run; sys.exit(run(["instructions"]))']))
 
 
 def _check_trace(repo: Path, accepted_path: Path, now_path: Path, trace_repo: Path) -> int:
@@ -93,6 +84,11 @@ def _check_trace(repo: Path, accepted_path: Path, now_path: Path, trace_repo: Pa
         ["-c", "import sys; from lockstep.checks_cli import run; sys.exit(run(sys.argv[1:]))",
          "trace", "--repo", str(trace_repo)],
     )
+    out = res.stdout + res.stderr
+    if not any(line.startswith(("RESULT trace ", "trace: skipped (off)")) for line in out.splitlines()):
+        _print_tail(out)
+        print("check-trace: the trace check did not run")
+        return 1
     findings = sorted({
         MULTI_SPACE_RE.sub(" ", TRACE_PAREN_RE.sub("", line))
         for line in res.stdout.splitlines()

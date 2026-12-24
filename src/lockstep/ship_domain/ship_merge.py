@@ -8,7 +8,7 @@ Steps (printed and appended to `$SHIP_LOG_DIR/<date>.log`): clean non-default br
 sprawl, and public privacy gates; prepare fresh worktree env and run check (`make check`, cached by tree hash
 unless `--recheck`); verify clean tree/HEAD; push, open/merge PR pinned to HEAD, read back MERGED, and sweep lanes.
 
-Status: Active on Windows and Linux; runs all merge gates, auto-settles generated doc conflicts, and merges PRs safely.
+Status: Active on Windows and Linux; runs merge gates, repo-scoped check cache, auto-settles generated doc conflicts, and merges PRs safely.
 
 Implements: ship-merge/do-not-delete-the-caller-s-live-working-directory
 Implements: ship-merge/install-ship-as-a-command-from-the-public-repository
@@ -203,7 +203,7 @@ def _run_tree_check(run: Run, repo: Path, head: str, check_cmd: str, recheck: bo
     """Run (or reuse cached pass for) `check_cmd` on `head`'s tree; return failure message or None."""
     check_cmd, fast_lane = resolve_doc_fast_check(run, repo, check_cmd, committed)
     tree = git(repo, "rev-parse", "HEAD^{tree}")
-    passed = None if recheck else already_passed(tree, check_cmd)
+    passed = None if recheck else already_passed(tree, check_cmd, repo=repo)
     if passed:
         run.say(f"ship: check skipped: tree {tree[:12]} already passed `{check_cmd}` at {passed.get('time')} "
                 f"(head {str(passed.get('head'))[:8]})")

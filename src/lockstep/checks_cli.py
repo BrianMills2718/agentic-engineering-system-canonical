@@ -303,15 +303,7 @@ def _run_parts(repo: Path, *, as_json: bool, md: bool) -> int:
 
 
 def run_show(argv: list[str]) -> int:
-    """`lockstep show FILE [--repo PATH]`: print the requirements a file implements; exit 0.
-
-
-    Args:
-        argv: The file, then options.
-
-    Returns:
-        0, or 2 when the options cannot be read.
-    """
+    """`lockstep show FILE [--repo PATH]`: print the requirements a file implements; exit 0 (or 2 on bad options)."""
     ap = argparse.ArgumentParser(prog="lockstep show", description="the requirements a file implements")
     ap.add_argument("file")
     ap.add_argument("--repo", type=Path, default=Path.cwd())
@@ -375,12 +367,9 @@ def _core_model(root: Path, args: argparse.Namespace, cfg: Config) -> int:
         print(f'RESULT core-model skipped="{result.skipped}" exit=0')
         return 0
     if not result.ok:
-        changed_list = ", ".join(result.specs_changed)
-        print(
-            f"missing-core-model AGENTS.md  ({len(result.specs_changed)} spec(s) changed: {changed_list}; "
-            "add a `## Core Model` section to AGENTS.md stating core primitives, boundaries, and `openspec/specs/` links, "
-            "or set `prototype_exempt: true` / `checks: {core-model: off}` in lockstep.yaml)"
-        )
+        print(f"missing-core-model AGENTS.md  ({len(result.specs_changed)} spec(s) changed: {', '.join(result.specs_changed)}; "
+              "add a `## Core Model` section to AGENTS.md stating core primitives, boundaries, and `openspec/specs/` links, "
+              "or set `prototype_exempt: true` / `checks: {core-model: off}` in lockstep.yaml)")
     failed = int(not result.ok)
     print(f"RESULT core-model specs_changed={len(result.specs_changed)} has_core_model={int(result.has_core_model)} exit={failed}")
     return failed
@@ -409,14 +398,7 @@ _OPTIONS: dict[str, list[tuple[tuple[str, ...], dict]]] = {
 
 
 def run(argv: list[str]) -> int:
-    """Run the named check, `argv[0]`, with its options and apply its mode.
-
-    Args:
-        argv: The check name, then its options.
-
-    Returns:
-        The exit status described in the module docstring.
-    """
+    """Run the named check, `argv[0]`, with its options and apply its mode."""
     ap = argparse.ArgumentParser(prog="lockstep check", description="run one commit check")
     sub = ap.add_subparsers(dest="name", required=True)
     for name in CHECK_NAMES:
@@ -461,8 +443,13 @@ def run(argv: list[str]) -> int:
 _PRE_PUSH_SKIP = frozenset({"arch", "test-first", "project", "layout"})
 
 
+def _git_ok(root: Path, ref: str) -> bool:
+    return subprocess.run(["git", "-C", str(root), "rev-parse", "-q", "--verify", ref],
+                          capture_output=True, text=True, encoding="utf-8", errors="replace").returncode == 0
+
+
 def run_pre_push(argv: list[str]) -> int:
-    """Run the default cross-platform pre-push Lockstep check suite (whole-tree layout + fast checks)."""
+    """Run the default cross-platform pre-push Lockstep check suite (whole-tree layout + arch + fast checks)."""
     ap = argparse.ArgumentParser(prog="lockstep pre-push", description="run the default pre-push check suite")
     ap.add_argument("--repo", type=Path, default=Path.cwd())
     try:
@@ -470,19 +457,12 @@ def run_pre_push(argv: list[str]) -> int:
     except SystemExit as exit_:
         return int(exit_.code or 0) if isinstance(exit_.code, int) else 2
     root = args.repo
-    has_head = subprocess.run(
-        ["git", "-C", str(root), "rev-parse", "-q", "--verify", "HEAD"],
-        capture_output=True, text=True, encoding="utf-8", errors="replace",
-    ).returncode == 0
-    if has_head:
+    if _git_ok(root, "HEAD"):
         from lockstep.checks_domain.check_layout import main as whole_tree_main
-        rc = whole_tree_main(["--repo", str(root)])
-        if rc != 0:
-            return rc
+        base = next((r for r in ("origin/main", "origin/master") if _git_ok(root, f"{r}^{{commit}}")), "HEAD")
+        if (rc := whole_tree_main(["--repo", str(root), "--base", base])) != 0: return rc
+    if (root / ".importlinter").is_file() or any((root / "docs/architecture").glob("*.c4")):
+        if (rc := run(["arch", "check", "--repo", str(root)])) != 0: return rc
     for name in CHECK_NAMES:
-        if name in _PRE_PUSH_SKIP:
-            continue
-        rc = run([name, "--repo", str(root)])
-        if rc != 0:
-            return rc
+        if name not in _PRE_PUSH_SKIP and (rc := run([name, "--repo", str(root)])) != 0: return rc
     return 0

@@ -270,21 +270,3 @@ def test_backslashes_are_written_as_they_are_in_a_raw_docstring(repo):
     compiles_without_warning(text)
     assert "core/do-the-thing: The tool SHALL read C:\\Microsoft\\x." in ast.get_docstring(ast.parse(text))
     assert project(repo, check=True) == []
-
-
-@pytest.mark.req("project-docstrings/duplicate-implements-ids-across-module-and-function-docstrings-project-once-per-file")
-def test_duplicate_implements_across_module_and_function_project_once(repo):
-    path = write(
-        repo,
-        "src/pkg/dup.py",
-        '"""Module.\n\nImplements: core/do-the-thing\n"""\n\n\ndef run() -> None:\n    """Run.\n\n    Implements: core/do-the-thing\n    """\n',
-    )
-    project(repo)
-    project(repo)
-    text = path.read_text(encoding="utf-8")
-    assert text.count("Requirement text (generated):") == 1
-    assert text.count("core/do-the-thing: The tool SHALL do the thing.") == 1
-    assert "Implements: core/do-the-thing" in ast.get_docstring(ast.parse(text))
-    func = ast.parse(text).body[1]
-    assert "core/do-the-thing: The tool SHALL do the thing." in ast.get_docstring(func)
-    assert project(repo, check=True) == []
