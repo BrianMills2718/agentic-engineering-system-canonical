@@ -154,7 +154,7 @@ def _scan(lane: Lane) -> subprocess.CompletedProcess:
         return subprocess.CompletedProcess(["gitleaks"], 127, "", "gitleaks is not installed, so the rescue cannot be scanned")
     cmd = [tool, "git", "--pre-commit", "--staged", "--no-banner", "--no-color", "--redact", str(lane.path)]
     try:
-        done = subprocess.run(cmd, capture_output=True, text=True, timeout=REMOVE_TIMEOUT, check=False)
+        done = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=REMOVE_TIMEOUT, check=False)
     except subprocess.TimeoutExpired:
         return subprocess.CompletedProcess(cmd, 124, "", "gitleaks timed out")
     if done.returncode == 1:  # gitleaks' exit code for a finding; its log lines name no file

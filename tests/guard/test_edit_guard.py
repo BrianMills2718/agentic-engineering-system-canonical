@@ -1008,3 +1008,43 @@ def test_malformed_lockstep_yaml_fails_closed_in_derived_target_guard(tmp_path):
     out = decide({"tool_name": "Edit", "cwd": str(tmp_path), "tool_input": {"file_path": str(tmp_path / "README.md")}})
     assert out is not None and out["hookSpecificOutput"]["permissionDecision"] == "deny"
     assert "lockstep.yaml" in out["hookSpecificOutput"]["permissionDecisionReason"]
+
+
+def test_editing_inside_arch_diagram_or_specs_block_is_refused_and_outside_is_allowed(tmp_path):
+    (tmp_path / "lockstep.yaml").write_text("schema: lockstep.side.v1\n", encoding="utf-8")
+    arc = tmp_path / "docs/architecture/arc42.md"
+    arc.parent.mkdir(parents=True)
+    arc.write_text(
+        "# Arch\n\nIntro.\n\n<!-- lockstep arch-diagram -->\n```mermaid\nflowchart TD\n```\n<!-- /lockstep arch-diagram -->\n",
+        encoding="utf-8",
+    )
+    # Editing inside the generated diagram block is denied.
+    deny = decide({
+        "tool_name": "Edit",
+        "cwd": str(tmp_path),
+        "tool_input": {"file_path": str(arc), "old_string": "flowchart TD", "new_string": "flowchart LR"},
+    })
+    assert deny is not None and deny["hookSpecificOutput"]["permissionDecision"] == "deny"
+    assert "lockstep arch-diagram" in deny["hookSpecificOutput"]["permissionDecisionReason"]
+
+    # Editing hand-written prose outside the diagram block is allowed.
+    allow = decide({
+        "tool_name": "Edit",
+        "cwd": str(tmp_path),
+        "tool_input": {"file_path": str(arc), "old_string": "Intro.", "new_string": "Updated intro."},
+    })
+    assert allow is None or allow["hookSpecificOutput"]["permissionDecision"] == "allow"
+
+    # Editing inside AGENTS.md <!-- lockstep:specs:start --> is also denied.
+    agents = tmp_path / "AGENTS.md"
+    agents.write_text(
+        "# Agents\n\n<!-- lockstep:specs:start -->\n- [core](openspec/specs/core/spec.md)\n<!-- lockstep:specs:end -->\n",
+        encoding="utf-8",
+    )
+    deny_specs = decide({
+        "tool_name": "Edit",
+        "cwd": str(tmp_path),
+        "tool_input": {"file_path": str(agents), "old_string": "- [core]", "new_string": "- [hacked]"},
+    })
+    assert deny_specs is not None and deny_specs["hookSpecificOutput"]["permissionDecision"] == "deny"
+    assert "lockstep:specs:start" in deny_specs["hookSpecificOutput"]["permissionDecisionReason"]

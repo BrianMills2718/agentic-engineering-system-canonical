@@ -79,7 +79,7 @@ def _origin(repo: Path) -> str:
 def _new_commits(repo: Path, head: str) -> list[str]:
     """The commits up to head that the default branch does not have, oldest first."""
     named = subprocess.run(["git", "-C", str(repo), "symbolic-ref", "-q", "--short", "refs/remotes/origin/HEAD"],
-                           capture_output=True, text=True).stdout.strip()
+                           capture_output=True, text=True, encoding="utf-8", errors="replace").stdout.strip()
     for ref in (named, "origin/main", "origin/master"):
         if ref and not subprocess.run(["git", "-C", str(repo), "rev-parse", "-q", "--verify", ref],
                                       capture_output=True).returncode:
@@ -201,7 +201,7 @@ def _on_github(url: str) -> bool:
     if not shell:
         return "://" not in url
     # An SSH alias is github.com only if ssh itself says it connects there.
-    resolved = subprocess.run(["ssh", "-G", shell.group(1) or shell.group(2)], capture_output=True, text=True,
+    resolved = subprocess.run(["ssh", "-G", shell.group(1) or shell.group(2)], capture_output=True, text=True, encoding="utf-8", errors="replace",
                               stdin=subprocess.DEVNULL).stdout.splitlines()
     return bool({"hostname github.com", "hostname ssh.github.com"} & set(resolved))
 
@@ -244,7 +244,7 @@ def gh_for_repo(repo: Path, slug: str | None = None) -> str:
     if slug and "/" in slug and not slug.startswith("/"):
         owner = slug.split("/", 1)[0]
     else:
-        proc = subprocess.run(["git", "-C", str(repo), "remote", "get-url", "origin"], capture_output=True, text=True)
+        proc = subprocess.run(["git", "-C", str(repo), "remote", "get-url", "origin"], capture_output=True, text=True, encoding="utf-8", errors="replace")
         if proc.returncode == 0:
             owner = _owner_from_remote(proc.stdout)
     if not owner:
@@ -271,7 +271,7 @@ def _visibility(repo: Path) -> str:
         gh = gh_for_repo(repo, name)
         gh_exe = shutil.which(gh) or gh
         done = subprocess.run([gh_exe, "repo", "view", name, "--json", "visibility"], cwd=repo, capture_output=True,
-                              text=True)
+                              text=True, encoding="utf-8", errors="replace")
         try:
             seen = json.loads(done.stdout)["visibility"].upper() if done.returncode == 0 else "UNREADABLE"
         except (ValueError, KeyError, TypeError, AttributeError):

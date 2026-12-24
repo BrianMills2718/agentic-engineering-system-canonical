@@ -57,7 +57,7 @@ def comment_body(rescues: list[Rescue], not_private: list[str]) -> str:
 
 def _gh(repo: str, *args: str, body: str | None = None) -> subprocess.CompletedProcess:
     try:
-        return subprocess.run([gh_for(repo), *args, "-R", repo], input=body, capture_output=True, text=True,
+        return subprocess.run([gh_for(repo), *args, "-R", repo], input=body, capture_output=True, text=True, encoding="utf-8", errors="replace",
                               timeout=60, check=False)
     except (OSError, subprocess.TimeoutExpired) as exc:
         return subprocess.CompletedProcess(args, 1, "", str(exc))

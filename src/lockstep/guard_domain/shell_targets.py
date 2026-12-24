@@ -432,78 +432,13 @@ def written_paths(command: str, cwd: Path) -> list[Path]:
     return _written_paths(command, cwd)
 
 
-_READONLY_CMDS = frozenset({"cat", "ls", "head", "tail", "grep", "rg", "wc", "pwd", "which", "stat", "file",
-                            "tree", "echo", "printf", "true", "false", "cut", "sort", "uniq", "tr", "awk"})
-_READONLY_GIT = frozenset({"status", "log", "diff", "show", "rev-parse", "branch", "ls-files", "grep",
-                           "describe", "remote", "tag", "blame", "check-ignore"})
-_STDERR_REDIR = re.compile(r"(?:(?<=\s)|^)(?:2>/dev/null|2>&1|1>&2)(?=\s|[;&|]|$)")
-
-
-def _split_shell_segments(command: str) -> list[list[str]] | None:
-    """Split a shell command on unquoted `;`, `|`, `&&`, `||` into argv lists; return None on parse error."""
-    lex = shlex.shlex(command, posix=True, punctuation_chars=";&|")
-    lex.whitespace_split = True
-    try:
-        tokens = list(lex)
-    except ValueError:
-        return None
-    segs: list[list[str]] = []
-    cur: list[str] = []
-    for tok in tokens:
-        if tok in {";", "|", "&&", "||"}:
-            if cur:
-                segs.append(cur)
-                cur = []
-        elif tok in {"&", ";;", ";&", ";;&", "|&"}:
-            return None
-        else:
-            cur.append(tok)
-    if cur:
-        segs.append(cur)
-    return segs
-
-
-_GIT_MUTATE = {
-    "branch": frozenset({"-d", "-D", "-m", "-M", "-c", "-C", "-f", "--delete", "--move", "--copy", "--force"}),
-    "tag": frozenset({"-d", "-f", "-a", "-s", "-m", "--delete", "--force"}),
-}
-
-
-def _is_readonly_git(rest: list[str]) -> bool:
-    if "-C" in rest:
-        idx = rest.index("-C")
-        rest = rest[idx + 2:] if idx + 2 <= len(rest) else []
-    sub_idx = next((i for i, w in enumerate(rest) if not w.startswith("-")), None)
-    if sub_idx is None:
-        return False
-    sub = rest[sub_idx]
-    if sub in _GIT_MUTATE:
-        return not any(w in _GIT_MUTATE[sub] for w in rest[sub_idx + 1:])
-    return sub in _READONLY_GIT
-
-
-def _is_readonly_words(words: list[str]) -> bool:
-    """True when one shell pipeline segment's argv is unambiguously read-only."""
-    while words and (words[0] in {"env", "command", "rtk"} or "=" in words[0]):
-        words = words[1:]
-    if not words or words[0] == "cd":
-        return True
-    cmd, rest = words[0], words[1:]
-    if cmd == "sort":
-        return not any(w.startswith(("-o", "--output")) for w in rest)
-    if cmd in _READONLY_CMDS:
-        return True
-    if cmd == "sed":
-        return not any(w.startswith(("-i", "--in-place")) for w in rest)
-    if cmd == "find":
-        return not any(w in {"-delete", "-exec", "-execdir", "-ok", "-okdir"} for w in rest)
-    return _is_readonly_git(rest) if cmd == "git" else False
-
-
-def is_readonly_shell(command: str) -> bool:
-    """Conservative fast-path: True only when a Bash command has no writes/substitutions and every segment is read-only."""
-    cleaned = _STDERR_REDIR.sub("", command)
-    if any(tok in cleaned for tok in (">", "<<", "<(", "`", "$(", "\n")):
-        return False
-    segs = _split_shell_segments(cleaned)
-    return bool(segs) and all(_is_readonly_words(seg) for seg in (segs or []))
+from lockstep.plumbing.hook_io import (  # noqa: E402  # re-exported from plumbing to keep guard/checks acyclic
+    _GIT_MUTATE,
+    _READONLY_CMDS,
+    _READONLY_GIT,
+    _STDERR_REDIR,
+    _is_readonly_git,
+    _is_readonly_words,
+    _split_shell_segments,
+    is_readonly_shell,
+)

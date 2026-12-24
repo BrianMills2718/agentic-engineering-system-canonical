@@ -1,6 +1,6 @@
 """Documentation standards and relative Markdown link check (`lockstep check docs`).
 
-Status: Active (block); enforces required `docs/` files, clean `architecture/` & `decisions/`, no software `wiki/`, links, and `Status:` review.
+Status: Active (block); enforces required `docs/` files, clean `architecture/` & `decisions/`, no software `wiki/`, links, and per-file `Status:` review.
 
 Implements: check-docs/docs-check-enforces-standard-docs-layout-and-clean-architecture-folder
 Implements: check-docs/docs-check-forbids-wiki-folder-in-software-repositories
@@ -55,9 +55,10 @@ Requirement text (generated):
         ignoring docstring-only or auto-synced `Requirement text (generated):` changes via
         docstring-stripped AST comparison. When a module's executable code changed while its
         `Status:` line stayed identical, `lockstep check docs` SHALL report `status_not_reviewed`
-        and exit 1 unless the author either updated `Status:` in that module or recorded
-        `Status-unchanged: <reason>` (at least 3 words) in a branch commit message or an active
-        `openspec/changes/*/proposal.md`.
+        and exit 1 unless the author either updated `Status:` in that module or recorded a per-file
+        attestation `Status-unchanged: <path-or-filename-or-stem|all> — <reason>` (at least 3 words;
+        also accepting `-` or `:` separator) in a branch commit message or a proposal modified on
+        the current branch (unrelated unarchived proposals SHALL NOT exempt modified modules).
 """
 
 from __future__ import annotations
@@ -109,7 +110,7 @@ def _non_ignored_files(root: Path, *paths: str) -> list[str]:
     cmd = ["git", "-C", str(root), "ls-files", "-z", "--cached", "--others", "--exclude-standard"]
     if paths:
         cmd.extend(["--", *paths])
-    proc = subprocess.run(cmd, capture_output=True, text=True)
+    proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
     if proc.returncode == 0:
         return sorted({rel for rel in proc.stdout.split("\0") if rel and (root / rel).is_file()})
     targets = [root / p for p in paths] if paths else [root]
@@ -294,35 +295,55 @@ def _review_base_ref(root: Path) -> str | None:
     return None
 
 
-def _has_status_unchanged_attestation(root: Path, base: str) -> bool:
-    """True when a branch commit message or active proposal carries `Status-unchanged: <3+ word reason>`."""
+def _status_unchanged_targets(root: Path, base: str) -> set[str]:
+    """Return attested targets (`rel`, filename, stem, or `'all'`) from branch commits or branch-modified proposals.
+
+    Each attestation line must take the form `Status-unchanged: <target> — <3+ word reason>` (or `:` / `-` separator).
+    Unrelated unarchived proposals untouched by this branch are ignored.
+    """
     texts = [git_read(root, "log", f"{base}..HEAD", "--format=%B") or ""]
-    changes = root / "openspec" / "changes"
-    if changes.is_dir():
-        for prop in sorted(changes.glob("*/proposal.md")):
-            if prop.parent.name != "archive":
-                texts.append(prop.read_text(encoding="utf-8", errors="replace"))
+    branch_files = (git_read(root, "diff", "--name-only", base, "--", "openspec/changes") or "").splitlines()
+    branch_files += (git_read(root, "ls-files", "--others", "--exclude-standard", "--", "openspec/changes") or "").splitlines()
+    for rel in sorted({f.strip() for f in branch_files if f.strip().endswith("/proposal.md") and "/archive/" not in f}):
+        prop = root / rel
+        if prop.is_file():
+            texts.append(prop.read_text(encoding="utf-8", errors="replace"))
+    targets: set[str] = set()
+    sep_re = re.compile(r"^\s*([^\s—:-]+)\s*(?:—|--|-|:)\s*(.+)$")
     for text in texts:
         for match in _STATUS_UNCHANGED.finditer(text):
-            if len(match.group(1).split()) >= 3:
-                return True
-    return False
+            parsed = sep_re.match(match.group(1).strip())
+            if not parsed:
+                continue
+            target_token = parsed.group(1).strip().strip("`'\"").replace("\\", "/")
+            reason_words = parsed.group(2).split()
+            if target_token and len(reason_words) >= 3:
+                targets.add(target_token)
+    return targets
+
+
+def _is_attested(rel: str, attested: set[str]) -> bool:
+    p = Path(rel)
+    return "all" in attested or rel in attested or p.name in attested or p.stem in attested
 
 
 def _check_status_review(root: Path, cfg: DocsConfig) -> list[Finding]:
-    """Require `Status:` update or `Status-unchanged: <reason>` when governed Python code changes since base."""
+    """Require `Status:` update or per-file `Status-unchanged: <file> — <reason>` when governed Python code changes."""
     if not cfg.require_status_review:
         return []
     roots = governed_roots(root)
     base = _review_base_ref(root) if roots else None
-    if not roots or not base or _has_status_unchanged_attestation(root, base):
+    if not roots or not base:
         return []
+    attested = _status_unchanged_targets(root, base)
     changed = (git_read(root, "diff", "--name-only", base) or "").splitlines()
     findings: list[Finding] = []
     for rel in sorted({c.strip() for c in changed if c.strip()}):
         if not rel.endswith(".py") or Path(rel).name in ("__init__.py", "__main__.py"):
             continue
         if not any(under_governed(rel, g) for g in roots) or not (root / rel).is_file():
+            continue
+        if _is_attested(rel, attested):
             continue
         base_src = git_read(root, "show", f"{base}:{rel}")
         if base_src is None:
@@ -336,8 +357,8 @@ def _check_status_review(root: Path, cfg: DocsConfig) -> list[Finding]:
                 "status_not_reviewed",
                 rel,
                 f"governed module `{rel}` changed code since base while its `Status:` line stayed identical; "
-                "update `Status:` in its module docstring, or if behavior did not change add "
-                "`Status-unchanged: <reason>` (3+ words) to your commit message or active proposal",
+                f"update `Status:` in its module docstring, or if behavior did not change add "
+                f"`Status-unchanged: {Path(rel).name} — <reason>` (3+ words) to your commit message or branch proposal",
             ))
     return findings
 

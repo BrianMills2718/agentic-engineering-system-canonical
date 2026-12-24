@@ -8,7 +8,7 @@ Steps (printed and appended to `$SHIP_LOG_DIR/<date>.log`): clean non-default br
 sprawl, and public privacy gates; prepare fresh worktree env and run check (`make check`, cached by tree hash
 unless `--recheck`); verify clean tree/HEAD; push, open/merge PR pinned to HEAD, read back MERGED, and sweep lanes.
 
-Status: Active on Windows and Linux; runs all merge gates and merges pull requests safely.
+Status: Active on Windows and Linux; runs all merge gates, auto-settles generated doc conflicts, and merges PRs safely.
 
 Implements: ship-merge/do-not-delete-the-caller-s-live-working-directory
 Implements: ship-merge/install-ship-as-a-command-from-the-public-repository
@@ -157,6 +157,7 @@ import sys
 import time
 from pathlib import Path
 
+from lockstep.plumbing.layout_io import is_generated_doc_path
 from lockstep.plumbing.os_lock import try_lock_exclusive
 from lockstep.plumbing.shell_exec import shell_command
 from lockstep.plumbing.ship_io import (
@@ -272,8 +273,8 @@ def _settle_generated_conflicts(run: Run, repo: Path, default: str, rebased: sub
         if rebased.returncode == 0:
             break
         conflicts = subprocess.run(["git", "-C", str(repo), "diff", "--name-only", "--diff-filter=U"],
-                                   capture_output=True, text=True).stdout.split()
-        if not conflicts or any(path not in GENERATED for path in conflicts):
+                                   capture_output=True, text=True, encoding="utf-8", errors="replace").stdout.split()
+        if not conflicts or any(path not in GENERATED and not is_generated_doc_path(path) for path in conflicts):
             break
         took = run.step(f"take {default}'s {', '.join(conflicts)}",
                         ["git", "-C", str(repo), "checkout", "--ours", "--", *conflicts])
@@ -299,17 +300,17 @@ def catch_up(run: Run, repo: Path, branch: str) -> str | None:
         return None
     run.fetch_ok = True
     default, _ = default_branch_ref(repo)
-    tip = subprocess.run(["git", "-C", str(repo), "rev-parse", "-q", "--verify", default], capture_output=True, text=True)
+    tip = subprocess.run(["git", "-C", str(repo), "rev-parse", "-q", "--verify", default], capture_output=True, text=True, encoding="utf-8", errors="replace")
     run.default_tip = (tip.stdout.strip() or None) if tip.returncode == 0 else None
     behind = subprocess.run(["git", "-C", str(repo), "merge-base", "--is-ancestor", default, "HEAD"],
-                            capture_output=True, text=True)
+                            capture_output=True, text=True, encoding="utf-8", errors="replace")
     if behind.returncode == 0:
         return None
     if behind.returncode != 1:
         note(f"not rebased: git cannot compare the branch with {default}")
         return None
     if subprocess.run(["git", "-C", str(repo), "ls-remote", "--exit-code", "--heads", "origin", branch],
-                      capture_output=True, text=True).returncode == 0:
+                      capture_output=True, text=True, encoding="utf-8", errors="replace").returncode == 0:
         note(f"not rebased onto {default}: {branch} is already on the remote and rebasing it would need a force-push")
         return None
     before = git(repo, "rev-parse", "HEAD")
@@ -371,7 +372,7 @@ def prior_art_refusal(run: Run, repo: Path) -> str | None:
     files: list[str] | None = None
     if base:
         changed = subprocess.run(["git", "-C", str(repo), "diff", "-z", "--name-only", "--diff-filter=d", base, "HEAD",
-                                  "--", CHANGES_DIR], capture_output=True, text=True)
+                                  "--", CHANGES_DIR], capture_output=True, text=True, encoding="utf-8", errors="replace")
         if changed.returncode == 0:
             files = [path for path in changed.stdout.split("\0") if path]
             if not files:

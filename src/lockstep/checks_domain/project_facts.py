@@ -1,6 +1,6 @@
 """Project declared source-local facts into Markdown; never execute source or repository code.
 
-Status: Active; updates declared Markdown fact tables and runs automatic post-edit refreshes.
+Status: Active (block); updates declared fact blocks with explicit UTF-8 writes and runs automatic post-edit refreshes.
 
 Implements: project-facts/declared-record-arrays-project-as-rows
 Implements: project-facts/declared-source-facts-have-one-authority
@@ -342,7 +342,7 @@ def project_facts(root: Path, check: bool = False, rendered: dict[Path, str] | N
             changed.append(path.relative_to(root).as_posix())
             if not check:
                 mode = stat.S_IMODE(path.stat().st_mode) if path.exists() else 0o644
-                with tempfile.NamedTemporaryFile('w', dir=path.parent, prefix='.lockstep-', delete=False) as f:
+                with tempfile.NamedTemporaryFile('w', encoding='utf-8', dir=path.parent, prefix='.lockstep-', delete=False) as f:
                     f.write(text)
                     temporary = f.name
                 os.chmod(temporary, mode)
@@ -476,8 +476,7 @@ def _run_refresh(root: Path, call: dict, rows: list[dict], run_facts: bool, run_
 
 def _client_edited_paths(call: dict) -> tuple[set[Path] | None, bool]:
     """Return `(edited_paths, skip)` for a client PostToolUse payload; read-only Bash calls set `skip=True`."""
-    from lockstep.guard_domain.edit_guard import paths_from_call, shell_command
-    from lockstep.guard_domain.shell_targets import is_readonly_shell
+    from lockstep.plumbing.hook_io import is_readonly_shell, paths_from_call, shell_command
     paths = paths_from_call(call)
     if paths:
         cwd = Path(call.get('cwd') or os.getcwd())
@@ -494,8 +493,8 @@ def _read_client_call(client: str | None) -> dict:
     if not isinstance(call, dict):
         raise ProjectionError('hook input must be a JSON object')
     if client == 'antigravity':
-        from lockstep.guard_domain.edit_guard import _normalize_antigravity
-        return _normalize_antigravity(call)
+        from lockstep.plumbing.hook_clients import normalize_antigravity
+        return normalize_antigravity(call)
     return call
 
 
@@ -520,7 +519,7 @@ def refresh_cli(argv: list[str]) -> int:
         args = parser.parse_args(argv)
     except SystemExit as exc:
         return int(exc.code or 0)
-    from lockstep.guard_domain.hook_telemetry import log_refresh
+    from lockstep.plumbing.hook_io import log_refresh
     call: dict = {}
     root = None
     try:

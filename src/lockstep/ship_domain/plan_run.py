@@ -289,7 +289,7 @@ def accept_check(worktree: Path, change: str, run_dir: Path, base: str | None = 
     if check_cmd == "none":
         summary["check_exit"] = None
     else:
-        r = subprocess.run(check_cmd, shell=True, cwd=worktree, capture_output=True, text=True)
+        r = subprocess.run(check_cmd, shell=True, cwd=worktree, capture_output=True, text=True, encoding="utf-8", errors="replace")
         (run_dir / "check.log").write_text(f"$ {check_cmd}\n{r.stdout}\n{r.stderr}", encoding="utf-8")
         summary["check_exit"] = r.returncode
     summary["departures"] = departures(worktree, change, base)

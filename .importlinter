@@ -2,16 +2,48 @@
 
 [importlinter]
 root_packages =
+    aes_addons
     lockstep
+
+[importlinter:contract:aes_addons]
+name = aes_addons imports only what the diagram allows
+type = forbidden
+source_modules = aes_addons
+forbidden_modules =
+    lockstep.checks_domain
+    lockstep.contracts
+    lockstep.guard_domain
+    lockstep.ship_domain
+allow_indirect_imports = True
+
+[importlinter:contract:lockstep.checks_domain]
+name = lockstep.checks_domain imports only what the diagram allows
+type = forbidden
+source_modules = lockstep.checks_domain
+forbidden_modules =
+    aes_addons
+    lockstep.guard_domain
+    lockstep.ship_domain
+allow_indirect_imports = True
 
 [importlinter:contract:lockstep.contracts]
 name = lockstep.contracts imports only what the diagram allows
 type = forbidden
 source_modules = lockstep.contracts
 forbidden_modules =
+    aes_addons
     lockstep.checks_domain
     lockstep.guard_domain
     lockstep.plumbing
+    lockstep.ship_domain
+allow_indirect_imports = True
+
+[importlinter:contract:lockstep.guard_domain]
+name = lockstep.guard_domain imports only what the diagram allows
+type = forbidden
+source_modules = lockstep.guard_domain
+forbidden_modules =
+    aes_addons
     lockstep.ship_domain
 allow_indirect_imports = True
 
@@ -20,6 +52,7 @@ name = lockstep.plumbing imports only what the diagram allows
 type = forbidden
 source_modules = lockstep.plumbing
 forbidden_modules =
+    aes_addons
     lockstep.checks_domain
     lockstep.guard_domain
     lockstep.ship_domain
@@ -30,5 +63,6 @@ name = lockstep.ship_domain imports only what the diagram allows
 type = forbidden
 source_modules = lockstep.ship_domain
 forbidden_modules =
+    aes_addons
     lockstep.guard_domain
 allow_indirect_imports = True

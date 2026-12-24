@@ -75,7 +75,7 @@ def default_ref(repo: Path) -> str:
     """Return `origin/HEAD` short name, else `origin/main` if present, else `HEAD`."""
     sym = subprocess.run(
         ["git", "-C", str(repo), "symbolic-ref", "-q", "--short", "refs/remotes/origin/HEAD"],
-        capture_output=True, text=True,
+        capture_output=True, text=True, encoding="utf-8", errors="replace",
     )
     if sym.returncode == 0 and sym.stdout.strip():
         return sym.stdout.strip()
@@ -93,7 +93,7 @@ def read_external_source(repo: Path, rel_source: str, ref: str | None = None) ->
         used_ref = checked_ref or default_ref(repo)
         done = subprocess.run(
             ["git", "-C", str(repo), "show", f"{used_ref}:{rel_source}"],
-            capture_output=True, text=True,
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
         )
         if done.returncode != 0:
             raise ValueError(f"external projection source not found: {repo.name}:{rel_source} at {used_ref}")

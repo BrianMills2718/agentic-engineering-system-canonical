@@ -9,7 +9,7 @@ injection at edit time. Guard mode order: `guard.<feature>`, then `guard.mode` i
 variable overrides it), then defaults (`derived_targets` blocks, others warn unless matched by `fixed:` globs). Appends every decision
 to `hook-<date>.jsonl` outside the checkout (`log_dir()`); `--would-block [--days 14]` summarizes would-block counts.
 
-Status: Active; blocks hand-edits to generated docs, misplaced Markdown, and unplanned governed files across Claude, Codex, and Antigravity.
+Status: Active (block on derived targets); guards generated docs, `arch-diagram`/`lockstep:specs` blocks, misplaced docs, and unplanned files.
 
 Implements: edit-guard/a-refusal-lists-the-files-the-plan-allows
 Implements: edit-guard/antigravity-cli-hooks-run-lockstep-guard-refresh-and-session-start
@@ -110,6 +110,15 @@ import time
 from collections.abc import Iterator
 from pathlib import Path
 
+from lockstep.plumbing.hook_io import (
+    EDIT_TOOLS,
+    FILE_EDITOR,
+    PATCH_PATH,
+    SHELL_TOOLS,
+    derived_marker_reason,
+    paths_from_call,
+    shell_command,
+)
 from lockstep.plumbing.layout_io import artifact_for_path, find_root, is_generated_doc_path
 from lockstep.guard_domain.shell_targets import written_paths
 from lockstep.plumbing.side_file import guard_feature_mode, load_side_file
@@ -120,39 +129,8 @@ from lockstep.checks_domain.check_layout import allowed_listing, unplanned_reaso
 # Prefixed to the refusal text when the hook only warns (decision D7).
 WARN_PREFIX = "Lockstep would block this edit (warn mode): "
 # Added to every refusal and warning, so an agent that is stopped knows where to look next.
-_LAYOUT_POINTER = ("To see what the plan asks for, read the `layout:` rows in lockstep.yaml; "
-                   "`uv run lockstep show <file>` prints a file's requirements and the tests that check them.")
-
-EDIT_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
-SHELL_TOOLS = {"Bash", "shell", "local_shell", "exec_command",
-               "terminal"}  # OpenHands' shell tool; its input is {"command": ...}
-# OpenHands' file tool: {"command": "view"|"create"|"str_replace"|"insert"|"undo_edit", "path": ...}.
-FILE_EDITOR = "file_editor"
-PATCH_PATH = re.compile(r"^\*\*\* (?:(?:Update|Add|Delete) File|Move to): (.+)$", re.M)
-
-
-def paths_from_call(call: dict) -> list[str]:
-    tool = call.get("tool_name", "")
-    tin = call.get("tool_input") or {}
-    if tool in EDIT_TOOLS:
-        target = tin.get("file_path") or (tin.get("notebook_path") if tool == "NotebookEdit" else None)
-        if target:
-            return [target]
-    if tool == FILE_EDITOR and tin.get("path") and tin.get("command") != "view":
-        return [tin["path"]]
-    if tool == "apply_patch":
-        patch = tin.get("input") or tin.get("patch") or tin.get("command") or ""
-        if isinstance(patch, list):
-            patch = "\n".join(map(str, patch))
-        return PATCH_PATH.findall(patch)
-    return []
-
-
-def shell_command(call: dict) -> str | None:
-    if call.get("tool_name", "") not in SHELL_TOOLS:
-        return None
-    cmd = (call.get("tool_input") or {}).get("command") or ""
-    return " ".join(map(str, cmd)) if isinstance(cmd, list) else str(cmd)
+_LAYOUT_POINTER = ("Run `uv run lockstep show <file>` to see a file's requirements and tests, "
+                   "or inspect `openspec/specs/` and `lockstep.yaml`.")
 
 
 _CALL_ID: str | None = None
@@ -262,11 +240,35 @@ def _fact_block(text: str, ident: str) -> str | None:
     return text[i:j + len(end)] if j >= 0 else None
 
 
+def _markdown_marker_reason(rel: str, call: dict, path: Path | None) -> str | None:
+    if path is None or not path.is_file() or not rel.lower().endswith(".md"):
+        return None
+    before = path.read_text(encoding="utf-8", errors="replace")
+    after = text_after(call, path)
+    return derived_marker_reason(rel, before, after) if after is not None else None
+
+
+def _projected_block_reason(rel: str, rows: list[dict], call: dict, path: Path | None) -> str | None:
+    if path is None or shell_command(call) is not None:
+        sources = ", ".join(dict.fromkeys(str(r.get("source")) for r in rows if r.get("source")))
+        return (f"{rel} holds projected fact block(s) owned by {sources}. Edit the owning source file instead "
+                "and run `uv run lockstep refresh`.")
+    before = path.read_text(encoding="utf-8", errors="replace") if path.is_file() else ""
+    after = text_after(call, path)
+    if after is None:
+        return None
+    if marker_err := derived_marker_reason(rel, before, after):
+        return marker_err
+    for row in rows:
+        ident, src = str(row.get("id") or ""), str(row.get("source") or "its owning source")
+        if ident and _fact_block(before, ident) != _fact_block(after, ident):
+            return (f"The `<!-- lockstep facts: {ident} -->` block in {rel} is projected from `{src}` "
+                    f"(source of truth). Edit `{src}` instead, then run `uv run lockstep refresh`.")
+    return None
+
+
 def _derived_target_reason(root: Path, rel: str, call: dict, path: Path | None = None) -> str | None:
-    """Refusal reason when an edit/shell write touches a derived `generated/` file or `<!-- lockstep facts: -->` block.
-
-
-    """
+    """Refusal reason when an edit/shell write touches a derived `generated/` file or `<!-- lockstep facts: -->` block."""
     from lockstep.plumbing.side_file import SIDE_FILE, _read
     try:
         raw = _read(root) or {}
@@ -285,21 +287,10 @@ def _derived_target_reason(root: Path, rel: str, call: dict, path: Path | None =
         return (f"{rel} is generated output (never edit by hand). Edit the owning source in `openspec/specs/` or "
                 "`lockstep.yaml`, then run `uv run lockstep check project`.")
     if not rows:
-        return None if shell_command(call) is not None else derived_docstring_reason(rel, call, path)
-    if path is None or shell_command(call) is not None:
-        sources = ", ".join(dict.fromkeys(str(r.get("source")) for r in rows if r.get("source")))
-        return (f"{rel} holds projected fact block(s) owned by {sources}. Edit the owning source file instead "
-                "and run `uv run lockstep refresh`.")
-    before = path.read_text(encoding="utf-8", errors="replace") if path.is_file() else ""
-    after = text_after(call, path)
-    if after is None:
-        return None
-    for row in rows:
-        ident, src = str(row.get("id") or ""), str(row.get("source") or "its owning source")
-        if ident and _fact_block(before, ident) != _fact_block(after, ident):
-            return (f"The `<!-- lockstep facts: {ident} -->` block in {rel} is projected from `{src}` "
-                    f"(source of truth). Edit `{src}` instead, then run `uv run lockstep refresh`.")
-    return None
+        return None if shell_command(call) is not None else (
+            _markdown_marker_reason(rel, call, path) or derived_docstring_reason(rel, call, path)
+        )
+    return _projected_block_reason(rel, rows, call, path)
 
 
 def _side_root(start: Path) -> Path | None:

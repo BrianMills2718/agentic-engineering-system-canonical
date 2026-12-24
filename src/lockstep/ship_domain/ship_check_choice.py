@@ -114,7 +114,7 @@ def decide(flag: str | None, own: str | None, source: str | None, mode: str, add
 
 def _added_on_branch(repo: Path) -> str | None:
     """`ship.check` in lockstep.yaml on the shipped commit (HEAD), or None when absent or unreadable."""
-    shown = subprocess.run(["git", "-C", str(repo), "show", f"HEAD:{SIDE_FILE}"], capture_output=True, text=True)
+    shown = subprocess.run(["git", "-C", str(repo), "show", f"HEAD:{SIDE_FILE}"], capture_output=True, text=True, encoding="utf-8", errors="replace")
     try:
         return parse_check_settings(yaml.safe_load(shown.stdout))[0] if shown.returncode == 0 else None
     except (ConfigError, yaml.YAMLError):

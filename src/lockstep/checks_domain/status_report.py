@@ -159,7 +159,7 @@ def _tested_tree(root: Path) -> str:
             shutil.copyfile(index, scratch)
         env = {**os.environ, "GIT_INDEX_FILE": str(scratch)}
         for args in (["add", "-A"], ["write-tree"]):
-            done = subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, env=env)
+            done = subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, encoding="utf-8", errors="replace", env=env)
             if done.returncode:
                 return ""
         return done.stdout.strip()

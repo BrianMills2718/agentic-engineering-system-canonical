@@ -481,7 +481,7 @@ def lint_imports(root: Path) -> tuple[int, str]:
     paths = [str(p) for p in [*source_dirs(root), root]]
     env = {**os.environ, "PYTHONPATH": os.pathsep.join([*paths, os.environ.get("PYTHONPATH", "")]).rstrip(os.pathsep)}
     try:
-        ran = subprocess.run(command, cwd=root, env=env, capture_output=True, text=True)
+        ran = subprocess.run(command, cwd=root, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace")
     except OSError as exc:
         if _is_win_dll_policy_block(str(exc)):
             return _check_forbidden_contracts_ast(root)

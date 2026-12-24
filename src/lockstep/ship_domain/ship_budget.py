@@ -104,7 +104,7 @@ def slow_steps(stamps: list[tuple[float, str]], elapsed: float, top: int = TOP_G
 def _only_lockstep_yaml_changed(repo: Path) -> bool:
     """True when this branch differs from the default branch at origin in `lockstep.yaml` and nothing else."""
     diff = subprocess.run(["git", "-C", str(repo), "diff", "--name-only", f"{default_branch(repo)}...HEAD"],
-                          capture_output=True, text=True)
+                          capture_output=True, text=True, encoding="utf-8", errors="replace")
     return diff.returncode == 0 and diff.stdout.split() == [SIDE_FILE]
 
 

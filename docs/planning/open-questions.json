@@ -5,20 +5,17 @@
     {
       "id": "Q25",
       "short": "Fresh-user default session hook loading and sync parity",
-      "question": "Which current consumer demonstrates requirements into docstrings, implementation status back into normative documents, and fresh wiki navigation after an edit?",
+      "question": "Does a fresh default user session in a newly created template repository automatically load Lockstep hooks and sync generated docs without manual trust flags across Claude Code, Codex, and Antigravity CLI?",
       "owner": "agent",
       "status": "open",
-      "blocks": "A broader claim about automatic, effective AES operation; not the documentation-only repair.",
-      "resolves_with": "Direct source inspection or the bounded execution named in the recommendation; discussion follows documentation repair.",
-      "recommendation": "The narrow AES self-adoption is now observed for explicitly configured Claude API execution. Keep broader client/default-loading and OpenSpec upward-edit parity separately open; improve compact wiki presentation using the existing extractor where sufficient.",
-      "evidence": "Bounded Claude/Codex hook payload capture is proved (Q26/Q27). Remaining open: verify a fresh default user session in a new template copy loads hooks and syncs without manual trust flags.",
+      "blocks": "A broader claim about zero-setup automatic AES operation on fresh machines.",
+      "resolves_with": "Fresh-machine smoke test of a newly copied starter template repository across default client sessions.",
+      "recommendation": "Keep open until a fresh default user session in a new template copy is observed loading hooks and syncing without manual trust flags.",
+      "evidence": "Bounded Claude/Codex/Antigravity hook payload capture is proved. Remaining open: verify a fresh default user session in a new template copy loads hooks and syncs without manual trust flags.",
       "sources": [
         "docs/architecture/arc42.md",
         "src/lockstep/checks_domain/project_docstrings.py",
-        "src/lockstep/checks_domain/project_facts.py",
-        "evidence/runs/projection-worked-20261113.json",
-        "evidence/runs/projection-self-adoption-20261113.json",
-        "evidence/runs/projection-native-20261113.jsonl"
+        "src/lockstep/checks_domain/project_facts.py"
       ],
       "touches": []
     },

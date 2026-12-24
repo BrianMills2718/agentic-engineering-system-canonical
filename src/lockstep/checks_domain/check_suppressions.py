@@ -81,7 +81,7 @@ def _added_lines(root: Path, base: str) -> dict[str, set[int]]:
         Path relative to root -> added line numbers (1-based, in the working-tree file).
     """
     def git(*args: str) -> str:
-        return subprocess.run(["git", "-C", str(root), *args], check=True, capture_output=True, text=True).stdout
+        return subprocess.run(["git", "-C", str(root), *args], check=True, capture_output=True, text=True, encoding="utf-8", errors="replace").stdout
 
     names = git("diff", "--name-only", "-z", "-M", "--diff-filter=AMR", base, "--", *PATHSPEC).split("\0")
     added: dict[str, set[int]] = {}

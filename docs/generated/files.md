@@ -50,6 +50,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [lefthook.yml](../../lefthook.yml) | YAML configuration |
 | [lockstep.yaml](../../lockstep.yaml) | Committed Lockstep governance, check modes, document homes, and projection settings for AES canonical. |
 | [lychee.toml](../../lychee.toml) | Wiki citations link to a line on GitHub (`file.md#L9`); offline, lychee reads that as a missing heading. |
+| [openspec/changes/architecture-dag-and-enforcement-hardening/proposal.md](../../openspec/changes/architecture-dag-and-enforcement-hardening/proposal.md) | Proposal: Acyclic Package DAG and Enforcement Hardening (Independent Review Priority 1) |
 | [openspec/changes/archive/.gitkeep](../../openspec/changes/archive/.gitkeep) | Repository file |
 | [openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/proposal.md](../../openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/proposal.md) | Change: Reconcile docs, CLI retirement message, open-questions register, and spec drift (Phase A) |
 | [openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/specs/lockstep-checks/spec.md](../../openspec/changes/archive/2026-12-18-docs-phase-a-reconcile/specs/lockstep-checks/spec.md) | Markdown document |
@@ -60,7 +61,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [openspec/changes/archive/2026-12-23-decisions-enforcement-and-docs-polish/proposal.md](../../openspec/changes/archive/2026-12-23-decisions-enforcement-and-docs-polish/proposal.md) | Proposal: Enforce Clean `docs/decisions/`, Fold Legacy ADRs, and Polish Front-Door Docs |
 | [openspec/changes/archive/2026-12-23-docs-enforcement-and-index/proposal.md](../../openspec/changes/archive/2026-12-23-docs-enforcement-and-index/proposal.md) | Proposal: Configurable Docs Standards Enforcement and `docs/INDEX.md` + `docs/generated/` |
 | [openspec/changes/archive/2026-12-23-projection-visibility/proposal.md](../../openspec/changes/archive/2026-12-23-projection-visibility/proposal.md) | Proposal: Projection Provenance Visibility in `docs/INDEX.md` and Rendered Docs |
-| [openspec/changes/truth-where-edited-and-status-review/proposal.md](../../openspec/changes/truth-where-edited-and-status-review/proposal.md) | Proposal: Enforce `Status:` Review on Governed Code Edits and Compute Counts in `docs/INDEX.md` |
+| [openspec/changes/archive/2026-12-23-truth-where-edited-and-status-review/proposal.md](../../openspec/changes/archive/2026-12-23-truth-where-edited-and-status-review/proposal.md) | Proposal: Enforce `Status:` Review on Governed Code Edits and Compute Counts in `docs/INDEX.md` |
 | [openspec/config.yaml](../../openspec/config.yaml) | OpenSpec schema configuration for specification-driven changes in this repository. |
 | [openspec/specs/.gitkeep](../../openspec/specs/.gitkeep) | Repository file |
 | [openspec/specs/check-arch/spec.md](../../openspec/specs/check-arch/spec.md) | Turns the component diagram (`model.c4`) into import rules and blocks code that imports across forbidden boundaries. |
@@ -176,6 +177,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [src/lockstep/plumbing/gate_records.py](../../src/lockstep/plumbing/gate_records.py) | One JSON line per run of ship's planning gates, beside ship's day log, for a later review of whether each helped. |
 | [src/lockstep/plumbing/git_io.py](../../src/lockstep/plumbing/git_io.py) | Shared git subprocess helpers: one function per return shape, and the default-branch lookup ship and the checks use. |
 | [src/lockstep/plumbing/hook_clients.py](../../src/lockstep/plumbing/hook_clients.py) | Client-specific PreToolUse payload normalization and verdict formatting (Claude, Codex, OpenHands, Antigravity). |
+| [src/lockstep/plumbing/hook_io.py](../../src/lockstep/plumbing/hook_io.py) | Pure hook-payload parsing, read-only shell detection, marked-block guard helpers, and hook telemetry writers. |
 | [src/lockstep/plumbing/layout_io.py](../../src/lockstep/plumbing/layout_io.py) | Read Lockstep layout rows, `governed:` folders, `document_homes:`, committed git blobs, and 1-behavior OpenSpec convention. |
 | [src/lockstep/plumbing/openspec_io.py](../../src/lockstep/plumbing/openspec_io.py) | Read OpenSpec specifications, active change deltas, `Implements:` pointers, and `@pytest.mark.req` markers. |
 | [src/lockstep/plumbing/os_lock.py](../../src/lockstep/plumbing/os_lock.py) | Cross-platform non-blocking exclusive file lock (`msvcrt` on Windows, `fcntl` on POSIX). |
@@ -184,6 +186,8 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [src/lockstep/plumbing/shell_exec.py](../../src/lockstep/plumbing/shell_exec.py) | Cross-platform command builder (`bash -o pipefail -c` on POSIX; direct argv or Git Bash on Windows). |
 | [src/lockstep/plumbing/ship_io.py](../../src/lockstep/plumbing/ship_io.py) | Pure IO, git, gh, state-file, and environment helpers for `ship` (no domain behavior imports). |
 | [src/lockstep/plumbing/side_file.py](../../src/lockstep/plumbing/side_file.py) | Read and check Lockstep's side file, `lockstep.yaml` at the repository root. |
+| [src/lockstep/plumbing/sprawl_io.py](../../src/lockstep/plumbing/sprawl_io.py) | Pure production line-counting and budget helpers shared by maintainability, init-repo, and ship-sprawl. |
+| [src/lockstep/plumbing/symbol_io.py](../../src/lockstep/plumbing/symbol_io.py) | Pure AST symbol-export helpers shared by layout checks, scaffolding, and the edit-time symbol gate. |
 | [src/lockstep/plumbing/verify.py](../../src/lockstep/plumbing/verify.py) | Cross-platform repository check runner (`python -m lockstep.plumbing.verify`). |
 | [src/lockstep/prior-art.schema.json](../../src/lockstep/prior-art.schema.json) | The record an OpenSpec change that adds a requirement must hold as prior-art.json: what must exist, where the author looked in our own work and outside it... |
 | [src/lockstep/ship.py](../../src/lockstep/ship.py) | Backward-compatible module alias to `lockstep.ship_domain.ship_merge`. |

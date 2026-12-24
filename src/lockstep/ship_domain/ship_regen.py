@@ -64,10 +64,10 @@ def _hand_text(text: str) -> list[str]:
 def commit_regenerated(run: Any, repo: Path, command: str) -> str | None:
     """Run `command` on the clean tree; commit what it wrote when that is only generated text, else put the tree back and refuse."""
     result, git = run.step("regenerate the generated pages", shell_command(command)), ["git", "-C", str(repo)]
-    entries = [e for e in subprocess.run([*git, "status", "--porcelain", "-z", "--untracked-files=all"], capture_output=True, text=True).stdout.split("\0") if len(e) > 3]
+    entries = [e for e in subprocess.run([*git, "status", "--porcelain", "-z", "--untracked-files=all"], capture_output=True, text=True, encoding="utf-8", errors="replace").stdout.split("\0") if len(e) > 3]
     paths = [e[3:] for e in entries]
     others = [] if result.returncode else [p for p in paths if not _is_whole_generated(p) and (not (repo / p).is_file() or (
-        o := subprocess.run([*git, "show", f"HEAD:{p}"], capture_output=True, text=True)).returncode or _hand_text(o.stdout) != _hand_text((repo / p).read_text(errors="replace", encoding="utf-8")))]
+        o := subprocess.run([*git, "show", f"HEAD:{p}"], capture_output=True, text=True, encoding="utf-8", errors="replace")).returncode or _hand_text(o.stdout) != _hand_text((repo / p).read_text(errors="replace", encoding="utf-8")))]
     if result.returncode or others:  # put back every tracked file the run changed; remove every file it added and folders left empty
         subprocess.run([*git, "restore", "--source=HEAD", "--staged", "--worktree", "--", *[e[3:] for e in entries if not e.startswith("??")]], capture_output=True)
         for new in (repo / e[3:] for e in entries if e.startswith("??")):
@@ -80,7 +80,7 @@ def commit_regenerated(run: Any, repo: Path, command: str) -> str | None:
             "commit the generated pages", ["git", "-C", str(repo), "commit", "-q", "--no-verify", "-m", "Regenerate stale generated pages (ship)"]).returncode):
         return f"regenerated {', '.join(paths)} but could not commit it; commit it, then ship again"
     if paths:
-        short = subprocess.run(["git", "-C", str(repo), "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
+        short = subprocess.run(["git", "-C", str(repo), "rev-parse", "--short", "HEAD"], capture_output=True, text=True, encoding="utf-8", errors="replace").stdout.strip()
         run.say(f"ship: regenerated {', '.join(paths)} and committed it as {short}")
     return None
 

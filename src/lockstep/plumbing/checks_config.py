@@ -411,7 +411,7 @@ def _on_default_branch(repo: Path, name: str) -> str:
     import subprocess
 
     def read(*args: str) -> str:
-        done = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, errors="replace")
+        done = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, encoding="utf-8", errors="replace")
         return done.stdout if done.returncode == 0 else ""
     return read("show", f"{default_branch(repo)}:{name}")
 

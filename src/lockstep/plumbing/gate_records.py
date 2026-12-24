@@ -21,7 +21,7 @@ def record_gate_verdict(log: Path, repo: Path, gate: str, mode: str, outcome: st
     Used by the intent check and the prior-art gate; a write that fails never stops the merge.
     """
     def git(*args: str) -> str:
-        done = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, errors="replace")
+        done = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, encoding="utf-8", errors="replace")
         return done.stdout.strip() if done.returncode == 0 else ""
     found = ORIGIN_NAME.search(git("remote", "get-url", "origin"))
     record = {"time": datetime.datetime.now().isoformat(timespec="seconds"),

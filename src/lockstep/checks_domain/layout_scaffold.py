@@ -28,7 +28,7 @@ import tempfile
 from pathlib import Path
 
 from lockstep.plumbing.layout_io import find_root, target
-from lockstep.guard_domain.symbol_gate import declared_all
+from lockstep.plumbing.symbol_io import declared_all
 
 
 def _layout_stub(art: dict) -> str:

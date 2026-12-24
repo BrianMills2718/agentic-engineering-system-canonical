@@ -2,6 +2,7 @@
 // an arrow means "may import directly". Two mapped parts with no arrow between them become an import-linter
 // forbidden contract in .importlinter, so a commit that adds such a direct import fails verification.
 // Top-level CLI wiring (`lockstep.cli`, `lockstep.checks_cli`, shims) is unmapped so it may dispatch to any domain.
+// Strict acyclic DAG: cli -> {guard, ship} -> checks -> plumbing -> contracts; addons -> plumbing -> contracts.
 specification {
   element package
 }
@@ -14,7 +15,7 @@ model {
     metadata { python 'lockstep.contracts' }
   }
   ls_plumbing = package 'Plumbing' {
-    description 'Pure shared IO, config, OpenSpec, layout, git, AST, and cross-platform adapters (zero domain imports)'
+    description 'Pure shared IO, config, OpenSpec, layout, git, AST, symbol, sprawl, and hook helpers (zero domain imports)'
     metadata { python 'lockstep.plumbing' }
   }
   ls_checks = package 'Checks domain' {
@@ -29,28 +30,31 @@ model {
     description '1-behavior merge runner, gates, sprawl/budget checks, regen, and headless run-plan (lockstep.ship_domain)'
     metadata { python 'lockstep.ship_domain' }
   }
+  ls_addons = package 'Optional add-ons' {
+    description 'Switchable add-ons such as worktree cleanup (aes_addons)'
+    metadata { python 'aes_addons' }
+  }
   ls_plumbing -> ls_contracts 'imports shared contracts and constants'
   ls_checks -> ls_contracts 'imports'
   ls_checks -> ls_plumbing 'imports'
-  ls_checks -> ls_guard 'checks declared exports via symbol_gate'
-  ls_checks -> ls_ship 'maintainability check uses ship_sprawl budgets'
   ls_guard -> ls_contracts 'imports'
   ls_guard -> ls_plumbing 'imports'
-  ls_guard -> ls_checks 'runs layout, source, wiki & index checks'
-  ls_guard -> ls_ship 'computes default line budget via ship_sprawl'
+  ls_guard -> ls_checks 'runs layout and wiki checks'
   ls_ship -> ls_contracts 'imports'
   ls_ship -> ls_plumbing 'imports'
   ls_ship -> ls_checks 'runs changed-spec & docstring sync checks'
+  ls_addons -> ls_plumbing 'uses cross-platform lock helpers'
   ls_cli -> ls_contracts 'imports'
   ls_cli -> ls_plumbing 'imports'
   ls_cli -> ls_checks 'imports'
   ls_cli -> ls_guard 'imports'
   ls_cli -> ls_ship 'imports'
+  ls_cli -> ls_addons 'dispatches optional add-on commands'
 }
 views {
   view lockstep_packages {
-    title 'Which Lockstep packages may import which'
-    include ls_cli, ls_contracts, ls_plumbing, ls_checks, ls_guard, ls_ship
+    title 'Which Lockstep packages may import which (acyclic DAG)'
+    include ls_cli, ls_contracts, ls_plumbing, ls_checks, ls_guard, ls_ship, ls_addons
     autoLayout TopBottom
   }
 }

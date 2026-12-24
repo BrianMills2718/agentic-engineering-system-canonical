@@ -255,7 +255,7 @@ def _tracked_files(root: Path) -> list[str]:
     skip = {".git", ".lockstep", ".code2check", ".venv", "__pycache__", ".pytest_cache"}
     proc = subprocess.run(
         ["git", "-C", str(root), "ls-files", "--cached", "--others", "--exclude-standard"],
-        capture_output=True, text=True,
+        capture_output=True, text=True, encoding="utf-8", errors="replace",
     )
     if proc.returncode == 0:
         return sorted({

@@ -30,7 +30,7 @@ def _split_plain_windows(cmd: str) -> list[str] | None:
 def _find_git_bash() -> str | None:
     """Locate Git for Windows `bash.exe`, never returning WSL's `System32\\bash.exe`."""
     try:
-        out = subprocess.run(["git", "--exec-path"], capture_output=True, text=True, check=False)
+        out = subprocess.run(["git", "--exec-path"], capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
         if out.returncode == 0 and out.stdout.strip():
             root = Path(out.stdout.strip()).resolve()
             for rel in (("usr", "bin", "bash.exe"), ("bin", "bash.exe")):
