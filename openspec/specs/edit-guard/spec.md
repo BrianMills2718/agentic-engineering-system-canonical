@@ -62,9 +62,9 @@ Source: Brian, 2026-12-23: "ok do that" (guard `docs/INDEX.md` and `docs/generat
 
 #### Scenario: Editing a generated wiki file directly is refused
 
-- **GIVEN** a repository with `lockstep.yaml` (with or without `layout:`), `docs/INDEX.md`, `docs/generated/wiki/core.md`, and `generated/wiki/core.md`
+- **GIVEN** a repository with `lockstep.yaml` (with or without `layout:`), `docs/INDEX.md`, and legacy `docs/generated/wiki/core.md` / `generated/wiki/core.md`
 - **WHEN** an agent writes or edits `docs/INDEX.md`, `docs/generated/wiki/core.md`, or `generated/wiki/core.md` (and separately creates or edits a normal `.py` file when `layout:` is absent)
-- **THEN** the hook denies direct edits to `docs/INDEX.md`, `docs/generated/wiki/core.md`, and `generated/wiki/core.md` naming `openspec/specs/` and `lockstep check project`, and allows the normal `.py` edit without blocking
+- **THEN** the hook denies direct edits to `docs/INDEX.md` and any generated file under `docs/generated/` or legacy `generated/wiki/` naming `openspec/specs/` and `lockstep check project`, and allows the normal `.py` edit without blocking
 
 #### Scenario: Editing inside a generated requirement docstring block is refused while normal code edits are allowed
 
@@ -112,7 +112,7 @@ Source: Brian, 2026-12-23: "ok do that" (Antigravity SessionStart prefers `docs/
 
 - **GIVEN** a repository with `generated_wiki: true` and an edited source file
 - **WHEN** `lockstep refresh --client antigravity` receives Antigravity `toolCall` JSON for `edit_file` and for a read-only `run_command`
-- **THEN** stdout is valid JSON `{}` in both cases, `edit_file` refreshes `generated/wiki/` and implementing docstrings, and the read-only `run_command` skips refresh
+- **THEN** stdout is valid JSON `{}` in both cases, `edit_file` refreshes generated index/catalog files (and implementing docstrings when enabled), and the read-only `run_command` skips refresh
 
 #### Scenario: Lockstep init and the starter template install Antigravity hooks without overwriting others
 

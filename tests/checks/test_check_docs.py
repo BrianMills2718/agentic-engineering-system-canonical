@@ -176,6 +176,28 @@ def test_modified_governed_code_requires_status_review_or_attestation(tmp_path, 
     assert run(["docs", "--repo", str(repo)]) == 0
     capsys.readouterr()
 
+    # Hyphenated filename attestation works and blanket `all` is NOT accepted as a bypass.
+    subprocess.run(["git", "-C", str(repo), "checkout", "-q", "main"], check=True)
+    _write(repo, "src/pkg/my-mod.py", '"""Hyphen mod.\n\nStatus: Active; initial.\n"""\n\ndef run():\n    return 1\n')
+    subprocess.run(["git", "-C", str(repo), "add", "-A"], check=True)
+    subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "add hyphen mod"], check=True)
+    subprocess.run(["git", "-C", str(repo), "checkout", "-qb", "feat/hyphen-edit", "main"], check=True)
+    _write(repo, "src/pkg/my-mod.py", '"""Hyphen mod.\n\nStatus: Active; initial.\n"""\n\ndef run():\n    return 2\n')
+    subprocess.run(["git", "-C", str(repo), "add", "-A"], check=True)
+    subprocess.run(
+        ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm",
+         "refactor: hyphen tweak\n\nStatus-unchanged: all — trying blanket bypass should fail"],
+        check=True,
+    )
+    assert run(["docs", "--repo", str(repo)]) == 1
+    subprocess.run(
+        ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "--allow-empty", "-qm",
+         "chore: attest hyphen\n\nStatus-unchanged: my-mod.py — internal tweak without user-facing behavior change"],
+        check=True,
+    )
+    assert run(["docs", "--repo", str(repo)]) == 0
+    capsys.readouterr()
+
     # Updating Status: directly also passes without needing Status-unchanged:.
     subprocess.run(["git", "-C", str(repo), "checkout", "-qb", "feat/updated", "main"], check=True)
     _write(repo, "src/pkg/feature.py", '"""Feature.\n\nStatus: Active; returns 2 now.\n"""\n\ndef run():\n    return 2\n')

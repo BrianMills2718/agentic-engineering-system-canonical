@@ -7,6 +7,9 @@ schema: lockstep.side.v1
 profile: lean  # lean (projections + docs/links + arch + document_homes) | full (all strict spec/proposal checks)
 generated_wiki: true
 file_index: true
+session_start:
+  specs: false  # docs/INDEX.md already surfaces all capabilities; set true to also dump raw spec summaries
+  baseline_docs: [docs/GUIDE.md]
 # Override any individual check (`block` | `warn` | `off`) or switch to `profile: full`:
 checks:
   docs: block
@@ -31,9 +34,6 @@ addons:
 # trace:
 #   untraced_modules: warn   # off (default) | warn | block
 #   exclude_modules: []
-# session_start:
-#   mode: on                 # on (default) | off
-#   baseline_docs: [docs/GUIDE.md]
 # projections:               # optional read-only fact projections (add `repo: <slug>` for sibling repos)
 # seams: arch   # or list component modules: [{{ package_name }}.core]
 # guard:

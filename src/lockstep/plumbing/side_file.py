@@ -163,11 +163,6 @@ def _seams_problems(data: dict) -> list[str]:
     return []
 
 
-def _planning_setting_problems(data: dict) -> list[str]:
-    """Placeholder kept for call-site parity (planning.project_graph was retired)."""
-    return []
-
-
 def side_file_problems(root: Path, plan: dict) -> list[str]:
     """Everything wrong with the side file, one plain line each; empty when it is sound or absent."""
     try:
@@ -193,7 +188,6 @@ def side_file_problems(root: Path, plan: dict) -> list[str]:
     regen = cleanup.get("regenerable") if isinstance(cleanup, dict) else None
     if regen is not None and (not isinstance(regen, list) or not all(_text(g) for g in regen)):
         problems.append(f"{SIDE_FILE}: addons.worktree-cleanup.regenerable must be a list of path globs, such as [\"docs/links.json\"].")
-    problems.extend(_planning_setting_problems(data))
     try:
         parse_check_settings(data)
         parse_docs_settings(data)

@@ -189,6 +189,8 @@ def check_setting(repo: Path, name: str) -> str:
     if not isinstance(checks, dict):
         raise ConfigError(f"{SIDE_FILE}: checks must map a check name to block, warn or off")
     if name not in checks:
+        if name == "layout":
+            return "block" if _has_layout_plan(repo, data) else "off"
         if prof == "lean":
             return "block" if name in LEAN_ON else "off"
         return "off" if name in DEFAULT_OFF else ("warn" if name in DEFAULT_WARN else "block")

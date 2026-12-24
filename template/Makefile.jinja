@@ -89,7 +89,7 @@ mutation-diff:
 	if [ -x .venv/bin/mutmut ]; then \
 	  .venv/bin/mutmut run $$patterns; \
 	elif command -v uv >/dev/null 2>&1; then \
-	  uv run --with 'mutmut>=3.9,<4' mutmut run $$patterns; \
+	  uv run --with 'mutmut==3.8.1' mutmut run $$patterns; \
 	else \
 	  echo "mutation-diff: mutmut is not installed (install via: uv sync --extra mutation)" >&2; exit 2; \
 	fi

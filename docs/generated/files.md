@@ -15,19 +15,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [.agents/skills/openspec-propose/SKILL.md](../../.agents/skills/openspec-propose/SKILL.md) | Propose a new OpenSpec change with all artifacts generated in one step. |
 | [.agents/skills/openspec-sync-specs/SKILL.md](../../.agents/skills/openspec-sync-specs/SKILL.md) | Sync delta specs from an OpenSpec change to main specs. |
 | [.agents/skills/openspec-update-change/SKILL.md](../../.agents/skills/openspec-update-change/SKILL.md) | Update an OpenSpec change by revising its existing planning artifacts and keeping them coherent with one another. |
-| [.claude/commands/opsx/apply.md](../../.claude/commands/opsx/apply.md) | Implement tasks from an OpenSpec change (Experimental) |
-| [.claude/commands/opsx/archive.md](../../.claude/commands/opsx/archive.md) | Archive a completed change in the experimental workflow |
-| [.claude/commands/opsx/explore.md](../../.claude/commands/opsx/explore.md) | Enter explore mode - think through ideas, investigate problems, clarify requirements |
-| [.claude/commands/opsx/propose.md](../../.claude/commands/opsx/propose.md) | Propose a new change - create it and generate all artifacts in one step |
-| [.claude/commands/opsx/sync.md](../../.claude/commands/opsx/sync.md) | Sync delta specs from a change to main specs |
-| [.claude/commands/opsx/update.md](../../.claude/commands/opsx/update.md) | Update a change - revise existing planning artifacts and keep them coherent (Experimental) |
 | [.claude/settings.json](../../.claude/settings.json) | JSON data |
-| [.claude/skills/openspec-apply-change/SKILL.md](../../.claude/skills/openspec-apply-change/SKILL.md) | Implement tasks from an OpenSpec change. |
-| [.claude/skills/openspec-archive-change/SKILL.md](../../.claude/skills/openspec-archive-change/SKILL.md) | Archive a completed OpenSpec change in the experimental workflow. |
-| [.claude/skills/openspec-explore/SKILL.md](../../.claude/skills/openspec-explore/SKILL.md) | Enter OpenSpec explore mode - a thinking partner for exploring ideas, investigating problems, and clarifying requirements in a project that uses OpenSpec. |
-| [.claude/skills/openspec-propose/SKILL.md](../../.claude/skills/openspec-propose/SKILL.md) | Propose a new OpenSpec change with all artifacts generated in one step. |
-| [.claude/skills/openspec-sync-specs/SKILL.md](../../.claude/skills/openspec-sync-specs/SKILL.md) | Sync delta specs from an OpenSpec change to main specs. |
-| [.claude/skills/openspec-update-change/SKILL.md](../../.claude/skills/openspec-update-change/SKILL.md) | Update an OpenSpec change by revising its existing planning artifacts and keeping them coherent with one another. |
 | [.codex/hooks.json](../../.codex/hooks.json) | JSON data |
 | [.gitignore](../../.gitignore) | Repository file |
 | [.importlinter](../../.importlinter) | Generated from docs/architecture/*.c4 by `lockstep check arch gen`. |
@@ -184,7 +172,6 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [template/.agents/hooks.json](../../template/.agents/hooks.json) | JSON data |
 | [template/.claude/settings.json](../../template/.claude/settings.json) | JSON data |
 | [template/.codex/hooks.json](../../template/.codex/hooks.json) | JSON data |
-| [template/.doc-reachability-ignore](../../template/.doc-reachability-ignore) | Repository file |
 | [template/.githooks/post-commit](../../template/.githooks/post-commit) | Repository file |
 | [template/.githooks/pre-commit](../../template/.githooks/pre-commit) | Repository file |
 | [template/.githooks/pre-push](../../template/.githooks/pre-push) | Repository file |
@@ -233,7 +220,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [tests/checks/test_check_layout_package.py](../../tests/checks/test_check_layout_package.py) | Lockstep installs from AES canonical. |
 | [tests/checks/test_check_layout_unplanned.py](../../tests/checks/test_check_layout_unplanned.py) | A file the plan does not declare is reported under governed folders. |
 | [tests/checks/test_check_maintainability.py](../../tests/checks/test_check_maintainability.py) | `lockstep check maintainability`: only findings this branch adds fail; old ones never do; off unless switched on. |
-| [tests/checks/test_check_seams.py](../../tests/checks/test_check_seams.py) | Tests for uniform check modes (`prior-art`, `layout`, `seams`), Python-native seams, `__all__` symbol gate, and `lockstep layout sync`. |
+| [tests/checks/test_check_seams.py](../../tests/checks/test_check_seams.py) | Tests for uniform check modes (`prior-art`, `layout`, `seams`), Python-native seams, and `__all__` export checking. |
 | [tests/checks/test_check_show.py](../../tests/checks/test_check_show.py) | Tests for `lockstep show`. |
 | [tests/checks/test_check_show_parts.py](../../tests/checks/test_check_show_parts.py) | Tests for `lockstep status --parts`: each part's mode and its last planning-gate result. |
 | [tests/checks/test_check_sources.py](../../tests/checks/test_check_sources.py) | Tests for the sources check. |
@@ -248,7 +235,7 @@ Tracked files with one-line summaries extracted from each file's own docstring, 
 | [tests/checks/test_pytest_plugin.py](../../tests/checks/test_pytest_plugin.py) | Tests for the pytest plugin, the top-level wiring and the modes of `lockstep check project`. |
 | [tests/checks/test_pytest_plugin_skips.py](../../tests/checks/test_pytest_plugin_skips.py) | Tests that Lockstep's pytest plugin never lets a skipped test count as a pass, run through a real pytest. |
 | [tests/checks/test_status_report.py](../../tests/checks/test_status_report.py) | Tests for the status report. |
-| [tests/checks/test_status_report_links.py](../../tests/checks/test_status_report_links.py) | Tests for the generated link file `docs/links.json` (spec lockstep-checks). |
+| [tests/checks/test_status_report_links.py](../../tests/checks/test_status_report_links.py) | Tests for the generated link file `docs/links.json` (spec status-report). |
 | [tests/checks/test_status_report_page.py](../../tests/checks/test_status_report_page.py) | Tests for the generated docs status page. |
 | [tests/conftest.py](../../tests/conftest.py) | Every test runs as on a clean machine: no machine-wide Git config, so no machine-wide hooks. |
 | [tests/guard/conftest.py](../../tests/guard/conftest.py) | Guard-domain tests: reuse Lockstep's shared project fixtures and isolate edit-guard logs. |

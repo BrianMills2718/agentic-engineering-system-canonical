@@ -2,7 +2,7 @@
 
 Reads the tool call on stdin. Refuses (or warns under `guard.mode: warn`) on: direct edits to derived
 `generated/` or `<!-- lockstep facts: -->` targets, unplanned governed files (`lockstep.checks_domain.check_layout`),
-misplaced documents (`document_homes:`), shell writes to unplanned/planned files (`lockstep.shell_targets`),
+misplaced documents (`document_homes:`), shell writes to unplanned/planned files (`lockstep.guard_domain.shell_targets`),
 or undeclared public symbols (`lockstep.plumbing.symbol_io`). Concise requirement statements live in synced `.py`
 docstrings (`lockstep check project` / `PostToolUse` `lockstep refresh`), so normal edits receive no prose
 injection at edit time. Guard mode order: `guard.<feature>`, then `guard.mode` in `lockstep.yaml` (no environment
@@ -446,8 +446,7 @@ def _log_pass(call: dict) -> None:
     log(root, {"tool": call.get("tool_name"), "files": files, "decision": "pass", "why": "no_rule"})
 
 
-from lockstep.plumbing.hook_clients import format_client_result as _format_client_result
-from lockstep.plumbing.hook_clients import normalize_antigravity as _normalize_antigravity
+from lockstep.plumbing.hook_clients import format_client_result as _format_client_result, normalize_antigravity as _normalize_antigravity
 
 
 def main() -> int:

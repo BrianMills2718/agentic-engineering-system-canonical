@@ -134,7 +134,7 @@ _IMPLEMENTS_LINE = re.compile(r"^[ \t]*Implements:[ \t]*\S+", re.MULTILINE)
 _STANDARD_HOMES: dict[str, str] = {
     "wiki/": "Navigational build wiki (research/knowledge repositories only)",
     "docs/INDEX.md": "Auto-generated routing front door (never edit; rebuilt by lockstep check project)",
-    "docs/generated/": "Auto-generated file catalog and capability pages (never edit; rebuilt by lockstep check project)",
+    "docs/generated/": "Auto-generated file catalog (never edit; rebuilt by lockstep check project)",
     "docs/GUIDE.md": "Workflow guide and reading notes",
     "docs/index.md": "Legacy reading order front page (prefer docs/GUIDE.md to avoid Windows/macOS collision with docs/INDEX.md)",
     "docs/GOAL.md": "What this repository is for (1-page forward-intent contract)",
@@ -318,11 +318,7 @@ def layout_context(root: Path, subject: str) -> dict:
             "tests": row["tests"]}
 
 
-# --- Root discovery, governed folders, and git blob access (formerly aes_bridge.py) ---
-
-import subprocess
-from pathlib import Path
-
+# --- Root discovery, governed folders, and git blob access ---
 
 
 def find_root(start: Path) -> Path | None:

@@ -55,6 +55,10 @@ lockstep_git:
   type: str
   help: Where uv installs Lockstep (the agentic-engineering-system package) from
   default: https://github.com/BrianMills2718/agentic-engineering-system-canonical.git
+lockstep_ref:
+  type: str
+  help: Immutable git tag or commit SHA to pin Lockstep to (never floating main)
+  default: 3518e027068ff53a22882383f2d8b51cbbc102a1
 goal_actor:
   type: str
   help: Who this repository is for (the person or team whose work it changes)

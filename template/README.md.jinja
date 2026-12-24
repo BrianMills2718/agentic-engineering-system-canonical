@@ -8,13 +8,14 @@ Start with the [routing index](docs/INDEX.md), [file catalog](docs/generated/fil
 - Read the docs as a site: `make docs`.
 - See how everything links: `docs/status.md` (each requirement, the code that implements it with file and line,
   and the tests for each scenario) and `docs/links.json` (the same links as data), both rebuilt by `make check`.
-- Implementing Python docstrings stay synced with OpenSpec specs (`Requirement text (generated):`), and derived wiki
-  and file indexes stay fresh automatically: `.claude/settings.json`, `.codex/hooks.json`, and `.agents/hooks.json`
+- Derived navigation (`docs/INDEX.md` and `docs/generated/files.md`) stays fresh automatically (and optional
+  `Requirement text (generated):` docstrings sync when `project: {docstring_text: true}` or `profile: full` is enabled):
+  `.claude/settings.json`, `.codex/hooks.json`, and `.agents/hooks.json`
   (Antigravity) run `lockstep-hook` before edits (protecting derived files) and `lockstep refresh` after edits. Codex
   runs project hooks only with hooks turned on: add `hooks = true` under `[features]` in `~/.codex/config.toml`, then
   trust the hook when Codex asks.
-- Decision records with `- Governs:` lines in `docs/decisions/` link to the paths, folders (ending in `/`), or
-  requirement and capability IDs they govern and appear in `docs/links.json`.
+- Settled decisions in [docs/decisions/DECISIONS.md](docs/decisions/DECISIONS.md) use `- Governs:` lines linking to
+  the paths, folders (ending in `/`), or requirement and capability IDs they govern and appear in `docs/links.json`.
 - Merge cleanly with `uv run ship` from any feature worktree. `ship` runs `make check`, checks privacy and deletion guards, and merges via GitHub PR.
 
 Needs on the machine: [uv](https://docs.astral.sh/uv/), [OpenSpec](https://github.com/Fission-AI/OpenSpec)

@@ -74,9 +74,9 @@ Source: Brian, 2026-12-23: "ok do that" (add opt-in `docs` check defaulting to `
 
 #### Scenario: The three switched-on checks are off when absent
 
-- **GIVEN** a `lockstep.yaml` that does not name `layout`, `seams`, `mutation`, or `docs` (and has no `layout:`/`governed:`/`document_homes:`)
+- **GIVEN** a `lockstep.yaml` that does not name `layout`, `seams`, or `docs` (and has no `layout:`/`governed:`/`document_homes:`)
 - **WHEN** the settings are read
-- **THEN** `layout`, `seams`, `mutation`, and `docs` are `off`, `trace` and `maintainability` are `block`, retired `helper-reuse: off` is ignored while `helper-reuse: warn` or `block` exits 2 naming retirement, `mutation: on` reads as `block`, and `mutation.issue_repo` and `mutation.name` are read (an `issue_repo` that is not `OWNER/NAME` is an error)
+- **THEN** `layout`, `seams`, and `docs` are `off`, `trace` and `maintainability` are `block`, retired checks (`helper-reuse`, `mutation`) set to `off` are ignored while setting them to `warn` or `block` exits 2 naming retirement
 
 #### Scenario: Core model defaults to warn when absent
 
@@ -103,17 +103,14 @@ Source: Brian, 2026-11-11, approving the one-tool design as written ("i approve 
 
 - **GIVEN** this repository installed
 - **WHEN** `lockstep --help` runs
-- **THEN** it exits 0 and names the `init`, `check`, `layout`, `plan`, `status`, `show` and `refresh` subcommands
+- **THEN** it exits 0 and names the active subcommands (`init`, `check`, `pre-push`, `seams scaffold`, `status`, `show`, `refresh`, `session-start`, `telemetry`, `record-tree`, `contract-lock`, `criteria-coverage`)
 
 ### Requirement: The plan is OpenSpec plus layout rows
 
 In a repository whose `lockstep.yaml` has a `layout:` list, Lockstep SHALL take the
 planned files from the `layout:` rows (path, purpose, the OpenSpec requirements it implements, its tests, optionally
-its typed exports), the governed folders from `governed:`, and the requirement text from OpenSpec. `lockstep layout`
-SHALL create missing planned Python files with a concise module docstring holding the row's purpose and its
-`Implements:` pointer line (without `[[[cog` blocks or copied requirement prose), plus stubs for any declared exports,
-leaving existing files untouched. A `governed:` entry ending in `/` covers every path under it, `.` covers the whole
-repository, and any other entry covers that one file or a folder of that name.
+its typed exports), the governed folders from `governed:`, and the requirement text from OpenSpec. A `governed:` entry ending in `/` covers every path under it, `.` covers the whole
+repository, and any other entry covers that one file or a folder of that name. (The earlier `lockstep layout` scaffolding command was retired on 2026-12-23 in favor of 1-behavior convention governance.)
 
 Source: Brian, 2026-11-11 ("i approve single tool desing re d4"); pointer-only layout docstrings approved by Brian, 2026-12-02 ("ok i approve all your reocmmendations", D2-A); legacy `.aes/target.yaml` engine retired 2026-12-05 (Policy `anti-sprawl-repo-budgets`); edit-time prose handover retired in favor of synced docstrings (`2B`, 2026-12-06); `layout` scaffolding retired 2026-12-23 (Brian: "i approve your recomemndations").
 
@@ -283,7 +280,7 @@ Source: Brian, 2026-12-04: "i approve all of these" (fixing Opus review defects 
 
 ### Requirement: Lockstep CLI entrypoint does not import legacy agentic_engineering_system
 
-The `lockstep` console entrypoint (`lockstep.cli:cli`) SHALL dispatch `check`, `refresh`, `init`, `layout`, `seams`, `status`, `show`, `accept`, `run-plan`, `record-tree`, `session-start`, `contract-lock`, and `criteria-coverage` lazily without top-level importing `agentic_engineering_system`. Invoking the retired `plan` subcommand SHALL print a retirement notice naming git `786ab0cd6` and exit 2.
+The `lockstep` console entrypoint (`lockstep.cli:cli`) SHALL dispatch `check`, `refresh`, `init`, `pre-push`, `seams`, `status`, `show`, `telemetry`, `record-tree`, `session-start`, `contract-lock`, and `criteria-coverage` lazily without top-level importing `agentic_engineering_system`. Invoking retired subcommands (`plan`, `layout`, `accept`, `run-plan`) SHALL print a retirement notice (naming git `786ab0cd6` for `plan`) and exit 2.
 
 Source: Brian, 2026-12-06 ("i apprve all yoru recomemdnaitons" retiring `reads`/`record`/`replay` in 6A); earlier 2026-12-05. `contract-lock` and `criteria-coverage` added 2026-12-08 (Brian: "go", moving the deletion guards into lockstep). `plan` retirement reconciled 2026-12-18 (Brian: "proceed" after Muse Ember docs audit).
 

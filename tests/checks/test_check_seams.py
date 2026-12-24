@@ -1,4 +1,4 @@
-"""Tests for uniform check modes (`prior-art`, `layout`, `seams`), Python-native seams, `__all__` symbol gate, and `lockstep layout sync`."""
+"""Tests for uniform check modes (`prior-art`, `layout`, `seams`), Python-native seams, and `__all__` export checking."""
 
 from __future__ import annotations
 
