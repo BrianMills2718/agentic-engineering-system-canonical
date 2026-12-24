@@ -1,10 +1,9 @@
 """`lockstep check <name> [options]`: run one commit check and apply its mode from `lockstep.yaml`.
 
 
-Names: `trace`, `arch [gen|check]`, `test-first [--base REV]`, `sources [--json]`, `docmeta`, `project [--check]`,
-`instructions [--chain FILE]`, `changed [--base REV] [--json]`, `maintainability [--base REV]`,
-`mutation [--timeout S] [--issue]` (opt-in checks default off); each takes
-`--repo PATH` (default the current folder). The output is code2check's, ending in a `RESULT` line.
+Names: `trace`, `arch [gen|check]`, `test-first [--base REV]`, `sources [--json]`, `docmeta`, `docs`, `project [--check]`,
+`instructions [--chain FILE]`, `changed [--base REV] [--json]`, `suppressions`, `prior-art`, `layout`, `seams`, `maintainability [--base REV]`, `core-model`;
+each takes `--repo PATH` (default the current folder) and honors `profile: lean | full` and `checks:` in `lockstep.yaml`.
 Exit: the check's own status when its mode is `block` (the default); 0 with a `warning:` line when
 it fails and its mode is `warn`; 0 with `skipped (off)` and nothing run when `off`; 2 when
 `lockstep.yaml` or the options cannot be read.
@@ -199,7 +198,7 @@ def _print_stale_hint(changed: list[str]) -> None:
         if py_stale and other_stale:
             print(
                 f"generated blocks are out of date ({len(py_stale)} Python requirement docstring file(s), "
-                f"{len(other_stale)} generated wiki/projection file(s)); run: lockstep check project "
+                f"{len(other_stale)} generated index/projection file(s)); run: lockstep check project "
                 "(or set project: {docstring_text: false} in lockstep.yaml to opt out of docstring text)"
             )
         elif py_stale:
@@ -228,7 +227,7 @@ def _project(root: Path, args: argparse.Namespace, cfg: Config) -> int:
     for path in missing:
         print(f"no-copy       {path}")
     if missing:
-        print("a planned file under a fixed: glob has no plan copy; add one (lockstep layout writes the form)"
+        print("a planned file under a fixed: glob has no plan copy; add an `Implements:` docstring pointer"
               " then run: lockstep check project")
     refusals = [f"generated wiki: {line}" for line in project.wiki_problems(root)]
     for line in refusals:

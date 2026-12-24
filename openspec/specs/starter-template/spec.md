@@ -113,11 +113,11 @@ Source: inferred by agent (cold review finding 1 of https://github.com/BrianMill
 - **GIVEN** a committed copy made from template version `2e8791447`, which had no `lockstep.yaml`
 - **WHEN** it is updated to the current template
 - **THEN** it has no `lockstep.yaml`, its starter source files are unchanged, `lockstep check trace` exits 0 in it,
-  and its `AGENTS.md` names `uv run lockstep layout`
+  and its `AGENTS.md` names `lockstep check project`
 
 ### Requirement: A fresh copy generates and checks its wiki
 
-A repository made with `copier copy` SHALL set `generated_wiki: true`, `file_index: true`, and `checks.docs: block` in its `lockstep.yaml`, use `docs/INDEX.md` as its single auto-generated routing front door (NOT shipping a default `wiki/index.md` or colliding lowercase `docs/index.md`, leaving `wiki/` strictly optional for research/knowledge-synthesis repositories and placing workflow notes in `docs/GUIDE.md`), hold committed `docs/INDEX.md`, `docs/generated/wiki/` pages, and `docs/generated/files.md` written by its `lockstep check project`, and run `lockstep check project --check`, `lockstep check docs`, `python -m lockstep.checks_domain.project_wiki` and `lockstep check docmeta` in its `make check`. Its `AGENTS.md`, `README.md`, and `docs/GUIDE.md` SHALL point to `docs/INDEX.md` as the primary front door (alongside `docs/generated/files.md` and `docs/generated/wiki/index.md`).
+A repository made with `copier copy` SHALL set `profile: lean`, `generated_wiki: true`, `file_index: true`, `session_start: {specs: false}`, and `checks.docs: block` in its `lockstep.yaml`, pin `agentic-engineering-system` to an immutable `rev` (tag or commit SHA, never floating `branch = "main"`), use `docs/INDEX.md` as its single auto-generated routing front door (NOT shipping a default `wiki/index.md`, colliding lowercase `docs/index.md`, or redundant per-capability `docs/generated/wiki/*.md` pages, leaving `wiki/` strictly optional for research/knowledge-synthesis repositories and placing workflow notes in `docs/GUIDE.md`), hold committed `docs/INDEX.md` and `docs/generated/files.md` written by its `lockstep check project`, and run `lockstep check project --check`, `lockstep check docs`, `python -m lockstep.checks_domain.project_wiki` and `lockstep check docmeta` in its `make check`. Its `AGENTS.md`, `README.md`, and `docs/GUIDE.md` SHALL point to `docs/INDEX.md` as the primary front door alongside `docs/generated/files.md`.
 
 Source: Brian, 2026-12-23: "ok do that" (move generated docs to `docs/INDEX.md` + `docs/generated/`, rename `docs/index.md` to `docs/GUIDE.md` to prevent Windows/macOS case collisions, and enforce `checks.docs: block` in template); earlier Brian, 2026-12-21 and 2026-12-06.
 

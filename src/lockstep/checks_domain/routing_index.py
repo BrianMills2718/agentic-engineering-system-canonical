@@ -1,6 +1,6 @@
 """Render the committed routing front door (`docs/INDEX.md`, or legacy `generated/INDEX.md`) from owning docs, specs, and 1-to-1 docstring Status: lines.
 
-Status: Active; builds source-labeled `docs/INDEX.md` with computed capability counts, configured check modes, and a complete Projection Flow Map.
+Status: Active; builds source-labeled `docs/INDEX.md` with capability counts, all check modes, and the Projection Flow Map.
 
 Implements: routing-index/generated-routing-index-surfaces-goal-open-questions-and-1-to-1-upward-docstring-status
 """
@@ -254,7 +254,8 @@ def _capability_row(
     spec_path = coverage.requirements[ids[0]].where
     what = _spec_purpose(root, spec_path, ids)
     cov_state = _cap_coverage(ids, coverage)
-    mode = (check_modes or {}).get(cap.removeprefix("check-")) if cap.startswith("check-") else None
+    check_key = cap.removeprefix("check-") if cap.startswith("check-") else ("project" if cap.startswith("project-") else cap)
+    mode = (check_modes or {}).get(check_key)
     cov_display = f"{cov_state} ({mode})" if mode else cov_state
     spec_href = _rel_href(root, index_page, spec_path)
     impl_files = list(dict.fromkeys(_file_path_only(w) for i in ids for w in coverage.requirements[i].files))

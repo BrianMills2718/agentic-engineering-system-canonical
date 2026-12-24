@@ -1,6 +1,6 @@
 """Turn the LikeC4 diagram into import-linter contracts, and check the committed ones are current.
 
-Status: Active in verify and ship; generates `.importlinter` and optional `arc42.md` Mermaid block.
+Status: Active in verify and ship; generates `.importlinter` and `arc42.md` Mermaid block, with explicit notice on Windows AST fallback.
 
 Implements: check-arch/arch-a-diagram-check-that-cannot-run-fails-as-a-tool-failure
 Implements: check-arch/arch-a-likec4-run-ends-without-its-caller
@@ -448,11 +448,13 @@ def lint_imports(root: Path) -> tuple[int, str]:
         ran = subprocess.run(command, cwd=root, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace")
     except OSError as exc:
         if _is_win_dll_policy_block(str(exc)):
-            return _check_forbidden_contracts_ast(root)
+            broken_ast, ast_report = _check_forbidden_contracts_ast(root)
+            return broken_ast, f"note: import-linter blocked by Windows DLL policy; verified via AST fallback\n{ast_report}"
         raise
     report = ran.stdout + ran.stderr
     if ran.returncode != 0 and _is_win_dll_policy_block(report):
-        return _check_forbidden_contracts_ast(root)
+        broken_ast, ast_report = _check_forbidden_contracts_ast(root)
+        return broken_ast, f"note: import-linter blocked by Windows DLL policy; verified via AST fallback\n{ast_report}"
     broken = len(re.findall(r"^\S.* BROKEN$", report, re.MULTILINE))
     if ran.returncode != 0 and not broken:  # import-linter itself failed (bad config, unimportable package)
         broken = 1

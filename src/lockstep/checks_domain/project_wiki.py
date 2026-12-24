@@ -272,25 +272,24 @@ def _flow_link(root: Path, index_page: Path, rel: str) -> str:
     return f"[`{rel}`]({_rel_from(root, index_page.parent, rel)})"
 
 
+_FLOW_NODES = {
+    "docs/GOAL.md": "Goal (docs/GOAL.md)", "docs/architecture/GOAL.md": "Goal (docs/architecture/GOAL.md)",
+    "docs/planning/open-questions.json": "Open questions (open-questions.json)",
+    "docs/INDEX.md": "Routing index (docs/INDEX.md)", "generated/INDEX.md": "Routing index (generated/INDEX.md)",
+    "docs/generated/files.md": "File catalog (docs/generated/files.md)", "generated/files.md": "File catalog (generated/files.md)",
+    "docs/architecture/arc42.md": "Architecture doc (arc42.md)", "docs/REVIEW_BRIEF.md": "Review brief (REVIEW_BRIEF.md)",
+    ".importlinter": "Import rules (.importlinter)", "AGENTS.md": "Agent guide (AGENTS.md)",
+}
+
+
 def _node_label(rel: str) -> str:
     """Plain-English Mermaid node label for common repo paths so code, specs, tests, and docs read clearly."""
-    known = {
-        "docs/GOAL.md": "Goal (docs/GOAL.md)",
-        "docs/architecture/GOAL.md": "Goal (docs/architecture/GOAL.md)",
-        "docs/planning/open-questions.json": "Open questions (open-questions.json)",
-        "docs/INDEX.md": "Routing index (docs/INDEX.md)",
-        "generated/INDEX.md": "Routing index (generated/INDEX.md)",
-        "docs/generated/files.md": "File catalog (docs/generated/files.md)",
-        "generated/files.md": "File catalog (generated/files.md)",
-        "docs/architecture/arc42.md": "Architecture doc (arc42.md)",
-        "docs/REVIEW_BRIEF.md": "Review brief (REVIEW_BRIEF.md)",
-        ".importlinter": "Import rules (.importlinter)",
-        "AGENTS.md": "Agent guide (AGENTS.md)",
-    }
-    if rel in known:
-        return known[rel]
+    if rel in _FLOW_NODES:
+        return _FLOW_NODES[rel]
     if rel.endswith(".c4"):
         return f"Architecture diagram ({Path(rel).name})"
+    if rel.startswith("src/") and rel.endswith(".py"):
+        return f"{Path(rel).name} (src/)"
     return rel
 
 

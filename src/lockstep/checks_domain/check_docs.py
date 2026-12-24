@@ -1,6 +1,6 @@
 """Documentation standards and relative Markdown link check (`lockstep check docs`).
 
-Status: Active on Windows and Linux; enforces `docs/` structure, links, and per-file `Status:` review.
+Status: Active on Windows and Linux; enforces `docs/` structure, links, and per-file `Status:` review (including hyphenated paths).
 
 Implements: check-docs/docs-check-enforces-standard-docs-layout-and-clean-architecture-folder
 Implements: check-docs/docs-check-forbids-wiki-folder-in-software-repositories
@@ -244,9 +244,9 @@ def _review_base_ref(root: Path) -> str | None:
 
 
 def _status_unchanged_targets(root: Path, base: str) -> set[str]:
-    """Return attested targets (`rel`, filename, stem, or `'all'`) from branch commits or branch-modified proposals.
+    """Return attested targets (`rel`, filename, or stem) from branch commits or branch-modified proposals.
 
-    Each attestation line must take the form `Status-unchanged: <target> — <3+ word reason>` (or `:` / `-` separator).
+    Each attestation line must take the form `Status-unchanged: <target> — <3+ word reason>` (or `:`, `--`, ` - `).
     Unrelated unarchived proposals untouched by this branch are ignored.
     """
     texts = [git_read(root, "log", f"{base}..HEAD", "--format=%B") or ""]
@@ -257,7 +257,7 @@ def _status_unchanged_targets(root: Path, base: str) -> set[str]:
         if prop.is_file():
             texts.append(prop.read_text(encoding="utf-8", errors="replace"))
     targets: set[str] = set()
-    sep_re = re.compile(r"^\s*([^\s—:-]+)\s*(?:—|--|-|:)\s*(.+)$")
+    sep_re = re.compile(r"^\s*([^\s—:]+?)\s*(?:—|--|:|\s-\s)\s*(.+)$")
     for text in texts:
         for match in _STATUS_UNCHANGED.finditer(text):
             parsed = sep_re.match(match.group(1).strip())
@@ -272,7 +272,7 @@ def _status_unchanged_targets(root: Path, base: str) -> set[str]:
 
 def _is_attested(rel: str, attested: set[str]) -> bool:
     p = Path(rel)
-    return "all" in attested or rel in attested or p.name in attested or p.stem in attested
+    return rel in attested or p.name in attested or p.stem in attested
 
 
 def _check_status_review(root: Path, cfg: DocsConfig) -> list[Finding]:

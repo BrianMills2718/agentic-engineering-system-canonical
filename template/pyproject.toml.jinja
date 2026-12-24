@@ -28,7 +28,7 @@ dev = [
 ]
 
 [tool.uv.sources]
-agentic-engineering-system = { git = "{{ lockstep_git }}", branch = "main" }
+agentic-engineering-system = { git = "{{ lockstep_git }}", rev = "{{ lockstep_ref }}" }
 
 [build-system]
 requires = ["uv_build>=0.12.5,<0.13.0"]

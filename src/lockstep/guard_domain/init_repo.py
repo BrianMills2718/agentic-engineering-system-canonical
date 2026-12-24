@@ -3,9 +3,9 @@
 
 Writes, each only when absent (nothing is overwritten; what was written and what was skipped is printed):
 
-    lockstep.yaml          generated_wiki, file_index, commit checks (layout: block, seams/mutation: off),
-                           max_prod_lines, owner, sources.human_pattern, planning (intent_check: warn),
-                           `guard: {mode: warn, derived_targets: block}`, and standard document_homes
+    lockstep.yaml          profile: lean, generated_wiki, file_index, session_start.specs: false,
+                           checks (docs: off until docs/ is ready), max_prod_lines, owner,
+                           sources.human_pattern, guard ({mode: warn, derived_targets: block}), and document_homes
     .claude/settings.json  PreToolUse guard, PostToolUse refresh, and SessionStart orientation hooks
     .codex/hooks.json      the same three hooks for Codex (merged into an existing file)
     .agents/hooks.json     the same three hooks for Antigravity CLI (merged under `lockstep`)
@@ -16,7 +16,7 @@ The hook and lefthook commands install Lockstep from a git address with `uvx`, s
 The hook command sets no `PCW_MODE`; an earlier init's `PCW_MODE=block` command is rewritten only when lockstep.yaml
 already has a `guard:` section, so an installed repository never drops from refusing to warning unasked.
 
-Status: Active on Windows and Linux; installs `lockstep.yaml`, cross-platform `lockstep pre-push`, and editor hooks non-destructively.
+Status: Active on Windows and Linux; installs `profile: lean` `lockstep.yaml`, cross-platform `lockstep pre-push`, and editor hooks non-destructively.
 
 Implements: init-repo/fresh-and-initialized-repositories-start-with-a-default-max-prod-lines-budget
 Implements: init-repo/fresh-template-agents-md-seeds-core-model-and-auto-synced-openspec-index
@@ -37,13 +37,13 @@ from ruamel.yaml import YAML
 from ruamel.yaml.error import YAMLError
 
 from lockstep.contracts import DEFAULT_HUMAN_PATTERN
-from lockstep.plumbing.checks_config import CHECK_NAMES, DEFAULT_OFF, DEFAULT_WARN
+from lockstep.plumbing.checks_config import CHECK_NAMES
 from lockstep.plumbing.layout_io import standard_document_homes
 from lockstep.plumbing.side_file import guard_mode
 from lockstep.plumbing.sprawl_io import default_max_prod_lines
 
 SOURCE = "git+https://github.com/BrianMills2718/agentic-engineering-system-canonical"
-_PINNED_FALLBACK_REF = "v0.2.0"
+_PINNED_FALLBACK_REF = "3518e027068ff53a22882383f2d8b51cbbc102a1"
 OWNER_PLACEHOLDER = "YOUR-GITHUB-OWNER"
 HOOK_NAMES = ("lockstep-hook", "pcw-hook")
 
@@ -96,6 +96,8 @@ schema: lockstep.side.v1
 profile: lean  # lean (projections + docs/links + arch + document_homes) | full (all strict spec/proposal checks)
 generated_wiki: true
 file_index: true
+session_start:
+  specs: false  # docs/INDEX.md already surfaces all capabilities; set true to also dump raw spec summaries
 
 # Override any individual check (`block` | `warn` | `off`). Under `profile: lean`, `project`, `arch`, and `layout`
 # default to `block`; `docs` is set to `off` here for existing repos until docs/ is ready (`block` on fresh templates).
@@ -376,7 +378,6 @@ def _missing_generated_note(root: Path, source: str) -> str | None:
 
     paths = generated_paths(root)
     missing = [rel for flag, rel in ((enabled(root), paths.index_page.as_posix()),
-                                     (enabled(root), f"{paths.wiki_dir.as_posix()}/index.md"),
                                      (_file_index_enabled(root), paths.files_page.as_posix()))
                if flag and not (root / rel).is_file()]
     if not missing:

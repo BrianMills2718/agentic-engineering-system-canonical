@@ -1,6 +1,6 @@
 """Project declared source-local facts into Markdown; never execute source or repository code.
 
-Status: Active (block); updates declared fact blocks with explicit UTF-8 writes and runs automatic post-edit refreshes.
+Status: Active (block); updates declared fact blocks (UTF-8) and runs post-edit refreshes including `AGENTS.md` spec blocks.
 
 Implements: project-facts/declared-record-arrays-project-as-rows
 Implements: project-facts/declared-source-facts-have-one-authority
@@ -381,7 +381,10 @@ def _refresh_targets(root: Path, rows: list[dict], edited: set[Path] | None) -> 
     lockstep_edited = (root / 'lockstep.yaml').resolve() in edited
     applicable = {(root/row[k]).resolve() for row in rows for k in ('source', 'target') if not (k == 'source' and 'repo' in row)}
     run_facts = bool(rows) and (bool(edited.intersection(applicable)) or lockstep_edited)
-    run_docstrings = has_specs and (lockstep_edited or (sync_docstrings and _is_wiki_source_edit(root, edited, file_index=False)))
+    agents = root / 'AGENTS.md'
+    agents_sync = (agents.is_file() and '<!-- lockstep:specs:start -->' in agents.read_text(encoding='utf-8', errors='replace')
+                   and any((p.relative_to(root).as_posix() == 'AGENTS.md' or p.relative_to(root).as_posix().startswith('openspec/')) for p in edited if p.is_relative_to(root)))
+    run_docstrings = has_specs and (lockstep_edited or (sync_docstrings and _is_wiki_source_edit(root, edited, file_index=False)) or agents_sync)
     return run_facts, (has_wiki or has_index) and _is_wiki_source_edit(root, edited, file_index=has_index), run_docstrings
 
 
@@ -455,7 +458,7 @@ def _finish_refresh(client: str | None, changed: list[str] | None = None) -> int
 
 
 def refresh_cli(argv: list[str]) -> int:
-    """PostToolUse refresh of declared facts plus generated/wiki/ and generated/files.md; no enabled target is a fast no-op."""
+    """PostToolUse refresh of declared facts plus `docs/INDEX.md` and `docs/generated/files.md`; no enabled target is a fast no-op."""
     t0 = time.monotonic()
     parser = argparse.ArgumentParser(prog='lockstep refresh')
     parser.add_argument('--repo', type=Path)

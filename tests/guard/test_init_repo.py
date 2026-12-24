@@ -34,6 +34,7 @@ def test_fresh_repository_gets_all_four(tmp_path, capsys):
     cfg = yaml.safe_load((root / "lockstep.yaml").read_text())
     assert cfg["profile"] == "lean"
     assert cfg["generated_wiki"] is True and cfg["file_index"] is True
+    assert cfg["session_start"] == {"specs": False}
     assert cfg["checks"] == {"docs": False}
     loaded = load(root)
     assert loaded.profile == "lean"
@@ -57,6 +58,7 @@ def test_fresh_repository_gets_all_four(tmp_path, capsys):
     out = capsys.readouterr().out
     assert all(f"wrote   {rel}" in out for rel in FILES)
     assert "lockstep check project" in out and "docs/INDEX.md" in out
+    assert "docs/generated/wiki/index.md" not in out
     # Q27: warn clearly when core.hooksPath overrides lefthook.yml (naming pre-push).
     custom = _git_repo(tmp_path / "custom-hooks")
     subprocess.run(["git", "-C", str(custom), "config", "--local", "core.hooksPath", "/tmp/other-hooks"], check=True)

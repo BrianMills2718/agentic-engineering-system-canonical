@@ -49,17 +49,16 @@ Capabilities (synced by `uv run lockstep check project`; never edit between the 
   significant requirement or decision an agent inferred is a working default: apply it and say so in the
   reply, so the owner can undo it. `lockstep check sources` enforces the line.
 {% endif -%}
-- Where `lockstep.yaml` opts into `layout:` rows, a plan names each planned file under `src/{{ package_name }}/`
-  and `uv run lockstep layout` creates pointer-only stubs for missing files. By default `layout:` rows are off, so
+- Organize code around 1-behavior = 1-spec = 1-file (`layout:` rows are opt-in in `lockstep.yaml`), so
   normal `.py` edits and new files are never blocked mid-turn (the `layout` check itself stays `block` for
   `document_homes:` placement and the `research/` promotion wall); direct edits to `docs/INDEX.md`, `docs/generated/`, or
   `<!-- lockstep facts: -->` blocks are refused by `PreToolUse` (`lockstep-hook`), while `PostToolUse`
-  (`lockstep refresh`) keeps `docs/INDEX.md` and `docs/generated/files.md` current automatically across Claude Code
+  (`lockstep refresh`) and `uv run lockstep check project` keep `docs/INDEX.md` and `docs/generated/files.md` current automatically across Claude Code
   (`.claude/settings.json`), Codex (`.codex/hooks.json`), and Antigravity CLI (`.agents/hooks.json`).
 - Write the failing test before the code, marked `@pytest.mark.req("<capability>/<scenario>")`.
 - Each module or function that implements a requirement states `Implements: <capability>/<requirement>` in its
-  docstring; `lockstep check project` and `PostToolUse` `lockstep refresh` sync a concise
-  `Requirement text (generated):` block directly beneath it (opt out with `project: {docstring_text: false}`).
+  docstring; `project.docstring_text` defaults to `false` under `profile: lean` (set `project: {docstring_text: true}`
+  or `profile: full` in `lockstep.yaml` to also sync concise `Requirement text (generated):` blocks into docstrings).
 - Change structure in `docs/architecture/model.c4`, then run `uv run lockstep check arch gen`.
   Never edit `.importlinter` by hand.
 - **UI repositories — `UI Object Model` (`Policy ui-object-model-and-cold-critic`):** any repository

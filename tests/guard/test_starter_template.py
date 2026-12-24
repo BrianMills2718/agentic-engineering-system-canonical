@@ -299,7 +299,7 @@ def test_an_update_of_an_older_copy_keeps_it_without_a_plan(tmp_path):
                    check=True, capture_output=True, text=True, timeout=300)
     assert not (out / "lockstep.yaml").exists()
     assert {p.name: p.read_text() for p in (out / "src/demo").glob("*.py")} == starters
-    assert "uv run lockstep layout" in (out / "AGENTS.md").read_text()
+    assert "lockstep check project" in (out / "AGENTS.md").read_text()
     trace = subprocess.run([sys.executable, "-c", "import sys; from lockstep.checks_domain.check_layout import cli; "
                             "sys.argv = ['lockstep', 'check', 'trace', '--repo', '.']; raise SystemExit(cli())"],
                            cwd=out, capture_output=True, text=True, timeout=120)
@@ -357,7 +357,7 @@ def test_a_default_copy_with_no_remote_passes_make_check(tmp_path):
     _git(out, "commit", "-qm", "first", "--no-verify")
     done = subprocess.run(["make", "check"], cwd=out, capture_output=True, text=True, env=env, timeout=900)
     assert done.returncode == 0, done.stdout[-3000:] + done.stderr[-3000:]
-    assert (out / "docs/generated/wiki/index.md").is_file() and (out / "docs/generated/files.md").is_file()
+    assert (out / "docs/INDEX.md").is_file() and (out / "docs/generated/files.md").is_file()
     (out / "src/demo/extra.py").write_text('"""A normal module added without layout rows."""\n')
     _git(out, "add", "src/demo/extra.py")
     subprocess.run(["uv", "run", "lockstep", "check", "project"], cwd=out, check=True, capture_output=True, text=True, env=env, timeout=180)
@@ -704,6 +704,11 @@ def test_default_copy_uses_cross_platform_hooks_and_embeds_arch_diagram_markers(
     assert 'cli["Command line (demo.cli)"]' in arc42
     lockstep_yaml = (out / "lockstep.yaml").read_text(encoding="utf-8")
     assert "docs/index.md" not in lockstep_yaml
+    assert "specs: false" in lockstep_yaml
+    pyproject_text = (out / "pyproject.toml").read_text(encoding="utf-8")
+    assert 'rev = "3518e027068ff53a22882383f2d8b51cbbc102a1"' in pyproject_text and 'branch = "main"' not in pyproject_text
+    assert "uv run lockstep layout" not in (out / "AGENTS.md").read_text(encoding="utf-8")
+    assert "mutmut==3.8.1" in (out / "Makefile").read_text(encoding="utf-8")
     agents_hooks = (out / ".agents/hooks.json").read_text(encoding="utf-8")
     assert "'wiki/index.md'" not in agents_hooks and "'generated/INDEX.md'" not in agents_hooks
 
