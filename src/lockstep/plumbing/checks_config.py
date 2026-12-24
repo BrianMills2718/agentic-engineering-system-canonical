@@ -1,18 +1,4 @@
-"""Read the commit checks' settings from `lockstep.yaml` at the repository root.
-
-
-Keys (all optional; a missing file means every default):
-
-    checks:   {trace: block, arch: warn, docmeta: off}   # name -> block | warn | off; default block (off for DEFAULT_OFF)
-    mutation: {issue_repo: OWNER/NAME, name: AES}         # `check mutation --issue`'s issue repository (default
-                                                          # origin) and the name in its title (default origin's name)
-    sources:  {human_pattern: "brian"}                    # regex a `Source:` line must start with to count as human
-    owner:    SomeGitHubOwner                             # no default; no commit check reads it yet
-    likec4:   "1.60.0"                                    # LikeC4 version `arch` runs through npx
-    planning: {intent_check: warn}                        # the intent check's mode (warn | block | off)
-
-The file is data read with `yaml.safe_load`; nothing in it is executed.
-"""
+"""Read the commit checks' settings from `lockstep.yaml` at the repository root (`yaml.safe_load`; nothing executed)."""
 
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -33,8 +19,8 @@ from lockstep.plumbing.git_io import default_branch
 CHECK_NAMES = ("trace", "arch", "test-first", "sources", "docmeta", "docs", "project", "instructions", "changed", "suppressions",
                "prior-art", "layout", "seams", "maintainability", "core-model")
 PROFILES = ("lean", "full")
-# Checks enabled at `block` by default under `profile: lean` (Single Source of Truth + Projections core).
-LEAN_ON = frozenset({"docs", "project", "arch", "layout"})
+# Checks enabled at `block` by default under `profile: lean` (Single Source of Truth + Projections + Maintainability core).
+LEAN_ON = frozenset({"docs", "project", "arch", "layout", "maintainability"})
 # Checks a repository switches on itself under `profile: full`: absent from `checks:` means off, not block.
 DEFAULT_OFF = ("layout", "seams", "docs")
 # Adopt-when-changed checks defaulting to warn under `profile: full` so existing consumer repos are not broken until they opt into block.

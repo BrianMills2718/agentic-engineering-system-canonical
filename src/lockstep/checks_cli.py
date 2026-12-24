@@ -459,8 +459,10 @@ def run_pre_push(argv: list[str]) -> int:
     root = args.repo
     if _git_ok(root, "HEAD"):
         from lockstep.checks_domain.check_layout import main as whole_tree_main
+        from lockstep.ship_domain.contract_lock import main as contract_lock_main
         base = next((r for r in ("origin/main", "origin/master") if _git_ok(root, f"{r}^{{commit}}")), "HEAD")
         if (rc := whole_tree_main(["--repo", str(root), "--base", base])) != 0: return rc
+        if (rc := contract_lock_main(["--repo", str(root), "--base", base])) != 0: return rc
     if (root / ".importlinter").is_file() or any((root / "docs/architecture").glob("*.c4")):
         if (rc := run(["arch", "check", "--repo", str(root)])) != 0: return rc
     for name in CHECK_NAMES:

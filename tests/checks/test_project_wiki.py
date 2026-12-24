@@ -202,9 +202,31 @@ def test_wiki_and_file_index_work_without_layout_rows(repo):
     project(repo)
     assert (repo / "docs/INDEX.md").is_file()
     files_md = (repo / "docs/generated/files.md").read_text(encoding="utf-8")
+    assert "## Source Code" in files_md and "## Configuration & Tooling" in files_md
+    assert files_md.index("## Source Code") < files_md.index("## Configuration & Tooling")
     assert "[src/pkg/mod.py](../../src/pkg/mod.py)" in files_md
     assert "Core module." in files_md
     assert project(repo, check=True) == []
+
+
+def test_brownfield_index_renders_code_map_and_files_md_lists_exports(tmp_path):
+    """Repos without openspec/specs/ get a Code Map from src/ in docs/INDEX.md, and files.md lists public Python exports."""
+    root = tmp_path / "brownfield"
+    (root / "src/app/core").mkdir(parents=True)
+    (root / "src/app/core/__init__.py").write_text('"""Core domain models and storage."""\n', encoding="utf-8")
+    (root / "src/app/core/store.py").write_text(
+        '"""SQLite store."""\n\nclass DataStore:\n    pass\n\ndef open_store():\n    pass\n\ndef _helper():\n    pass\n',
+        encoding="utf-8",
+    )
+    (root / "lockstep.yaml").write_text("schema: lockstep.side.v1\ngenerated_wiki: true\nfile_index: true\n", encoding="utf-8")
+    project(root)
+    index = (root / "docs/INDEX.md").read_text(encoding="utf-8")
+    assert "## Code Map (Packages & Modules)" in index
+    assert "Core domain models and storage" in index
+    assert "`store.py`" in index
+    files_md = (root / "docs/generated/files.md").read_text(encoding="utf-8")
+    assert "Exports: `DataStore`, `open_store`" in files_md
+    assert "_helper" not in files_md
 
 
 def test_file_index_reads_module_docstring_from_large_python_file(tmp_path):

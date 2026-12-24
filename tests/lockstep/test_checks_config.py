@@ -114,8 +114,8 @@ def test_the_three_switched_on_checks_are_off_when_absent(repo, capsys):
             _set(repo, f"checks:\n  {retired}: {active}\n")
             with pytest.raises(ConfigError, match=f"{retired}.*retired"):
                 load(repo)
-    # `profile: lean` enables only projections + docs + arch + layout (when declared), while individual overrides still win.
-    _set(repo, "profile: lean\ndocument_homes:\n  docs/GOAL.md: goal\nchecks:\n  maintainability: block\n")
+    # `profile: lean` enables projections + docs + arch + layout (when declared) + maintainability by default.
+    _set(repo, "profile: lean\ndocument_homes:\n  docs/GOAL.md: goal\n")
     lean = load(repo)
     assert lean.profile == "lean"
     assert [lean.mode(n) for n in ("docs", "project", "arch", "layout", "maintainability")] == ["block"] * 5
