@@ -9,7 +9,7 @@ plus every untracked file git does not ignore. For each one:
   - under a governed folder and not named in `lockstep.yaml` `layout:`: block;
   - a planned file deleted: block;
   - a planned Python source file to which the change adds a public function or class the plan does not declare,
-    or gives a declared function another signature (`lockstep.guard_domain.symbol_gate`): block;
+    or gives a declared function another signature (`lockstep.plumbing.symbol_io`): block;
   - a planned file whose layout and symbols match: allowed;
   - Lockstep's side file (`lockstep.yaml`) changed: allowed and reported, because the check reads the side file
     as it is at `--base`, never from the tree it judges, so a change cannot loosen its own rules;

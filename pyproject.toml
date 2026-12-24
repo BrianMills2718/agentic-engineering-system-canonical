@@ -28,9 +28,6 @@ dev = [
   "mypy>=1.8",
   "pytest-xdist>=3.8",
 ]
-# Mutation testing, `lockstep check mutation`, run nightly by code2-workspace gates-nightly (its
-# `uv sync --all-extras` installs it); pinned because its results format is read by that check
-mutation = ["mutmut==3.8.1"]
 
 [project.scripts]
 # Lockstep: OpenSpec + LikeC4 + generated navigation + narrow PreToolUse guard + ship.
@@ -72,27 +69,3 @@ markers = ["req(capability_scenario): source requirement and scenario exercised"
 source = ["src", "scripts"]
 # Non-Python files whose comment lines (`# Implements:`, `{# Implements: ... #}`) count as implementers: the template.
 comment_sources = ["copier.yml", "template"]
-
-# Mutation testing (mutmut): what `lockstep check mutation` (run nightly by code2-workspace gates-nightly) mutates
-# and which tests it runs. Only src/lockstep: scripts/ is imported by its tests through a sys.path change, which
-# mutmut cannot follow. maintainability.py's tests shell out to uvx ruff for each mutant, so it is left out.
-# Tests run in mutmut's copy (mutants/), which is not a git checkout; the deselected ones need git or installed hooks.
-[tool.mutmut]
-paths_to_mutate = ["src/lockstep/"]
-# its own tests (tests/lockstep/test_lockstep_layout_plan.py) need git, so they are deselected below and its
-# mutants would all look untested
-do_not_mutate = ["src/lockstep/plumbing/layout_io.py", "src/lockstep/checks_domain/check_maintainability.py"]
-pytest_add_cli_args_test_selection = ["tests/lockstep/", "tests/ship/", "tests/guard/", "tests/checks/"]
-pytest_add_cli_args = [
-  "-m", "not slow", "-p", "no:cacheprovider",
-  "--deselect", "tests/checks/test_pytest_plugin.py::test_plugin_and_the_ini_marker_can_both_register",
-  "--deselect", "tests/checks/test_project_facts.py::test_installed_post_edit_hook_refreshes_and_precommit_rejects_stale",
-  "--deselect", "tests/lockstep/test_aes_plans_every_file.py",
-  "--deselect", "tests/lockstep/test_lockstep_governs_its_own_package.py",
-  "--deselect", "tests/lockstep/test_lockstep_layout_plan.py",
-  "--deselect", "tests/ship/test_plan_run.py::test_hidden_tests_outside_worktree_until_last_commit",
-  "--deselect", "tests/ship/test_plan_run.py::test_hidden_test_passing_before_is_flagged",
-]
-also_copy = ["src", "scripts", "tests", "lockstep.yaml", "openspec", "docs", "Makefile"]
-mutate_only_covered_lines = true
-timeout_multiplier = 3.0

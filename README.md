@@ -18,7 +18,7 @@ An earlier 2026 prototype engine was retired to git tag `v0.1.0`; Lockstep in `s
 ## Install and test
 
 - Python 3.11 or newer is required ([pyproject.toml](pyproject.toml)).
-- Install with uv: `uv venv .venv && uv pip install -e ".[dev,mutation]"` (all extras: Lockstep fails a test that skips without an explicit reason).
+- Install with uv: `uv venv .venv && uv pip install -e ".[dev]"` (Lockstep fails a test that skips without an explicit reason).
 - Run all checks natively on Windows or Linux: `uv run --all-extras python -m lockstep.plumbing.verify` (or `make check`). Honors `profile: lean` (projections, `docs`, `arch`, `layout`, plus any explicit check overrides in `lockstep.yaml`) or `profile: full`, followed by `mypy` and `pytest` without slow tests.
 - Full slow end-to-end suite: `uv run --all-extras python -m lockstep.plumbing.verify --step full` (or `make check-full`).
 
@@ -81,7 +81,7 @@ checks:
   docmeta: off    # skipped
 ```
 
-Other CLI commands: `lockstep status [--parts|--json|--md]`, `lockstep show <file>`, `lockstep layout`, `lockstep seams scaffold`, `lockstep telemetry --days 7`, and `ship-ruleset`.
+Other CLI commands: `lockstep status [--parts|--json|--md]`, `lockstep show <file>`, `lockstep pre-push`, `lockstep seams scaffold`, `lockstep telemetry --days 7`, and `ship-ruleset`.
 
 ## Project source-owned facts
 

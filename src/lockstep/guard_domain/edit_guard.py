@@ -3,7 +3,7 @@
 Reads the tool call on stdin. Refuses (or warns under `guard.mode: warn`) on: direct edits to derived
 `generated/` or `<!-- lockstep facts: -->` targets, unplanned governed files (`lockstep.checks_domain.check_layout`),
 misplaced documents (`document_homes:`), shell writes to unplanned/planned files (`lockstep.shell_targets`),
-or undeclared public symbols (`lockstep.guard_domain.symbol_gate`). Concise requirement statements live in synced `.py`
+or undeclared public symbols (`lockstep.plumbing.symbol_io`). Concise requirement statements live in synced `.py`
 docstrings (`lockstep check project` / `PostToolUse` `lockstep refresh`), so normal edits receive no prose
 injection at edit time. Guard mode order: `guard.<feature>`, then `guard.mode` in `lockstep.yaml` (no environment
 variable overrides it), then defaults (`derived_targets` blocks, others warn unless matched by `fixed:` globs). Appends every decision

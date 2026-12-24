@@ -23,11 +23,11 @@ model {
     metadata { python 'lockstep.checks_domain' }
   }
   ls_guard = package 'Guard domain' {
-    description '1-behavior PreToolUse edit guard, shell target parser, symbol gate, session start, init, and telemetry (lockstep.guard_domain)'
+    description '1-behavior PreToolUse edit guard, shell target parser, session start, init, and telemetry (lockstep.guard_domain)'
     metadata { python 'lockstep.guard_domain' }
   }
   ls_ship = package 'Ship domain' {
-    description '1-behavior merge runner, gates, sprawl/budget checks, regen, and headless run-plan (lockstep.ship_domain)'
+    description '1-behavior merge runner, gates, sprawl/budget checks, and regen (lockstep.ship_domain)'
     metadata { python 'lockstep.ship_domain' }
   }
   ls_addons = package 'Optional add-ons' {

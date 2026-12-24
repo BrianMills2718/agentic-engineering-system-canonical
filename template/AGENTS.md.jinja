@@ -22,7 +22,7 @@ Capabilities (synced by `uv run lockstep check project`; never edit between the 
   `docs/INDEX.md`) ↔ `tests/test_<behavior>.py`. Keep live test pass/fail in `lockstep status`, never committed in
   `docs/INDEX.md` or `.py` docstrings.
 - Each kind of document has one home, listed with what belongs there under `document_homes:` in `lockstep.yaml`
-  (standard `wiki_methodology` concern roots): auto-generated routing in `docs/INDEX.md` and `docs/generated/` (`files.md`, `wiki/`),
+  (standard `wiki_methodology` concern roots): auto-generated routing in `docs/INDEX.md` and `docs/generated/` (`files.md`),
   design/contracts in `docs/architecture/` (`arc42.md` and diagrams only) and `docs/model/`, single living decisions in `docs/decisions/DECISIONS.md`,
   active-only open questions in `docs/planning/open-questions.json` (promote settled choices to `DECISIONS.md` and prune
   closed items), requirements and changes in `openspec/`, non-normative upstream research in `research/` (immutable inputs
@@ -54,7 +54,7 @@ Capabilities (synced by `uv run lockstep check project`; never edit between the 
   normal `.py` edits and new files are never blocked mid-turn (the `layout` check itself stays `block` for
   `document_homes:` placement and the `research/` promotion wall); direct edits to `docs/INDEX.md`, `docs/generated/`, or
   `<!-- lockstep facts: -->` blocks are refused by `PreToolUse` (`lockstep-hook`), while `PostToolUse`
-  (`lockstep refresh`) keeps `docs/INDEX.md`, `docs/generated/wiki/`, and `docs/generated/files.md` current automatically across Claude Code
+  (`lockstep refresh`) keeps `docs/INDEX.md` and `docs/generated/files.md` current automatically across Claude Code
   (`.claude/settings.json`), Codex (`.codex/hooks.json`), and Antigravity CLI (`.agents/hooks.json`).
 - Write the failing test before the code, marked `@pytest.mark.req("<capability>/<scenario>")`.
 - Each module or function that implements a requirement states `Implements: <capability>/<requirement>` in its

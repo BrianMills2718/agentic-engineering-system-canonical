@@ -1,4 +1,0 @@
-# Wiki citations link to a line on GitHub (`file.md#L9`); offline, lychee reads that as a missing heading.
-# The citation checker confirms each cited file and line exists, so line anchors are skipped here.
-exclude_path = ["worktrees/"]
-exclude = ['#L[0-9]+(-L[0-9]+)?$']

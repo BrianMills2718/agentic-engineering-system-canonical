@@ -45,7 +45,7 @@ generated:
 durable_documents:
   schema_version: "0.1"
   goal: docs/GOAL.md
-  requirements: {not_applicable: "required behavior is written as OpenSpec specs under openspec/specs/ (Lockstep reads them and projects docs/INDEX.md and docs/generated/wiki/); there is no separate requirements file"}
+  requirements: {not_applicable: "required behavior is written as OpenSpec specs under openspec/specs/ (Lockstep reads them and projects docs/INDEX.md and docs/generated/files.md); there is no separate requirements file"}
   system_model: {not_applicable: "ODD.md and trace.yaml retired 2026-12-10 (git 786ab0cd6); the OpenSpec specs and docs/architecture/model.c4 describe the system"}
   decisions: docs/decisions/
   plans: docs/planning/

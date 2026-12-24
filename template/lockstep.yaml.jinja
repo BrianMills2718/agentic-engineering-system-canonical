@@ -1,6 +1,6 @@
 {# Implements: starter-template/a-fresh-copy-ships-its-planned-file-layout #}
 {# Implements: starter-template/a-fresh-copy-declares-where-each-kind-of-document-lives #}
-# Lean AES v2 configuration: auto-generated docs/INDEX.md, docs/generated/wiki/, docs/generated/files.md, and document homes.
+# Lean AES v2 configuration: auto-generated docs/INDEX.md, docs/generated/files.md, and document homes.
 # Every check (`checks:`), guard feature (`guard:`), and planning gate (`planning:`) supports `block`, `warn`, or `off`.
 # `layout:` rows, `seams:`, and `planning:` gates are opt-in (`document_homes:` keeps `checks.layout` active unless set to `off`).
 schema: lockstep.side.v1
@@ -39,11 +39,9 @@ addons:
 # guard:
 #   mode: warn
 #   derived_targets: block
-# project:
-#   docstring_text: true   # default true; writes concise `Requirement text (generated):` into implementing docstrings
 document_homes:
   docs/INDEX.md: "Auto-generated routing front door (never edit; rebuilt by lockstep check project)"
-  docs/generated/: "Auto-generated file catalog and capability pages (never edit; rebuilt by lockstep check project)"
+  docs/generated/: "Auto-generated file catalog (never edit; rebuilt by lockstep check project)"
   docs/GUIDE.md: "Workflow guide and reading notes"
   docs/GOAL.md: "What this repository is for (1-page forward-intent contract)"
   docs/REVIEW_BRIEF.md: "Self-contained current-state briefing (deliverable, domain bar, methodology, verified evidence, known limits)"

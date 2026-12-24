@@ -1,6 +1,6 @@
 """Generate `docs/INDEX.md` (via `routing_index`), the tracked file catalog (`docs/generated/files.md`), and optional git-ignored `results.md`.
 
-Status: Active; builds `docs/generated/files.md` and optional git-ignored `results.md` while pruning legacy per-capability wiki pages.
+Status: Active; builds `docs/generated/files.md`, optional git-ignored `results.md`, and the plain-English Projection Flow Map while pruning legacy wiki pages.
 
 Implements: project-wiki/a-generated-wiki-shows-test-results-at-this-checkout
 Implements: project-wiki/a-layout-repository-generates-one-wiki-page-per-capability
@@ -272,60 +272,99 @@ def _flow_link(root: Path, index_page: Path, rel: str) -> str:
     return f"[`{rel}`]({_rel_from(root, index_page.parent, rel)})"
 
 
+def _node_label(rel: str) -> str:
+    """Plain-English Mermaid node label for common repo paths so code, specs, tests, and docs read clearly."""
+    known = {
+        "docs/GOAL.md": "Goal (docs/GOAL.md)",
+        "docs/architecture/GOAL.md": "Goal (docs/architecture/GOAL.md)",
+        "docs/planning/open-questions.json": "Open questions (open-questions.json)",
+        "docs/INDEX.md": "Routing index (docs/INDEX.md)",
+        "generated/INDEX.md": "Routing index (generated/INDEX.md)",
+        "docs/generated/files.md": "File catalog (docs/generated/files.md)",
+        "generated/files.md": "File catalog (generated/files.md)",
+        "docs/architecture/arc42.md": "Architecture doc (arc42.md)",
+        "docs/REVIEW_BRIEF.md": "Review brief (REVIEW_BRIEF.md)",
+        ".importlinter": "Import rules (.importlinter)",
+        "AGENTS.md": "Agent guide (AGENTS.md)",
+    }
+    if rel in known:
+        return known[rel]
+    if rel.endswith(".c4"):
+        return f"Architecture diagram ({Path(rel).name})"
+    return rel
+
+
 def _spec_and_code_flows(root: Path, index_page: Path) -> tuple[list[tuple[str, str, str, str]], list[tuple[str, str, str]]]:
     from lockstep.checks_domain.project_docstrings import _docstring_text_enabled
 
-    idx_rel = index_page.as_posix()
-    idx_md = f"`{idx_rel}`"
+    idx_node = _node_label(index_page.as_posix())
+    idx_md = f"`{index_page.as_posix()}`"
+    specs_node = "Behavior specs (openspec/specs/)"
+    code_node = "Python code (src/)"
+    tests_node = "Tests (tests/)"
+    has_specs = (root / "openspec/specs").is_dir()
+    has_src = (root / "src").is_dir()
+    has_tests = (root / "tests").is_dir()
     rows: list[tuple[str, str, str, str]] = []
     edges: list[tuple[str, str, str]] = []
-    if (root / "openspec/specs").is_dir():
-        rows.append(("`openspec/specs/*/spec.md`", idx_md, "Behavior purpose & links", "`lockstep check project`"))
-        edges.append(("openspec/specs/", idx_rel, "Purpose & links"))
-        if _docstring_text_enabled(root):
-            rows.append(("`openspec/specs/*/spec.md`", "`src/**/*.py`", "Requirement text docstrings", "`lockstep check project`"))
-            edges.append(("openspec/specs/", "src/**/*.py", "Requirement text"))
+    if has_specs:
+        rows.append(("Behavior specs (`openspec/specs/*/spec.md`)", idx_md, "Behavior purpose & links", "`lockstep check project`"))
+        edges.append((specs_node, idx_node, "Purpose & links"))
+        if has_src:
+            if _docstring_text_enabled(root):
+                rows.append(("Behavior specs (`openspec/specs/*/spec.md`)", "Python code (`src/**/*.py`)", "Requirement text docstrings & `Implements:`", "`lockstep check project`"))
+                edges.append((specs_node, code_node, "Requirement text & links"))
+            else:
+                rows.append(("Behavior specs (`openspec/specs/*/spec.md`)", "Python code (`src/**/*.py`)", "`Implements:` links (verified by trace)", "`lockstep check trace`"))
+                edges.append((specs_node, code_node, "Implements: links"))
         agents = root / "AGENTS.md"
         if agents.is_file() and "<!-- lockstep:specs:start -->" in agents.read_text(encoding="utf-8", errors="replace"):
-            rows.append(("`openspec/specs/*/spec.md`", _flow_link(root, index_page, "AGENTS.md"), "Auto-synced spec index", "`lockstep check project`"))
-            edges.append(("openspec/specs/", "AGENTS.md", "Spec list"))
-    if (root / "src").is_dir():
-        rows.append(("`src/**/*.py` (`Implements:` / `Status:`)", idx_md, "Upward `Status:` & code links", "`lockstep check project`"))
-        edges.append(("src/**/*.py", idx_rel, "Status & code links"))
-    if (root / "tests").is_dir():
-        rows.append(("`tests/**/*.py` (`@pytest.mark.req`)", idx_md, "Coverage & test links", "`lockstep check project`"))
-        edges.append(("tests/**/*.py", idx_rel, "Coverage & tests"))
+            rows.append(("Behavior specs (`openspec/specs/*/spec.md`)", _flow_link(root, index_page, "AGENTS.md"), "Auto-synced spec index", "`lockstep check project`"))
+            edges.append((specs_node, _node_label("AGENTS.md"), "Spec list"))
+    if has_src:
+        rows.append(("Python code (`src/**/*.py`)", idx_md, "Upward `Status:` & code links", "`lockstep check project`"))
+        edges.append((code_node, idx_node, "Status & code links"))
+    if has_tests:
+        if has_src:
+            edges.append((tests_node, code_node, "Verifies behavior"))
+        rows.append(("Tests (`tests/**/*.py`)", idx_md, "Coverage & test links (`@pytest.mark.req`)", "`lockstep check project`"))
+        edges.append((tests_node, idx_node, "Coverage & tests"))
     return rows, edges
 
 
 def _doc_and_arch_flows(root: Path, index_page: Path, files_page: Path) -> tuple[list[tuple[str, str, str, str]], list[tuple[str, str, str]]]:
     from lockstep.checks_domain.check_arch import DIAGRAM_DOC, has_arch_diagram_markers
 
-    idx_rel = index_page.as_posix()
-    idx_md = f"`{idx_rel}`"
+    idx_node = _node_label(index_page.as_posix())
+    idx_md = f"`{index_page.as_posix()}`"
     rows: list[tuple[str, str, str, str]] = []
     edges: list[tuple[str, str, str]] = []
     for goal_rel in ("docs/GOAL.md", "docs/architecture/GOAL.md"):
         if (root / goal_rel).is_file():
             rows.append((_flow_link(root, index_page, goal_rel), idx_md, "Goal summary", "`lockstep check project`"))
-            edges.append((goal_rel, idx_rel, "Goal"))
+            edges.append((_node_label(goal_rel), idx_node, "Goal"))
             break
     if (root / "docs/planning/open-questions.json").is_file():
         rows.append((_flow_link(root, index_page, "docs/planning/open-questions.json"), idx_md, "Open questions", "`lockstep check project`"))
-        edges.append(("docs/planning/open-questions.json", idx_rel, "Open questions"))
+        edges.append((_node_label("docs/planning/open-questions.json"), idx_node, "Open questions"))
     if _file_index_enabled(root):
         files_rel = files_page.as_posix()
         rows.append(("Tracked repo files", _flow_link(root, index_page, files_rel), "1-line file summaries", "`lockstep check project`"))
-        edges.append(("Tracked repo files", files_rel, "1-line summaries"))
+        edges.append(("Tracked repo files", _node_label(files_rel), "1-line summaries"))
     c4_files = sorted((root / "docs/architecture").glob("*.c4")) if (root / "docs/architecture").is_dir() else []
     if c4_files:
         c4_rel = c4_files[0].relative_to(root).as_posix()
+        c4_node = _node_label(c4_rel)
+        linter_node = _node_label(".importlinter")
         rows.append((_flow_link(root, index_page, c4_rel), "`.importlinter`", "Import boundary rules", "`lockstep check arch gen`"))
-        edges.append((c4_rel, ".importlinter", "Import rules"))
+        edges.append((c4_node, linter_node, "Import rules"))
+        if (root / "src").is_dir():
+            rows.append(("Import rules (`.importlinter`)", "Python code (`src/**/*.py`)", "Enforces package import boundaries", "`lockstep check arch check`"))
+            edges.append((linter_node, "Python code (src/)", "Enforces imports"))
         if has_arch_diagram_markers(root):
             diag_rel = DIAGRAM_DOC.as_posix()
             rows.append((_flow_link(root, index_page, c4_rel), _flow_link(root, index_page, diag_rel), "Mermaid architecture diagram", "`lockstep check arch gen`"))
-            edges.append((c4_rel, diag_rel, "Mermaid diagram"))
+            edges.append((c4_node, _node_label(diag_rel), "Mermaid diagram"))
     return rows, edges
 
 
@@ -349,11 +388,11 @@ def _custom_projection_flows(root: Path, index_page: Path) -> tuple[list[tuple[s
         if not (isinstance(ident, str) and isinstance(source, str) and isinstance(target, str)):
             continue
         repo_slug = item.get("repo")
-        src_label = f"{repo_slug}:{source}" if isinstance(repo_slug, str) and repo_slug else source
-        src_cell = f"`{src_label}`" if isinstance(repo_slug, str) and repo_slug else _flow_link(root, index_page, source)
+        src_label = f"{repo_slug}:{source}" if isinstance(repo_slug, str) and repo_slug else _node_label(source)
+        src_cell = f"`{repo_slug}:{source}`" if isinstance(repo_slug, str) and repo_slug else _flow_link(root, index_page, source)
         clean_id = " ".join(ident.split()).replace("|", "\\|")[:60]
         rows.append((src_cell, _flow_link(root, index_page, target), f"Fact block `{clean_id}`", "`lockstep check project`"))
-        edges.append((src_label, target, clean_id[:36]))
+        edges.append((src_label, _node_label(target), clean_id[:36]))
     return rows, edges
 
 
