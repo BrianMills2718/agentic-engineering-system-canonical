@@ -324,3 +324,27 @@ def test_sessionstart_prefers_wiki_index_over_generated_wiki_index(tmp_path: Pat
     assert session_start_cli(["--client", "claude", "--repo", str(repo)]) == 0
     fallback = json.loads(capsys.readouterr().out)["hookSpecificOutput"]["additionalContext"]
     assert "generated/wiki/index.md" in fallback and "# Generated Only" in fallback
+
+
+def test_sessionstart_caps_oversized_index_and_validates_max_index_bytes(tmp_path: Path, capsys) -> None:
+    repo = _init_git(tmp_path / "capped")
+    (repo / "docs").mkdir()
+    big = "# Big Index\n\n" + "\n".join(f"- item {i}: " + ("x" * 60) for i in range(200)) + "\n"
+    (repo / "docs" / "INDEX.md").write_text(big, encoding="utf-8")
+
+    capsys.readouterr()
+    assert session_start_cli(["--client", "claude", "--repo", str(repo)]) == 0
+    ctx = json.loads(capsys.readouterr().out)["hookSpecificOutput"]["additionalContext"]
+    assert "truncated at 8000 bytes; read `docs/INDEX.md`" in ctx
+    assert len(ctx.encode("utf-8")) < 8400
+
+    # max_index_bytes: 0 disables truncation
+    (repo / "lockstep.yaml").write_text("session_start:\n  max_index_bytes: 0\n", encoding="utf-8")
+    assert session_start_cli(["--client", "claude", "--repo", str(repo)]) == 0
+    full = json.loads(capsys.readouterr().out)["hookSpecificOutput"]["additionalContext"]
+    assert "truncated at" not in full and "item 199:" in full
+
+    # negative / invalid value fails with exit 2
+    (repo / "lockstep.yaml").write_text("session_start:\n  max_index_bytes: -5\n", encoding="utf-8")
+    assert session_start_cli(["--client", "claude", "--repo", str(repo)]) == 2
+    assert "max_index_bytes" in capsys.readouterr().err

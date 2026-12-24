@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import os
 import subprocess
 from pathlib import Path
@@ -51,3 +52,31 @@ def default_merge_base(repo: Path, head: str) -> str | None:
             if base := git_bytes_or_none(repo, "merge-base", ref, head):
                 return base.decode().strip()
     return None
+
+
+def _git_dir(repo: Path) -> Path | None:
+    dot_git = repo / ".git"
+    if dot_git.is_dir():
+        return dot_git
+    if dot_git.is_file() and (line := dot_git.read_text(encoding="utf-8", errors="replace").strip()).startswith("gitdir:"):
+        p = Path(line.removeprefix("gitdir:").strip())
+        return p if p.is_absolute() else (repo / p).resolve()
+    return None
+
+
+def worktree_stamp(repo: Path) -> tuple[Path, str] | None:
+    """Return `(stamp_file, digest)` for `repo`'s HEAD + dirty/untracked file stats, or None outside git."""
+    gdir = _git_dir(repo)
+    status = git_read(repo, "status", "--porcelain=v2", "--branch") if gdir else None
+    if gdir is None or status is None:
+        return None
+    h = hashlib.sha256()
+    for line in status.splitlines():
+        h.update(line.encode("utf-8", errors="replace") + b"\n")
+        if line.startswith(("1 ", "2 ", "u ", "? ")):
+            try:
+                st = (repo / line.split("\t")[0].split(" ")[-1]).lstat()
+                h.update(f"{st.st_mtime_ns}:{st.st_size}\n".encode())
+            except OSError:
+                h.update(b"missing\n")
+    return gdir / "lockstep-refresh.stamp", h.hexdigest()

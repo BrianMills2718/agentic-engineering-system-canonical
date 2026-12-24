@@ -1,20 +1,15 @@
 """Configurable, shareable SessionStart orientation hook for Claude Code, Codex, and Antigravity CLI.
 
-Status: Active in SessionStart hooks; injects `docs/INDEX.md` and stale-checkout warnings once per session.
+Status: Active in SessionStart hooks; injects `docs/INDEX.md` (capped by `max_index_bytes`, default 8000) and stale-checkout warnings once per session.
 
 Implements: session-start/sessionstart-hook-provides-configurable-orientation-and-stale-checkout-warning
 Implements: session-start/sessionstart-includes-red-criteria-rows-and-fresh-copies-start-with-criteria-list-json
 """
 from __future__ import annotations
 
-import argparse
+import argparse, json, os, subprocess, sys
 from dataclasses import dataclass
-import json
-import os
 from pathlib import Path
-import subprocess
-import sys
-
 import yaml
 
 
@@ -27,6 +22,7 @@ class SessionStartConfig:
     wiki_index: bool = True
     stale_checkout: bool = True
     baseline_docs: tuple[str, ...] = ()
+    max_index_bytes: int = 8000
 
 
 def load_config(root: Path) -> SessionStartConfig:
@@ -52,12 +48,13 @@ def load_config(root: Path) -> SessionStartConfig:
         for d in docs_raw
     ):
         raise ValueError("lockstep.yaml: session_start.baseline_docs must be a list of repository-relative paths")
+    raw_cap = section.get("max_index_bytes", 8000)
+    if isinstance(raw_cap, bool) or not isinstance(raw_cap, int) or raw_cap < 0:
+        raise ValueError("lockstep.yaml: session_start.max_index_bytes must be a non-negative integer")
     return SessionStartConfig(
-        enabled=(mode == "on"),
-        specs=bool(section.get("specs", True)),
-        wiki_index=bool(section.get("wiki_index", True)),
-        stale_checkout=bool(section.get("stale_checkout", True)),
-        baseline_docs=tuple(d.strip() for d in docs_raw),
+        enabled=(mode == "on"), specs=bool(section.get("specs", True)),
+        wiki_index=bool(section.get("wiki_index", True)), stale_checkout=bool(section.get("stale_checkout", True)),
+        baseline_docs=tuple(d.strip() for d in docs_raw), max_index_bytes=raw_cap,
     )
 
 
@@ -81,36 +78,22 @@ def _spec_summary(spec_path: Path) -> str:
 def _active_specs(root: Path) -> list[tuple[str, str]]:
     """Return sorted `(capability_name, one_line_summary)` pairs from `openspec/specs/*/spec.md`."""
     specs_dir = root / "openspec" / "specs"
-    if not specs_dir.is_dir():
-        return []
-    out: list[tuple[str, str]] = []
-    for spec in sorted(specs_dir.glob("*/spec.md")):
-        out.append((spec.parent.name, _spec_summary(spec)))
-    return out
+    return [(s.parent.name, _spec_summary(s)) for s in sorted(specs_dir.glob("*/spec.md"))] if specs_dir.is_dir() else []
 
 
 def stale_checkout_warning(root: Path) -> str | None:
     """Local-only check (`git rev-list --count HEAD..<upstream>`, zero network); return warning if behind."""
     if not (root / ".git").exists():
         return None
-    sym = subprocess.run(
-        ["git", "-C", str(root), "symbolic-ref", "-q", "--short", "refs/remotes/origin/HEAD"],
-        capture_output=True, text=True, encoding="utf-8", errors="replace",
-    )
-    candidates: list[str] = []
-    if sym.returncode == 0 and sym.stdout.strip():
-        candidates.append(sym.stdout.strip())
-    candidates.extend(["origin/main", "origin/master"])
+    sym = subprocess.run(["git", "-C", str(root), "symbolic-ref", "-q", "--short", "refs/remotes/origin/HEAD"],
+                         capture_output=True, text=True, encoding="utf-8", errors="replace")
+    candidates = ([sym.stdout.strip()] if sym.returncode == 0 and sym.stdout.strip() else []) + ["origin/main", "origin/master"]
     for ref in dict.fromkeys(candidates):
-        rev = subprocess.run(
-            ["git", "-C", str(root), "rev-list", "--count", f"HEAD..{ref}"],
-            capture_output=True, text=True, encoding="utf-8", errors="replace",
-        )
+        rev = subprocess.run(["git", "-C", str(root), "rev-list", "--count", f"HEAD..{ref}"],
+                             capture_output=True, text=True, encoding="utf-8", errors="replace")
         if rev.returncode == 0 and rev.stdout.strip().isdigit():
             behind = int(rev.stdout.strip())
-            if behind > 0:
-                return f"WARNING: Local checkout is {behind} commit(s) behind {ref}. Run `git pull` before designing or editing."
-            return None
+            return f"WARNING: Local checkout is {behind} commit(s) behind {ref}. Run `git pull` before designing or editing." if behind > 0 else None
     return None
 
 
@@ -122,10 +105,10 @@ def _criteria_status(row: dict[str, object]) -> str:
 
 
 def _format_criteria_section(root: Path, item: dict[str, object]) -> str:
-    rows: list[dict[str, object]] = []
     files_val = item.get("files")
     if not isinstance(files_val, list):
         return ""
+    rows: list[dict[str, object]] = []
     try:
         for rel in files_val:
             data = json.loads((root / str(rel)).read_text(encoding="utf-8"))
@@ -138,16 +121,9 @@ def _format_criteria_section(root: Path, item: dict[str, object]) -> str:
     if not red:
         return ""
     cut = len(rows) - len(active)
-    counts = {k: sum(_criteria_status(r) == k for r in active) for k in ("built", "partly", "not_built")}
-    cut_s = f", {cut} cut" if cut else ""
-    header = (
-        f"Unmet criteria ({item.get('source') or 'criteria-list.json'}): "
-        f"{counts['built']} built, {counts['partly']} partly, {counts['not_built']} not built{cut_s}."
-    )
-    bullets = [
-        f"- {r.get('id', '?')} [{_criteria_status(r)}]: {str(r.get('criterion') or r.get('what') or '')[:110]}"
-        for r in red[:12]
-    ]
+    c = {k: sum(_criteria_status(r) == k for r in active) for k in ("built", "partly", "not_built")}
+    header = f"Unmet criteria ({item.get('source') or 'criteria-list.json'}): {c['built']} built, {c['partly']} partly, {c['not_built']} not built{f', {cut} cut' if cut else ''}."
+    bullets = [f"- {r.get('id', '?')} [{_criteria_status(r)}]: {str(r.get('criterion') or r.get('what') or '')[:110]}" for r in red[:12]]
     if len(red) > 12:
         bullets.append(f"- ... and {len(red) - 12} more unmet rows")
     return "\n".join([header, *bullets])
@@ -156,33 +132,42 @@ def _format_criteria_section(root: Path, item: dict[str, object]) -> str:
 def _criteria_red_rows(root: Path) -> str:
     """Return a concise summary of unmet (`not built`/`unproven`/`partly`) rows from `criteria-list.json`, failing open."""
     decl_path = root / "criteria-list.json"
-    if not decl_path.is_file():
-        return ""
     try:
-        decl = json.loads(decl_path.read_text(encoding="utf-8"))
+        decl = json.loads(decl_path.read_text(encoding="utf-8")) if decl_path.is_file() else None
     except (OSError, json.JSONDecodeError):
         return ""
     if not isinstance(decl, dict):
         return ""
-    lists = ([decl] if isinstance(decl.get("files"), list) else []) + [
-        x for x in (decl.get("lists") or []) if isinstance(x, dict)
-    ]
+    lists = ([decl] if isinstance(decl.get("files"), list) else []) + [x for x in (decl.get("lists") or []) if isinstance(x, dict)]
     return "\n\n".join(sec for item in lists if (sec := _format_criteria_section(root, item)))
 
 
 def _has_exact_file(root: Path, rel: str) -> bool:
     """Case-exact existence check so lowercase `docs/index.md` never masquerades as `docs/INDEX.md` on Windows/macOS."""
     path = root / rel
-    if not path.is_file():
-        return False
-    return path.name in {entry.name for entry in path.parent.iterdir()}
+    return path.is_file() and path.name in {entry.name for entry in path.parent.iterdir()}
 
 
-def _wiki_index_block(root: Path) -> str | None:
-    """Return the SessionStart routing/wiki-index block preferring `docs/INDEX.md`, then legacy `generated/INDEX.md`, `wiki/index.md`, and generated wiki index."""
+def _cap_index(body: str, rel: str, max_bytes: int) -> str:
+    if max_bytes <= 0 or len(body.encode("utf-8")) <= max_bytes:
+        return body
+    kept: list[str] = []
+    used = 0
+    for line in body.splitlines():
+        size = len((line + "\n").encode("utf-8"))
+        if used + size > max_bytes and kept:
+            break
+        kept.append(line)
+        used += size
+    return "\n".join(kept).rstrip() + f"\n\n... (truncated at {max_bytes} bytes; read `{rel}` for the full index)"
+
+
+def _wiki_index_block(root: Path, max_bytes: int = 8000) -> str | None:
+    """Return the SessionStart routing/wiki-index block preferring `docs/INDEX.md`, capped to `max_bytes` when > 0."""
     for rel in ("docs/INDEX.md", "generated/INDEX.md", "wiki/index.md", "docs/generated/wiki/index.md", "generated/wiki/index.md"):
         if _has_exact_file(root, rel):
-            return f"The project routing index ({rel}), handed over at session start:\n\n" + (root / rel).read_text(encoding="utf-8")
+            body = _cap_index((root / rel).read_text(encoding="utf-8"), rel, max_bytes)
+            return f"The project routing index ({rel}), handed over at session start:\n\n{body}"
     return None
 
 
@@ -207,7 +192,7 @@ def build_context(root: Path) -> str:
         for rel in cfg.baseline_docs:
             lines.append(f"- baseline doc: `{rel}`")
         blocks.append("\n".join(lines))
-    if cfg.wiki_index and (wiki_block := _wiki_index_block(root)):
+    if cfg.wiki_index and (wiki_block := _wiki_index_block(root, cfg.max_index_bytes)):
         blocks.append(wiki_block)
     return "\n\n".join(blocks)
 
@@ -215,12 +200,8 @@ def build_context(root: Path) -> str:
 def format_output(client: str, context: str) -> str:
     """Format SessionStart output JSON for `claude`, `codex`, or `antigravity`."""
     if client == "antigravity":
-        if not context:
-            return "{}"
-        return json.dumps({"injectSteps": [{"systemMessage": {"systemMessage": context}}]})
-    if not context:
-        return ""
-    return json.dumps({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": context}})
+        return json.dumps({"injectSteps": [{"systemMessage": {"systemMessage": context}}]}) if context else "{}"
+    return json.dumps({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": context}}) if context else ""
 
 
 def session_start_cli(argv: list[str]) -> int:
