@@ -101,7 +101,7 @@ def test_lockstep_help_lists_subcommands(monkeypatch, capsys):
     monkeypatch.setattr(sys, "argv", ["lockstep", "--help"])
     assert cli() == 0
     out = capsys.readouterr().out
-    for cmd in ("init", "check", "layout", "plan", "status", "show", "refresh"):
+    for cmd in ("init", "check", "pre-push", "status", "show", "refresh"):
         assert cmd in out
     monkeypatch.setattr(sys, "argv", ["lockstep"])
     assert cli() == 2
@@ -116,7 +116,7 @@ def test_added_symbols_judges_only_what_the_change_adds(proj):
     sh("git add -A && git commit -q -m extra", proj)
     assert _added_symbols(proj, "HEAD~1", rel)  # the base lacks `extra`: it is added
     assert _added_symbols(proj, "HEAD", rel) == []  # the base already has it: nothing added
-    from lockstep.guard_domain.symbol_gate import added_symbol_problems
+    from lockstep.plumbing.symbol_io import added_symbol_problems
     gone = "def extra() -> int:\n    return 1\n"  # `greet` is declared but undefined: only `extra` is added
     path.write_text(gone, encoding="utf-8")
     whole = added_symbol_problems(proj, rel, gone, None)

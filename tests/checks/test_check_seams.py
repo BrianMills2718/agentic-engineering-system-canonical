@@ -15,8 +15,6 @@ from lockstep.checks_cli import run as check_run
 from lockstep.checks_domain.check_show import parts as report_parts
 from lockstep.checks_domain.check_seams import check as check_seams
 from lockstep.checks_domain.check_seams import scaffold_cli
-from lockstep.checks_domain.layout_scaffold import layout as layout_cmd
-from lockstep.guard_domain.symbol_gate import added_symbol_problems
 
 
 def _git(repo: Path, *args: str) -> None:
@@ -252,72 +250,6 @@ def test_seams_scaffold_creates_missing_stubs_without_overwriting(tmp_path, caps
     assert existing.read_text(encoding="utf-8") == "# keep me\n__all__ = []\n"
     fresh = (tmp_path / "src/pkg/fresh/__init__.py").read_text(encoding="utf-8")
     assert "__all__: list[str] = []" in fresh
-
-
-@pytest.mark.req("layout-scaffold/layout-sync-updates-exports-in-lockstep-yaml-from-typed-python-signatures")
-def test_layout_sync_updates_exports_preserving_comments(tmp_path, capsys):
-    long_purpose = "A long description line well beyond eighty characters so ruamel wide width keeps it unwrapped without trailing spaces"
-    _write(
-        tmp_path / "lockstep.yaml",
-        f"# Keep this comment\nschema: lockstep.side.v1\nlayout:\n"
-        f"  - path: src/mod.py\n    purpose: {long_purpose}\n    implements: []\n    exports:\n"
-        f"      - 'old(x: int) -> int'\n",
-    )
-    _write(tmp_path / "src/mod.py", "def greet(name: str, loud: bool = False) -> str:\n    return name\n\nclass Box:\n    pass\n")
-    assert layout_cmd(["sync", "--write", "--file", "./src/mod.py", "--repo", str(tmp_path)]) == 0
-    assert "RESULT layout-sync changed=1 exit=0" in capsys.readouterr().out
-    raw = (tmp_path / "lockstep.yaml").read_text(encoding="utf-8")
-    assert "# Keep this comment" in raw
-    assert long_purpose in raw
-    assert not any(line.endswith(" ") for line in raw.splitlines())
-    parsed = yaml.safe_load(raw)
-    assert parsed["layout"][0]["exports"] == ["greet(name: str, loud: bool=False) -> str", "Box"]
-
-    # Untyped functions are refused instead of mirrored.
-    _write(tmp_path / "src/mod.py", "def untyped(x):\n    return x\n")
-    assert layout_cmd(["sync", "--write", "--repo", str(tmp_path)]) == 1
-    assert "untyped-export" in capsys.readouterr().out
-
-    # Syntax errors exit 2 cleanly.
-    _write(tmp_path / "src/mod.py", "def (:\n")
-    assert layout_cmd(["sync", "--repo", str(tmp_path)]) == 2
-    assert "syntax error" in capsys.readouterr().err
-
-
-@pytest.mark.req("layout-scaffold/layout-sync-check-reports-drift-without-modifying-lockstep-yaml")
-def test_layout_sync_check_reports_drift_without_modifying(tmp_path, capsys):
-    original = (
-        "schema: lockstep.side.v1\nlayout:\n"
-        "  - path: src/mod.py\n    purpose: demo\n    implements: []\n    exports:\n"
-        "      - 'old(x: int) -> int'\n"
-    )
-    _write(tmp_path / "lockstep.yaml", original)
-    _write(tmp_path / "src/mod.py", "def fresh(n: int) -> int:\n    return n\n")
-    # Default mode (no --write) proposes without modifying.
-    assert layout_cmd(["sync", "--repo", str(tmp_path)]) == 1
-    out = capsys.readouterr().out
-    assert "stale-exports src/mod.py" in out and "RESULT layout-sync stale=1 exit=1" in out
-    assert (tmp_path / "lockstep.yaml").read_text(encoding="utf-8") == original
-
-    assert layout_cmd(["sync", "--check", "--repo", str(tmp_path)]) == 1
-    assert (tmp_path / "lockstep.yaml").read_text(encoding="utf-8") == original
-
-
-@pytest.mark.req("symbol-gate/helper-omitted-from-all-is-not-refused-by-symbol-gate")
-def test_helper_omitted_from_all_is_not_refused_by_symbol_gate(tmp_path):
-    _write(
-        tmp_path / "lockstep.yaml",
-        "schema: lockstep.side.v1\ngoverned: [src/]\nlayout:\n"
-        "  - path: src/mod.py\n    purpose: seam module\n    implements: []\n"
-        "    exports: ['public_fn(x: int) -> int']\n",
-    )
-    before = "__all__ = ['public_fn']\n\ndef public_fn(x: int) -> int:\n    return x\n"
-    after = before + "\ndef internal_helper(y: int) -> int:\n    return y + 1\n"
-    _write(tmp_path / "src/mod.py", after)
-    assert added_symbol_problems(tmp_path, "src/mod.py", after, before) == []
-    # __all__.extend(...) is honored identically to = and +=.
-    ext_after = "__all__ = ['public_fn']\n__all__.extend(['other_pub'])\n\ndef public_fn(x: int) -> int:\n    return x\ndef internal_helper(y: int) -> int:\n    return y\n"
-    assert added_symbol_problems(tmp_path, "src/mod.py", ext_after, before) == []
 
 
 @pytest.mark.req("check-seams/missing-seam-or-missing-all-or-untyped-export-fails-the-seams-check")

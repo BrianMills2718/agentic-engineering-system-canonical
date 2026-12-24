@@ -23,32 +23,6 @@ Status: Active in ship; no-op when a repository does not track `criteria-list.js
 Implements: criteria-coverage/a-recorded-item-is-not-dropped-or-reworded-silently
 Implements: criteria-coverage/coverage-is-opted-into-for-each-list
 Implements: criteria-coverage/every-listed-item-has-a-written-requirement-or-an-approved-cut
-
-Requirement text (generated):
-    criteria-coverage/a-recorded-item-is-not-dropped-or-reworded-silently: In declaration mode the
-        check SHALL compare the checked rows with those at the base revision (`HEAD`, or `--base
-        REF`) and exit 1 for a row whose id and words are no longer in any checked list, including a
-        list whose `coverage` was turned off or removed, unless the row with that id in the same
-        file carries a `cut` or `changed` record (quote and date) that the base row did not. A row
-        that already carried a valid `cut` at the base MAY be removed, which is how a list is
-        retired.
-    criteria-coverage/coverage-is-opted-into-for-each-list: A project's root `criteria-list.json`
-        SHALL be able to declare more than one list: the list in its top-level keys and each entry
-        of its `lists` array. `lockstep criteria-coverage` (`src/lockstep/criteria_coverage.py`)
-        SHALL check only a list that has `"coverage": true`, and SHALL exit 0 and print nothing in a
-        folder with no `criteria-list.json` or no such list. With `--repo DIR --list FILE` it SHALL
-        check that rows file against that folder's specs whether or not it is declared, writing
-        nothing. A `--base` that does not resolve to a commit SHALL exit 2, never pass.
-    criteria-coverage/every-listed-item-has-a-written-requirement-or-an-approved-cut: For each
-        checked list the check SHALL exit 1, naming the file and row id, unless each row has an id
-        unique in its list, its `criterion` words, where they were said (`source` or `said`), and
-        either `covered_by`, a non-empty array of `<capability>/<requirement>` IDs each defined by a
-        `### Requirement:` heading in `openspec/specs/<capability>/spec.md` or in an open change's
-        spec delta, or `cut`, an object with a non-empty `quote` and a `YYYY-MM-DD` `date`. A
-        heading in a code fence, in an archived change or under `## REMOVED Requirements` SHALL NOT
-        count, and a requirement an open change removes SHALL NOT count. A list with no rows, or a
-        list file that is missing or not valid JSON, SHALL fail. The check SHALL NOT judge what any
-        text means.
 """
 import argparse
 import datetime

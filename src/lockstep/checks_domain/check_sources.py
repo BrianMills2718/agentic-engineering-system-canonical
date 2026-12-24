@@ -8,21 +8,6 @@ Status: Active in verify and pre-push; scans `openspec/specs/` and `docs/decisio
 
 Implements: check-sources/sources-every-normative-item-names-its-source
 Implements: check-sources/sources-the-statement-comes-before-its-source-line
-
-Requirement text (generated):
-    check-sources/sources-every-normative-item-names-its-source: The sources check SHALL fail when
-        an OpenSpec requirement (in `openspec/specs` or an active change delta) or a decision record
-        in `docs/decisions/` (numbered `docs/decisions/[0-9]*.md` ADRs and entries in
-        `docs/decisions/DECISIONS.md`, whether authored as `### <Title>` subsections with
-        `Source:`/`Decider:` lines or rows in the `## Accepted Decisions` table with a `Source /
-        Evidence` column) has no source attribution, so nobody mistakes an agent's guess for the
-        owner's rule. A decision record may give a `Decider:` line instead, and
-        `lockstep.decisions.read` SHALL also read `docs/decisions/DECISIONS.md` entries (including
-        `Governs:` targets when present) alongside numbered ADRs.
-    check-sources/sources-the-statement-comes-before-its-source-line: The sources check SHALL fail
-        when an OpenSpec requirement's first paragraph is its `Source:` line, printing `source-first
-        <id>` with the file, so every requirement reads statement first and the spec reader never
-        takes an empty statement.
 """
 
 from dataclasses import asdict, dataclass

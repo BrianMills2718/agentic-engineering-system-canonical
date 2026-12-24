@@ -43,7 +43,8 @@ def planned(tmp_path_factory) -> Path:
     shutil.copytree(EXAMPLE, proj)
     (proj / ".gitignore").write_text("__pycache__/\n.lockstep/\n")
     sh("git init -q -b main && git add -A && git commit -q -m plan", proj)
-    sh(f"{sys.executable} -m lockstep.checks_domain.layout_scaffold", proj)
+    (proj / "src/greeter").mkdir(parents=True, exist_ok=True)
+    (proj / "tests").mkdir(parents=True, exist_ok=True)
     (proj / "src/greeter/__init__.py").write_text(
         '"""The greet function.\n\n'
         'Implements: greeting/greet-by-name\n'

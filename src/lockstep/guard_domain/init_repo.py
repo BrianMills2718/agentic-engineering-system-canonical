@@ -23,64 +23,6 @@ Implements: init-repo/fresh-template-agents-md-seeds-core-model-and-auto-synced-
 Implements: init-repo/init-installs-lockstep-in-a-repository-without-overwriting
 Implements: init-repo/init-upgrades-its-own-old-hook-command-only-where-lockstep-yaml-sets-the-guard
 Implements: init-repo/installed-files-name-no-machine-and-read-their-settings-from-lockstep-yaml
-
-Requirement text (generated):
-    init-repo/fresh-and-initialized-repositories-start-with-a-default-max-prod-lines-budget:
-        `template/lockstep.yaml.jinja` and `lockstep init` (`src/lockstep/init_repo.py`) SHALL write
-        an active `maintainability.max_prod_lines` setting into a newly created `lockstep.yaml`
-        (defaulting to `3000` for an empty repository, or existing production Python lines plus 5%
-        headroom rounded up to the nearest `500` when `lockstep init` runs on a repository that
-        already has production Python code).
-    init-repo/fresh-template-agents-md-seeds-core-model-and-auto-synced-openspec-index:
-        `template/AGENTS.md.jinja` SHALL include a compact `## Core Model` section (10–25 lines
-        covering core primitives, explicit non-primitives/boundaries, and `<!-- lockstep:specs:start
-        -->` ... `<!-- lockstep:specs:end -->` markers for the auto-synced OpenSpec capability
-        index) directly above a `## UI Object Model` section, containing zero owner-specific
-        references when `code2_workspace` is `false` and keeping the rendered `AGENTS.md` within the
-        `12,000`-byte root instruction budget (`lockstep check instructions`), and
-        `template/Makefile.jinja` SHALL run `lockstep check core-model --base origin/main` in its
-        `check` target.
-    init-repo/init-installs-lockstep-in-a-repository-without-overwriting: `lockstep init` SHALL
-        write, for each of these that is absent, `lockstep.yaml` (setting `generated_wiki: true`,
-        `file_index: true`, a `checks:` map setting every commit check to `block` — including
-        `layout: block` so its `document_homes:` and `research/` wall are enforced immediately —
-        except the opt-in checks `seams`, `mutation`, and `docs` set to `off` and `core-model` set
-        to `warn` with a comment saying what each does, `maintainability.max_prod_lines`, `owner`,
-        `sources.human_pattern`, a `planning:` section setting `gate` and `one_page_plans` to `off`
-        and `intent_check` to `warn` with comments saying what each does, a `guard:` section setting
-        `mode: warn` and `derived_targets: block` with a comment saying what each does, and standard
-        `document_homes:` covering the adopted `wiki_methodology` concern roots without forcing
-        `layout:` rows), a Claude Code hook config in `.claude/settings.json`, a Codex hook config
-        in `.codex/hooks.json`, neither setting `PCW_MODE`, Antigravity hooks in
-        `.agents/hooks.json`, a cross-platform `lockstep` `pre-push` command in `lefthook.yml`
-        invoking `lockstep pre-push` and `lockstep check project --check` without POSIX-only shell
-        loops (keeping `pre-commit` free of slow Lockstep checks and migrating `init`'s own exact
-        earlier generated `pre-commit` and bash-loop `pre-push` `lockstep` commands), and
-        `.lockstep/` in `.gitignore`. `lockstep init` SHALL NOT create `wiki/index.md` by default
-        (keeping `wiki/` strictly optional for research/knowledge-synthesis repositories; software
-        repositories use `docs/INDEX.md` created by `lockstep check project`). When git's
-        `core.hooksPath` is configured to a folder that overrides `lefthook.yml`, `lockstep init`
-        SHALL print an explicit note warning that `lefthook.yml` hooks may not fire until
-        `core.hooksPath` is reconciled. It SHALL print one line per file it wrote or skipped, SHALL
-        leave an existing `lockstep.yaml` unchanged, SHALL add its hooks to existing settings or
-        hooks files without removing other keys, and a second run SHALL change nothing.
-    init-repo/init-upgrades-its-own-old-hook-command-only-where-lockstep-yaml-sets-the-guard: When a
-        settings or hooks file holds the edit-guard command an earlier `lockstep init` wrote
-        (exactly `PCW_MODE=block uvx --from <source> lockstep-hook`, with its client prefix or
-        suffix), `lockstep init` SHALL rewrite that command to the current one when the repository's
-        `lockstep.yaml` has a `guard:` section that sets `mode`, and SHALL otherwise leave it
-        unchanged and print a line saying to add `guard: {mode: block}` to `lockstep.yaml` and run
-        `lockstep init` again. Any other Lockstep hook command SHALL be left unchanged.
-    init-repo/installed-files-name-no-machine-and-read-their-settings-from-lockstep-yaml: Files
-        `lockstep init` writes SHALL contain no absolute path and no `/home/`; the hook commands
-        SHALL install Lockstep from a pinned git address (`@<commit-sha-or-tag>`) with `uvx` by
-        default (resolving the installed package's PEP 610 `direct_url.json` git commit ID when
-        installed from the canonical git repository, else a pinned canonical commit or release tag,
-        with `--source` overriding). `--owner` SHALL set `owner:` in `lockstep.yaml`, else the owner
-        of the git `origin` remote, else a placeholder. `--human-pattern` SHALL set
-        `sources.human_pattern`, else the checks' own default. The checks SHALL read their modes,
-        `owner` and `sources.human_pattern` from `lockstep.yaml`, so a file copied from one
-        repository works in another.
 """
 
 import argparse
@@ -147,31 +89,20 @@ def _origin_owner(root: Path) -> str | None:
 
 
 def lockstep_yaml(owner: str, human_pattern: str = DEFAULT_HUMAN_PATTERN, max_prod_lines: int = 3000) -> str:
-    """The text of a fresh `lockstep.yaml`: Lean AES v2 defaults aligned with the Copier starter template."""
-    notes = {"layout": "document_homes, research promotion wall, and optional layout rows",
-             "docs": "opt-in: required docs/ layout, clean docs/architecture/, software wiki/ ban, relative links, governed Status:",
-             "seams": "opt-in: component __all__ typed seams and no external imports of package internals",
-             "maintainability": "new broad excepts, bare except-pass, complexity, duplicate blocks, file growth",
-             "mutation": "nightly mutmut run listing surviving mutants (needs mutmut)",
-             "core-model": "adopt-when-changed: warn when openspec/specs/ changes while AGENTS.md lacks ## Core Model"}
-    init_off = set(DEFAULT_OFF) - {"layout"}
-    init_warn = set(DEFAULT_WARN)
-    checks = "\n".join(
-        f"  {name}: off  # {notes[name]}; set block or warn to switch on" if name in init_off
-        else (f"  {name}: warn  # {notes[name]}" if name in init_warn else f"  {name}: block")
-        for name in CHECK_NAMES
-    )
+    """The text of a fresh `lockstep.yaml`: `profile: lean` single-source-of-truth defaults (any check overridable)."""
     homes = "\n".join(f"  {home}: {json.dumps(what)}" for home, what in standard_document_homes().items())
     return f"""# Lockstep's settings (docs: README.md, "Install Lockstep in a repository").
 schema: lockstep.side.v1
+profile: lean  # lean (projections + docs/links + arch + document_homes) | full (all strict spec/proposal checks)
 generated_wiki: true
 file_index: true
 
-# Each commit check (`lockstep check <name>`) is block (fail the commit), warn (print and pass) or off (skip).
+# Override any individual check (`block` | `warn` | `off`). Under `profile: lean`, `project`, `arch`, and `layout`
+# default to `block`; `docs` is set to `off` here for existing repos until docs/ is ready (`block` on fresh templates).
 checks:
-{checks}
+  docs: off  # set `block` once docs/GOAL.md, arc42.md, model.c4, DECISIONS.md, and REVIEW_BRIEF.md are in place
 
-# Hard ceiling on tracked production Python lines enforced by `ship` (lower it when dead code is retired).
+# Hard ceiling on tracked production Python lines enforced when `maintainability` is enabled.
 maintainability:
   max_prod_lines: {max_prod_lines}
 
@@ -182,10 +113,6 @@ sources:
   # A `Source:` line starting with this regex counts as a human's word; `Source: inferred by agent (...)` never does.
   human_pattern: {json.dumps(human_pattern)}
 
-# The planning part: ship's planning check. ship reads it from the default branch, so a branch cannot change it.
-planning:
-  intent_check: warn     # warn | block | off: OpenSpec proposal verbatim-intent & cold-read receipt check in ship
-
 # The edit guard (the agent hook): warn allows normal source edits while derived_targets blocks direct edits to generated files.
 guard:
   mode: warn
@@ -195,9 +122,7 @@ guard:
 document_homes:
 {homes}
 
-# Opt-in file-level layout plan (`governed:` folders and `layout:` rows). Uncomment to enforce per-file rows.
-# governed: []
-# layout: []
+# Opt-in stricter settings: switch `profile: full`, or enable individual checks under `checks:`, `project: {{docstring_text: true}}`, or `planning: {{intent_check: warn}}`.
 """
 
 
@@ -372,10 +297,10 @@ def _migrate_old_pre_commit(data: dict, generated: tuple[str, ...]) -> bool:
 
 def _legacy_lefthook_runs(source: str) -> tuple[str, ...]:
     """Return exact earlier generated `lefthook.yml` `lockstep` commands safe to upgrade in place."""
-    names = " ".join(name for name in CHECK_NAMES if name not in ("arch", "test-first", "project", "mutation", "layout"))
-    prev_docs_names = " ".join(name for name in CHECK_NAMES if name not in ("arch", "test-first", "project", "mutation", "layout", "docs"))
-    prev_names = " ".join(name for name in CHECK_NAMES if name not in ("arch", "test-first", "project", "mutation", "layout", "docs", "core-model"))
-    legacy_names = " ".join(name for name in CHECK_NAMES if name not in ("arch", "test-first", "project", "mutation", "docs", "core-model"))
+    names = " ".join(name for name in CHECK_NAMES if name not in ("arch", "test-first", "project", "layout"))
+    prev_docs_names = " ".join(name for name in CHECK_NAMES if name not in ("arch", "test-first", "project", "layout", "docs"))
+    prev_names = " ".join(name for name in CHECK_NAMES if name not in ("arch", "test-first", "project", "layout", "docs", "core-model"))
+    legacy_names = " ".join(name for name in CHECK_NAMES if name not in ("arch", "test-first", "project", "docs", "core-model"))
     skip_first = '[ -z "$c" ] && ! git rev-parse -q --verify HEAD >/dev/null && continue'
     out: list[str] = []
     for src in dict.fromkeys((source, SOURCE)):

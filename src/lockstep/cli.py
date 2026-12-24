@@ -12,11 +12,7 @@ _CLI_USAGE = (
     "  init          install Lockstep config and hooks in a repository\n"
     "  check [NAME]  whole-tree plan check, or one commit check (trace, arch, test-first, sources, docmeta, project, ...)\n"
     "  pre-push      run the cross-platform default pre-push Lockstep check suite\n"
-    "  layout        create missing planned files from lockstep.yaml\n"
-    "  layout sync   propose or (`--write`) update `exports:` in lockstep.yaml from Python AST\n"
     "  seams scaffold create stub `__init__.py` files for missing declared seams\n"
-    "  accept        write or run hidden acceptance tests (`accept write|check`)\n"
-    "  run-plan      run one OpenSpec plan end to end with hidden acceptance tests\n"
     "  status        show requirement coverage, test results, or `--parts`\n"
     "  show FILE     print the requirements and plan context for one file\n"
     "  refresh       refresh declared source-owned fact projections\n"
@@ -47,22 +43,19 @@ def cli() -> int:
     if args and args[0] in _SUBCOMMANDS:
         module, name = _SUBCOMMANDS[args[0]]
         return int(getattr(importlib.import_module(module), name)(args[1:]))
-    if args and args[0] == "layout":
-        from lockstep.checks_domain.layout_scaffold import layout
-        return layout(args[1:])
     if args[:2] == ["seams", "scaffold"]:
         from lockstep.checks_domain.check_seams import scaffold_cli
         return scaffold_cli(args[2:])
-    if args and args[0] == "accept" and len(args) > 1 and args[1] in ("write", "check"):
-        from lockstep.ship_domain.plan_run import cli as plan_run_cli
-        return plan_run_cli(args[1:])
-    if args and args[0] == "run-plan":
-        from lockstep.ship_domain.plan_run import cli as plan_run_cli
-        return plan_run_cli(args)
     if args and args[0] == "plan":
         print(
             "lockstep plan was retired (work-units at git 786ab0cd6; Company Planning on 2026-12-11). "
             "Use `lockstep check` or `lockstep status --parts` instead.",
+            file=sys.stderr,
+        )
+        return 2
+    if args and args[0] in ("layout", "accept", "run-plan"):
+        print(
+            f"lockstep {args[0]} was retired. Use `lockstep check` or `lockstep status --parts` instead.",
             file=sys.stderr,
         )
         return 2

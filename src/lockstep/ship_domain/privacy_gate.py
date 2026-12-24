@@ -9,35 +9,6 @@ Status: Active in ship; blocks public-repo pushes until a `publish-checker` rece
 
 Implements: privacy-gate/publish-only-commits-a-privacy-check-read
 Implements: privacy-gate/route-gh-by-repository-owner
-
-Requirement text (generated):
-    privacy-gate/publish-only-commits-a-privacy-check-read: After it has caught up with the default
-        branch and before it pushes, `ship` SHALL list every commit of the branch that is not on the
-        default branch. Pure-deletion commits (non-octopus commits whose `--no-renames` patch adds
-        zero content lines, zero new files, and zero added or modified binary files, and whose
-        commit message carries no secret-token pattern) SHALL auto-pass without requiring a recorded
-        privacy read and log that they were skipped. It SHALL go on when every remaining commit has
-        a recorded privacy read, or when `gh repo view <owner/name> --json visibility` says
-        `PRIVATE` or `INTERNAL` for every address `git remote get-url --push --all origin` gives.
-        Otherwise (a public repository, a push address that is not on GitHub, or a visibility or
-        commit list that cannot be read) it SHALL refuse with nothing pushed, naming the unread
-        commits and the command that records a read with the head filled in. A read SHALL be
-        recorded by `ship --record-privacy-check <sha> --by <who>`, which covers the commits up to
-        `<sha>` and ships nothing, also when `<sha>` is empty. A record SHALL still cover a commit
-        after a rebase that keeps its message and added content, whatever the user's git diff
-        settings, and SHALL not cover a commit whose message or added content differs; a merge of
-        three or more branches is covered only at the same commit id. When every commit was read
-        before `ship` rebased the branch and the rebase replayed only those, the rebased and
-        regenerated commits SHALL count as read, also when regenerating then fails. A host is on
-        GitHub only when it is `github.com`, or an SSH name that `ssh -G` resolves to it.
-        `--privacy-override "<reason>"` SHALL let the run go on, also when the commits cannot be
-        listed, and append the reason to the record file.
-    privacy-gate/route-gh-by-repository-owner: `ship` and its `privacy_gate` visibility probe SHALL
-        select the `gh` executable for a repository by its `origin` owner instead of hardcoding
-        plain `gh`: use `SHIP_GH` when set, else plain `gh` when `GH_CONFIG_DIR` is explicitly set
-        in the environment, else the `github_accounts:` wrapper configured for the `origin` owner in
-        `graph-config.yaml` when available on `PATH`, else a matching `gh-<owner>` wrapper on `PATH`
-        (case-insensitive, punctuation stripped), else plain `gh`.
 """
 
 from __future__ import annotations

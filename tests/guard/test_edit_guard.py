@@ -969,7 +969,7 @@ def test_captured_codex_cli_0_174_0_hook_payloads_replay_cleanly(tmp_path, monke
     capsys.readouterr()
     assert "Requirement text (generated):" in (root / "src/app.py").read_text(encoding="utf-8")
     assert "demo/greets-user: The app SHALL greet the caller warmly." in (root / "src/app.py").read_text(encoding="utf-8")
-    assert (root / "generated/wiki/demo.md").is_file() and (root / "generated/files.md").is_file()
+    assert (root / "generated/INDEX.md").is_file() and (root / "generated/files.md").is_file()
 
     # Verify full lifecycle events and both PreToolUse decisions were logged accurately.
     records = [json.loads(line) for p in sorted(log_dir.glob("hook-*.jsonl")) for line in p.read_text().splitlines()]

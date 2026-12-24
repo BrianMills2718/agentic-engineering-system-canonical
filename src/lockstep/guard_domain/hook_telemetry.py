@@ -3,26 +3,6 @@
 Status: Active; logs hook decisions and `lockstep check` pass/block/warn firings outside the repo for `lockstep telemetry`.
 
 Implements: hook-telemetry/hook-lifecycle-telemetry-records-client-latency-refresh-session-start-and-aggregates-cross-repo-summaries
-
-Requirement text (generated):
-    hook-telemetry/hook-lifecycle-telemetry-records-client-latency-refresh-session-start-and-aggregates-cross-repo-summaries:
-        `lockstep-hook`, `lockstep refresh --client`, `lockstep session-start --client`, and
-        `lockstep check <name>` SHALL append one JSON line per invocation to the repository's daily
-        `hook-<YYYY-MM-DD>.jsonl` log (`$LOCKSTEP_LOG_DIR`, else
-        `${XDG_STATE_HOME:-~/.local/state}/lockstep/<repo>/`) through shared helper
-        `src/lockstep/plumbing/hook_io.py`, recording `event` (`pre_tool`, `post_refresh`,
-        `session_start`, or `check_run`), `client`, and non-negative integer `elapsed_ms` alongside
-        `pre_tool` decision fields, `post_refresh` `outcome` (`rewrote`, `noop`, `error`) plus
-        `rewrote`/`rewrote_count`, `session_start` `outcome` (`emitted`, `empty`, `error`) plus
-        `context_bytes`, and `check_run` `check`, `mode`, `outcome` (`pass`, `block`, `warn`,
-        `error`), `exit_code`, and `effective_exit`. Write failures SHALL never fail or block a hook
-        or check. `lockstep telemetry [--days 7] [--state-dir DIR] [--ship-log-dir DIR] [--json]`
-        (dispatched lazily by `lockstep.cli:cli` without importing legacy
-        `agentic_engineering_system`) SHALL aggregate hook events and per-check `check_run` outcomes
-        across repositories (treating older rows lacking `event` or `client` as `pre_tool` and
-        `unknown`) alongside existing `ship` `planning-verdicts/<YYYY-MM-DD>.jsonl` records,
-        printing a summary table (or JSON) ending with `RESULT telemetry repos=<n> hook_events=<m>
-        gate_verdicts=<k> exit=0`.
 """
 
 from __future__ import annotations

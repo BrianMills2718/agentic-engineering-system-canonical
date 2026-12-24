@@ -4,48 +4,6 @@ Status: Active; archives unmerged worktrees into backup bundles before removal.
 
 Implements: worktree-removal/archive-then-remove-idle-unmerged-lanes
 Implements: worktree-removal/count-ignored-files-a-repository-declares-regenerable-as-caches
-
-Requirement text (generated):
-    worktree-removal/archive-then-remove-idle-unmerged-lanes: `aes-worktree-cleanup` SHALL remove
-        the worktree of a lane whose content is not on the remote default branch when it passes
-        every other check of "Remove finished lanes and report the rest" (clean, ignored non-cache
-        files under 1 MiB, not in use by a process or a systemd user unit, not locked, not passed as
-        `--keep-lane`, no submodules) and has been idle for at least the archive limit: the
-        `rescue_after_hours` add-on setting (default 72 hours), overridden by
-        `$LANE_SWEEP_ARCHIVE_AFTER_HOURS` and then `--archive-after-hours`; 0 or less SHALL turn
-        this off. `--merged-lane` SHALL NOT shorten this wait. Before any move it SHALL preserve the
-        tip: when no remote-tracking branch holds the tip, it SHALL create the local ref
-        `refs/archive/<YYYYMMDD>/<lane folder name>` at the tip with `git update-ref` refusing to
-        overwrite (a name already taken by another commit gets `-<tip>` appended), write a `git
-        bundle` of that ref and the lane's branch holding only the commits not on the remote default
-        branch into the log folder, and run `git bundle verify` on it. A detached lane SHALL get the
-        local ref even when a remote-tracking branch holds its tip. When creating the ref, the
-        bundle or its verification fails, the lane SHALL be kept whole and the sweep SHALL exit 1.
-        The ref SHALL be pushed to origin only when origin's GitHub owner is the `owner:` setting
-        and GitHub, asked through that owner's gh wrapper, reports the repository private; a failed
-        push SHALL be logged and SHALL NOT stop the removal. The removal SHALL then run as in
-        "Remove finished lanes and report the rest", except that the local branch SHALL be kept. The
-        day's log SHALL name the branch, the tip, the bundle and the command `git -C <repo> worktree
-        add <path> <branch, or the archive ref when detached>` that restores the lane, and SHALL
-        list the ignored files the removal deletes, other than rebuildable caches such as `.venv`.
-        Without `--apply` the lane SHALL only be listed as archivable, with no ref and no bundle
-        written.
-    worktree-removal/count-ignored-files-a-repository-declares-regenerable-as-caches:
-        `aes-worktree-cleanup` SHALL read `addons.worktree-cleanup.regenerable`, a list of path
-        globs relative to the repository root, from `lockstep.yaml` on the repository's remote
-        default branch, and SHALL count an ignored path as a regenerable cache when the path, or any
-        folder above it, matches one of the globs (Python `fnmatch`, where `*` also matches `/`).
-        This applies to every check of ignored non-cache files ("Remove finished lanes and report
-        the rest", archive, rescue and leftover clones) and to files inside an ignored folder that
-        git reports as one entry; a folder holding only declared files is not listed. A declaration
-        that exists only on a lane's own branch or working tree SHALL NOT count. A repository with
-        no `lockstep.yaml` on that branch, no such key, a file that is not valid YAML, or a value
-        that is not a list of non-empty text SHALL count nothing extra, so its lanes are kept as
-        before, and the sweep SHALL go on. `lockstep.yaml` SHALL accept a top-level `addons:`
-        mapping, and `lockstep check` SHALL report an `addons.worktree-cleanup.regenerable` that is
-        not a list of non-empty text. A repository made from the template SHALL declare
-        `docs/links.json`, `docs/status.md` and `generated/wiki/results.md`, which `lockstep check
-        project` writes and the template's `.gitignore` ignores.
 """
 
 from __future__ import annotations

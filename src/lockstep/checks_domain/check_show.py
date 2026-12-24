@@ -5,33 +5,6 @@ Status: Active read-only CLI helper; inspects one file or lists configured check
 Implements: check-show/project-status-and-show-are-lockstep-commands
 Implements: check-show/show-prints-what-a-file-must-keep-true
 Implements: check-show/status-lists-each-part-with-its-mode-and-last-gate-result
-
-Requirement text (generated):
-    check-show/project-status-and-show-are-lockstep-commands: `lockstep check project`, `lockstep
-        status` and `lockstep show` SHALL be commands of the one `lockstep` tool; `project` SHALL
-        take its mode (block, warn or off) from `lockstep.yaml` like the other checks, and SHALL
-        read source and test folders from `[tool.lockstep]` in `pyproject.toml`, else from
-        `[tool.code2check]`.
-    check-show/show-prints-what-a-file-must-keep-true: `lockstep show FILE` SHALL print each
-        requirement the file's docstrings implement, with its text, its scenarios and their status.
-    check-show/status-lists-each-part-with-its-mode-and-last-gate-result: `lockstep status --parts`
-        SHALL print one row per AES part: each commit check named in `lockstep-checks`' check list
-        with its mode (`block`, `warn` or `off`, defaults as the commit checks apply them),
-        `planning.gate`, `planning.one_page_plans`, and `planning.intent_check` (default `warn`),
-        `planning.validator` only when `lockstep.yaml` sets it, `guard.mode` (`warn (default)` when
-        unset) and any explicit `guard.*` feature modes, and `rules` and `feedback` as
-        `per-repository control unavailable`. Modes SHALL be read from `lockstep.yaml` in the
-        working tree with the same mode normalization as the hook, and the output SHALL say that
-        ship reads the planning and `prior-art` settings from the default branch at origin. For
-        `planning.gate`, `planning.one_page_plans`, `planning.intent_check`, and `prior-art` the
-        last result SHALL be the outcome, time and short head of the newest record (by its `time`)
-        among `planning-verdicts/*.jsonl` in ship's log folder (`$SHIP_LOG_DIR`, else
-        `~/code2/.ship-logs` where `~/code2` exists, else the XDG state folder) whose `repo` is this
-        repository's owner/name from origin, gate `planning gate`, `one-page plans`, `intent check`,
-        or `prior-art`; every other row, and a gate with no matching record, SHALL say `no record`.
-        A record line that is not JSON SHALL be skipped. `--json` SHALL print the rows as a JSON
-        list. The command SHALL exit 0, and 2 when `lockstep.yaml` cannot be read or holds a value
-        the commit checks reject.
 """
 
 from pathlib import Path

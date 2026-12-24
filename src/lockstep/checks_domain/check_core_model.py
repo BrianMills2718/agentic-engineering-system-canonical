@@ -3,23 +3,6 @@
 Status: Active in verify and ship; defaults to `warn` on init and skips prototype-exempt repos.
 
 Implements: check-core-model/core-model-spec-changes-check-for-core-model-in-agents-md
-
-Requirement text (generated):
-    check-core-model/core-model-spec-changes-check-for-core-model-in-agents-md: `lockstep check
-        core-model [--base <rev>]` (default `--base origin/main`, default mode `warn` in `checks:`
-        so existing consumer repositories receive a non-breaking adopt-when-changed warning until
-        they add `## Core Model` or opt into `block`/`off`) SHALL inspect whether any
-        `openspec/specs/*/spec.md` file was added or modified since the merge base with `<rev>`
-        (including untracked spec files). When no `AGENTS.md` exists at the repository root, or
-        `lockstep.yaml` sets `prototype_exempt: true`, or `<rev>` names no commit, or no
-        `openspec/specs/*/spec.md` file changed, it SHALL pass with `RESULT core-model ... exit=0`
-        and exit 0. When one or more `openspec/specs/*/spec.md` files changed in a non-exempt
-        repository with `AGENTS.md`, it SHALL check for a level-2 `## Core Model` or `## Current
-        Working Baseline` heading outside fenced code blocks in `AGENTS.md`: passing with
-        `has_core_model=1 exit=0` when present, and reporting `missing-core-model AGENTS.md` with
-        `has_core_model=0 exit=1` (converted to a non-blocking warning under default `warn` mode, or
-        failing with exit 1 under `checks.core-model: block`) when absent. A non-boolean
-        `prototype_exempt` value in `lockstep.yaml` SHALL exit 2 as a configuration error.
 """
 
 from __future__ import annotations

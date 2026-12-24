@@ -15,12 +15,12 @@ from typing import NamedTuple
 
 import yaml
 
-from lockstep.contracts import ConfigError, SIDE_FILE, parse_check_settings, project_graph_problem
+from lockstep.contracts import ConfigError, SIDE_FILE, parse_check_settings
 from lockstep.plumbing.checks_config import parse_docs_settings, validate_generated_dir
 from lockstep.plumbing.layout_io import committed_text
 
 SCHEMA = "lockstep.side.v1"
-_TOP = {"schema", "fixed",
+_TOP = {"schema", "profile", "fixed",
         "checks", "sources", "owner", "likec4", "mutation", "maintainability", "docmeta", "docs", "trace", "project",
         "planning", "guard", "rules", "feedback", "session_start",
         "layout", "governed", "document_homes", "seams", "projections", "source_base_url",
@@ -164,12 +164,7 @@ def _seams_problems(data: dict) -> list[str]:
 
 
 def _planning_setting_problems(data: dict) -> list[str]:
-    """Report invalid project graph settings with their source keys."""
-    planning = data.get("planning")
-    if isinstance(planning, dict) and planning.get("project_graph") is not None:
-        problem = project_graph_problem(planning["project_graph"])
-        if problem:
-            return [f"{SIDE_FILE}: planning.project_graph {problem}."]
+    """Placeholder kept for call-site parity (planning.project_graph was retired)."""
     return []
 
 

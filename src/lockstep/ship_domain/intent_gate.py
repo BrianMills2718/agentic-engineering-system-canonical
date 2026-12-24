@@ -7,30 +7,6 @@ and `## Shortcuts / Left Out` sections plus a content-hashed independent cold-re
 Status: Active in ship (default `warn`); verifies recorded cold-read intent receipt per proposal.
 
 Implements: intent-gate/opt-in-pre-implementation-intent-alignment-check-in-ship
-
-Requirement text (generated):
-    intent-gate/opt-in-pre-implementation-intent-alignment-check-in-ship: `ship` SHALL read
-        `planning.intent_check` (`off`, `warn`, or `block`, defaulting to `warn` when absent) from
-        `lockstep.yaml` on the default branch at `origin` (never from the branch being shipped),
-        executing zero LLM calls in `make check` or `ship` and running in gate order only after
-        earlier planning gates pass. When `planning.intent_check` is `off`, `ship` SHALL skip the
-        gate and record outcome `off` in `planning-verdicts/*.jsonl`. When `warn` or `block`, `ship`
-        SHALL inspect every added or modified (`-z --no-renames --diff-filter=AM`, handling
-        non-ASCII/special paths and renames without fail-open while excluding pure deletions)
-        `openspec/changes/**/proposal.md` file since the merge base with the default branch; when
-        none changed, it SHALL record outcome `skipped` and proceed. For each added or modified
-        `proposal.md` (decoded with `utf-8-sig` and parsed outside fenced code blocks), `ship` SHALL
-        require a non-empty `## Verbatim request` section, a non-empty `## Shortcuts / Left Out`
-        section, and a matching content-hashed independent cold-read receipt in
-        `$SHIP_STATE_DIR/intent.jsonl` recorded by `ship --record-intent-check <sha> --by
-        <reviewer>` (refusing `self`, `builder`, `author`, or `implementer`, normalizing
-        `archive/YYYY-MM-DD-` paths so pre-implementation receipts survive both rebases and
-        `openspec archive` while any content edit invalidates them, and reporting `OSError` cleanly
-        without a traceback). Under `warn`, missing sections or a missing receipt SHALL print a
-        `ship: warning: intent check:` line, record outcome `warn`, and allow the merge; under
-        `block`, `ship` SHALL refuse with nothing pushed and record outcome `refuse` unless
-        `--intent-override "<reason>"` is given (which records the override in `intent.jsonl`, logs
-        outcome `warn` with an `override:` reason in `planning-verdicts/*.jsonl`, and proceeds).
 """
 from __future__ import annotations
 

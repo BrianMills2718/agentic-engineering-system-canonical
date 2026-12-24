@@ -5,42 +5,6 @@ Status: Active in ship; blocks branch-local check overrides by reading `ship.che
 Implements: ship-check-choice/a-check-flag-that-differs-from-the-repository-s-check-follows-ship-check-override
 Implements: ship-check-choice/every-ship-run-records-which-check-it-used
 Implements: ship-check-choice/ship-chooses-the-repository-s-own-check
-
-Requirement text (generated):
-    ship-check-choice/a-check-flag-that-differs-from-the-repository-s-check-follows-ship-check-override:
-        When `--check` names a command that differs from the one chosen in "ship chooses the
-        repository's own check" (the committed setting, else `make check`), `ship` SHALL follow
-        `ship.check_override` from the default branch: `off` runs the flag silently, `warn` prints
-        and logs one warning line and runs the flag, `block` (the default when absent) refuses the
-        merge with nothing pushed and names the repository's check and the committed settings to
-        change. A `--check` equal to the chosen command is not an override; a `--check` where no
-        repository check exists follows "ship chooses the repository's own check". There SHALL be no
-        environment-variable switch.
-    ship-check-choice/every-ship-run-records-which-check-it-used: For every run that reaches the
-        check choice, `ship` SHALL print and log which check it used and where it came from
-        (`committed`, `makefile`, `flag`, or `branch` for the bootstrap path), and SHALL append one
-        line to `planning-verdicts/<date>.jsonl` (gate `check-choice`) holding `check`,
-        `check_source`, `committed_check` (the repository's own check, or null) and
-        `flag_overrode_check` (true when a flag differed from it), with the override mode and
-        outcome (`pass`, `warn`, `refuse` or `off`). `scripts/replay_check_choice.py` SHALL replay
-        those lines through the same decision code `ship` uses, under a given override mode, and
-        print each run that would now be refused.
-    ship-check-choice/ship-chooses-the-repository-s-own-check: When `--check` is not given, `ship`
-        SHALL run, in this order: `ship.check` (a non-empty text command) from `lockstep.yaml` on
-        the default branch at `origin`, never the branch being shipped; else `make check` when the
-        repository's Makefile has a `check` target; else it SHALL refuse the merge, with nothing
-        pushed, saying how to add the committed setting (`ship: {check: "<command>"}` in
-        `lockstep.yaml`, merged to the default branch). When `--check` is given and the repository
-        has no check (neither of those two) and `ship.check_override` is `block`, `ship` SHALL
-        refuse the merge with nothing pushed, telling the agent to add `ship.check` to
-        `lockstep.yaml` (or a Makefile `check` target) in this change, except when the branch being
-        shipped itself sets `ship.check` in its own `lockstep.yaml` and the flag equals that command
-        (the bootstrap path; a branch that adds a Makefile `check` target already counts as having
-        the Makefile check, so `--check "make check"` or no flag runs it). Under `warn` or `off`, a
-        `--check` where the repository has no check SHALL run the flag. A `ship.check` that is not a
-        non-empty text, or an unknown `ship.check_override`, SHALL refuse the merge naming the
-        setting; other keys under `ship:` SHALL be tolerated. The doc-only fast lane SHALL apply on
-        top of whichever command was chosen.
 """
 from __future__ import annotations
 
@@ -61,25 +25,6 @@ DEFAULT_OVERRIDE = "block"  # ship.check_override when lockstep.yaml on the defa
 NO_CHECK = ("this repository has no check to run: no ship.check on its default branch and no Makefile `check` target; add "
             "`ship: {check: \"<command>\"}` to lockstep.yaml (or a Makefile `check` target) in this change and ship again "
             "(without --check, or with --check equal to the added command); nothing was pushed")
-ACCEPT_RERUN = "uv run lockstep accept check {change} --run-dir {run_dir}"  # when lockstep.yaml sets no ship.accept_rerun
-
-
-def accept_rerun(repo: Path, change: str, run_dir: Path) -> tuple[str | None, str | None]:
-    """`(command, None)`: the hidden-test rerun command after ship's own rebase, or `(None, refusal)` when malformed.
-
-    The command is `ship.accept_rerun` from lockstep.yaml on the default branch at origin (never the branch being
-    shipped; no environment variable sets it), else ACCEPT_RERUN, with `{change}` and `{run_dir}` filled in, quoted.
-    """
-    try:
-        data = yaml.safe_load(_on_default_branch(repo, SIDE_FILE))
-    except yaml.YAMLError as exc:
-        return None, f"{SIDE_FILE} on the default branch is not YAML ({exc}); nothing was pushed"
-    section = data.get("ship") if isinstance(data, dict) else None
-    cmd = section.get("accept_rerun") if isinstance(section, dict) else None
-    if cmd is not None and (not isinstance(cmd, str) or not cmd.strip()):
-        return None, f"{SIDE_FILE}: ship.accept_rerun must be a non-empty command text, not {cmd!r}; nothing was pushed"
-    command = (cmd or ACCEPT_RERUN).strip()
-    return command.replace("{change}", shlex.quote(change)).replace("{run_dir}", shlex.quote(str(run_dir))), None
 
 
 def parse_check_settings(data: Any) -> tuple[str | None, str]:

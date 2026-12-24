@@ -27,7 +27,6 @@ from lockstep.checks_domain import (
     check_docs as docs_check,
     check_instructions as instructions,
     check_maintainability as maintainability,
-    check_mutation as mutation,
     check_seams as seams,
     check_show as show,
     check_sources as sources,
@@ -333,11 +332,6 @@ def _maintainability(root: Path, args: argparse.Namespace, cfg: Config) -> int:
                             cfg.total_mode, cfg.addons_mode)
 
 
-def _mutation(root: Path, args: argparse.Namespace, cfg: Config) -> int:
-    """Surviving mutants; see `lockstep.checks_domain.check_mutation`."""
-    return mutation.run(root, args.timeout, args.issue, cfg.mutation_issue_repo, cfg.mutation_name)
-
-
 def _prior_art(root: Path, args: argparse.Namespace, cfg: Config) -> int:
     """Run the OpenSpec prior-art check under its configured mode."""
     from lockstep.ship_domain.prior_art import main as prior_art_main
@@ -411,8 +405,6 @@ _OPTIONS: dict[str, list[tuple[tuple[str, ...], dict]]] = {
                (("--json",), {"action": "store_true", "help": "print the layout check result as JSON"})],
     "maintainability": [_BASE, _FOLDERS, (("--max-lines",), {"type": int, "default": 500,
                                                              "help": "a file over this that grew is a finding"})],
-    "mutation": [(("--timeout",), {"type": int, "default": mutation.TIMEOUT, "help": "seconds before mutmut is stopped"}),
-                 (("--issue",), {"action": "store_true", "help": "keep one owner:agent issue listing the survivors"})],
     "core-model": [_BASE],
 }
 
@@ -451,7 +443,7 @@ def run(argv: list[str]) -> int:
               "docs": _docs, "instructions": _instructions, "project": _project, "changed": _changed,
               "suppressions": _suppressions, "prior-art": _prior_art, "layout": _layout, "seams": _seams,
               "maintainability": _maintainability,
-              "mutation": _mutation, "core-model": _core_model}
+              "core-model": _core_model}
     started = time.monotonic()
     try:
         status = runner[args.name](root, args, cfg)
@@ -467,7 +459,7 @@ def run(argv: list[str]) -> int:
     return status
 
 
-_PRE_PUSH_SKIP = frozenset({"arch", "test-first", "project", "mutation", "layout"})
+_PRE_PUSH_SKIP = frozenset({"arch", "test-first", "project", "layout"})
 
 
 def run_pre_push(argv: list[str]) -> int:

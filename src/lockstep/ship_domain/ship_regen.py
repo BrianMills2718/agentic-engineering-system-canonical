@@ -3,26 +3,6 @@
 Status: Active in ship; auto-commits clean generated-file refreshes before running merge checks.
 
 Implements: ship-regen/ship-regenerates-stale-generated-pages-before-the-check
-
-Requirement text (generated):
-    ship-regen/ship-regenerates-stale-generated-pages-before-the-check: Before the check, when
-        `lockstep.yaml` exists on the default branch at `origin` and `ship.regenerate` is not `off`
-        (`on` is the default), `ship` SHALL run the regenerate command (`uv run lockstep check
-        project`, fixed in AES code with no environment override) on the clean tree. When it exits 0
-        and changed only generated text, `ship` SHALL commit exactly those files in one commit
-        before the privacy read, the gates and the check see the head, and SHALL print the paths and
-        the commit's short ID. Generated text is a whole file under `generated/`, `docs/generated/`,
-        `docs/INDEX.md`, `docs/status.md` or `docs/links.json`, or a marked generated block inside
-        another file: a `Requirement text (generated):` docstring block, a `<!-- lockstep status
-        -->` (or older `code2check status`) block, a `<!-- lockstep facts: ID -->` block, or the
-        `<!-- lockstep:specs:start -->` block. A file whose text outside those blocks differs after
-        the run, ignoring blank lines, and any other new or deleted file SHALL be refused naming the
-        files. A regenerate command that exits non-zero SHALL be refused with the tail of its
-        output. After either refusal `ship` SHALL put back every tracked file the run changed and
-        remove every untracked file it added, commit nothing and push nothing. The setting SHALL be
-        read from the default branch, never the branch being shipped; a value other than `on` or
-        `off` SHALL refuse the merge naming `ship.regenerate`. The check SHALL still run unchanged,
-        so a failure that regeneration does not fix still stops the merge.
 """
 import re
 import subprocess

@@ -4,17 +4,6 @@ Status: Active; registers Lockstep pytest markers and blocks unreasoned test ski
 
 Implements: pytest-plugin/a-skipped-test-fails-unless-it-says-why-skipping-is-right
 Implements: pytest-plugin/the-pytest-plugin-ships-as-a-pytest11-entry-point
-
-Requirement text (generated):
-    pytest-plugin/a-skipped-test-fails-unless-it-says-why-skipping-is-right: Wherever Lockstep is
-        installed, its pytest plugin SHALL report a test that skips (in setup or in the call) as
-        failed, naming the skip reason, unless the test carries `@pytest.mark.skip_ok("<reason>")`
-        with a non-empty reason. A test file that skips at collection SHALL be reported as a
-        collection error. An expected failure (`xfail`) SHALL be reported as pytest reports it.
-    pytest-plugin/the-pytest-plugin-ships-as-a-pytest11-entry-point: Installing Lockstep SHALL
-        register the `req` marker with pytest through a `pytest11` entry point
-        (`lockstep.checks.plugin`), and registering it SHALL stay compatible with a project that
-        also declares `req` in its own pytest configuration.
 """
 
 from collections.abc import Generator

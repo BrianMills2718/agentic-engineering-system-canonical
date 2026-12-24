@@ -19,81 +19,6 @@ Implements: edit-guard/handing-over-text-never-approves-an-edit
 Implements: edit-guard/only-lockstep-yaml-sets-whether-an-unplanned-file-is-refused-or-warned-about
 Implements: edit-guard/the-edit-guard-logs-outside-the-checkout
 Implements: edit-guard/the-edit-hook-names-the-home-of-a-misplaced-document
-
-Requirement text (generated):
-    edit-guard/a-refusal-lists-the-files-the-plan-allows: When the edit hook refuses (or warns
-        about) a write to a file the plan does not name, its message SHALL also list the files the
-        plan does allow, read from `lockstep.yaml` `layout:` rows: those in the refused file's
-        folder first, at most 15, then "and N more".
-    edit-guard/antigravity-cli-hooks-run-lockstep-guard-refresh-and-session-start: `lockstep-hook
-        --client antigravity` and `lockstep refresh --client antigravity` SHALL translate
-        Antigravity's camelCase `toolCall` payloads (`edit_file`, `write_file`,
-        `replace_file_content`, `multi_replace_file_content`, `write_to_file`, `run_command`) into
-        Lockstep's guard and refresh checks, log guard decisions, and emit Antigravity's JSON stdout
-        contract (`{"decision": "allow"|"deny", ...}` for `PreToolUse`, `{}` for `PostToolUse`).
-        Normal edits to implementing source files SHALL allow cleanly without injecting OpenSpec
-        prose at edit time (requirement statements live in synced docstrings). `lockstep init` and
-        the starter template SHALL install `.agents/hooks.json` under a named `"lockstep"` hook
-        entry (running from the repository root via `cd ..` because Antigravity runs commands in
-        `.agents/`) while preserving other named hooks, and the template SHALL include a flat
-        `SessionStart` handler returning `injectSteps` via `lockstep session-start --client
-        antigravity` (falling back to `docs/INDEX.md`, then `generated/INDEX.md`, then
-        `wiki/index.md`, then `docs/generated/wiki/index.md`, then `generated/wiki/index.md`).
-    edit-guard/derived-projection-targets-are-read-only-at-edit-time: In a repository with
-        `lockstep.yaml` (with or without a `layout:` section), when an agent edit or shell write
-        targets `docs/INDEX.md`, a tracked/non-ignored file under `docs/generated/`, `generated/`,
-        or a configured `generated_dir`, modifies lines inside a `<!-- lockstep facts: <id> -->` ...
-        `<!-- /lockstep facts: <id> -->` block of a file declared as a `target:` in `projections:`,
-        or modifies lines inside an existing `Requirement text (generated):` docstring block of a
-        `.py` file (while keeping that symbol in the file), the edit hook SHALL refuse (naming the
-        owning source file or `openspec/specs/` and `uv run lockstep refresh` or `uv run lockstep
-        check project`), unless the guard is explicitly turned off (`guard.mode: off` or
-        `guard.derived_targets: off`). Editing lines outside every `<!-- lockstep facts: ... -->`
-        block in a mixed Markdown file, editing the owning source file itself, or creating/editing
-        normal `.py` code and authored docstring text outside `Requirement text (generated):` blocks
-        in a layout-free `lockstep.yaml` repository SHALL NOT be refused by the edit hook.
-    edit-guard/each-edit-guard-feature-is-independently-configurable-as-block-warn-or-off: `guard:`
-        in `lockstep.yaml` MUST support independent `block`, `warn`, or `off` settings for
-        `derived_targets`, `unplanned_files`, `document_homes`, and `symbols`, falling back to
-        `guard.mode` (with `derived_targets` defaulting to `block` unless `guard.mode: off`, and
-        invalid values failing closed as `block` and reported by `side_file_problems`). Retired
-        guard keys (`context_handover`, `reads`) set to `off` SHALL be tolerated without error for
-        backward compatibility, while setting a retired guard key to `warn`, `block`, or another
-        active value SHALL be reported by `side_file_problems` naming its retirement. No environment
-        variable (including the retired `PCW_MODE`) SHALL override `lockstep.yaml` `guard:`
-        settings, and `fixed:` globs MUST remain blocking under an explicit `guard.<feature>: warn`
-        (only `off` skips `fixed:`). `lockstep status --parts` MUST show configured `guard.*`
-        settings.
-    edit-guard/handing-over-text-never-approves-an-edit: When the edit hook lets a call through with
-        only a warning (`warn`-mode guard warning for unplanned files, misplaced documents, symbols,
-        or derived targets), its answer to Claude Code and to Codex SHALL carry that warning without
-        a `permissionDecision`, so the agent's own permission settings still decide whether the edit
-        runs; a refusal SHALL keep `permissionDecision: deny` and its reason.
-    edit-guard/only-lockstep-yaml-sets-whether-an-unplanned-file-is-refused-or-warned-about: The
-        edit hook SHALL refuse a write to a file under a governed folder that no `layout:` row names
-        when the guard mode is `block`, or when it is `warn` and the file matches a `fixed:` glob.
-        In other `warn` cases it SHALL allow the write with warning context and log `would_block`.
-        In `off` it SHALL skip edit and shell guard checks, including fixed-file checks. The guard
-        mode SHALL come only from `guard.mode` in `lockstep.yaml`, then `warn`; no environment
-        variable (including the retired `PCW_MODE`) SHALL change it. Each accepts `block`, `warn` or
-        `off`; bare YAML `true` means block and `false` means off. The hook SHALL use block on
-        invalid input. The side-file check SHALL name an invalid `guard.mode`. In a fresh template
-        copy (where `layout:` is opt-in and absent by default), the edit hook SHALL refuse direct
-        writes to `docs/INDEX.md`, `docs/generated/`, and `generated/` and allow normal `.py` files
-        without blocking mid-turn.
-    edit-guard/the-edit-guard-logs-outside-the-checkout: The edit guard SHALL append its decision
-        log to `hook-<date>.jsonl` in the folder named by `LOCKSTEP_LOG_DIR` when that is set, and
-        otherwise in `${XDG_STATE_HOME:-~/.local/state}/lockstep/<repository name>/`, where the
-        repository name is the main checkout's folder name for every worktree of it; `lockstep-hook
-        --would-block` SHALL count records there and in the project's older `.lockstep/` and `.pcw/`
-        folders.
-    edit-guard/the-edit-hook-names-the-home-of-a-misplaced-document: When `lockstep.yaml` declares
-        `document_homes:` and an agent writes a Markdown file (via Edit/Write tools or shell
-        redirection/commands, in both layout-free and `layout:` repositories) that sits under no
-        home (the same rule as the layout check, for a file no layout row names and git does not
-        ignore), the edit hook SHALL let the write through with a warning that names each home and
-        what belongs there, and log `would_block`, unless the guard mode is `block`, where it SHALL
-        refuse the write.
 """
 
 from __future__ import annotations
@@ -115,14 +40,15 @@ from lockstep.plumbing.hook_io import (
     FILE_EDITOR,
     PATCH_PATH,
     SHELL_TOOLS,
+    derived_docstring_reason,
     derived_marker_reason,
     paths_from_call,
     shell_command,
+    text_after,
 )
 from lockstep.plumbing.layout_io import artifact_for_path, find_root, is_generated_doc_path
 from lockstep.guard_domain.shell_targets import written_paths
 from lockstep.plumbing.side_file import guard_feature_mode, load_side_file
-from lockstep.guard_domain.symbol_gate import derived_docstring_reason, text_after
 from lockstep.guard_domain.hook_telemetry import LOG_DIR_ENV as LOG_DIR_ENV, append_event, log_dir, main_checkout as _main_checkout
 from lockstep.checks_domain.check_layout import allowed_listing, unplanned_reason
 
@@ -439,7 +365,7 @@ def _out_of_place(root: Path, rel: str, *, has_layout: bool = True) -> dict | No
 
 def _added_symbols(call: dict, root: Path, rel: str, path: Path) -> list[str]:
     """What this edit adds against the plan's exports and declared signatures."""
-    from lockstep.guard_domain.symbol_gate import added_symbol_problems, text_after
+    from lockstep.plumbing.symbol_io import added_symbol_problems
 
     after = text_after(call, path)
     if after is None:

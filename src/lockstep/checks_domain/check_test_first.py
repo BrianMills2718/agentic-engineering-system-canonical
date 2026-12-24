@@ -8,32 +8,6 @@ Implements: check-test-first/test-first-a-missing-base-revision-is-reported-not-
 Implements: check-test-first/test-first-a-test-run-that-cannot-start-fails-the-check
 Implements: check-test-first/test-first-new-scenario-tests-fail-before-the-change
 Implements: check-test-first/test-first-tests-for-existing-behavior-are-exempt-and-counted
-
-Requirement text (generated):
-    check-test-first/test-first-a-changed-scenario-needs-a-test-that-fails-before-the-change:
-        `lockstep check test-first --base <rev>` SHALL, for each scenario that both revisions define
-        and whose text differs (runs of whitespace counting as one space; text from an active
-        change's spec delta replacing the spec's), run every test marked for it against the base
-        revision's source, and SHALL report `no-failing-test <scenario id>` and exit 1 when none of
-        them fails there. It SHALL NOT check a scenario that a plan new or different from the base
-        declares on a `Wording-only:` line, by its own ID or its requirement's. Its count line SHALL
-        add `changed=<n>`, the number of changed scenarios checked, and `no_failing_test=<n>`.
-    check-test-first/test-first-a-missing-base-revision-is-reported-not-crashed: `lockstep check
-        test-first --base <rev>` SHALL, when `<rev>` does not name a commit, check nothing, report
-        that the base was missing, and exit 0.
-    check-test-first/test-first-a-test-run-that-cannot-start-fails-the-check: `lockstep check
-        test-first` SHALL exit 1 with a message saying pytest could not run when running the new
-        tests on the base source produces no test report (pytest missing from Lockstep's
-        environment, or a usage error); it SHALL NOT report the tests as not passing before.
-    check-test-first/test-first-new-scenario-tests-fail-before-the-change: `lockstep check
-        test-first --base <rev>` SHALL run, against the base revision's source, every test marked
-        for a scenario that the current revision's specs or active changes define and the base
-        revision's specs and active changes do not, and exit 1 if any of them passes there.
-    check-test-first/test-first-tests-for-existing-behavior-are-exempt-and-counted: The test-first
-        check SHALL not run a test marked `req(..., existing=True)` for a scenario that is new since
-        the base, and SHALL report how many such tests it skipped. For a scenario whose text changed
-        since the base, `existing=True` SHALL NOT exempt a test: it is run on the base source like
-        any other test marked for that scenario.
 """
 
 from dataclasses import dataclass, field

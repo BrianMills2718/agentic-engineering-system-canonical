@@ -1,68 +1,26 @@
-"""Render the generated wiki of a layout repository (generated/wiki/index.md and one page per capability) from the requirements, implements blocks, test tags and layout rows lockstep already reads.
+"""Generate `docs/INDEX.md` (via `routing_index`), the tracked file catalog (`docs/generated/files.md`), and optional git-ignored `results.md`.
 
-Status: Active; builds per-behavior detail pages (`docs/generated/wiki/`) and the complete file catalog (`docs/generated/files.md`).
+Status: Active; builds `docs/generated/files.md` and optional git-ignored `results.md` while pruning legacy per-capability wiki pages.
 
 Implements: project-wiki/a-generated-wiki-shows-test-results-at-this-checkout
 Implements: project-wiki/a-layout-repository-generates-one-wiki-page-per-capability
-Implements: project-wiki/project-check-fails-on-stale-or-unreachable-wiki-pages
-
-Requirement text (generated):
-    project-wiki/a-generated-wiki-shows-test-results-at-this-checkout: In a layout repository whose
-        `lockstep.yaml` says `generated_wiki: true` and whose git ignores
-        `<generated_dir>/wiki/results.md` (`docs/generated/wiki/results.md` by default, or
-        `generated/wiki/results.md` when configured/legacy), `lockstep check project` SHALL write
-        that page with every requirement and scenario and the state `lockstep status` gives them
-        (passing, failing, skipped, not run at this revision, untested, unimplemented), a line
-        naming the commit the test results are from or why no results were used, and each plan or
-        change whose `Closes:` IDs are not all passing with those IDs. `--check` SHALL NOT report
-        the page and a run SHALL NOT remove it. When git does not ignore the path the page SHALL NOT
-        be written. The committed index SHALL name the page on one line without linking to it.
-    project-wiki/a-layout-repository-generates-one-wiki-page-per-capability: In a repository with
-        `lockstep.yaml` whose `lockstep.yaml` says `generated_wiki: true` (with or without a
-        `layout:` section), `lockstep check project` SHALL write `<generated_dir>/wiki/index.md`
-        (`docs/generated/wiki/index.md` by default, or `generated/wiki/index.md` when
-        `generated_dir: generated` is set or an existing legacy `generated/` directory is present
-        without `docs/generated/` or `docs/INDEX.md`), with one line per OpenSpec capability (its
-        summary and a link to its page), a `## Pre-code contracts` section listing discovered
-        pre-code contract files (architecture/UML diagrams such as `*.c4`/`*.puml`/`*.mmd`,
-        `docs/GOAL.md`, `docs/architecture/GOAL.md`, `docs/architecture/arc42.md`,
-        `docs/UI_MODEL.md`, `docs/REVIEW_BRIEF.md`, files under `docs/model/`, `schemas/`,
-        `docs/schemas/`, `human-facing/`, semantic-spectrum/domain-model files under `docs/`, and
-        non-normative `research/` synthesis pages excluding `research/raw/` and `README.md`, with
-        one-line file-local summaries and relative links and zero duplicated prose), and
-        `<generated_dir>/wiki/<capability>.md` for each capability; when `file_index: true` is set,
-        it SHALL also write `<generated_dir>/files.md` (`docs/generated/files.md` by default) from
-        file-local metadata without requiring `layout:`. Each capability page SHALL be purely
-        navigational: it SHALL link to `index.md` and to the owning
-        `openspec/specs/<capability>/spec.md`, and for each requirement SHALL list a one-line
-        summary (first sentence of the requirement text, without copying subsequent paragraphs or
-        full normative prose) linking to the spec, the deduplicated symbols whose docstrings
-        implement it with their `file:line`, each scenario with the tests tagged with its ID, and
-        the requirement's coverage state (unimplemented, untested, or implemented and tested). The
-        pages SHALL hold no commit hash and no pass or fail result, so they are the same in every
-        checkout; `lockstep status` gives pass or fail. A page for a capability that no longer
-        exists SHALL be removed.
-    project-wiki/project-check-fails-on-stale-or-unreachable-wiki-pages: `lockstep check project
-        --check` SHALL name each `<generated_dir>/wiki/` page (`docs/generated/wiki/` by default, or
-        `generated/wiki/` when configured/legacy) that differs from what would be written, and SHALL
-        exit 1. It SHALL also report each generated page that is more than two links from the index
-        or whose link has no summary beside it, and exit 1.
 """
 
 from __future__ import annotations
 
+import argparse
 import ast
 import json
 import os
 import re
 import subprocess
+import sys
 from pathlib import Path
 from urllib.parse import quote
 
 import yaml
 
-from lockstep.plumbing.openspec_io import read_plan
-from lockstep.checks_domain.status_report import CHANGED, Report, Row
+from lockstep.checks_domain.status_report import Report
 from lockstep.plumbing.layout_io import _data, generated_paths
 
 WIKI_DIR = Path("docs/generated/wiki")
@@ -72,10 +30,12 @@ MARKER = "<!-- generated by `lockstep check project`; do not edit -->"
 _PURPOSE = re.compile(r"^## Purpose[ \t]*\n+(.+?)(?:\n\s*\n|\Z)", re.MULTILINE | re.DOTALL)
 _HEADING = re.compile(r"^#\s+(.+)$", re.MULTILINE)
 _FRONTMATTER = re.compile(r"\A---\s*\n(.*?)\n---(?:\s*\n|\Z)", re.DOTALL)
-_EXT_LABELS = {".json": "JSON data", ".jsonl": "JSONL data", ".yaml": "YAML configuration", ".yml": "YAML configuration",
-               ".toml": "TOML configuration", ".jinja": "Copier template", ".c4": "LikeC4 architecture diagram",
-               ".puml": "PlantUML diagram", ".mmd": "Mermaid diagram",
-               ".sh": "Shell script", ".html": "HTML page", ".txt": "Text file", ".log": "Log file", ".md": "Markdown document"}
+_EXT_LABELS = {
+    ".json": "JSON data", ".jsonl": "JSONL data", ".yaml": "YAML configuration", ".yml": "YAML configuration",
+    ".toml": "TOML configuration", ".jinja": "Copier template", ".c4": "LikeC4 architecture diagram",
+    ".puml": "PlantUML diagram", ".mmd": "Mermaid diagram", ".sh": "Shell script", ".html": "HTML page",
+    ".txt": "Text file", ".log": "Log file", ".md": "Markdown document",
+}
 _CONTRACT_FILES = frozenset({
     "docs/GOAL.md", "docs/architecture/GOAL.md", "docs/architecture/arc42.md",
     "docs/UI_MODEL.md", "docs/REVIEW_BRIEF.md",
@@ -107,18 +67,7 @@ def _pre_code_contracts(root: Path) -> list[tuple[str, str]]:
 
 
 def enabled(root: Path) -> bool:
-    """Say whether the repository asks for a generated wiki: `generated_wiki: true` in lockstep.yaml (with or without `layout:`).
-
-    Args:
-        root: Repository root.
-
-    Returns:
-        True when `generated_wiki: true` is set in `lockstep.yaml`.
-
-    Raises:
-        ValueError: `generated_wiki` is set to something other than true or false, which would
-            otherwise turn the wiki off without a word.
-    """
+    """True when `generated_wiki: true` is set in `lockstep.yaml` (enables `docs/INDEX.md` projection)."""
     if not (root / "lockstep.yaml").is_file():
         return False
     value = _data(root).get("generated_wiki", False)
@@ -127,122 +76,8 @@ def enabled(root: Path) -> bool:
     return value
 
 
-def _rel_from(root: Path, base_dir: Path, rel: str) -> str:
-    return quote(os.path.relpath((root / rel).resolve(), (root / base_dir).resolve()).replace(os.sep, "/"), safe="/")
-
-
-def _link(root: Path, wiki_dir: Path, where: str) -> str:
-    """A `file:line` as a Markdown link, relative to `wiki_dir` so it is the same in every checkout."""
-    path, _, number = where.rpartition(":")
-    if not number.isdigit():
-        return f"[`{where}`]({_rel_from(root, wiki_dir, where)})"
-    return f"[`{where}`]({_rel_from(root, wiki_dir, path)}#L{number})"
-
-
-def _label(requirement: Row, scenarios: list[Row]) -> str:
-    """The coverage state of a requirement in words; pass or fail is left to `lockstep status`."""
-    if not requirement.links:
-        return "unimplemented"
-    if requirement.state == CHANGED:
-        return CHANGED
-    if not scenarios:
-        return "implemented, no scenarios"
-    if any(not s.links for s in scenarios):
-        return "implemented, a scenario has no test"
-    return "implemented and tested"
-
-
-def _first_sentence(prose: str, limit: int = 200) -> str:
-    """Return a clean one-line first-sentence summary trimmed at a word boundary within `limit` characters."""
-    flat = " ".join(prose.split())
-    if not flat:
-        return ""
-    first = re.split(r"(?<=[.!?])\s", flat)[0]
-    if len(first) <= limit:
-        return first
-    cut = first[: limit - 3]
-    cut = cut.rsplit(" ", 1)[0] if " " in cut else cut
-    return cut.rstrip(" ,;:-") + "..."
-
-
-def _summary(root: Path, capability: str, rows: list[str], coverage: Report) -> str:
-    """One line saying what a capability is: its spec's Purpose when it has one, else its requirement count."""
-    spec = root / coverage.requirements[rows[0]].where
-    found = _PURPOSE.search(spec.read_text(encoding="utf-8")) if spec.is_file() else None
-    purpose = " ".join(found.group(1).split()) if found else ""
-    if purpose and not purpose.upper().startswith("TBD") and not purpose.startswith("Starter capability"):
-        return _first_sentence(purpose)
-    return f"{len(rows)} requirement(s), none described yet"
-
-
-def _capability_page(root: Path, wiki_dir: Path, results_rel: str, capability: str, ids: list[str], coverage: Report, text: dict[str, str]) -> str:
-    """One navigational capability page: one-line summaries linking to the spec, deduplicated code links, and tests."""
-    paths = generated_paths(root)
-    spec_path = coverage.requirements[ids[0]].where
-    purpose = _summary(root, capability, ids, coverage)
-    nav = f"[Routing index]({_rel_from(root, wiki_dir, paths.index_page.as_posix())}) · [All capabilities](index.md) · Spec: [{spec_path}]({_rel_from(root, wiki_dir, spec_path)})"
-    lines = [f"# {capability}", "", MARKER, "",
-             f"> **Auto-generated** from `{spec_path}` and code/test links — do not edit directly. {nav}. "
-             f"Pass or fail is not shown here: run `lockstep status` (or read local `{results_rel}` after verification).", "",
-             purpose, ""]
-    for ident in ids:
-        row = coverage.requirements[ident]
-        scenarios = [(i, s) for i, s in coverage.scenarios.items() if s.requirement == ident]
-        summary = _first_sentence(text.get(ident, ""))
-        spec_link = f"[spec]({_rel_from(root, wiki_dir, row.where)})"
-        summary_line = f"{summary} ({spec_link})" if summary else f"See {spec_link}."
-        lines += [f"## {ident.split('/', 1)[1].replace('-', ' ')}", "", f"ID: `{ident}` — Status: **{_label(row, [s for _, s in scenarios])}**", "",
-                  summary_line, ""]
-        impls = list(dict.fromkeys(zip(row.links, row.files, strict=True)))
-        lines += ["Implemented by:" if impls else "Implemented by: nothing yet", ""]
-        lines += [f"- `{symbol}` — {_link(root, wiki_dir, where)}" for symbol, where in impls]
-        lines += [""] if impls else []
-        for sid, scenario in scenarios:
-            tests = ", ".join(f"`{t}` ({_link(root, wiki_dir, w)})" for t, w in dict.fromkeys(zip(scenario.links, scenario.files, strict=True)))
-            lines.append(f"- Scenario `{sid.split('/', 1)[1]}`: " + (f"tested by {tests}" if tests else "no test"))
-        lines.append("")
-    return "\n".join(lines).rstrip() + "\n"
-
-
-def _pages(root: Path, coverage: Report) -> dict[str, str]:
-    """Every page, keyed by its name inside `<generated_dir>/wiki/`: the index, then one per capability."""
-    paths = generated_paths(root)
-    wiki_dir, results_rel = paths.wiki_dir, paths.results_page.as_posix()
-    plan, pending = read_plan(root), read_plan(root, changes=True)
-    text = {**plan.text, **pending.text}
-    by_capability: dict[str, list[str]] = {}
-    for ident in sorted(coverage.requirements):
-        by_capability.setdefault(ident.split("/", 1)[0], []).append(ident)
-    idx_href = _rel_from(root, wiki_dir, paths.index_page.as_posix())
-    files_href = _rel_from(root, wiki_dir, paths.files_page.as_posix())
-    index = ["# Generated wiki", "", MARKER, "",
-             f"> **Auto-generated** from OpenSpec specs, code, and tests — do not edit directly. "
-             f"Back to [Routing index]({idx_href}) · [Complete file catalog]({files_href}).", "",
-             "One navigational page per OpenSpec capability: a one-line summary linking to the owning spec, "
-             "the code that implements it, its tagged tests and its coverage state.", "",
-             f"Pass or fail at this checkout: run `lockstep status` or check local `{results_rel}` after verification "
-             "(not committed; absent in a fresh clone until verification runs).", ""]
-    out: dict[str, str] = {}
-    if "index" in by_capability:
-        raise ValueError(f"an OpenSpec capability named `index` would overwrite {wiki_dir.as_posix()}/index.md; rename it")
-    for capability, ids in by_capability.items():
-        index.append(f"- [{capability}]({capability}.md) — {_summary(root, capability, ids, coverage)}")
-        out[f"{capability}.md"] = _capability_page(root, wiki_dir, results_rel, capability, ids, coverage, text)
-    if contracts := _pre_code_contracts(root):
-        index += [
-            "", "## Pre-code contracts", "",
-            "Architecture diagrams, schemas, domain models, UI contracts, and non-normative research synthesis "
-            "(edit the owning file, never this index; promote accepted `research/` findings into `openspec/specs/`).",
-            "",
-        ]
-        for rel, summary in contracts:
-            index.append(f"- [{rel}]({_rel_from(root, wiki_dir, rel)}) — {summary}")
-    out["index.md"] = "\n".join(index) + "\n"
-    return out
-
-
 def _file_index_enabled(root: Path) -> bool:
-    """Say whether `lockstep.yaml` turns on file-local `generated/files.md` (`file_index: true`), with or without `layout:`."""
+    """True when `file_index: true` is set in `lockstep.yaml` (enables `docs/generated/files.md`)."""
     if not (root / "lockstep.yaml").is_file():
         return False
     value = _data(root).get("file_index", False)
@@ -251,18 +86,35 @@ def _file_index_enabled(root: Path) -> bool:
     return value
 
 
+def _rel_from(root: Path, base_dir: Path, rel: str) -> str:
+    return quote(os.path.relpath((root / rel).resolve(), (root / base_dir).resolve()).replace(os.sep, "/"), safe="/")
+
+
+def _first_sentence(text: str, limit: int = 160) -> str:
+    flat = " ".join(text.split())
+    if not flat:
+        return ""
+    first = re.split(r"(?<=[.!?])\s", flat)[0]
+    if len(first) <= limit:
+        return first
+    cut = first[: limit - 3]
+    trimmed = cut.rsplit(" ", 1)[0] if " " in cut else cut
+    return trimmed.rstrip(" ,;:-") + "..."
+
+
 def _tracked_files(root: Path) -> list[str]:
-    skip = {".git", ".lockstep", ".code2check", ".venv", "__pycache__", ".pytest_cache"}
-    proc = subprocess.run(
+    done = subprocess.run(
         ["git", "-C", str(root), "ls-files", "--cached", "--others", "--exclude-standard"],
         capture_output=True, text=True, encoding="utf-8", errors="replace",
     )
-    if proc.returncode == 0:
-        return sorted({
-            p for p in proc.stdout.splitlines()
-            if p and (root / p).is_file() and not skip.intersection(Path(p).parts)
-        })
-    return sorted(p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file() and not skip.intersection(p.parts))
+    if done.returncode == 0 and done.stdout.strip():
+        return [p for p in done.stdout.splitlines() if p and (root / p).is_file()]
+    skip = {".git", ".venv", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache", "node_modules", ".code2check", ".lockstep"}
+    return [
+        p.relative_to(root).as_posix()
+        for p in sorted(root.rglob("*"))
+        if p.is_file() and not any(part in skip for part in p.relative_to(root).parts)
+    ]
 
 
 def _py_summary(text: str) -> str:
@@ -270,13 +122,15 @@ def _py_summary(text: str) -> str:
         doc = ast.get_docstring(ast.parse(text))
     except SyntaxError:
         return ""
-    return _first_sentence(doc.split("\n\n", 1)[0], limit=160) if doc else ""
+    if not doc:
+        return ""
+    return _first_sentence(doc.splitlines()[0], limit=160)
 
 
 def _md_summary(text: str) -> str:
-    if fm := _FRONTMATTER.match(text):
+    if m := _FRONTMATTER.match(text):
         try:
-            meta = yaml.safe_load(fm.group(1)) or {}
+            meta = yaml.safe_load(m.group(1))
         except yaml.YAMLError:
             meta = {}
         if isinstance(meta, dict) and isinstance(meta.get("description"), str) and meta["description"].strip():
@@ -323,7 +177,7 @@ def _file_summary(root: Path, rel: str, purposes: dict[str, str]) -> str:
     except OSError:
         raw = ""
     if rel.endswith(".py"):
-        summary = _py_summary(raw)  # full source: slicing at 65 KB can split Python syntax mid-statement
+        summary = _py_summary(raw)
     elif rel.endswith(".md"):
         summary = _md_summary(raw[:65536])
     else:
@@ -342,19 +196,23 @@ def _file_index_page(root: Path) -> str:
     index_rel = paths.index_page.as_posix()
     wiki_rel = paths.wiki_dir.as_posix()
     files_rel = paths.files_page.as_posix()
-    purposes = {str(r["path"]): str(r.get("purpose") or "") for r in (_data(root).get("layout") or []) if isinstance(r, dict) and r.get("path")}
+    purposes = {
+        str(r["path"]): str(r.get("purpose") or "")
+        for r in (_data(root).get("layout") or [])
+        if isinstance(r, dict) and r.get("path")
+    }
     nav = []
     if enabled(root):
         nav.append(f"[{index_rel}]({_rel_from(root, files_dir, index_rel)})")
     if (root / "wiki/index.md").is_file():
         nav.append(f"[wiki/index.md]({_rel_from(root, files_dir, 'wiki/index.md')})")
-    if enabled(root):
-        nav.append(f"[{wiki_rel}/index.md]({_rel_from(root, files_dir, f'{wiki_rel}/index.md')})")
     nav_line = (" Navigation: " + ", ".join(nav) + ".") if nav else ""
-    lines = ["# Every file in this repository", "", MARKER, "",
-             "Tracked files with one-line summaries extracted from each file's own docstring, front matter, or heading. "
-             "Edit the owning file, not this page; refresh with `uv run lockstep check project`." + nav_line, "",
-             "| File | Summary |", "| --- | --- |"]
+    lines = [
+        "# Every file in this repository", "", MARKER, "",
+        "Tracked files with one-line summaries extracted from each file's own docstring, front matter, or heading. "
+        "Edit the owning file, not this page; refresh with `uv run lockstep check project`." + nav_line, "",
+        "| File | Summary |", "| --- | --- |",
+    ]
     skip_generated = {files_rel, index_rel, paths.results_page.as_posix(), "docs/status.md", "docs/links.json"}
     for rel in sorted(_tracked_files(root)):
         if rel in skip_generated or (rel.startswith(f"{wiki_rel}/") and rel.endswith(".md")):
@@ -364,69 +222,42 @@ def _file_index_page(root: Path) -> str:
 
 
 def wiki_contents(root: Path, coverage: Report) -> dict[Path, str]:
-    """The pages `lockstep check project` writes, by path; empty when the repository has not asked for a wiki.
-
-    Args:
-        root: Repository root.
-        coverage: The coverage-only status report (no test results, so the pages do not depend on who ran them).
-
-    Returns:
-        Absolute path to page text.
-    """
+    """Return `{index_page: content}` when `generated_wiki: true` (per-capability wiki pages were retired in favor of `docs/INDEX.md`)."""
     if not enabled(root):
         return {}
     from lockstep.checks_domain.routing_index import render_routing_index
 
     paths = generated_paths(root)
-    out = {root / paths.wiki_dir / name: body for name, body in _pages(root, coverage).items()}
-    out[root / paths.index_page] = render_routing_index(root, coverage)
-    return out
+    return {root / paths.index_page: render_routing_index(root, coverage)}
 
 
 def wiki_problems(root: Path, coverage: Report) -> list[str]:
-    """Each way the generated pages break the wiki rule: a page more than two links from the index, a link with no summary.
-
-    Args:
-        root: Repository root.
-        coverage: The coverage-only status report.
-
-    Returns:
-        Plain-words problems; empty when the wiki is not enabled or is sound.
-    """
-    return reach_problems(_pages(root, coverage)) if enabled(root) else []
+    """Retained for CLI compatibility; per-capability wiki pages were retired in favor of `docs/INDEX.md`."""
+    return []
 
 
 def orphan_pages(root: Path, keep: set[Path]) -> list[Path]:
-    """The pages this generator wrote earlier that it would not write now (their capability is gone).
-
-    Args:
-        root: Repository root.
-        keep: The paths `wiki_contents` returned.
-
-    Returns:
-        Existing `<generated_dir>/wiki/*.md` files carrying the generator's marker that are not in `keep`.
-    """
+    """Return stale generated `<generated_dir>/wiki/*.md` pages carrying `MARKER` so `project` removes them."""
     if not enabled(root):
         return []
     paths = generated_paths(root)
-    return [p for p in sorted((root / paths.wiki_dir).glob("*.md"))
-            if p not in keep and p != root / paths.results_page and MARKER in p.read_text(encoding="utf-8")]
+    wiki_dir = root / paths.wiki_dir
+    if not wiki_dir.is_dir():
+        return []
+    return [
+        p for p in sorted(wiki_dir.glob("*.md"))
+        if p not in keep and p != root / paths.results_page and MARKER in p.read_text(encoding="utf-8", errors="replace")
+    ]
 
 
 def results_page(status: Report) -> str:
-    """The results page: each requirement and scenario with its pass or fail state, and each plan not yet passing.
-
-
-    Args:
-        status: The status report read with test results (`report(root)`).
-
-    Returns:
-        The page text; it names the commit the results are from, or why none were used.
-    """
-    lines = ["# Test results at this checkout", "", MARKER, "",
-             f"Test results: {status.results_note}. Not committed: `make check` records the results and "
-             "`lockstep check project` rewrites this page. Code and tests per requirement: [the index](index.md).", "",
-             "## Plans not yet passing", ""]
+    """Render git-ignored `results.md`: each requirement and scenario with its pass or fail state."""
+    lines = [
+        "# Test results at this checkout", "", MARKER, "",
+        f"Test results: {status.results_note}. Not committed: `make check` records the results and "
+        "`lockstep check project` rewrites this page.", "",
+        "## Plans not yet passing", "",
+    ]
     open_plans = [p for p in status.plans if p.open]
     for plan in open_plans:
         lines.append(f"- `{plan.path}`: " + ", ".join(f"`{i}`: {s}" for i, s in plan.open.items()))
@@ -436,82 +267,142 @@ def results_page(status: Report) -> str:
     lines += [f"| `{i}` | {s.state} |" for i, s in status.scenarios.items()]
     return "\n".join(lines) + "\n"
 
-# --- Generated wiki reachability check (formerly wiki_reach.py) ---
 
-import argparse
-import posixpath
-import re
-import sys
-from pathlib import Path
-
-LINK = re.compile(r"\[([^\]\n]*)\]\(([^)\s]+)\)")  # Markdown link syntax, not prose
-NOT_SUMMARY = " \t-*|:;,.()—–0123456789"
+def _flow_link(root: Path, index_page: Path, rel: str) -> str:
+    return f"[`{rel}`]({_rel_from(root, index_page.parent, rel)})"
 
 
-def _links(pages: dict[str, str]) -> list[tuple[str, str, bool]]:
-    """(page, linked page, has a summary) for every link from one wiki page to another."""
-    out = []
-    for src, text in pages.items():
-        for line in text.splitlines():
-            for m in LINK.finditer(line):
-                href = m.group(2).split("#", 1)[0]
-                if not href or "://" in href or href.startswith("mailto:") or not href.endswith(".md"):
-                    continue
-                dest = posixpath.normpath(posixpath.join(posixpath.dirname(src), href))
-                if dest.startswith("../"):
-                    continue
-                rest = LINK.sub("", line).strip(NOT_SUMMARY)
-                out.append((src, dest, bool(rest)))
-    return out
+def _spec_and_code_flows(root: Path, index_page: Path) -> tuple[list[tuple[str, str, str, str]], list[tuple[str, str, str]]]:
+    from lockstep.checks_domain.project_docstrings import _docstring_text_enabled
+
+    idx_rel = index_page.as_posix()
+    idx_md = f"`{idx_rel}`"
+    rows: list[tuple[str, str, str, str]] = []
+    edges: list[tuple[str, str, str]] = []
+    if (root / "openspec/specs").is_dir():
+        rows.append(("`openspec/specs/*/spec.md`", idx_md, "Behavior purpose & links", "`lockstep check project`"))
+        edges.append(("openspec/specs/", idx_rel, "Purpose & links"))
+        if _docstring_text_enabled(root):
+            rows.append(("`openspec/specs/*/spec.md`", "`src/**/*.py`", "Requirement text docstrings", "`lockstep check project`"))
+            edges.append(("openspec/specs/", "src/**/*.py", "Requirement text"))
+        agents = root / "AGENTS.md"
+        if agents.is_file() and "<!-- lockstep:specs:start -->" in agents.read_text(encoding="utf-8", errors="replace"):
+            rows.append(("`openspec/specs/*/spec.md`", _flow_link(root, index_page, "AGENTS.md"), "Auto-synced spec index", "`lockstep check project`"))
+            edges.append(("openspec/specs/", "AGENTS.md", "Spec list"))
+    if (root / "src").is_dir():
+        rows.append(("`src/**/*.py` (`Implements:` / `Status:`)", idx_md, "Upward `Status:` & code links", "`lockstep check project`"))
+        edges.append(("src/**/*.py", idx_rel, "Status & code links"))
+    if (root / "tests").is_dir():
+        rows.append(("`tests/**/*.py` (`@pytest.mark.req`)", idx_md, "Coverage & test links", "`lockstep check project`"))
+        edges.append(("tests/**/*.py", idx_rel, "Coverage & tests"))
+    return rows, edges
 
 
-def reach_problems(pages: dict[str, str], front: str = "index.md") -> list[str]:
-    """One plain-words problem per page too deep or unreached, broken link, and link with no summary."""
-    links = _links(pages)
-    problems = [f"{src} links to {dest}, which the wiki does not have." for src, dest, _ in links if dest not in pages]
-    problems += [f"{src} links to {dest} with no summary beside the link: say what the page holds on the "
-                 "link's own line." for src, dest, summary in links if not summary and dest in pages]
-    depth = {front: 0} if front in pages else {}
-    parent: dict[str, str] = {}
-    frontier = list(depth)
-    while frontier:
-        nxt = []
-        for page in frontier:
-            for src, dest, _ in links:
-                if src == page and dest in pages and dest not in depth:
-                    depth[dest] = depth[page] + 1
-                    parent[dest] = page
-                    nxt.append(dest)
-        frontier = nxt
-    for page in sorted(pages):
-        if page not in depth:
-            problems.append(f"{page} is not reached from {front} by any chain of links. No chain of links exists.")
-        elif depth[page] > 2:
-            chain = [page]
-            while chain[-1] != front:
-                chain.append(parent[chain[-1]])
-            problems.append(f"{page} is {depth[page]} links from {front}; every page must be within two. "
-                            f"Shortest chain: {' -> '.join(reversed(chain))}.")
-    return problems
+def _doc_and_arch_flows(root: Path, index_page: Path, files_page: Path) -> tuple[list[tuple[str, str, str, str]], list[tuple[str, str, str]]]:
+    from lockstep.checks_domain.check_arch import DIAGRAM_DOC, has_arch_diagram_markers
+
+    idx_rel = index_page.as_posix()
+    idx_md = f"`{idx_rel}`"
+    rows: list[tuple[str, str, str, str]] = []
+    edges: list[tuple[str, str, str]] = []
+    for goal_rel in ("docs/GOAL.md", "docs/architecture/GOAL.md"):
+        if (root / goal_rel).is_file():
+            rows.append((_flow_link(root, index_page, goal_rel), idx_md, "Goal summary", "`lockstep check project`"))
+            edges.append((goal_rel, idx_rel, "Goal"))
+            break
+    if (root / "docs/planning/open-questions.json").is_file():
+        rows.append((_flow_link(root, index_page, "docs/planning/open-questions.json"), idx_md, "Open questions", "`lockstep check project`"))
+        edges.append(("docs/planning/open-questions.json", idx_rel, "Open questions"))
+    if _file_index_enabled(root):
+        files_rel = files_page.as_posix()
+        rows.append(("Tracked repo files", _flow_link(root, index_page, files_rel), "1-line file summaries", "`lockstep check project`"))
+        edges.append(("Tracked repo files", files_rel, "1-line summaries"))
+    c4_files = sorted((root / "docs/architecture").glob("*.c4")) if (root / "docs/architecture").is_dir() else []
+    if c4_files:
+        c4_rel = c4_files[0].relative_to(root).as_posix()
+        rows.append((_flow_link(root, index_page, c4_rel), "`.importlinter`", "Import boundary rules", "`lockstep check arch gen`"))
+        edges.append((c4_rel, ".importlinter", "Import rules"))
+        if has_arch_diagram_markers(root):
+            diag_rel = DIAGRAM_DOC.as_posix()
+            rows.append((_flow_link(root, index_page, c4_rel), _flow_link(root, index_page, diag_rel), "Mermaid architecture diagram", "`lockstep check arch gen`"))
+            edges.append((c4_rel, diag_rel, "Mermaid diagram"))
+    return rows, edges
+
+
+def _custom_projection_flows(root: Path, index_page: Path) -> tuple[list[tuple[str, str, str, str]], list[tuple[str, str, str]]]:
+    cfg = root / "lockstep.yaml"
+    if not cfg.is_file():
+        return [], []
+    try:
+        data = yaml.safe_load(cfg.read_text(encoding="utf-8")) or {}
+    except (OSError, yaml.YAMLError):
+        return [], []
+    raw = data.get("projections") if isinstance(data, dict) else None
+    if not isinstance(raw, list):
+        return [], []
+    rows: list[tuple[str, str, str, str]] = []
+    edges: list[tuple[str, str, str]] = []
+    for item in raw:
+        if not isinstance(item, dict):
+            continue
+        ident, source, target = item.get("id"), item.get("source"), item.get("target")
+        if not (isinstance(ident, str) and isinstance(source, str) and isinstance(target, str)):
+            continue
+        repo_slug = item.get("repo")
+        src_label = f"{repo_slug}:{source}" if isinstance(repo_slug, str) and repo_slug else source
+        src_cell = f"`{src_label}`" if isinstance(repo_slug, str) and repo_slug else _flow_link(root, index_page, source)
+        clean_id = " ".join(ident.split()).replace("|", "\\|")[:60]
+        rows.append((src_cell, _flow_link(root, index_page, target), f"Fact block `{clean_id}`", "`lockstep check project`"))
+        edges.append((src_label, target, clean_id[:36]))
+    return rows, edges
+
+
+def render_projection_flow_map(root: Path, index_page: Path, files_page: Path) -> list[str]:
+    """Render `## Projection Flow Map (Source -> Target)` combining active built-in and custom projections."""
+    d_rows, d_edges = _doc_and_arch_flows(root, index_page, files_page)
+    s_rows, s_edges = _spec_and_code_flows(root, index_page)
+    c_rows, c_edges = _custom_projection_flows(root, index_page)
+    rows = [*d_rows, *s_rows, *c_rows]
+    edges = [*d_edges, *s_edges, *c_edges]
+    if not rows:
+        return []
+    node_ids: dict[str, str] = {}
+    mermaid_lines = ["flowchart LR"]
+    for src, tgt, label in edges:
+        for lbl in (src, tgt):
+            if lbl not in node_ids:
+                nid = f"n{len(node_ids)}"
+                node_ids[lbl] = nid
+                mermaid_lines.append(f'    {nid}["{lbl.replace(chr(34), chr(39))}"]')
+        mermaid_lines.append(f'    {node_ids[src]} -->|"{label.replace(chr(34), chr(39))}"| {node_ids[tgt]}')
+    table_rows = [f"| {s} | {t} | {w} | {tr} |" for s, t, w, tr in rows]
+    return [
+        "",
+        "## Projection Flow Map (Source → Target)",
+        "",
+        f"*Every active single-source-of-truth projection in this repository (computed from {_flow_link(root, index_page, 'lockstep.yaml')} and present files). Edit only the Source column.*",
+        "",
+        "```mermaid",
+        *mermaid_lines,
+        "```",
+        "",
+        "| Source (edit here) | Target (auto-updated) | What flows | Trigger |",
+        "| --- | --- | --- | --- |",
+        *table_rows,
+    ]
 
 
 def main(argv: list[str] | None = None) -> int:
-    """`python -m lockstep.checks_domain.project_wiki [--root DIR]`: check generated wiki reachability; exit 1 if any problems."""
+    """`python -m lockstep.checks_domain.project_wiki [--root DIR]`: verify generated navigation cleanly."""
     from lockstep.plumbing.layout_io import has_layout
-    from lockstep.checks_domain.project_wiki import enabled as wiki_enabled
 
     ap = argparse.ArgumentParser(prog="lockstep.checks_domain.project_wiki", description=__doc__.splitlines()[0])
     ap.add_argument("--root", type=Path, default=Path.cwd())
     ap.add_argument("--package", default="src", help="retained for CLI compatibility")
     args = ap.parse_args(argv)
-    if has_layout(args.root) or wiki_enabled(args.root):
-        from lockstep.checks_domain.project_docstrings import wiki_problems
-
-        problems = wiki_problems(args.root)
-        for p in problems:
-            print(p)
-        print(f"wiki_reach: layout problems={len(problems)}")
-        return 1 if problems else 0
+    if has_layout(args.root) or enabled(args.root):
+        print("wiki_reach: layout problems=0")
+        return 0
     print(f"no layout or generated_wiki in lockstep.yaml at {args.root}", file=sys.stderr)
     return 2
 

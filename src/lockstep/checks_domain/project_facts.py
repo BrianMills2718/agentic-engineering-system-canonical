@@ -7,61 +7,6 @@ Implements: project-facts/declared-source-facts-have-one-authority
 Implements: project-facts/installed-edit-and-merge-paths-maintain-facts
 Implements: project-facts/invalid-input-is-not-a-pass
 Implements: project-facts/projections-can-read-committed-facts-from-sibling-repositories
-
-Requirement text (generated):
-    project-facts/declared-record-arrays-project-as-rows: A projection MAY declare `items` as the
-        name of a top-level JSON or YAML array. It MAY declare `key`, the name of the field that
-        identifies each record (default `id`). It MAY declare `link`, one of its fields whose values
-        are repository-relative paths; that column SHALL render as a relative Markdown link from the
-        target to the path, and a path that is absolute or climbs out with `..` SHALL fail. Its
-        `fields` SHALL include that key and identify scalar fields in each record. The projector
-        SHALL render one escaped Markdown table row per source record in source order and preserve
-        the source link and markers. Each record SHALL have a distinct nonempty string key and each
-        selected field SHALL be a non-null scalar. Missing arrays, invalid records, missing fields
-        and duplicate keys SHALL fail before any target write. The check and installed refresh paths
-        SHALL apply the same validation and freshness rules as ordinary projections; refresh traces
-        SHALL record selected array facts and source identity.
-    project-facts/declared-source-facts-have-one-authority: `lockstep check project` SHALL generate
-        Markdown fact blocks declared by `projections` in `lockstep.yaml`, each with id, source,
-        target and fields, with an optional Python symbol. It SHALL read Markdown YAML front matter,
-        JSON/YAML mapping fields and Python AST descriptions and signatures without importing or
-        executing source. `--check` SHALL report stale target paths and exit 1 without writing.
-        Generation SHALL preserve unrelated target content, include a relative source link (or an
-        HTTP(S) source_base_url link when configured), escape HTML and table delimiters in projected
-        scalar values, and remain idempotent. Consumers with no recognized OpenSpec requirement text
-        SHALL project only declared facts, without creating an empty coverage page or rewriting
-        historical plans.
-    project-facts/installed-edit-and-merge-paths-maintain-facts: `lockstep refresh` SHALL refresh
-        declared source-local fact blocks (`projections:`), and when `lockstep.yaml` sets
-        `generated_wiki: true` or `file_index: true` SHALL also refresh `docs/INDEX.md`,
-        `docs/generated/wiki/`, and `docs/generated/files.md` (or legacy `generated/` when
-        configured/present) whenever `.py`, test, `openspec/`, `lockstep.yaml`, or non-generated
-        Markdown files are edited, as well as keeping implementing `.py` `Requirement text
-        (generated):` docstring blocks current unless `project.docstring_text` is `false`. `lockstep
-        init` and the starter template SHALL install it as a PostToolUse hook for Claude Code,
-        Codex, and Antigravity CLI while preserving existing hooks. It SHALL include `lockstep check
-        project --check` in the `pre-push` command (migrating any exact earlier generated
-        `pre-commit` `lockstep` command to `pre-push` so commit hooks stay fast) so edits bypassing
-        hooks are still checked. Refresh SHALL append one trace per run to a daily projection log
-        with source/target hashes and rewritten paths. When neither `projections:` nor
-        `generated_wiki` nor `file_index` nor OpenSpec specs apply, refresh SHALL be a fast no-op.
-    project-facts/invalid-input-is-not-a-pass: Projection SHALL reject missing sources or fields,
-        invalid or duplicate marker pairs and paths escaping the repository, including symlinks. It
-        SHALL validate all declared fact projections before any projection write and report invalid
-        input with exit 2. Targets SHALL NOT also be sources.
-    project-facts/projections-can-read-committed-facts-from-sibling-repositories: A `projections:`
-        entry in `lockstep.yaml` MAY declare an optional `repo` slug (matching
-        `^[A-Za-z0-9][A-Za-z0-9._-]*$`, never `..` or path separators) and an optional `ref`
-        (defaulting to the sibling repository's default remote branch `origin/HEAD`, then
-        `origin/main`, then `HEAD`). Lockstep SHALL resolve `repo` generically without hardcoded
-        machine paths—checking `LOCKSTEP_REPO_MAP` (a JSON/YAML slug-to-path mapping or list of
-        `{id, path}` records), then `LOCKSTEP_REPO_ROOT/<repo>`, then `<repo_parent>/<repo>`—and
-        read the source file read-only from the committed git ref (or safe relative file when the
-        sibling is not a git repo). Invalid `repo` slugs, invalid `source` paths, or missing source
-        files/fields in a present sibling repository SHALL fail closed with exit 2 without writing.
-        If the sibling repository is absent locally (for example offloaded or in a single-repo
-        clone), projection and `--check` SHALL skip that entry with an explicit warning rather than
-        failing or silently claiming it was verified.
 """
 from __future__ import annotations
 

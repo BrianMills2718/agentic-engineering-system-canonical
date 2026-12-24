@@ -452,19 +452,19 @@ def test_refresh_updates_generated_wiki_and_file_index_on_source_edit(tmp_path, 
     mod = root / 'src/pkg/mod.py'
     mod.write_text('"""Initial summary."""\n')
     project.project(root)
-    assert 'Status: **unimplemented**' in (root / 'docs/generated/wiki/core.md').read_text(encoding='utf-8')
+    assert 'unimplemented' in (root / 'docs/INDEX.md').read_text(encoding='utf-8')
     assert 'Initial summary.' in (root / 'docs/generated/files.md').read_text(encoding='utf-8')
     mod.write_text('"""Updated reactive summary.\n\nImplements: core/do-thing\n"""\n')
     monkeypatch.chdir(root)
     monkeypatch.setattr(sys, 'stdin', io.StringIO(json.dumps({
         'cwd': str(root), 'tool_name': 'Edit', 'tool_input': {'file_path': str(mod)}})))
     assert refresh_cli(['--client', 'claude']) == 0
-    assert 'Status: **implemented, a scenario has no test**' in (root / 'docs/generated/wiki/core.md').read_text(encoding='utf-8')
+    assert 'untested' in (root / 'docs/INDEX.md').read_text(encoding='utf-8')
     assert 'Updated reactive summary.' in (root / 'docs/generated/files.md').read_text(encoding='utf-8')
     trace = json.loads(next((root / '.lockstep').glob('projection-*.jsonl')).read_text(encoding='utf-8').splitlines()[-1])
-    assert 'docs/generated/wiki/core.md' in trace['rewrote'] and 'docs/generated/files.md' in trace['rewrote']
+    assert 'docs/INDEX.md' in trace['rewrote'] and 'docs/generated/files.md' in trace['rewrote']
     targets = {o['target']: o['sha256'] for o in trace['outputs']}
-    assert 'docs/generated/wiki/core.md' in targets and len(targets['docs/generated/wiki/core.md']) == 64
+    assert 'docs/INDEX.md' in targets and len(targets['docs/INDEX.md']) == 64
     assert 'docs/generated/files.md' in targets and len(targets['docs/generated/files.md']) == 64
     # Editing a non-.py/.md file (e.g. pyproject.toml) also refreshes docs/generated/files.md when file_index: true.
     toml = root / 'pyproject.toml'
@@ -518,7 +518,7 @@ def test_antigravity_posttooluse_refreshes_generated_wiki_and_prints_valid_json(
     monkeypatch.setattr(sys, 'stdin', io.StringIO(json.dumps(payload)))
     assert refresh_cli(['--client', 'antigravity']) == 0
     assert json.loads(capsys.readouterr().out) == {}
-    assert (root / 'docs/generated/wiki/index.md').is_file()
+    assert (root / 'docs/INDEX.md').is_file()
     assert 'Initial module.' in (root / 'docs/generated/files.md').read_text(encoding='utf-8')
     assert 'Requirement text (generated):' in mod.read_text()
     assert 'core/do-thing: The tool SHALL do the thing.' in mod.read_text()

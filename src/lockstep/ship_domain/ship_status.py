@@ -10,23 +10,6 @@ Status: Active in ship; requires `gh` CLI auth to post commit statuses and read 
 
 Implements: ship-status/a-command-sets-the-ship-ruleset-on-a-repository
 Implements: ship-status/ship-posts-a-commit-status-on-the-checked-commit
-
-Requirement text (generated):
-    ship-status/a-command-sets-the-ship-ruleset-on-a-repository: `ship-ruleset --repo OWNER/NAME`
-        SHALL create, or update when one named `ship` exists, a repository ruleset named `ship` on
-        the default branch (`~DEFAULT_BRANCH`) requiring the status check `ship`, active, with no
-        bypass actors and no up-to-date requirement. It SHALL be idempotent, `--dry-run` SHALL print
-        the repository's visibility and the request it would send without sending it, and `--remove`
-        SHALL delete the `ship` ruleset (the recovery path when the rule blocks a needed merge).
-    ship-status/ship-posts-a-commit-status-on-the-checked-commit: After the check passed (or was
-        skipped because the same tree already passed it) on the exact commit being merged, and after
-        that commit is pushed, `ship` SHALL post a GitHub commit status on it with context `ship`,
-        state `success`, and a description naming the check and the tree hash, before merging the
-        pull request (`gh api repos/{owner}/{repo}/statuses/{sha}`). When posting fails, `ship`
-        SHALL log the failure and still merge; GitHub itself refuses the merge when a ruleset
-        requires the status. `ship.post_status` in `lockstep.yaml` on the default branch (`true`
-        default, or `false`) SHALL switch the post off; any other value SHALL refuse the merge
-        naming the setting.
 """
 from __future__ import annotations
 

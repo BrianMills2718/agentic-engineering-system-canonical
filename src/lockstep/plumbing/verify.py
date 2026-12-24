@@ -130,11 +130,15 @@ def _check_copies(repo: Path) -> int:
 def _check_source_order(repo: Path) -> int:
     res = _run_py(repo, ["-c", 'import sys; from lockstep.checks_cli import run; sys.exit(run(["sources"]))'])
     out = res.stdout + res.stderr
-    if not any(line.startswith("RESULT sources ") for line in out.splitlines()):
+    lines = out.splitlines()
+    if any(line.startswith("sources: skipped (off)") for line in lines):
+        print("sources: skipped (off)")
+        return 0
+    if not any(line.startswith("RESULT sources ") for line in lines):
         _print_tail(out)
         print("check-source-order: the sources check did not run")
         return 1
-    bad = [line for line in out.splitlines() if line.startswith("source-first ")]
+    bad = [line for line in lines if line.startswith("source-first ")]
     if bad:
         print("\n".join(bad))
         return 1
@@ -200,14 +204,14 @@ def _check_md_cap(repo: Path) -> int:
 
 def _check_format(repo: Path, base_ref: str) -> int:
     gates = (
-        (("RESULT arch-check ",), ["check", "arch", "check"], "check-format: lockstep check arch check", 20),
-        (("RESULT sources ",), ["check", "sources"], "check-format: lockstep check sources", 20),
-        (("docmeta: ",), ["check", "docmeta"], "check-format: lockstep check docmeta", 20),
+        (("RESULT arch-check ", "arch: skipped (off)"), ["check", "arch", "check"], "check-format: lockstep check arch check", 20),
+        (("RESULT sources ", "sources: skipped (off)"), ["check", "sources"], "check-format: lockstep check sources", 20),
+        (("docmeta: ", "docmeta: skipped (off)"), ["check", "docmeta"], "check-format: lockstep check docmeta", 20),
         (("RESULT docs ", "docs: skipped (off)"), ["check", "docs"], "check-format: lockstep check docs", 20),
-        (("RESULT test-first ",), ["check", "test-first", "--base", base_ref], "check-format: lockstep check test-first", 20),
-        (("RESULT changed ",), ["check", "changed", "--base", base_ref], "check-format: lockstep check changed", 20),
-        (("RESULT suppressions ",), ["check", "suppressions", "--base", base_ref], "check-format: lockstep check suppressions", 20),
-        (("RESULT core-model ",), ["check", "core-model", "--base", base_ref], "check-format: lockstep check core-model", 20),
+        (("RESULT test-first ", "test-first: skipped (off)"), ["check", "test-first", "--base", base_ref], "check-format: lockstep check test-first", 20),
+        (("RESULT changed ", "changed: skipped (off)"), ["check", "changed", "--base", base_ref], "check-format: lockstep check changed", 20),
+        (("RESULT suppressions ", "suppressions: skipped (off)"), ["check", "suppressions", "--base", base_ref], "check-format: lockstep check suppressions", 20),
+        (("RESULT core-model ", "core-model: skipped (off)"), ["check", "core-model", "--base", base_ref], "check-format: lockstep check core-model", 20),
     )
     for prefixes, args, label, tail_lines in gates:
         if _format_gate(repo, prefixes, args, label, tail_lines) != 0:
