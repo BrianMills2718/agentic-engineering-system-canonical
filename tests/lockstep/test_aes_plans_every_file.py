@@ -16,6 +16,7 @@ DOMAINS = [
     "src/lockstep/guard_domain/",
     "src/lockstep/checks_domain/",
     "src/aes_addons/worktree_cleanup/",
+    "src/aes_addons/plan_fidelity/",
 ]
 
 
