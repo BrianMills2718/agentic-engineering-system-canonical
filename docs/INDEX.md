@@ -31,7 +31,7 @@
 
 ## Capabilities & Behaviors
 
-**49 capabilities** (49 implemented and tested; computed automatically from `openspec/specs/`, code, and tests).
+**50 capabilities** (50 implemented and tested; computed automatically from `openspec/specs/`, code, and tests).
 
 *Grouped by code folder (heading projected from each folder's `__init__.py`). Each row projects `What it does` from the spec's `## Purpose`, `Status` from the Python file's `Status:` docstring line, and `Coverage` from `Implements:` / `@pytest.mark.req` links (plus configured `lockstep.yaml` check mode).*
 
@@ -94,6 +94,14 @@
 | [ship-sprawl](../openspec/specs/ship-sprawl/spec.md) | Enforces file size caps, unused-code blocks, and total production line budgets before merging. | Active in ship; blocks newly unused code, file-cap growth, and total line budget (`total_mode: block` in canonical). | implemented and tested | [spec](../openspec/specs/ship-sprawl/spec.md) · [`ship_sprawl.py`](../src/lockstep/ship_domain/ship_sprawl.py) · [`test_ship_sprawl.py`](../tests/ship/test_ship_sprawl.py) |
 | [ship-status](../openspec/specs/ship-status/spec.md) | Posts the `ship` pass/fail commit status to GitHub and configures the branch protection ruleset. | Active in ship; requires `gh` CLI auth to post commit statuses and read branch rulesets. | implemented and tested | [spec](../openspec/specs/ship-status/spec.md) · [`ship_status.py`](../src/lockstep/ship_domain/ship_status.py) · [`test_ship_merge.py`](../tests/ship/test_ship_merge.py), [`test_ship_status.py`](../tests/ship/test_ship_status.py) |
 | [ui-critic-gate](../openspec/specs/ui-critic-gate/spec.md) | Requires an independent visual UX review receipt before merging structural frontend UI changes. | Active in ship; skipped automatically when no structural frontend UI files changed. | implemented and tested | [spec](../openspec/specs/ui-critic-gate/spec.md) · [`ui_critic_gate.py`](../src/lockstep/ship_domain/ui_critic_gate.py) · [`test_ui_critic_gate.py`](../tests/ship/test_ui_critic_gate.py) |
+
+### Checking code diffs against written task plans (optional add-on)
+
+*1 behavior · group heading projected from [`src/aes_addons/plan_fidelity/__init__.py`](../src/aes_addons/plan_fidelity/__init__.py).*
+
+| Behavior | What it does (from spec) | Status (from code) | Coverage (computed) | Source links |
+| --- | --- | --- | --- | --- |
+| [plan-fidelity](../openspec/specs/plan-fidelity/spec.md) | Provides an optional, lightweight upfront task-plan contract (`docs/planning/task-plan.md` or changed OpenSpec `proposal.md`) and a configurable di... | Active (opt-in, default `off`); scaffolds/validates `docs/planning/task-plan.md` (or changed OpenSpec proposals) and verifies authored diffs via OpenAI-compa... | implemented and tested | [spec](../openspec/specs/plan-fidelity/spec.md) · [`plan_fidelity.py`](../src/aes_addons/plan_fidelity/plan_fidelity.py) · [`test_plan_fidelity.py`](../tests/aes_addons/test_plan_fidelity.py) |
 
 ### Cleaning up git worktrees (optional add-on)
 

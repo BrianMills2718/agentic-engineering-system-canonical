@@ -211,10 +211,7 @@ def _print_stale_hint(changed: list[str]) -> None:
 
 
 def _project(root: Path, args: argparse.Namespace, cfg: Config) -> int:
-    """Rewrite generated blocks (or with --check, list stale ones) and return the exit status.
-
-
-    """
+    """Rewrite generated blocks (or with --check, list stale ones) and return the exit status."""
     skipped_ext: list[str] = []
     changed = project.project(root, check=args.check, skipped_external=skipped_ext)
     for path in changed:
@@ -244,15 +241,7 @@ def _project(root: Path, args: argparse.Namespace, cfg: Config) -> int:
 
 
 def run_status(argv: list[str]) -> int:
-    """`lockstep status [--json|--md] [--repo PATH]`: print the status table, JSON or Markdown page; exit 0.
-
-
-    Args:
-        argv: The options after `status`.
-
-    Returns:
-        0, or 2 when the options cannot be read.
-    """
+    """`lockstep status [--json|--md] [--repo PATH]`: print the status table, JSON or Markdown page; exit 0."""
     ap = argparse.ArgumentParser(prog="lockstep status", description="each requirement's code, tests and result")
     ap.add_argument("--repo", type=Path, default=Path.cwd())
     ap.add_argument("--json", action="store_true", help="print the report as JSON")
@@ -463,6 +452,8 @@ def run_pre_push(argv: list[str]) -> int:
         base = next((r for r in ("origin/main", "origin/master") if _git_ok(root, f"{r}^{{commit}}")), "HEAD")
         if (rc := whole_tree_main(["--repo", str(root), "--base", base])) != 0: return rc
         if (rc := contract_lock_main(["--repo", str(root), "--base", base])) != 0: return rc
+        from aes_addons.plan_fidelity.plan_fidelity import pre_push_check
+        if (rc := pre_push_check(root, base)) != 0: return rc
     if (root / ".importlinter").is_file() or any((root / "docs/architecture").glob("*.c4")):
         if (rc := run(["arch", "check", "--repo", str(root)])) != 0: return rc
     for name in CHECK_NAMES:
