@@ -16,7 +16,7 @@ before assessing a narrow mechanism.
 
 ### Current state
 
-See [.project-brain/now.md](.project-brain/now.md) for the current snapshot, active add-ons (`src/aes_addons/worktree_cleanup/`), retired subsystems (`v0.1.0` legacy engine, `code2-workspace` ops scripts, retired Company Planning), and open evaluation work. Direction: [AES direction plan](https://github.com/BrianMills2718/aes-config/blob/main/docs/plans/aes-direction.md). Behavior changes here go through OpenSpec (`openspec/specs/`); merges go through `ship` from git worktrees.
+See [.project-brain/now.md](.project-brain/now.md) for the current snapshot, active add-ons (`src/aes_addons/worktree_cleanup/`, `src/aes_addons/plan_fidelity/`), retired subsystems (`v0.1.0` legacy engine, `code2-workspace` ops scripts, retired Company Planning), and open evaluation work. Direction: [AES direction plan](https://github.com/BrianMills2718/aes-config/blob/main/docs/plans/aes-direction.md). Behavior changes here go through OpenSpec (`openspec/specs/`); merges go through `ship` from git worktrees.
 
 ## Commands
 
@@ -58,6 +58,7 @@ Architecture layers ([docs/architecture/model.c4](docs/architecture/model.c4) �
 - `src/lockstep/guard_domain/` — 1-behavior edit-guard, shell-target, session-start, init, and telemetry modules.
 - `src/lockstep/ship_domain/` — 1-behavior merge-gate, fast-lane, sprawl, budget, and regen modules.
 - `src/aes_addons/worktree_cleanup/` — 1-behavior worktree-cleanup add-on modules (governed by convention alongside core domains).
+- `src/aes_addons/plan_fidelity/` — optional upfront task-plan and diff-vs-ask fidelity add-on (governed by convention alongside core domains).
 
 Every behavior capability (`openspec/specs/*/spec.md`) with its 1-to-1 module link, plain-English `Status:`, and the live **Projection Flow Map** is indexed automatically in [docs/INDEX.md](docs/INDEX.md).
 

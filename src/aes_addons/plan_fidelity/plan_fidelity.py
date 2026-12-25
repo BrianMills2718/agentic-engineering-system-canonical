@@ -1,6 +1,6 @@
 """Lightweight upfront task-plan contract and stdlib HTTP diff-vs-ask fidelity verifier (optional add-on).
 
-Status: Active (opt-in, default `off`); scaffolds/validates `docs/planning/task-plan.md` (or changed OpenSpec proposals) and verifies authored diffs via OpenAI-compatible HTTP when enabled under `addons.plan-fidelity`.
+Status: Active (opt-in, default `off`); scaffolds/validates active branch `docs/planning/task-plan.md` or changed OpenSpec proposals (including multi-proposal and binary-safe diff handling) and verifies authored diffs via OpenAI-compatible HTTP when enabled under `addons.plan-fidelity`.
 
 Implements: plan-fidelity/plan-fidelity-settings-are-validated-strictly-from-lockstep-yaml
 Implements: plan-fidelity/lightweight-upfront-task-plan-scaffolds-and-validates-active-branch-plans-offline
@@ -204,7 +204,9 @@ def _resolve_merge_base(root: Path, base: str | None) -> str | None:
         if mb and mb.strip():
             return mb.strip()
         rev = git_read(root, "rev-parse", "-q", "--verify", f"{base}^{{commit}}")
-        return rev.strip() if rev and rev.strip() else None
+        if rev and rev.strip():
+            return rev.strip()
+        raise _FidelityError(f"base ref {base!r} is not a commit")
     return default_merge_base(root, "HEAD") or ("HEAD" if git_read(root, "rev-parse", "-q", "--verify", "HEAD") else None)
 
 
@@ -216,37 +218,41 @@ def _branch_changed_files(root: Path, merge_base: str | None) -> list[str]:
     return sorted({p.strip().replace("\\", "/") for p in (*tracked, *untracked) if p.strip()})
 
 
-def _find_active_plan(root: Path, changed: list[str], cfg: _Config) -> str | None:
+def _find_active_plans(root: Path, changed: list[str], cfg: _Config) -> list[str]:
     proposals = [
         p for p in changed
         if p.startswith("openspec/changes/") and not p.startswith("openspec/changes/archive/")
         and p.endswith("/proposal.md") and (root / p).is_file()
     ]
     if proposals:
-        return proposals[0]
+        return proposals
     if cfg.plan_file in changed and (root / cfg.plan_file).is_file():
-        return cfg.plan_file
-    return None
+        return [cfg.plan_file]
+    return []
 
 
 def _is_excluded(rel: str, patterns: tuple[str, ...]) -> bool:
     return any(fnmatch.fnmatch(rel, pat) for pat in patterns)
 
 
-def _build_diff_payload(root: Path, merge_base: str | None, changed: list[str], cfg: _Config, active_plan: str | None) -> str:
-    patterns = cfg.exclude_globs + ((active_plan,) if active_plan else ())
+def _format_untracked_file(root: Path, rel: str) -> str:
+    raw = (root / rel).read_bytes()
+    if b"\x00" in raw[:8192]:
+        return f"diff --git a/{rel} b/{rel}\nBinary file {rel} added (omitted)\n"
+    body = raw.decode("utf-8", errors="replace").splitlines()
+    added = "\n".join(f"+{ln}" for ln in body)
+    return f"diff --git a/{rel} b/{rel}\n--- /dev/null\n+++ b/{rel}\n@@ -0,0 +1,{len(body)} @@\n{added}\n"
+
+
+def _build_diff_payload(root: Path, merge_base: str | None, changed: list[str], cfg: _Config, active_plans: list[str]) -> str:
+    patterns = cfg.exclude_globs + tuple(active_plans)
     authored = [p for p in changed if not _is_excluded(p, patterns)]
     if not authored or not merge_base:
         return ""
     stat = git_read(root, "diff", "--stat", merge_base, "--", *authored) or ""
     patch = git_read(root, "diff", merge_base, "--", *authored) or ""
-    extra_chunks: list[str] = []
     untracked = set((git_read(root, "ls-files", "--others", "--exclude-standard") or "").splitlines())
-    for rel in authored:
-        if rel in untracked and (root / rel).is_file():
-            body = (root / rel).read_text(encoding="utf-8", errors="replace").splitlines()
-            added = "\n".join(f"+{ln}" for ln in body)
-            extra_chunks.append(f"diff --git a/{rel} b/{rel}\n--- /dev/null\n+++ b/{rel}\n@@ -0,0 +1,{len(body)} @@\n{added}\n")
+    extra_chunks = [_format_untracked_file(root, rel) for rel in authored if rel in untracked and (root / rel).is_file()]
     combined = f"### Diff stat (authored files)\n{stat.strip()}\n\n### Authored patch\n{patch}{''.join(extra_chunks)}"
     if len(combined) > cfg.max_diff_chars:
         combined = combined[: cfg.max_diff_chars] + "\n... [DIFF TRUNCATED]\n"
@@ -316,11 +322,13 @@ def _call_verifier(cfg: _Config, ask: str, diff_text: str) -> dict[str, Any]:
     return _parse_verdict(content)
 
 
-def _cmd_init(root: Path, cfg: _Config, ask: str, force: bool) -> int:
+def _cmd_init(root: Path, cfg: _Config, ask: str, force: bool, base: str | None = None) -> int:
     target = root / cfg.plan_file
     if target.exists() and not force:
-        print(f"error: {cfg.plan_file} already exists (pass --force to overwrite)", file=sys.stderr)
-        return 1
+        changed = _branch_changed_files(root, _resolve_merge_base(root, base))
+        if cfg.plan_file in changed:
+            print(f"error: {cfg.plan_file} already modified on this branch (pass --force to overwrite)", file=sys.stderr)
+            return 1
     if not ask.strip():
         print("error: --ask must be non-empty", file=sys.stderr)
         return 2
@@ -337,7 +345,7 @@ def _cmd_init(root: Path, cfg: _Config, ask: str, force: bool) -> int:
 
 def _cmd_check_plan(root: Path, cfg: _Config, base: str | None) -> int:
     changed = _branch_changed_files(root, _resolve_merge_base(root, base))
-    active = _find_active_plan(root, changed, cfg)
+    active = _find_active_plans(root, changed, cfg)
     if not active:
         print(
             f"missing-plan  no active branch task plan ({cfg.plan_file} or changed openspec/changes/*/proposal.md); "
@@ -345,26 +353,28 @@ def _cmd_check_plan(root: Path, cfg: _Config, base: str | None) -> int:
         )
         print("RESULT plan-fidelity check-plan findings=1 exit=1")
         return 1
-    errors = _validate_plan_text(active, (root / active).read_text(encoding="utf-8"))
+    errors = [e for rel in active for e in _validate_plan_text(rel, (root / rel).read_text(encoding="utf-8"))]
     for err in errors:
         print(f"invalid-plan  {err}")
-    print(f"RESULT plan-fidelity check-plan plan={active} findings={len(errors)} exit={int(bool(errors))}")
+    print(f"RESULT plan-fidelity check-plan plan={','.join(active)} findings={len(errors)} exit={int(bool(errors))}")
     return int(bool(errors))
 
 
-def _resolve_ask_input(root: Path, cfg: _Config, changed: list[str], ask: str | None, ask_file: Path | None) -> tuple[str | None, str | None, list[str]]:
+def _resolve_ask_input(root: Path, cfg: _Config, changed: list[str], ask: str | None, ask_file: Path | None) -> tuple[str | None, list[str], list[str]]:
     if ask is not None:
-        return ask.strip(), None, ([] if ask.strip() else ["explicit --ask must be non-empty"])
+        return ask.strip(), [], ([] if ask.strip() else ["explicit --ask must be non-empty"])
     if ask_file is not None:
         path = ask_file if ask_file.is_absolute() else root / ask_file
         if not path.is_file():
             raise _FidelityError(f"ask file does not exist: {ask_file}")
-        return path.read_text(encoding="utf-8"), None, []
-    active = _find_active_plan(root, changed, cfg)
+        return path.read_text(encoding="utf-8"), [], []
+    active = _find_active_plans(root, changed, cfg)
     if not active:
-        return None, None, []
-    text = (root / active).read_text(encoding="utf-8")
-    return text, active, _validate_plan_text(active, text)
+        return None, [], []
+    texts = [(rel, (root / rel).read_text(encoding="utf-8")) for rel in active]
+    errors = [e for rel, txt in texts for e in _validate_plan_text(rel, txt)]
+    combined = texts[0][1] if len(texts) == 1 else "\n\n".join(f"### Proposal: {rel}\n\n{txt}" for rel, txt in texts)
+    return combined, active, errors
 
 
 def _apply_mode(root: Path, cfg: _Config, raw_rc: int, started: float, label: str) -> int:
@@ -395,7 +405,7 @@ def _run_fidelity(root: Path, cfg: _Config, base: str | None, ask: str | None, a
             print(f"invalid-plan  {err}")
         return _apply_mode(root, cfg, 1, started, "invalid task plan")
     if cfg.mode == "off" and from_pre_push:
-        print(f"RESULT plan-fidelity check-plan plan={active} findings=0 exit=0")
+        print(f"RESULT plan-fidelity check-plan plan={','.join(active)} findings=0 exit=0")
         return 0
     try:
         result = _call_verifier(cfg, ask_text, diff_text)
@@ -413,26 +423,27 @@ def _run_fidelity(root: Path, cfg: _Config, base: str | None, ask: str | None, a
     return eff
 
 
-def pre_push_check(root: Path, base: str) -> int:
+def pre_push_check(root: Path, base: str | None = None) -> int:
     """Optional `lockstep pre-push` hook: 0ms no-op unless `addons.plan-fidelity` enables `mode` or `require_plan`."""
     try:
         cfg = _load_config(root)
+        if cfg.mode == "off" and not cfg.require_plan:
+            return 0
+        return _run_fidelity(root, cfg, base, None, None, from_pre_push=True)
     except _FidelityError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
-    if cfg.mode == "off" and not cfg.require_plan:
-        return 0
-    return _run_fidelity(root, cfg, base, None, None, from_pre_push=True)
 
 
 def main(argv: list[str] | None = None) -> int:
-    """CLI entrypoint for `lockstep plan-fidelity <init|check-plan|check>`."""
+    """CLI entrypoint for `lockstep plan-fidelity <init|check-plan|check|pre-push>`."""
     ap = argparse.ArgumentParser(prog="lockstep plan-fidelity", description="lightweight upfront task plan and diff fidelity check")
     sub = ap.add_subparsers(dest="cmd", required=True)
     p_init = sub.add_parser("init", help="scaffold a lightweight branch task plan")
     p_init.add_argument("--repo", type=Path, default=Path.cwd())
     p_init.add_argument("--ask", required=True, help="verbatim user request")
-    p_init.add_argument("--force", action="store_true", help="overwrite an existing plan file")
+    p_init.add_argument("--base", default=None)
+    p_init.add_argument("--force", action="store_true", help="overwrite an existing branch-modified plan file")
     p_plan = sub.add_parser("check-plan", help="validate the active branch task plan offline")
     p_plan.add_argument("--repo", type=Path, default=Path.cwd())
     p_plan.add_argument("--base", default=None)
@@ -441,21 +452,26 @@ def main(argv: list[str] | None = None) -> int:
     p_chk.add_argument("--base", default=None)
     p_chk.add_argument("--ask", default=None)
     p_chk.add_argument("--ask-file", type=Path, default=None)
+    p_pp = sub.add_parser("pre-push", help="run opt-in pre-push/ship plan-fidelity check")
+    p_pp.add_argument("--repo", type=Path, default=Path.cwd())
+    p_pp.add_argument("--base", default=None)
     try:
         args = ap.parse_args(argv)
     except SystemExit as exc:
         return int(exc.code or 0) if isinstance(exc.code, int) else 2
     try:
         cfg = _load_config(args.repo)
+        if args.cmd == "init":
+            return _cmd_init(args.repo, cfg, args.ask, args.force, args.base)
+        if args.cmd == "check-plan":
+            return _cmd_check_plan(args.repo, cfg, args.base)
+        if args.cmd == "pre-push":
+            return pre_push_check(args.repo, args.base)
+        if cfg.mode == "off" and args.ask is None and args.ask_file is None:
+            print("plan-fidelity: skipped (off)")
+            return 0
+        effective_cfg = _Config(**{**cfg.__dict__, "mode": "block" if cfg.mode == "off" else cfg.mode})
+        return _run_fidelity(args.repo, effective_cfg, args.base, args.ask, args.ask_file, from_pre_push=False)
     except _FidelityError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
-    if args.cmd == "init":
-        return _cmd_init(args.repo, cfg, args.ask, args.force)
-    if args.cmd == "check-plan":
-        return _cmd_check_plan(args.repo, cfg, args.base)
-    if cfg.mode == "off" and args.ask is None and args.ask_file is None:
-        print("plan-fidelity: skipped (off)")
-        return 0
-    effective_cfg = _Config(**{**cfg.__dict__, "mode": "block" if cfg.mode == "off" else cfg.mode})
-    return _run_fidelity(args.repo, effective_cfg, args.base, args.ask, args.ask_file, from_pre_push=False)

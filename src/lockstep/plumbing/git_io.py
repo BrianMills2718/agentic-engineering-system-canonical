@@ -64,18 +64,26 @@ def _git_dir(repo: Path) -> Path | None:
     return None
 
 
+_V2_FIELD = {"1 ": 8, "2 ": 9, "u ": 10}
+
+
 def worktree_stamp(repo: Path) -> tuple[Path, str] | None:
     """Return `(stamp_file, digest)` for `repo`'s HEAD + dirty/untracked file stats, or None outside git."""
     gdir = _git_dir(repo)
-    status = git_read(repo, "status", "--porcelain=v2", "--branch") if gdir else None
+    status = git_read(repo, "status", "--porcelain=v2", "--branch", "-uall", "-z") if gdir else None
     if gdir is None or status is None:
         return None
-    h = hashlib.sha256()
-    for line in status.splitlines():
-        h.update(line.encode("utf-8", errors="replace") + b"\n")
-        if line.startswith(("1 ", "2 ", "u ", "? ")):
+    h, it = hashlib.sha256(), iter(status.split("\0"))
+    for rec in it:
+        if not rec:
+            continue
+        h.update(rec.encode("utf-8", errors="replace") + b"\0")
+        if rec.startswith("2 "):
+            h.update(next(it, "").encode("utf-8", errors="replace") + b"\0")
+        rel = rec[2:] if rec.startswith("? ") else (rec.split(" ", n)[n] if (n := _V2_FIELD.get(rec[:2])) and len(rec.split(" ", n)) > n else None)
+        if rel:
             try:
-                st = (repo / line.split("\t")[0].split(" ")[-1]).lstat()
+                st = (repo / rel).lstat()
                 h.update(f"{st.st_mtime_ns}:{st.st_size}\n".encode())
             except OSError:
                 h.update(b"missing\n")

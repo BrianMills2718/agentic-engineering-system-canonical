@@ -19,23 +19,13 @@ import time
 import yaml
 
 from lockstep.checks_domain import (
-    check_arch as arch,
-    check_changed as changed,
-    check_core_model as core_model,
-    check_docmeta as docmeta,
-    check_docs as docs_check,
-    check_instructions as instructions,
-    check_maintainability as maintainability,
-    check_seams as seams,
-    check_show as show,
-    check_sources as sources,
-    check_suppressions as suppressions,
-    check_test_first as test_first,
-    check_trace as trace,
-    project_docstrings as project,
-    status_report as status,
+    check_arch as arch, check_changed as changed, check_core_model as core_model, check_docmeta as docmeta,
+    check_docs as docs_check, check_instructions as instructions, check_maintainability as maintainability,
+    check_seams as seams, check_show as show, check_sources as sources, check_suppressions as suppressions,
+    check_test_first as test_first, check_trace as trace, project_docstrings as project, status_report as status,
 )
 from lockstep.plumbing.checks_config import CHECK_NAMES, Config, ConfigError, load
+from lockstep.plumbing.git_io import default_merge_base
 from lockstep.plumbing.hook_io import log_check_run
 from lockstep.ship_domain.prior_art import ENFORCED_FROM
 
@@ -86,11 +76,7 @@ def _test_first(root: Path, args: argparse.Namespace, cfg: Config) -> int:
 
 
 def _changed(root: Path, args: argparse.Namespace, cfg: Config) -> int:
-    """Print each requirement changed since the base (or JSON), its findings and the count line; return the exit status.
-
-    With `--json` the JSON goes to stdout, the finding lines to stderr and the RESULT line last on stdout,
-    as `sources --json` does.
-    """
+    """Print each requirement changed since the base (or JSON), its findings and the count line; return the exit status."""
     result = changed.check(root, args.base)
     if result.skipped:
         print(f"RESULT changed skipped=\"{result.skipped}\" exit=0")
@@ -192,22 +178,17 @@ def _instructions(root: Path, args: argparse.Namespace, cfg: Config) -> int:
 
 def _print_stale_hint(changed: list[str]) -> None:
     """Explain which kind of generated block is stale."""
-    if changed:
-        py_stale = [p for p in changed if p.endswith(".py")]
-        other_stale = [p for p in changed if not p.endswith(".py")]
-        if py_stale and other_stale:
-            print(
-                f"generated blocks are out of date ({len(py_stale)} Python requirement docstring file(s), "
-                f"{len(other_stale)} generated index/projection file(s)); run: lockstep check project "
-                "(or set project: {docstring_text: false} in lockstep.yaml to opt out of docstring text)"
-            )
-        elif py_stale:
-            print(
-                f"generated requirement docstrings are out of date ({len(py_stale)} Python file(s)); "
-                "run: lockstep check project (or set project: {docstring_text: false} in lockstep.yaml to opt out)"
-            )
-        else:
-            print("generated blocks are out of date; run: lockstep check project")
+    if not changed:
+        return
+    py_stale = [p for p in changed if p.endswith(".py")]
+    other_stale = [p for p in changed if not p.endswith(".py")]
+    opt_out = " (or set project: {docstring_text: false} in lockstep.yaml to opt out)"
+    if py_stale and other_stale:
+        print(f"generated blocks are out of date ({len(py_stale)} Python requirement docstring file(s), {len(other_stale)} generated index/projection file(s)); run: lockstep check project{opt_out}")
+    elif py_stale:
+        print(f"generated requirement docstrings are out of date ({len(py_stale)} Python file(s)); run: lockstep check project{opt_out}")
+    else:
+        print("generated blocks are out of date; run: lockstep check project")
 
 
 def _project(root: Path, args: argparse.Namespace, cfg: Config) -> int:
@@ -274,10 +255,7 @@ def run_status(argv: list[str]) -> int:
 
 
 def _run_parts(repo: Path, *, as_json: bool, md: bool) -> int:
-    """`lockstep status --parts [--json]`: print each part's mode and last result; 2 for --md or unreadable settings.
-
-
-    """
+    """`lockstep status --parts [--json]`: print each part's mode and last result; 2 for --md or unreadable settings."""
     from lockstep.checks_domain import check_show as parts
     if md:
         print("lockstep status: --parts has no Markdown page; use --json or the table", file=sys.stderr)
@@ -449,7 +427,7 @@ def run_pre_push(argv: list[str]) -> int:
     if _git_ok(root, "HEAD"):
         from lockstep.checks_domain.check_layout import main as whole_tree_main
         from lockstep.ship_domain.contract_lock import main as contract_lock_main
-        base = next((r for r in ("origin/main", "origin/master") if _git_ok(root, f"{r}^{{commit}}")), "HEAD")
+        base = default_merge_base(root, "HEAD") or "HEAD"
         if (rc := whole_tree_main(["--repo", str(root), "--base", base])) != 0: return rc
         if (rc := contract_lock_main(["--repo", str(root), "--base", base])) != 0: return rc
         from aes_addons.plan_fidelity.plan_fidelity import pre_push_check

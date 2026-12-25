@@ -1,10 +1,4 @@
-"""Read and check Lockstep's side file, `lockstep.yaml` at the repository root.
-
-`lockstep.yaml` holds commit-check modes, `fixed:` globs the edit hook refuses rather than warns
-about, `guard:` settings (`mode` and per-feature overrides), `layout:` rows, `document_homes:`,
-`seams:`, `projections:`, and `session_start:` settings.
-
-"""
+"""Read and check Lockstep's side file, `lockstep.yaml` at the repository root."""
 
 from __future__ import annotations
 
@@ -47,15 +41,9 @@ def _parse_yaml(text: str, loader_fn: object) -> object:
 
 
 def _read(root: Path, base: str | None = None) -> dict | None:
-    if base is not None:
-        text = committed_text(root, base, SIDE_FILE)
-        if text is None:
-            return None
-    else:
-        path = root / SIDE_FILE
-        if not path.is_file():
-            return None
-        text = path.read_text(encoding="utf-8")
+    text = committed_text(root, base, SIDE_FILE) if base is not None else ((root / SIDE_FILE).read_text(encoding="utf-8") if (root / SIDE_FILE).is_file() else None)
+    if text is None:
+        return None
     try:
         data = _parse_yaml(text, yaml.load)
     except yaml.YAMLError as exc:
@@ -81,16 +69,9 @@ def _normalize_guard_mode(mode: object) -> str | None:
 
 
 def guard_mode(data: dict) -> str | None:
-    """`guard.mode` from a parsed side file: `block`, `warn` or `off`, None when absent.
-
-    Any other value reads as `block`, so a mistyped setting cannot turn refusals into warnings.
-    """
+    """`guard.mode` from a parsed side file: `block`, `warn` or `off`, None when absent (invalid reads as `block`)."""
     section = data.get("guard")
-    if section is None:
-        return None
-    if not isinstance(section, dict):
-        return "block"
-    return _normalize_guard_mode(section.get("mode"))
+    return None if section is None else (_normalize_guard_mode(section.get("mode")) if isinstance(section, dict) else "block")
 
 
 def guard_modes(data: dict) -> dict[str, str]:
@@ -163,6 +144,31 @@ def _seams_problems(data: dict) -> list[str]:
     return []
 
 
+_SS_KEYS = frozenset({"mode", "specs", "wiki_index", "stale_checkout", "baseline_docs", "max_index_bytes"})
+
+
+def _session_and_addons_problems(data: dict) -> list[str]:
+    problems: list[str] = []
+    if (ss := data.get("session_start")) is not None:
+        if not isinstance(ss, dict):
+            problems.append(f"{SIDE_FILE}: session_start must be a mapping.")
+        else:
+            problems.extend(f"{SIDE_FILE}: session_start has unknown key '{k}'." for k in sorted(set(ss) - _SS_KEYS, key=str))
+            cap = ss.get("max_index_bytes")
+            if cap is not None and (isinstance(cap, bool) or not isinstance(cap, int) or cap < 0):
+                problems.append(f"{SIDE_FILE}: session_start.max_index_bytes must be a non-negative integer.")
+    if (addons := data.get("addons")) is not None:
+        if not isinstance(addons, dict):
+            problems.append(f"{SIDE_FILE}: addons must be a mapping.")
+        else:
+            if "plan_fidelity" in addons:
+                problems.append(f"{SIDE_FILE}: use `addons.plan-fidelity` (hyphen), not `addons.plan_fidelity`.")
+            regen = (addons.get("worktree-cleanup") or {}).get("regenerable") if isinstance(addons.get("worktree-cleanup"), dict) else None
+            if regen is not None and (not isinstance(regen, list) or not all(_text(g) for g in regen)):
+                problems.append(f"{SIDE_FILE}: addons.worktree-cleanup.regenerable must be a list of path globs, such as [\"docs/links.json\"].")
+    return problems
+
+
 def side_file_problems(root: Path, plan: dict) -> list[str]:
     """Everything wrong with the side file, one plain line each; empty when it is sound or absent."""
     try:
@@ -183,11 +189,7 @@ def side_file_problems(root: Path, plan: dict) -> list[str]:
     proto = data.get("prototype_exempt")
     if proto is not None and not isinstance(proto, bool):
         problems.append(f"{SIDE_FILE}: prototype_exempt must be true or false, not {proto!r}.")
-    # Read by the worktree-cleanup add-on (worktree-removal/count-ignored-files-a-repository-declares-regenerable-as-caches).
-    cleanup = (data.get("addons") or {}).get("worktree-cleanup") if isinstance(data.get("addons"), dict) else None
-    regen = cleanup.get("regenerable") if isinstance(cleanup, dict) else None
-    if regen is not None and (not isinstance(regen, list) or not all(_text(g) for g in regen)):
-        problems.append(f"{SIDE_FILE}: addons.worktree-cleanup.regenerable must be a list of path globs, such as [\"docs/links.json\"].")
+    problems.extend(_session_and_addons_problems(data))
     try:
         parse_check_settings(data)
         parse_docs_settings(data)

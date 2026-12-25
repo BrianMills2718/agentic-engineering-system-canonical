@@ -1,6 +1,6 @@
 """Configurable, shareable SessionStart orientation hook for Claude Code, Codex, and Antigravity CLI.
 
-Status: Active in SessionStart hooks; injects `docs/INDEX.md` (capped by `max_index_bytes`, default 8000) and stale-checkout warnings once per session.
+Status: Active in SessionStart hooks; injects `docs/INDEX.md` (capped by `max_index_bytes`, default 8000, strict key validation) and stale-checkout warnings once per session.
 
 Implements: session-start/sessionstart-hook-provides-configurable-orientation-and-stale-checkout-warning
 Implements: session-start/sessionstart-includes-red-criteria-rows-and-fresh-copies-start-with-criteria-list-json
@@ -25,6 +25,9 @@ class SessionStartConfig:
     max_index_bytes: int = 8000
 
 
+_SESSION_START_KEYS = frozenset({"mode", "specs", "wiki_index", "stale_checkout", "baseline_docs", "max_index_bytes"})
+
+
 def load_config(root: Path) -> SessionStartConfig:
     """Read optional `session_start:` settings from `root/lockstep.yaml`; defaults keep orientation enabled."""
     path = root / "lockstep.yaml"
@@ -38,6 +41,8 @@ def load_config(root: Path) -> SessionStartConfig:
         return SessionStartConfig()
     if not isinstance(section, dict):
         raise ValueError("lockstep.yaml: session_start must be a mapping")
+    if unknown := sorted(set(section) - _SESSION_START_KEYS, key=str):
+        raise ValueError(f"lockstep.yaml: session_start has unknown key(s): {', '.join(map(str, unknown))}")
     raw_mode = section.get("mode", "on")
     mode = "off" if raw_mode is False else "on" if raw_mode is True else str(raw_mode)
     if mode not in ("on", "off"):

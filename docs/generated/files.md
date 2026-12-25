@@ -293,7 +293,7 @@ Tracked files grouped by area, with one-line summaries (and top-level Python exp
 | [.codex/hooks.json](../../.codex/hooks.json) | JSON data |
 | [.gitignore](../../.gitignore) | Repository file |
 | [.importlinter](../../.importlinter) | Generated from docs/architecture/*.c4 by `lockstep check arch gen`. |
-| [.project-brain/now.md](../../.project-brain/now.md) | AES canonical — lean guards, brownfield navigation, and live dogfooding (updated 2026-12-24) |
+| [.project-brain/now.md](../../.project-brain/now.md) | AES canonical — lean guards, brownfield navigation, `plan_fidelity` add-on, and live dogfooding (updated 2026-12-25) |
 | [Makefile](../../Makefile) | AES canonical checks (delegates to cross-platform `python -m lockstep.plumbing.verify`). |
 | [copier.yml](../../copier.yml) | Copier template for a code2 repository. |
 | [lefthook.yml](../../lefthook.yml) | YAML configuration |

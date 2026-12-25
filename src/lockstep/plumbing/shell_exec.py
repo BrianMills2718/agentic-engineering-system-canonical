@@ -53,6 +53,17 @@ def _posixify_win_paths(cmd: str) -> str:
     return _WIN_DRIVE_PATH_RE.sub(lambda m: f"{m.group(1)}/{m.group(2).replace('\\', '/')}", cmd)
 
 
+_WIN_PY_SHIMS = {"lockstep.exe": "lockstep.cli", "lockstep-hook.exe": "lockstep.hook"}
+
+
+def _prefer_win_python(exe_path: str, args: list[str]) -> list[str]:
+    p = Path(exe_path)
+    mod = _WIN_PY_SHIMS.get(p.name.lower())
+    if mod and (py := p.with_name("python.exe")).is_file():
+        return [str(py), "-m", mod, *args]
+    return [exe_path, *args]
+
+
 def shell_command(cmd: str) -> list[str]:
     """Return an argv list that executes `cmd` with `pipefail` on POSIX and directly or via Git Bash on Windows."""
     if sys.platform != "win32":
@@ -61,10 +72,10 @@ def shell_command(cmd: str) -> list[str]:
     if argv and argv[0] not in _SHELL_BUILTINS and "=" not in argv[0]:
         exe = argv[0]
         if Path(exe).is_file():
-            return argv
+            return _prefer_win_python(exe, argv[1:])
         resolved = shutil.which(exe)
         if resolved:
-            return [resolved, *argv[1:]]
+            return _prefer_win_python(resolved, argv[1:])
     git_bash = _find_git_bash()
     if git_bash:
         return [git_bash, "-o", "pipefail", "-c", f'PATH="/usr/bin:/bin:$PATH"; {_posixify_win_paths(cmd)}']

@@ -617,3 +617,19 @@ def test_posttooluse_shell_refresh_skips_unchanged_git_worktree_and_retriggers_o
     assert refresh_cli(['--client', 'claude']) == 0
     assert 'Updated summary after shell write.' in (repo / 'docs/generated/files.md').read_text(encoding='utf-8')
     assert len(trace.read_text(encoding='utf-8').splitlines()) == first_lines + 1
+
+    # Spaces in filenames and edits inside untracked directories invalidate worktree_stamp.
+    from lockstep.plumbing.git_io import worktree_stamp
+    spaced = repo / 'my notes.md'
+    spaced.write_text('# v1\n', encoding='utf-8')
+    s1 = worktree_stamp(repo)
+    spaced.write_text('# v2 longer content\n', encoding='utf-8')
+    s2 = worktree_stamp(repo)
+    assert s1 is not None and s2 is not None and s1[1] != s2[1]
+    nested = repo / 'newpkg' / 'mod.py'
+    nested.parent.mkdir()
+    nested.write_text('x = 1\n', encoding='utf-8')
+    s3 = worktree_stamp(repo)
+    nested.write_text('x = 123456\n', encoding='utf-8')
+    s4 = worktree_stamp(repo)
+    assert s3 is not None and s4 is not None and s3[1] != s4[1]

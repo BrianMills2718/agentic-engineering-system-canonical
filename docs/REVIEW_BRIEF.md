@@ -9,15 +9,15 @@ status: current
 
 ## 1. Deliverable & Domain Reviewer Bar
 
-- **What this is:** One focused Python developer-governance and traceability toolkit (**Lockstep + OpenSpec + LikeC4 + `ship`**) plus a Copier starter template (`template/`) and one switchable add-on (`src/aes_addons/worktree_cleanup/`).
+- **What this is:** One focused Python developer-governance and traceability toolkit (**Lockstep + OpenSpec + LikeC4 + `ship`**) plus a Copier starter template (`template/`) and two switchable add-ons (`src/aes_addons/worktree_cleanup/` and `src/aes_addons/plan_fidelity/`).
 - **Intended audience / decision:** Brian (repository owner) and coding agents (Claude Code, Codex, Antigravity CLI) deciding whether AES canonical genuinely matches and enforces its own standards before rolling it out to other software repositories.
 - **Domain practitioner bar:** Staff-level developer-tooling engineer + mostly non-technical product owner who judges clarity directly from `docs/INDEX.md` and `docs/` in rendered Markdown preview without reading diffs.
 
 ## 2. Current Output & Core Claims
 
 - **Front door & normative docs:** [docs/INDEX.md](INDEX.md) (auto-generated, plain-English, source-labeled, with a live **Projection Flow Map** showing every active `source → target` link), [docs/GOAL.md](GOAL.md), [docs/architecture/arc42.md](architecture/arc42.md) (with auto-projected Mermaid component diagram from [model.c4](architecture/model.c4)), single uniform [docs/decisions/DECISIONS.md](decisions/DECISIONS.md), and this brief.
-- **1-behavior = 1-spec = 1-file structure across the entire codebase:** Every Python behavior module across `src/lockstep/checks_domain/`, `src/lockstep/guard_domain/`, `src/lockstep/ship_domain/`, and `src/aes_addons/worktree_cleanup/`, plus the Copier `starter-template`, maps 1-to-1 to `openspec/specs/<behavior>/spec.md` with plain-English `Status:` docstrings and live computed counts in [docs/INDEX.md](INDEX.md), alongside stdlib-only `src/lockstep/contracts.py` and zero-domain-import `src/lockstep/plumbing/`.
-- **Configurable `profile: lean | full` with blocking size cap:** `profile: lean` (default for canonical, `lockstep init`, and `template/`) runs the core single-source-of-truth projection, docs/link, architecture, and `document_homes:` checks with zero proposal/archive paperwork, while every stricter check (`trace`, `maintainability`, `seams`, `changed`, `sources`, `test-first`, etc.) stays one line away in `lockstep.yaml` (or via `profile: full`). Canonical enables `maintainability.total_mode: block` at `15,200` executable core lines (down from `16,587`) so future additions force pruning rather than silent bloat.
+- **1-behavior = 1-spec = 1-file structure across the entire codebase:** Every Python behavior module across `src/lockstep/checks_domain/`, `src/lockstep/guard_domain/`, `src/lockstep/ship_domain/`, `src/aes_addons/worktree_cleanup/`, and `src/aes_addons/plan_fidelity/`, plus the Copier `starter-template`, maps 1-to-1 to `openspec/specs/<behavior>/spec.md` with plain-English `Status:` docstrings and live computed counts in [docs/INDEX.md](INDEX.md), alongside stdlib-only `src/lockstep/contracts.py` and zero-domain-import `src/lockstep/plumbing/`.
+- **Configurable `profile: lean | full` with blocking size cap:** `profile: lean` (default for canonical, `lockstep init`, and `template/`) runs the core single-source-of-truth projection, docs/link, architecture, layout, and `maintainability` checks (plus `contract-lock` in `pre-push`) with zero proposal/archive paperwork, while stricter checks (`trace`, `seams`, `changed`, `sources`, `test-first`, etc.) and optional add-ons (`addons.plan-fidelity`) stay one line away in `lockstep.yaml` (or via `profile: full`). Canonical enables `maintainability.total_mode: block` at `15,200` executable core lines (down from `16,587`) so future additions force pruning rather than silent bloat.
 
 ## 3. Methodology & System Design
 
@@ -27,16 +27,16 @@ status: current
 
 ## 4. Mechanically Verified Evidence & Audits
 
-- **Automated verification (native Windows, 2026-12-23):**
-  - `uv run --all-extras python -m lockstep.plumbing.verify`: full post-cleanup suite (`908` non-slow tests collected; `801 passed, 107 skipped with explicit reasons`; unreasoned skips fail), `mypy src/` 0 issues across 79 source files, `arch-check` 0 broken contracts on the strict acyclic package DAG and current `arc42.md` Mermaid diagram, `seams` 0 findings, `maintainability` 0 new findings under blocking `15,200`-line core cap (`15,195` core lines; `1,862` add-on lines), `check-trace` 0 findings.
+- **Automated verification (native Windows, 2026-12-25):**
+  - `uv run --all-extras python -m lockstep.plumbing.verify`: full post-cleanup suite (`812 passed, 105 skipped with explicit reasons`; unreasoned skips fail), `mypy src/` 0 issues across 82 source files, `arch-check` 0 broken contracts on the strict acyclic package DAG and current `arc42.md` Mermaid diagram, `seams` 0 findings, `maintainability` 0 new findings under blocking `15,200`-line core cap (`15,189` core lines; `worktree_cleanup` and `plan_fidelity` each under the `2,500`-line per-add-on cap), `check-trace` 0 findings.
   - `lockstep check docs` on canonical itself (`checks.docs: block`): 0 findings covering required `docs/` files, clean `docs/architecture/` and `docs/decisions/`, zero `wiki/` files, zero broken relative Markdown links, and 100% `Status:` coverage.
-- **Live host hook check (Windows native):** `.agents/hooks.json` verified live via `cmd /c`: before-edit guard (`PreToolUse`) denies hand-edits to `docs/INDEX.md` (`~8 ms` latency), session-start hook (`SessionStart`) injects `docs/INDEX.md` without duplicate spec dumps, and after-edit refresh (`PostToolUse` `lockstep refresh`) runs cleanly with UTF-8 even under Windows default encoding (`PYTHONUTF8=0`).
+- **Live host hook check (Windows native):** `.agents/hooks.json` verified live: before-edit guard (`PreToolUse`) denies hand-edits to `docs/INDEX.md`, session-start hook (`SessionStart`) injects `docs/INDEX.md` capped at `session_start.max_index_bytes` (`8000` default; `>75%` token reduction on canonical), and after-edit refresh (`PostToolUse` `lockstep refresh`) uses git worktree stamping (`~36ms` warm vs `~1.2s` cold) with explicit UTF-8 IO.
 - **Honest benchmark status:** Controlled synthetic coding-agent benchmarks (`ledgerflow`, `v2-large`, `v3-stress`) have **not yet proved** outcome lift over plain coding; live dogfood evaluation against pre-declared keep/cut thresholds (`0` real catches in `>= 20` firings or `> 30%` false-alarm rate) remains open.
 
 ## 5. Known Limits & Open Questions for Review
 
-- **Core line budget (now blocking):** After retiring parked/redundant subsystems (`plan_run`, `check_mutation`, `layout_scaffold`, `symbol_gate`, `project_graph`, `ship_planning`, 55 generated wiki pages, superseded archived changes, unused root configs, 12 duplicated OpenSpec skill files, and duplicated generated docstrings in canonical), core production code sits under a blocking `15,200`-line ceiling (`15,195` core executable lines, down from `16,587`) enforced at `maintainability.total_mode: block`.
-- **Consumer repo rollout deferred by design:** Other local repositories remain untouched on legacy `generated/` (and `checks.docs: off`) until Brian verifies canonical itself matches what he wants.
+- **Core line budget (now blocking):** After retiring parked/redundant subsystems, core production code sits under a blocking `15,200`-line ceiling (`15,189` core lines at PR `#1306`, down from `16,587`) enforced at `maintainability.total_mode: block`.
+- **Consumer repo rollout status:** Brownfield dogfooding is active on `linguistic-core` (pinned to `05d7ea0d` with `docs/INDEX.md` Code Map, grouped `files.md`, and `plan-fidelity: warn`) and `thesis`; broader rollout across remaining local repositories remains paused until live dogfood telemetry proves sustained catch value.
 
 ### Active Open Questions (Projected from `docs/planning/open-questions.json`)
 
@@ -47,7 +47,7 @@ status: current
 | id | status | owner | short |
 | --- | --- | --- | --- |
 | Q25 | open | agent | Fresh-user default session hook loading and sync parity |
-| Q59 | open | agent | Next switchable add-on after worktree-cleanup |
+| Q59 | closed | agent | Next switchable add-on after worktree-cleanup |
 | Q71 | open | agent | Live dogfood outcome evaluation (real catches vs. false alarms) |
 
 <!-- /lockstep facts: projection-open-questions -->

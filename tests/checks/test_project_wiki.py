@@ -394,3 +394,17 @@ def test_routing_index_displays_configured_check_modes(repo):
     assert "| implemented and tested (block) |" in idx
     assert "| implemented and tested (off) |" in idx
     assert project(repo, check=True) == []
+
+
+def test_brownfield_projection_flow_map_omits_false_status_and_req_test_edges(tmp_path):
+    repo = tmp_path / "brownfield_flow"
+    write(repo, "lockstep.yaml", "schema: lockstep.side.v1\ngenerated_wiki: true\nfile_index: true\n")
+    write(repo, "src/app/__init__.py", '"""Main app package."""\n')
+    write(repo, "src/app/core.py", '"""Core helper."""\n\ndef run():\n    return 1\n')
+    write(repo, "tests/test_core.py", "def test_ok():\n    assert True\n")
+    project(repo)
+    idx = (repo / "docs/INDEX.md").read_text(encoding="utf-8")
+    assert "## Code Map (Packages & Modules)" in idx
+    assert "Package docstrings & Code Map" in idx
+    assert "Upward `Status:`" not in idx
+    assert "`@pytest.mark.req`" not in idx
