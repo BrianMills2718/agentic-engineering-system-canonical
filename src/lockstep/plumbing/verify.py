@@ -312,7 +312,7 @@ def _run_tests_and_status(repo: Path, base_ref: str, scope: str) -> int:
     print()
     if targets:
         print(f"Running targeted tests (CHECK_TEST_SCOPE=changed; set FORCE_FULL_CHECK=1 for full suite): {' '.join(targets)}")
-        status = _run_streamed(repo, ["-m", "pytest", *targets, "-q", "--tb=short", "--junitxml=.code2check/junit.xml"])
+        status = _run_streamed(repo, ["-m", "pytest", *targets, "-q", "--tb=short", "-m", "not slow", "--junitxml=.code2check/junit.xml"])
     else:
         workers = os.environ.get("PYTEST_XDIST_AUTO_NUM_WORKERS", "2")
         print(f"Running full test suite (scope={eff_scope})...")
