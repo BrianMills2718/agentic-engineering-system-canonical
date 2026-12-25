@@ -24,18 +24,19 @@
       "short": "Next switchable add-on after worktree-cleanup",
       "question": "The second-user goal's roadmap row 3 is open: add-ons, each only after a logged failure justifies it. Which add-on is next, and is a Codex parity run still wanted?",
       "owner": "agent",
-      "status": "open",
+      "status": "closed",
       "blocks": "the second-user goal's last row; Claude and Codex parity of the linked chain",
       "resolves_with": "A logged failure that names an add-on; a Codex run of the second-user check when quota allows.",
-      "recommendation": "Keep open; worktree-cleanup shipped as the first switchable add-on (2026-12-08); run Codex when quota exists.",
+      "recommendation": "Closed: plan_fidelity shipped as the second switchable add-on (`src/aes_addons/plan_fidelity/`, PR #1305) after a 15/15 backtest; Codex parity remains tracked under Q25.",
       "default": "No further add-on; Codex unproven.",
-      "evidence": "Codex hook-capture half closed by Q26 (parity run tracked under Q25); worktree-cleanup shipped as first add-on (2026-12-08). Remaining open: Brian's choice of next add-on and gateway criteria (tracked in aes-config).",
+      "evidence": "worktree-cleanup shipped as first add-on (2026-12-08) and plan_fidelity shipped as second switchable add-on (2026-12-25, PR #1305). Codex fresh-session parity remains open under Q25.",
       "touches": [
         "lockstep-today"
       ],
       "sources": [
         "docs/GOAL.md",
-        "docs/architecture/arc42.md"
+        "docs/architecture/arc42.md",
+        "src/aes_addons/plan_fidelity/plan_fidelity.py"
       ]
     },
     {

@@ -483,3 +483,17 @@ def test_pre_push_runs_contract_lock_and_blocks_deleted_contract_test(tmp_path):
     # Deleting the contract test without dated approval fails pre-push via contract-lock.
     ct.write_text("# deleted\n", encoding="utf-8")
     assert run_pre_push(["--repo", str(root)]) == 1
+
+    # Behind-main feature branch must compare against merge-base, not raw origin/main tip.
+    subprocess.run(["git", "-C", str(root), "checkout", "--", "tests/test_user_contract.py"], check=True)
+    default_br = subprocess.run(["git", "-C", str(root), "branch", "--show-current"], capture_output=True, text=True, check=True).stdout.strip()
+    subprocess.run(["git", "-C", str(root), "checkout", "-q", "-b", "feat/behind"], check=True)
+    subprocess.run(["git", "-C", str(root), "checkout", "-q", default_br], check=True)
+    new_ct = root / "tests/test_user_contract_new.py"
+    new_ct.write_text("def test_from_main():\n    assert True\n", encoding="utf-8")
+    subprocess.run(["git", "-C", str(root), "add", "-A"], check=True)
+    subprocess.run(["git", "-C", str(root), "commit", "-q", "-m", "main adds new contract"], check=True)
+    main_sha = subprocess.run(["git", "-C", str(root), "rev-parse", default_br], capture_output=True, text=True, check=True).stdout.strip()
+    subprocess.run(["git", "-C", str(root), "update-ref", "refs/remotes/origin/main", main_sha], check=True)
+    subprocess.run(["git", "-C", str(root), "checkout", "-q", "feat/behind"], check=True)
+    assert run_pre_push(["--repo", str(root)]) == 0

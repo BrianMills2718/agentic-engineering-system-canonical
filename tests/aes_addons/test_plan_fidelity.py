@@ -140,6 +140,12 @@ def test_init_scaffolds_and_check_plan_rejects_unfilled_fenced_or_stale_plans(tm
     )
     assert pre_push_check(repo, "main") == 1
 
+    # Running the printed recovery command (`init --ask`) cleanly overwrites a stale base-branch plan without --force
+    assert main(["init", "--repo", str(repo), "--base", "main", "--ask", "Fresh second ask"]) == 0
+    assert "Fresh second ask" in plan.read_text(encoding="utf-8")
+    # Once modified on this branch, init refuses to clobber it without --force
+    assert main(["init", "--repo", str(repo), "--base", "main", "--ask", "Clobber attempt"]) == 1
+
 
 @pytest.mark.req("plan-fidelity/block-mode-refuses-flag-diffs-and-transport-errors-while-warn-mode-warns-and-excluded-only-diffs-short-circuit")
 def test_block_and_warn_modes_and_excluded_short_circuit(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys) -> None:
@@ -214,3 +220,24 @@ def test_block_and_warn_modes_and_excluded_short_circuit(tmp_path: Path, monkeyp
     _mock_http(monkeypatch, {"verdict": "FLAG", "dropped_asks": ["Missing test"], "unrequested_changes": [], "reason": "No test."}, calls)
     assert pre_push_check(repo, "main") == 0
     assert "warning: plan-fidelity" in capsys.readouterr().out
+
+    # Invalid explicit --base fails closed with exit 2 (never silently skipped as no-authored-diff)
+    assert main(["check", "--repo", str(repo), "--base", "nonexistent-ref"]) == 2
+    assert "is not a commit" in capsys.readouterr().err
+
+    # Binary untracked files are omitted (no raw bytes/replacement chars) and multiple changed proposals are combined
+    (repo / "img.png").write_bytes(b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\xff\x00")
+    for slug in ("one", "two"):
+        pdir = repo / "openspec" / "changes" / slug
+        pdir.mkdir(parents=True, exist_ok=True)
+        (pdir / "proposal.md").write_text(
+            f"# {slug}\n\n## Verbatim request\nAsk {slug}.\n\n## What Changes\n- Change {slug}.\n\n## Shortcuts / Left Out\n- None.\n",
+            encoding="utf-8",
+        )
+    calls.clear()
+    _mock_http(monkeypatch, {"verdict": "PASS", "dropped_asks": [], "unrequested_changes": [], "reason": "ok"}, calls)
+    assert main(["pre-push", "--repo", str(repo), "--base", "main"]) == 0
+    assert len(calls) == 1
+    sent = calls[0]["body"]["messages"][1]["content"]
+    assert "Ask one." in sent and "Ask two." in sent
+    assert "Binary file img.png added (omitted)" in sent and "\ufffd" not in sent

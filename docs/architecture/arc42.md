@@ -24,7 +24,7 @@ Off-the-shelf tools first, fast deterministic checks, and ordinary modular engin
 
 ## 3. Context and Scope
 
-This repository owns one focused toolkit (**Lockstep + OpenSpec + LikeC4 + `ship`**) plus optional switchable add-ons under `src/aes_addons/` (currently `worktree-cleanup`). Project Brains and coding agents (Claude Code, Codex, Antigravity CLI) are consumers of Lockstep, not parts inside it (Brian, 2026-11-06 & 2026-12-02).
+This repository owns one focused toolkit (**Lockstep + OpenSpec + LikeC4 + `ship`**) plus optional switchable add-ons under `src/aes_addons/` (`worktree_cleanup` and `plan_fidelity`). Project Brains and coding agents (Claude Code, Codex, Antigravity CLI) are consumers of Lockstep, not parts inside it (Brian, 2026-11-06 & 2026-12-02).
 
 ### Owned Outside This Repository
 
@@ -103,6 +103,7 @@ flowchart TD
 | `src/lockstep/guard_domain/` | 1-behavior edit guard, shell parser, session-start, `init`, and telemetry modules | Governed 1-to-1 by `openspec/specs/<kebab>/spec.md` |
 | `src/lockstep/ship_domain/` | 1-behavior merge runner, gates, sprawl/budget checks, and regen modules | Governed 1-to-1 by `openspec/specs/<kebab>/spec.md` |
 | `src/aes_addons/worktree_cleanup/` | 1-behavior worktree-cleanup add-on modules | Separate 2,500-line maintainability budget; governed 1-to-1 by convention |
+| `src/aes_addons/plan_fidelity/` | Optional lightweight task-plan and stdlib diff-fidelity verifier | Separate 2,500-line maintainability budget; governed 1-to-1 by convention |
 
 Every Git-tracked file is summarized automatically in [docs/generated/files.md](../generated/files.md).
 

@@ -15,7 +15,7 @@ seams:
 session_start:
   specs: false
 ship:
-  check: uv run --all-extras python -m lockstep.plumbing.verify
+  check: uv run --all-extras python -m lockstep.plumbing.verify && uv run --all-extras python -m lockstep.cli plan-fidelity pre-push --repo .
   check_budget:
     seconds: 120
     mode: report

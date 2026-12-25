@@ -348,3 +348,15 @@ def test_sessionstart_caps_oversized_index_and_validates_max_index_bytes(tmp_pat
     (repo / "lockstep.yaml").write_text("session_start:\n  max_index_bytes: -5\n", encoding="utf-8")
     assert session_start_cli(["--client", "claude", "--repo", str(repo)]) == 2
     assert "max_index_bytes" in capsys.readouterr().err
+
+    # unknown key in session_start fails closed in both session_start_cli and side_file_problems
+    from lockstep.plumbing.side_file import side_file_problems
+    (repo / "lockstep.yaml").write_text(
+        "schema: lockstep.side.v1\nsession_start:\n  max_index_byte: 2000\naddons:\n  plan_fidelity:\n    mode: block\n",
+        encoding="utf-8",
+    )
+    assert session_start_cli(["--client", "claude", "--repo", str(repo)]) == 2
+    assert "unknown key" in capsys.readouterr().err
+    probs = side_file_problems(repo, {})
+    assert any("max_index_byte" in p for p in probs)
+    assert any("addons.plan-fidelity" in p for p in probs)

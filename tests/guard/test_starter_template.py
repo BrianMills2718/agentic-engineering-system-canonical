@@ -78,7 +78,7 @@ def test_the_template_is_served_from_here():
 
 def _commit(repo: Path, name: str) -> str:
     (repo / name).write_text(name)
-    env = {"PATH": os.environ["PATH"], "HOME": str(repo.parent), "GIT_CONFIG_NOSYSTEM": "1"}
+    env = {"PATH": os.environ["PATH"], "HOME": str(repo.parent), "TMPDIR": str(repo.parent), "TEMP": str(repo.parent), "TMP": str(repo.parent), "GIT_CONFIG_NOSYSTEM": "1"}
     subprocess.run(["git", "-C", str(repo), "add", name], check=True, env=env)
     done = subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.invalid",
                            "commit", "-m", name], capture_output=True, text=True, env=env)
@@ -488,10 +488,12 @@ def test_template_fetches_remote_hooks_and_links_generated_wiki(tmp_path):
     assert (out / ".git/info/lefthook-remotes").is_dir()
     assert (out / ".githooks/pre-commit").read_text(encoding="utf-8") == before
     # Failing remote fetch must fail closed loudly rather than silently skipping shared security hooks.
+    import sys
     def _rm_ro(fn, p, _exc):
         os.chmod(p, 0o700)
         fn(p)
-    shutil.rmtree(out / ".git/info/lefthook-remotes", onexc=_rm_ro)
+    rm_kw = {"onexc": _rm_ro} if sys.version_info >= (3, 12) else {"onerror": _rm_ro}
+    shutil.rmtree(out / ".git/info/lefthook-remotes", **rm_kw)
     (out / "lefthook.yml").write_text(
         "remotes:\n  - git_url: /nonexistent/remote-hooks.git\n    ref: main\n    configs:\n      - base.yml\n"
         "no_auto_install: true\npre-commit:\n  jobs:\n    - name: local\n      run: echo LOCAL-HOOK-RAN\n",
