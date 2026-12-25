@@ -488,7 +488,10 @@ def test_template_fetches_remote_hooks_and_links_generated_wiki(tmp_path):
     assert (out / ".git/info/lefthook-remotes").is_dir()
     assert (out / ".githooks/pre-commit").read_text(encoding="utf-8") == before
     # Failing remote fetch must fail closed loudly rather than silently skipping shared security hooks.
-    shutil.rmtree(out / ".git/info/lefthook-remotes")
+    def _rm_ro(fn, p, _exc):
+        os.chmod(p, 0o700)
+        fn(p)
+    shutil.rmtree(out / ".git/info/lefthook-remotes", onexc=_rm_ro)
     (out / "lefthook.yml").write_text(
         "remotes:\n  - git_url: /nonexistent/remote-hooks.git\n    ref: main\n    configs:\n      - base.yml\n"
         "no_auto_install: true\npre-commit:\n  jobs:\n    - name: local\n      run: echo LOCAL-HOOK-RAN\n",
@@ -706,7 +709,7 @@ def test_default_copy_uses_cross_platform_hooks_and_embeds_arch_diagram_markers(
     assert "docs/index.md" not in lockstep_yaml
     assert "specs: false" in lockstep_yaml
     pyproject_text = (out / "pyproject.toml").read_text(encoding="utf-8")
-    assert 'rev = "3518e027068ff53a22882383f2d8b51cbbc102a1"' in pyproject_text and 'branch = "main"' not in pyproject_text
+    assert 'rev = "05d7ea0dc442eaf5e8b30a78ad486505d24b61c3"' in pyproject_text and 'branch = "main"' not in pyproject_text
     assert "uv run lockstep layout" not in (out / "AGENTS.md").read_text(encoding="utf-8")
     assert "mutmut==3.8.1" in (out / "Makefile").read_text(encoding="utf-8")
     agents_hooks = (out / ".agents/hooks.json").read_text(encoding="utf-8")

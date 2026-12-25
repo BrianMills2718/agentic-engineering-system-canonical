@@ -26,6 +26,8 @@ addons:
     - docs/links.json
     - docs/status.md
     - docs/generated/wiki/results.md
+  plan-fidelity:
+    mode: warn
 maintainability:
   max_prod_lines: 15200
   total_mode: block
