@@ -9,7 +9,7 @@ _answers_file: .copier-answers.yml
 # Implements: starter-template/a-fresh-copy-starts-each-session-with-the-wiki-index
 # (the SessionStart hook in template/.claude/settings.json and template/.codex/hooks.json; JSON holds no comments.)
 # Implements: starter-template/a-fresh-copy-generates-and-checks-its-wiki
-# (template/lockstep.yaml.jinja sets generated_wiki; template/Makefile.jinja runs the wiki checks; template/AGENTS.md.jinja names the index.)
+# (template/lockstep.yaml.jinja sets generated_wiki and ship.check; template/Makefile.jinja runs lockstep pre-push and check project; template/AGENTS.md.jinja names the index.)
 # Implements: starter-template/updating-an-older-copy-adds-no-layout-plan
 # A fresh copy gets lockstep.yaml; `copier update` of an older copy does not, since a plan added to existing files
 # would refuse them (`_skip_if_exists` protects only a file that already exists). The starter source files are left
@@ -33,8 +33,6 @@ _tasks:
     when: "{{ git_user_email != '' }}"
   - uv lock -q --upgrade-package agentic-engineering-system
   - uv sync -q
-  - openspec init --tools claude,codex --no-animation .
-  - make docs-specs
   - uv run lockstep check arch gen
   - uv run lockstep check project
   # Implements: starter-template/a-copy-runs-its-commit-checks-after-a-move-and-in-every-worktree
@@ -58,7 +56,7 @@ lockstep_git:
 lockstep_ref:
   type: str
   help: Immutable git tag or commit SHA to pin Lockstep to (never floating main)
-  default: 05d7ea0dc442eaf5e8b30a78ad486505d24b61c3
+  default: c175a1f092eede6d9e894f832db4c635d25ce42f
 goal_actor:
   type: str
   help: Who this repository is for (the person or team whose work it changes)

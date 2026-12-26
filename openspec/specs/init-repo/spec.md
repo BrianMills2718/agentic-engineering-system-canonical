@@ -92,9 +92,9 @@ Source: inferred by agent: dropping the hardcode without this would leave instal
 
 ### Requirement: Fresh and initialized repositories start with a default max_prod_lines budget
 
-`template/lockstep.yaml.jinja` and `lockstep init` (`src/lockstep/guard_domain/init_repo.py`) SHALL write an active `maintainability.max_prod_lines` setting into a newly created `lockstep.yaml` (defaulting to `3000` for an empty repository, or existing production Python lines plus 5% headroom rounded up to the nearest `500` when `lockstep init` runs on a repository that already has production Python code).
+`lockstep init` (`src/lockstep/guard_domain/init_repo.py`) SHALL write an active `maintainability.max_prod_lines` setting into a newly created `lockstep.yaml` (defaulting to `3000` for an empty repository, or existing production Python lines plus 5% headroom rounded up to the nearest `500` when `lockstep init` runs on a repository that already has production Python code), while `template/lockstep.yaml.jinja` keeps `maintainability.max_prod_lines` opt-in so fresh template copies are not capped prematurely at `3000` lines.
 
-Source: Brian, 2026-12-05: "but on 2 shouldnt that be part of aes canonical?" and "do all hihg condience work then we will discuss the rest".
+Source: Brian, 2026-12-26: "yeah, and make sure you have docuemtned our deicsions which i assuemd would be the first part" (remove default `3000`-line cap from `template/lockstep.yaml.jinja` while keeping `lockstep init` adaptive budget); earlier Brian, 2026-12-05.
 
 #### Scenario: Lockstep init writes a default max_prod_lines budget
 
@@ -104,12 +104,12 @@ Source: Brian, 2026-12-05: "but on 2 shouldnt that be part of aes canonical?" an
 
 ### Requirement: Fresh template AGENTS.md seeds Core Model and auto-synced OpenSpec index
 
-`template/AGENTS.md.jinja` SHALL include a compact `## Core Model` section (10–25 lines covering core primitives, explicit non-primitives/boundaries, and `<!-- lockstep:specs:start -->` ... `<!-- lockstep:specs:end -->` markers for the auto-synced OpenSpec capability index) directly above a `## UI Object Model` section, containing zero owner-specific references when `code2_workspace` is `false` and keeping the rendered `AGENTS.md` within the `12,000`-byte root instruction budget (`lockstep check instructions`), and `template/Makefile.jinja` SHALL run `lockstep check core-model --base origin/main` in its `check` target.
+`template/AGENTS.md.jinja` SHALL include a compact `## Core Model` section (10–25 lines covering core primitives, explicit non-primitives/boundaries, and `<!-- lockstep:specs:start -->` ... `<!-- lockstep:specs:end -->` markers for the auto-synced OpenSpec capability index) directly above a `## UI Object Model` section, containing zero owner-specific references when `code2_workspace` is `false` and keeping the rendered `AGENTS.md` within the `12,000`-byte root instruction budget (`lockstep check instructions`), and `template/Makefile.jinja` SHALL run `lockstep pre-push` (which executes `core-model` automatically whenever enabled in `lockstep.yaml`).
 
-Source: Brian, 2026-12-07: "ok i guess i am very concenre dhtat i had to clairfy this across multipel chat turns ... i want a gnerlaized solution to the root failure mode that works for all isntances in all repos/proejcts" (Option A approved 2026-12-07, `code2-workspace/docs/analysis/repo-orientation-and-core-model-enforcement-20261207.md`, Phase 3).
+Source: Brian, 2026-12-26: "yeah, and make sure you have docuemtned our deicsions which i assuemd would be the first part" (unify template checks behind cross-platform `lockstep pre-push`); earlier Brian, 2026-12-07.
 
 #### Scenario: Fresh copy AGENTS.md includes Core Model above UI Object Model and lockstep specs markers
 
 - **GIVEN** the Copier starter template rendered with its defaults
 - **WHEN** `AGENTS.md` and `Makefile` are read and `lockstep check instructions` and `lockstep check project --check` run on the copy
-- **THEN** `AGENTS.md` contains `## Core Model` directly above `## UI Object Model`, contains `<!-- lockstep:specs:start -->` and `<!-- lockstep:specs:end -->` enclosing the starter `core` spec entry, has no machine-bound owner mentions, stays under 12,000 bytes, passes `lockstep check instructions`, and `Makefile` runs `lockstep check core-model --base origin/main`
+- **THEN** `AGENTS.md` contains `## Core Model` directly above `## UI Object Model`, contains `<!-- lockstep:specs:start -->` and `<!-- lockstep:specs:end -->` enclosing the starter `core` spec entry, has no machine-bound owner mentions, stays under 12,000 bytes, passes `lockstep check instructions`, and `Makefile` runs `lockstep pre-push`

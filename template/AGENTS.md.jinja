@@ -30,24 +30,20 @@ Capabilities (synced by `uv run lockstep check project`; never edit between the 
   or `Implements:` inside `research/`), optional knowledge-synthesis `wiki/` (research/knowledge repos only; forbidden when `docs.repo_kind: software`), proposals in
   `proposals/`, experiments in `experiments/`, observations in `evidence/`, evals in `evals/`, UX contracts in
   `human-facing/` (or `docs/UI_MODEL.md`), deployment/operations in `deployment/` and `operations/`, and `datasets/`. A
-  Markdown file anywhere else fails `make check`; move it, or declare a new home there.
-- Behavior changes go through OpenSpec (`openspec/changes/<name>/`), then archive with
-  `openspec archive <name> --yes`. By default `planning.gate` is `off` (and `ship`'s Company Planning gate is retired), so the OpenSpec change (`proposal.md`, spec
-  delta, `tasks.md`) is the plan with no `Plan size:` ceremony required. If the repository opts into `planning.gate`
-  (`warn` or `block`), each `proposal.md` states `Plan size: small` or `Plan size: full` with
-  `Planning package: <path>`.
+  Markdown file anywhere else fails `lockstep pre-push`; move it, or declare a new home there.
+- Behavior changes go through OpenSpec (`openspec/changes/<name>/` or direct edits to `openspec/specs/` under
+  `profile: lean`). By default `planning.gate` is `off`, so no `Plan size:` ceremony is required unless opted in.
 {% if code2_workspace -%}
 - Every requirement and decision record carries a `Source:` line: `Source: Brian, <date>: "<his words>"`
   or `Source: inferred by agent (<basis>)`. Implementation (code, tests, diagram) is the agent's call; a
   significant requirement or decision an agent inferred is a working default: apply it and list it under
   "Decided by me, you can veto" in the reply. It waits for Brian's yes only when it is also uncertain and
   high-impact (`~/code2/AGENTS.md`, "Who decided"; Brian, 2026-11-16: "i approve 7 tight").
-  `lockstep check sources` enforces the line.
 {% else -%}
 - Every requirement and decision record carries a `Source:` line: `Source: <owner>, <date>: "<their words>"`
   or `Source: inferred by agent (<basis>)`. Implementation (code, tests, diagram) is the agent's call; a
   significant requirement or decision an agent inferred is a working default: apply it and say so in the
-  reply, so the owner can undo it. `lockstep check sources` enforces the line.
+  reply, so the owner can undo it.
 {% endif -%}
 - Organize code around 1-behavior = 1-spec = 1-file (`layout:` rows are opt-in in `lockstep.yaml`), so
   normal `.py` edits and new files are never blocked mid-turn (the `layout` check itself stays `block` for
@@ -55,7 +51,7 @@ Capabilities (synced by `uv run lockstep check project`; never edit between the 
   `<!-- lockstep facts: -->` blocks are refused by `PreToolUse` (`lockstep-hook`), while `PostToolUse`
   (`lockstep refresh`) and `uv run lockstep check project` keep `docs/INDEX.md` and `docs/generated/files.md` current automatically across Claude Code
   (`.claude/settings.json`), Codex (`.codex/hooks.json`), and Antigravity CLI (`.agents/hooks.json`).
-- Write the failing test before the code, marked `@pytest.mark.req("<capability>/<scenario>")`.
+- Write tests for each behavior scenario, marked `@pytest.mark.req("<capability>/<scenario>")`.
 - Each module or function that implements a requirement states `Implements: <capability>/<requirement>` in its
   docstring; `project.docstring_text` defaults to `false` under `profile: lean` (set `project: {docstring_text: true}`
   or `profile: full` in `lockstep.yaml` to also sync concise `Requirement text (generated):` blocks into docstrings).
@@ -72,40 +68,26 @@ Capabilities (synced by `uv run lockstep check project`; never edit between the 
   maintains one current-state `docs/REVIEW_BRIEF.md` (edited in place, never dated snapshots) holding
   the deliverable summary, domain practitioner bar, methodology, mechanically verified local numbers
   and audits, and known limits so external reviewers have full context in one file.
-- Commit hooks stay fast (`<3s`, secret/env checks only — never `make fast`). `make fast` runs on push; `ship` runs `make fast` (doc-only branches) or `make check` (code/spec branches) before merging.
+- Commit hooks stay fast (`<3s`, secret/env checks only — never slow lint/test suites). Cross-platform `lockstep pre-push`
+  and `ruff` checks run on push; `ship` runs `lockstep.yaml` `ship.check` before merging.
 
 ## When a check refuses
 
 Run the failing command again from the repository root after applying the fix.
-`make check` first runs `make docs-specs` and `make fast`, then the merge checks below.
-If a command is missing, install the named tool or run `uv sync` for a project dependency.
+`uv run lockstep pre-push` runs every check enabled by `profile: lean | full` and `checks:` in `lockstep.yaml`, plus architecture and document-home layout checks.
+If a command is missing, run `uv sync` for a project dependency.
 
 | Command or message | What to fix |
 | --- | --- |
-| `make docs-specs` | Keep each capability at `openspec/specs/<capability>/spec.md`. This target links those files into `docs/specs/`; check the destination permissions if it cannot write. |
-| `lockstep check trace` | For an unimplemented requirement, add `Implements: <capability>/<requirement>` to the implementing module or function docstring (or to its `layout:` row if the repo opts into `layout:`). For an untested scenario, add a test with its `@pytest.mark.req("<capability>/<scenario>")` marker. Correct unknown IDs in the marker or implementation reference. |
-| `lockstep check sources` | Add a `Source:` line that names the actual decision or states the basis for an inference. |
+| `lockstep pre-push` | Runs `layout`, `contract-lock`, `arch check`, and all checks enabled in `lockstep.yaml` (`docs` and `maintainability` under `profile: lean`; additional checks when opted in or under `profile: full`). Fix the reported sub-check and re-run. |
 | `lockstep check project --check` | For `RESULT project stale=<n>`, run `uv run lockstep check project`, review the rewrites, and commit any tracked changes. |
 | `ruff check src tests` | Fix the reported lint finding in Python source or tests (avoid blanket suppressions). |
-| `lint-imports --no-cache` | Move the dependency to an allowed direction. If the intended architecture changed, update the diagram and run `uv run lockstep check arch gen`. |
-| `make typecheck-fast` (`ty`) | Fix the reported static type error under `src/`. If `ty` is missing, install via `uv tool install ty` (or keep `uvx` on `PATH`). |
-| `make lint-ast` (`ast-grep`) | Fix structural AST guard violations (`rules/ast-grep/`: no bare `except:`, no `shell=True`). If `ast-grep` is missing, install via `uv tool install ast-grep-cli`. |
-| `make mutation-diff` (`mutmut`) | Optional diff-scoped mutation check on changed `src/` modules (override with `MUTATION_TARGET=src/{{ package_name }}/core.py`); strengthen assertions to kill surviving mutants. |
-| `pydoclint src` | `DOC101`: document the missing arguments in the Google-style `Args:` section. `DOC201`: document the returned value in `Returns:`. `DOC301`: this template allows constructor docstrings; if the setting was lost, restore `allow-init-docstring = true` under `[tool.pydoclint]` so the constructor can also pass `interrogate`. |
-| `interrogate src` | Add meaningful docstrings to the reported modules, classes or functions, including constructors. |
-| `openspec validate --all --strict --no-interactive` | Correct the reported spec or change, including missing scenario headings or malformed delta sections. |
-| `.code2check/` and `pytest --junitxml=.code2check/junit.xml` | Ensure the directory is writable. Fix the failing behavior or collection error in the pytest output, then rerun the check to produce a fresh report. |
-| `lockstep check arch check` | Fix missing or invalid diagram entries or broken import contracts. Regenerate the import configuration from the diagram. |
-| `lockstep check test-first --base origin/main` | For `no-failing-test`, cover the new or changed scenario with a marked test that fails on the base. Use `existing=True` only for a new scenario documenting behavior already present on the base. |
-| `lockstep check changed --base origin/main` | Name the changed requirements in their plan. When `planning.gate` is enabled, add `Plan size: small` or `Plan size: full`; for any `Plan size: full`, add `Planning package: <path>` pointing to a committed package. |
-| `lockstep check suppressions --base origin/main` | Remove the new suppression or add a nearby comment explaining why it is necessary. |
-| `lockstep check maintainability --base origin/main` | Address the cited growth or complexity. For a file beyond its limit, put cohesive new behavior in a planned module. |
-| `lockstep check core-model` | Keep a `## Core Model` section in `AGENTS.md` (or mark the repo `prototype_exempt` / set `checks.core-model: off`). Skipped with a message on older Lockstep pins. |
-| `lockstep check seams` | When `checks.seams` is enabled (`warn`/`block`), fix missing `__all__`, untyped public functions/classes, or cross-seam imports. |
-| `lockstep check --repo . --base <ref>` | For `BLOCK`, move any misplaced Markdown file into a declared `document_homes:` folder (or declare the home in `lockstep.yaml`). When the repo opts into `layout:`, also fix any cited layout row or typed `exports:` entry. |
-| `lockstep check project` | Fix the underlying spec, layout or file error it reports. This step refreshes generated evidence for the docs build. |
-| `zensical build --strict` | Fix the named broken link, missing source or API symbol, or warning in the documentation config. Build again before merging. |
-
-If the optional planning gate reports `FAIL cold_review: missing` or a stale review, have the planning
-package reviewed independently and record the verdict and the revision read. A stale review alone
-produces a warning if the package otherwise validates. Other failures follow the configured gate mode.
+| `lockstep check arch check` / `lint-imports` | Move the dependency to an allowed direction. If the intended architecture changed, update `docs/architecture/model.c4` and run `uv run lockstep check arch gen`. |
+| `lockstep check docs` | Fix missing required `docs/` files, misplaced files under `docs/architecture/` or `docs/decisions/`, broken relative Markdown links, or missing `Status:` lines on governed modules. |
+| `lockstep check layout` | Move any misplaced Markdown file into a declared `document_homes:` folder (or declare the home in `lockstep.yaml`). |
+| `lockstep check maintainability` | Address the cited file size, unused symbol, banned import, or optional `max_prod_lines` ceiling. Split cohesive sub-behaviors into new modules and centralize shared plumbing. |
+| `lockstep check trace` *(opt-in / `profile: full`)* | Add `Implements: <capability>/<requirement>` to the implementing docstring and `@pytest.mark.req("<capability>/<scenario>")` to its test; correct unknown IDs. |
+| `lockstep check sources` *(opt-in / `profile: full`)* | Add a `Source:` line naming the stakeholder decision or basis for an inference. |
+| `lockstep check seams` *(opt-in)* | Fix missing `__all__`, untyped public functions/classes, or cross-seam imports. |
+| `lockstep check core-model` *(opt-in / `profile: full`)* | Keep a `## Core Model` section in `AGENTS.md` (or set `checks.core-model: off`). |
+| `pytest` | Fix the failing behavior or collection error in the pytest output, then rerun `uv run pytest -q`. |

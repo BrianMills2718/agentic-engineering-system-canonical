@@ -14,13 +14,15 @@ session_start:
 checks:
   docs: block
   maintainability: block
+ship:
+  check: "uv run pytest -q && uv run lockstep pre-push && uv run lockstep check project --check && uv run ruff check src tests"
 # docs:
 #   require_status_review: true
 #   decisions_allow_extra: []
 # project:
 #   docstring_text: true   # default false under `profile: lean`; copies concise spec text into Python docstrings
-maintainability:
-  max_prod_lines: 3000
+# maintainability:
+#   max_prod_lines: 10000  # optional hard ceiling on tracked production Python lines
 # planning:
 #   intent_check: warn     # default off under `profile: lean`; warn under `profile: full`
 # Ignored files `lockstep check project` rewrites; the worktree-cleanup add-on counts them as caches, so they do
@@ -50,8 +52,7 @@ document_homes:
   docs/decisions/: "Decision records: one accepted choice each, with its reason"
   docs/model/: "Domain models, semantic spectra, and system model traces"
   docs/planning/: "Planning ledgers and open questions"
-  docs/reference/: "The API reference page built from docstrings"
-  docs/specs/: "Generated: the documentation site's copy of openspec/specs (make docs-specs); never edit"
+  docs/reference/: "Module and API reference notes"
   openspec/: "Normative requirements (openspec/specs/) and change proposals (openspec/changes/)"
   research/: "Non-normative research: immutable research/raw/ inputs and synthesis (human promotion required for openspec/specs/)"
   proposals/: "Design and architecture proposals before promotion into openspec/"

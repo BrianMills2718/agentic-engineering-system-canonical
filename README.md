@@ -30,9 +30,7 @@ This repository holds the starter template ([copier.yml](copier.yml) and [templa
 uvx copier copy --trust gh:BrianMills2718/agentic-engineering-system-canonical <dir>
 ```
 
-It needs `git`, [uv](https://docs.astral.sh/uv/) (Python package runner), [OpenSpec](https://github.com/Fission-AI/OpenSpec) (`openspec`, spec CLI),
-[lefthook](https://github.com/evilmartians/lefthook) (git hooks), [gitleaks](https://github.com/gitleaks/gitleaks) (secret scanner), and
-[Node.js](https://nodejs.org/) (`npx`, used by LikeC4); `ship` also needs a logged-in GitHub CLI (`gh`). The template also wires `ruff` (linter), `import-linter --no-cache` (architecture import checker), Astral `ty` (fast type checker, `make typecheck-fast`), `ast-grep` (code-pattern rules, `make lint-ast`), and diff-scoped `mutmut` (mutation testing, `make mutation-diff`).
+It needs `git`, [uv](https://docs.astral.sh/uv/) (Python package runner), [gitleaks](https://github.com/gitleaks/gitleaks) (secret scanner), and for `ship` a logged-in GitHub CLI (`gh`); [lefthook](https://github.com/evilmartians/lefthook) and [Node.js](https://nodejs.org/) (`npx`, for LikeC4 CLI) are optional. Fresh copies ship a lean cross-platform stack (`pytest`, `ruff`, `import-linter`, and `lockstep pre-push` / `ship.check` working natively on Windows and Linux without POSIX `Makefile` assumptions).
 
 A fresh copy ships:
 - A lean `lockstep.yaml` (`profile: lean`) with `generated_wiki: true`, `file_index: true`, `checks.docs: block`, `checks.maintainability: block`, and standard `document_homes:` (with stricter checks and `profile: full` opt-in).
