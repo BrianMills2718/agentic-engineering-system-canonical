@@ -261,14 +261,10 @@ Tracked files grouped by area, with one-line summaries (and top-level Python exp
 | [template/docs/reference/api.md.jinja](../../template/docs/reference/api.md.jinja) | API reference |
 | [template/lefthook.yml.jinja](../../template/lefthook.yml.jinja) | Copier template |
 | [template/lockstep.yaml.jinja](../../template/lockstep.yaml.jinja) | Copier template |
-| [template/mkdocs.yml.jinja](../../template/mkdocs.yml.jinja) | Copier template |
 | [template/openspec/specs/core/spec.md](../../template/openspec/specs/core/spec.md) | Starter capability; replace it with the repository's first real behavior. |
 | [template/pyproject.toml.jinja](../../template/pyproject.toml.jinja) | Copier template |
 | [template/research/README.md](../../template/research/README.md) | Research (non-normative) |
 | [template/research/raw/.gitkeep](../../template/research/raw/.gitkeep) | Repository file |
-| [template/rules/ast-grep/no-bare-except.yml.jinja](../../template/rules/ast-grep/no-bare-except.yml.jinja) | Copier template |
-| [template/rules/ast-grep/no-subprocess-shell-true.yml.jinja](../../template/rules/ast-grep/no-subprocess-shell-true.yml.jinja) | Copier template |
-| [template/sgconfig.yml.jinja](../../template/sgconfig.yml.jinja) | Copier template |
 | [template/src/{{package_name}}/__init__.py.jinja](../../template/src/%7B%7Bpackage_name%7D%7D/__init__.py.jinja) | Copier template |
 | [template/src/{{package_name}}/cli.py.jinja](../../template/src/%7B%7Bpackage_name%7D%7D/cli.py.jinja) | Copier template |
 | [template/src/{{package_name}}/contracts.py.jinja](../../template/src/%7B%7Bpackage_name%7D%7D/contracts.py.jinja) | Copier template |

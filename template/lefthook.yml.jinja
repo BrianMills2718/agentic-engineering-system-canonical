@@ -35,7 +35,8 @@ post-commit:
         uv run --no-project python -c "import subprocess; subprocess.run('uv run lockstep check project'.split(), stdout=subprocess.DEVNULL)"
 pre-push:
   jobs:
-    # Commit hooks stay <3s (never run lockstep-fast or make fast in pre-commit). Push runs make fast; ship runs
-    # make fast (doc-only branches) or make check once at merge time and skips lockstep-fast via LEFTHOOK_EXCLUDE.
+    # Commit hooks stay <3s (never run lockstep-fast or make fast in pre-commit). Push runs cross-platform
+    # Lockstep + ruff checks; ship runs lockstep.yaml ship.check once at merge time and skips lockstep-fast
+    # via LEFTHOOK_EXCLUDE.
     - name: lockstep-fast
-      run: make fast
+      run: uv run lockstep pre-push && uv run lockstep check project --check && uv run ruff check src tests

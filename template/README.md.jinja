@@ -4,10 +4,9 @@
 
 Start with the [routing index](docs/INDEX.md), [file catalog](docs/generated/files.md), and [workflow guide](docs/GUIDE.md). Agents: [AGENTS.md](AGENTS.md).
 
-- Check everything: `make check` (`make fast` runs on push and on `ship`'s doc-only fast lane, including `ruff`, `lint-imports --no-cache`, `ty` via `make typecheck-fast`, and `ast-grep` via `make lint-ast`; `ship` runs `make check` before merging code/spec branches). Run diff-scoped mutation testing with `make mutation-diff`.
-- Read the docs as a site: `make docs`.
+- Check everything on Windows or Linux: `uv run pytest -q && uv run lockstep pre-push && uv run lockstep check project --check && uv run ruff check src tests` (the `ship.check` command in `lockstep.yaml`; `make fast` / `make check` wrap the same cross-platform commands).
 - See how everything links: `docs/status.md` (each requirement, the code that implements it with file and line,
-  and the tests for each scenario) and `docs/links.json` (the same links as data), both rebuilt by `make check`.
+  and the tests for each scenario) and `docs/links.json` (the same links as data), both rebuilt by `uv run lockstep check project`.
 - Derived navigation (`docs/INDEX.md` and `docs/generated/files.md`) stays fresh automatically (and optional
   `Requirement text (generated):` docstrings sync when `project: {docstring_text: true}` or `profile: full` is enabled):
   `.claude/settings.json`, `.codex/hooks.json`, and `.agents/hooks.json`
@@ -16,12 +15,10 @@ Start with the [routing index](docs/INDEX.md), [file catalog](docs/generated/fil
   trust the hook when Codex asks.
 - Settled decisions in [docs/decisions/DECISIONS.md](docs/decisions/DECISIONS.md) use `- Governs:` lines linking to
   the paths, folders (ending in `/`), or requirement and capability IDs they govern and appear in `docs/links.json`.
-- Merge cleanly with `uv run ship` from any feature worktree. `ship` runs `make check`, checks privacy and deletion guards, and merges via GitHub PR.
+- Merge cleanly with `uv run ship` from any feature worktree. `ship` runs `ship.check`, checks privacy and deletion guards, and merges via GitHub PR.
 
-Needs on the machine: [uv](https://docs.astral.sh/uv/), [OpenSpec](https://github.com/Fission-AI/OpenSpec)
-(`openspec`), [lefthook](https://github.com/evilmartians/lefthook), [gitleaks](https://github.com/gitleaks/gitleaks), [Node.js](https://nodejs.org/) (`npx`, for the diagram check),
-[GitHub CLI](https://cli.github.com/) (`gh`, logged in, for `ship`), and a
-git user name and email (global, or answered when the repository was made).
+Needs on the machine: `git`, [uv](https://docs.astral.sh/uv/), [gitleaks](https://github.com/gitleaks/gitleaks),
+[GitHub CLI](https://cli.github.com/) (`gh`, logged in, for `ship`), and a git user name and email (global, or answered when the repository was made). Optional: [lefthook](https://github.com/evilmartians/lefthook) for running `.githooks/` via `lefthook.yml`, and [Node.js](https://nodejs.org/) (`npx`) if you validate `.c4` diagrams with LikeC4 CLI instead of Lockstep's built-in parser.
 
 Moved the folder? Run `uv sync --reinstall` once: the Python environment in `.venv` records its folder, so the
 commit check cannot start `lockstep` until it is rebuilt. The git hooks themselves move with the folder.

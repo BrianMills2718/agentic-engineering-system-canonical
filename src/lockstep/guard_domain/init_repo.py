@@ -16,7 +16,7 @@ The hook and lefthook commands install Lockstep from a git address with `uvx`, s
 The hook command sets no `PCW_MODE`; an earlier init's `PCW_MODE=block` command is rewritten only when lockstep.yaml
 already has a `guard:` section, so an installed repository never drops from refusing to warning unasked.
 
-Status: Active on Windows and Linux; resolves editable-repo HEAD (with updated fallback pin), installs `profile: lean` (with `maintainability: block`), cross-platform `lockstep pre-push`, editor hooks, and warns when git hooks are inactive.
+Status: Active on Windows and Linux; resolves editable-repo HEAD (fallback pinned to PR 5 canonical ref), installs `profile: lean` (with `maintainability: block`), cross-platform `lockstep pre-push`, editor hooks, and warns when git hooks are inactive.
 
 Implements: init-repo/fresh-and-initialized-repositories-start-with-a-default-max-prod-lines-budget
 Implements: init-repo/fresh-template-agents-md-seeds-core-model-and-auto-synced-openspec-index
@@ -44,7 +44,7 @@ from lockstep.plumbing.side_file import guard_mode
 from lockstep.plumbing.sprawl_io import default_max_prod_lines
 
 SOURCE = "git+https://github.com/BrianMills2718/agentic-engineering-system-canonical"
-_PINNED_FALLBACK_REF = "472385646e3277f2656aec33db752cf1da47df97"
+_PINNED_FALLBACK_REF = "c175a1f092eede6d9e894f832db4c635d25ce42f"
 OWNER_PLACEHOLDER = "YOUR-GITHUB-OWNER"
 HOOK_NAMES = ("lockstep-hook", "pcw-hook")
 

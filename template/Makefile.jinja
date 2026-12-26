@@ -1,95 +1,13 @@
-{# Implements: starter-template/fresh-copies-ship-the-piloted-off-the-shelf-verification-stack #}
-.PHONY: check fast docs docs-specs typecheck-fast lint-ast mutation-diff
+{# Implements: starter-template/fresh-copies-ship-the-lean-cross-platform-verification-stack #}
+.PHONY: check fast
 # Git hooks export these (in worktrees especially); they would leak into tests' own throwaway repos.
 unexport GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE GIT_PREFIX GIT_COMMON_DIR GIT_OBJECT_DIRECTORY
-# Each OpenSpec capability appears in the docs site through a file link (Zensical skips folder links).
-docs-specs:
-	@for f in docs/specs/*/spec.md; do [ -L "$$f" ] && [ ! -e "$$f" ] && rm -f "$$f" && rmdir "$$(dirname "$$f")" 2>/dev/null || true; done
-	@for d in openspec/specs/*/; do [ -d "$$d" ] || continue; c=$$(basename $$d); mkdir -p docs/specs/$$c; ln -sfn ../../../openspec/specs/$$c/spec.md docs/specs/$$c/spec.md; done
-# Fast push/doc-lane checks: run on pre-push and on ship's doc-only fast lane (never in pre-commit).
+# Fast push/doc-lane checks: cross-platform Lockstep pre-push + projection freshness + ruff (never in pre-commit).
 fast:
-	uv run lockstep check trace
-	uv run lockstep check sources
+	uv run lockstep pre-push
 	uv run lockstep check project --check
-	uv run lockstep check layout
-	uv run lockstep check docs
-	uv run lockstep check docmeta
 	uv run ruff check src tests
-	uv run lint-imports --no-cache
-	$(MAKE) --no-print-directory typecheck-fast
-	$(MAKE) --no-print-directory lint-ast
-	uv run pydoclint src
-	uv run interrogate src
-	openspec validate --all --strict --no-interactive
-# Everything, run before merging. Lockstep status reads results from .code2check/ (its old name, still the path).
-check: docs-specs fast
-	mkdir -p .code2check && rm -f .code2check/junit.xml
-	printf '{"commit": "%s", "clean": %s}\n' "$$(git rev-parse HEAD)" "$$(test -z "$$(git status --porcelain)" && echo true || echo false)" > .code2check/run.json
-	@# On a test failure, still write docs/generated/wiki/results.md (pass or fail per requirement) and record the tested
-	@# tree before stopping.
-	uv run pytest --junitxml=.code2check/junit.xml || { status=$$?; uv run lockstep check project; uv run lockstep record-tree || echo "record-tree: tree not recorded (see its message; an older Lockstep lacks it: uv lock --upgrade-package agentic-engineering-system); results then count only on a clean tree"; exit $$status; }
-	uv run lockstep check arch check
-	uv run lockstep check test-first --base origin/main
-	uv run lockstep check changed --base origin/main
-	uv run lockstep check suppressions --base origin/main
-	uv run lockstep check maintainability --base origin/main
-	uv run lockstep check seams
-	@# core-model needs a Lockstep that knows it; an older pin is skipped until `uv lock --upgrade-package agentic-engineering-system`.
-	if uv run lockstep check core-model --help >/dev/null 2>&1; then uv run lockstep check core-model --base origin/main; else echo "core-model: skipped (pinned Lockstep predates it)"; fi
-	@# Whole-tree check: every file under a governed folder has a layout row in lockstep.yaml (Codex has no refusing hook).
-	@base=$$(git merge-base origin/main HEAD 2>/dev/null || git rev-list --max-parents=0 HEAD 2>/dev/null | tail -n 1); \
-	if [ -z "$$base" ]; then echo "whole-tree check skipped: no commit yet"; else uv run lockstep check --repo . --base "$$base"; fi
-	uv run lockstep check project
-	@# The tree of the files just tested and regenerated: committing exactly these keeps the results for that commit.
-	uv run lockstep record-tree || echo "record-tree: tree not recorded (see its message; an older Lockstep lacks it: uv lock --upgrade-package agentic-engineering-system); results then count only on a clean tree"
-	uv run python -m lockstep.checks_domain.project_wiki
-	uv run lockstep check docmeta
-	uv run zensical build --strict
-# docs/status.md is build output (ignored by git): `lockstep check project` writes it before each docs build.
-docs: docs-specs
-	uv run lockstep check project
-	uv run zensical serve
-# Fast static typecheck via Astral ty (prefers installed binary, falls back to uvx, fails closed if neither exists).
-typecheck-fast:
-	@py_arg=""; if [ -x .venv/bin/python ]; then py_arg="--python .venv/bin/python"; fi; \
-	if command -v ty >/dev/null 2>&1; then \
-	  ty check $$py_arg src; \
-	elif command -v uvx >/dev/null 2>&1; then \
-	  uvx ty check $$py_arg src; \
-	else \
-	  echo "typecheck-fast: ty is not installed (install via: uv tool install ty)" >&2; exit 2; \
-	fi
-# Structural AST guard rules via ast-grep (prefers installed binary, falls back to uvx, fails closed if neither exists).
-lint-ast:
-	@if command -v ast-grep >/dev/null 2>&1; then \
-	  ast-grep scan; \
-	elif command -v uvx >/dev/null 2>&1; then \
-	  uvx --from ast-grep-cli ast-grep scan; \
-	else \
-	  echo "lint-ast: ast-grep is not installed (install via: uv tool install ast-grep-cli)" >&2; exit 2; \
-	fi
-# Diff-scoped mutation testing via mutmut (override with MUTATION_TARGET=src/{{ package_name }}/core.py).
-MUTATION_TARGET ?=
-mutation-diff:
-	@targets="$(MUTATION_TARGET)"; \
-	if [ -z "$$targets" ]; then \
-	  targets=$$(git diff --name-only --diff-filter=AM origin/main -- 'src/{{ package_name }}/*.py' 'src/{{ package_name }}/**/*.py' 2>/dev/null || true); \
-	fi; \
-	if [ -z "$$targets" ]; then \
-	  targets="src/{{ package_name }}/core.py"; \
-	fi; \
-	patterns=""; \
-	for t in $$targets; do \
-	  [ -f "$$t" ] || continue; \
-	  mod=$$(printf '%s' "$$t" | sed 's|^src/||; s|\.py$$||; s|/|.|g'); \
-	  patterns="$$patterns $${mod}.*"; \
-	done; \
-	if [ -z "$$patterns" ]; then echo "mutation-diff: no Python targets to mutate"; exit 0; fi; \
-	echo "Running diff-scoped mutmut on:$$patterns"; \
-	if [ -x .venv/bin/mutmut ]; then \
-	  .venv/bin/mutmut run $$patterns; \
-	elif command -v uv >/dev/null 2>&1; then \
-	  uv run --with 'mutmut==3.8.1' mutmut run $$patterns; \
-	else \
-	  echo "mutation-diff: mutmut is not installed (install via: uv sync --extra mutation)" >&2; exit 2; \
-	fi
+# Full local check (cross-platform; matches lockstep.yaml ship.check plus junit/results tracking).
+check: fast
+	uv run python -c "import json, pathlib, subprocess; p = pathlib.Path('.code2check'); p.mkdir(exist_ok=True); (p / 'junit.xml').unlink(missing_ok=True); commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip(); clean = not subprocess.check_output(['git', 'status', '--porcelain'], text=True).strip(); (p / 'run.json').write_text(json.dumps({'commit': commit, 'clean': clean}) + '\n', encoding='utf-8')"
+	uv run python -c "import subprocess, sys; rc = subprocess.run('uv run pytest --junitxml=.code2check/junit.xml'.split()).returncode; subprocess.run('uv run lockstep check project'.split()); subprocess.run('uv run lockstep record-tree'.split()); sys.exit(rc)"

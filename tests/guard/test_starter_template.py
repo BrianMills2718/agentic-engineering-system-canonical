@@ -130,7 +130,7 @@ def test_a_commit_in_a_fresh_copy_rewrites_the_results_page(tmp_path):
     hooks = (out / "lefthook.yml").read_text()
     assert "post-commit:" in hooks and "lockstep check project" in hooks.split("post-commit:", 1)[1]
     make = (out / "Makefile").read_text()
-    assert make.count("lockstep record-tree") == 2  # after the last rewrite, and on a test failure
+    assert "lockstep check project" in make and "lockstep record-tree" in make
     assert "docs/generated/wiki/results.md" in (out / ".gitignore").read_text(encoding="utf-8").splitlines()
 
 
@@ -164,9 +164,15 @@ def test_default_and_workspace_copies_omit_lockstep_fast_from_pre_commit_and_kee
         post_jobs = hooks["post-commit"]["jobs"]
         assert any(j["name"] == "results-page" and "lockstep check project" in j["run"] for j in post_jobs), label
         push_jobs = hooks["pre-push"]["jobs"]
-        assert any(j["name"] == "lockstep-fast" and j["run"].strip() == "make fast" for j in push_jobs), label
+        assert any(
+            j["name"] == "lockstep-fast"
+            and "uv run lockstep pre-push" in j["run"]
+            and "lockstep check project --check" in j["run"]
+            and "ruff check src tests" in j["run"]
+            for j in push_jobs
+        ), label
         agents = (out / "AGENTS.md").read_text(encoding="utf-8")
-        assert "runs on commit" not in agents and "`make fast` runs on push" in agents, label
+        assert "runs on commit" not in agents and "lockstep pre-push" in agents and "run on push" in agents, label
 
 
 @pytest.mark.req("starter-template/fresh-copy-ships-portable-decisions-md-with-ruled-out-table")
@@ -266,7 +272,8 @@ def test_a_fresh_copy_refuses_an_unplanned_source_file(tmp_path):
     for settings in (".claude/settings.json", ".codex/hooks.json"):
         post = json.loads((out / settings).read_text())["hooks"]["PostToolUse"]
         assert any("lockstep refresh" in h["command"] for row in post for h in row["hooks"]), settings
-    assert "lockstep check --repo . --base" in (out / "Makefile").read_text()
+    assert "uv run lockstep pre-push" in (out / "Makefile").read_text()
+    assert "maintainability" not in plan and "ship" in plan and "lockstep pre-push" in plan["ship"]["check"]
 
 
 @pytest.mark.slow
@@ -328,8 +335,12 @@ def test_an_update_of_an_older_copy_keeps_it_without_a_plan(tmp_path):
 @pytest.mark.slow
 @pytest.mark.req("starter-template/a-default-copy-with-no-remote-passes-make-check", existing=True)
 def test_a_default_copy_with_no_remote_passes_make_check(tmp_path):
-    if not (shutil.which("uvx") and shutil.which("openspec")):
-        pytest.skip("uvx or openspec is not installed")
+    import yaml
+
+    from lockstep.plumbing.shell_exec import shell_command
+
+    if not shutil.which("uvx"):
+        pytest.skip("uvx is not installed")
     src = tmp_path / "src"
     src.mkdir()
     shutil.copy(ROOT / "copier.yml", src)
@@ -345,27 +356,11 @@ def test_a_default_copy_with_no_remote_passes_make_check(tmp_path):
     for command in (["uv", "build", "--wheel"], ["uv", "run", "python", "-c", "import demo; import demo.core"]):
         result = subprocess.run(command, cwd=out, capture_output=True, text=True, env=env, timeout=180)
         assert result.returncode == 0, result.stdout + result.stderr
-    constructor = out / ".code2check" / "constructor.py"
-    constructor.parent.mkdir(exist_ok=True)
-    constructor.write_text(
-        '"""Example for the generated documentation linter settings."""\n\n'
-        'class Example:\n'
-        '    """Store a value."""\n\n'
-        '    def __init__(self, value: str) -> None:\n'
-        '        """Set the initial value.\n\n'
-        '        Args:\n'
-        '            value: The initial value.\n'
-        '        """\n'
-        '        self.value = value\n',
-    )
-    for linter in ("pydoclint", "interrogate"):
-        result = subprocess.run(
-            ["uv", "run", linter, str(constructor)], cwd=out, capture_output=True, text=True, env=env, timeout=60,
-        )
-        assert result.returncode == 0, result.stdout + result.stderr
     _git(out, "add", "-A")
     _git(out, "commit", "-qm", "first", "--no-verify")
-    done = subprocess.run(["make", "check"], cwd=out, capture_output=True, text=True, env=env, timeout=900)
+    ship_check = yaml.safe_load((out / "lockstep.yaml").read_text(encoding="utf-8"))["ship"]["check"]
+    check_argv = ["make", "check"] if shutil.which("make") else shell_command(ship_check)
+    done = subprocess.run(check_argv, cwd=out, capture_output=True, text=True, env=env, timeout=900)
     assert done.returncode == 0, done.stdout[-3000:] + done.stderr[-3000:]
     assert (out / "docs/INDEX.md").is_file() and (out / "docs/generated/files.md").is_file()
     (out / "src/demo/extra.py").write_text('"""A normal module added without layout rows."""\n')
@@ -373,21 +368,20 @@ def test_a_default_copy_with_no_remote_passes_make_check(tmp_path):
     subprocess.run(["uv", "run", "lockstep", "check", "project"], cwd=out, check=True, capture_output=True, text=True, env=env, timeout=180)
     _git(out, "add", "-A")
     _git(out, "commit", "-qm", "extra", "--no-verify")
-    allowed = subprocess.run(["make", "check"], cwd=out, capture_output=True, text=True, env=env, timeout=900)
+    allowed = subprocess.run(check_argv, cwd=out, capture_output=True, text=True, env=env, timeout=900)
     assert allowed.returncode == 0, allowed.stdout[-2000:] + allowed.stderr[-2000:]
 
 
 @pytest.mark.req("starter-template/a-fresh-copy-has-the-wiki-and-checks-it")
 def test_a_fresh_copy_has_the_wiki_and_checks_it(tmp_path):
     out = render(tmp_path)
-    assert "generated_wiki: true" in (out / "lockstep.yaml").read_text(encoding="utf-8")
-    assert "docs: block" in (out / "lockstep.yaml").read_text(encoding="utf-8")
+    cfg_text = (out / "lockstep.yaml").read_text(encoding="utf-8")
+    assert "generated_wiki: true" in cfg_text and "docs: block" in cfg_text and "ship:" in cfg_text
     assert not (out / "wiki/index.md").exists()
     assert "index.md" not in {p.name for p in (out / "docs").iterdir()}
     makefile = (out / "Makefile").read_text(encoding="utf-8")
-    fast_body = makefile.split("\nfast:\n", 1)[1].split("\ncheck:", 1)[0]
-    assert "lockstep check layout" in fast_body and "lockstep check docs" in fast_body and "lockstep check docmeta" in fast_body
-    assert "python -m lockstep.checks_domain.project_wiki" in makefile and "lockstep check docmeta" in makefile
+    fast_body = makefile.split("\nfast:\n", 1)[1].split("\n# Full local check", 1)[0]
+    assert "uv run lockstep pre-push" in fast_body and "uv run lockstep check project --check" in fast_body
     for name in ("AGENTS.md", "docs/GUIDE.md", "README.md"):
         text = (out / name).read_text(encoding="utf-8")
         assert "docs/INDEX.md" in text and "docs/generated/files.md" in text, name
@@ -454,10 +448,9 @@ def test_a_fresh_copy_has_its_homes_and_no_misplaced_document(tmp_path):
     assert "research/" in agents and "docs/generated/" in agents
     _git(out, "init", "-q", "-b", "main")
     project_docs(out)
-    # what the skipped copier tasks would write: the docs site's copy of the specs and optional UI model
-    for rel in ("docs/specs/core/spec.md", "docs/UI_MODEL.md"):
-        (out / rel).parent.mkdir(parents=True, exist_ok=True)
-        (out / rel).write_text("# x\n", encoding="utf-8")
+    # optional UI model home
+    (out / "docs/UI_MODEL.md").parent.mkdir(parents=True, exist_ok=True)
+    (out / "docs/UI_MODEL.md").write_text("# x\n", encoding="utf-8")
     _git(out, "add", "-A")
     assert misplaced_documents(out) == []
     assert whole_tree_check(out)["decision"] == "allow"
@@ -585,101 +578,49 @@ def test_fresh_copier_copy_includes_portable_criteria_list_starter(tmp_path):
     assert "{% if _copier_operation == 'update' %}docs/REVIEW_BRIEF.md{% endif %}" in copier_text
 
 
-@pytest.mark.req("starter-template/fresh-copy-includes-ty-ast-grep-rules-ruff-import-linter-no-cache-and-diff-scoped-mutmut", existing=True)
-def test_fresh_copy_includes_piloted_verification_stack(tmp_path):
+@pytest.mark.req("starter-template/fresh-copy-ships-lean-pytest-ruff-import-linter-and-cross-platform-ship-check")
+def test_fresh_copy_ships_lean_cross_platform_verification_stack(tmp_path):
     import tomllib
     import yaml
 
     out = render(tmp_path)
     makefile = (out / "Makefile").read_text(encoding="utf-8")
-    assert "ruff check src tests" in makefile
-    assert "lint-imports --no-cache" in makefile
-    assert "typecheck-fast:" in makefile and "ty check" in makefile
-    assert "lint-ast:" in makefile and "ast-grep scan" in makefile
-    assert "mutation-diff:" in makefile and "git diff --name-only" in makefile and "mutmut run" in makefile
+    assert "uv run lockstep pre-push" in makefile
+    assert "uv run lockstep check project --check" in makefile
+    assert "uv run ruff check src tests" in makefile
+    for retired in ("ln -sfn", "docs-specs", "pydoclint", "interrogate", "zensical", "ty check", "ast-grep", "mutmut"):
+        assert retired not in makefile, retired
 
     pyproject = tomllib.loads((out / "pyproject.toml").read_text(encoding="utf-8"))
     dev_deps = pyproject["dependency-groups"]["dev"]
-    assert any(d.startswith("ruff") for d in dev_deps)
-    assert any(d.startswith("import-linter") for d in dev_deps)
+    assert [d.split(">=")[0] for d in dev_deps] == ["agentic-engineering-system", "pytest", "ruff", "import-linter"]
+    assert "optional-dependencies" not in pyproject["project"]
     assert "ruff" in pyproject["tool"]
-    assert pyproject["tool"]["ty"]["src"]["include"] == ["src/demo"]
-    assert pyproject["tool"]["mutmut"]["source_paths"] == ["src/demo/"]
-    assert any(d.startswith("mutmut") for d in pyproject["project"]["optional-dependencies"]["mutation"])
+    for retired_tool in ("pydoclint", "interrogate", "ty", "mutmut"):
+        assert retired_tool not in pyproject["tool"], retired_tool
 
-    sg = yaml.safe_load((out / "sgconfig.yml").read_text(encoding="utf-8"))
-    assert sg["ruleDirs"] == ["rules/ast-grep"]
-    bare = yaml.safe_load((out / "rules/ast-grep/no-bare-except.yml").read_text(encoding="utf-8"))
-    shell_rule = yaml.safe_load((out / "rules/ast-grep/no-subprocess-shell-true.yml").read_text(encoding="utf-8"))
-    assert bare["id"] == "no-bare-except" and bare["rule"]["kind"] == "except_clause"
-    assert shell_rule["id"] == "no-subprocess-shell-true" and shell_rule["rule"]["kind"] == "call"
-    assert shell_rule["rule"]["has"]["has"]["kind"] == "keyword_argument"
+    for obsolete in ("mkdocs.yml", "sgconfig.yml", "rules/ast-grep"):
+        assert not (out / obsolete).exists(), obsolete
+
+    lockstep_cfg = yaml.safe_load((out / "lockstep.yaml").read_text(encoding="utf-8"))
+    assert "maintainability" not in lockstep_cfg
+    assert "uv run pytest -q" in lockstep_cfg["ship"]["check"]
+    assert "uv run lockstep pre-push" in lockstep_cfg["ship"]["check"]
+
+    copier_text = (ROOT / "copier.yml").read_text(encoding="utf-8")
+    assert "make docs-specs" not in copier_text and "openspec init" not in copier_text
 
     gitignore = (out / ".gitignore").read_text(encoding="utf-8").splitlines()
-    assert "mutants/" in gitignore and ".mutmut-cache" in gitignore
+    for retired_ignore in ("mutants/", ".mutmut-cache", "site/"):
+        assert retired_ignore not in gitignore, retired_ignore
 
     hooks = yaml.safe_load((out / "lefthook.yml").read_text(encoding="utf-8"))
     assert [j["name"] for j in hooks["pre-commit"]["jobs"]] == ["no-env-file", "secrets-staged"]
     assert (out / "docs/decisions/DECISIONS.md").is_file()
 
-    for rel in ("Makefile", "pyproject.toml", "sgconfig.yml", "rules/ast-grep/no-bare-except.yml",
-                "rules/ast-grep/no-subprocess-shell-true.yml", ".gitignore", "AGENTS.md"):
+    for rel in ("Makefile", "pyproject.toml", "lockstep.yaml", ".gitignore", "AGENTS.md"):
         text = (out / rel).read_text(encoding="utf-8").replace(LOCKSTEP_URL, "")
         assert _OWNER.search(text) is None, rel
-
-
-@pytest.mark.skip_ok("ast-grep is optional on Windows hosts")
-@pytest.mark.req("starter-template/rendered-ast-grep-rules-flag-bare-except-and-generalized-shell-true-calls", existing=True)
-def test_rendered_ast_grep_rules_flag_bare_except_and_generalized_shell_true_calls(tmp_path):
-    if not shutil.which("ast-grep"):
-        pytest.skip("ast-grep is not installed")
-    out = render(tmp_path)
-    clean = subprocess.run(["ast-grep", "scan"], cwd=out, capture_output=True, text=True, timeout=60)
-    assert clean.returncode == 0, clean.stdout + clean.stderr
-
-    (out / "src/demo/bad.py").write_text(
-        '"""Intentional violations for ast-grep guard test."""\n'
-        "from subprocess import run as exec_cmd\n\n"
-        "def bad() -> None:\n"
-        '    exec_cmd("echo hi", shell=True)\n'
-        "    try:\n"
-        "        pass\n"
-        "    except:\n"
-        "        pass\n",
-        encoding="utf-8",
-    )
-    bad = subprocess.run(["ast-grep", "scan"], cwd=out, capture_output=True, text=True, timeout=60)
-    combined = bad.stdout + bad.stderr
-    assert bad.returncode != 0
-    assert "no-bare-except" in combined and "no-subprocess-shell-true" in combined
-
-
-@pytest.mark.skip_ok("requires POSIX sh and symlinks")
-@pytest.mark.req("starter-template/typecheck-fast-and-lint-ast-fail-closed-with-install-hints-when-tools-are-absent", existing=True)
-def test_typecheck_fast_and_lint_ast_fail_closed_with_install_hints_when_tools_are_absent(tmp_path):
-    make_bin = shutil.which("make")
-    sh_bin = shutil.which("sh")
-    if not (make_bin and sh_bin):
-        pytest.skip("make or sh is not installed")
-    out = render(tmp_path)
-    emptybin = tmp_path / "emptybin"
-    emptybin.mkdir()
-    try:
-        (emptybin / "make").symlink_to(make_bin)
-        (emptybin / "sh").symlink_to(sh_bin)
-    except OSError as exc:
-        if getattr(exc, "winerror", None) == 1314:
-            pytest.skip("Windows requires symlink privilege")
-        raise
-    env = {"PATH": str(emptybin), "HOME": str(tmp_path)}
-
-    ty_run = subprocess.run([make_bin, "typecheck-fast"], cwd=out, env=env, capture_output=True, text=True, timeout=30)
-    assert ty_run.returncode != 0
-    assert "uv tool install ty" in (ty_run.stdout + ty_run.stderr)
-
-    sg_run = subprocess.run([make_bin, "lint-ast"], cwd=out, env=env, capture_output=True, text=True, timeout=30)
-    assert sg_run.returncode != 0
-    assert "uv tool install ast-grep-cli" in (sg_run.stdout + sg_run.stderr)
 
 
 @pytest.mark.req("init-repo/fresh-copy-agents-md-includes-core-model-above-ui-object-model-and-lockstep-specs-markers", existing=True)
@@ -702,7 +643,7 @@ def test_fresh_copy_agents_md_includes_core_model_above_ui_object_model_and_spec
     assert instructions.check(out, chain=[]).findings == []
     assert "AGENTS.md" not in project(out, check=True)
     makefile = (out / "Makefile").read_text(encoding="utf-8")
-    assert "lockstep check core-model --base origin/main" in makefile
+    assert "uv run lockstep pre-push" in makefile
 
 
 @pytest.mark.req("starter-template/default-copy-uses-cross-platform-hooks-and-embeds-the-arch-diagram-markers")
@@ -718,10 +659,11 @@ def test_default_copy_uses_cross_platform_hooks_and_embeds_arch_diagram_markers(
     assert "docs/index.md" not in lockstep_yaml
     assert "specs: false" in lockstep_yaml
     pyproject_text = (out / "pyproject.toml").read_text(encoding="utf-8")
-    assert 'rev = "05d7ea0dc442eaf5e8b30a78ad486505d24b61c3"' in pyproject_text and 'branch = "main"' not in pyproject_text
+    assert 'rev = "c175a1f092eede6d9e894f832db4c635d25ce42f"' in pyproject_text and 'branch = "main"' not in pyproject_text
     assert "uv run lockstep layout" not in (out / "AGENTS.md").read_text(encoding="utf-8")
-    assert "mutmut==3.8.1" in (out / "Makefile").read_text(encoding="utf-8")
-    agents_hooks = (out / ".agents/hooks.json").read_text(encoding="utf-8")
-    assert "'wiki/index.md'" not in agents_hooks and "'generated/INDEX.md'" not in agents_hooks
+    for hook_rel in (".agents/hooks.json", ".claude/settings.json", ".codex/hooks.json"):
+        hook_text = (out / hook_rel).read_text(encoding="utf-8")
+        assert "'generated/INDEX.md'" not in hook_text and "'generated/wiki/index.md'" not in hook_text, hook_rel
+    assert "'wiki/index.md'" not in (out / ".agents/hooks.json").read_text(encoding="utf-8")
 
 
