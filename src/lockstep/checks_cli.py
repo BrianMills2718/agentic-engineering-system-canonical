@@ -24,7 +24,7 @@ from lockstep.checks_domain import (
     check_seams as seams, check_show as show, check_sources as sources, check_suppressions as suppressions,
     check_test_first as test_first, check_trace as trace, project_docstrings as project, status_report as status,
 )
-from lockstep.plumbing.checks_config import CHECK_NAMES, Config, ConfigError, load
+from lockstep.plumbing.checks_config import CHECK_NAMES, Config, ConfigError, PRE_PUSH_CHECKS, load
 from lockstep.plumbing.git_io import default_merge_base
 from lockstep.plumbing.hook_io import log_check_run
 from lockstep.ship_domain.prior_art import ENFORCED_FROM
@@ -407,9 +407,6 @@ def run(argv: list[str]) -> int:
     return status
 
 
-_PRE_PUSH_SKIP = frozenset({"arch", "test-first", "project", "layout"})
-
-
 def _git_ok(root: Path, ref: str) -> bool:
     return subprocess.run(["git", "-C", str(root), "rev-parse", "-q", "--verify", ref],
                           capture_output=True, text=True, encoding="utf-8", errors="replace").returncode == 0
@@ -434,6 +431,6 @@ def run_pre_push(argv: list[str]) -> int:
         if (rc := pre_push_check(root, base)) != 0: return rc
     if (root / ".importlinter").is_file() or any((root / "docs/architecture").glob("*.c4")):
         if (rc := run(["arch", "check", "--repo", str(root)])) != 0: return rc
-    for name in CHECK_NAMES:
-        if name not in _PRE_PUSH_SKIP and (rc := run([name, "--repo", str(root)])) != 0: return rc
+    for name in PRE_PUSH_CHECKS:
+        if (rc := run([name, "--repo", str(root)])) != 0: return rc
     return 0

@@ -87,7 +87,7 @@ def test_the_copy_and_order_targets_fail_when_their_check_cannot_run() -> None:
 
 
 def test_verify_check_trace_fails_when_trace_subprocess_crashes(tmp_path: Path, monkeypatch) -> None:
-    from lockstep.plumbing import verify
+    from lockstep import verify
 
     monkeypatch.setattr(
         verify,

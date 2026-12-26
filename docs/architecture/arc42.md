@@ -92,6 +92,34 @@ flowchart TD
     ls_ship -->|"imports"| ls_plumbing
 ```
 
+#### Checks domain acyclic projection pipeline (lockstep.checks_domain)
+
+```mermaid
+flowchart TD
+    ls_checks_check_arch["Arch check (lockstep.checks_domain.check_arch)"]
+    ls_checks_check_core_model["Core model check (lockstep.checks_domain.check_core_model)"]
+    ls_checks_check_docs["Docs check (lockstep.checks_domain.check_docs)"]
+    ls_checks_check_sources["Sources check (lockstep.checks_domain.check_sources)"]
+    ls_checks_check_trace["Trace check (lockstep.checks_domain.check_trace)"]
+    ls_checks_project_docstrings["Project docstrings (lockstep.checks_domain.project_docstrings)"]
+    ls_checks_project_facts["Project facts (lockstep.checks_domain.project_facts)"]
+    ls_checks_project_wiki["Project wiki & catalog (lockstep.checks_domain.project_wiki)"]
+    ls_checks_routing_index["Routing index (lockstep.checks_domain.routing_index)"]
+    ls_checks_status_report["Status report (lockstep.checks_domain.status_report)"]
+    ls_checks_check_docs -->|"validates docstring Status: lines"| ls_checks_routing_index
+    ls_checks_project_docstrings -->|"syncs AGENTS.md spec block"| ls_checks_check_core_model
+    ls_checks_project_docstrings -->|"renders declared fact blocks"| ls_checks_project_facts
+    ls_checks_project_docstrings -->|"renders file catalog & results"| ls_checks_project_wiki
+    ls_checks_project_docstrings -->|"renders docs/INDEX.md"| ls_checks_routing_index
+    ls_checks_project_docstrings -->|"renders plan coverage blocks"| ls_checks_status_report
+    ls_checks_project_wiki -->|"checks arc42 diagram markers"| ls_checks_check_arch
+    ls_checks_project_wiki -->|"formats checkout results page"| ls_checks_status_report
+    ls_checks_routing_index -->|"renders flow map & file metadata"| ls_checks_project_wiki
+    ls_checks_routing_index -->|"computes capability coverage"| ls_checks_status_report
+    ls_checks_status_report -->|"reads decision sources"| ls_checks_check_sources
+    ls_checks_status_report -->|"computes requirement coverage"| ls_checks_check_trace
+```
+
 #### Guard domain behavior dependencies (lockstep.guard_domain)
 
 ```mermaid

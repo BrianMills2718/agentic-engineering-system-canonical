@@ -906,7 +906,7 @@ def test_captured_codex_cli_0_174_0_hook_payloads_replay_cleanly(tmp_path, monke
     """Q26: replay sanitized real codex-cli 0.174.0 SessionStart/PreToolUse/PostToolUse payloads."""
     import io
     import sys
-    from lockstep.checks_domain.project_facts import refresh_cli
+    from lockstep.refresh_cli import refresh_cli
     from lockstep.guard_domain.edit_guard import main as hook_main
     from lockstep.guard_domain.session_start import session_start_cli
 

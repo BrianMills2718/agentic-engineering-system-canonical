@@ -181,7 +181,7 @@ def test_unaccepted_openspec_change_deltas_do_not_rewrite_source_docstrings(link
     import io
     import json
     import sys
-    from lockstep.checks_domain.project_facts import refresh_cli
+    from lockstep.refresh_cli import refresh_cli
 
     project(linked)
     accepted = (linked / "src/pkg/mod.py").read_text()

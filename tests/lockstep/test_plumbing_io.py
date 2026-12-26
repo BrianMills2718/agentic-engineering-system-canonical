@@ -65,3 +65,15 @@ def test_receipt_io_origin_and_jsonl_roundtrip(tmp_path: Path, monkeypatch):
         fh.write("{not-json\n")
     rows = receipt_io.read_receipts("demo.jsonl", origin="https://github.com/org/repo.git", kind="read")
     assert len(rows) == 1 and rows[0]["sha"] == "abc" and "time" in rows[0]
+
+
+def test_check_specs_registry_is_unique_and_consistent():
+    from lockstep.plumbing.checks_config import CHECK_NAMES, CHECK_SPECS, DEFAULT_OFF, DEFAULT_WARN, LEAN_ON, PRE_PUSH_CHECKS
+
+    names = [spec.name for spec in CHECK_SPECS]
+    assert len(names) == len(set(names))
+    assert tuple(names) == CHECK_NAMES
+    assert LEAN_ON == frozenset(s.name for s in CHECK_SPECS if s.lean_on)
+    assert DEFAULT_OFF == tuple(s.name for s in CHECK_SPECS if s.full_default == "off")
+    assert DEFAULT_WARN == tuple(s.name for s in CHECK_SPECS if s.full_default == "warn")
+    assert PRE_PUSH_CHECKS == tuple(s.name for s in CHECK_SPECS if s.pre_push)

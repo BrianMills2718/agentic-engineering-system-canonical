@@ -20,7 +20,7 @@ from urllib.parse import quote
 
 from lockstep.checks_domain.status_report import Report
 from lockstep.contracts import first_sentence
-from lockstep.plumbing.config_io import load_lockstep_yaml
+from lockstep.plumbing.config_io import docstring_text_enabled, file_index_enabled, load_lockstep_yaml, wiki_enabled
 from lockstep.plumbing.layout_io import _data, generated_paths
 from lockstep.plumbing.markdown_io import extract_purpose, first_heading, parse_front_matter
 
@@ -60,24 +60,8 @@ def _pre_code_contracts(root: Path) -> list[tuple[str, str]]:
     return [(rel, _file_summary(root, rel, {})) for rel in _tracked_files(root) if _is_pre_code_contract(rel)]
 
 
-def enabled(root: Path) -> bool:
-    """True when `generated_wiki: true` is set in `lockstep.yaml` (enables `docs/INDEX.md` projection)."""
-    if not (root / "lockstep.yaml").is_file():
-        return False
-    value = _data(root).get("generated_wiki", False)
-    if not isinstance(value, bool):
-        raise ValueError(f"lockstep.yaml: generated_wiki must be true or false, not {value!r}")
-    return value
-
-
-def _file_index_enabled(root: Path) -> bool:
-    """True when `file_index: true` is set in `lockstep.yaml` (enables `docs/generated/files.md`)."""
-    if not (root / "lockstep.yaml").is_file():
-        return False
-    value = _data(root).get("file_index", False)
-    if not isinstance(value, bool):
-        raise ValueError(f"lockstep.yaml: file_index must be true or false, not {value!r}")
-    return value
+enabled = wiki_enabled
+_file_index_enabled = file_index_enabled
 
 
 def _rel_from(root: Path, base_dir: Path, rel: str) -> str:
@@ -210,16 +194,6 @@ def _file_index_page(root: Path) -> str:
     return "\n".join(lines) + "\n"
 
 
-def wiki_contents(root: Path, coverage: Report) -> dict[Path, str]:
-    """Return `{index_page: content}` when `generated_wiki: true` (per-capability wiki pages were retired in favor of `docs/INDEX.md`)."""
-    if not enabled(root):
-        return {}
-    from lockstep.checks_domain.routing_index import render_routing_index
-
-    paths = generated_paths(root)
-    return {root / paths.index_page: render_routing_index(root, coverage)}
-
-
 def wiki_problems(root: Path, coverage: Report) -> list[str]:
     """Retained for CLI compatibility; per-capability wiki pages were retired in favor of `docs/INDEX.md`."""
     return []
@@ -279,8 +253,6 @@ def _node_label(rel: str) -> str:
 
 
 def _spec_and_code_flows(root: Path, index_page: Path) -> tuple[list[tuple[str, str, str, str]], list[tuple[str, str, str]]]:
-    from lockstep.checks_domain.project_docstrings import _docstring_text_enabled
-
     idx_node = _node_label(index_page.as_posix())
     idx_md = f"`{index_page.as_posix()}`"
     specs_node = "Behavior specs (openspec/specs/)"
@@ -295,7 +267,7 @@ def _spec_and_code_flows(root: Path, index_page: Path) -> tuple[list[tuple[str, 
         rows.append(("Behavior specs (`openspec/specs/*/spec.md`)", idx_md, "Behavior purpose & links", "`lockstep check project`"))
         edges.append((specs_node, idx_node, "Purpose & links"))
         if has_src:
-            if _docstring_text_enabled(root):
+            if docstring_text_enabled(root):
                 rows.append(("Behavior specs (`openspec/specs/*/spec.md`)", "Python code (`src/**/*.py`)", "Requirement text docstrings & `Implements:`", "`lockstep check project`"))
                 edges.append((specs_node, code_node, "Requirement text & links"))
             else:
