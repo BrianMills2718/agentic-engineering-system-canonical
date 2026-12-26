@@ -58,7 +58,7 @@ def test_plugin_and_the_ini_marker_can_both_register(tmp_path):
 
 @pytest.mark.req("check-show/the-commands-are-top-level-and-check-modes-apply", existing=True)
 def test_top_level_status_and_show_and_check_project(repo, monkeypatch, capsys):
-    from lockstep.checks_domain.check_layout import cli
+    from lockstep.cli import cli
 
     write(repo, "src/pkg/mod.py", IMPL)
     for argv, needle in [

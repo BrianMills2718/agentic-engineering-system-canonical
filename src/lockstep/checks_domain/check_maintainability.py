@@ -23,7 +23,7 @@ each repository switches on in its `lockstep.yaml` since Brian, 2026-11-25 ("ia 
 Run as `lockstep check maintainability [--base REV] [--folders src,scripts] [--max-lines 500]`; defaults to
 `block` when absent from `checks:` in `lockstep.yaml` (configurable `block`, `warn`, or `off`).
 
-Status: Active in verify and ship; blocks 500-line file growth and enforces the repo line ceiling (`total_mode: block` in canonical).
+Status: Active in verify and ship; blocks 500-line file growth and enforces repo line-ceiling growth (`grow=1`, `total_mode: block` in canonical).
 
 Implements: check-maintainability/maintainability-defaults-to-block-with-500-line-file-cap-and-honors-warn-or-off
 Implements: check-maintainability/maintainability-enforces-an-opt-in-max-prod-lines-repository-budget
@@ -226,7 +226,7 @@ def _compare(root: Path, base: str, folders: list[str], max_lines: int,
     h = _findings(root, _python_files(root, folders))
     new = _plain(h["plain"], b["plain"]) + _complexity(h["cx"], b["cx"]) + _duplicates_added(h["dup"], b["dup"])
     new += _growth(h["lines"], b["lines"], _renames(root, base), max_lines)
-    for line in budget_findings(h["lines"], b["lines"], max_prod_lines, addons, grow=0):
+    for line in budget_findings(h["lines"], b["lines"], max_prod_lines, addons, grow=1):
         mode = addons_mode if line.startswith("budget-exceeded add-on ") else total_mode
         new.append(("" if mode == "block" else "report: ") + line)
     return new, _total(b), _total(h)

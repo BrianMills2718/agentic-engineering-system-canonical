@@ -46,7 +46,7 @@ guards' own requirements below moved here from `code2-workspace` on 2026-12-08 a
 
 ### Requirement: Lock applies only when contract tests exist
 
-`lockstep contract-lock` (`src/lockstep/contract_lock.py`) SHALL inspect user-visible contract test files matching `tests/test_user_contract.py`,
+`lockstep contract-lock` (`src/lockstep/ship_domain/contract_lock.py`) SHALL inspect user-visible contract test files matching `tests/test_user_contract.py`,
 `tests/test_user_contract_*.py`, or `tests/user_contract.spec.{js,mjs,ts}` (at any subdirectory depth). In a repository
 with no such file at either the base revision (`HEAD`, or `--base REF`) or the current working tree/index, it SHALL
 exit 0 and print nothing. A `--base` that does not resolve to a commit SHALL exit 2, never pass.

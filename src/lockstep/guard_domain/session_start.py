@@ -1,6 +1,6 @@
 """Configurable, shareable SessionStart orientation hook for Claude Code, Codex, and Antigravity CLI.
 
-Status: Active in SessionStart hooks; injects `docs/INDEX.md` (capped by `max_index_bytes`, default 8000, strict key validation) and stale-checkout warnings once per session.
+Status: Active in SessionStart hooks; injects `docs/INDEX.md` (capped by `max_index_bytes`, default 8000, strict key/bool validation) and stale-checkout warnings once per session.
 
 Implements: session-start/sessionstart-hook-provides-configurable-orientation-and-stale-checkout-warning
 Implements: session-start/sessionstart-includes-red-criteria-rows-and-fresh-copies-start-with-criteria-list-json
@@ -28,16 +28,20 @@ class SessionStartConfig:
 _SESSION_START_KEYS = frozenset({"mode", "specs", "wiki_index", "stale_checkout", "baseline_docs", "max_index_bytes"})
 
 
+def _bool_flag(section: dict, key: str) -> bool:
+    val = section.get(key, True)
+    if not isinstance(val, bool):
+        raise ValueError(f"lockstep.yaml: session_start.{key} must be true or false, got {val!r}")
+    return val
+
+
 def load_config(root: Path) -> SessionStartConfig:
     """Read optional `session_start:` settings from `root/lockstep.yaml`; defaults keep orientation enabled."""
     path = root / "lockstep.yaml"
     if not path.is_file():
         return SessionStartConfig()
     data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-    if not isinstance(data, dict):
-        return SessionStartConfig()
-    section = data.get("session_start")
-    if section is None:
+    if not isinstance(data, dict) or (section := data.get("session_start")) is None:
         return SessionStartConfig()
     if not isinstance(section, dict):
         raise ValueError("lockstep.yaml: session_start must be a mapping")
@@ -57,8 +61,8 @@ def load_config(root: Path) -> SessionStartConfig:
     if isinstance(raw_cap, bool) or not isinstance(raw_cap, int) or raw_cap < 0:
         raise ValueError("lockstep.yaml: session_start.max_index_bytes must be a non-negative integer")
     return SessionStartConfig(
-        enabled=(mode == "on"), specs=bool(section.get("specs", True)),
-        wiki_index=bool(section.get("wiki_index", True)), stale_checkout=bool(section.get("stale_checkout", True)),
+        enabled=(mode == "on"), specs=_bool_flag(section, "specs"),
+        wiki_index=_bool_flag(section, "wiki_index"), stale_checkout=_bool_flag(section, "stale_checkout"),
         baseline_docs=tuple(d.strip() for d in docs_raw), max_index_bytes=raw_cap,
     )
 

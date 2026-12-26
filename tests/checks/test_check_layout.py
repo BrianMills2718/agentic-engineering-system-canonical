@@ -97,7 +97,7 @@ def test_a_side_file_change_applies_once_it_is_committed(proj):
 
 @pytest.mark.req("check-layout/lockstep-help-lists-subcommands", existing=True)
 def test_lockstep_help_lists_subcommands(monkeypatch, capsys):
-    from lockstep.checks_domain.check_layout import cli
+    from lockstep.cli import cli
     monkeypatch.setattr(sys, "argv", ["lockstep", "--help"])
     assert cli() == 0
     out = capsys.readouterr().out

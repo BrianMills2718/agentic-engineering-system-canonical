@@ -37,3 +37,15 @@ Source: inferred by agent from BrianMills2718/code2-workspace#76 (the issue Bria
 - **GIVEN** a finished worktree and a unit that names only a sibling folder whose name starts with the lane's name, and the lane's parent folder
 - **WHEN** the sweep runs with `--apply`
 - **THEN** the worktree folder and the local branch are gone
+
+### Requirement: Fail closed when active process inspection is unavailable
+
+On non-Windows POSIX platforms where `/proc` process inspection is unavailable (and `rename()` would otherwise succeed under a live working directory), `busy()` SHALL NOT return `None`; it SHALL return a non-empty platform reason so callers keep the lane rather than risking an active workspace. On Windows (`win32`), where NTFS mandatory directory and file-handle locks block `git worktree move` and `remove` on active lanes, `busy()` returns `None` so finished merged lanes remain sweepable after `ship`.
+
+Source: Brian, 2026-12-26: "yeah, and make sure you have docuemtned our deicsions which i assuemd would be the first part" (PR 1 surgical bug fix from the 2026-12-26 refactor audit).
+
+#### Scenario: POSIX without /proc keeps the lane
+
+- **GIVEN** a non-Windows POSIX platform where `/proc` is unavailable
+- **WHEN** `worktree_usage.busy(path, set())` is called
+- **THEN** it returns a non-empty reason naming the unavailable `/proc` probe instead of `None`

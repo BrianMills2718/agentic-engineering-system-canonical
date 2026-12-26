@@ -341,7 +341,6 @@ def test_memory_pressure_wait_runs_before_acquiring_check_slot(
                 try_lock_exclusive(fh)
             except BlockingIOError:
                 return True
-            fcntl.flock(fh, fcntl.LOCK_UN)
             return False
 
     events: list[str] = []

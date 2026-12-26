@@ -17,6 +17,7 @@ __all__ = [
     "LIKEC4",
     "SIDE_FILE",
     "TimedCheck",
+    "first_sentence",
     "outside_fences",
     "parse_check_settings",
 ]
@@ -74,6 +75,21 @@ def outside_fences(text: str) -> str:
         else:
             kept.append(line)
     return "\n".join(kept)
+
+
+def first_sentence(text: str, limit: int = 160, *, word_boundary: bool = False, escape_pipe: bool = False) -> str:
+    """Return a clean one-line first-sentence summary trimmed to `limit` characters."""
+    flat = " ".join(text.split())
+    if not flat:
+        return ""
+    first = re.split(r"(?<=[.!?])\s", flat)[0]
+    if escape_pipe:
+        first = first.replace("|", "\\|")
+    if len(first) <= limit:
+        return first
+    cut = first[: limit - 3]
+    trimmed = cut.rsplit(" ", 1)[0].rstrip(" ,;:-") if (word_boundary and " " in cut) else cut.rstrip()
+    return trimmed + "..."
 
 
 def parse_check_settings(data: object, default_override: str = "block") -> tuple[str | None, str]:

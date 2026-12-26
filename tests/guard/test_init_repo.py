@@ -256,10 +256,10 @@ def test_a_lockstep_yaml_copied_to_another_repository_is_read_there(tmp_path):
 
 
 def test_cli_wires_init(tmp_path, monkeypatch, capsys):
-    from lockstep.checks_domain import check_layout as check
+    from lockstep.cli import cli
     root = _git_repo(tmp_path / "r")
     monkeypatch.setattr("sys.argv", ["lockstep", "init", "--repo", str(root), "--owner", "Acme"])
-    assert check.cli() == 0
+    assert cli() == 0
     assert (root / "lockstep.yaml").is_file()
 
 

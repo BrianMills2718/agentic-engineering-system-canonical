@@ -157,6 +157,9 @@ def _session_and_addons_problems(data: dict) -> list[str]:
             cap = ss.get("max_index_bytes")
             if cap is not None and (isinstance(cap, bool) or not isinstance(cap, int) or cap < 0):
                 problems.append(f"{SIDE_FILE}: session_start.max_index_bytes must be a non-negative integer.")
+            for k in ("specs", "wiki_index", "stale_checkout"):
+                if k in ss and not isinstance(ss[k], bool):
+                    problems.append(f"{SIDE_FILE}: session_start.{k} must be true or false, not {ss[k]!r}.")
     if (addons := data.get("addons")) is not None:
         if not isinstance(addons, dict):
             problems.append(f"{SIDE_FILE}: addons must be a mapping.")

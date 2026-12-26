@@ -112,12 +112,6 @@ Source: Brian, 2026-11-05: "ok i approve all this" (doc-consolidation plan D9: r
 - **WHEN** the docmeta check runs
 - **THEN** it prints `pages=0` and exits 0
 
-#### Scenario: Sources: A configured human pattern replaces the default
-
-- **GIVEN** `lockstep.yaml` with `sources: {human_pattern: dana}` and a requirement whose `Source:` line starts with "Dana"
-- **WHEN** the sources check runs with `--json`
-- **THEN** it lists that requirement as `brian` (the human class), where without the setting it is `other`
-
 ### Requirement: Docmeta folders and exclusions are configurable
 
 `lockstep.yaml` MAY declare `docmeta.folders` (a non-empty list of repository-relative folder paths, defaulting to `["wiki"]`) and `docmeta.exclude` (an optional list of repository-relative folder or file prefixes to skip). `lockstep check docmeta` SHALL apply its front matter checks (`type`, `status`, `last_checked`, `successor`, `source_of_truth_for`) and two-link reachability from `<folder>/index.md` (when that index exists, exempting `index.md`, `log.md`, and `README.md`) to every Markdown file under each configured folder that is not excluded.

@@ -13,6 +13,20 @@ are explicitly listed under `docs.decisions_allow_extra` in `lockstep.yaml`.
 
 ## Accepted Decisions
 
+### 2026-12-26 — Strict 1-behavior decomposition, fine-grained `model.c4`, enforced shared plumbing, offline `ship`, and Option C core slimming
+
+- Status: accepted
+- Governs: docs/architecture/model.c4, docs/architecture/arc42.md, lockstep.yaml, src/lockstep/, src/aes_addons/, template/
+- Source: Brian, 2026-12-26: "the user might not have thoguht of doign this but what would mater is that the ai caoding agent can", "even if it is unreabale for a human i feel like it would potentially be very helpful for ai coding agents, and also allows this the plans to be more rpgamatically checkable?", and "yeah, and make sure you have docuemtned our deicsions which i assuemd would be the first part"
+
+Adopted from the 2026-12-26 multi-agent + Repomix + Muse Ember refactor assessment (6-PR dogfooded sequence):
+
+1. **Keep strict `1 behavior = 1 spec = 1 file (<500 lines)` (no `_*.py` helper exemptions in governed domains):** AI coding agents decompose systems into clean sub-behaviors with clear contracts and tests (such as `shell_targets.py`). Overloaded 450–500-line files are resolved by decomposing them into real sub-behaviors and moving shared IO/parsing to `src/lockstep/plumbing/`, never by opening a private-helper backdoor.
+2. **Enforce single-owner shared plumbing mechanically:** Centralize `lockstep.yaml` config snapshots (`config_io`), OpenSpec parsing, Markdown front-matter/summary extraction, and JSONL receipt storage in `src/lockstep/plumbing/`; surface the shared plumbing toolbox in `docs/INDEX.md`; and block direct `yaml` imports inside governed behavior folders via lint/architecture checks so agents cannot re-duplicate shared plumbing.
+3. **Fine-grained behavior-level `model.c4` with human-zoomed views in `arc42.md`:** Upgrade `check_arch.py` so `model.c4` can declare both coarse subsystems and nested individual behavior modules without forbidding parent/child imports, turning the full behavior dependency graph into programmatically checked `.importlinter` contracts for AI agents while rendering readable zoomed views into `docs/architecture/arc42.md`.
+4. **Keep `ship` 100% offline and deterministic:** Remove `plan-fidelity pre-push` from canonical's `lockstep.yaml` `ship.check` (keep `addons.plan-fidelity: {mode: warn}` opt-in on `pre-push` and manual CLI).
+5. **Option C core slimming & Windows-native lean starter template:** Demote lean-`off` checks and `check_seams` into `src/aes_addons/` behind one unified check registry; retire `delivery_gate`, `ui_critic_gate`, and legacy `generated/` / `.code2check/` compatibility; consolidate `worktree-*` specs; align `template/` to Windows-native `profile: lean` (removing hardcoded 8-tool stacks, POSIX-only `ln -sfn` Makefile steps, and the default `3000`-line cap); and ratchet `maintainability.max_prod_lines` down after each shrinking PR.
+
 ### 2026-12-23 — Configurable `profile: lean | full`, live Projection Flow Map, ablation of redundant subsystems, and blocking core line cap
 
 - Status: accepted
@@ -115,6 +129,8 @@ option unless you cite concrete new evidence that invalidates the recorded reaso
 
 | Option | Why Ruled Out | Date | Source / Evidence |
 | --- | --- | --- | --- |
+| Exempting private `_*.py` helper files inside governed domain folders from `1 behavior = 1 spec = 1 file` | Creates a backdoor for agents to hide undocumented, un-diagrammed logic instead of decomposing real sub-behaviors or extracting shared IO into `src/lockstep/plumbing/` | 2026-12-26 | Brian, 2026-12-26 ("what would mater is that the ai caoding agent can") |
+| Running LLM HTTP calls inside canonical's `ship.check` merge command | Contradicts `docs/GOAL.md` ("zero LLM calls inside `ship`"), introduces network/API-key dependence during merge, and warns when `OPENROUTER_API_KEY` is unset in Windows shells; `plan-fidelity` stays opt-in in `pre-push`/manual CLI | 2026-12-26 | Brian, 2026-12-26; `docs/GOAL.md`, `lockstep.yaml` |
 | Auto-generating one `docs/generated/wiki/<cap>.md` page per capability | Duplicates links already in `docs/INDEX.md`, adds 50+ committed generated files, and bloats repo navigation; `docs/INDEX.md` links directly to the owning spec, code file, and test file | 2026-12-23 | Brian, 2026-12-23 ("i approve your recomemndations"); PR `#1298` |
 | Report-only total production line cap (`maintainability.total_mode: report`) | Passive warnings never stop feature accumulation; canonical now enforces `total_mode: block` tightly above core size | 2026-12-23 | Brian, 2026-12-23; `lockstep.yaml` |
 | Keeping separate numbered ADR files alongside `DECISIONS.md` | Creates competing filing systems, gaps in numbering, and stale links; `docs/decisions/DECISIONS.md` is the single living decision register (`git log` holds history) and `lockstep check docs` enforces clean `docs/decisions/` by default (`docs.decisions_allow_extra` opt-in for legacy repos) | 2026-12-23 | Brian, 2026-12-23; `src/lockstep/checks_domain/check_docs.py` |

@@ -190,7 +190,7 @@ Source: Brian, 2026-12-23: "ok do that" (guard `docs/INDEX.md` and `docs/generat
 #### Scenario: An unknown guard mode refuses and is reported
 
 - **GIVEN** `lockstep.yaml` with `guard: {mode: strict}`
-- **WHEN** an agent writes an unplanned governed file, and `python -m lockstep.unplanned_files` runs
+- **WHEN** an agent writes an unplanned governed file, and `lockstep check layout` (`check_layout.py:unplanned_reason`) runs
 - **THEN** the edit hook refuses the write and the check names `guard.mode` and the value `strict`
 
 #### Scenario: Off skips a fixed-file edit and shell write

@@ -69,7 +69,7 @@ def test_likec4_pin_and_owner_are_read(repo):
     assert (cfg.likec4, cfg.owner) == ("likec4@1.70.0", "Acme")
 
 
-@pytest.mark.req("check-docmeta/sources-a-configured-human-pattern-replaces-the-default")
+@pytest.mark.req("check-sources/sources-a-configured-human-pattern-replaces-the-default")
 def test_a_configured_human_pattern_replaces_the_default(repo, capsys):
     write(repo, "openspec/specs/core/spec.md", SPEC.replace(
         "The tool SHALL do the thing.\n", 'The tool SHALL do the thing.\n\n    Source: Dana, 2026-10-15: "do it"\n'))
@@ -83,10 +83,11 @@ def test_a_configured_human_pattern_replaces_the_default(repo, capsys):
 @pytest.mark.req("check-layout/lockstep-check-without-a-name-still-runs-the-tree-check")
 def test_lockstep_check_without_a_name_still_runs_the_tree_check(tmp_path, monkeypatch, capsys):
     from lockstep.checks_domain import check_layout as plan_check
+    from lockstep.cli import cli
 
     monkeypatch.setattr("sys.argv", ["lockstep", "check", "--repo", str(tmp_path)])
     monkeypatch.setattr(plan_check, "main", lambda argv: (print("whole-tree", argv), 0)[1])
-    assert plan_check.cli() == 0
+    assert cli() == 0
     assert "whole-tree ['--repo'" in capsys.readouterr().out
 
 
@@ -94,7 +95,7 @@ def test_lockstep_check_without_a_name_still_runs_the_tree_check(tmp_path, monke
 def test_the_lockstep_command_runs_a_named_check(repo):
     import subprocess, sys
     done = subprocess.run([sys.executable, "-c", "import sys; sys.argv=['lockstep','check','trace','--repo',sys.argv[1]]; "
-                           "from lockstep.checks_domain.check_layout import cli; raise SystemExit(cli())", str(repo)], capture_output=True, text=True)
+                           "from lockstep.cli import cli; raise SystemExit(cli())", str(repo)], capture_output=True, text=True)
     assert done.returncode == 1 and "RESULT trace findings=2" in done.stdout
 
 

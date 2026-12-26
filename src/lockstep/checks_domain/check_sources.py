@@ -10,7 +10,7 @@ Implements: check-sources/sources-every-normative-item-names-its-source
 Implements: check-sources/sources-the-statement-comes-before-its-source-line
 """
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 import re
 
@@ -246,16 +246,7 @@ def as_dicts(items: list[Item]) -> list[dict]:
 
 # --- DECISIONS.md & ADR reader (formerly decisions.py) ---
 
-from dataclasses import dataclass, field
-from pathlib import Path
-import re
-
-from lockstep.checks_domain.check_sources import DEFAULT_HUMAN_PATTERN, _decision_item, _living_decision_entries
-
-_GOVERNS = re.compile(r"^\s*(?:[-*]\s+)?(?:\*\*)?Governs(?:\*\*)?:\s*(.+?)\s*$")
-_STATUS = re.compile(r"^\s*(?:[-*]\s+)?(?:\*\*)?Status(?:\*\*)?:\s*(.+?)\s*$", re.IGNORECASE)
 _FRONT = re.compile(r"\A---\n(.*?)\n---\n", re.DOTALL)
-_SUPERSEDED_BY = re.compile(r"superseded by\s+(.+)", re.IGNORECASE)
 
 
 @dataclass
@@ -328,11 +319,11 @@ def read_decisions(root: Path, known_ids: set[str] | None = None, human_pattern:
         status, successor = front.get("status", ""), front.get("superseded_by", "")
         raw: list[str] = []
         for line in body.splitlines():
-            if not raw and (m := _GOVERNS.match(line)):
+            if not raw and (m := _GOVERNS_LINE.match(line)):
                 raw = [t.strip().rstrip(".").strip() for t in m.group(1).split(",") if t.strip().rstrip(".").strip()]
-            elif not status and (m := _STATUS.match(line)):
+            elif not status and (m := _STATUS_LINE.match(line)):
                 status = m.group(1)
-        if not successor and (m := _SUPERSEDED_BY.search(status)):
+        if not successor and (m := _SUPERSEDED_LINE.search(status)):
             successor = m.group(1).strip().rstrip(".")
         item = _decision_item(root, record, human_pattern)
         decision = Decision(item.id, item.title, item.where, status.split()[0].lower() if status else "",

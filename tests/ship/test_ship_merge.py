@@ -1586,7 +1586,7 @@ def test_the_committed_check_is_used_when_no_flag_is_given(repo, tmp_path, capsy
 def test_without_a_setting_the_makefile_check_target_is_used(repo, tmp_path):
     work, remote, _ = repo
     marker = tmp_path / "ran"
-    (work / "Makefile").write_text(f'check:\n\t"{sys.executable}" -c "from pathlib import Path; Path({str(marker)!r}).touch()"\n')
+    (work / "Makefile").write_text(f'check:\n\t"{Path(sys.executable).as_posix()}" -c "from pathlib import Path; Path({marker.as_posix()!r}).touch()"\n')
     git(work, "add", "-A")
     git(work, "commit", "-q", "-m", "makefile")
     assert ship.main(["--repo", str(work)]) == 0
@@ -1841,7 +1841,7 @@ def test_a_flag_that_differs_from_the_check_the_branch_adds_is_refused(repo, tmp
 def test_a_branch_that_adds_a_makefile_check_ships_with_make_check(repo, tmp_path, real_override_default):
     work, remote, _ = repo
     marker = tmp_path / "ran"
-    (work / "Makefile").write_text(f'check:\n\t"{sys.executable}" -c "from pathlib import Path; Path({str(marker)!r}).touch()"\n')
+    (work / "Makefile").write_text(f'check:\n\t"{Path(sys.executable).as_posix()}" -c "from pathlib import Path; Path({marker.as_posix()!r}).touch()"\n')
     git(work, "add", "-A")
     git(work, "commit", "-q", "-m", "branch adds a check target")
     assert ship.main(["--repo", str(work), "--check", "make check"]) == 0

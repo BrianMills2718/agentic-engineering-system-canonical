@@ -18,7 +18,6 @@ from dataclasses import dataclass
 from fnmatch import fnmatch
 from pathlib import Path
 
-from lockstep.checks_domain import check_trace as quotes
 from lockstep.plumbing.openspec_io import _param_req_markers, implementers, implements, req_markers, source_dirs
 from lockstep.plumbing.openspec_io import read_plan
 

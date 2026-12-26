@@ -369,6 +369,7 @@ def load(root: Path) -> Config:
     proto = data.get("prototype_exempt", False)
     if not isinstance(proto, bool):
         raise ConfigError(f"{SIDE_FILE}: prototype_exempt must be true or false, not {proto!r}")
+    sizes = _size_settings(data)
     return Config(
         profile=prof,
         modes=dict(modes),
@@ -379,8 +380,8 @@ def load(root: Path) -> Config:
         has_layout_plan=_has_layout_plan(root, data),
         max_prod_lines=max_prod_lines,
         addons=_addon_budget(data),
-        total_mode=_size_settings(data)["total_mode"],
-        addons_mode=_size_settings(data)["addons_mode"],
+        total_mode=sizes["total_mode"],
+        addons_mode=sizes["addons_mode"],
         docmeta_folders=docmeta_folders,
         docmeta_exclude=docmeta_exclude,
         docs=docs_cfg,

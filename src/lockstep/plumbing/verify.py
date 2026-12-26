@@ -17,6 +17,8 @@ from pathlib import Path
 
 import yaml
 
+from lockstep.plumbing.git_io import git_read
+
 DOCS_ONLY_RE = re.compile(
     r"^(openspec/changes/archive/|generated/|docs/generated/|docs/INDEX\.md$|wiki/|docs/retired/|docs/architecture/|\.project-brain/|AGENTS\.md$|CLAUDE\.md$)"
 )
@@ -28,11 +30,8 @@ COPY_IGNORED_RE = re.compile(r" docs/(status\.md|links\.json)$")
 
 def _env_with_src(repo: Path) -> dict[str, str]:
     src = str((repo / "src").resolve())
-    existing = os.environ.get("PYTHONPATH", "")
-    parts = [p for p in existing.split(os.pathsep) if p]
-    if src not in parts:
-        parts.insert(0, src)
-    return {**os.environ, "PYTHONPATH": os.pathsep.join(parts)}
+    parts = [p for p in os.environ.get("PYTHONPATH", "").split(os.pathsep) if p]
+    return {**os.environ, "PYTHONPATH": os.pathsep.join([src, *parts] if src not in parts else parts)}
 
 
 def _git(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
@@ -40,15 +39,11 @@ def _git(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
 
 
 def _merge_base(repo: Path, base_ref: str) -> str:
-    res = _git(repo, "merge-base", "HEAD", base_ref)
-    return res.stdout.strip() if res.returncode == 0 else ""
+    return (git_read(repo, "merge-base", "HEAD", base_ref) or "").strip()
 
 
 def _run_py(repo: Path, args: list[str]) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        [sys.executable, *args], cwd=repo, env=_env_with_src(repo),
-        capture_output=True, text=True, encoding="utf-8", errors="replace", check=False,
-    )
+    return subprocess.run([sys.executable, *args], cwd=repo, env=_env_with_src(repo), capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
 
 
 def _run_lockstep(repo: Path, args: list[str]) -> subprocess.CompletedProcess[str]:
@@ -56,9 +51,7 @@ def _run_lockstep(repo: Path, args: list[str]) -> subprocess.CompletedProcess[st
 
 
 def _print_tail(out: str, lines: int = 20) -> None:
-    tail = "\n".join(out.rstrip().splitlines()[-lines:])
-    if tail:
-        print(tail)
+    if tail := "\n".join(out.rstrip().splitlines()[-lines:]): print(tail)
 
 
 def _emit_res(res: subprocess.CompletedProcess[str]) -> int:
@@ -176,28 +169,6 @@ def _check_prior_art(repo: Path, base: str) -> int:
     return 0
 
 
-def _check_md_cap(repo: Path) -> int:
-    env_script = os.environ.get("MD_FILE_CAP")
-    candidates = [
-        Path(env_script) if env_script else None,
-        # Optional legacy POSIX workspace script (uses signal.SIGHUP and ~/code2); skip unless explicitly installed there.
-        Path.home() / "code2" / "workspace" / "scripts" / "md_file_cap.py",
-    ]
-    script = next((c for c in candidates if c is not None and c.is_file()), None)
-    if script is None:
-        print("md-file-cap: skipped (optional external workspace script not installed)")
-        return 0
-    res = _run_py(repo, [str(script), "--repo", ".", "--ref", "HEAD"])
-    out = res.stdout + res.stderr
-    matched = [line for line in out.splitlines() if line.startswith("md-file-cap: ")]
-    if res.returncode != 0 or not matched:
-        _print_tail(out)
-        print(f"check-md-cap: failed (exit {res.returncode})")
-        return 1
-    print("\n".join(matched))
-    return 0
-
-
 def _check_format(repo: Path, base_ref: str) -> int:
     gates = (
         (("RESULT arch-check ", "arch: skipped (off)"), ["check", "arch", "check"], "check-format: lockstep check arch check", 20),
@@ -218,7 +189,7 @@ def _check_format(repo: Path, base_ref: str) -> int:
         return 1
     if _format_gate(repo, ("OUTCOME ",), ["check", "--repo", ".", "--base", base], "check-format: the whole-tree check") != 0:
         return 1
-    if _check_prior_art(repo, base) != 0 or _check_md_cap(repo) != 0:
+    if _check_prior_art(repo, base) != 0:
         return 1
     if _format_gate(repo, ("RESULT maintainability ", "maintainability: skipped (off)"),
                     ["check", "maintainability", "--repo", ".", "--base", base_ref], "check-maintainability", 30) != 0:

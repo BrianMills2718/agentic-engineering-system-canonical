@@ -11,7 +11,7 @@ writes what it names (`mv`, `touch`, `truncate`, `sed -i`, `perl -i`, `dd of=`; 
 something that writes, in which case every path it names counts. A command that only reads a file
 (`cp planned /tmp/x`, `python -c "open(p).read()"`) writes nothing.
 
-Status: Active inside PreToolUse/PostToolUse hooks; skips refresh on verified read-only shell commands.
+Status: Active inside PreToolUse/PostToolUse hooks; uses AST target resolution for inline `python -c` writes and skips refresh on read-only shell commands.
 
 Implements: shell-targets/shell-commands-are-judged-by-the-paths-they-write
 """
@@ -22,6 +22,8 @@ import os
 from pathlib import Path
 import re
 import shlex
+
+from lockstep.plumbing.python_ast import python_write_targets
 
 # A heredoc operator (`<<EOF`, `<<-'EOF'`, not a `<<<` here-string); its body belongs to that command.
 _HEREDOC = re.compile(r"(?<!<)<<-?\s*(['\"]?)([A-Za-z_][\w-]*)\1")
@@ -357,6 +359,21 @@ def _env_code_targets(code_text: str, env_vars: dict[str, str]) -> list[str]:
             if (val := env_vars.get(var, "")) and ("/" in val or re.fullmatch(r"[\w-]+\.[A-Za-z0-9]+", val))]
 
 
+def _extract_python_code(head: str, segment: str) -> str | None:
+    try: words = _unwrap_words(shlex.split(_REDIRECTION.sub(" ", head.split("\n", 1)[0])))
+    except ValueError: return None
+    for idx, w in enumerate(words):
+        if Path(w).name.lower().startswith("python"):
+            rest = words[idx + 1:]
+            for j, a in enumerate(rest):
+                if a == "-c" and j + 1 < len(rest): return rest[j + 1]
+                if a == "-" and "\n" in segment:
+                    ls = segment.split("\n")[1:]
+                    return "\n".join(ls[:-1] if ls and ls[-1].strip() in ("EOF", "'EOF'", '"EOF"') else ls)
+            return None
+    return None
+
+
 def _segment_entries(
     command: str, initial_env: dict[str, str] | None = None, cwd: Path | None = None,
 ) -> list[tuple[str, list[str], list[str], dict[str, str]]]:
@@ -374,7 +391,9 @@ def _segment_entries(
         clean_seg = clean_head + segment[len(head):]
         code_text = clean_seg if _scans_heredoc_code(clean_head, clean_seg) else clean_head
         if _CODE_WRITES.search(code_text):
-            targets += _code_paths(code_text) + _env_code_targets(code_text, env_vars)
+            py_code = _extract_python_code(clean_head, clean_seg)
+            ast_targets = python_write_targets(py_code) if py_code is not None else None
+            targets += ast_targets if ast_targets is not None else (_code_paths(code_text) + _env_code_targets(code_text, env_vars))
         expanded = [_expand_env_word(w, env_vars) for w in targets]
         words = [w for w in dict.fromkeys(expanded) if w and not w.startswith("-")]
         out.append((segment, words, procsubs, dict(env_vars)))

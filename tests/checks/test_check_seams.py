@@ -9,7 +9,7 @@ import sys
 import pytest
 import yaml
 
-from lockstep.checks_domain.check_layout import cli as lockstep_cli
+from lockstep.cli import cli as lockstep_cli
 from lockstep.checks_domain.check_layout import main as whole_tree_main
 from lockstep.checks_cli import run as check_run
 from lockstep.checks_domain.check_show import parts as report_parts

@@ -436,8 +436,8 @@ def _archived_plan_closes(root: Path) -> list[tuple[str, list[str], str]]:
 
 def _existing_lines(root: Path, nodes: dict[str, dict], node) -> None:
     """Add plan and quote nodes and requirement sources from the lines the repository already writes."""
-    from lockstep.checks_domain import check_sources as decisions
     from lockstep.checks_domain import check_sources as sources, check_trace as quotes
+    decisions = sources
     from lockstep.plumbing import checks_config as config
 
     def point(source: dict, ids: list[str]) -> None:

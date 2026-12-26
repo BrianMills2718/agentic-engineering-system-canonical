@@ -127,3 +127,12 @@ def test_project_check_preserves_utf8_em_dashes_under_non_utf8_locale() -> None:
     )
     assert res.returncode == 0, res.stdout + res.stderr
 
+
+def test_shell_exec_posixify_win_paths_is_python311_compatible() -> None:
+    """`shell_exec.py` avoids PEP 701 f-string backslashes (Python 3.11 compat) and converts drive paths."""
+    from lockstep.plumbing.shell_exec import _posixify_win_paths
+
+    src = (Path(__file__).resolve().parents[2] / "src/lockstep/plumbing/shell_exec.py").read_text(encoding="utf-8")
+    assert "replace('\\\\'" not in src and 'replace("\\\\"' not in src.split("_posixify_win_paths")[1].split("def ")[0].split("f\"")[0] if 'f"' in src.split("_posixify_win_paths")[1].split("def ")[0] else True
+    assert _posixify_win_paths(r"C:\code\repo\.venv\Scripts\python.exe -m lockstep.cli") == "C:/code/repo/.venv/Scripts/python.exe -m lockstep.cli"
+

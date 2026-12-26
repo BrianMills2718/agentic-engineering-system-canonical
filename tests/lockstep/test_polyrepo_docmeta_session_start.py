@@ -360,3 +360,9 @@ def test_sessionstart_caps_oversized_index_and_validates_max_index_bytes(tmp_pat
     probs = side_file_problems(repo, {})
     assert any("max_index_byte" in p for p in probs)
     assert any("addons.plan-fidelity" in p for p in probs)
+
+    # string boolean in session_start fails closed with exit 2 instead of bool("false") -> True
+    (repo / "lockstep.yaml").write_text("schema: lockstep.side.v1\nsession_start:\n  specs: 'false'\n", encoding="utf-8")
+    assert session_start_cli(["--client", "claude", "--repo", str(repo)]) == 2
+    assert "session_start.specs" in capsys.readouterr().err
+    assert any("session_start.specs" in p for p in side_file_problems(repo, {}))

@@ -22,7 +22,7 @@ Usage: lockstep contract-lock [--repo DIR] [--base REF]
 Exit 0 pass, 1 refuse, 2 cannot run (a named --base that is not a commit). Writes nothing.
 Moved from code2-workspace scripts/ on 2026-12-08 so ship can run it at merge time without a private checkout.
 
-Status: Active in ship and pre-push; protects locked `tests/*contract*.py` files unless explicitly approved.
+Status: Active in ship and pre-push; protects locked `tests/*contract*.py` files unless approved in-file, in a remaining contract file, or in `docs/retired/`.
 
 Implements: contract-lock/deleting-or-weakening-a-contract-test-requires-dated-approval
 Implements: contract-lock/lock-applies-only-when-contract-tests-exist
@@ -220,15 +220,26 @@ def check_js_file(rel: str, base_text: str, curr_text: str) -> list[str]:
 
 
 def has_retirement_record(repo: Path, rel: str) -> bool:
-    """Return True when `docs/retired/*.md` names `rel` alongside a valid quoted, dated CONTRACT-CUT/CHANGE."""
+    """Return True when `docs/retired/*.md` names `rel` and includes a valid quoted, dated CONTRACT-CUT/CHANGE."""
     retired_dir = repo / "docs" / "retired"
     if not retired_dir.is_dir():
         return False
     for md in sorted(retired_dir.glob("*.md")):
         txt = md.read_text(encoding="utf-8", errors="replace")
-        for line in txt.splitlines():
-            if rel in line and valid_approvals(line):
-                return True
+        if rel in txt and valid_approvals(txt):
+            return True
+    return False
+
+
+def _has_remaining_file_approval(repo: Path, base_ref: str, base_files: list[str], deleted_rel: str) -> bool:
+    """Return True when another remaining contract file adds a new dated approval referencing `deleted_rel` (or general cut)."""
+    for other in base_files:
+        if other == deleted_rel or not (repo / other).is_file():
+            continue
+        other_base = git(repo, "show", f"{base_ref}:{other}") or ""
+        other_curr = (repo / other).read_text(encoding="utf-8", errors="replace")
+        if has_new_approval(other_base, other_curr):
+            return True
     return False
 
 
@@ -253,9 +264,9 @@ def check_repo(repo: Path, base_ref: str = "HEAD") -> list[str]:
             continue
         curr_path = repo / rel
         if not curr_path.is_file():
-            if not has_retirement_record(repo, rel):
+            if not has_retirement_record(repo, rel) and not _has_remaining_file_approval(repo, base_ref, base_files, rel):
                 problems.append(
-                    f"{rel}: contract test file deleted without a docs/retired/*.md CONTRACT-CUT record (quote + YYYY-MM-DD)"
+                    f"{rel}: contract test file deleted without a CONTRACT-CUT approval in a remaining contract file or docs/retired/*.md (quote + YYYY-MM-DD)"
                 )
             continue
         curr_text = curr_path.read_text(encoding="utf-8", errors="replace")

@@ -338,3 +338,11 @@ def test_add_on_folders_get_their_own_budget(tmp_path, capsys):
     (root / "lockstep.yaml").write_text(config.replace("src/addons", "addons"))  # one level deep: a configuration error
     assert run_check(args) == 2
     capsys.readouterr()
+
+    # Over-budget base with zero growth (`head == base > max_prod_lines`) passes (aligned with ship_sprawl grow=1).
+    (root / "lockstep.yaml").write_text("schema: lockstep.side.v1\nmaintainability:\n  max_prod_lines: 1\n  total_mode: block\n")
+    (root / "src" / "a.py").write_text("a = 1\nb = 2\n")
+    git(root, "add", ".")
+    git(root, "commit", "-q", "-m", "over budget base")
+    assert run_check(["maintainability", "--repo", str(root), "--base", "HEAD", "--folders", "src"]) == 0
+    capsys.readouterr()

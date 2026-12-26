@@ -1,8 +1,9 @@
 """Detect live processes and systemd user units referencing a git worktree (lane).
 
-Status: Active (Linux process/systemd checks; safe no-op on Windows); protects worktrees currently in use.
+Status: Active (Linux `/proc`/systemd checks; Windows relies on NTFS directory/handle locks; non-Windows POSIX without `/proc` fails closed).
 
 Implements: worktree-usage/keep-lanes-that-a-systemd-user-unit-runs-from
+Implements: worktree-usage/fail-closed-when-active-process-inspection-is-unavailable
 """
 
 from __future__ import annotations
@@ -123,15 +124,17 @@ def _uses(entry: Path, pth_cache: dict[Path, list[str]] | None = None) -> list[s
     return paths
 
 
-def busy(path: Path, ignore: set[int], exclude: tuple[Path, ...] = ()) -> int | None:
-    """Return the id of a process using a path inside path: working directory, argument, open or mapped file.
+def busy(path: Path, ignore: set[int], exclude: tuple[Path, ...] = ()) -> int | str | None:
+    """Return the id of a process using a path inside path, or a platform reason on POSIX without `/proc`.
 
-    Skips this sweep's ancestors and its own session: the command that launched the sweep, such as
-    the other end of `ship | tail`. Another agent or terminal is another session and still counts.
-    Paths inside one of the exclude folders (lanes nested in path) do not count.
+    On Windows (`win32`), NTFS mandatory directory/file-handle locks prevent `git worktree move`/`remove`
+    from removing an active lane, so `busy` returns `None` and lets NTFS + `worktree_removal` guard removal.
+    On non-Windows POSIX without `/proc` (where rename succeeds under a live CWD), `busy` fails closed.
     """
-    if sys.platform == "win32" or not Path("/proc").is_dir():
+    if sys.platform == "win32":
         return None
+    if not Path("/proc").is_dir():
+        return "unverifiable (no /proc on this platform)"
     root = str(path.resolve())
     skip = [str(e.resolve()) for e in exclude]
     own_session = os.getsid(0)

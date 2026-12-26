@@ -5,7 +5,7 @@ Brian, 2026-11-17: "every cpaability/featuer shoul dhave a prior art search so t
 we need to. that needs to be ienforced. the cost is weeks/months workign ont his and nto really making any
 progress because nothing is anything mroe than text"
 
-A change needs an inline `## Prior art` section in `proposal.md` (with `Decision: adopt|combine|fork|modify|build`
+A change needs an inline `## Prior art` section in `proposal.md` (with `Decision: adopt|combine|fork|build`
 and candidate/rationale prose) or a `prior-art.json` in its folder when it is `openspec/changes/<name>/` (under `archive/` only when
 `--files` names it),
 its `.openspec.yaml` `created` date is on or after `--since` (a missing or unreadable date falls back to the
@@ -21,7 +21,7 @@ Ported from code2-workspace scripts/prior_art_check.py at ec500633 (2026-11-20) 
 can run it on any machine (docs/planning/minimal-core-2026-11-20.md, section 7). Standard library plus jsonschema
 only, so it runs as a plain file.
 
-Status: Available (opt-in; off under `profile: lean`, active in `ship`); runs when a branch adds new OpenSpec requirements.
+Status: Available (opt-in; off under `profile: lean`, active in `ship`); validates `prior-art.json` or inline `## Prior art` (`adopt|combine|fork|build`) for OpenSpec changes.
 
 Implements: prior-art/a-candidate-cannot-be-left-undecided-and-the-decision-must-follow-from-the-candidates
 Implements: prior-art/a-change-that-adds-a-requirement-carries-a-prior-art-record
@@ -103,7 +103,7 @@ def where(error) -> str:
 
 
 _PRIOR_ART_HEADING = re.compile(r"^##\s+Prior\s+art\s*$", re.MULTILINE | re.IGNORECASE)
-_DECISION_LINE = re.compile(r"\bdecision[*`]*\s*:[*`\s]*\b(adopt|combine|fork|modify|build)\b", re.IGNORECASE)
+_DECISION_LINE = re.compile(r"\bdecision[*`]*\s*:[*`\s]*\b(adopt|combine|fork|build)\b", re.IGNORECASE)
 _UNDECIDED = re.compile(r"\b(?:tbd|todo|not yet evaluated|undecided|not decided)\b", re.IGNORECASE)
 
 
@@ -124,7 +124,7 @@ def _inline_prior_art_problems(change: Path, repo: Path) -> list[str] | None:
         return [f"{change.name}: {shown}: `## Prior art` section is empty or undecided (remove TBD/TODO/not yet evaluated)"]
     dm = _DECISION_LINE.search(body)
     if not dm:
-        return [f"{change.name}: {shown}: `## Prior art` section must state an explicit `Decision: adopt|combine|fork|modify|build`"]
+        return [f"{change.name}: {shown}: `## Prior art` section must state an explicit `Decision: adopt|combine|fork|build`"]
     remainder = re.sub(r"[\W_]+", " ", body[:dm.start()] + " " + body[dm.end():]).strip()
     if len(remainder) < 12:
         return [f"{change.name}: {shown}: `## Prior art` section must name at least one candidate or rationale alongside `Decision:`"]
