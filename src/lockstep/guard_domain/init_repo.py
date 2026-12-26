@@ -37,7 +37,8 @@ from ruamel.yaml import YAML
 from ruamel.yaml.error import YAMLError
 
 from lockstep.contracts import DEFAULT_HUMAN_PATTERN
-from lockstep.plumbing.checks_config import CHECK_NAMES
+from lockstep.plumbing.checks_config import CHECK_NAMES, PRE_PUSH_CHECKS
+from lockstep.plumbing.config_io import file_index_enabled, wiki_enabled
 from lockstep.plumbing.layout_io import standard_document_homes
 from lockstep.plumbing.side_file import guard_mode
 from lockstep.plumbing.sprawl_io import default_max_prod_lines
@@ -299,9 +300,9 @@ def _migrate_old_pre_commit(data: dict, generated: tuple[str, ...]) -> bool:
 
 def _legacy_lefthook_runs(source: str) -> tuple[str, ...]:
     """Return exact earlier generated `lefthook.yml` `lockstep` commands safe to upgrade in place."""
-    names = " ".join(name for name in CHECK_NAMES if name not in ("arch", "test-first", "project", "layout"))
-    prev_docs_names = " ".join(name for name in CHECK_NAMES if name not in ("arch", "test-first", "project", "layout", "docs"))
-    prev_names = " ".join(name for name in CHECK_NAMES if name not in ("arch", "test-first", "project", "layout", "docs", "core-model"))
+    names = " ".join(PRE_PUSH_CHECKS)
+    prev_docs_names = " ".join(name for name in PRE_PUSH_CHECKS if name != "docs")
+    prev_names = " ".join(name for name in PRE_PUSH_CHECKS if name not in ("docs", "core-model"))
     legacy_names = " ".join(name for name in CHECK_NAMES if name not in ("arch", "test-first", "project", "docs", "core-model"))
     skip_first = '[ -z "$c" ] && ! git rev-parse -q --verify HEAD >/dev/null && continue'
     out: list[str] = []
@@ -375,12 +376,11 @@ def _hooks_path_note(root: Path) -> str | None:
 
 def _missing_generated_note(root: Path, source: str) -> str | None:
     """Remind users to run `lockstep check project` when enabled generated navigation files do not yet exist."""
-    from lockstep.checks_domain.project_wiki import _file_index_enabled, enabled
     from lockstep.plumbing.layout_io import generated_paths
 
     paths = generated_paths(root)
-    missing = [rel for flag, rel in ((enabled(root), paths.index_page.as_posix()),
-                                     (_file_index_enabled(root), paths.files_page.as_posix()))
+    missing = [rel for flag, rel in ((wiki_enabled(root), paths.index_page.as_posix()),
+                                     (file_index_enabled(root), paths.files_page.as_posix()))
                if flag and not (root / rel).is_file()]
     if not missing:
         return None

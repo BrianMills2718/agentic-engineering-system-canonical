@@ -5,17 +5,49 @@ from pathlib import Path
 
 from lockstep.contracts import (ConfigError, DEFAULT_DOCS_LINK_ROOTS, DEFAULT_DOCS_REQUIRED_FILES,
                                 DEFAULT_HUMAN_PATTERN, GENERATED_DIRS, LIKEC4, SIDE_FILE)
-from lockstep.plumbing.config_io import load_default_branch_yaml, load_lockstep_yaml
+from lockstep.plumbing.config_io import (
+    PROFILES as PROFILES,
+    load_default_branch_yaml,
+    load_lockstep_yaml,
+    parse_profile as parse_profile,
+)
 
-CHECK_NAMES = ("trace", "arch", "test-first", "sources", "docmeta", "docs", "project", "instructions", "changed", "suppressions",
-               "prior-art", "layout", "seams", "maintainability", "core-model")
-PROFILES = ("lean", "full")
-# Checks enabled at `block` by default under `profile: lean` (Single Source of Truth + Projections + Maintainability core).
-LEAN_ON = frozenset({"docs", "project", "arch", "layout", "maintainability"})
-# Checks a repository switches on itself under `profile: full`: absent from `checks:` means off, not block.
-DEFAULT_OFF = ("layout", "seams", "docs")
-# Adopt-when-changed checks defaulting to warn under `profile: full` so existing consumer repos are not broken until they opt into block.
-DEFAULT_WARN = ("core-model",)
+
+@dataclass(frozen=True)
+class CheckSpec:
+    """Single source of truth for one commit check's defaults, pre-push membership, and verify gate metadata."""
+
+    name: str
+    lean_on: bool = False
+    full_default: str = "block"
+    pre_push: bool = True
+    verify_prefixes: tuple[str, ...] = ()
+    verify_base: bool = False
+    verify_tail: int = 20
+
+
+CHECK_SPECS: tuple[CheckSpec, ...] = (
+    CheckSpec("trace"),
+    CheckSpec("arch", lean_on=True, pre_push=False, verify_prefixes=("RESULT arch-check ", "arch: skipped (off)")),
+    CheckSpec("test-first", pre_push=False, verify_prefixes=("RESULT test-first ", "test-first: skipped (off)"), verify_base=True),
+    CheckSpec("sources", verify_prefixes=("RESULT sources ", "sources: skipped (off)")),
+    CheckSpec("docmeta", verify_prefixes=("docmeta: ", "docmeta: skipped (off)")),
+    CheckSpec("docs", lean_on=True, full_default="off", verify_prefixes=("RESULT docs ", "docs: skipped (off)")),
+    CheckSpec("project", lean_on=True, pre_push=False),
+    CheckSpec("instructions"),
+    CheckSpec("changed", verify_prefixes=("RESULT changed ", "changed: skipped (off)"), verify_base=True),
+    CheckSpec("suppressions", verify_prefixes=("RESULT suppressions ", "suppressions: skipped (off)"), verify_base=True),
+    CheckSpec("prior-art"),
+    CheckSpec("layout", lean_on=True, full_default="off", pre_push=False),
+    CheckSpec("seams", full_default="off", verify_prefixes=("RESULT seams ", "seams: skipped (off)"), verify_tail=30),
+    CheckSpec("maintainability", lean_on=True, verify_prefixes=("RESULT maintainability ", "maintainability: skipped (off)"), verify_base=True, verify_tail=30),
+    CheckSpec("core-model", full_default="warn", verify_prefixes=("RESULT core-model ", "core-model: skipped (off)"), verify_base=True),
+)
+CHECK_NAMES = tuple(spec.name for spec in CHECK_SPECS)
+LEAN_ON = frozenset(spec.name for spec in CHECK_SPECS if spec.lean_on)
+DEFAULT_OFF = tuple(spec.name for spec in CHECK_SPECS if spec.full_default == "off")
+DEFAULT_WARN = tuple(spec.name for spec in CHECK_SPECS if spec.full_default == "warn")
+PRE_PUSH_CHECKS = tuple(spec.name for spec in CHECK_SPECS if spec.pre_push)
 _RETIRED_CHECKS = frozenset({"helper-reuse", "mutation"})
 MODES = ("block", "warn", "off")
 _SIZE_MODES = ("block", "report", "off")  # maintainability.file_mode / unused_mode (Brian, 2026-12-10, "Option B")
@@ -91,18 +123,6 @@ class Config:
         if name in DEFAULT_WARN:
             return "warn"
         return "block"
-
-
-def parse_profile(data: object) -> str:
-    """Return `lean` or `full` from `lockstep.yaml`'s optional `profile:` key (defaults to `full` when absent)."""
-    if not isinstance(data, dict):
-        return "full"
-    raw = data.get("profile")
-    if raw is None:
-        return "full"
-    if not isinstance(raw, str) or raw not in PROFILES:
-        raise ConfigError(f"{SIDE_FILE}: profile must be one of {', '.join(PROFILES)}, got {raw!r}")
-    return raw
 
 
 def planning_modes(data: object) -> dict[str, str]:

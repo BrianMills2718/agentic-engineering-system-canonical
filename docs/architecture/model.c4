@@ -8,21 +8,43 @@ specification {
 }
 model {
   ls_cli = package 'Lockstep CLI & shims' {
-    description 'Top-level CLI dispatchers and backward-compatibility shims'
+    description 'Top-level CLI dispatchers, refresh orchestrator, verify runner, and compatibility shims'
     cli_entry = behavior 'CLI entrypoint' { metadata { python 'lockstep.cli' } }
     checks_cli = behavior 'Checks CLI dispatcher' { metadata { python 'lockstep.checks_cli' } }
+    refresh_cli = behavior 'Refresh CLI orchestrator' { metadata { python 'lockstep.refresh_cli' } }
+    verify_cli = behavior 'Verify runner' { metadata { python 'lockstep.verify' } }
   }
   ls_contracts = package 'Contracts' {
     description 'Shared stdlib-only data contracts, constants, and pure validators (lockstep.contracts)'
     metadata { python 'lockstep.contracts' }
   }
   ls_plumbing = package 'Plumbing' {
-    description 'Pure shared IO, config, OpenSpec, layout, git, AST, symbol, sprawl, and hook helpers (zero domain imports)'
+    description 'Pure shared IO, config, OpenSpec, layout, git, AST, symbol, sprawl, markdown, receipt, and hook helpers (zero domain imports)'
     metadata { python 'lockstep.plumbing' }
   }
   ls_checks = package 'Checks domain' {
-    description '1-behavior commit checks, projections, routing index, and status reporting (lockstep.checks_domain)'
+    description '1-behavior commit checks, acyclic projections, routing index, and status reporting (lockstep.checks_domain)'
     metadata { python 'lockstep.checks_domain' }
+    check_arch = behavior 'Arch check' { metadata { python 'lockstep.checks_domain.check_arch' } }
+    check_changed = behavior 'Changed check' { metadata { python 'lockstep.checks_domain.check_changed' } }
+    check_core_model = behavior 'Core model check' { metadata { python 'lockstep.checks_domain.check_core_model' } }
+    check_docmeta = behavior 'Docmeta check' { metadata { python 'lockstep.checks_domain.check_docmeta' } }
+    check_docs = behavior 'Docs check' { metadata { python 'lockstep.checks_domain.check_docs' } }
+    check_instructions = behavior 'Instructions check' { metadata { python 'lockstep.checks_domain.check_instructions' } }
+    check_layout = behavior 'Layout check' { metadata { python 'lockstep.checks_domain.check_layout' } }
+    check_maintainability = behavior 'Maintainability check' { metadata { python 'lockstep.checks_domain.check_maintainability' } }
+    check_seams = behavior 'Seams check' { metadata { python 'lockstep.checks_domain.check_seams' } }
+    check_show = behavior 'Show & parts' { metadata { python 'lockstep.checks_domain.check_show' } }
+    check_sources = behavior 'Sources check' { metadata { python 'lockstep.checks_domain.check_sources' } }
+    check_suppressions = behavior 'Suppressions check' { metadata { python 'lockstep.checks_domain.check_suppressions' } }
+    check_test_first = behavior 'Test-first check' { metadata { python 'lockstep.checks_domain.check_test_first' } }
+    check_trace = behavior 'Trace check' { metadata { python 'lockstep.checks_domain.check_trace' } }
+    project_docstrings = behavior 'Project docstrings' { metadata { python 'lockstep.checks_domain.project_docstrings' } }
+    project_facts = behavior 'Project facts' { metadata { python 'lockstep.checks_domain.project_facts' } }
+    project_wiki = behavior 'Project wiki & catalog' { metadata { python 'lockstep.checks_domain.project_wiki' } }
+    pytest_plugin = behavior 'Pytest plugin' { metadata { python 'lockstep.checks_domain.pytest_plugin' } }
+    routing_index = behavior 'Routing index' { metadata { python 'lockstep.checks_domain.routing_index' } }
+    status_report = behavior 'Status report' { metadata { python 'lockstep.checks_domain.status_report' } }
   }
   ls_guard = package 'Guard domain' {
     description '1-behavior PreToolUse edit guard, shell target parser, session start, init, and telemetry (lockstep.guard_domain)'
@@ -74,8 +96,30 @@ model {
   ls_cli -> ls_ship 'imports'
   ls_cli -> ls_addons 'dispatches optional add-on commands'
 
-  // Fine-grained CLI & intra-domain behavior arrows (enforced in .importlinter)
+  // Fine-grained CLI & intra-domain behavior arrows (strict acyclic DAG enforced in .importlinter)
   ls_cli.cli_entry -> ls_cli.checks_cli 'dispatches check subcommands'
+  ls_cli.cli_entry -> ls_cli.refresh_cli 'dispatches refresh subcommand'
+  ls_checks.status_report -> ls_checks.check_trace 'computes requirement coverage'
+  ls_checks.status_report -> ls_checks.check_sources 'reads decision sources'
+  ls_checks.check_changed -> ls_checks.check_trace 'inspects requirement links'
+  ls_checks.check_changed -> ls_checks.status_report 'reads plan & coverage state'
+  ls_checks.check_core_model -> ls_checks.check_changed 'finds changed specs'
+  ls_checks.check_maintainability -> ls_checks.check_changed 'resolves merge-base & extracts tree'
+  ls_checks.check_suppressions -> ls_checks.check_changed 'resolves merge-base'
+  ls_checks.check_test_first -> ls_checks.check_changed 'resolves merge-base & changed specs'
+  ls_checks.check_instructions -> ls_checks.check_docmeta 'parses instruction front matter'
+  ls_checks.check_seams -> ls_checks.check_arch 'reads .importlinter seam names'
+  ls_checks.check_show -> ls_checks.status_report 'renders requirement status'
+  ls_checks.project_wiki -> ls_checks.check_arch 'checks arc42 diagram markers'
+  ls_checks.project_wiki -> ls_checks.status_report 'formats checkout results page'
+  ls_checks.routing_index -> ls_checks.project_wiki 'renders flow map & file metadata'
+  ls_checks.routing_index -> ls_checks.status_report 'computes capability coverage'
+  ls_checks.check_docs -> ls_checks.routing_index 'validates docstring Status: lines'
+  ls_checks.project_docstrings -> ls_checks.check_core_model 'syncs AGENTS.md spec block'
+  ls_checks.project_docstrings -> ls_checks.project_facts 'renders declared fact blocks'
+  ls_checks.project_docstrings -> ls_checks.project_wiki 'renders file catalog & results'
+  ls_checks.project_docstrings -> ls_checks.routing_index 'renders docs/INDEX.md'
+  ls_checks.project_docstrings -> ls_checks.status_report 'renders plan coverage blocks'
   ls_guard.edit_guard -> ls_guard.shell_targets 'parses shell write paths'
   ls_guard.edit_guard -> ls_guard.hook_telemetry 'records hook decisions'
   ls_guard.session_start -> ls_guard.hook_telemetry 'records session starts'
@@ -98,6 +142,11 @@ views {
   view lockstep_packages {
     title 'Which Lockstep packages may import which (acyclic DAG)'
     include ls_cli, ls_contracts, ls_plumbing, ls_checks, ls_guard, ls_ship, ls_addons
+    autoLayout TopBottom
+  }
+  view checks_projections {
+    title 'Checks domain acyclic projection pipeline (lockstep.checks_domain)'
+    include ls_checks.project_docstrings, ls_checks.project_facts, ls_checks.project_wiki, ls_checks.routing_index, ls_checks.status_report, ls_checks.check_arch, ls_checks.check_core_model, ls_checks.check_docs, ls_checks.check_trace, ls_checks.check_sources
     autoLayout TopBottom
   }
   view guard_behaviors {

@@ -13,6 +13,59 @@ import yaml
 from lockstep.contracts import ConfigError, SIDE_FILE
 from lockstep.plumbing.git_io import default_branch
 
+PROFILES = ("lean", "full")
+
+
+def parse_profile(data: object) -> str:
+    """Return `lean` or `full` from `lockstep.yaml`'s optional `profile:` key (defaults to `full` when absent)."""
+    if not isinstance(data, dict):
+        return "full"
+    raw = data.get("profile")
+    if raw is None:
+        return "full"
+    if not isinstance(raw, str) or raw not in PROFILES:
+        raise ConfigError(f"{SIDE_FILE}: profile must be one of {', '.join(PROFILES)}, got {raw!r}")
+    return raw
+
+
+def _bool_option(root: Path, key: str) -> bool:
+    data = load_lockstep_yaml(root, error_cls=ValueError)
+    if not data:
+        return False
+    value = data.get(key, False)
+    if not isinstance(value, bool):
+        raise ValueError(f"{SIDE_FILE}: {key} must be true or false, not {value!r}")
+    return value
+
+
+def wiki_enabled(root: Path) -> bool:
+    """True when `generated_wiki: true` is set in `lockstep.yaml` (enables `docs/INDEX.md` projection)."""
+    return _bool_option(root, "generated_wiki")
+
+
+def file_index_enabled(root: Path) -> bool:
+    """True when `file_index: true` is set in `lockstep.yaml` (enables `docs/generated/files.md`)."""
+    return _bool_option(root, "file_index")
+
+
+def docstring_text_enabled(root: Path | None) -> bool:
+    """True when downward `Requirement text (generated):` docstring syncing is enabled (`False` default in `lean`, `True` in `full`)."""
+    if root is None:
+        return True
+    data = load_lockstep_yaml(root, error_cls=ValueError)
+    if data is None:
+        return True
+    default = parse_profile(data) != "lean"
+    section = data.get("project")
+    if section is None:
+        return default
+    if not isinstance(section, dict):
+        raise ValueError(f"{SIDE_FILE}: project must be a mapping, not {type(section).__name__}")
+    val = section.get("docstring_text", default)
+    if not isinstance(val, bool):
+        raise ValueError(f"{SIDE_FILE}: project.docstring_text must be true or false, not {val!r}")
+    return val
+
 
 @lru_cache(maxsize=16)
 def _parse_yaml_cached(text: str) -> object:

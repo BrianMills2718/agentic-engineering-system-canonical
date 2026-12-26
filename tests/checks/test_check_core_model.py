@@ -36,7 +36,7 @@ def _spec(purpose: str, req: str = "Do the thing", body: str = "The tool SHALL d
 
 @pytest.mark.req("project-docstrings/project-syncs-openspec-capability-index-into-agents-md-markers-and-detects-staleness")
 def test_project_syncs_openspec_index_into_agents_md_and_detects_staleness(tmp_path: Path, capsys, monkeypatch) -> None:
-    from lockstep.checks_domain.project_facts import refresh_cli
+    from lockstep.refresh_cli import refresh_cli
 
     write(tmp_path, "openspec/specs/beta/spec.md", _spec("Beta capability handles billing. Extra sentence omitted."))
     write(tmp_path, "openspec/specs/alpha/spec.md", _spec("Alpha capability parses inputs."))

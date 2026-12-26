@@ -25,7 +25,7 @@ _CLI_USAGE = (
 )
 
 _SUBCOMMANDS = {
-    "refresh": ("lockstep.checks_domain.project_facts", "refresh_cli"),
+    "refresh": ("lockstep.refresh_cli", "refresh_cli"),
     "session-start": ("lockstep.guard_domain.session_start", "session_start_cli"),
     "telemetry": ("lockstep.guard_domain.hook_telemetry", "telemetry_cli"),
     "init": ("lockstep.guard_domain.init_repo", "init_cli"),

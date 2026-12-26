@@ -18,6 +18,7 @@ from urllib.parse import quote
 from lockstep.checks_domain.status_report import CHANGED, Report
 from lockstep.contracts import first_sentence
 from lockstep.plumbing.checks_config import CHECK_NAMES, ConfigError, load as load_checks_config
+from lockstep.plumbing.config_io import wiki_enabled
 from lockstep.plumbing.layout_io import generated_paths
 from lockstep.plumbing.markdown_io import extract_purpose, strip_front_matter
 
@@ -417,3 +418,10 @@ def render_routing_index(root: Path, coverage: Report) -> str:
         *_links_section(root, index_page, paths.files_page, paths.wiki_dir, shown_docs),
     ]
     return "\n".join(lines) + "\n"
+
+
+def wiki_contents(root: Path, coverage: Report) -> dict[Path, str]:
+    """Return `{index_page: content}` when `generated_wiki: true` (per-capability wiki pages were retired)."""
+    if not wiki_enabled(root):
+        return {}
+    return {root / generated_paths(root).index_page: render_routing_index(root, coverage)}

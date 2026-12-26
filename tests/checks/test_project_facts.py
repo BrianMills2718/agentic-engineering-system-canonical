@@ -215,7 +215,7 @@ def test_invalid_projection_input_fails_before_writing(tmp_path, fault):
 
 @pytest.mark.req('project-facts/refresh-only-updates-declared-facts', existing=True)
 def test_refresh_only_updates_declared_facts(tmp_path, monkeypatch):
-    from lockstep.checks_domain.project_facts import refresh_cli
+    from lockstep.refresh_cli import refresh_cli
     root = _repo(tmp_path)
     monkeypatch.chdir(root)
     assert refresh_cli(['--repo', str(root)]) == 0
@@ -229,7 +229,7 @@ def test_refresh_only_updates_declared_facts(tmp_path, monkeypatch):
 @pytest.mark.req('project-facts/installed-post-edit-hook-refreshes-and-precommit-rejects-stale', existing=True)
 def test_refresh_records_source_error_without_raw_tool_input(tmp_path, monkeypatch):
     import io
-    from lockstep.checks_domain.project_facts import refresh_cli
+    from lockstep.refresh_cli import refresh_cli
     root = _repo(tmp_path)
     (root/'docs/plan.md').write_text('---\nstatus: active\n---\n')
     monkeypatch.setattr(sys, 'stdin', io.StringIO(json.dumps({
@@ -248,7 +248,7 @@ def test_refresh_records_source_error_without_raw_tool_input(tmp_path, monkeypat
 @pytest.mark.req('project-facts/invalid-projection-input-fails-before-writing', existing=True)
 def test_refresh_refuses_escaping_trace_symlink_before_writes(tmp_path):
     from datetime import datetime, timezone
-    from lockstep.checks_domain.project_facts import refresh_cli
+    from lockstep.refresh_cli import refresh_cli
     root = _repo(tmp_path)
     (root/'.lockstep').mkdir()
     outside = tmp_path.parent/'outside-trace.jsonl'
@@ -277,7 +277,7 @@ def test_empty_repository_does_not_invent_coverage(tmp_path):
 @pytest.mark.req('project-facts/refresh-only-updates-declared-facts', existing=True)
 def test_refresh_ignores_unrelated_file_edit(tmp_path, monkeypatch):
     import io
-    from lockstep.checks_domain.project_facts import refresh_cli
+    from lockstep.refresh_cli import refresh_cli
     root = _repo(tmp_path)
     monkeypatch.chdir(root)
     before = (root/'wiki/index.md').read_bytes()
@@ -355,7 +355,7 @@ def test_invalid_array_facts_fail_before_writing(tmp_path, units):
 @pytest.mark.parametrize('client', ['claude', 'codex'])
 def test_array_edit_through_native_refresh(tmp_path, monkeypatch, client):
     import io
-    from lockstep.checks_domain.project_facts import refresh_cli
+    from lockstep.refresh_cli import refresh_cli
     root, source = _array_repo(tmp_path)
     monkeypatch.chdir(root)
     payload = {'cwd': str(root), 'tool_name': 'Write', 'tool_input': {'file_path': str(source)}}
@@ -442,7 +442,7 @@ def test_link_field_renders_relative_links(tmp_path):
 @pytest.mark.req('project-facts/installed-post-edit-hook-refreshes-and-precommit-rejects-stale')
 def test_refresh_updates_generated_wiki_and_file_index_on_source_edit(tmp_path, monkeypatch):
     import io
-    from lockstep.checks_domain.project_facts import refresh_cli
+    from lockstep.refresh_cli import refresh_cli
     root = tmp_path / 'reactive'
     (root / 'openspec/specs/core').mkdir(parents=True)
     (root / 'src/pkg').mkdir(parents=True)
@@ -503,7 +503,7 @@ def test_refresh_updates_generated_wiki_and_file_index_on_source_edit(tmp_path, 
 @pytest.mark.req('edit-guard/antigravity-posttooluse-refreshes-generated-wiki-and-prints-valid-json', existing=True)
 def test_antigravity_posttooluse_refreshes_generated_wiki_and_prints_valid_json(tmp_path, monkeypatch, capsys):
     import io
-    from lockstep.checks_domain.project_facts import refresh_cli
+    from lockstep.refresh_cli import refresh_cli
     root = tmp_path / 'agy'
     (root / 'openspec/specs/core').mkdir(parents=True)
     (root / 'openspec/specs/core/spec.md').write_text('### Requirement: Do thing\n\nThe tool SHALL do the thing.\n')
@@ -537,7 +537,7 @@ def test_antigravity_posttooluse_refreshes_generated_wiki_and_prints_valid_json(
 @pytest.mark.req('project-docstrings/posttooluse-refresh-updates-implementing-docstrings-on-spec-or-code-edits')
 def test_posttooluse_refresh_updates_implementing_docstrings_on_spec_or_code_edits(tmp_path, monkeypatch):
     import io
-    from lockstep.checks_domain.project_facts import refresh_cli
+    from lockstep.refresh_cli import refresh_cli
     root = tmp_path / 'sync'
     spec = root / 'openspec/specs/core/spec.md'
     spec.parent.mkdir(parents=True)
@@ -587,7 +587,7 @@ def test_posttooluse_refresh_updates_implementing_docstrings_on_spec_or_code_edi
 
 def test_posttooluse_shell_refresh_skips_unchanged_git_worktree_and_retriggers_on_change(tmp_path, monkeypatch):
     import io, subprocess
-    from lockstep.checks_domain.project_facts import refresh_cli
+    from lockstep.refresh_cli import refresh_cli
 
     repo = tmp_path / 'stamped'
     repo.mkdir()

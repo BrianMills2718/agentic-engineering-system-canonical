@@ -16,8 +16,8 @@ import textwrap
 
 from lockstep.checks_domain.project_facts import ProjectionError, declarations, render, project_facts
 from lockstep.checks_domain.check_core_model import sync_agents_specs
-from lockstep.plumbing.openspec_io import source_dirs
-from lockstep.plumbing.openspec_io import read_plan
+from lockstep.plumbing.config_io import docstring_text_enabled as _docstring_text_enabled, file_index_enabled, wiki_enabled
+from lockstep.plumbing.openspec_io import source_dirs, read_plan
 from lockstep.checks_domain.status_report import CLOSES, LINKS_FILE, STATUS_PAGE, Report, links, markdown, plan_files, report
 
 HEADER = "Requirement text (generated):"
@@ -41,25 +41,6 @@ def _docstring_spans(tree: ast.Module) -> list[tuple[int, int, int, int, str, bo
                 spans.append((value.lineno - 1, value.end_lineno - 1,
                               value.col_offset, value.end_col_offset, str(value.value), isinstance(node, ast.Module)))
     return sorted(spans, reverse=True)
-
-
-def _docstring_text_enabled(root: Path | None) -> bool:
-    """Return whether downward `Requirement text (generated):` docstring syncing is on (`False` default in `profile: lean`, `True` in `full`)."""
-    if root is None or not (root / "lockstep.yaml").is_file():
-        return True
-    from lockstep.plumbing.checks_config import parse_profile
-    from lockstep.plumbing.layout_io import _data
-    data = _data(root)
-    default = parse_profile(data) != "lean"
-    section = data.get("project")
-    if section is None:
-        return default
-    if not isinstance(section, dict):
-        raise ValueError(f"lockstep.yaml: project must be a mapping, not {type(section).__name__}")
-    val = section.get("docstring_text", default)
-    if not isinstance(val, bool):
-        raise ValueError(f"lockstep.yaml: project.docstring_text must be true or false, not {val!r}")
-    return val
 
 
 def _collect_implements(lines: list[str], start: int, end: int) -> tuple[list[str], int, str]:
@@ -348,11 +329,10 @@ def _project_once(root: Path, check: bool = False, *, skipped_external: list[str
         Paths relative to root of the files rewritten (or stale), source files first, then plans, then `docs/status.md` and `docs/links.json`.
     """
     from lockstep.plumbing.layout_io import has_layout
-    from lockstep.checks_domain.project_wiki import _file_index_enabled, enabled as wiki_enabled
 
     text = read_plan(root).text
     updated_agents = sync_agents_specs(root)
-    if not text and not has_layout(root) and not wiki_enabled(root) and not _file_index_enabled(root):
+    if not text and not has_layout(root) and not wiki_enabled(root) and not file_index_enabled(root):
         return _project_facts_only(root, check, updated_agents, skipped_external)
     page = root / STATUS_PAGE
     if any((root / row['target']).resolve() == page.resolve() for row in declarations(root)):
@@ -396,7 +376,8 @@ def _wiki(root: Path, coverage: Report, contents: dict[Path, str], check: bool) 
     Returns:
         Paths relative to root of the pages for capabilities that are gone (removed by `project` unless check).
     """
-    from lockstep.checks_domain.project_wiki import MARKER, _file_index_enabled, _file_index_page, orphan_pages, wiki_contents
+    from lockstep.checks_domain.project_wiki import MARKER, _file_index_page, orphan_pages
+    from lockstep.checks_domain.routing_index import wiki_contents
     from lockstep.plumbing.layout_io import check_docs_index_case_collision, generated_paths
 
     paths = generated_paths(root)
@@ -407,7 +388,7 @@ def _wiki(root: Path, coverage: Report, contents: dict[Path, str], check: bool) 
     if pages and not check:
         for target_path in pages:
             target_path.parent.mkdir(parents=True, exist_ok=True)
-    if _file_index_enabled(root):
+    if file_index_enabled(root):
         if not check:
             (root / paths.files_page).parent.mkdir(parents=True, exist_ok=True)
         contents[root / paths.files_page] = _file_index_page(root)
@@ -417,11 +398,11 @@ def _wiki(root: Path, coverage: Report, contents: dict[Path, str], check: bool) 
 
 def _results_page(root: Path, status: Report, contents: dict[Path, str], check: bool) -> None:
     """Stage `<generated_dir>/wiki/results.md` when the wiki is on and git ignores the page; never under --check."""
-    from lockstep.checks_domain.project_wiki import enabled, results_page
+    from lockstep.checks_domain.project_wiki import results_page
     from lockstep.plumbing.layout_io import generated_paths
 
     results_rel = generated_paths(root).results_page
-    if not check and enabled(root) and _ignored(root, results_rel):
+    if not check and wiki_enabled(root) and _ignored(root, results_rel):
         (root / results_rel).parent.mkdir(parents=True, exist_ok=True)
         contents[root / results_rel] = results_page(status)
 
