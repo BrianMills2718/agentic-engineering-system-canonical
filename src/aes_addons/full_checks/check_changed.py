@@ -27,6 +27,7 @@ import tempfile
 
 from lockstep.checks_domain import check_trace as quotes
 from lockstep.plumbing import checks_config as config
+from lockstep.plumbing.git_io import base_exists as base_exists, compare_with as compare_with, extract as extract
 from lockstep.plumbing.openspec_io import implementers, req_markers
 from lockstep.plumbing.openspec_io import Plan, effective_plan, normal, slug
 from lockstep.checks_domain.status_report import CLOSES
@@ -194,57 +195,6 @@ def wording_only(plans: list[ChangePlan]) -> dict[str, str]:
         for ident in plan.wording_only:
             declared.setdefault(ident, plan.declared_in)
     return declared
-
-
-def base_exists(root: Path, base: str) -> bool:
-    """True when base names a commit in the repository at root."""
-    found = subprocess.run(
-        ["git", "-C", str(root), "rev-parse", "--verify", "--quiet", f"{base}^{{commit}}"], capture_output=True
-    )
-    return found.returncode == 0
-
-
-def compare_with(root: Path, base: str) -> str | None:
-    """Return the commit a check compares with: where the branch started.
-
-
-    Args:
-        root: Repository root.
-        base: Git revision given as `--base`, such as `origin/main`.
-
-    Returns:
-        The merge base of base and HEAD; base itself when they share no history or there is no
-        commit yet; None when base names no commit.
-    """
-    if not base_exists(root, base):
-        return None
-    found = subprocess.run(["git", "-C", str(root), "merge-base", base, "HEAD"], capture_output=True, text=True, encoding="utf-8", errors="replace")
-    return found.stdout.strip() if found.returncode == 0 and found.stdout.strip() else base
-
-
-def extract(root: Path, base: str, dest: Path, paths: list[str]) -> None:
-    """Unpack the given paths of revision base into dest, skipping those absent at base.
-
-    Args:
-        root: Repository root.
-        base: Git revision.
-        dest: Folder to unpack into.
-        paths: Files or folders relative to the repository root.
-    """
-    if not paths:
-        return
-    listed = subprocess.run(
-        ["git", "-C", str(root), "ls-tree", "-r", "-z", "--name-only", "--full-tree", base, "--", *paths],
-        check=True, capture_output=True,
-    ).stdout.decode().split("\0")
-    present = [p for p in paths if any(f == p or f.startswith(p.rstrip("/") + "/") for f in listed)]
-    if not present:
-        return
-    archive = subprocess.run(
-        ["git", "-C", str(root), "archive", base, "--", *present], check=True, capture_output=True
-    ).stdout
-    with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
-        tar.extractall(dest, filter="data")
 
 
 def _function_source(path: Path, name: str) -> str | None:

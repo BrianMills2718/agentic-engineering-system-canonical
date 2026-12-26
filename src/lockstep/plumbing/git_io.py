@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import os
 import subprocess
+import tarfile
 from pathlib import Path
 
 _HOOK_GIT_VARS = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_PREFIX", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY")
@@ -52,6 +54,40 @@ def default_merge_base(repo: Path, head: str) -> str | None:
             if base := git_bytes_or_none(repo, "merge-base", ref, head):
                 return base.decode().strip()
     return None
+
+
+def base_exists(root: Path, base: str) -> bool:
+    """True when `base` names a commit in the repository at `root`."""
+    return subprocess.run(
+        ["git", "-C", str(root), "rev-parse", "--verify", "--quiet", f"{base}^{{commit}}"], capture_output=True
+    ).returncode == 0
+
+
+def compare_with(root: Path, base: str) -> str | None:
+    """Return merge-base of `base` and HEAD (`base` if disjoint history, None if `base` is missing)."""
+    if not base_exists(root, base):
+        return None
+    found = subprocess.run(
+        ["git", "-C", str(root), "merge-base", base, "HEAD"],
+        capture_output=True, text=True, encoding="utf-8", errors="replace",
+    )
+    return found.stdout.strip() if found.returncode == 0 and found.stdout.strip() else base
+
+
+def extract(root: Path, base: str, dest: Path, paths: list[str]) -> None:
+    """Unpack `paths` at revision `base` into `dest`, skipping any paths absent at `base`."""
+    if not paths:
+        return
+    listed = subprocess.run(
+        ["git", "-C", str(root), "ls-tree", "-r", "-z", "--name-only", "--full-tree", base, "--", *paths],
+        check=True, capture_output=True,
+    ).stdout.decode().split("\0")
+    present = [p for p in paths if any(f == p or f.startswith(p.rstrip("/") + "/") for f in listed)]
+    if not present:
+        return
+    archive = subprocess.run(["git", "-C", str(root), "archive", base, "--", *present], check=True, capture_output=True).stdout
+    with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
+        tar.extractall(dest, filter="data")
 
 
 def _git_dir(repo: Path) -> Path | None:

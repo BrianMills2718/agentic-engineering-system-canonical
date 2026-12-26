@@ -36,8 +36,7 @@ from pathlib import Path
 import re
 import sys
 
-from lockstep.checks_domain.check_arch import CONTRACTS
-from lockstep.plumbing.checks_config import SIDE_FILE
+from lockstep.contracts import CONTRACTS, SIDE_FILE
 from lockstep.plumbing.config_io import load_lockstep_yaml
 from lockstep.plumbing.openspec_io import source_dirs
 

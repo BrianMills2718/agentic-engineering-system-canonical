@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from lockstep.checks_domain import check_instructions as instructions
+from aes_addons.full_checks import check_instructions as instructions
 from lockstep.checks_cli import run as main
 
 

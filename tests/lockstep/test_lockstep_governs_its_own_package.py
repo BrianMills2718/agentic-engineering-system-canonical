@@ -17,6 +17,8 @@ DOMAINS = (
     "src/lockstep/checks_domain/",
     "src/aes_addons/worktree_cleanup/",
     "src/aes_addons/plan_fidelity/",
+    "src/aes_addons/full_checks/",
+    "src/aes_addons/seams/",
 )
 FIXED_DOMAINS = (
     "src/lockstep/ship_domain/*",
@@ -24,6 +26,8 @@ FIXED_DOMAINS = (
     "src/lockstep/checks_domain/*",
     "src/aes_addons/worktree_cleanup/*",
     "src/aes_addons/plan_fidelity/*",
+    "src/aes_addons/full_checks/*",
+    "src/aes_addons/seams/*",
 )
 
 

@@ -46,7 +46,7 @@ def cli() -> int:
         module, name = _SUBCOMMANDS[args[0]]
         return int(getattr(importlib.import_module(module), name)(args[1:]))
     if args[:2] == ["seams", "scaffold"]:
-        from lockstep.checks_domain.check_seams import scaffold_cli
+        from aes_addons.seams.check_seams import scaffold_cli
         return scaffold_cli(args[2:])
     if args and args[0] == "plan":
         print(

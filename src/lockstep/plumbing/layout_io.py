@@ -145,27 +145,16 @@ _STANDARD_HOMES: dict[str, str] = {
 }
 
 
-def _has_exact_docs_index(root: Path) -> bool:
-    docs_dir = root / "docs"
-    return docs_dir.is_dir() and "INDEX.md" in {p.name for p in docs_dir.iterdir()}
-
-
 def generated_paths(root: Path) -> GeneratedPaths:
-    """Resolve repo-relative generated-doc paths (`docs/INDEX.md` + `docs/generated/` by default, or legacy `generated/`)."""
+    """Resolve repo-relative generated-doc paths (`docs/INDEX.md` + `docs/generated/`)."""
     raw = _data(root).get("generated_dir")
     if raw is not None:
         cleaned = raw.strip().strip("/") if isinstance(raw, str) else ""
         if cleaned not in GENERATED_DIRS:
             raise ConfigError(f"{SIDE_FILE}: generated_dir must be one of {', '.join(GENERATED_DIRS)}, got {raw!r}")
-        chosen = cleaned
-    elif (root / "generated").is_dir() and not (root / "docs/generated").is_dir() and not _has_exact_docs_index(root):
-        chosen = "generated"
-    else:
-        chosen = "docs/generated"
-    base = Path(chosen)
-    index_page = Path("docs/INDEX.md") if chosen == "docs/generated" else base / "INDEX.md"
+    base = Path("docs/generated")
     wiki_dir = base / "wiki"
-    return GeneratedPaths(base, index_page, base / "files.md", wiki_dir, wiki_dir / "results.md")
+    return GeneratedPaths(base, Path("docs/INDEX.md"), base / "files.md", wiki_dir, wiki_dir / "results.md")
 
 
 def is_generated_doc_path(rel: str) -> bool:
@@ -197,7 +186,7 @@ def check_docs_index_case_collision(root: Path, index_page: Path, marker: str) -
         if marker not in text:
             raise ValueError(
                 "docs/index.md exists without the Lockstep generated marker and collides with docs/INDEX.md on "
-                "case-insensitive filesystems; rename docs/index.md (e.g. to docs/GUIDE.md) or set `generated_dir: generated` in lockstep.yaml"
+                "case-insensitive filesystems; rename docs/index.md (e.g. to docs/GUIDE.md)"
             )
 
 

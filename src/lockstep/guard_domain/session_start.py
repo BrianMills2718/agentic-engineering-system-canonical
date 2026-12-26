@@ -1,6 +1,6 @@
 """Configurable, shareable SessionStart orientation hook for Claude Code, Codex, and Antigravity CLI.
 
-Status: Active in SessionStart hooks; injects `docs/INDEX.md` (capped by `max_index_bytes`, default 8000, strict key/bool validation) and stale-checkout warnings once per session.
+Status: Active in SessionStart hooks; injects `docs/INDEX.md` (capped by `max_index_bytes`, default 8000; retired legacy `generated/` lookup) and stale-checkout warnings once per session.
 
 Implements: session-start/sessionstart-hook-provides-configurable-orientation-and-stale-checkout-warning
 Implements: session-start/sessionstart-includes-red-criteria-rows-and-fresh-copies-start-with-criteria-list-json
@@ -166,7 +166,7 @@ def _cap_index(body: str, rel: str, max_bytes: int) -> str:
 
 def _wiki_index_block(root: Path, max_bytes: int = 8000) -> str | None:
     """Return the SessionStart routing/wiki-index block preferring `docs/INDEX.md`, capped to `max_bytes` when > 0."""
-    for rel in ("docs/INDEX.md", "generated/INDEX.md", "wiki/index.md", "docs/generated/wiki/index.md", "generated/wiki/index.md"):
+    for rel in ("docs/INDEX.md", "wiki/index.md", "docs/generated/wiki/index.md"):
         if _has_exact_file(root, rel):
             body = _cap_index((root / rel).read_text(encoding="utf-8"), rel, max_bytes)
             return f"The project routing index ({rel}), handed over at session start:\n\n{body}"

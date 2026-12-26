@@ -27,7 +27,7 @@ DEFAULT_CHAIN = ("~/code2/AGENTS.md",)
 KINDS = ("payload_over_cap", "root_oversized", "claude_md_content", "duplicated")
 
 
-from lockstep.checks_domain.check_docmeta import Finding
+from aes_addons.full_checks.check_docmeta import Finding
 
 @dataclass
 class Result:

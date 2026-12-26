@@ -147,12 +147,11 @@ _COMMENT_IMPLEMENTS = re.compile(r"^[ \t]*(?:\{#|#|//|<!--)[ \t]*Implements:[ \t
 
 
 def _tool_table(root: Path) -> dict:
-    """Return `[tool.lockstep]` from pyproject.toml, else `[tool.code2check]` (its old name), else {}."""
+    """Return `[tool.lockstep]` from pyproject.toml, else {}."""
     pyproject = root / "pyproject.toml"
     if not pyproject.exists():
         return {}
-    tool = tomllib.loads(pyproject.read_text(encoding="utf-8")).get("tool", {})
-    return tool.get("lockstep") or tool.get("code2check") or {}
+    return tomllib.loads(pyproject.read_text(encoding="utf-8")).get("tool", {}).get("lockstep") or {}
 
 
 def source_dirs(root: Path) -> list[Path]:

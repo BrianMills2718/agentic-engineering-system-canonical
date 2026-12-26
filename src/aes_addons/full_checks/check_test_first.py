@@ -21,7 +21,8 @@ import tarfile
 import tempfile
 import xml.etree.ElementTree as ET
 
-from lockstep.checks_domain.check_changed import change_set, compare_with, wording_only
+from aes_addons.full_checks.check_changed import change_set, wording_only
+from lockstep.plumbing.git_io import compare_with
 from lockstep.plumbing.openspec_io import req_markers, source_dirs, test_dirs
 from lockstep.plumbing.openspec_io import effective_plan, normal, read_plan
 

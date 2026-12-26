@@ -8,7 +8,7 @@ Steps (printed and appended to `$SHIP_LOG_DIR/<date>.log`): clean non-default br
 sprawl, and public privacy gates; prepare fresh worktree env and run check (`make check`, cached by tree hash
 unless `--recheck`); verify clean tree/HEAD; push, open/merge PR pinned to HEAD, read back MERGED, and sweep lanes.
 
-Status: Active on Windows and Linux; runs merge gates, repo-scoped check cache, auto-settles generated doc conflicts, and merges PRs safely.
+Status: Active on Windows and Linux; runs committed checks, privacy/intent/sprawl/contract-lock gates (delivery/UI critic gates retired), repo-scoped cache, and PR merges.
 
 Implements: ship-merge/do-not-delete-the-caller-s-live-working-directory
 Implements: ship-merge/install-ship-as-a-command-from-the-public-repository
@@ -55,7 +55,6 @@ from lockstep.plumbing.ship_io import (
 )
 from lockstep.ship_domain import (
     contract_lock,
-    delivery_gate,
     intent_gate,
     prior_art,
     privacy_gate,
@@ -63,7 +62,6 @@ from lockstep.ship_domain import (
     ship_check_choice,
     ship_regen,
     ship_status,
-    ui_critic_gate,
 )
 from lockstep.ship_domain.ship_fast_lane import (
     FAST_CHECK_SLOTS,
@@ -307,17 +305,15 @@ def _gh_for(run: Run, repo: Path) -> str:
     return gh
 
 
-def _pre_check_refusal(run: Run, repo: Path, branch: str, head: str = "", delivery_override: str | None = None,
-                       intent_override: str | None = None, ui_critic_override: str | None = None) -> str | None:
-    """Run pre-check planning, intent, anti-sprawl, deletion-guard, delivery, and UI critic gates in short-circuiting order."""
+def _pre_check_refusal(run: Run, repo: Path, branch: str, head: str = "", intent_override: str | None = None) -> str | None:
+    """Run pre-check planning, intent, anti-sprawl, and deletion-guard gates in short-circuiting order."""
     if err := _check_planning_gates(run, repo) or (intent_gate.check_gate(run, repo, head, intent_override) if head else None) or sprawl_refusal(run, repo): return err
-    if (deliv := contract_lock.deletion_guards_refusal(repo, run.say)) or head and (deliv := delivery_gate.refusal(repo, head, delivery_override, run.say)): return f"{deliv}; nothing was pushed"
-    return ui_critic_gate.refusal(repo, head, ui_critic_override, run.say) if head else None
+    if deliv := contract_lock.deletion_guards_refusal(repo, run.say): return f"{deliv}; nothing was pushed"
+    return None
 
 
 def _dispatch_record(args: argparse.Namespace, repo: Path, run: Run) -> int | None:
-    for opt, mod in ((args.record_privacy_check, privacy_gate), (args.record_delivery_check, delivery_gate),
-                     (args.record_intent_check, intent_gate), (args.record_ui_critic, ui_critic_gate)):
+    for opt, mod in ((args.record_privacy_check, privacy_gate), (args.record_intent_check, intent_gate)):
         if opt is not None: return mod.record_command(repo, opt, args.by, run.say, run.fail)
     return None
 
@@ -325,7 +321,7 @@ def _dispatch_record(args: argparse.Namespace, repo: Path, run: Run) -> int | No
 def _check_and_verify_fresh(run: Run, repo: Path, branch: str, head: str, args: argparse.Namespace) -> tuple[str, str | None]:
     """Run the tree check and retry once if `origin`'s default branch advances while the check runs."""
     def recheck_gates(new_head: str) -> str | None:
-        return (_pre_check_refusal(run, repo, branch, new_head, args.delivery_override, args.intent_override, args.ui_critic_override)
+        return (_pre_check_refusal(run, repo, branch, new_head, args.intent_override)
                 or (f"{u}\nnothing was pushed" if (u := privacy_gate.refusal(repo, new_head, args.privacy_override, run.say)) else None))
     return verify_post_check_freshness(
         run, repo, branch, head,
@@ -344,7 +340,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--recheck", action="store_true", help="run the check even if this tree already passed it")
     parser.add_argument("--keep-lane", action="store_true", help="after the merge, do not remove this lane (also SHIP_KEEP_LANE=1)")
     parser.add_argument("--sweep-current", action="store_true", help="remove the current lane even when ship is invoked from inside it")
-    privacy_gate.add_arguments(parser); delivery_gate.add_arguments(parser); intent_gate.add_arguments(parser); ui_critic_gate.add_arguments(parser)
+    privacy_gate.add_arguments(parser); intent_gate.add_arguments(parser)
     args = parser.parse_args(argv)
     repo = Path(git(args.repo, "rev-parse", "--show-toplevel"))
     run = Run(repo)
@@ -354,7 +350,7 @@ def main(argv: list[str] | None = None) -> int:
     if git(repo, "status", "--porcelain"): return run.fail("the tree has uncommitted changes; commit them first")
     if behind := privacy_gate.keeping_reads(repo, lambda: catch_up(run, repo, branch) or ship_regen.regenerate_stale(run, repo, REGENERATE), run.say): return run.fail(f"{behind}; nothing was pushed")
     head = git(repo, "rev-parse", "HEAD")
-    if gate_err := ship_check_choice.choose_check(run, repo, args) or _pre_check_refusal(run, repo, branch, head, args.delivery_override, args.intent_override, args.ui_critic_override): return run.fail(gate_err)
+    if gate_err := ship_check_choice.choose_check(run, repo, args) or _pre_check_refusal(run, repo, branch, head, args.intent_override): return run.fail(gate_err)
     gh = _gh_for(run, repo)
     if not (method := choose_method(run, args.method, gh=gh)): return run.fail("no merge method is allowed on this repository; nothing was pushed")
     if unread := privacy_gate.refusal(repo, head, args.privacy_override, run.say): return run.fail(f"{unread}\nnothing was pushed")
