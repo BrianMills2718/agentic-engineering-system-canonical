@@ -12,11 +12,8 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-import yaml
-
-from lockstep.contracts import ConfigError, SIDE_FILE
-from lockstep.plumbing.checks_config import _on_default_branch
-from lockstep.contracts import TimedCheck as TimedCheck
+from lockstep.contracts import ConfigError, SIDE_FILE, TimedCheck as TimedCheck
+from lockstep.plumbing.config_io import load_default_branch_yaml, load_lockstep_yaml
 from lockstep.plumbing.git_io import default_branch
 from lockstep.plumbing.ship_io import run_timed as run_timed, timed_step as timed_step
 
@@ -51,15 +48,8 @@ def parse_budget(data: Any) -> tuple[float, str]:
 
 
 def budget_setting(repo: Path) -> tuple[float, str]:
-    """`ship.check_budget` from `lockstep.yaml` on the default branch at origin, never the branch being shipped.
-
-    Raises:
-        ConfigError: That file is not YAML, or its `ship.check_budget` is wrong (parse_budget).
-    """
-    try:
-        return parse_budget(yaml.safe_load(_on_default_branch(repo, SIDE_FILE)))
-    except yaml.YAMLError as exc:
-        raise ConfigError(f"{SIDE_FILE} on the default branch is not YAML ({exc})") from exc
+    """`ship.check_budget` from `lockstep.yaml` on origin's default branch, never the branch being shipped."""
+    return parse_budget(load_default_branch_yaml(repo))
 
 
 
@@ -88,11 +78,13 @@ def report_budget(run: Any, repo: Path) -> str | None:
     A failed check is reported the same way but refused for failing, not for its time. A bad setting refuses.
     """
     try:  # the branch's own value must be well formed too, so a malformed one is refused at the merge that adds it
-        parse_budget(yaml.safe_load((repo / SIDE_FILE).read_text(encoding="utf-8")))
-    except (ConfigError, yaml.YAMLError) as exc:
+        branch_data = load_lockstep_yaml(repo)
+        if branch_data is not None:
+            parse_budget(branch_data)
+    except ConfigError as exc:
         return f"this branch's {exc}; nothing was pushed"
     except OSError:
-        pass  # a repository with no lockstep.yaml has no budget to validate
+        branch_data = None  # a repository with no lockstep.yaml has no budget to validate
     timed: TimedCheck | None = getattr(run, "last_timed", None)
     if timed is None:  # no timed check this run (a cached pass, or a fake run)
         return None
@@ -103,7 +95,7 @@ def report_budget(run: Any, repo: Path) -> str | None:
             return f"{exc}; nothing was pushed"
         run.say(f"ship: repair: the default branch's ship.check_budget is malformed ({exc}); this change touches only {SIDE_FILE} "
                 "and its own value is valid, so that value is enforced for this merge")
-        seconds, mode = parse_budget(yaml.safe_load((repo / SIDE_FILE).read_text(encoding="utf-8")))
+        seconds, mode = parse_budget(branch_data or {})
     if mode == "off" or timed.elapsed <= seconds:
         return None
     steps = "; ".join(f'{gap:.0f} s after "{line[:100]}"' for gap, line in slow_steps(timed.stamps, timed.elapsed))

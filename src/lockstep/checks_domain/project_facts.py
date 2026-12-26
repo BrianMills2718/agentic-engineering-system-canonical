@@ -16,8 +16,9 @@ from html import escape
 from pathlib import Path
 from urllib.parse import quote, urlsplit
 
-import yaml
+from lockstep.plumbing.config_io import load_lockstep_yaml, parse_yaml_mapping
 from lockstep.plumbing.external_repo import read_external_source, resolve_repo, validate_ref, validate_rel_source, validate_repo_slug
+from lockstep.plumbing.markdown_io import parse_front_matter
 
 
 class ProjectionError(ValueError):
@@ -78,12 +79,9 @@ def _validate_declaration_options(ident: str, row: dict, fields: list[str]) -> N
 
 def declarations(root: Path) -> list[dict]:
     """Read the optional projections list from the existing Lockstep configuration."""
-    config = root/'lockstep.yaml'
-    if not config.is_file():
+    data = load_lockstep_yaml(root, error_cls=ProjectionError)
+    if not data:
         return []
-    data = yaml.safe_load(config.read_text(encoding="utf-8")) or {}
-    if not isinstance(data, dict):
-        raise ProjectionError('lockstep.yaml must hold a mapping')
     rows = data.get('projections', [])
     if not isinstance(rows, list):
         raise ProjectionError('projections must be a list')
@@ -133,18 +131,14 @@ def _structured_facts(path: Path, text: str, symbol: str | None) -> dict:
         raise ProjectionError(f'symbol applies only to Python: {path.name}')
     suffix = path.suffix.lower()
     if suffix == '.md':
-        lines = text.splitlines()
-        if not lines or lines[0] != '---':
-            raise ProjectionError(f'Markdown source needs YAML front matter: {path.name}')
         try:
-            end = lines.index('---', 1)
+            data = parse_front_matter(text, strict=True, label=path.name) or {}
         except ValueError as exc:
-            raise ProjectionError(f'unclosed YAML front matter: {path.name}') from exc
-        data = yaml.safe_load('\n'.join(lines[1:end])) or {}
+            raise ProjectionError(str(exc)) from exc
     elif suffix == '.json':
         data = json.loads(text)
     elif suffix in ('.yaml', '.yml'):
-        data = yaml.safe_load(text) or {}
+        data = parse_yaml_mapping(text, path.name, error_cls=ProjectionError)
     else:
         raise ProjectionError(f'unsupported projection source: {path.name}')
     if not isinstance(data, dict):
@@ -227,9 +221,8 @@ def _row_facts_and_header(root: Path, row: dict, target: Path, rendered: dict[Pa
 def render(root: Path, contents: dict[Path, str] | None = None, *, skipped_external: list[str] | None = None) -> dict[Path, str]:
     """Compose facts with already rendered contents, validating all inputs before writes."""
     rows = declarations(root)
-    config = root/'lockstep.yaml'
-    data = yaml.safe_load(config.read_text(encoding="utf-8")) if config.is_file() else {}
-    base = (data or {}).get('source_base_url')
+    data = load_lockstep_yaml(root, error_cls=ProjectionError) or {}
+    base = data.get('source_base_url')
     if base is not None:
         if not isinstance(base, str):
             raise ProjectionError('source_base_url must be an HTTP(S) base URL')
@@ -307,13 +300,13 @@ def _append_trace(root: Path, event: dict) -> None:
 def _declared_inputs(root: Path) -> list[dict]:
     """Keep source identity on invalid-input traces, never copy source/tool payloads."""
     try:
-        config = yaml.safe_load((root/'lockstep.yaml').read_text(encoding="utf-8"))
-        rows = config.get('projections', []) if isinstance(config, dict) else []
+        config = load_lockstep_yaml(root, error_cls=ValueError) or {}
+        rows = config.get('projections', [])
         return [{'source': row['source'], 'fields': row.get('fields', []), **({'items': row['items']} if isinstance(row.get('items'), str) else {})}
                 for row in rows if isinstance(row, dict) and isinstance(row.get('source'), str)
                 and isinstance(row.get('fields', []), list)
                 and all(isinstance(f, str) for f in row.get('fields', []))]
-    except (OSError, ValueError, TypeError, yaml.YAMLError):
+    except (OSError, ValueError, TypeError):
         return []
 
 
@@ -486,7 +479,7 @@ def refresh_cli(argv: list[str]) -> int:
             _refresh_stamp(root, write=True)
         log_refresh(root, args.client, call.get('tool_name'), changed, int((time.monotonic() - t0) * 1000))
         return _finish_refresh(args.client, changed)
-    except (OSError, ValueError, TypeError, SyntaxError, yaml.YAMLError) as exc:
+    except (OSError, ValueError, TypeError, SyntaxError) as exc:
         message = getattr(exc, 'problem', None) or getattr(exc, 'msg', None) or str(exc)
         print(f'error: {message}', file=sys.stderr)
         print('RESULT refresh errors=1 exit=2', file=sys.stderr)

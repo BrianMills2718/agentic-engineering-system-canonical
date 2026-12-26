@@ -53,9 +53,8 @@ import subprocess
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-import yaml
-
 from lockstep.plumbing import checks_config as config
+from lockstep.plumbing.config_io import load_lockstep_yaml
 from lockstep.plumbing.gate_records import ORIGIN_NAME
 
 # Record `gate` names as ship writes them (ship.py, record_gate_verdict callers) -> the lockstep.yaml key.
@@ -119,10 +118,7 @@ def parts(repo: Path) -> list[Part]:
     """
     try:
         cfg = config.load(repo)
-        path = repo / config.SIDE_FILE
-        data = (yaml.safe_load(path.read_text(encoding="utf-8")) or {}) if path.is_file() else {}
-    except yaml.YAMLError as exc:
-        raise config.ConfigError(f"{config.SIDE_FILE} is not YAML ({exc})") from exc
+        data = load_lockstep_yaml(repo, error_cls=config.ConfigError) or {}
     except (OSError, UnicodeDecodeError) as exc:
         raise config.ConfigError(f"{config.SIDE_FILE} cannot be read ({exc})") from exc
     planning = data.get("planning") or {}

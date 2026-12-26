@@ -2,41 +2,26 @@
 
 from __future__ import annotations
 
-from functools import lru_cache
 from pathlib import Path
 import re
 import subprocess
 
-import yaml
+from lockstep.contracts import ConfigError, GENERATED_DIRS, GeneratedPaths, SIDE_FILE, outside_fences
+from lockstep.plumbing.config_io import load_lockstep_yaml, parse_yaml_mapping
+from lockstep.plumbing.openspec_io import _comment_implementers, implementers, read_requirements
 
-from lockstep.contracts import ConfigError, GENERATED_DIRS, GeneratedPaths, outside_fences
-from lockstep.plumbing.openspec_io import _comment_implementers, implementers
-from lockstep.plumbing.openspec_io import read_requirements
-
-SIDE_FILE = "lockstep.yaml"
 SOURCE = "lockstep.yaml layout and OpenSpec"
 
 
-@lru_cache(maxsize=8)
-def _parse(text: str) -> object:
-    # One edit-hook run asks for the plan many times, and a large lockstep.yaml takes seconds per parse with the
-    # pure-Python loader. Keyed on the file's text, so an edited file is read again; callers must not change the result.
-    return yaml.load(text, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
-
-
 def _data(root: Path) -> dict:
-    path = root / SIDE_FILE
-    if not path.is_file():
-        return {}
-    data = _parse(path.read_text(encoding="utf-8"))
-    return data if isinstance(data, dict) else {}
+    return load_lockstep_yaml(root, error_cls=ValueError) or {}
 
 
 def has_layout(root: Path) -> bool:
     """True when `root` has `lockstep.yaml` with a `layout:` list."""
     try:
         return isinstance(_data(root).get("layout"), list)
-    except yaml.YAMLError:
+    except ValueError:
         return False
 
 
@@ -383,9 +368,11 @@ def committed_text(root: Path, ref: str, relpath: str) -> str | None:
 def _governed_at(root: Path, base: str | None = None) -> list[str]:
     """`governed:` folders at `base` (when committed there), else from the working tree."""
     if base is not None and (text := committed_text(root, base, SIDE_FILE)) is not None:
-        import yaml
-        data = yaml.safe_load(text) or {}
-        if isinstance(data, dict) and isinstance(data.get("governed"), list):
+        try:
+            data = parse_yaml_mapping(text, SIDE_FILE, error_cls=ValueError)
+        except ValueError:
+            data = {}
+        if isinstance(data.get("governed"), list):
             if not has_layout(root) and isinstance(data.get("layout"), list) and data.get("layout") and governed_roots(root):
                 return governed_roots(root)  # one-time migration retiring `layout:` into convention-governed domain folders
             return [g.strip() for g in data["governed"] if isinstance(g, str) and g.strip()]

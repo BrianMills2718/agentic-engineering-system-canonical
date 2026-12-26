@@ -26,7 +26,7 @@ from pathlib import Path
 import re
 from urllib.parse import unquote
 
-import yaml
+from lockstep.plumbing.markdown_io import parse_front_matter
 
 KINDS = ("missing_type", "stale", "superseded_without_successor", "topics_with_two_owners",
          "beyond_two_links", "invalid_field")
@@ -66,25 +66,8 @@ class Result:
 
 
 def front_matter(text: str) -> dict | None:
-    """Parse a page's leading YAML front matter.
-
-    Args:
-        text: The page's full text.
-
-    Returns:
-        The front matter as a dict; None when there is none or it does not parse to a mapping.
-    """
-    lines = text.splitlines()
-    if not lines or lines[0].strip() != "---":
-        return None
-    end = next((i for i, ln in enumerate(lines[1:], 1) if ln.strip() in ("---", "...")), None)
-    if end is None:
-        return None
-    try:
-        data = yaml.safe_load("\n".join(lines[1:end]))
-    except yaml.YAMLError:
-        return None
-    return data if isinstance(data, dict) else None
+    """Parse a page's leading YAML front matter into a dict, or None when absent/invalid."""
+    return parse_front_matter(text)
 
 
 def links(page: Path, wiki: Path) -> set[Path]:

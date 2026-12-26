@@ -3,11 +3,9 @@
 from dataclasses import dataclass, field
 from pathlib import Path
 
-import yaml
-
 from lockstep.contracts import (ConfigError, DEFAULT_DOCS_LINK_ROOTS, DEFAULT_DOCS_REQUIRED_FILES,
                                 DEFAULT_HUMAN_PATTERN, GENERATED_DIRS, LIKEC4, SIDE_FILE)
-from lockstep.plumbing.git_io import default_branch
+from lockstep.plumbing.config_io import load_default_branch_yaml, load_lockstep_yaml
 
 CHECK_NAMES = ("trace", "arch", "test-first", "sources", "docmeta", "docs", "project", "instructions", "changed", "suppressions",
                "prior-art", "layout", "seams", "maintainability", "core-model")
@@ -158,14 +156,9 @@ def check_modes(data: object) -> dict[str, str]:
 
 def check_setting(repo: Path, name: str) -> str:
     """`checks.<name>` from `lockstep.yaml` on the default branch at origin, ignoring unknown sibling check names."""
-    try:
-        data = yaml.safe_load(_on_default_branch(repo, SIDE_FILE))
-    except yaml.YAMLError as exc:
-        raise ConfigError(f"{SIDE_FILE} on the default branch is not YAML ({exc})") from exc
-    if data is None:
+    data = load_default_branch_yaml(repo)
+    if not data:
         return "off" if name in DEFAULT_OFF else ("warn" if name in DEFAULT_WARN else "block")
-    if not isinstance(data, dict):
-        raise ConfigError(f"{SIDE_FILE} on the default branch must hold a mapping")
     prof = parse_profile(data)
     checks = data.get("checks") or {}
     if not isinstance(checks, dict):
@@ -363,13 +356,9 @@ def _trace_settings(data: dict) -> tuple[str, tuple[str, ...]]:
 
 def load(root: Path) -> Config:
     """Read commit-check settings from `root/lockstep.yaml`, filling defaults or raising ConfigError."""
-    path = root / SIDE_FILE
-    if not path.is_file():
+    data = load_lockstep_yaml(root)
+    if data is None:
         return Config(has_layout_plan=False)
-    try:
-        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-    except yaml.YAMLError as exc:
-        raise ConfigError(f"{SIDE_FILE} is not valid YAML ({exc})") from exc
     prof = parse_profile(data)
     modes = check_modes(data)
     sources = data.get("sources") or {}
@@ -404,20 +393,6 @@ def load(root: Path) -> Config:
 
 def planning_setting(repo: Path, key: str) -> str:
     """`planning.<key>` from `lockstep.yaml` on origin's default branch (never the branch being shipped)."""
-    try:
-        data = yaml.safe_load(_on_default_branch(repo, SIDE_FILE))
-    except yaml.YAMLError as exc:
-        raise ConfigError(f"{SIDE_FILE} on the default branch is not YAML ({exc})") from exc
-    return planning_modes(data)[key]
-
-
-def _on_default_branch(repo: Path, name: str) -> str:
-    """The text of file `name` on the default branch at origin; empty when it or the branch is missing."""
-    import subprocess
-
-    def read(*args: str) -> str:
-        done = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, encoding="utf-8", errors="replace")
-        return done.stdout if done.returncode == 0 else ""
-    return read("show", f"{default_branch(repo)}:{name}")
+    return planning_modes(load_default_branch_yaml(repo))[key]
 
 

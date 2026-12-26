@@ -36,10 +36,9 @@ from pathlib import Path
 import re
 import sys
 
-import yaml
-
 from lockstep.checks_domain.check_arch import CONTRACTS
 from lockstep.plumbing.checks_config import SIDE_FILE
+from lockstep.plumbing.config_io import load_lockstep_yaml
 from lockstep.plumbing.openspec_io import source_dirs
 
 _CONTRACT_RE = re.compile(r"^\[importlinter:contract:([^\]]+)\]\s*$", re.M)
@@ -72,12 +71,9 @@ class Result:
 
 def declared_seams(root: Path) -> list[str]:
     """Read `seams:` from `lockstep.yaml` (list of dotted module names, or `"arch"` from `.importlinter`)."""
-    path = root / SIDE_FILE
-    if not path.is_file():
+    data = load_lockstep_yaml(root, error_cls=ValueError)
+    if not data:
         return []
-    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-    if not isinstance(data, dict):
-        raise ValueError(f"{SIDE_FILE} must hold a mapping")
     raw = data.get("seams")
     if raw is None:
         return []
@@ -426,7 +422,7 @@ def scaffold_cli(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv or [])
     try:
         created = scaffold_seams(args.repo.resolve())
-    except (ValueError, OSError, yaml.YAMLError) as exc:
+    except (ValueError, OSError) as exc:
         print(f"seams scaffold: {exc}", file=sys.stderr)
         return 2
     for rel in created:

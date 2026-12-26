@@ -10,7 +10,9 @@ from __future__ import annotations
 import argparse, json, os, subprocess, sys
 from dataclasses import dataclass
 from pathlib import Path
-import yaml
+
+from lockstep.plumbing.config_io import load_lockstep_yaml
+from lockstep.plumbing.markdown_io import extract_purpose
 
 
 @dataclass(frozen=True)
@@ -37,11 +39,8 @@ def _bool_flag(section: dict, key: str) -> bool:
 
 def load_config(root: Path) -> SessionStartConfig:
     """Read optional `session_start:` settings from `root/lockstep.yaml`; defaults keep orientation enabled."""
-    path = root / "lockstep.yaml"
-    if not path.is_file():
-        return SessionStartConfig()
-    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-    if not isinstance(data, dict) or (section := data.get("session_start")) is None:
+    data = load_lockstep_yaml(root, error_cls=ValueError)
+    if not data or (section := data.get("session_start")) is None:
         return SessionStartConfig()
     if not isinstance(section, dict):
         raise ValueError("lockstep.yaml: session_start must be a mapping")
@@ -69,19 +68,13 @@ def load_config(root: Path) -> SessionStartConfig:
 
 def _spec_summary(spec_path: Path) -> str:
     """Extract a one-line summary from `## Purpose` or the first requirement heading of an OpenSpec file."""
-    lines = spec_path.read_text(encoding="utf-8", errors="replace").splitlines()
-    in_purpose = False
-    first_req = ""
-    for line in lines:
-        stripped = line.strip()
-        if stripped.startswith("## "):
-            in_purpose = stripped.lower() == "## purpose"
-            continue
-        if in_purpose and stripped and not stripped.startswith("#"):
-            return stripped[:140]
-        if not first_req and stripped.startswith("### Requirement:"):
-            first_req = stripped.removeprefix("### Requirement:").strip()[:140]
-    return first_req or "active specification"
+    text = spec_path.read_text(encoding="utf-8", errors="replace")
+    if purpose := extract_purpose(text):
+        return purpose[:140]
+    for line in text.splitlines():
+        if line.strip().startswith("### Requirement:"):
+            return line.strip().removeprefix("### Requirement:").strip()[:140]
+    return "active specification"
 
 
 def _active_specs(root: Path) -> list[tuple[str, str]]:
@@ -230,7 +223,7 @@ def session_start_cli(argv: list[str]) -> int:
     root = (args.repo or Path(default_dir or os.getcwd())).resolve()
     try:
         text = build_context(root)
-    except (ValueError, OSError, yaml.YAMLError) as err:
+    except (ValueError, OSError) as err:
         log_session_start(root, args.client, "", int((time.monotonic() - t0) * 1000), error=str(err))
         print(f"error: {err}", file=sys.stderr)
         return 2
