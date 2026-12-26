@@ -12,10 +12,7 @@ from __future__ import annotations
 
 import argparse
 from collections.abc import Callable
-import datetime
 import hashlib
-import json
-import os
 from pathlib import Path
 import re
 from typing import Any
@@ -24,7 +21,9 @@ from lockstep.contracts import outside_fences
 from lockstep.plumbing.checks_config import ConfigError, planning_setting
 from lockstep.plumbing.gate_records import record_gate_verdict
 from lockstep.plumbing.git_io import default_merge_base, git_bytes_or_none as _git
+from lockstep.plumbing.receipt_io import append_receipt, read_receipts, repo_origin as _repo_origin
 
+_RECEIPTS = "intent.jsonl"
 _SELF_REVIEWERS = frozenset({"self", "builder", "author", "implementer"})
 _HEADING = re.compile(r"^##[ \t]+(.+?)[ \t]*$", re.MULTILINE)
 _ARCHIVE_PREFIX = re.compile(r"^openspec/changes/archive/\d{4}-\d{2}-\d{2}-")
@@ -33,15 +32,6 @@ _ARCHIVE_PREFIX = re.compile(r"^openspec/changes/archive/\d{4}-\d{2}-\d{2}-")
 def _canonical_proposal_key(rel: str) -> str:
     """Normalize archived proposal paths back to `openspec/changes/<name>/proposal.md` so receipts survive archive."""
     return _ARCHIVE_PREFIX.sub("openspec/changes/", rel)
-
-
-def _repo_origin(repo: Path) -> str:
-    raw = _git(repo, "remote", "get-url", "origin")
-    return re.sub(r"//[^/@]*@", "//", raw.decode(errors="replace").strip()) if raw else str(repo.resolve())
-
-
-def _store_path() -> Path:
-    return Path(os.environ.get("SHIP_STATE_DIR", Path.home() / ".local" / "state" / "ship")) / "intent.jsonl"
 
 
 def changed_proposals(repo: Path, head: str) -> list[str]:
@@ -101,29 +91,11 @@ def inspect_proposals(repo: Path, head: str) -> tuple[list[str], list[str], str]
 
 
 def _recorded_intent_hashes(origin: str) -> set[str]:
-    path = _store_path()
-    try:
-        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
-    except OSError:
-        return set()
-    found: set[str] = set()
-    for raw in lines:
-        try:
-            obj = json.loads(raw)
-        except ValueError:
-            continue
-        if isinstance(obj, dict) and obj.get("origin") == origin and obj.get("kind") == "read":
-            if isinstance(h := obj.get("proposals_sha256"), str) and h:
-                found.add(h)
-    return found
+    return {h for obj in read_receipts(_RECEIPTS, origin=origin, kind="read") if isinstance(h := obj.get("proposals_sha256"), str) and h}
 
 
 def _append_receipt(record: dict[str, Any]) -> None:
-    target = _store_path()
-    target.parent.mkdir(parents=True, exist_ok=True)
-    stamped = {**record, "time": datetime.datetime.now().isoformat(timespec="seconds")}
-    with target.open("a", encoding="utf-8") as fh:
-        fh.write(json.dumps(stamped) + "\n")
+    append_receipt(_RECEIPTS, record)
 
 
 def add_arguments(parser: argparse.ArgumentParser) -> None:

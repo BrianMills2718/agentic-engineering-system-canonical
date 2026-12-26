@@ -2,16 +2,12 @@
 
 from __future__ import annotations
 
-import copy
-from functools import lru_cache
 from pathlib import Path
 from typing import NamedTuple
 
-import yaml
-
 from lockstep.contracts import ConfigError, SIDE_FILE, parse_check_settings
 from lockstep.plumbing.checks_config import parse_docs_settings, validate_generated_dir
-from lockstep.plumbing.layout_io import committed_text
+from lockstep.plumbing.config_io import load_lockstep_yaml
 
 SCHEMA = "lockstep.side.v1"
 _TOP = {"schema", "profile", "fixed",
@@ -31,28 +27,8 @@ def _text(value: object) -> str:
     return value.strip() if isinstance(value, str) else ""
 
 
-@lru_cache(maxsize=8)
-def _parse_yaml_cached(text: str, loader_fn: object) -> object:
-    return yaml.load(text, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
-
-
-def _parse_yaml(text: str, loader_fn: object) -> object:
-    return copy.deepcopy(_parse_yaml_cached(text, loader_fn))
-
-
 def _read(root: Path, base: str | None = None) -> dict | None:
-    text = committed_text(root, base, SIDE_FILE) if base is not None else ((root / SIDE_FILE).read_text(encoding="utf-8") if (root / SIDE_FILE).is_file() else None)
-    if text is None:
-        return None
-    try:
-        data = _parse_yaml(text, yaml.load)
-    except yaml.YAMLError as exc:
-        raise ValueError(f"{SIDE_FILE} is not valid YAML: {exc}") from exc
-    if data is None:
-        return {}
-    if not isinstance(data, dict):
-        raise ValueError(f"{SIDE_FILE} must hold a mapping, not {type(data).__name__}")
-    return data
+    return load_lockstep_yaml(root, ref=base, error_cls=ValueError)
 
 
 GUARD_MODES = ("block", "warn", "off")

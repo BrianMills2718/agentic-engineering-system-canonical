@@ -12,30 +12,18 @@ Implements: delivery-gate/enforce-criteria-delivery-evidence-and-report-row-coun
 from __future__ import annotations
 
 import argparse
-import datetime
 import hashlib
 import json
-import os
-import re
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 from lockstep.plumbing.git_io import default_merge_base, git_bytes_or_none as _git
+from lockstep.plumbing.receipt_io import append_receipt, read_receipts, repo_origin as _origin
 
+_RECEIPTS = "delivery.jsonl"
 DECLARATION = "criteria-list.json"
 _SELF_JUDGES = {"self", "builder", "author", "implementer"}
-
-
-def _origin(repo: Path) -> str:
-    raw = _git(repo, "remote", "get-url", "origin")
-    if raw:
-        return re.sub(r"//[^/@]*@", "//", raw.decode(errors="replace").strip())
-    return str(repo.resolve())
-
-
-def _records_file() -> Path:
-    return Path(os.environ.get("SHIP_STATE_DIR", Path.home() / ".local" / "state" / "ship")) / "delivery.jsonl"
 
 
 def _read_blob(repo: Path, rel: str, ref: str | None) -> bytes | None:
@@ -133,25 +121,11 @@ def inspect_criteria(repo: Path, ref: str | None = None) -> tuple[dict[str, int]
 
 
 def _recorded_hashes(origin: str) -> set[str]:
-    path = _records_file()
-    if not path.is_file():
-        return set()
-    entries = []
-    for raw in path.read_text(encoding="utf-8").splitlines():
-        try:
-            obj = json.loads(raw)
-        except ValueError:
-            continue
-        if isinstance(obj, dict) and obj.get("origin") == origin and obj.get("kind") == "read":
-            entries.append(obj.get("criteria_sha256"))
-    return {h for h in entries if isinstance(h, str) and h}
+    return {h for obj in read_receipts(_RECEIPTS, origin=origin, kind="read") if isinstance(h := obj.get("criteria_sha256"), str) and h}
 
 
 def _write_receipt(record: dict[str, Any]) -> None:
-    target = _records_file()
-    target.parent.mkdir(parents=True, exist_ok=True)
-    stamped = {**record, "time": datetime.datetime.now().isoformat(timespec="seconds")}
-    target.open("a", encoding="utf-8").write(json.dumps(stamped) + "\n")
+    append_receipt(_RECEIPTS, record)
 
 
 def add_arguments(parser: argparse.ArgumentParser) -> None:

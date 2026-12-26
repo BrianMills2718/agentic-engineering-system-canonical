@@ -14,28 +14,17 @@ Implements: ui-critic-gate/enforce-sha-bound-cold-start-ux-critic-receipt-for-st
 from __future__ import annotations
 
 import argparse
-import datetime
-import json
-import re
 from collections.abc import Callable
 from pathlib import Path, PurePosixPath
 from typing import Any
 
 from lockstep.plumbing.git_io import default_merge_base, git_bytes_or_none as _git
-from lockstep.plumbing.ship_io import state_dir
+from lockstep.plumbing.receipt_io import append_receipt, read_receipts, repo_origin as _origin
 
+_RECEIPTS = "ui_critic.jsonl"
 _SELF_REVIEWERS = frozenset({"self", "builder", "author", "implementer"})
 _UI_EXTENSIONS = (".tsx", ".jsx", ".vue", ".svelte")
 _SCOPED_JS_TS_PREFIXES = ("ui/src/", "workbench/frontend/src/")
-
-
-def _origin(repo: Path) -> str:
-    raw = _git(repo, "remote", "get-url", "origin")
-    return re.sub(r"//[^/@]*@", "//", raw.decode(errors="replace").strip()) if raw else str(repo.resolve())
-
-
-def _records_file() -> Path:
-    return state_dir() / "ui_critic.jsonl"
 
 
 def is_structural_ui_file(path: str) -> bool:
@@ -77,34 +66,15 @@ def changed_ui_files(repo: Path, head: str) -> list[str]:
 
 def _recorded_reviewer(origin: str, commit: str) -> str | None:
     """Return the latest recorded independent reviewer for exact `commit` in `origin`, or None."""
-    try:
-        lines = _records_file().read_text(encoding="utf-8", errors="replace").splitlines()
-    except OSError:
-        return None
     reviewer: str | None = None
-    for raw in lines:
-        try:
-            obj = json.loads(raw)
-        except ValueError:
-            continue
-        if (
-            isinstance(obj, dict)
-            and obj.get("origin") == origin
-            and obj.get("kind") == "pass"
-            and obj.get("commit") == commit
-            and isinstance(by := obj.get("by"), str)
-            and by.strip()
-        ):
+    for obj in read_receipts(_RECEIPTS, origin=origin, kind="pass"):
+        if obj.get("commit") == commit and isinstance(by := obj.get("by"), str) and by.strip():
             reviewer = by.strip()
     return reviewer
 
 
 def _append_receipt(record: dict[str, Any]) -> None:
-    target = _records_file()
-    target.parent.mkdir(parents=True, exist_ok=True)
-    stamped = {**record, "time": datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds")}
-    with target.open("a", encoding="utf-8") as fh:
-        fh.write(json.dumps(stamped) + "\n")
+    append_receipt(_RECEIPTS, record, utc=True)
 
 
 def add_arguments(parser: argparse.ArgumentParser) -> None:

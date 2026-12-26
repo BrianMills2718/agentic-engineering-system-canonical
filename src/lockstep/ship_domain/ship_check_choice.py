@@ -9,16 +9,12 @@ Implements: ship-check-choice/ship-chooses-the-repository-s-own-check
 from __future__ import annotations
 
 import re
-import shlex
-import subprocess
 from pathlib import Path
 from typing import Any
 
-import yaml
-
 from lockstep.ship_domain import ship_status
 from lockstep.contracts import ConfigError, SIDE_FILE, parse_check_settings as _parse_check_settings
-from lockstep.plumbing.checks_config import _on_default_branch
+from lockstep.plumbing.config_io import load_default_branch_yaml, load_lockstep_yaml
 from lockstep.plumbing.gate_records import record_gate_verdict
 
 DEFAULT_OVERRIDE = "block"  # ship.check_override when lockstep.yaml on the default branch omits it (Brian, 2026-12-10)
@@ -59,10 +55,10 @@ def decide(flag: str | None, own: str | None, source: str | None, mode: str, add
 
 def _added_on_branch(repo: Path) -> str | None:
     """`ship.check` in lockstep.yaml on the shipped commit (HEAD), or None when absent or unreadable."""
-    shown = subprocess.run(["git", "-C", str(repo), "show", f"HEAD:{SIDE_FILE}"], capture_output=True, text=True, encoding="utf-8", errors="replace")
     try:
-        return parse_check_settings(yaml.safe_load(shown.stdout))[0] if shown.returncode == 0 else None
-    except (ConfigError, yaml.YAMLError):
+        data = load_lockstep_yaml(repo, ref="HEAD")
+        return parse_check_settings(data)[0] if data is not None else None
+    except ConfigError:
         return None
 
 
@@ -70,9 +66,9 @@ def choose_check(run: Any, repo: Path, args: Any) -> str | None:
     """Set `args.check`, `args.check_committed` and `args.post_status`, print and record the choice; return a refusal or None."""
     flag = args.check
     try:  # lockstep.yaml on the default branch at origin, never the branch being shipped
-        data = yaml.safe_load(_on_default_branch(repo, SIDE_FILE))
+        data = load_default_branch_yaml(repo)
         (committed, mode), post = parse_check_settings(data), ship_status.parse_post_status(data)
-    except (ConfigError, yaml.YAMLError) as exc:
+    except ConfigError as exc:
         return f"{exc} (on the default branch); nothing was pushed"
     source = "committed" if committed else "makefile" if has_make_check_target(repo) else None
     own = committed or ("make check" if source else None)

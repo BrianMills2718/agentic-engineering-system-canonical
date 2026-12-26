@@ -9,6 +9,7 @@ import re
 import tomllib
 
 _HEADING = re.compile(r"^(#{3,4})\s+(Requirement|Scenario):\s*(.+?)\s*$")
+_FENCE = re.compile(r"^[ \t]*(?:```|~~~)")
 
 
 def slug(name: str) -> str:
@@ -43,22 +44,20 @@ class Plan:
     removed: list[str] = field(default_factory=list)
 
 
+def _active_change_specs(root: Path) -> list[Path]:
+    return sorted(f for f in (root / "openspec" / "changes").glob("*/specs/*/spec.md") if f.parts[-4] != "archive")
+
+
+def _spec_files(root: Path) -> list[tuple[Path, bool]]:
+    """Each spec file to read, with whether it is an active change's delta: specs first, then active changes."""
+    return [(f, False) for f in sorted((root / "openspec" / "specs").glob("*/spec.md"))] + [(f, True) for f in _active_change_specs(root)]
+
+
 def read_plan(root: Path, changes: bool = False) -> Plan:
-    """Collect IDs from `openspec/specs/<capability>/spec.md` under root.
-
-    Args:
-        root: Repository root.
-        changes: Read active change deltas (`openspec/changes/<name>/specs/`) instead of the specs.
-
-    Returns:
-        The plan; empty when the repository has no specs.
-    """
-    if changes:
-        files = [f for f in (root / "openspec" / "changes").glob("*/specs/*/spec.md") if f.parts[-4] != "archive"]
-    else:
-        files = list((root / "openspec" / "specs").glob("*/spec.md"))
+    """Collect IDs from `openspec/specs/` (or active change deltas when `changes=True`)."""
+    files = _active_change_specs(root) if changes else sorted((root / "openspec" / "specs").glob("*/spec.md"))
     plan = Plan()
-    for spec in sorted(files):
+    for spec in files:
         _read_file(root, spec, plan)
     return plan
 
@@ -81,11 +80,13 @@ def _append_body_line(line: str, plan: Plan, requirement: str, scenario: str,
 
 
 def _read_file(root: Path, spec: Path, plan: Plan) -> None:
-    """Add the requirements and scenarios of one spec or delta file to plan."""
+    """Add the requirements and scenarios of one spec or delta file to plan (skipping fenced code blocks)."""
     capability, requirement, scenario = spec.parent.name, "", ""
-    collecting = in_source = removing = False
+    collecting = in_source = removing = fenced = False
     for line in spec.read_text(encoding="utf-8").splitlines():
-        m = _HEADING.match(line)
+        if _FENCE.match(line):
+            fenced = not fenced
+        m = None if fenced else _HEADING.match(line)
         if not m:
             scenario, collecting, in_source, removing = _append_body_line(
                 line, plan, requirement, scenario, collecting, in_source, removing
@@ -112,22 +113,9 @@ def normal(text: str) -> str:
 
 
 def effective_plan(root: Path) -> Plan:
-    """Return the plan at a revision: `openspec/specs/` with each active change's spec delta applied over it.
-
-
-    A requirement in a delta replaces the spec's requirement entirely, scenarios included (an OpenSpec
-    delta carries the whole requirement); one under `## REMOVED Requirements` is removed. Deltas apply
-    in the order of their change folders' names.
-
-    Args:
-        root: Repository root (or a folder holding a revision's `openspec/`).
-
-    Returns:
-        The plan; `removed` is empty.
-    """
+    """Return the plan at a revision: `openspec/specs/` with each active change's spec delta applied over it."""
     plan = read_plan(root)
-    files = [f for f in (root / "openspec" / "changes").glob("*/specs/*/spec.md") if f.parts[-4] != "archive"]
-    for spec in sorted(files):
+    for spec in _active_change_specs(root):
         delta = Plan()
         _read_file(root, spec, delta)
         for req in delta.requirements:
@@ -339,16 +327,8 @@ def _param_req_markers(root: Path) -> list[tuple[str, str]]:
 _TEXT_HEADING = re.compile(r"^(#{1,6})[ \t]+(.*?)[ \t]*$")
 _REQUIREMENT = re.compile(r"^#{3,4}[ \t]+Requirement:[ \t]*(.+?)[ \t]*$")
 _SCENARIO = re.compile(r"^#{3,4}[ \t]+Scenario:")
-_FENCE = re.compile(r"^[ \t]*(?:```|~~~)")
 
 requirement_slug = slug
-
-
-def _spec_files(root: Path) -> list[tuple[Path, bool]]:
-    """Each spec file to read, with whether it is an active change's delta: the specs, then the active changes."""
-    specs = sorted((root / "openspec" / "specs").glob("*/spec.md"))
-    changes = sorted(f for f in (root / "openspec" / "changes").glob("*/specs/*/spec.md") if f.parts[-4] != "archive")
-    return [(f, False) for f in specs] + [(f, True) for f in changes]
 
 
 def _parse(spec: Path, root: Path, delta: bool) -> dict[str, tuple[str, str]]:

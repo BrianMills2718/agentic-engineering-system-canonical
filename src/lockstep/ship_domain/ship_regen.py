@@ -9,10 +9,8 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-import yaml
-
 from lockstep.contracts import ConfigError, SIDE_FILE
-from lockstep.plumbing.checks_config import _on_default_branch
+from lockstep.plumbing.config_io import default_branch_lockstep_text, parse_yaml_mapping
 from lockstep.checks_domain.project_docstrings import _strip_generated_blocks
 from lockstep.plumbing.shell_exec import shell_command
 
@@ -68,7 +66,7 @@ def commit_regenerated(run: Any, repo: Path, command: str) -> str | None:
 def regenerate_stale(run: Any, repo: Path, command: str) -> str | None:
     """Before the check: regenerate and commit stale pages unless `ship.regenerate` is off on the default branch."""
     try:
-        enabled = bool(text := _on_default_branch(repo, SIDE_FILE)) and parse_regenerate_setting(yaml.safe_load(text))
-    except (ConfigError, yaml.YAMLError) as exc:
+        enabled = bool(text := default_branch_lockstep_text(repo)) and parse_regenerate_setting(parse_yaml_mapping(text, SIDE_FILE))
+    except ConfigError as exc:
         return f"{exc} (on the default branch)"
     return commit_regenerated(run, repo, command) if enabled else None

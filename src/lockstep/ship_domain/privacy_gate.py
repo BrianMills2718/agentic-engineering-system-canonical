@@ -14,7 +14,6 @@ Implements: privacy-gate/route-gh-by-repository-owner
 from __future__ import annotations
 
 import argparse
-import datetime
 import hashlib
 import json
 import os
@@ -23,6 +22,10 @@ import shutil
 import subprocess
 from collections.abc import Callable
 from pathlib import Path
+
+from lockstep.plumbing.receipt_io import append_receipt, read_receipts, repo_origin
+
+_RECEIPTS = "privacy.jsonl"
 
 _OPEN_TO_FEW = {"PRIVATE", "INTERNAL"}
 # The user's git settings must not change what a commit's patch says, or a key would miss content or stop matching.
@@ -38,13 +41,9 @@ def _git(repo: Path, *args: str) -> bytes:
     return done.stdout
 
 
-def _records_file() -> Path:
-    return Path(os.environ.get("SHIP_STATE_DIR", Path.home() / ".local" / "state" / "ship")) / "privacy.jsonl"
-
-
 def _origin(repo: Path) -> str:
     """The origin URL without any user or token, to scope records."""
-    return re.sub(r"//[^/@]*@", "//", _git(repo, "remote", "get-url", "origin").decode().strip())
+    return repo_origin(repo, strict=True)
 
 
 def _new_commits(repo: Path, head: str) -> list[str]:
@@ -86,27 +85,14 @@ def _key(repo: Path, commit: str) -> str:
 
 
 def _read_keys(origin: str) -> set[str]:
-    try:
-        lines = _records_file().read_text(encoding="utf-8").splitlines()
-    except OSError:
-        return set()
     keys: set[str] = set()
-    for line in lines:
-        try:
-            entry = json.loads(line)
-        except ValueError:
-            continue
-        if isinstance(entry, dict) and entry.get("origin") == origin and entry.get("kind") == "read":
-            keys.update(entry.get("keys") or [])
+    for entry in read_receipts(_RECEIPTS, origin=origin, kind="read"):
+        keys.update(entry.get("keys") or [])
     return keys
 
 
 def _append(entry: dict) -> None:
-    path = _records_file()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    entry["time"] = datetime.datetime.now().isoformat(timespec="seconds")
-    with path.open("a", encoding="utf-8") as fh:
-        fh.write(json.dumps(entry) + "\n")
+    append_receipt(_RECEIPTS, entry)
 
 
 def add_arguments(parser: argparse.ArgumentParser) -> None:

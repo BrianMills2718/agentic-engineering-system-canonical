@@ -18,10 +18,9 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-import yaml
-
 from lockstep.checks_domain.check_changed import compare_with
 from lockstep.plumbing.checks_config import ConfigError, MODES, _addon_budget, _max_prod_lines, _size_settings
+from lockstep.plumbing.config_io import load_lockstep_yaml, parse_yaml_mapping as _load_yaml_mapping
 from lockstep.plumbing.git_io import git as _git
 from lockstep.plumbing.sprawl_io import (
     _DEFAULT_MAX_PROD_LINES,
@@ -57,19 +56,6 @@ def _default_branch_and_base(repo: Path) -> tuple[str, str] | None:
     return None
 
 
-def _load_yaml_mapping(text: str, label: str) -> dict[str, Any]:
-    """Parse ``lockstep.yaml`` text into a top-level dict; raises ConfigError on malformed YAML or non-mapping."""
-    try:
-        data = yaml.safe_load(text)
-    except yaml.YAMLError as exc:
-        raise ConfigError(f"{label} is not valid YAML ({exc})") from exc
-    if data is None:
-        return {}
-    if not isinstance(data, dict):
-        raise ConfigError(f"{label} must hold a mapping")
-    return data
-
-
 def _maintainability_mode(data: dict[str, Any]) -> str:
     """Read ``checks.maintainability`` from parsed ``lockstep.yaml``, normalizing YAML booleans like config.py."""
     checks = data.get("checks") or {}
@@ -84,20 +70,12 @@ def _maintainability_mode(data: dict[str, Any]) -> str:
     return str(mode)
 
 
-def _read_lockstep_at_ref(repo: Path, ref: str) -> str | None:
-    """Read ``lockstep.yaml`` from git ref ``ref``, or return None if absent."""
-    done = subprocess.run(["git", "-C", str(repo), "show", f"{ref}:lockstep.yaml"], capture_output=True, text=True, encoding="utf-8", errors="replace")
-    return done.stdout if done.returncode == 0 else None
-
-
 def _sprawl_settings(repo: Path, default_ref: str | None = None) -> dict[str, Any]:
     """Gate settings; budgets and size modes come from one file (the default branch's when it has a `maintainability`
     section, else HEAD's); `layout` rows (for size estimates, report only) come from HEAD."""
-    default_text = _read_lockstep_at_ref(repo, default_ref) if default_ref else None
-    side = repo / "lockstep.yaml"
-    head = _load_yaml_mapping(side.read_text(encoding="utf-8"), "lockstep.yaml") if side.is_file() else None
-    found = [d for d in (_load_yaml_mapping(default_text, "lockstep.yaml") if default_text is not None else None, head)
-             if d is not None]
+    default_data = load_lockstep_yaml(repo, ref=default_ref) if default_ref else None
+    head = load_lockstep_yaml(repo)
+    found = [d for d in (default_data, head) if d is not None]
     src = next((d for d in found if d.get("maintainability")), {})
     return {"mode": _maintainability_mode(found[0]) if found else "block", "max_prod_lines": _max_prod_lines(src),
             "addons": _addon_budget(src), **_size_settings(src), "layout": (head or {}).get("layout") or []}
