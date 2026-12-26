@@ -1,6 +1,6 @@
 """Turn the LikeC4 diagram into import-linter contracts, and check the committed ones are current.
 
-Status: Active in verify and ship; generates `.importlinter` and `arc42.md` Mermaid block, with explicit notice on Windows AST fallback.
+Status: Active in verify and ship; generates fine-grained nested `.importlinter` contracts and zoomed `arc42.md` Mermaid views.
 
 Implements: check-arch/arch-a-diagram-check-that-cannot-run-fails-as-a-tool-failure
 Implements: check-arch/arch-a-likec4-run-ends-without-its-caller
@@ -8,6 +8,7 @@ Implements: check-arch/arch-code-imports-match-the-diagram
 Implements: check-arch/arch-committed-contracts-match-the-diagram
 Implements: check-arch/arch-diagram-becomes-import-contracts
 Implements: check-arch/arch-mermaid-diagram-block-projects-from-model-c4-into-arc42-md
+Implements: check-arch/arch-nested-elements-inherit-package-arrows-and-project-declared-views
 """
 
 import json
@@ -47,23 +48,7 @@ class DiagramToolUnavailable(RuntimeError):
 
 
 def _npx(args: list[str], likec4: str) -> subprocess.CompletedProcess:
-    """Run the pinned LikeC4 package through npx, within a time limit, and return the completed process.
-
-    Output goes to temporary files: LikeC4 spins for ever on an output pipe whose reader has gone. GNU
-    `timeout`, where installed, holds the limit from its own process, so it still applies after this one
-    is killed; without it the limit holds only while this process lives. Ctrl-C kills `timeout` itself,
-    leaving the run to finish on its own.
-
-    Args:
-        args: The LikeC4 arguments after the package name.
-        likec4: The pinned `likec4@<version>` package.
-
-    Returns:
-        The completed process; its exit status is the caller's to interpret.
-
-    Raises:
-        DiagramToolUnavailable: `npx` is not on PATH, could not be started, or ran past the time limit.
-    """
+    """Run pinned LikeC4 via npx with a timeout, routing output to temp files (GNU `timeout` on POSIX)."""
     if shutil.which("npx") is None:
         raise DiagramToolUnavailable(
             "npx is not installed in Lockstep's environment, so LikeC4 did not check the diagram; the "
@@ -95,39 +80,12 @@ def _npx(args: list[str], likec4: str) -> subprocess.CompletedProcess:
 
 
 def _likec4_ran(likec4: str) -> bool:
-    """Whether npx can start LikeC4 at all, asked by running `--version`, which reads no diagram.
-
-    A non-zero `validate` is only a verdict on the diagram when LikeC4 itself ran. The failures that
-    stop it before that — no network, an unwritable npm cache, a yanked version — also exit non-zero,
-    and their output is npm's rather than a LikeC4 diagnostic. `--version` touches no diagram, so its
-    exit status separates the two without depending on either tool's wording.
-
-    Args:
-        likec4: The pinned `likec4@<version>` package.
-
-    Returns:
-        True when `--version` exits 0.
-    """
+    """True when `npx likec4 --version` exits 0 (distinguishes tool failures from invalid diagrams)."""
     return _npx(["--version"], likec4).returncode == 0
 
 
 def export_model(root: Path, likec4: str = LIKEC4) -> dict:
-    """Export the LikeC4 model under docs/architecture as JSON.
-
-    `likec4 export` exits 0 on a diagram it cannot parse and writes only what it parsed before the
-    error, so the diagram is validated first.
-
-    Args:
-        root: Repository root.
-        likec4: The pinned `likec4@<version>` package run through npx.
-
-    Returns:
-        The parsed LikeC4 JSON export.
-
-    Raises:
-        DiagramInvalid: LikeC4 ran and reports the diagram invalid.
-        DiagramToolUnavailable: LikeC4 could not be run, so the diagram was not checked.
-    """
+    """Validate and export the LikeC4 model under `docs/architecture` as JSON."""
     arch = str(root / "docs/architecture")
     checked = _npx(["validate", arch], likec4)
     if checked.returncode != 0:
@@ -145,40 +103,40 @@ def export_model(root: Path, likec4: str = LIKEC4) -> dict:
         return json.loads(Path(out, "model.json").read_text(encoding="utf-8"))
 
 
+def _ancestors(eid: str) -> tuple[str, ...]:
+    parts = eid.split(".")
+    return tuple(".".join(parts[:i]) for i in range(1, len(parts) + 1))
+
+
+def _edge_allowed(a: str, b: str, anc: dict[str, tuple[str, ...]], allowed: set[tuple[str, str]]) -> bool:
+    return any((sa, tb) in allowed for sa in anc[a] for tb in anc[b])
+
+
 def contracts_from_model(model: dict) -> dict[str, list[str]]:
-    """Map each Python-mapped element's module to the modules it may not import.
-
-    An element may import another mapped element only when the diagram has a relation from it to that
-    element. Elements without `python` metadata are ignored.
-
-    Args:
-        model: A LikeC4 JSON export.
-
-    Returns:
-        Module name to the sorted modules it is forbidden to import.
-    """
+    """Map each Python-mapped element's module to the modules it may not import (inheriting package arrows)."""
     module = {
         eid: el["metadata"]["python"]
         for eid, el in model["elements"].items()
         if isinstance(el.get("metadata"), dict) and "python" in el["metadata"]
     }
     allowed = {(r["source"]["model"], r["target"]["model"]) for r in model["relations"].values()}
-    return {
-        module[a]: sorted(module[b] for b in module if b != a and (a, b) not in allowed)
-        for a in sorted(module, key=lambda eid: module[eid])
-    }
+    anc = {eid: _ancestors(eid) for eid in module}
+    out: dict[str, list[str]] = {}
+    for a in sorted(module, key=lambda eid: module[eid]):
+        raw = {
+            module[b]
+            for b in module
+            if b != a
+            and not _module_matches(module[a], module[b])
+            and not _module_matches(module[b], module[a])
+            and not _edge_allowed(a, b, anc, allowed)
+        }
+        out[module[a]] = sorted(m for m in raw if not any(p != m and _module_matches(m, p) for p in raw))
+    return out
 
 
 def render(forbidden: dict[str, list[str]], root: str | None = None) -> str:
-    """Write the contracts as an import-linter INI file.
-
-    Args:
-        forbidden: Output of `contracts_from_model`.
-        root: Root package; defaults to the first segment of every mapped module.
-
-    Returns:
-        The file text.
-    """
+    """Write forbidden contracts as an import-linter INI file."""
     roots = [root] if root else sorted({m.split(".")[0] for m in forbidden})
     lines = [HEADER, "[importlinter]", "root_packages =", *[f"    {r}" for r in roots], ""]
     for source, targets in forbidden.items():
@@ -197,37 +155,59 @@ def render(forbidden: dict[str, list[str]], root: str | None = None) -> str:
     return "\n".join(lines)
 
 
-def render_mermaid(model: dict) -> str:
-    """Render a deterministic Mermaid flowchart from a validated LikeC4 JSON export."""
-    elements = model.get("elements") or {}
-    relations = model.get("relations") or {}
+def _declared_views(model: dict) -> list[tuple[str, dict]]:
+    views = model.get("views")
+    if not isinstance(views, dict):
+        return []
+    named = [(vid, v) for vid, v in views.items() if vid != "index" and isinstance(v, dict)]
+    return sorted(named, key=lambda item: (0 if item[0] == "lockstep_packages" else 1, item[0]))
+
+
+def _trim_label(raw: object) -> str:
+    label = " ".join(str(raw or "").split())
+    return label[:45].rstrip() + "..." if len(label) > 48 else label
+
+
+def _mermaid_block(elements: dict, node_ids: list[str], edges: list[tuple[str, str, str]]) -> str:
     lines = ["flowchart TD"]
-    for eid in sorted(elements):
-        el = elements[eid]
+    for eid in sorted(set(node_ids)):
+        el = elements.get(eid) or {}
         safe_id = re.sub(r"[^A-Za-z0-9_]", "_", eid)
         title = str(el.get("title") or eid).strip()
-        meta = el.get("metadata") if isinstance(el.get("metadata"), dict) else {}
+        raw_meta = el.get("metadata")
+        meta = raw_meta if isinstance(raw_meta, dict) else {}
         py_mod = str(meta.get("python") or "").strip()
         label = f"{title} ({py_mod})" if py_mod else title
         lines.append(f'    {safe_id}["{label.replace(chr(34), chr(39))}"]')
-    edges: list[tuple[str, str, str]] = []
-    for rel in relations.values():
-        src = str((rel.get("source") or {}).get("model") or "")
-        tgt = str((rel.get("target") or {}).get("model") or "")
-        if not src or not tgt:
-            continue
-        title = " ".join(str(rel.get("title") or "").split())
-        if len(title) > 48:
-            title = title[:45].rstrip() + "..."
-        edges.append((src, tgt, title))
     for src, tgt, title in sorted(set(edges)):
-        src_id = re.sub(r"[^A-Za-z0-9_]", "_", src)
-        tgt_id = re.sub(r"[^A-Za-z0-9_]", "_", tgt)
-        if title:
-            lines.append(f'    {src_id} -->|"{title.replace(chr(34), chr(39))}"| {tgt_id}')
-        else:
-            lines.append(f"    {src_id} --> {tgt_id}")
+        src_id, tgt_id = re.sub(r"[^A-Za-z0-9_]", "_", src), re.sub(r"[^A-Za-z0-9_]", "_", tgt)
+        lines.append(f'    {src_id} -->|"{title.replace(chr(34), chr(39))}"| {tgt_id}' if title else f"    {src_id} --> {tgt_id}")
     return "\n".join(lines)
+
+
+def _view_mermaid(model: dict, view: dict) -> str:
+    nodes = [str(n["id"]) for n in (view.get("nodes") or []) if isinstance(n, dict) and n.get("id")]
+    edges = [
+        (str(e.get("source") or ""), str(e.get("target") or ""), _trim_label(e.get("label")))
+        for e in (view.get("edges") or []) if e.get("source") and e.get("target")
+    ]
+    return _mermaid_block(model.get("elements") or {}, nodes, edges)
+
+
+def render_mermaid(model: dict, view_id: str | None = None) -> str:
+    """Render a deterministic Mermaid flowchart for a declared LikeC4 view (or the full model when no views exist)."""
+    views = model.get("views")
+    if view_id and isinstance(views, dict) and isinstance(views.get(view_id), dict):
+        return _view_mermaid(model, views[view_id])
+    if declared := _declared_views(model):
+        return _view_mermaid(model, declared[0][1])
+    elements = model.get("elements") or {}
+    edges = [
+        (str((r.get("source") or {}).get("model") or ""), str((r.get("target") or {}).get("model") or ""), _trim_label(r.get("title")))
+        for r in (model.get("relations") or {}).values()
+        if (r.get("source") or {}).get("model") and (r.get("target") or {}).get("model")
+    ]
+    return _mermaid_block(elements, list(elements), edges)
 
 
 def has_arch_diagram_markers(root: Path) -> bool:
@@ -240,20 +220,25 @@ def has_arch_diagram_markers(root: Path) -> bool:
 
 
 def sync_arch_diagram(root: Path, model: dict, *, check: bool = False) -> bool:
-    """Update or check the `<!-- lockstep arch-diagram -->` Mermaid block in `docs/architecture/arc42.md`.
-
-    Returns True when the block differs from what `model` renders (writing the updated file only when `not check`).
-    """
+    """Update or check the `<!-- lockstep arch-diagram -->` Mermaid block(s) in `docs/architecture/arc42.md`."""
     if not has_arch_diagram_markers(root):
         return False
     doc = root / DIAGRAM_DOC
     text = doc.read_text(encoding="utf-8")
     c4_files = sorted((root / "docs/architecture").glob("*.c4")) if (root / "docs/architecture").is_dir() else []
     src_name = c4_files[0].name if c4_files else "model.c4"
+    declared = _declared_views(model)
+    if len(declared) > 1:
+        body = "\n\n".join(
+            f"#### {' '.join(str(v.get('title') or vid).split())}\n\n```mermaid\n{_view_mermaid(model, v)}\n```"
+            for vid, v in declared
+        )
+    else:
+        body = f"```mermaid\n{render_mermaid(model)}\n```"
     block = (
         f"{DIAGRAM_START}\n\n"
         f"*Generated from [{src_name}]({src_name}) by `lockstep check arch gen`; edit `{src_name}`, not this block.*\n\n"
-        f"```mermaid\n{render_mermaid(model)}\n```\n\n"
+        f"{body}\n\n"
         f"{DIAGRAM_END}"
     )
     updated = text[: text.index(DIAGRAM_START)] + block + text[text.index(DIAGRAM_END) + len(DIAGRAM_END) :]
@@ -318,15 +303,7 @@ def _finish_arch_check(root: Path, path: Path, text: str, model: dict | None) ->
 
 
 def generate(root: Path, likec4: str = LIKEC4) -> str:
-    """Build the contracts file text from the repository's current diagram.
-
-    Args:
-        root: Repository root.
-        likec4: The pinned `likec4@<version>` package.
-
-    Returns:
-        The file text `arch gen` writes.
-    """
+    """Build the contracts file text from the repository's current diagram."""
     return render(contracts_from_model(export_model(root, likec4)))
 
 
@@ -423,19 +400,7 @@ def _is_win_dll_policy_block(report: str) -> bool:
 
 
 def lint_imports(root: Path) -> tuple[int, str]:
-    """Run the committed import contracts against the code's real imports.
-
-
-    Args:
-        root: Repository root holding `.importlinter` and the source folders.
-
-    Returns:
-        The number of broken contracts, and import-linter's report (each broken contract, with the
-        importing module and what it imported).
-
-    Raises:
-        ImportLinterMissing: `lint-imports` is not installed.
-    """
+    """Run committed `.importlinter` contracts against the code (falling back to pure-Python AST on Windows DLL blocks)."""
     if not _has_contracts(root / CONTRACTS):
         return 0, "no contracts: the diagram maps no Python packages, so there are no imports to check"
     command = lint_imports_command()

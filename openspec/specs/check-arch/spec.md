@@ -131,3 +131,15 @@ Source: Brian, 2026-12-23: "what is th .c4 file? i assuem it is suppsoe dto be a
 - **GIVEN** a repository with `docs/architecture/model.c4` and `docs/architecture/arc42.md` containing `<!-- lockstep arch-diagram -->` markers
 - **WHEN** `lockstep check arch gen` runs and later a new relation is added to the model without regenerating
 - **THEN** `arch gen` writes a Mermaid `flowchart TD` block with the model's components, relations, and visible source caption into `arc42.md`, and `arch check` exits 1 reporting `docs/architecture/arc42.md` stale until regenerated
+
+### Requirement: Arch: Nested elements inherit package arrows and project declared views
+
+When `model.c4` nests Python-mapped behavior modules inside a Python-mapped package element, `contracts_from_model` SHALL skip ancestor/descendant module pairs (so a package does not forbid its own child modules), SHALL inherit outgoing/incoming package relations down to nested child elements, and SHALL prune redundant child forbidden entries when an ancestor package is already forbidden. When the validated LikeC4 model defines named views (outside the implicit `index` view), `render_mermaid` SHALL render the primary declared view (preferring `lockstep_packages` when present) and `sync_arch_diagram` SHALL project each declared view cleanly into `docs/architecture/arc42.md` so humans see readable zoomed views while `.importlinter` enforces the full fine-grained module graph.
+
+Source: Brian, 2026-12-26: "even if it is unreabale for a human i feel like it would potentially be very helpful for ai coding agents, and also allows this the plans to be more rpgamatically checkable?" (2026-12-26 `DECISIONS.md` entry, Refactor PR 2).
+
+#### Scenario: Arch: Nested module contracts skip ancestor pairs and render declared views
+
+- **GIVEN** a LikeC4 model with package `pkg` (`app.pkg`) containing nested `pkg.a` (`app.pkg.a`) and `pkg.b` (`app.pkg.b`), a relation `pkg.a -> pkg.b`, a relation `pkg -> core` (`app.core`), and a named view `overview` containing only `pkg` and `core`
+- **WHEN** `contracts_from_model` and `render_mermaid` run
+- **THEN** `app.pkg` does not forbid `app.pkg.a` or `app.pkg.b`, `app.pkg.b` forbids `app.pkg.a` while inheriting permission to import `app.core`, and `render_mermaid` renders only the `overview` view nodes and edges

@@ -408,3 +408,25 @@ def test_brownfield_projection_flow_map_omits_false_status_and_req_test_edges(tm
     assert "Package docstrings & Code Map" in idx
     assert "Upward `Status:`" not in idx
     assert "`@pytest.mark.req`" not in idx
+
+
+@pytest.mark.req("routing-index/routing-index-lists-shared-plumbing-modules-and-their-exports")
+def test_routing_index_lists_shared_plumbing_modules_and_exports(repo):
+    write(repo, "lockstep.yaml", "schema: lockstep.side.v1\ngenerated_wiki: true\n")
+    write(repo, "src/pkg/mod.py", '"""Core module.\n\nImplements: core/do-the-thing\nStatus: Active.\n"""\n')
+    write(repo, "tests/test_mod.py", TEST)
+    project(repo)
+    without_plumbing = (repo / "docs/INDEX.md").read_text(encoding="utf-8")
+    assert "## Shared Plumbing" not in without_plumbing
+
+    write(repo, "src/app/plumbing/__init__.py", '"""Shared plumbing."""\n')
+    write(repo, "src/app/plumbing/config_io.py", '"""Single-owner configuration loader."""\n\ndef load_config():\n    return {}\n')
+    project(repo)
+    with_plumbing = (repo / "docs/INDEX.md").read_text(encoding="utf-8")
+    assert "## Shared Plumbing" in with_plumbing
+    assert with_plumbing.index("## Shared Plumbing") < with_plumbing.index("## Projection Flow Map")
+    assert "[`config_io.py`](../src/app/plumbing/config_io.py)" in with_plumbing
+    assert "Single-owner configuration loader." in with_plumbing
+    assert "`load_config`" in with_plumbing
+    assert "· Exports:" not in with_plumbing.split("## Shared Plumbing", 1)[1].split("## Projection Flow Map", 1)[0]
+    assert project(repo, check=True) == []

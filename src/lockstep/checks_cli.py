@@ -287,7 +287,7 @@ def run_show(argv: list[str]) -> int:
 def _maintainability(root: Path, args: argparse.Namespace, cfg: Config) -> int:
     """New maintainability findings since the base; see `lockstep.checks_domain.check_maintainability`."""
     return maintainability.run(root, args.base, tuple(args.folders.split(",")), args.max_lines, cfg.max_prod_lines, cfg.addons,
-                            cfg.total_mode, cfg.addons_mode)
+                               cfg.total_mode, cfg.addons_mode, cfg.banned_imports)
 
 
 def _prior_art(root: Path, args: argparse.Namespace, cfg: Config) -> int:

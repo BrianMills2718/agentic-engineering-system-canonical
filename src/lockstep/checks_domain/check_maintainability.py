@@ -1,37 +1,16 @@
-"""Fail only on maintainability findings this branch adds; findings already on the base never block.
+"""Fail only on maintainability findings this branch adds (plus configurable banned_imports and repo line budgets).
 
-Compares the tree where the branch started (the merge base with --base) with the working tree, over the
-Python files under the given folders:
-
-- ruff (pinned): blind `except` (BLE), `try/except/pass` and `try/except/continue` (S110, S112), and
-  function complexity (C901). A complexity finding is new when a function over the limit has no base
-  function of that name at least as complex, so an unrelated edit inside an already complex function
-  passes and a body edit that adds a branch fails.
-- duplicate code: every window of 6 code lines (blank, comment, import and docstring lines left out) that occurs
-  more than once; new when there are more repeated windows than on the base, so a third copy counts.
-- file growth: a file over --max-lines that grew on this branch (a renamed file keeps its base size).
-
-Findings are counted without paths or line numbers, so code moved within or between files, or a file
-renamed, is not new; the price is that removing one finding and adding a like one elsewhere passes.
-Not covered: an existing helper rewritten under a new name (that needs reading for meaning), or a copy
-with renamed variables (windows match exact tokens). Exit 0 when
-nothing is new or the base is missing, 1 on a new finding, 2 when a tool fails. Base results are cached
-under the git folder by base commit and a hash of this module. Pilot for AES (Brian, 2026-11-24, slice 3
-of the Reddit-ideas plan: "i will trust your jdugement on the impelemtnation prirotiy"); a Lockstep check
-each repository switches on in its `lockstep.yaml` since Brian, 2026-11-25 ("ia prpove yourr ecommednations").
-
-Run as `lockstep check maintainability [--base REV] [--folders src,scripts] [--max-lines 500]`; defaults to
-`block` when absent from `checks:` in `lockstep.yaml` (configurable `block`, `warn`, or `off`).
-
-Status: Active in verify and ship; blocks 500-line file growth and enforces repo line-ceiling growth (`grow=1`, `total_mode: block` in canonical).
+Status: Active in verify and ship; blocks 500-line file growth, enforces repo line-ceiling growth (`grow=1`, `total_mode: block`), and enforces configurable `banned_imports`.
 
 Implements: check-maintainability/maintainability-defaults-to-block-with-500-line-file-cap-and-honors-warn-or-off
 Implements: check-maintainability/maintainability-enforces-an-opt-in-max-prod-lines-repository-budget
+Implements: check-maintainability/maintainability-enforces-configurable-banned-imports-rules
 Implements: check-maintainability/maintainability-only-findings-the-branch-adds-fail
 """
 from __future__ import annotations
 
 import argparse
+import ast
 import hashlib
 import io
 import json
@@ -44,6 +23,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from lockstep.checks_domain.check_changed import compare_with, extract
+from lockstep.plumbing.checks_config import BannedImportRule
 from lockstep.plumbing.git_io import git as _git
 from lockstep.plumbing.sprawl_io import budget_findings, count_prod_lines
 
@@ -218,14 +198,52 @@ def _growth(head: dict, base: dict, renamed: dict, max_lines: int) -> list[str]:
             for path, n in sorted(head.items()) if n > max_lines and n > before.get(path, 0)]
 
 
+def _imported_modules(path: Path) -> set[str]:
+    try:
+        tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"), filename=str(path))
+    except (OSError, SyntaxError):
+        return set()
+    mods: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            mods.update(a.name for a in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+            mods.add(node.module)
+    return mods
+
+
+def _in_folder(rel: str, folder: str) -> bool:
+    return rel == folder or rel.startswith(folder + "/")
+
+
+def _banned_import_findings(root: Path, rules: tuple[BannedImportRule, ...]) -> list[str]:
+    if not rules:
+        return []
+    folders = sorted({f for r in rules for f in r.folders})
+    files = _python_files(root, folders)
+    findings: list[str] = []
+    for rel in files:
+        imported: set[str] | None = None
+        for rule in rules:
+            if not any(_in_folder(rel, f) for f in rule.folders) or any(_in_folder(rel, a) for a in rule.allow):
+                continue
+            imported = _imported_modules(root / rel) if imported is None else imported
+            hits = sorted(b for b in rule.modules if any(m == b or m.startswith(b + ".") for m in imported))
+            suffix = f" ({rule.reason})" if rule.reason else ""
+            findings.extend(f"banned-import {rel} imports {mod}{suffix}" for mod in hits)
+    return findings
+
+
 def _compare(root: Path, base: str, folders: list[str], max_lines: int,
              max_prod_lines: int | None = None, addons: tuple | None = None,
-             total_mode: str = "block", addons_mode: str = "block") -> tuple[list[str], int, int]:
+             total_mode: str = "block", addons_mode: str = "block",
+             banned_imports: tuple[BannedImportRule, ...] = ()) -> tuple[list[str], int, int]:
     """Return the new findings as printable lines (`report: ` lines never fail), and the base and head finding totals."""
     b = _base_findings(root, base, folders)
     h = _findings(root, _python_files(root, folders))
     new = _plain(h["plain"], b["plain"]) + _complexity(h["cx"], b["cx"]) + _duplicates_added(h["dup"], b["dup"])
     new += _growth(h["lines"], b["lines"], _renames(root, base), max_lines)
+    new += _banned_import_findings(root, banned_imports)
     for line in budget_findings(h["lines"], b["lines"], max_prod_lines, addons, grow=1):
         mode = addons_mode if line.startswith("budget-exceeded add-on ") else total_mode
         new.append(("" if mode == "block" else "report: ") + line)
@@ -238,7 +256,8 @@ def _total(found: dict) -> int:
 
 def run(root: Path, base_rev: str = "origin/main", folders: tuple[str, ...] = ("src", "scripts"),
         max_lines: int = 500, max_prod_lines: int | None = None, addons: tuple | None = None,
-        total_mode: str = "block", addons_mode: str = "block") -> int:
+        total_mode: str = "block", addons_mode: str = "block",
+        banned_imports: tuple[BannedImportRule, ...] = ()) -> int:
     """Print the new findings and the RESULT line; return 0 (nothing new or no base), 1 (new) or 2 (a tool failed)."""
     root = root.resolve()
     kept = [f for f in folders if f]
@@ -249,11 +268,16 @@ def run(root: Path, base_rev: str = "origin/main", folders: tuple[str, ...] = ("
     changed = [p for p in _git(root, "diff", "--name-only", "-z", base, "--", *kept).split("\0") if p.endswith(".py")]
     untracked = [p for p in _git(root, "ls-files", "-z", "--others", "--exclude-standard", "--", *kept).split("\0") if p.endswith(".py")]
     if not changed and not untracked:
+        if banned := _banned_import_findings(root, banned_imports):
+            for line in banned:
+                print(line)
+            print(f"RESULT maintainability new={len(banned)} base_findings=0 head_findings={len(banned)} exit=1")
+            return 1
         print("RESULT maintainability skipped=no-python-change exit=0")
         return 0
     try:
         new, base_total, head_total = _compare(root, base, kept, max_lines, max_prod_lines, addons, total_mode,
-                                                   addons_mode)
+                                                   addons_mode, banned_imports)
     except (_ToolFailed, subprocess.CalledProcessError, OSError) as exc:
         print(f"maintainability: a tool failed: {exc}")
         print("RESULT maintainability tool-failed exit=2")

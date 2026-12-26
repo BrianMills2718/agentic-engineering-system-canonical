@@ -41,3 +41,15 @@ Source: Brian, 2026-12-23: "Yes proceed" (surface configured `lockstep.yaml` che
 - **GIVEN** a repository with `generated_wiki: true`, `lockstep.yaml` setting `checks: {docs: block, seams: off}`, and `check-docs` and `check-seams` capabilities
 - **WHEN** `lockstep check project` runs
 - **THEN** `docs/INDEX.md` displays `(block)` on the `check-docs` coverage cell and `(off)` on the `check-seams` coverage cell
+
+### Requirement: Routing index surfaces shared plumbing modules and exports
+
+When a repository contains tracked Python modules under `src/*/plumbing/*.py` (excluding `__init__.py`), `lockstep check project` SHALL render a `## Shared Plumbing` section in `docs/INDEX.md` (before `## Projection Flow Map (Source → Target)`) listing each plumbing module with a relative link, its plain-English one-line summary from its module docstring, and its public exports so agents discover and reuse single-owner plumbing before writing local IO or parsing code. When no `src/*/plumbing/*.py` modules exist, `docs/INDEX.md` SHALL omit `## Shared Plumbing`.
+
+Source: Brian, 2026-12-26: "what is the root solution to this 'Shared plumbing wasn't centralized, so every behavior duplicated it'?" -> approved surfacing Shared Plumbing in `docs/INDEX.md` (`DECISIONS.md` 2026-12-26, Refactor PR 2).
+
+#### Scenario: Routing index lists shared plumbing modules and their exports
+
+- **GIVEN** a repository with `generated_wiki: true` and `src/app/plumbing/config_io.py` defining a module docstring and `def load_config():`
+- **WHEN** `lockstep check project` runs
+- **THEN** `docs/INDEX.md` contains a `## Shared Plumbing` section before `## Projection Flow Map` linking `config_io.py` with its docstring summary and `load_config` export

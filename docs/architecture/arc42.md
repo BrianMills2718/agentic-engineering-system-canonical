@@ -63,6 +63,8 @@ Enforceable package boundaries live in [model.c4](model.c4). Running `uv run loc
 
 *Generated from [model.c4](model.c4) by `lockstep check arch gen`; edit `model.c4`, not this block.*
 
+#### Which Lockstep packages may import which (acyclic DAG)
+
 ```mermaid
 flowchart TD
     ls_addons["Optional add-ons (aes_addons)"]
@@ -88,6 +90,54 @@ flowchart TD
     ls_ship -->|"runs changed-spec & docstring sync checks"| ls_checks
     ls_ship -->|"imports"| ls_contracts
     ls_ship -->|"imports"| ls_plumbing
+```
+
+#### Guard domain behavior dependencies (lockstep.guard_domain)
+
+```mermaid
+flowchart TD
+    ls_guard_edit_guard["Edit guard (lockstep.guard_domain.edit_guard)"]
+    ls_guard_hook_telemetry["Hook telemetry (lockstep.guard_domain.hook_telemetry)"]
+    ls_guard_init_repo["Init repo (lockstep.guard_domain.init_repo)"]
+    ls_guard_session_start["Session start (lockstep.guard_domain.session_start)"]
+    ls_guard_shell_targets["Shell targets (lockstep.guard_domain.shell_targets)"]
+    ls_guard_edit_guard -->|"records hook decisions"| ls_guard_hook_telemetry
+    ls_guard_edit_guard -->|"parses shell write paths"| ls_guard_shell_targets
+    ls_guard_session_start -->|"records session starts"| ls_guard_hook_telemetry
+```
+
+#### Ship domain behavior dependencies (lockstep.ship_domain)
+
+```mermaid
+flowchart TD
+    ls_ship_contract_lock["Contract lock (lockstep.ship_domain.contract_lock)"]
+    ls_ship_criteria_coverage["Criteria coverage (lockstep.ship_domain.criteria_coverage)"]
+    ls_ship_delivery_gate["Delivery gate (lockstep.ship_domain.delivery_gate)"]
+    ls_ship_intent_gate["Intent gate (lockstep.ship_domain.intent_gate)"]
+    ls_ship_prior_art["Prior art (lockstep.ship_domain.prior_art)"]
+    ls_ship_privacy_gate["Privacy gate (lockstep.ship_domain.privacy_gate)"]
+    ls_ship_ship_budget["Check budget (lockstep.ship_domain.ship_budget)"]
+    ls_ship_ship_check_choice["Check choice (lockstep.ship_domain.ship_check_choice)"]
+    ls_ship_ship_fast_lane["Fast lane (lockstep.ship_domain.ship_fast_lane)"]
+    ls_ship_ship_merge["Ship merge (lockstep.ship_domain.ship_merge)"]
+    ls_ship_ship_regen["Auto regen (lockstep.ship_domain.ship_regen)"]
+    ls_ship_ship_sprawl["Sprawl gate (lockstep.ship_domain.ship_sprawl)"]
+    ls_ship_ship_status["Commit status (lockstep.ship_domain.ship_status)"]
+    ls_ship_ui_critic_gate["UI critic gate (lockstep.ship_domain.ui_critic_gate)"]
+    ls_ship_contract_lock -->|"runs criteria coverage guard"| ls_ship_criteria_coverage
+    ls_ship_ship_check_choice -->|"checks branch ruleset status"| ls_ship_ship_status
+    ls_ship_ship_merge -->|"enforces deletion guards"| ls_ship_contract_lock
+    ls_ship_ship_merge -->|"enforces delivery receipt"| ls_ship_delivery_gate
+    ls_ship_ship_merge -->|"enforces intent alignment"| ls_ship_intent_gate
+    ls_ship_ship_merge -->|"enforces OpenSpec prior art"| ls_ship_prior_art
+    ls_ship_ship_merge -->|"enforces public privacy read"| ls_ship_privacy_gate
+    ls_ship_ship_merge -->|"reports check timing budget"| ls_ship_ship_budget
+    ls_ship_ship_merge -->|"chooses committed check"| ls_ship_ship_check_choice
+    ls_ship_ship_merge -->|"uses doc fast-lane & PR retry"| ls_ship_ship_fast_lane
+    ls_ship_ship_merge -->|"auto-regenerates stale docs"| ls_ship_ship_regen
+    ls_ship_ship_merge -->|"enforces line & unused caps"| ls_ship_ship_sprawl
+    ls_ship_ship_merge -->|"posts commit status"| ls_ship_ship_status
+    ls_ship_ship_merge -->|"enforces UI critic receipt"| ls_ship_ui_critic_gate
 ```
 
 <!-- /lockstep arch-diagram -->

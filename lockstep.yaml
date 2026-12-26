@@ -37,6 +37,26 @@ maintainability:
   addons:
     root: src/aes_addons
     max_prod_lines: 2500
+  banned_imports:
+  - folders:
+    - src/lockstep/checks_domain
+    - src/lockstep/guard_domain
+    - src/lockstep/ship_domain
+    modules:
+    - yaml
+    allow:
+    - src/lockstep/checks_domain/check_docmeta.py
+    - src/lockstep/checks_domain/check_seams.py
+    - src/lockstep/checks_domain/check_show.py
+    - src/lockstep/checks_domain/project_facts.py
+    - src/lockstep/checks_domain/project_wiki.py
+    - src/lockstep/checks_domain/routing_index.py
+    - src/lockstep/guard_domain/session_start.py
+    - src/lockstep/ship_domain/ship_budget.py
+    - src/lockstep/ship_domain/ship_check_choice.py
+    - src/lockstep/ship_domain/ship_regen.py
+    - src/lockstep/ship_domain/ship_sprawl.py
+    reason: Use centralized config/markdown plumbing under src/lockstep/plumbing/ instead of importing yaml directly in domain modules
 governed:
 - src/lockstep/ship_domain/
 - src/lockstep/guard_domain/
