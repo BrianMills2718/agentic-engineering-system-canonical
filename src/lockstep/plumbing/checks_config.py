@@ -5,15 +5,8 @@ from pathlib import Path
 
 import yaml
 
-from lockstep.contracts import (
-    ConfigError,
-    DEFAULT_DOCS_LINK_ROOTS,
-    DEFAULT_DOCS_REQUIRED_FILES,
-    DEFAULT_HUMAN_PATTERN,
-    GENERATED_DIRS,
-    LIKEC4,
-    SIDE_FILE,
-)
+from lockstep.contracts import (ConfigError, DEFAULT_DOCS_LINK_ROOTS, DEFAULT_DOCS_REQUIRED_FILES,
+                                DEFAULT_HUMAN_PATTERN, GENERATED_DIRS, LIKEC4, SIDE_FILE)
 from lockstep.plumbing.git_io import default_branch
 
 CHECK_NAMES = ("trace", "arch", "test-first", "sources", "docmeta", "docs", "project", "instructions", "changed", "suppressions",
@@ -39,6 +32,16 @@ INTENT_CHECK_DEFAULT = "warn"
 
 
 @dataclass(frozen=True)
+class BannedImportRule:
+    """One configurable `maintainability.banned_imports` rule forbidding modules inside target folders."""
+
+    folders: tuple[str, ...]
+    modules: tuple[str, ...]
+    allow: tuple[str, ...] = ()
+    reason: str = ""
+
+
+@dataclass(frozen=True)
 class DocsConfig:
     """Configurable rules for `lockstep check docs` from the `docs:` section of `lockstep.yaml`."""
 
@@ -61,11 +64,7 @@ class Config:
     human_pattern: str = DEFAULT_HUMAN_PATTERN
     owner: str | None = None
     likec4: str = LIKEC4
-    planning: dict[str, str] = field(
-        default_factory=lambda: {
-            k: (INTENT_CHECK_DEFAULT if k == "intent_check" else PLANNING_DEFAULT) for k in PLANNING_KEYS
-        }
-    )
+    planning: dict[str, str] = field(default_factory=lambda: {k: (INTENT_CHECK_DEFAULT if k == "intent_check" else PLANNING_DEFAULT) for k in PLANNING_KEYS})
     has_layout_plan: bool = False
     max_prod_lines: int | None = None
     addons: tuple[str, int, dict] | None = None
@@ -77,6 +76,7 @@ class Config:
     trace_untraced_modules: str = "off"
     trace_exclude_modules: tuple[str, ...] = ()
     prototype_exempt: bool = False
+    banned_imports: tuple[BannedImportRule, ...] = ()
 
     def mode(self, name: str) -> str:
         """Return `block`, `warn` or `off` for a check honoring `profile` (`lean` vs `full`) and explicit `checks:` overrides."""
@@ -108,11 +108,7 @@ def parse_profile(data: object) -> str:
 
 
 def planning_modes(data: object) -> dict[str, str]:
-    """`block`, `warn` or `off` for each of PLANNING_KEYS from a parsed lockstep.yaml; PLANNING_DEFAULT (`off`) when absent.
-
-    Raises:
-        ConfigError: The file or its `planning:` section is not a mapping, a key is unknown, or a mode is not one of MODES.
-    """
+    """`block`, `warn` or `off` for each of PLANNING_KEYS from a parsed lockstep.yaml; raises ConfigError if malformed."""
     if data is None:
         data = {}
     if not isinstance(data, dict):
@@ -238,6 +234,43 @@ def _addon_budget(data: dict) -> tuple[str, int, dict] | None:
     return root.rstrip("/"), limits[0], dict(caps or {})
 
 
+_BANNED_KEYS = frozenset({"folders", "modules", "allow", "reason"})
+
+
+def _valid_module_names(value: object, label: str) -> tuple[str, ...]:
+    if not isinstance(value, list) or not value:
+        raise ConfigError(f"{SIDE_FILE}: {label} must be a non-empty list of Python module names")
+    out: list[str] = []
+    for item in value:
+        if not isinstance(item, str) or not item.strip() or not all(p.isidentifier() for p in item.strip().split(".")):
+            raise ConfigError(f"{SIDE_FILE}: {label} entry {item!r} must be a valid Python module name")
+        out.append(item.strip())
+    return tuple(out)
+
+
+def _banned_imports(data: dict) -> tuple[BannedImportRule, ...]:
+    raw = (data.get("maintainability") or {}).get("banned_imports")
+    if raw is None:
+        return ()
+    if not isinstance(raw, list):
+        raise ConfigError(f"{SIDE_FILE}: maintainability.banned_imports must be a list of rules")
+    rules: list[BannedImportRule] = []
+    for idx, entry in enumerate(raw):
+        label = f"maintainability.banned_imports[{idx}]"
+        if not isinstance(entry, dict):
+            raise ConfigError(f"{SIDE_FILE}: {label} must be a mapping")
+        if unknown := sorted(str(k) for k in set(entry) - _BANNED_KEYS):
+            raise ConfigError(f"{SIDE_FILE}: {label} has unknown key {unknown[0]!r}; known: {', '.join(sorted(_BANNED_KEYS))}")
+        folders = _rel_str_list(entry.get("folders"), f"{label}.folders")
+        modules = _valid_module_names(entry.get("modules"), f"{label}.modules")
+        allow = _rel_str_list(entry["allow"], f"{label}.allow", allow_empty=True) if "allow" in entry else ()
+        reason = entry.get("reason", "")
+        if not isinstance(reason, str):
+            raise ConfigError(f"{SIDE_FILE}: {label}.reason must be a string")
+        rules.append(BannedImportRule(folders, modules, allow, reason.strip()))
+    return tuple(rules)
+
+
 def _rel_str_list(value: object, label: str, *, allow_empty: bool = False) -> tuple[str, ...]:
     """Validate a list of repo-relative path/glob strings without `..` or absolute paths."""
     if not isinstance(value, list) or (not allow_empty and not value):
@@ -293,12 +326,9 @@ def parse_docs_settings(data: dict) -> DocsConfig:
     check_links = section.get("check_links", True)
     require_status = section.get("require_status", True)
     require_status_review = section.get("require_status_review", False)
-    if not isinstance(check_links, bool):
-        raise ConfigError(f"{SIDE_FILE}: docs.check_links must be true or false, got {check_links!r}")
-    if not isinstance(require_status, bool):
-        raise ConfigError(f"{SIDE_FILE}: docs.require_status must be true or false, got {require_status!r}")
-    if not isinstance(require_status_review, bool):
-        raise ConfigError(f"{SIDE_FILE}: docs.require_status_review must be true or false, got {require_status_review!r}")
+    for flag_name, flag_val in (("check_links", check_links), ("require_status", require_status), ("require_status_review", require_status_review)):
+        if not isinstance(flag_val, bool):
+            raise ConfigError(f"{SIDE_FILE}: docs.{flag_name} must be true or false, got {flag_val!r}")
     return DocsConfig(repo_kind, required, extra, decisions_extra, check_links, link_roots, require_status, require_status_review)
 
 
@@ -332,17 +362,7 @@ def _trace_settings(data: dict) -> tuple[str, tuple[str, ...]]:
 
 
 def load(root: Path) -> Config:
-    """Read the commit-check settings from `root/lockstep.yaml`.
-
-    Args:
-        root: Repository root.
-
-    Returns:
-        The settings; all defaults when the file or a key is absent.
-
-    Raises:
-        ConfigError: A mode is not block, warn or off, a check name is unknown, or a value has the wrong type.
-    """
+    """Read commit-check settings from `root/lockstep.yaml`, filling defaults or raising ConfigError."""
     path = root / SIDE_FILE
     if not path.is_file():
         return Config(has_layout_plan=False)
@@ -371,33 +391,19 @@ def load(root: Path) -> Config:
         raise ConfigError(f"{SIDE_FILE}: prototype_exempt must be true or false, not {proto!r}")
     sizes = _size_settings(data)
     return Config(
-        profile=prof,
-        modes=dict(modes),
-        human_pattern=pattern,
+        profile=prof, modes=dict(modes), human_pattern=pattern,
         owner=str(owner) if owner is not None else None,
         likec4=(str(likec4) if str(likec4).startswith("likec4@") else f"likec4@{likec4}") if likec4 is not None else LIKEC4,
-        planning=planning,
-        has_layout_plan=_has_layout_plan(root, data),
-        max_prod_lines=max_prod_lines,
-        addons=_addon_budget(data),
-        total_mode=sizes["total_mode"],
-        addons_mode=sizes["addons_mode"],
-        docmeta_folders=docmeta_folders,
-        docmeta_exclude=docmeta_exclude,
-        docs=docs_cfg,
-        trace_untraced_modules=trace_untraced,
-        trace_exclude_modules=trace_exclude,
-        prototype_exempt=proto,
+        planning=planning, has_layout_plan=_has_layout_plan(root, data), max_prod_lines=max_prod_lines,
+        addons=_addon_budget(data), total_mode=sizes["total_mode"], addons_mode=sizes["addons_mode"],
+        docmeta_folders=docmeta_folders, docmeta_exclude=docmeta_exclude, docs=docs_cfg,
+        trace_untraced_modules=trace_untraced, trace_exclude_modules=trace_exclude,
+        prototype_exempt=proto, banned_imports=_banned_imports(data),
     )
 
 
 def planning_setting(repo: Path, key: str) -> str:
-    """`planning.<key>` from `lockstep.yaml` on the default branch at origin, never the branch being shipped, so a
-    branch cannot turn its own gate off; see planning_modes.
-
-    Raises:
-        ConfigError: That file is not YAML, or its `planning:` section is wrong (planning_modes).
-    """
+    """`planning.<key>` from `lockstep.yaml` on origin's default branch (never the branch being shipped)."""
     try:
         data = yaml.safe_load(_on_default_branch(repo, SIDE_FILE))
     except yaml.YAMLError as exc:

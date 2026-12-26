@@ -60,3 +60,15 @@ Source: Brian, 2026-12-05: "i approve" (Policy `anti-sprawl-repo-budgets`: make 
 - **GIVEN** a branch adding a blind `except` or growing a file past 500 lines with no `maintainability` setting in `lockstep.yaml`
 - **WHEN** `lockstep check maintainability` runs, then runs again after `checks: {maintainability: off}`
 - **THEN** the first exits 1 with its RESULT line; the second prints `maintainability: skipped (off)` and exits 0
+
+### Requirement: Maintainability enforces configurable banned_imports rules
+
+When `lockstep.yaml` sets `maintainability.banned_imports` to a list of rule mappings (`folders`, `modules`, optional `allow`, optional `reason`), `lockstep check maintainability` SHALL inspect Python files under each rule's `folders` (skipping files listed in `allow`) via AST and report a `banned-import` finding (failing with exit 1 under `block`) whenever a file imports a banned module or any submodule of it — including when only `lockstep.yaml` tightened `allow`. Invalid `banned_imports` configurations (non-list, unknown rule keys, non-relative `folders`/`allow`, empty `folders`/`modules`, or non-identifier module names) SHALL exit 2 as a configuration error.
+
+Source: Brian, 2026-12-26: approved enforcing single-owner shared plumbing mechanically (`DECISIONS.md` 2026-12-26, Refactor PR 2).
+
+#### Scenario: Banned imports blocks unallowlisted domain imports and rejects invalid config
+
+- **GIVEN** a repository with `maintainability.banned_imports` banning `yaml` under `src/domain` with `allow: [src/domain/legacy.py]`
+- **WHEN** `src/domain/new_mod.py` adds `import yaml` (and separately when `banned_imports` holds an invalid key)
+- **THEN** `lockstep check maintainability` exits 1 reporting `banned-import src/domain/new_mod.py imports yaml`, allows `src/domain/legacy.py`, and exits 2 on invalid `banned_imports` config

@@ -176,6 +176,58 @@ def test_mermaid_block_updates_on_gen_and_fails_check_when_stale(repo, monkeypat
     assert "docs/architecture/arc42.md" in out and "stale=1" in out
 
 
+@pytest.mark.req("check-arch/arch-nested-module-contracts-skip-ancestor-pairs-and-render-declared-views")
+def test_nested_module_contracts_inherit_arrows_and_render_declared_views(repo):
+    nested_model = {
+        "elements": {
+            "pkg": {"id": "pkg", "title": "Package", "metadata": {"python": "app.pkg"}},
+            "pkg.a": {"id": "pkg.a", "title": "Behavior A", "metadata": {"python": "app.pkg.a"}},
+            "pkg.b": {"id": "pkg.b", "title": "Behavior B", "metadata": {"python": "app.pkg.b"}},
+            "core": {"id": "core", "title": "Core", "metadata": {"python": "app.core"}},
+        },
+        "relations": {
+            "r1": {"source": {"model": "pkg.a"}, "target": {"model": "pkg.b"}, "title": "calls"},
+            "r2": {"source": {"model": "pkg"}, "target": {"model": "core"}, "title": "uses"},
+        },
+        "views": {
+            "index": {
+                "title": "Landscape view",
+                "nodes": [{"id": "pkg"}, {"id": "core"}],
+                "edges": [{"source": "pkg", "target": "core", "label": "uses"}],
+            },
+            "overview": {
+                "title": "Package overview",
+                "nodes": [{"id": "pkg"}, {"id": "core"}],
+                "edges": [{"source": "pkg", "target": "core", "label": "uses"}],
+            },
+            "pkg_behaviors": {
+                "title": "Package behaviors",
+                "nodes": [{"id": "pkg.a"}, {"id": "pkg.b"}],
+                "edges": [{"source": "pkg.a", "target": "pkg.b", "label": "calls"}],
+            },
+        },
+    }
+    forbidden = contracts_from_model(nested_model)
+    assert forbidden == {
+        "app.core": ["app.pkg"],
+        "app.pkg": [],
+        "app.pkg.a": [],
+        "app.pkg.b": ["app.pkg.a"],
+    }
+    primary = arch_mod.render_mermaid(nested_model)
+    assert 'pkg["Package (app.pkg)"]' in primary
+    assert 'core["Core (app.core)"]' in primary
+    assert "pkg_a" not in primary and "pkg_b" not in primary
+
+    write(repo, "docs/architecture/model.c4", "// diagram\n")
+    write(repo, "docs/architecture/arc42.md", "# Arch\n\n<!-- lockstep arch-diagram -->\n<!-- /lockstep arch-diagram -->\n")
+    assert arch_mod.sync_arch_diagram(repo, nested_model, check=False) is True
+    arc = (repo / "docs/architecture/arc42.md").read_text(encoding="utf-8")
+    assert "#### Package overview" in arc and "#### Package behaviors" in arc
+    assert 'pkg_a -->|"calls"| pkg_b' in arc
+    assert arch_mod.sync_arch_diagram(repo, nested_model, check=True) is False
+
+
 # --- a LikeC4 that could not run is a tool failure, not a verdict on the diagram ---
 
 # npm's own output when it cannot write its cache: the 2026-11-18 nightly failure in enforced-planning,

@@ -10,10 +10,20 @@ name = aes_addons imports only what the diagram allows
 type = forbidden
 source_modules = aes_addons
 forbidden_modules =
+    lockstep.checks_cli
     lockstep.checks_domain
+    lockstep.cli
     lockstep.contracts
     lockstep.guard_domain
     lockstep.ship_domain
+allow_indirect_imports = True
+
+[importlinter:contract:lockstep.checks_cli]
+name = lockstep.checks_cli imports only what the diagram allows
+type = forbidden
+source_modules = lockstep.checks_cli
+forbidden_modules =
+    lockstep.cli
 allow_indirect_imports = True
 
 [importlinter:contract:lockstep.checks_domain]
@@ -22,6 +32,8 @@ type = forbidden
 source_modules = lockstep.checks_domain
 forbidden_modules =
     aes_addons
+    lockstep.checks_cli
+    lockstep.cli
     lockstep.guard_domain
     lockstep.ship_domain
 allow_indirect_imports = True
@@ -32,7 +44,9 @@ type = forbidden
 source_modules = lockstep.contracts
 forbidden_modules =
     aes_addons
+    lockstep.checks_cli
     lockstep.checks_domain
+    lockstep.cli
     lockstep.guard_domain
     lockstep.plumbing
     lockstep.ship_domain
@@ -44,6 +58,80 @@ type = forbidden
 source_modules = lockstep.guard_domain
 forbidden_modules =
     aes_addons
+    lockstep.checks_cli
+    lockstep.cli
+    lockstep.ship_domain
+allow_indirect_imports = True
+
+[importlinter:contract:lockstep.guard_domain.edit_guard]
+name = lockstep.guard_domain.edit_guard imports only what the diagram allows
+type = forbidden
+source_modules = lockstep.guard_domain.edit_guard
+forbidden_modules =
+    aes_addons
+    lockstep.checks_cli
+    lockstep.cli
+    lockstep.guard_domain.init_repo
+    lockstep.guard_domain.session_start
+    lockstep.ship_domain
+allow_indirect_imports = True
+
+[importlinter:contract:lockstep.guard_domain.hook_telemetry]
+name = lockstep.guard_domain.hook_telemetry imports only what the diagram allows
+type = forbidden
+source_modules = lockstep.guard_domain.hook_telemetry
+forbidden_modules =
+    aes_addons
+    lockstep.checks_cli
+    lockstep.cli
+    lockstep.guard_domain.edit_guard
+    lockstep.guard_domain.init_repo
+    lockstep.guard_domain.session_start
+    lockstep.guard_domain.shell_targets
+    lockstep.ship_domain
+allow_indirect_imports = True
+
+[importlinter:contract:lockstep.guard_domain.init_repo]
+name = lockstep.guard_domain.init_repo imports only what the diagram allows
+type = forbidden
+source_modules = lockstep.guard_domain.init_repo
+forbidden_modules =
+    aes_addons
+    lockstep.checks_cli
+    lockstep.cli
+    lockstep.guard_domain.edit_guard
+    lockstep.guard_domain.hook_telemetry
+    lockstep.guard_domain.session_start
+    lockstep.guard_domain.shell_targets
+    lockstep.ship_domain
+allow_indirect_imports = True
+
+[importlinter:contract:lockstep.guard_domain.session_start]
+name = lockstep.guard_domain.session_start imports only what the diagram allows
+type = forbidden
+source_modules = lockstep.guard_domain.session_start
+forbidden_modules =
+    aes_addons
+    lockstep.checks_cli
+    lockstep.cli
+    lockstep.guard_domain.edit_guard
+    lockstep.guard_domain.init_repo
+    lockstep.guard_domain.shell_targets
+    lockstep.ship_domain
+allow_indirect_imports = True
+
+[importlinter:contract:lockstep.guard_domain.shell_targets]
+name = lockstep.guard_domain.shell_targets imports only what the diagram allows
+type = forbidden
+source_modules = lockstep.guard_domain.shell_targets
+forbidden_modules =
+    aes_addons
+    lockstep.checks_cli
+    lockstep.cli
+    lockstep.guard_domain.edit_guard
+    lockstep.guard_domain.hook_telemetry
+    lockstep.guard_domain.init_repo
+    lockstep.guard_domain.session_start
     lockstep.ship_domain
 allow_indirect_imports = True
 
@@ -53,7 +141,9 @@ type = forbidden
 source_modules = lockstep.plumbing
 forbidden_modules =
     aes_addons
+    lockstep.checks_cli
     lockstep.checks_domain
+    lockstep.cli
     lockstep.guard_domain
     lockstep.ship_domain
 allow_indirect_imports = True
@@ -64,5 +154,329 @@ type = forbidden
 source_modules = lockstep.ship_domain
 forbidden_modules =
     aes_addons
+    lockstep.checks_cli
+    lockstep.cli
     lockstep.guard_domain
+allow_indirect_imports = True
+
+[importlinter:contract:lockstep.ship_domain.contract_lock]
+name = lockstep.ship_domain.contract_lock imports only what the diagram allows
+type = forbidden
+source_modules = lockstep.ship_domain.contract_lock
+forbidden_modules =
+    aes_addons
+    lockstep.checks_cli
+    lockstep.cli
+    lockstep.guard_domain
+    lockstep.ship_domain.delivery_gate
+    lockstep.ship_domain.intent_gate
+    lockstep.ship_domain.prior_art
+    lockstep.ship_domain.privacy_gate
+    lockstep.ship_domain.ship_budget
+    lockstep.ship_domain.ship_check_choice
+    lockstep.ship_domain.ship_fast_lane
+    lockstep.ship_domain.ship_merge
+    lockstep.ship_domain.ship_regen
+    lockstep.ship_domain.ship_sprawl
+    lockstep.ship_domain.ship_status
+    lockstep.ship_domain.ui_critic_gate
+allow_indirect_imports = True
+
+[importlinter:contract:lockstep.ship_domain.criteria_coverage]
+name = lockstep.ship_domain.criteria_coverage imports only what the diagram allows
+type = forbidden
+source_modules = lockstep.ship_domain.criteria_coverage
+forbidden_modules =
+    aes_addons
+    lockstep.checks_cli
+    lockstep.cli
+    lockstep.guard_domain
+    lockstep.ship_domain.contract_lock
+    lockstep.ship_domain.delivery_gate
+    lockstep.ship_domain.intent_gate
+    lockstep.ship_domain.prior_art
+    lockstep.ship_domain.privacy_gate
+    lockstep.ship_domain.ship_budget
+    lockstep.ship_domain.ship_check_choice
+    lockstep.ship_domain.ship_fast_lane
+    lockstep.ship_domain.ship_merge
+    lockstep.ship_domain.ship_regen
+    lockstep.ship_domain.ship_sprawl
+    lockstep.ship_domain.ship_status
+    lockstep.ship_domain.ui_critic_gate
+allow_indirect_imports = True
+
+[importlinter:contract:lockstep.ship_domain.delivery_gate]
+name = lockstep.ship_domain.delivery_gate imports only what the diagram allows
+type = forbidden
+source_modules = lockstep.ship_domain.delivery_gate
+forbidden_modules =
+    aes_addons
+    lockstep.checks_cli
+    lockstep.cli
+    lockstep.guard_domain
+    lockstep.ship_domain.contract_lock
+    lockstep.ship_domain.criteria_coverage
+    lockstep.ship_domain.intent_gate
+    lockstep.ship_domain.prior_art
+    lockstep.ship_domain.privacy_gate
+    lockstep.ship_domain.ship_budget
+    lockstep.ship_domain.ship_check_choice
+    lockstep.ship_domain.ship_fast_lane
+    lockstep.ship_domain.ship_merge
+    lockstep.ship_domain.ship_regen
+    lockstep.ship_domain.ship_sprawl
+    lockstep.ship_domain.ship_status
+    lockstep.ship_domain.ui_critic_gate
+allow_indirect_imports = True
+
+[importlinter:contract:lockstep.ship_domain.intent_gate]
+name = lockstep.ship_domain.intent_gate imports only what the diagram allows
+type = forbidden
+source_modules = lockstep.ship_domain.intent_gate
+forbidden_modules =
+    aes_addons
+    lockstep.checks_cli
+    lockstep.cli
+    lockstep.guard_domain
+    lockstep.ship_domain.contract_lock
+    lockstep.ship_domain.criteria_coverage
+    lockstep.ship_domain.delivery_gate
+    lockstep.ship_domain.prior_art
+    lockstep.ship_domain.privacy_gate
+    lockstep.ship_domain.ship_budget
+    lockstep.ship_domain.ship_check_choice
+    lockstep.ship_domain.ship_fast_lane
+    lockstep.ship_domain.ship_merge
+    lockstep.ship_domain.ship_regen
+    lockstep.ship_domain.ship_sprawl
+    lockstep.ship_domain.ship_status
+    lockstep.ship_domain.ui_critic_gate
+allow_indirect_imports = True
+
+[importlinter:contract:lockstep.ship_domain.prior_art]
+name = lockstep.ship_domain.prior_art imports only what the diagram allows
+type = forbidden
+source_modules = lockstep.ship_domain.prior_art
+forbidden_modules =
+    aes_addons
+    lockstep.checks_cli
+    lockstep.cli
+    lockstep.guard_domain
+    lockstep.ship_domain.contract_lock
+    lockstep.ship_domain.criteria_coverage
+    lockstep.ship_domain.delivery_gate
+    lockstep.ship_domain.intent_gate
+    lockstep.ship_domain.privacy_gate
+    lockstep.ship_domain.ship_budget
+    lockstep.ship_domain.ship_check_choice
+    lockstep.ship_domain.ship_fast_lane
+    lockstep.ship_domain.ship_merge
+    lockstep.ship_domain.ship_regen
+    lockstep.ship_domain.ship_sprawl
+    lockstep.ship_domain.ship_status
+    lockstep.ship_domain.ui_critic_gate
+allow_indirect_imports = True
+
+[importlinter:contract:lockstep.ship_domain.privacy_gate]
+name = lockstep.ship_domain.privacy_gate imports only what the diagram allows
+type = forbidden
+source_modules = lockstep.ship_domain.privacy_gate
+forbidden_modules =
+    aes_addons
+    lockstep.checks_cli
+    lockstep.cli
+    lockstep.guard_domain
+    lockstep.ship_domain.contract_lock
+    lockstep.ship_domain.criteria_coverage
+    lockstep.ship_domain.delivery_gate
+    lockstep.ship_domain.intent_gate
+    lockstep.ship_domain.prior_art
+    lockstep.ship_domain.ship_budget
+    lockstep.ship_domain.ship_check_choice
+    lockstep.ship_domain.ship_fast_lane
+    lockstep.ship_domain.ship_merge
+    lockstep.ship_domain.ship_regen
+    lockstep.ship_domain.ship_sprawl
+    lockstep.ship_domain.ship_status
+    lockstep.ship_domain.ui_critic_gate
+allow_indirect_imports = True
+
+[importlinter:contract:lockstep.ship_domain.ship_budget]
+name = lockstep.ship_domain.ship_budget imports only what the diagram allows
+type = forbidden
+source_modules = lockstep.ship_domain.ship_budget
+forbidden_modules =
+    aes_addons
+    lockstep.checks_cli
+    lockstep.cli
+    lockstep.guard_domain
+    lockstep.ship_domain.contract_lock
+    lockstep.ship_domain.criteria_coverage
+    lockstep.ship_domain.delivery_gate
+    lockstep.ship_domain.intent_gate
+    lockstep.ship_domain.prior_art
+    lockstep.ship_domain.privacy_gate
+    lockstep.ship_domain.ship_check_choice
+    lockstep.ship_domain.ship_fast_lane
+    lockstep.ship_domain.ship_merge
+    lockstep.ship_domain.ship_regen
+    lockstep.ship_domain.ship_sprawl
+    lockstep.ship_domain.ship_status
+    lockstep.ship_domain.ui_critic_gate
+allow_indirect_imports = True
+
+[importlinter:contract:lockstep.ship_domain.ship_check_choice]
+name = lockstep.ship_domain.ship_check_choice imports only what the diagram allows
+type = forbidden
+source_modules = lockstep.ship_domain.ship_check_choice
+forbidden_modules =
+    aes_addons
+    lockstep.checks_cli
+    lockstep.cli
+    lockstep.guard_domain
+    lockstep.ship_domain.contract_lock
+    lockstep.ship_domain.criteria_coverage
+    lockstep.ship_domain.delivery_gate
+    lockstep.ship_domain.intent_gate
+    lockstep.ship_domain.prior_art
+    lockstep.ship_domain.privacy_gate
+    lockstep.ship_domain.ship_budget
+    lockstep.ship_domain.ship_fast_lane
+    lockstep.ship_domain.ship_merge
+    lockstep.ship_domain.ship_regen
+    lockstep.ship_domain.ship_sprawl
+    lockstep.ship_domain.ui_critic_gate
+allow_indirect_imports = True
+
+[importlinter:contract:lockstep.ship_domain.ship_fast_lane]
+name = lockstep.ship_domain.ship_fast_lane imports only what the diagram allows
+type = forbidden
+source_modules = lockstep.ship_domain.ship_fast_lane
+forbidden_modules =
+    aes_addons
+    lockstep.checks_cli
+    lockstep.cli
+    lockstep.guard_domain
+    lockstep.ship_domain.contract_lock
+    lockstep.ship_domain.criteria_coverage
+    lockstep.ship_domain.delivery_gate
+    lockstep.ship_domain.intent_gate
+    lockstep.ship_domain.prior_art
+    lockstep.ship_domain.privacy_gate
+    lockstep.ship_domain.ship_budget
+    lockstep.ship_domain.ship_check_choice
+    lockstep.ship_domain.ship_merge
+    lockstep.ship_domain.ship_regen
+    lockstep.ship_domain.ship_sprawl
+    lockstep.ship_domain.ship_status
+    lockstep.ship_domain.ui_critic_gate
+allow_indirect_imports = True
+
+[importlinter:contract:lockstep.ship_domain.ship_merge]
+name = lockstep.ship_domain.ship_merge imports only what the diagram allows
+type = forbidden
+source_modules = lockstep.ship_domain.ship_merge
+forbidden_modules =
+    aes_addons
+    lockstep.checks_cli
+    lockstep.cli
+    lockstep.guard_domain
+    lockstep.ship_domain.criteria_coverage
+allow_indirect_imports = True
+
+[importlinter:contract:lockstep.ship_domain.ship_regen]
+name = lockstep.ship_domain.ship_regen imports only what the diagram allows
+type = forbidden
+source_modules = lockstep.ship_domain.ship_regen
+forbidden_modules =
+    aes_addons
+    lockstep.checks_cli
+    lockstep.cli
+    lockstep.guard_domain
+    lockstep.ship_domain.contract_lock
+    lockstep.ship_domain.criteria_coverage
+    lockstep.ship_domain.delivery_gate
+    lockstep.ship_domain.intent_gate
+    lockstep.ship_domain.prior_art
+    lockstep.ship_domain.privacy_gate
+    lockstep.ship_domain.ship_budget
+    lockstep.ship_domain.ship_check_choice
+    lockstep.ship_domain.ship_fast_lane
+    lockstep.ship_domain.ship_merge
+    lockstep.ship_domain.ship_sprawl
+    lockstep.ship_domain.ship_status
+    lockstep.ship_domain.ui_critic_gate
+allow_indirect_imports = True
+
+[importlinter:contract:lockstep.ship_domain.ship_sprawl]
+name = lockstep.ship_domain.ship_sprawl imports only what the diagram allows
+type = forbidden
+source_modules = lockstep.ship_domain.ship_sprawl
+forbidden_modules =
+    aes_addons
+    lockstep.checks_cli
+    lockstep.cli
+    lockstep.guard_domain
+    lockstep.ship_domain.contract_lock
+    lockstep.ship_domain.criteria_coverage
+    lockstep.ship_domain.delivery_gate
+    lockstep.ship_domain.intent_gate
+    lockstep.ship_domain.prior_art
+    lockstep.ship_domain.privacy_gate
+    lockstep.ship_domain.ship_budget
+    lockstep.ship_domain.ship_check_choice
+    lockstep.ship_domain.ship_fast_lane
+    lockstep.ship_domain.ship_merge
+    lockstep.ship_domain.ship_regen
+    lockstep.ship_domain.ship_status
+    lockstep.ship_domain.ui_critic_gate
+allow_indirect_imports = True
+
+[importlinter:contract:lockstep.ship_domain.ship_status]
+name = lockstep.ship_domain.ship_status imports only what the diagram allows
+type = forbidden
+source_modules = lockstep.ship_domain.ship_status
+forbidden_modules =
+    aes_addons
+    lockstep.checks_cli
+    lockstep.cli
+    lockstep.guard_domain
+    lockstep.ship_domain.contract_lock
+    lockstep.ship_domain.criteria_coverage
+    lockstep.ship_domain.delivery_gate
+    lockstep.ship_domain.intent_gate
+    lockstep.ship_domain.prior_art
+    lockstep.ship_domain.privacy_gate
+    lockstep.ship_domain.ship_budget
+    lockstep.ship_domain.ship_check_choice
+    lockstep.ship_domain.ship_fast_lane
+    lockstep.ship_domain.ship_merge
+    lockstep.ship_domain.ship_regen
+    lockstep.ship_domain.ship_sprawl
+    lockstep.ship_domain.ui_critic_gate
+allow_indirect_imports = True
+
+[importlinter:contract:lockstep.ship_domain.ui_critic_gate]
+name = lockstep.ship_domain.ui_critic_gate imports only what the diagram allows
+type = forbidden
+source_modules = lockstep.ship_domain.ui_critic_gate
+forbidden_modules =
+    aes_addons
+    lockstep.checks_cli
+    lockstep.cli
+    lockstep.guard_domain
+    lockstep.ship_domain.contract_lock
+    lockstep.ship_domain.criteria_coverage
+    lockstep.ship_domain.delivery_gate
+    lockstep.ship_domain.intent_gate
+    lockstep.ship_domain.prior_art
+    lockstep.ship_domain.privacy_gate
+    lockstep.ship_domain.ship_budget
+    lockstep.ship_domain.ship_check_choice
+    lockstep.ship_domain.ship_fast_lane
+    lockstep.ship_domain.ship_merge
+    lockstep.ship_domain.ship_regen
+    lockstep.ship_domain.ship_sprawl
+    lockstep.ship_domain.ship_status
 allow_indirect_imports = True

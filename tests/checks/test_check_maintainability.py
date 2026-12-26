@@ -346,3 +346,50 @@ def test_add_on_folders_get_their_own_budget(tmp_path, capsys):
     git(root, "commit", "-q", "-m", "over budget base")
     assert run_check(["maintainability", "--repo", str(root), "--base", "HEAD", "--folders", "src"]) == 0
     capsys.readouterr()
+
+
+@pytest.mark.req("check-maintainability/banned-imports-blocks-unallowlisted-domain-imports-and-rejects-invalid-config")
+def test_banned_imports_blocks_unallowlisted_domain_imports_and_rejects_invalid_config(tmp_path, capsys):
+    cfg = (
+        "checks:\n  maintainability: block\n"
+        "maintainability:\n  banned_imports:\n"
+        "    - folders: [src/domain]\n"
+        "      modules: [yaml]\n"
+        "      allow: [src/domain/legacy.py]\n"
+        "      reason: use shared config plumbing\n"
+    )
+    root = tmp_path / "r"
+    (root / "src/domain").mkdir(parents=True)
+    subprocess.run(["git", "init", "-q", "-b", "main", str(root)], check=True)
+    (root / "lockstep.yaml").write_text(cfg, encoding="utf-8")
+    (root / "src/domain/legacy.py").write_text("import yaml\nX = yaml\n", encoding="utf-8")
+    (root / "src/domain/new_mod.py").write_text("A = 1\n", encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-qm", "base")
+    git(root, "checkout", "-qb", "work")
+
+    # Allowlisted legacy file passes; unallowlisted import yaml fails with reason.
+    (root / "src/domain/new_mod.py").write_text("import yaml\nA = yaml\n", encoding="utf-8")
+    assert run_check(["maintainability", "--repo", str(root), "--base", "main", "--folders", "src"]) == 1
+    out = capsys.readouterr().out
+    assert "banned-import src/domain/new_mod.py imports yaml (use shared config plumbing)" in out
+    assert "legacy.py" not in out
+
+    # Removing the offending import passes again.
+    (root / "src/domain/new_mod.py").write_text("A = 2\n", encoding="utf-8")
+    assert run_check(["maintainability", "--repo", str(root), "--base", "main", "--folders", "src"]) == 0
+    capsys.readouterr()
+
+    # Tightening lockstep.yaml `allow: []` fails even with zero Python changes!
+    (root / "src/domain/new_mod.py").write_text("A = 1\n", encoding="utf-8")
+    (root / "lockstep.yaml").write_text(cfg.replace("allow: [src/domain/legacy.py]", "allow: []"), encoding="utf-8")
+    assert run_check(["maintainability", "--repo", str(root), "--base", "main", "--folders", "src"]) == 1
+    assert "banned-import src/domain/legacy.py imports yaml" in capsys.readouterr().out
+
+    # Invalid banned_imports configuration exits 2.
+    (root / "lockstep.yaml").write_text(
+        "maintainability:\n  banned_imports:\n    - folders: [src/domain]\n      modules: [yaml]\n      bogus: true\n",
+        encoding="utf-8",
+    )
+    assert run_check(["maintainability", "--repo", str(root), "--base", "main", "--folders", "src"]) == 2
+    capsys.readouterr()

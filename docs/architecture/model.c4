@@ -1,14 +1,16 @@
-// Lockstep's Python packages, for `lockstep check arch gen`. A part with `python` metadata maps to a module;
-// an arrow means "may import directly". Two mapped parts with no arrow between them become an import-linter
-// forbidden contract in .importlinter, so a commit that adds such a direct import fails verification.
-// Top-level CLI wiring (`lockstep.cli`, `lockstep.checks_cli`, shims) is unmapped so it may dispatch to any domain.
+// Lockstep's Python packages and nested behavior modules, for `lockstep check arch gen`.
+// A part with `python` metadata maps to a module; an arrow means "may import directly".
+// Package arrows inherit down to nested behaviors; missing arrows become forbidden contracts in `.importlinter`.
 // Strict acyclic DAG: cli -> {guard, ship} -> checks -> plumbing -> contracts; addons -> plumbing -> contracts.
 specification {
   element package
+  element behavior
 }
 model {
   ls_cli = package 'Lockstep CLI & shims' {
-    description 'Top-level CLI dispatchers (cli.py, checks_cli.py) and backward-compatibility shims'
+    description 'Top-level CLI dispatchers and backward-compatibility shims'
+    cli_entry = behavior 'CLI entrypoint' { metadata { python 'lockstep.cli' } }
+    checks_cli = behavior 'Checks CLI dispatcher' { metadata { python 'lockstep.checks_cli' } }
   }
   ls_contracts = package 'Contracts' {
     description 'Shared stdlib-only data contracts, constants, and pure validators (lockstep.contracts)'
@@ -25,15 +27,36 @@ model {
   ls_guard = package 'Guard domain' {
     description '1-behavior PreToolUse edit guard, shell target parser, session start, init, and telemetry (lockstep.guard_domain)'
     metadata { python 'lockstep.guard_domain' }
+    edit_guard = behavior 'Edit guard' { metadata { python 'lockstep.guard_domain.edit_guard' } }
+    shell_targets = behavior 'Shell targets' { metadata { python 'lockstep.guard_domain.shell_targets' } }
+    init_repo = behavior 'Init repo' { metadata { python 'lockstep.guard_domain.init_repo' } }
+    session_start = behavior 'Session start' { metadata { python 'lockstep.guard_domain.session_start' } }
+    hook_telemetry = behavior 'Hook telemetry' { metadata { python 'lockstep.guard_domain.hook_telemetry' } }
   }
   ls_ship = package 'Ship domain' {
     description '1-behavior merge runner, gates, sprawl/budget checks, and regen (lockstep.ship_domain)'
     metadata { python 'lockstep.ship_domain' }
+    ship_merge = behavior 'Ship merge' { metadata { python 'lockstep.ship_domain.ship_merge' } }
+    ship_fast_lane = behavior 'Fast lane' { metadata { python 'lockstep.ship_domain.ship_fast_lane' } }
+    ship_check_choice = behavior 'Check choice' { metadata { python 'lockstep.ship_domain.ship_check_choice' } }
+    ship_budget = behavior 'Check budget' { metadata { python 'lockstep.ship_domain.ship_budget' } }
+    ship_regen = behavior 'Auto regen' { metadata { python 'lockstep.ship_domain.ship_regen' } }
+    ship_status = behavior 'Commit status' { metadata { python 'lockstep.ship_domain.ship_status' } }
+    ship_sprawl = behavior 'Sprawl gate' { metadata { python 'lockstep.ship_domain.ship_sprawl' } }
+    contract_lock = behavior 'Contract lock' { metadata { python 'lockstep.ship_domain.contract_lock' } }
+    criteria_coverage = behavior 'Criteria coverage' { metadata { python 'lockstep.ship_domain.criteria_coverage' } }
+    privacy_gate = behavior 'Privacy gate' { metadata { python 'lockstep.ship_domain.privacy_gate' } }
+    intent_gate = behavior 'Intent gate' { metadata { python 'lockstep.ship_domain.intent_gate' } }
+    delivery_gate = behavior 'Delivery gate' { metadata { python 'lockstep.ship_domain.delivery_gate' } }
+    ui_critic_gate = behavior 'UI critic gate' { metadata { python 'lockstep.ship_domain.ui_critic_gate' } }
+    prior_art = behavior 'Prior art' { metadata { python 'lockstep.ship_domain.prior_art' } }
   }
   ls_addons = package 'Optional add-ons' {
-    description 'Switchable add-ons such as worktree cleanup (aes_addons)'
+    description 'Switchable add-ons such as worktree cleanup and plan fidelity (aes_addons)'
     metadata { python 'aes_addons' }
   }
+
+  // Package-level DAG arrows (inherited by nested behaviors)
   ls_plumbing -> ls_contracts 'imports shared contracts and constants'
   ls_checks -> ls_contracts 'imports'
   ls_checks -> ls_plumbing 'imports'
@@ -50,11 +73,41 @@ model {
   ls_cli -> ls_guard 'imports'
   ls_cli -> ls_ship 'imports'
   ls_cli -> ls_addons 'dispatches optional add-on commands'
+
+  // Fine-grained CLI & intra-domain behavior arrows (enforced in .importlinter)
+  ls_cli.cli_entry -> ls_cli.checks_cli 'dispatches check subcommands'
+  ls_guard.edit_guard -> ls_guard.shell_targets 'parses shell write paths'
+  ls_guard.edit_guard -> ls_guard.hook_telemetry 'records hook decisions'
+  ls_guard.session_start -> ls_guard.hook_telemetry 'records session starts'
+  ls_ship.ship_merge -> ls_ship.ship_fast_lane 'uses doc fast-lane & PR retry'
+  ls_ship.ship_merge -> ls_ship.ship_check_choice 'chooses committed check'
+  ls_ship.ship_merge -> ls_ship.ship_budget 'reports check timing budget'
+  ls_ship.ship_merge -> ls_ship.ship_regen 'auto-regenerates stale docs'
+  ls_ship.ship_merge -> ls_ship.ship_status 'posts commit status'
+  ls_ship.ship_merge -> ls_ship.ship_sprawl 'enforces line & unused caps'
+  ls_ship.ship_merge -> ls_ship.contract_lock 'enforces deletion guards'
+  ls_ship.ship_merge -> ls_ship.privacy_gate 'enforces public privacy read'
+  ls_ship.ship_merge -> ls_ship.intent_gate 'enforces intent alignment'
+  ls_ship.ship_merge -> ls_ship.delivery_gate 'enforces delivery receipt'
+  ls_ship.ship_merge -> ls_ship.ui_critic_gate 'enforces UI critic receipt'
+  ls_ship.ship_merge -> ls_ship.prior_art 'enforces OpenSpec prior art'
+  ls_ship.contract_lock -> ls_ship.criteria_coverage 'runs criteria coverage guard'
+  ls_ship.ship_check_choice -> ls_ship.ship_status 'checks branch ruleset status'
 }
 views {
   view lockstep_packages {
     title 'Which Lockstep packages may import which (acyclic DAG)'
     include ls_cli, ls_contracts, ls_plumbing, ls_checks, ls_guard, ls_ship, ls_addons
+    autoLayout TopBottom
+  }
+  view guard_behaviors {
+    title 'Guard domain behavior dependencies (lockstep.guard_domain)'
+    include ls_guard.*
+    autoLayout TopBottom
+  }
+  view ship_behaviors {
+    title 'Ship domain behavior dependencies (lockstep.ship_domain)'
+    include ls_ship.*
     autoLayout TopBottom
   }
 }

@@ -86,11 +86,21 @@ def _commit(repo: Path, name: str) -> str:
     return done.stdout + done.stderr
 
 
+def _lefthook_runnable() -> bool:
+    exe = shutil.which("lefthook")
+    if not exe:
+        return False
+    try:
+        return subprocess.run([exe, "version"], capture_output=True, timeout=10).returncode == 0
+    except OSError:
+        return False
+
+
 @pytest.mark.skip_ok("lefthook is optional on Windows hosts")
 @pytest.mark.req("starter-template/a-moved-copy-and-a-worktree-still-run-the-hooks", existing=True)
 def test_a_moved_copy_and_a_worktree_still_run_the_hooks(tmp_path):
-    if not shutil.which("lefthook"):
-        pytest.skip("lefthook is not installed")
+    if not _lefthook_runnable():
+        pytest.skip("lefthook is not runnable on this host")
     out = render(tmp_path)
     for hook in ("pre-commit", "pre-push"):
         script = out / ".githooks" / hook
@@ -463,8 +473,8 @@ def test_a_fresh_copy_has_its_homes_and_no_misplaced_document(tmp_path):
 @pytest.mark.skip_ok("lefthook is optional on Windows hosts")
 def test_template_fetches_remote_hooks_and_links_generated_wiki(tmp_path):
     """Issue #1135: README links generated wiki + file index, and .githooks fetches lefthook remotes once."""
-    if not shutil.which("lefthook"):
-        pytest.skip("lefthook is not installed")
+    if not _lefthook_runnable():
+        pytest.skip("lefthook is not runnable on this host")
     out = render(tmp_path)
     readme = (out / "README.md").read_text(encoding="utf-8")
     assert "(docs/INDEX.md)" in readme and "(docs/generated/files.md)" in readme
