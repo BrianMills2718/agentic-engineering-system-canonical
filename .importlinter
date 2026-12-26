@@ -11,9 +11,7 @@ type = forbidden
 source_modules = aes_addons
 forbidden_modules =
     lockstep.checks_cli
-    lockstep.checks_domain
     lockstep.cli
-    lockstep.contracts
     lockstep.guard_domain
     lockstep.refresh_cli
     lockstep.ship_domain
@@ -51,114 +49,11 @@ source_modules = lockstep.checks_domain.check_arch
 forbidden_modules =
     aes_addons
     lockstep.checks_cli
-    lockstep.checks_domain.check_changed
-    lockstep.checks_domain.check_core_model
-    lockstep.checks_domain.check_docmeta
     lockstep.checks_domain.check_docs
-    lockstep.checks_domain.check_instructions
     lockstep.checks_domain.check_layout
     lockstep.checks_domain.check_maintainability
-    lockstep.checks_domain.check_seams
     lockstep.checks_domain.check_show
     lockstep.checks_domain.check_sources
-    lockstep.checks_domain.check_suppressions
-    lockstep.checks_domain.check_test_first
-    lockstep.checks_domain.check_trace
-    lockstep.checks_domain.project_docstrings
-    lockstep.checks_domain.project_facts
-    lockstep.checks_domain.project_wiki
-    lockstep.checks_domain.pytest_plugin
-    lockstep.checks_domain.routing_index
-    lockstep.checks_domain.status_report
-    lockstep.cli
-    lockstep.guard_domain
-    lockstep.refresh_cli
-    lockstep.ship_domain
-    lockstep.verify
-allow_indirect_imports = True
-
-[importlinter:contract:lockstep.checks_domain.check_changed]
-name = lockstep.checks_domain.check_changed imports only what the diagram allows
-type = forbidden
-source_modules = lockstep.checks_domain.check_changed
-forbidden_modules =
-    aes_addons
-    lockstep.checks_cli
-    lockstep.checks_domain.check_arch
-    lockstep.checks_domain.check_core_model
-    lockstep.checks_domain.check_docmeta
-    lockstep.checks_domain.check_docs
-    lockstep.checks_domain.check_instructions
-    lockstep.checks_domain.check_layout
-    lockstep.checks_domain.check_maintainability
-    lockstep.checks_domain.check_seams
-    lockstep.checks_domain.check_show
-    lockstep.checks_domain.check_sources
-    lockstep.checks_domain.check_suppressions
-    lockstep.checks_domain.check_test_first
-    lockstep.checks_domain.project_docstrings
-    lockstep.checks_domain.project_facts
-    lockstep.checks_domain.project_wiki
-    lockstep.checks_domain.pytest_plugin
-    lockstep.checks_domain.routing_index
-    lockstep.cli
-    lockstep.guard_domain
-    lockstep.refresh_cli
-    lockstep.ship_domain
-    lockstep.verify
-allow_indirect_imports = True
-
-[importlinter:contract:lockstep.checks_domain.check_core_model]
-name = lockstep.checks_domain.check_core_model imports only what the diagram allows
-type = forbidden
-source_modules = lockstep.checks_domain.check_core_model
-forbidden_modules =
-    aes_addons
-    lockstep.checks_cli
-    lockstep.checks_domain.check_arch
-    lockstep.checks_domain.check_docmeta
-    lockstep.checks_domain.check_docs
-    lockstep.checks_domain.check_instructions
-    lockstep.checks_domain.check_layout
-    lockstep.checks_domain.check_maintainability
-    lockstep.checks_domain.check_seams
-    lockstep.checks_domain.check_show
-    lockstep.checks_domain.check_sources
-    lockstep.checks_domain.check_suppressions
-    lockstep.checks_domain.check_test_first
-    lockstep.checks_domain.check_trace
-    lockstep.checks_domain.project_docstrings
-    lockstep.checks_domain.project_facts
-    lockstep.checks_domain.project_wiki
-    lockstep.checks_domain.pytest_plugin
-    lockstep.checks_domain.routing_index
-    lockstep.checks_domain.status_report
-    lockstep.cli
-    lockstep.guard_domain
-    lockstep.refresh_cli
-    lockstep.ship_domain
-    lockstep.verify
-allow_indirect_imports = True
-
-[importlinter:contract:lockstep.checks_domain.check_docmeta]
-name = lockstep.checks_domain.check_docmeta imports only what the diagram allows
-type = forbidden
-source_modules = lockstep.checks_domain.check_docmeta
-forbidden_modules =
-    aes_addons
-    lockstep.checks_cli
-    lockstep.checks_domain.check_arch
-    lockstep.checks_domain.check_changed
-    lockstep.checks_domain.check_core_model
-    lockstep.checks_domain.check_docs
-    lockstep.checks_domain.check_instructions
-    lockstep.checks_domain.check_layout
-    lockstep.checks_domain.check_maintainability
-    lockstep.checks_domain.check_seams
-    lockstep.checks_domain.check_show
-    lockstep.checks_domain.check_sources
-    lockstep.checks_domain.check_suppressions
-    lockstep.checks_domain.check_test_first
     lockstep.checks_domain.check_trace
     lockstep.checks_domain.project_docstrings
     lockstep.checks_domain.project_facts
@@ -181,54 +76,15 @@ forbidden_modules =
     aes_addons
     lockstep.checks_cli
     lockstep.checks_domain.check_arch
-    lockstep.checks_domain.check_changed
-    lockstep.checks_domain.check_core_model
-    lockstep.checks_domain.check_docmeta
-    lockstep.checks_domain.check_instructions
     lockstep.checks_domain.check_layout
     lockstep.checks_domain.check_maintainability
-    lockstep.checks_domain.check_seams
     lockstep.checks_domain.check_show
     lockstep.checks_domain.check_sources
-    lockstep.checks_domain.check_suppressions
-    lockstep.checks_domain.check_test_first
     lockstep.checks_domain.check_trace
     lockstep.checks_domain.project_docstrings
     lockstep.checks_domain.project_facts
     lockstep.checks_domain.project_wiki
     lockstep.checks_domain.pytest_plugin
-    lockstep.checks_domain.status_report
-    lockstep.cli
-    lockstep.guard_domain
-    lockstep.refresh_cli
-    lockstep.ship_domain
-    lockstep.verify
-allow_indirect_imports = True
-
-[importlinter:contract:lockstep.checks_domain.check_instructions]
-name = lockstep.checks_domain.check_instructions imports only what the diagram allows
-type = forbidden
-source_modules = lockstep.checks_domain.check_instructions
-forbidden_modules =
-    aes_addons
-    lockstep.checks_cli
-    lockstep.checks_domain.check_arch
-    lockstep.checks_domain.check_changed
-    lockstep.checks_domain.check_core_model
-    lockstep.checks_domain.check_docs
-    lockstep.checks_domain.check_layout
-    lockstep.checks_domain.check_maintainability
-    lockstep.checks_domain.check_seams
-    lockstep.checks_domain.check_show
-    lockstep.checks_domain.check_sources
-    lockstep.checks_domain.check_suppressions
-    lockstep.checks_domain.check_test_first
-    lockstep.checks_domain.check_trace
-    lockstep.checks_domain.project_docstrings
-    lockstep.checks_domain.project_facts
-    lockstep.checks_domain.project_wiki
-    lockstep.checks_domain.pytest_plugin
-    lockstep.checks_domain.routing_index
     lockstep.checks_domain.status_report
     lockstep.cli
     lockstep.guard_domain
@@ -245,17 +101,10 @@ forbidden_modules =
     aes_addons
     lockstep.checks_cli
     lockstep.checks_domain.check_arch
-    lockstep.checks_domain.check_changed
-    lockstep.checks_domain.check_core_model
-    lockstep.checks_domain.check_docmeta
     lockstep.checks_domain.check_docs
-    lockstep.checks_domain.check_instructions
     lockstep.checks_domain.check_maintainability
-    lockstep.checks_domain.check_seams
     lockstep.checks_domain.check_show
     lockstep.checks_domain.check_sources
-    lockstep.checks_domain.check_suppressions
-    lockstep.checks_domain.check_test_first
     lockstep.checks_domain.check_trace
     lockstep.checks_domain.project_docstrings
     lockstep.checks_domain.project_facts
@@ -278,48 +127,10 @@ forbidden_modules =
     aes_addons
     lockstep.checks_cli
     lockstep.checks_domain.check_arch
-    lockstep.checks_domain.check_core_model
-    lockstep.checks_domain.check_docmeta
     lockstep.checks_domain.check_docs
-    lockstep.checks_domain.check_instructions
     lockstep.checks_domain.check_layout
-    lockstep.checks_domain.check_seams
     lockstep.checks_domain.check_show
     lockstep.checks_domain.check_sources
-    lockstep.checks_domain.check_suppressions
-    lockstep.checks_domain.check_test_first
-    lockstep.checks_domain.check_trace
-    lockstep.checks_domain.project_docstrings
-    lockstep.checks_domain.project_facts
-    lockstep.checks_domain.project_wiki
-    lockstep.checks_domain.pytest_plugin
-    lockstep.checks_domain.routing_index
-    lockstep.checks_domain.status_report
-    lockstep.cli
-    lockstep.guard_domain
-    lockstep.refresh_cli
-    lockstep.ship_domain
-    lockstep.verify
-allow_indirect_imports = True
-
-[importlinter:contract:lockstep.checks_domain.check_seams]
-name = lockstep.checks_domain.check_seams imports only what the diagram allows
-type = forbidden
-source_modules = lockstep.checks_domain.check_seams
-forbidden_modules =
-    aes_addons
-    lockstep.checks_cli
-    lockstep.checks_domain.check_changed
-    lockstep.checks_domain.check_core_model
-    lockstep.checks_domain.check_docmeta
-    lockstep.checks_domain.check_docs
-    lockstep.checks_domain.check_instructions
-    lockstep.checks_domain.check_layout
-    lockstep.checks_domain.check_maintainability
-    lockstep.checks_domain.check_show
-    lockstep.checks_domain.check_sources
-    lockstep.checks_domain.check_suppressions
-    lockstep.checks_domain.check_test_first
     lockstep.checks_domain.check_trace
     lockstep.checks_domain.project_docstrings
     lockstep.checks_domain.project_facts
@@ -342,17 +153,10 @@ forbidden_modules =
     aes_addons
     lockstep.checks_cli
     lockstep.checks_domain.check_arch
-    lockstep.checks_domain.check_changed
-    lockstep.checks_domain.check_core_model
-    lockstep.checks_domain.check_docmeta
     lockstep.checks_domain.check_docs
-    lockstep.checks_domain.check_instructions
     lockstep.checks_domain.check_layout
     lockstep.checks_domain.check_maintainability
-    lockstep.checks_domain.check_seams
     lockstep.checks_domain.check_sources
-    lockstep.checks_domain.check_suppressions
-    lockstep.checks_domain.check_test_first
     lockstep.checks_domain.check_trace
     lockstep.checks_domain.project_docstrings
     lockstep.checks_domain.project_facts
@@ -374,81 +178,10 @@ forbidden_modules =
     aes_addons
     lockstep.checks_cli
     lockstep.checks_domain.check_arch
-    lockstep.checks_domain.check_changed
-    lockstep.checks_domain.check_core_model
-    lockstep.checks_domain.check_docmeta
     lockstep.checks_domain.check_docs
-    lockstep.checks_domain.check_instructions
     lockstep.checks_domain.check_layout
     lockstep.checks_domain.check_maintainability
-    lockstep.checks_domain.check_seams
     lockstep.checks_domain.check_show
-    lockstep.checks_domain.check_suppressions
-    lockstep.checks_domain.check_test_first
-    lockstep.checks_domain.check_trace
-    lockstep.checks_domain.project_docstrings
-    lockstep.checks_domain.project_facts
-    lockstep.checks_domain.project_wiki
-    lockstep.checks_domain.pytest_plugin
-    lockstep.checks_domain.routing_index
-    lockstep.checks_domain.status_report
-    lockstep.cli
-    lockstep.guard_domain
-    lockstep.refresh_cli
-    lockstep.ship_domain
-    lockstep.verify
-allow_indirect_imports = True
-
-[importlinter:contract:lockstep.checks_domain.check_suppressions]
-name = lockstep.checks_domain.check_suppressions imports only what the diagram allows
-type = forbidden
-source_modules = lockstep.checks_domain.check_suppressions
-forbidden_modules =
-    aes_addons
-    lockstep.checks_cli
-    lockstep.checks_domain.check_arch
-    lockstep.checks_domain.check_core_model
-    lockstep.checks_domain.check_docmeta
-    lockstep.checks_domain.check_docs
-    lockstep.checks_domain.check_instructions
-    lockstep.checks_domain.check_layout
-    lockstep.checks_domain.check_maintainability
-    lockstep.checks_domain.check_seams
-    lockstep.checks_domain.check_show
-    lockstep.checks_domain.check_sources
-    lockstep.checks_domain.check_test_first
-    lockstep.checks_domain.check_trace
-    lockstep.checks_domain.project_docstrings
-    lockstep.checks_domain.project_facts
-    lockstep.checks_domain.project_wiki
-    lockstep.checks_domain.pytest_plugin
-    lockstep.checks_domain.routing_index
-    lockstep.checks_domain.status_report
-    lockstep.cli
-    lockstep.guard_domain
-    lockstep.refresh_cli
-    lockstep.ship_domain
-    lockstep.verify
-allow_indirect_imports = True
-
-[importlinter:contract:lockstep.checks_domain.check_test_first]
-name = lockstep.checks_domain.check_test_first imports only what the diagram allows
-type = forbidden
-source_modules = lockstep.checks_domain.check_test_first
-forbidden_modules =
-    aes_addons
-    lockstep.checks_cli
-    lockstep.checks_domain.check_arch
-    lockstep.checks_domain.check_core_model
-    lockstep.checks_domain.check_docmeta
-    lockstep.checks_domain.check_docs
-    lockstep.checks_domain.check_instructions
-    lockstep.checks_domain.check_layout
-    lockstep.checks_domain.check_maintainability
-    lockstep.checks_domain.check_seams
-    lockstep.checks_domain.check_show
-    lockstep.checks_domain.check_sources
-    lockstep.checks_domain.check_suppressions
     lockstep.checks_domain.check_trace
     lockstep.checks_domain.project_docstrings
     lockstep.checks_domain.project_facts
@@ -471,18 +204,11 @@ forbidden_modules =
     aes_addons
     lockstep.checks_cli
     lockstep.checks_domain.check_arch
-    lockstep.checks_domain.check_changed
-    lockstep.checks_domain.check_core_model
-    lockstep.checks_domain.check_docmeta
     lockstep.checks_domain.check_docs
-    lockstep.checks_domain.check_instructions
     lockstep.checks_domain.check_layout
     lockstep.checks_domain.check_maintainability
-    lockstep.checks_domain.check_seams
     lockstep.checks_domain.check_show
     lockstep.checks_domain.check_sources
-    lockstep.checks_domain.check_suppressions
-    lockstep.checks_domain.check_test_first
     lockstep.checks_domain.project_docstrings
     lockstep.checks_domain.project_facts
     lockstep.checks_domain.project_wiki
@@ -504,17 +230,11 @@ forbidden_modules =
     aes_addons
     lockstep.checks_cli
     lockstep.checks_domain.check_arch
-    lockstep.checks_domain.check_changed
-    lockstep.checks_domain.check_docmeta
     lockstep.checks_domain.check_docs
-    lockstep.checks_domain.check_instructions
     lockstep.checks_domain.check_layout
     lockstep.checks_domain.check_maintainability
-    lockstep.checks_domain.check_seams
     lockstep.checks_domain.check_show
     lockstep.checks_domain.check_sources
-    lockstep.checks_domain.check_suppressions
-    lockstep.checks_domain.check_test_first
     lockstep.checks_domain.check_trace
     lockstep.checks_domain.pytest_plugin
     lockstep.cli
@@ -532,18 +252,11 @@ forbidden_modules =
     aes_addons
     lockstep.checks_cli
     lockstep.checks_domain.check_arch
-    lockstep.checks_domain.check_changed
-    lockstep.checks_domain.check_core_model
-    lockstep.checks_domain.check_docmeta
     lockstep.checks_domain.check_docs
-    lockstep.checks_domain.check_instructions
     lockstep.checks_domain.check_layout
     lockstep.checks_domain.check_maintainability
-    lockstep.checks_domain.check_seams
     lockstep.checks_domain.check_show
     lockstep.checks_domain.check_sources
-    lockstep.checks_domain.check_suppressions
-    lockstep.checks_domain.check_test_first
     lockstep.checks_domain.check_trace
     lockstep.checks_domain.project_docstrings
     lockstep.checks_domain.project_wiki
@@ -564,18 +277,11 @@ source_modules = lockstep.checks_domain.project_wiki
 forbidden_modules =
     aes_addons
     lockstep.checks_cli
-    lockstep.checks_domain.check_changed
-    lockstep.checks_domain.check_core_model
-    lockstep.checks_domain.check_docmeta
     lockstep.checks_domain.check_docs
-    lockstep.checks_domain.check_instructions
     lockstep.checks_domain.check_layout
     lockstep.checks_domain.check_maintainability
-    lockstep.checks_domain.check_seams
     lockstep.checks_domain.check_show
     lockstep.checks_domain.check_sources
-    lockstep.checks_domain.check_suppressions
-    lockstep.checks_domain.check_test_first
     lockstep.checks_domain.check_trace
     lockstep.checks_domain.project_docstrings
     lockstep.checks_domain.project_facts
@@ -596,18 +302,11 @@ forbidden_modules =
     aes_addons
     lockstep.checks_cli
     lockstep.checks_domain.check_arch
-    lockstep.checks_domain.check_changed
-    lockstep.checks_domain.check_core_model
-    lockstep.checks_domain.check_docmeta
     lockstep.checks_domain.check_docs
-    lockstep.checks_domain.check_instructions
     lockstep.checks_domain.check_layout
     lockstep.checks_domain.check_maintainability
-    lockstep.checks_domain.check_seams
     lockstep.checks_domain.check_show
     lockstep.checks_domain.check_sources
-    lockstep.checks_domain.check_suppressions
-    lockstep.checks_domain.check_test_first
     lockstep.checks_domain.check_trace
     lockstep.checks_domain.project_docstrings
     lockstep.checks_domain.project_facts
@@ -629,18 +328,11 @@ forbidden_modules =
     aes_addons
     lockstep.checks_cli
     lockstep.checks_domain.check_arch
-    lockstep.checks_domain.check_changed
-    lockstep.checks_domain.check_core_model
-    lockstep.checks_domain.check_docmeta
     lockstep.checks_domain.check_docs
-    lockstep.checks_domain.check_instructions
     lockstep.checks_domain.check_layout
     lockstep.checks_domain.check_maintainability
-    lockstep.checks_domain.check_seams
     lockstep.checks_domain.check_show
     lockstep.checks_domain.check_sources
-    lockstep.checks_domain.check_suppressions
-    lockstep.checks_domain.check_test_first
     lockstep.checks_domain.check_trace
     lockstep.checks_domain.project_docstrings
     lockstep.checks_domain.project_facts
@@ -660,17 +352,10 @@ forbidden_modules =
     aes_addons
     lockstep.checks_cli
     lockstep.checks_domain.check_arch
-    lockstep.checks_domain.check_changed
-    lockstep.checks_domain.check_core_model
-    lockstep.checks_domain.check_docmeta
     lockstep.checks_domain.check_docs
-    lockstep.checks_domain.check_instructions
     lockstep.checks_domain.check_layout
     lockstep.checks_domain.check_maintainability
-    lockstep.checks_domain.check_seams
     lockstep.checks_domain.check_show
-    lockstep.checks_domain.check_suppressions
-    lockstep.checks_domain.check_test_first
     lockstep.checks_domain.project_docstrings
     lockstep.checks_domain.project_facts
     lockstep.checks_domain.project_wiki
@@ -850,7 +535,6 @@ forbidden_modules =
     lockstep.cli
     lockstep.guard_domain
     lockstep.refresh_cli
-    lockstep.ship_domain.delivery_gate
     lockstep.ship_domain.intent_gate
     lockstep.ship_domain.prior_art
     lockstep.ship_domain.privacy_gate
@@ -861,7 +545,6 @@ forbidden_modules =
     lockstep.ship_domain.ship_regen
     lockstep.ship_domain.ship_sprawl
     lockstep.ship_domain.ship_status
-    lockstep.ship_domain.ui_critic_gate
     lockstep.verify
 allow_indirect_imports = True
 
@@ -876,7 +559,6 @@ forbidden_modules =
     lockstep.guard_domain
     lockstep.refresh_cli
     lockstep.ship_domain.contract_lock
-    lockstep.ship_domain.delivery_gate
     lockstep.ship_domain.intent_gate
     lockstep.ship_domain.prior_art
     lockstep.ship_domain.privacy_gate
@@ -887,33 +569,6 @@ forbidden_modules =
     lockstep.ship_domain.ship_regen
     lockstep.ship_domain.ship_sprawl
     lockstep.ship_domain.ship_status
-    lockstep.ship_domain.ui_critic_gate
-    lockstep.verify
-allow_indirect_imports = True
-
-[importlinter:contract:lockstep.ship_domain.delivery_gate]
-name = lockstep.ship_domain.delivery_gate imports only what the diagram allows
-type = forbidden
-source_modules = lockstep.ship_domain.delivery_gate
-forbidden_modules =
-    aes_addons
-    lockstep.checks_cli
-    lockstep.cli
-    lockstep.guard_domain
-    lockstep.refresh_cli
-    lockstep.ship_domain.contract_lock
-    lockstep.ship_domain.criteria_coverage
-    lockstep.ship_domain.intent_gate
-    lockstep.ship_domain.prior_art
-    lockstep.ship_domain.privacy_gate
-    lockstep.ship_domain.ship_budget
-    lockstep.ship_domain.ship_check_choice
-    lockstep.ship_domain.ship_fast_lane
-    lockstep.ship_domain.ship_merge
-    lockstep.ship_domain.ship_regen
-    lockstep.ship_domain.ship_sprawl
-    lockstep.ship_domain.ship_status
-    lockstep.ship_domain.ui_critic_gate
     lockstep.verify
 allow_indirect_imports = True
 
@@ -929,7 +584,6 @@ forbidden_modules =
     lockstep.refresh_cli
     lockstep.ship_domain.contract_lock
     lockstep.ship_domain.criteria_coverage
-    lockstep.ship_domain.delivery_gate
     lockstep.ship_domain.prior_art
     lockstep.ship_domain.privacy_gate
     lockstep.ship_domain.ship_budget
@@ -939,7 +593,6 @@ forbidden_modules =
     lockstep.ship_domain.ship_regen
     lockstep.ship_domain.ship_sprawl
     lockstep.ship_domain.ship_status
-    lockstep.ship_domain.ui_critic_gate
     lockstep.verify
 allow_indirect_imports = True
 
@@ -955,7 +608,6 @@ forbidden_modules =
     lockstep.refresh_cli
     lockstep.ship_domain.contract_lock
     lockstep.ship_domain.criteria_coverage
-    lockstep.ship_domain.delivery_gate
     lockstep.ship_domain.intent_gate
     lockstep.ship_domain.privacy_gate
     lockstep.ship_domain.ship_budget
@@ -965,7 +617,6 @@ forbidden_modules =
     lockstep.ship_domain.ship_regen
     lockstep.ship_domain.ship_sprawl
     lockstep.ship_domain.ship_status
-    lockstep.ship_domain.ui_critic_gate
     lockstep.verify
 allow_indirect_imports = True
 
@@ -981,7 +632,6 @@ forbidden_modules =
     lockstep.refresh_cli
     lockstep.ship_domain.contract_lock
     lockstep.ship_domain.criteria_coverage
-    lockstep.ship_domain.delivery_gate
     lockstep.ship_domain.intent_gate
     lockstep.ship_domain.prior_art
     lockstep.ship_domain.ship_budget
@@ -991,7 +641,6 @@ forbidden_modules =
     lockstep.ship_domain.ship_regen
     lockstep.ship_domain.ship_sprawl
     lockstep.ship_domain.ship_status
-    lockstep.ship_domain.ui_critic_gate
     lockstep.verify
 allow_indirect_imports = True
 
@@ -1007,7 +656,6 @@ forbidden_modules =
     lockstep.refresh_cli
     lockstep.ship_domain.contract_lock
     lockstep.ship_domain.criteria_coverage
-    lockstep.ship_domain.delivery_gate
     lockstep.ship_domain.intent_gate
     lockstep.ship_domain.prior_art
     lockstep.ship_domain.privacy_gate
@@ -1017,7 +665,6 @@ forbidden_modules =
     lockstep.ship_domain.ship_regen
     lockstep.ship_domain.ship_sprawl
     lockstep.ship_domain.ship_status
-    lockstep.ship_domain.ui_critic_gate
     lockstep.verify
 allow_indirect_imports = True
 
@@ -1033,7 +680,6 @@ forbidden_modules =
     lockstep.refresh_cli
     lockstep.ship_domain.contract_lock
     lockstep.ship_domain.criteria_coverage
-    lockstep.ship_domain.delivery_gate
     lockstep.ship_domain.intent_gate
     lockstep.ship_domain.prior_art
     lockstep.ship_domain.privacy_gate
@@ -1042,7 +688,6 @@ forbidden_modules =
     lockstep.ship_domain.ship_merge
     lockstep.ship_domain.ship_regen
     lockstep.ship_domain.ship_sprawl
-    lockstep.ship_domain.ui_critic_gate
     lockstep.verify
 allow_indirect_imports = True
 
@@ -1058,7 +703,6 @@ forbidden_modules =
     lockstep.refresh_cli
     lockstep.ship_domain.contract_lock
     lockstep.ship_domain.criteria_coverage
-    lockstep.ship_domain.delivery_gate
     lockstep.ship_domain.intent_gate
     lockstep.ship_domain.prior_art
     lockstep.ship_domain.privacy_gate
@@ -1068,7 +712,6 @@ forbidden_modules =
     lockstep.ship_domain.ship_regen
     lockstep.ship_domain.ship_sprawl
     lockstep.ship_domain.ship_status
-    lockstep.ship_domain.ui_critic_gate
     lockstep.verify
 allow_indirect_imports = True
 
@@ -1098,7 +741,6 @@ forbidden_modules =
     lockstep.refresh_cli
     lockstep.ship_domain.contract_lock
     lockstep.ship_domain.criteria_coverage
-    lockstep.ship_domain.delivery_gate
     lockstep.ship_domain.intent_gate
     lockstep.ship_domain.prior_art
     lockstep.ship_domain.privacy_gate
@@ -1108,7 +750,6 @@ forbidden_modules =
     lockstep.ship_domain.ship_merge
     lockstep.ship_domain.ship_sprawl
     lockstep.ship_domain.ship_status
-    lockstep.ship_domain.ui_critic_gate
     lockstep.verify
 allow_indirect_imports = True
 
@@ -1124,7 +765,6 @@ forbidden_modules =
     lockstep.refresh_cli
     lockstep.ship_domain.contract_lock
     lockstep.ship_domain.criteria_coverage
-    lockstep.ship_domain.delivery_gate
     lockstep.ship_domain.intent_gate
     lockstep.ship_domain.prior_art
     lockstep.ship_domain.privacy_gate
@@ -1134,7 +774,6 @@ forbidden_modules =
     lockstep.ship_domain.ship_merge
     lockstep.ship_domain.ship_regen
     lockstep.ship_domain.ship_status
-    lockstep.ship_domain.ui_critic_gate
     lockstep.verify
 allow_indirect_imports = True
 
@@ -1150,7 +789,6 @@ forbidden_modules =
     lockstep.refresh_cli
     lockstep.ship_domain.contract_lock
     lockstep.ship_domain.criteria_coverage
-    lockstep.ship_domain.delivery_gate
     lockstep.ship_domain.intent_gate
     lockstep.ship_domain.prior_art
     lockstep.ship_domain.privacy_gate
@@ -1160,33 +798,6 @@ forbidden_modules =
     lockstep.ship_domain.ship_merge
     lockstep.ship_domain.ship_regen
     lockstep.ship_domain.ship_sprawl
-    lockstep.ship_domain.ui_critic_gate
-    lockstep.verify
-allow_indirect_imports = True
-
-[importlinter:contract:lockstep.ship_domain.ui_critic_gate]
-name = lockstep.ship_domain.ui_critic_gate imports only what the diagram allows
-type = forbidden
-source_modules = lockstep.ship_domain.ui_critic_gate
-forbidden_modules =
-    aes_addons
-    lockstep.checks_cli
-    lockstep.cli
-    lockstep.guard_domain
-    lockstep.refresh_cli
-    lockstep.ship_domain.contract_lock
-    lockstep.ship_domain.criteria_coverage
-    lockstep.ship_domain.delivery_gate
-    lockstep.ship_domain.intent_gate
-    lockstep.ship_domain.prior_art
-    lockstep.ship_domain.privacy_gate
-    lockstep.ship_domain.ship_budget
-    lockstep.ship_domain.ship_check_choice
-    lockstep.ship_domain.ship_fast_lane
-    lockstep.ship_domain.ship_merge
-    lockstep.ship_domain.ship_regen
-    lockstep.ship_domain.ship_sprawl
-    lockstep.ship_domain.ship_status
     lockstep.verify
 allow_indirect_imports = True
 

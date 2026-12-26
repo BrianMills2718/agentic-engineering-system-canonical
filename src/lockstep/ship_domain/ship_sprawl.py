@@ -18,10 +18,9 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-from lockstep.checks_domain.check_changed import compare_with
 from lockstep.plumbing.checks_config import ConfigError, MODES, _addon_budget, _max_prod_lines, _size_settings
 from lockstep.plumbing.config_io import load_lockstep_yaml, parse_yaml_mapping as _load_yaml_mapping
-from lockstep.plumbing.git_io import git as _git
+from lockstep.plumbing.git_io import compare_with, git as _git
 from lockstep.plumbing.sprawl_io import (
     _DEFAULT_MAX_PROD_LINES,
     _GENERATED_DOCSTRING_HEADER,

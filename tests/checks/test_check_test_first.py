@@ -4,7 +4,7 @@ import subprocess
 
 import pytest
 
-from lockstep.checks_domain.check_test_first import check
+from aes_addons.full_checks.check_test_first import check
 from lockstep_checks_support import SPEC, write, repo  # noqa: F401  # re-exported as pytest fixture
 
 NEW_SPEC = SPEC + """
@@ -141,7 +141,7 @@ def test_pytest_that_cannot_run_fails_loudly(repo, monkeypatch):
     write(repo, "openspec/specs/core/spec.md", NEW_SPEC)
     write(repo, "tests/test_greet.py", GREET_TEST.format(expected="hello"))
     commit_all(repo, "new scenario")
-    import lockstep.checks_domain.check_test_first as tf
+    import aes_addons.full_checks.check_test_first as tf
     monkeypatch.setattr(tf.sys, "executable", "/nonexistent/python")
     with pytest.raises(tf.PytestUnavailable, match="pytest could not run"):
         check(repo, base="HEAD~1")
@@ -153,7 +153,7 @@ def test_the_cli_exits_non_zero_when_pytest_cannot_run(repo, monkeypatch, capsys
     write(repo, "openspec/specs/core/spec.md", NEW_SPEC)
     write(repo, "tests/test_greet.py", GREET_TEST.format(expected="hello"))
     commit_all(repo, "new scenario")
-    import lockstep.checks_domain.check_test_first as tf
+    import aes_addons.full_checks.check_test_first as tf
     from lockstep.checks_cli import run as run_check
     monkeypatch.setattr(tf.sys, "executable", "/nonexistent/python")
     code = run_check(["test-first", "--base", "HEAD~1", "--repo", str(repo)])

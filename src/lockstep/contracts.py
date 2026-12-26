@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 __all__ = [
+    "CONTRACTS",
     "ConfigError",
     "DEFAULT_DOCS_LINK_ROOTS",
     "DEFAULT_DOCS_REQUIRED_FILES",
@@ -22,10 +23,11 @@ __all__ = [
     "parse_check_settings",
 ]
 
+CONTRACTS = ".importlinter"
 SIDE_FILE = "lockstep.yaml"
 LIKEC4 = "likec4@1.60.0"
 DEFAULT_HUMAN_PATTERN = "brian"
-GENERATED_DIRS = ("docs/generated", "generated")
+GENERATED_DIRS = ("docs/generated",)
 DEFAULT_DOCS_REQUIRED_FILES = (
     "docs/GOAL.md",
     "docs/architecture/arc42.md",

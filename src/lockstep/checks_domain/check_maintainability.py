@@ -22,9 +22,8 @@ import tokenize
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from lockstep.checks_domain.check_changed import compare_with, extract
 from lockstep.plumbing.checks_config import BannedImportRule
-from lockstep.plumbing.git_io import git as _git
+from lockstep.plumbing.git_io import compare_with, extract, git as _git
 from lockstep.plumbing.sprawl_io import budget_findings, count_prod_lines
 
 RUFF = ["uvx", "ruff@0.14.0", "check", "--isolated", "--select", "BLE,S110,S112,C901", "--output-format", "json", "--exit-zero"]

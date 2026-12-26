@@ -14,7 +14,7 @@ import re
 import subprocess
 import tokenize
 
-from lockstep.checks_domain.check_changed import compare_with
+from lockstep.plumbing.git_io import compare_with
 
 DIRECTIVE = re.compile(
     r"#\s*(?P<name>noqa|type:\s*ignore|pyright:\s*ignore|pylint:\s*disable)(?![\w\-])"

@@ -575,15 +575,12 @@ def test_init_and_template_install_antigravity_hooks_without_overwriting_others(
 def test_fresh_copier_copy_includes_portable_criteria_list_starter(tmp_path):
     import json
 
-    from lockstep.ship_domain import delivery_gate
-
     out = render(tmp_path)
     cpath = out / "criteria-list.json"
     assert cpath.is_file()
     raw = cpath.read_text(encoding="utf-8")
     assert _OWNER.search(raw) is None
     assert json.loads(raw) == {"lists": []}
-    assert delivery_gate.refusal(out, "", None, lambda _s: None) is None
     copier_text = (ROOT / "copier.yml").read_text(encoding="utf-8")
     assert "{% if _copier_operation == 'update' %}docs/REVIEW_BRIEF.md{% endif %}" in copier_text
 
@@ -687,7 +684,7 @@ def test_typecheck_fast_and_lint_ast_fail_closed_with_install_hints_when_tools_a
 
 @pytest.mark.req("init-repo/fresh-copy-agents-md-includes-core-model-above-ui-object-model-and-lockstep-specs-markers", existing=True)
 def test_fresh_copy_agents_md_includes_core_model_above_ui_object_model_and_specs_markers(tmp_path):
-    from lockstep.checks_domain import check_instructions as instructions
+    from aes_addons.full_checks import check_instructions as instructions
     from lockstep.checks_domain.project_docstrings import project
 
     out = render(tmp_path)

@@ -15,8 +15,8 @@ import re
 import textwrap
 
 from lockstep.checks_domain.project_facts import ProjectionError, declarations, render, project_facts
-from lockstep.checks_domain.check_core_model import sync_agents_specs
 from lockstep.plumbing.config_io import docstring_text_enabled as _docstring_text_enabled, file_index_enabled, wiki_enabled
+from lockstep.plumbing.markdown_io import sync_agents_specs
 from lockstep.plumbing.openspec_io import source_dirs, read_plan
 from lockstep.checks_domain.status_report import CLOSES, LINKS_FILE, STATUS_PAGE, Report, links, markdown, plan_files, report
 

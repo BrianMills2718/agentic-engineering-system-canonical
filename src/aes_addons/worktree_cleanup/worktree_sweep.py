@@ -35,10 +35,10 @@ from aes_addons.worktree_cleanup.worktree_gitlane import (
     sweep_merged_branches,
 )
 from aes_addons.worktree_cleanup.worktree_leftovers import discard_junk, junk_only, lock_verdict, tidy_folders
-from aes_addons.worktree_cleanup.worktree_primary import fast_forward_primary
 from aes_addons.worktree_cleanup.worktree_removal import (
     ASIDE_SUFFIX,
     archive_and_remove,
+    fast_forward_primary,
     ignored_keep_reason,
     remove,
 )
@@ -48,9 +48,9 @@ from aes_addons.worktree_cleanup.worktree_rescue import (
     dirty_idle_minutes,
     may_rescue_to,
     operation_in_progress,
+    post_review,
     rescue_lane,
 )
-from aes_addons.worktree_cleanup.worktree_review import post_review
 from aes_addons.worktree_cleanup.worktree_settings import (
     AddonSettings,
     SettingsError,

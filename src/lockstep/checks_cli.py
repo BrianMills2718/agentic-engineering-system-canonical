@@ -18,15 +18,20 @@ import time
 
 import yaml
 
+from aes_addons.full_checks import (
+    check_changed as changed, check_core_model as core_model, check_docmeta as docmeta,
+    check_instructions as instructions, check_suppressions as suppressions, check_test_first as test_first,
+)
+from aes_addons.seams import check_seams as seams
 from lockstep.checks_domain import (
-    check_arch as arch, check_changed as changed, check_core_model as core_model, check_docmeta as docmeta,
-    check_docs as docs_check, check_instructions as instructions, check_maintainability as maintainability,
-    check_seams as seams, check_show as show, check_sources as sources, check_suppressions as suppressions,
-    check_test_first as test_first, check_trace as trace, project_docstrings as project, status_report as status,
+    check_arch as arch, check_docs as docs_check, check_maintainability as maintainability,
+    check_show as show, check_sources as sources, check_trace as trace,
+    project_docstrings as project, status_report as status,
 )
 from lockstep.plumbing.checks_config import CHECK_NAMES, Config, ConfigError, PRE_PUSH_CHECKS, load
 from lockstep.plumbing.git_io import default_merge_base
 from lockstep.plumbing.hook_io import log_check_run
+from lockstep.plumbing.markdown_io import agents_specs_warnings
 from lockstep.ship_domain.prior_art import ENFORCED_FROM
 
 
@@ -199,7 +204,7 @@ def _project(root: Path, args: argparse.Namespace, cfg: Config) -> int:
         print(f"stale         {path}" if args.check else f"rewrote {path}")
     for note in skipped_ext:
         print(f"warning: external projection skipped (repo not present locally): {note}")
-    for note in core_model.agents_specs_warnings(root):
+    for note in agents_specs_warnings(root):
         print(f"warning: {note}")
     missing = project.missing_copies(root)
     for path in missing:

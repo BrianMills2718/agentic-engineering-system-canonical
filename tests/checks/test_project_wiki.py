@@ -310,11 +310,11 @@ def test_routing_index_projects_goal_open_questions_and_upward_status(repo):
     assert unplanned_reason(repo, "docs/generated/files.md") is None
     assert project(repo, check=True) == []
 
-    # Legacy `generated_dir: generated` stays supported cleanly.
+    # Retired `generated_dir: generated` is rejected cleanly with ConfigError.
+    from lockstep.contracts import ConfigError
     write(repo, "lockstep.yaml", "schema: lockstep.side.v1\ngenerated_dir: generated\ngenerated_wiki: true\nfile_index: true\n")
-    project(repo)
-    legacy = (repo / "generated/INDEX.md").read_text(encoding="utf-8")
-    assert "[generated/files.md](files.md)" in legacy and "Core flow implemented and verified locally." in legacy
+    with pytest.raises(ConfigError):
+        project(repo)
 
 
 def test_routing_index_refuses_clobbering_hand_written_lowercase_docs_index_md(repo):

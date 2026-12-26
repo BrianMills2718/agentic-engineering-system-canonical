@@ -86,14 +86,14 @@ def test_project_mode_from_lockstep_yaml(repo, mode, exit_, words, capsys):
 
 
 @pytest.mark.req("check-show/the-commands-are-top-level-and-check-modes-apply", existing=True)
-def test_source_folders_come_from_either_pyproject_table(repo):
+def test_source_folders_come_from_tool_lockstep_table(repo):
     from lockstep.checks_domain.project_docstrings import project
 
-    for table in ("lockstep", "code2check"):
-        write(repo, "pyproject.toml", f"[tool.{table}]\nsource = ['lib']\n")
-        write(repo, "lib/m.py", '"""M.\n\nImplements: core/do-the-thing\n"""\n')
-        assert project(repo, check=True) == ["lib/m.py"]
-        (repo / "lib/m.py").unlink()
+    write(repo, "pyproject.toml", "[tool.lockstep]\nsource = ['lib']\n")
+    write(repo, "lib/m.py", '"""M.\n\nImplements: core/do-the-thing\n"""\n')
+    assert project(repo, check=True) == ["lib/m.py"]
+    write(repo, "pyproject.toml", "[tool.code2check]\nsource = ['lib']\n")
+    assert project(repo, check=True) == []
 
 
 @pytest.mark.req("project-docstrings/a-plan-block-written-by-code2check-is-replaced-not-duplicated", existing=True)

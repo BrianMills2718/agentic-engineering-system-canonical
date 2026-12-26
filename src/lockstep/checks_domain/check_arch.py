@@ -23,11 +23,10 @@ import ast
 import configparser
 import time
 
+from lockstep.contracts import CONTRACTS as CONTRACTS, LIKEC4 as LIKEC4
 from lockstep.plumbing.openspec_io import source_dirs
 
-LIKEC4 = "likec4@1.60.0"
 NPX_TIMEOUT_SECONDS = 600
-CONTRACTS = ".importlinter"
 DIAGRAM_DOC = Path("docs/architecture/arc42.md")
 DIAGRAM_START = "<!-- lockstep arch-diagram -->"
 DIAGRAM_END = "<!-- /lockstep arch-diagram -->"

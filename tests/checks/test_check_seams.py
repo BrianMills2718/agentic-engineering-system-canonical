@@ -13,8 +13,8 @@ from lockstep.cli import cli as lockstep_cli
 from lockstep.checks_domain.check_layout import main as whole_tree_main
 from lockstep.checks_cli import run as check_run
 from lockstep.checks_domain.check_show import parts as report_parts
-from lockstep.checks_domain.check_seams import check as check_seams
-from lockstep.checks_domain.check_seams import scaffold_cli
+from aes_addons.seams.check_seams import check as check_seams
+from aes_addons.seams.check_seams import scaffold_cli
 
 
 def _git(repo: Path, *args: str) -> None:

@@ -53,10 +53,12 @@ Boundaries: this repository owns Lockstep, its add-ons, and the starter template
 Architecture layers ([docs/architecture/model.c4](docs/architecture/model.c4) → `.importlinter`):
 
 - `src/lockstep/contracts.py` — stdlib-only shared data contracts, constants, and pure validators.
-- `src/lockstep/plumbing/` — pure IO, config, OpenSpec, layout, git, AST, and cross-platform adapters (zero domain imports).
-- `src/lockstep/checks_domain/` — 1-behavior commit checks, projections, routing index, and status reporting (live counts in `docs/INDEX.md`).
+- `src/lockstep/plumbing/` — pure IO, config, OpenSpec, layout, git, AST, markdown, receipt, and cross-platform adapters (zero domain imports).
+- `src/lockstep/checks_domain/` — core 1-behavior commit checks, acyclic projections, routing index, and status reporting (live counts in `docs/INDEX.md`).
 - `src/lockstep/guard_domain/` — 1-behavior edit-guard, shell-target, session-start, init, and telemetry modules.
 - `src/lockstep/ship_domain/` — 1-behavior merge-gate, fast-lane, sprawl, budget, and regen modules.
+- `src/aes_addons/full_checks/` — opt-in `profile: full` checks (`changed`, `test-first`, `suppressions`, `docmeta`, `instructions`, `core-model`).
+- `src/aes_addons/seams/` — opt-in Python component seam boundary checker (`lockstep check seams`).
 - `src/aes_addons/worktree_cleanup/` — 1-behavior worktree-cleanup add-on modules (governed by convention alongside core domains).
 - `src/aes_addons/plan_fidelity/` — optional upfront task-plan and diff-vs-ask fidelity add-on (governed by convention alongside core domains).
 

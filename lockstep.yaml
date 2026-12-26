@@ -29,7 +29,7 @@ addons:
   plan-fidelity:
     mode: warn
 maintainability:
-  max_prod_lines: 15100
+  max_prod_lines: 13200
   total_mode: block
   max_file_bytes: 80000
   file_mode: block
@@ -42,6 +42,8 @@ maintainability:
     - src/lockstep/checks_domain
     - src/lockstep/guard_domain
     - src/lockstep/ship_domain
+    - src/aes_addons/full_checks
+    - src/aes_addons/seams
     modules:
     - yaml
     allow: []
@@ -52,12 +54,16 @@ governed:
 - src/lockstep/checks_domain/
 - src/aes_addons/worktree_cleanup/
 - src/aes_addons/plan_fidelity/
+- src/aes_addons/full_checks/
+- src/aes_addons/seams/
 fixed:
 - src/lockstep/ship_domain/*
 - src/lockstep/guard_domain/*
 - src/lockstep/checks_domain/*
 - src/aes_addons/worktree_cleanup/*
 - src/aes_addons/plan_fidelity/*
+- src/aes_addons/full_checks/*
+- src/aes_addons/seams/*
 generated_wiki: true
 file_index: true
 document_homes:

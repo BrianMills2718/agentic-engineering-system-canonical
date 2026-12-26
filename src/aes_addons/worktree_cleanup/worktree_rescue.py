@@ -1,15 +1,17 @@
-"""Rescue an idle lane's uncommitted work to a pushed `rescue/` branch, then remove the lane.
+"""Rescue an idle lane's uncommitted work to a pushed `rescue/` branch, remove the lane, and post the review issue comment.
 
 Nothing here skips a check: the secret scan, the commit hooks and the push hooks all run, and a refusal puts the
 lane back exactly as it was (every change uncommitted, the original branch checked out).
 
-Status: Active; backs up idle uncommitted work onto secret-scanned rescue branches.
+Status: Active; backs up idle uncommitted work onto secret-scanned rescue branches and posts review-issue summaries.
 
+Implements: worktree-rescue/hand-rescued-work-to-an-agent-for-review
 Implements: worktree-rescue/rescue-idle-uncommitted-work-to-a-pushed-branch
 """
 
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import subprocess
@@ -26,7 +28,7 @@ from aes_addons.worktree_cleanup.worktree_gitlane import (
     repo_is_private,
 )
 from aes_addons.worktree_cleanup.worktree_removal import REMOVE_TIMEOUT, archive_and_remove
-from aes_addons.worktree_cleanup.worktree_settings import owner
+from aes_addons.worktree_cleanup.worktree_settings import gh_for, owner
 
 # Files git leaves in the git folder while an operation that `git add -A` would wrongly finish is under way.
 IN_PROGRESS = {"MERGE_HEAD": "merge", "rebase-merge": "rebase", "rebase-apply": "rebase",
@@ -173,3 +175,61 @@ def rescue_lane(repo: Path, lane: Lane, base: str, log: Callable[[str], None], l
     if not archive_and_remove(repo, moved, base, log, log_dir, ignore):
         found.status, found.reason = "rescued-kept", f"rescued to {branch} but kept: removal failed (see the day's log)"
     return found
+
+
+REVIEW_TITLE = "Review rescued worktrees"
+REVIEW_LABEL = "owner:agent"
+REVIEW_ASK = (
+    "Please review each rescued branch below. Finish work of real value as a normal pull request, or put it to "
+    "the person in plain words; otherwise leave the branch. A refused rescue is still in its worktree."
+)
+
+
+def comment_body(rescues: list[Rescue], not_private: list[str]) -> str:
+    """The issue comment: each rescued branch, each refusal and each dirty lane kept because origin is public."""
+    parts = [REVIEW_ASK]
+    for r in rescues:
+        if r.status == "refused":
+            parts.append(f"### Refused: `{r.lane}`\n\n{r.reason}")
+            continue
+        subjects = "\n".join(f"  - {s}" for s in r.subjects[:20]) or "  - (none)"
+        files = "\n".join(f"  - `{f}`" for f in r.files[:50]) or "  - (none)"
+        kept = f"\n- {r.reason}" if r.status == "rescued-kept" else ""
+        parts.append(f"### `{r.repo.name}`: `{r.branch}`\n\n- commit `{r.commit}`{kept}\n- restore: `{r.restore}`\n"
+                     f"- commits not on the default branch:\n{subjects}\n- files changed:\n{files}")
+    if not_private:
+        parts.append("### Kept, not rescued (origin is not a private repository of the owner)\n\n"
+                     + "\n".join(f"- `{p}`" for p in not_private))
+    return "\n\n".join(parts) + "\n"
+
+
+def _gh_review(repo: str, *args: str, body: str | None = None) -> subprocess.CompletedProcess:
+    try:
+        return subprocess.run([gh_for(repo), *args, "-R", repo], input=body, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                              timeout=60, check=False)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return subprocess.CompletedProcess(args, 1, "", str(exc))
+
+
+def post_review(repo: str, rescues: list[Rescue], not_private: list[str], log: Callable[[str], None]) -> bool:
+    """Comment on the open review issue in repo, or create it; False (logged) when GitHub refuses."""
+    body = comment_body(rescues, not_private)
+    found = _gh_review(repo, "issue", "list", "--state", "open", "--label", REVIEW_LABEL, "--search", f'in:title "{REVIEW_TITLE}"',
+                       "--json", "number,title")
+    if found.returncode != 0:
+        log(f"review issue: listing issues in {repo} failed: {found.stderr.strip()[:200]}")
+        return False
+    try:
+        number = next((i["number"] for i in json.loads(found.stdout or "[]") if i.get("title") == REVIEW_TITLE), None)
+    except ValueError:
+        log(f"review issue: unreadable issue list from {repo}")
+        return False
+    if number is None:
+        done = _gh_review(repo, "issue", "create", "--title", REVIEW_TITLE, "--label", REVIEW_LABEL, "--body-file", "-", body=body)
+    else:
+        done = _gh_review(repo, "issue", "comment", str(number), "--body-file", "-", body=body)
+    if done.returncode != 0:
+        log(f"review issue: {'creating' if number is None else f'commenting on #{number}'} in {repo} failed: {done.stderr.strip()[:200]}")
+        return False
+    log(f"review issue: {'created' if number is None else f'commented on #{number}'} in {repo}: {done.stdout.strip()[:200]}")
+    return True

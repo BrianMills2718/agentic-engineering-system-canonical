@@ -74,7 +74,9 @@ flowchart TD
     ls_guard["Guard domain (lockstep.guard_domain)"]
     ls_plumbing["Plumbing (lockstep.plumbing)"]
     ls_ship["Ship domain (lockstep.ship_domain)"]
-    ls_addons -->|"uses cross-platform lock helpers"| ls_plumbing
+    ls_addons -->|"reads trace & status reports"| ls_checks
+    ls_addons -->|"imports shared contracts"| ls_contracts
+    ls_addons -->|"uses shared plumbing helpers"| ls_plumbing
     ls_checks -->|"imports"| ls_contracts
     ls_checks -->|"imports"| ls_plumbing
     ls_cli -->|"dispatches optional add-on commands"| ls_addons
@@ -87,17 +89,16 @@ flowchart TD
     ls_guard -->|"imports"| ls_contracts
     ls_guard -->|"imports"| ls_plumbing
     ls_plumbing -->|"imports shared contracts and constants"| ls_contracts
-    ls_ship -->|"runs changed-spec & docstring sync checks"| ls_checks
+    ls_ship -->|"runs docstring sync checks"| ls_checks
     ls_ship -->|"imports"| ls_contracts
     ls_ship -->|"imports"| ls_plumbing
 ```
 
-#### Checks domain acyclic projection pipeline (lockstep.checks_domain)
+#### Core checks domain acyclic projection pipeline (lockstep.checks_domain)
 
 ```mermaid
 flowchart TD
     ls_checks_check_arch["Arch check (lockstep.checks_domain.check_arch)"]
-    ls_checks_check_core_model["Core model check (lockstep.checks_domain.check_core_model)"]
     ls_checks_check_docs["Docs check (lockstep.checks_domain.check_docs)"]
     ls_checks_check_sources["Sources check (lockstep.checks_domain.check_sources)"]
     ls_checks_check_trace["Trace check (lockstep.checks_domain.check_trace)"]
@@ -107,7 +108,6 @@ flowchart TD
     ls_checks_routing_index["Routing index (lockstep.checks_domain.routing_index)"]
     ls_checks_status_report["Status report (lockstep.checks_domain.status_report)"]
     ls_checks_check_docs -->|"validates docstring Status: lines"| ls_checks_routing_index
-    ls_checks_project_docstrings -->|"syncs AGENTS.md spec block"| ls_checks_check_core_model
     ls_checks_project_docstrings -->|"renders declared fact blocks"| ls_checks_project_facts
     ls_checks_project_docstrings -->|"renders file catalog & results"| ls_checks_project_wiki
     ls_checks_project_docstrings -->|"renders docs/INDEX.md"| ls_checks_routing_index
@@ -140,7 +140,6 @@ flowchart TD
 flowchart TD
     ls_ship_contract_lock["Contract lock (lockstep.ship_domain.contract_lock)"]
     ls_ship_criteria_coverage["Criteria coverage (lockstep.ship_domain.criteria_coverage)"]
-    ls_ship_delivery_gate["Delivery gate (lockstep.ship_domain.delivery_gate)"]
     ls_ship_intent_gate["Intent gate (lockstep.ship_domain.intent_gate)"]
     ls_ship_prior_art["Prior art (lockstep.ship_domain.prior_art)"]
     ls_ship_privacy_gate["Privacy gate (lockstep.ship_domain.privacy_gate)"]
@@ -151,11 +150,9 @@ flowchart TD
     ls_ship_ship_regen["Auto regen (lockstep.ship_domain.ship_regen)"]
     ls_ship_ship_sprawl["Sprawl gate (lockstep.ship_domain.ship_sprawl)"]
     ls_ship_ship_status["Commit status (lockstep.ship_domain.ship_status)"]
-    ls_ship_ui_critic_gate["UI critic gate (lockstep.ship_domain.ui_critic_gate)"]
     ls_ship_contract_lock -->|"runs criteria coverage guard"| ls_ship_criteria_coverage
     ls_ship_ship_check_choice -->|"checks branch ruleset status"| ls_ship_ship_status
     ls_ship_ship_merge -->|"enforces deletion guards"| ls_ship_contract_lock
-    ls_ship_ship_merge -->|"enforces delivery receipt"| ls_ship_delivery_gate
     ls_ship_ship_merge -->|"enforces intent alignment"| ls_ship_intent_gate
     ls_ship_ship_merge -->|"enforces OpenSpec prior art"| ls_ship_prior_art
     ls_ship_ship_merge -->|"enforces public privacy read"| ls_ship_privacy_gate
@@ -165,7 +162,6 @@ flowchart TD
     ls_ship_ship_merge -->|"auto-regenerates stale docs"| ls_ship_ship_regen
     ls_ship_ship_merge -->|"enforces line & unused caps"| ls_ship_ship_sprawl
     ls_ship_ship_merge -->|"posts commit status"| ls_ship_ship_status
-    ls_ship_ship_merge -->|"enforces UI critic receipt"| ls_ship_ui_critic_gate
 ```
 
 <!-- /lockstep arch-diagram -->
@@ -174,14 +170,16 @@ flowchart TD
 
 | Layer / Package | Role | Key boundary |
 | --- | --- | --- |
-| `src/lockstep/cli.py`, `checks_cli.py` | Top-level CLI entrypoints and shims (`Lockstep CLI & shims`) | May dispatch into any core package |
+| `src/lockstep/cli.py`, `checks_cli.py`, `refresh_cli.py`, `verify.py` | Top-level CLI entrypoints, refresh orchestrator, and verify runner (`Lockstep CLI & shims`) | May dispatch into any core package or add-on |
 | `src/lockstep/contracts.py` | Shared data contracts, constants, and pure text validators | Stdlib-only; zero internal imports; explicit `__all__` checked by `seams` |
-| `src/lockstep/plumbing/` | Shared IO, config, OpenSpec, layout, git, AST, and cross-platform adapters | May import `contracts`; zero `*_domain` imports |
-| `src/lockstep/checks_domain/` | 1-behavior commit checks, projections, routing index, and status reporting | Governed 1-to-1 by `openspec/specs/<kebab>/spec.md` (live counts in [docs/INDEX.md](../INDEX.md)) |
+| `src/lockstep/plumbing/` | Shared IO, config, OpenSpec, layout, git, AST, markdown, receipt, and cross-platform adapters | May import `contracts`; zero `*_domain` or `aes_addons` imports |
+| `src/lockstep/checks_domain/` | Core 1-behavior commit checks, acyclic projections, routing index, and status reporting | Governed 1-to-1 by `openspec/specs/<kebab>/spec.md` (live counts in [docs/INDEX.md](../INDEX.md)) |
 | `src/lockstep/guard_domain/` | 1-behavior edit guard, shell parser, session-start, `init`, and telemetry modules | Governed 1-to-1 by `openspec/specs/<kebab>/spec.md` |
 | `src/lockstep/ship_domain/` | 1-behavior merge runner, gates, sprawl/budget checks, and regen modules | Governed 1-to-1 by `openspec/specs/<kebab>/spec.md` |
-| `src/aes_addons/worktree_cleanup/` | 1-behavior worktree-cleanup add-on modules | Separate 2,500-line maintainability budget; governed 1-to-1 by convention |
-| `src/aes_addons/plan_fidelity/` | Optional lightweight task-plan and stdlib diff-fidelity verifier | Separate 2,500-line maintainability budget; governed 1-to-1 by convention |
+| `src/aes_addons/full_checks/` | Opt-in `profile: full` checks (`changed`, `test-first`, `suppressions`, `docmeta`, `instructions`, `core-model`) | Separate 2,500-line add-on budget; governed 1-to-1 by convention |
+| `src/aes_addons/seams/` | Opt-in Python component seam boundary checker (`lockstep check seams`) | Separate 2,500-line add-on budget; governed 1-to-1 by convention |
+| `src/aes_addons/worktree_cleanup/` | 1-behavior worktree-cleanup add-on modules | Separate 2,500-line add-on budget; governed 1-to-1 by convention |
+| `src/aes_addons/plan_fidelity/` | Optional lightweight task-plan and stdlib diff-fidelity verifier | Separate 2,500-line add-on budget; governed 1-to-1 by convention |
 
 Every Git-tracked file is summarized automatically in [docs/generated/files.md](../generated/files.md).
 
@@ -237,7 +235,7 @@ All repository policy settings (`checks.*`, `docs.*`, `guard.*`, `ship.regenerat
 
 ### Add-on Governance Tier
 
-Switchable add-ons under `src/aes_addons/<name>/` (starting with `worktree-cleanup`) carry their own 2,500-line maintainability budget (`maintainability.addons`) outside the 15,200-line `src/lockstep/` core budget and may read optional machine-level settings (`~/.config/aes/config.yaml` / `$AES_CONFIG`, with safe defaults when absent).
+Switchable add-ons under `src/aes_addons/<name>/` (`worktree_cleanup`, `plan_fidelity`, `full_checks`, `seams`) carry their own 2,500-line maintainability budget (`maintainability.addons`) outside the `src/lockstep/` core budget (`13,200` lines in `lockstep.yaml`) and may read optional machine-level settings (`~/.config/aes/config.yaml` / `$AES_CONFIG`, with safe defaults when absent).
 
 ## 9. Architecture Decisions
 

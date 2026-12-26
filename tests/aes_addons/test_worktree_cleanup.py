@@ -371,7 +371,7 @@ def advance_origin(work: Path, text: str = "from elsewhere\n") -> str:
     return git(other, "rev-parse", "HEAD")
 
 
-@pytest.mark.req("worktree-primary/a-clean-idle-primary-checkout-is-fast-forwarded", existing=True)
+@pytest.mark.req("worktree-removal/a-clean-idle-primary-checkout-is-fast-forwarded", existing=True)
 def test_a_clean_idle_primary_checkout_is_fast_forwarded(repo, tmp_path):
     old = git(repo, "rev-parse", "HEAD")
     new = advance_origin(repo)
@@ -382,7 +382,7 @@ def test_a_clean_idle_primary_checkout_is_fast_forwarded(repo, tmp_path):
     assert f"fast-forward {repo.resolve()} [main] {old} -> {new}" in log
 
 
-@pytest.mark.req("worktree-primary/a-locked-primary-checkout-moves-through-canonical-lock-sync", existing=True)
+@pytest.mark.req("worktree-removal/a-locked-primary-checkout-moves-through-canonical-lock-sync", existing=True)
 def test_a_read_only_primary_checkout_is_moved_through_the_lock_tool(repo, tmp_path, monkeypatch):
     new = advance_origin(repo)
     calls = tmp_path / "calls.txt"
@@ -405,7 +405,7 @@ def test_a_read_only_primary_checkout_is_moved_through_the_lock_tool(repo, tmp_p
     assert calls.read_text().startswith(f"--sync {repo.resolve()}")
 
 
-@pytest.mark.req("worktree-primary/a-primary-checkout-with-uncommitted-changes-is-not-moved", existing=True)
+@pytest.mark.req("worktree-removal/a-primary-checkout-with-uncommitted-changes-is-not-moved", existing=True)
 def test_a_primary_checkout_with_uncommitted_changes_is_not_moved(repo, capsys):
     old = git(repo, "rev-parse", "HEAD")
     advance_origin(repo)
@@ -415,7 +415,7 @@ def test_a_primary_checkout_with_uncommitted_changes_is_not_moved(repo, capsys):
     assert f"skip fast-forward {repo.resolve()} [main]: uncommitted changes" in capsys.readouterr().out
 
 
-@pytest.mark.req("worktree-primary/a-primary-checkout-on-another-branch-is-not-moved", existing=True)
+@pytest.mark.req("worktree-removal/a-primary-checkout-on-another-branch-is-not-moved", existing=True)
 def test_a_primary_checkout_on_another_branch_is_not_moved(repo, capsys):
     old = git(repo, "rev-parse", "HEAD")
     git(repo, "checkout", "-q", "-b", "side")
@@ -425,7 +425,7 @@ def test_a_primary_checkout_on_another_branch_is_not_moved(repo, capsys):
     assert f"skip fast-forward {repo.resolve()} [side]: not on main" in capsys.readouterr().out
 
 
-@pytest.mark.req("worktree-primary/a-primary-checkout-with-its-own-commits-is-not-moved", existing=True)
+@pytest.mark.req("worktree-removal/a-primary-checkout-with-its-own-commits-is-not-moved", existing=True)
 def test_a_primary_checkout_with_its_own_commits_is_not_moved(repo, capsys):
     advance_origin(repo)
     (repo / "a.txt").write_text("local only\n")
@@ -436,7 +436,7 @@ def test_a_primary_checkout_with_its_own_commits_is_not_moved(repo, capsys):
     assert f"skip fast-forward {repo.resolve()} [main]: diverged from origin/main" in capsys.readouterr().out
 
 
-@pytest.mark.req("worktree-primary/a-primary-checkout-a-process-is-working-in-is-not-moved", existing=True)
+@pytest.mark.req("worktree-removal/a-primary-checkout-a-process-is-working-in-is-not-moved", existing=True)
 def test_a_primary_checkout_a_process_is_working_in_is_not_moved(repo, capsys):
     old = git(repo, "rev-parse", "HEAD")
     advance_origin(repo)
@@ -450,7 +450,7 @@ def test_a_primary_checkout_a_process_is_working_in_is_not_moved(repo, capsys):
     assert f"skip fast-forward {repo.resolve()} [main]: in use by process {proc.pid}" in capsys.readouterr().out
 
 
-@pytest.mark.req("worktree-primary/a-process-in-a-lane-nested-in-the-checkout-does-not-hold-it", existing=True)
+@pytest.mark.req("worktree-removal/a-process-in-a-lane-nested-in-the-checkout-does-not-hold-it", existing=True)
 def test_a_process_in_a_lane_nested_in_the_checkout_does_not_hold_it(repo):
     (repo / ".gitignore").write_text("build/\n.claude/\n")
     git(repo, "commit", "-q", "-am", "ignore nested lanes")
@@ -467,7 +467,7 @@ def test_a_process_in_a_lane_nested_in_the_checkout_does_not_hold_it(repo):
     assert git(repo, "rev-parse", "main") == new
 
 
-@pytest.mark.req("worktree-primary/without-apply-the-checkout-is-only-reported", existing=True)
+@pytest.mark.req("worktree-removal/without-apply-the-checkout-is-only-reported", existing=True)
 def test_without_apply_the_checkout_is_only_reported(repo, capsys):
     old = git(repo, "rev-parse", "HEAD")
     new = advance_origin(repo)
@@ -570,7 +570,7 @@ def test_a_removal_that_times_out_leaves_the_lane_whole(repo, tmp_path, monkeypa
     assert "timed out" in log and "worktree-cleanup: repos 1, removed 0" in log
 
 
-@pytest.mark.req("worktree-primary/a-primary-checkout-with-a-git-lock-is-not-moved", existing=True)
+@pytest.mark.req("worktree-removal/a-primary-checkout-with-a-git-lock-is-not-moved", existing=True)
 def test_a_primary_checkout_with_a_git_lock_is_not_moved(repo, capsys):
     old = git(repo, "rev-parse", "HEAD")
     advance_origin(repo)
@@ -1277,7 +1277,7 @@ def gh_calls(tmp_path: Path) -> list[dict]:
     return [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
 
 
-@pytest.mark.req("worktree-review/a-run-that-rescued-a-lane-comments-on-the-open-review-issue")
+@pytest.mark.req("worktree-rescue/a-run-that-rescued-a-lane-comments-on-the-open-review-issue")
 def test_a_run_that_rescued_a_lane_comments_on_the_open_review_issue(private, tmp_path, monkeypatch):
     aes_settings(tmp_path, monkeypatch, "review_issue_repo: Me/ws")
     monkeypatch.setenv("FAKE_ISSUES", json.dumps([{"number": 7, "title": "Review rescued worktrees"}]))
@@ -1290,7 +1290,7 @@ def test_a_run_that_rescued_a_lane_comments_on_the_open_review_issue(private, tm
     assert f"rescue/reviewed-{day()}" in body and "reviewed change" in body and "`new.txt`" in body and "worktree add" in body
 
 
-@pytest.mark.req("worktree-review/the-first-rescue-opens-the-review-issue")
+@pytest.mark.req("worktree-rescue/the-first-rescue-opens-the-review-issue")
 def test_the_first_rescue_opens_the_review_issue(private, tmp_path, monkeypatch):
     aes_settings(tmp_path, monkeypatch, "review_issue_repo: Me/ws")
     abandon(private, "first")
@@ -1301,7 +1301,7 @@ def test_the_first_rescue_opens_the_review_issue(private, tmp_path, monkeypatch)
     assert f"rescue/first-{day()}" in create["body"]
 
 
-@pytest.mark.req("worktree-review/a-failed-issue-call-keeps-the-rescue-and-fails-the-run")
+@pytest.mark.req("worktree-rescue/a-failed-issue-call-keeps-the-rescue-and-fails-the-run")
 def test_a_failed_issue_call_keeps_the_rescue_and_fails_the_run(private, tmp_path, monkeypatch):
     aes_settings(tmp_path, monkeypatch, "review_issue_repo: Me/ws")
     monkeypatch.setenv("FAKE_GH_FAIL", "1")
@@ -1311,7 +1311,7 @@ def test_a_failed_issue_call_keeps_the_rescue_and_fails_the_run(private, tmp_pat
     assert "review issue: listing issues in Me/ws failed" in day_log(tmp_path)
 
 
-@pytest.mark.req("worktree-review/a-run-with-nothing-rescued-leaves-the-issue-alone")
+@pytest.mark.req("worktree-rescue/a-run-with-nothing-rescued-leaves-the-issue-alone")
 def test_a_run_with_nothing_rescued_leaves_the_issue_alone(private, tmp_path, monkeypatch):
     aes_settings(tmp_path, monkeypatch, "review_issue_repo: Me/ws")
     wt = lane(private, "finished")
