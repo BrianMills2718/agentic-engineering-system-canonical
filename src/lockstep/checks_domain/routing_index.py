@@ -17,6 +17,7 @@ from urllib.parse import quote
 import yaml
 
 from lockstep.checks_domain.status_report import CHANGED, Report
+from lockstep.contracts import first_sentence
 from lockstep.plumbing.checks_config import CHECK_NAMES, ConfigError, load as load_checks_config
 from lockstep.plumbing.layout_io import generated_paths
 
@@ -34,11 +35,7 @@ def _flat(text: str, limit: int = 200) -> str:
 
 
 def _first_sentence(text: str, limit: int = 160) -> str:
-    flat = " ".join(text.split())
-    if not flat:
-        return ""
-    first = re.split(r"(?<=[.!?])\s", flat)[0]
-    return _flat(first, limit=limit)
+    return first_sentence(text, limit, escape_pipe=True)
 
 
 def _rel_href(root: Path, from_page: Path, target_rel: str) -> str:

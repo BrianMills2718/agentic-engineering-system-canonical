@@ -20,9 +20,9 @@ def _unquote_word(word: str) -> str:
 
 
 def _split_plain_windows(cmd: str) -> list[str] | None:
-    """Split `cmd` into argv preserving Windows backslashes; return None when unquoted shell syntax appears."""
+    """Split `cmd` into argv preserving Windows backslashes; return None on shell syntax or double-quoted `$`/`` ` ``."""
     unquoted = _QUOTED_RE.sub("", cmd)
-    if "'" in unquoted or '"' in unquoted or any(ch in _SHELL_META for ch in unquoted):
+    if "'" in unquoted or '"' in unquoted or any(ch in _SHELL_META for ch in unquoted) or any("$" in m or "`" in m for m in re.findall(r'"([^"]*)"', cmd)):
         return None
     return [_unquote_word(word) for word in _WORD_RE.findall(cmd)]
 
@@ -50,7 +50,7 @@ _WIN_DRIVE_PATH_RE = re.compile(r"([A-Za-z]:)\\([^\s'\"|&;><]+)")
 
 def _posixify_win_paths(cmd: str) -> str:
     """Convert `C:\\dir\\file` tokens to `C:/dir/file` before passing to Git Bash so backslashes are not stripped."""
-    return _WIN_DRIVE_PATH_RE.sub(lambda m: f"{m.group(1)}/{m.group(2).replace('\\', '/')}", cmd)
+    return _WIN_DRIVE_PATH_RE.sub(lambda m: m.group(1) + "/" + m.group(2).replace("\\", "/"), cmd)
 
 
 _WIN_PY_SHIMS = {"lockstep.exe": "lockstep.cli", "lockstep-hook.exe": "lockstep.hook"}

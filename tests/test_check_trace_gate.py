@@ -40,8 +40,8 @@ def _gate(tmp_path: Path, accepted: list[str], repo: Path = ROOT) -> subprocess.
     listed = tmp_path / "accepted.txt"
     listed.write_text("".join(f"{line}\n" for line in accepted), encoding="utf-8")
     return subprocess.run(
-        ["make", "--no-print-directory", "-C", str(ROOT), "check-trace", f"PYTHON={sys.executable}",
-         f"TRACE_ACCEPTED={listed}", f"TRACE_NOW={tmp_path / 'now.txt'}", f"TRACE_REPO={repo}"],
+        ["make", "--no-print-directory", "-C", ROOT.as_posix(), "check-trace", f"PYTHON={Path(sys.executable).as_posix()}",
+         f"TRACE_ACCEPTED={listed.as_posix()}", f"TRACE_NOW={(tmp_path / 'now.txt').as_posix()}", f"TRACE_REPO={repo.as_posix()}"],
         capture_output=True, text=True, check=False,
     )
 

@@ -49,7 +49,7 @@ Tracked files grouped by area, with one-line summaries (and top-level Python exp
 | [src/lockstep/checks_domain/routing_index.py](../../src/lockstep/checks_domain/routing_index.py) | Render the committed routing front door (`docs/INDEX.md`, or legacy `generated/INDEX.md`) from owning docs, specs, and 1-to-1 docstring Status: lines. · Exports: `extract_docstring_status`, `render_routing_index` |
 | [src/lockstep/checks_domain/status_report.py](../../src/lockstep/checks_domain/status_report.py) | Status report: each requirement's implementers, each scenario's tests and whether they passed at this revision, and the IDs each plan has still to close. · Exports: `Row`, `PlanStatus`, `Report`, `record_tree_cli`, `plan_files`, `report` (+2) |
 | [src/lockstep/cli.py](../../src/lockstep/cli.py) | Thin `lockstep` CLI dispatcher without top-level imports of legacy `agentic_engineering_system`. · Exports: `cli` |
-| [src/lockstep/contracts.py](../../src/lockstep/contracts.py) | Shared Lockstep data contracts, constants, and pure text helpers (stdlib only; zero internal imports). · Exports: `GeneratedPaths`, `ConfigError`, `TimedCheck`, `outside_fences`, `parse_check_settings` |
+| [src/lockstep/contracts.py](../../src/lockstep/contracts.py) | Shared Lockstep data contracts, constants, and pure text helpers (stdlib only; zero internal imports). · Exports: `GeneratedPaths`, `ConfigError`, `TimedCheck`, `outside_fences`, `first_sentence`, `parse_check_settings` |
 | [src/lockstep/guard_domain/__init__.py](../../src/lockstep/guard_domain/__init__.py) | Guarding edits, hooks, and repo setup. |
 | [src/lockstep/guard_domain/edit_guard.py](../../src/lockstep/guard_domain/edit_guard.py) | Agent edit hook (Claude Code, Codex, OpenHands, and Antigravity PreToolUse): guard derived targets and warn or refuse unplanned edits. · Exports: `log`, `blocks`, `decide_shell`, `decide`, `would_block_counts` |
 | [src/lockstep/guard_domain/hook_telemetry.py](../../src/lockstep/guard_domain/hook_telemetry.py) | Unified hook lifecycle telemetry writer and cross-repo `lockstep telemetry` summary. · Exports: `log_session_start`, `summarize`, `telemetry_cli` |
@@ -65,9 +65,9 @@ Tracked files grouped by area, with one-line summaries (and top-level Python exp
 | [src/lockstep/plumbing/hook_clients.py](../../src/lockstep/plumbing/hook_clients.py) | Client-specific PreToolUse payload normalization and verdict formatting (Claude, Codex, OpenHands, Antigravity). · Exports: `normalize_antigravity`, `format_client_result` |
 | [src/lockstep/plumbing/hook_io.py](../../src/lockstep/plumbing/hook_io.py) | Pure hook-payload parsing, read-only shell detection, marked-block guard helpers, and hook telemetry writers. · Exports: `paths_from_call`, `shell_command`, `is_readonly_shell`, `main_checkout`, `log_dir`, `append_event` (+5) |
 | [src/lockstep/plumbing/layout_io.py](../../src/lockstep/plumbing/layout_io.py) | Read Lockstep layout rows, `governed:` folders, `document_homes:`, committed git blobs, and 1-behavior OpenSpec convention. · Exports: `has_layout`, `artifact_id`, `layout_rows`, `governed`, `layout_problems`, `generated_paths` (+19) |
-| [src/lockstep/plumbing/openspec_io.py](../../src/lockstep/plumbing/openspec_io.py) | Read OpenSpec specifications, active change deltas, `Implements:` pointers, and `@pytest.mark.req` markers. · Exports: `slug`, `Plan`, `read_plan`, `normal`, `effective_plan`, `source_dirs` (+6) |
+| [src/lockstep/plumbing/openspec_io.py](../../src/lockstep/plumbing/openspec_io.py) | Read OpenSpec specifications, active change deltas, `Implements:` pointers, and `@pytest.mark.req` markers. · Exports: `slug`, `Plan`, `read_plan`, `normal`, `effective_plan`, `source_dirs` (+5) |
 | [src/lockstep/plumbing/os_lock.py](../../src/lockstep/plumbing/os_lock.py) | Cross-platform non-blocking exclusive file lock (`msvcrt` on Windows, `fcntl` on POSIX). · Exports: `try_lock_exclusive` |
-| [src/lockstep/plumbing/python_ast.py](../../src/lockstep/plumbing/python_ast.py) | Python AST analysis for Lockstep export declarations and symbol gating. · Exports: `Symbol`, `PythonFacts`, `module_name`, `render_signature`, `parse_export`, `analyze` (+1) |
+| [src/lockstep/plumbing/python_ast.py](../../src/lockstep/plumbing/python_ast.py) | Python AST analysis for Lockstep export declarations and symbol gating. · Exports: `Symbol`, `PythonFacts`, `module_name`, `render_signature`, `parse_export`, `analyze` (+2) |
 | [src/lockstep/plumbing/shell_exec.py](../../src/lockstep/plumbing/shell_exec.py) | Cross-platform command builder (`bash -o pipefail -c` on POSIX; direct argv or Git Bash on Windows). · Exports: `shell_command` |
 | [src/lockstep/plumbing/ship_io.py](../../src/lockstep/plumbing/ship_io.py) | Pure IO, git, gh, state-file, and environment helpers for `ship` (no domain behavior imports). · Exports: `default_log_dir`, `state_dir`, `already_passed`, `record_pass`, `run_timed`, `timed_step` (+14) |
 | [src/lockstep/plumbing/side_file.py](../../src/lockstep/plumbing/side_file.py) | Read and check Lockstep's side file, `lockstep.yaml` at the repository root. · Exports: `SideFile`, `guard_mode`, `guard_modes`, `guard_feature_mode`, `load_side_file`, `side_file_problems` |
@@ -98,6 +98,7 @@ Tracked files grouped by area, with one-line summaries (and top-level Python exp
 | --- | --- |
 | [tests/aes_addons/test_plan_fidelity.py](../../tests/aes_addons/test_plan_fidelity.py) | Tests for the optional `aes_addons.plan_fidelity` add-on (upfront task plan + stdlib diff fidelity check). |
 | [tests/aes_addons/test_worktree_cleanup.py](../../tests/aes_addons/test_worktree_cleanup.py) | Tests for the worktree-cleanup add-on against a throwaway repository, a bare remote and linked worktrees. |
+| [tests/aes_addons/test_worktree_usage_platform.py](../../tests/aes_addons/test_worktree_usage_platform.py) | Cross-platform tests for `worktree_usage` (runs on Windows as well as Linux). |
 | [tests/checks/conftest.py](../../tests/checks/conftest.py) | Checks-domain tests: reuse Lockstep shared project fixtures and isolate edit-guard logs. |
 | [tests/checks/lockstep_checks_support.py](../../tests/checks/lockstep_checks_support.py) | Helpers that build small throwaway repositories for the commit checks to run on (from code2check's conftest). |
 | [tests/checks/test_check_arch.py](../../tests/checks/test_check_arch.py) | Tests for turning the LikeC4 diagram into import-linter contracts. |
@@ -293,7 +294,7 @@ Tracked files grouped by area, with one-line summaries (and top-level Python exp
 | [.codex/hooks.json](../../.codex/hooks.json) | JSON data |
 | [.gitignore](../../.gitignore) | Repository file |
 | [.importlinter](../../.importlinter) | Generated from docs/architecture/*.c4 by `lockstep check arch gen`. |
-| [.project-brain/now.md](../../.project-brain/now.md) | AES canonical — lean guards, brownfield navigation, `plan_fidelity` add-on, and live dogfooding (updated 2026-12-25) |
+| [.project-brain/now.md](../../.project-brain/now.md) | AES canonical — 6-PR structural refactor, lean guards, and live dogfooding (updated 2026-12-26) |
 | [Makefile](../../Makefile) | AES canonical checks (delegates to cross-platform `python -m lockstep.plumbing.verify`). |
 | [copier.yml](../../copier.yml) | Copier template for a code2 repository. |
 | [lefthook.yml](../../lefthook.yml) | YAML configuration |

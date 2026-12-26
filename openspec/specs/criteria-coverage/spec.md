@@ -9,7 +9,7 @@ Checks that every item in a project's `criteria-list.json` is tied to a requirem
 ### Requirement: Coverage is opted into for each list
 
 A project's root `criteria-list.json` SHALL be able to declare more than one list: the list in its top-level keys and
-each entry of its `lists` array. `lockstep criteria-coverage` (`src/lockstep/criteria_coverage.py`) SHALL check only a list that has `"coverage": true`,
+each entry of its `lists` array. `lockstep criteria-coverage` (`src/lockstep/ship_domain/criteria_coverage.py`) SHALL check only a list that has `"coverage": true`,
 and SHALL exit 0 and print nothing in a folder with no `criteria-list.json` or no such list. With `--repo DIR --list
 FILE` it SHALL check that rows file against that folder's specs whether or not it is declared, writing nothing. A `--base` that does not resolve to a commit SHALL exit 2, never pass.
 

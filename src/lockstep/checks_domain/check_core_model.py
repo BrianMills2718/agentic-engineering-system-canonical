@@ -13,6 +13,7 @@ import re
 import subprocess
 
 from lockstep.checks_domain.check_changed import compare_with, outside_fences
+from lockstep.contracts import first_sentence as _first_sentence
 
 SPECS_START = "<!-- lockstep:specs:start -->"
 SPECS_END = "<!-- lockstep:specs:end -->"
@@ -35,15 +36,6 @@ class Result:
     def ok(self) -> bool:
         """True when skipped, no specs changed, or `AGENTS.md` carries a Core Model section."""
         return bool(self.skipped) or not self.specs_changed or self.has_core_model
-
-
-def _first_sentence(prose: str, limit: int = 160) -> str:
-    """Return a clean one-line first-sentence summary trimmed to `limit` characters."""
-    flat = " ".join(prose.split())
-    if not flat:
-        return ""
-    first = re.split(r"(?<=[.!?])\s", flat)[0]
-    return first if len(first) <= limit else first[: limit - 3].rstrip() + "..."
 
 
 def _spec_purpose(text: str) -> str:

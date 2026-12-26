@@ -229,7 +229,7 @@ def test_mode_off_skips_the_check(base):
 
 @pytest.mark.req("check-changed/changed-a-missing-base-is-reported-not-crashed")
 def test_the_lockstep_entry_point_routes_changed_to_the_commit_check(base, monkeypatch, capsys):
-    from lockstep.checks_domain.check_layout import cli
+    from lockstep.cli import cli
 
     monkeypatch.setattr("sys.argv", ["lockstep", "check", "changed", "--base", "nope", "--repo", str(base)])
     assert cli() == 0

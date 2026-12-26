@@ -76,7 +76,7 @@ def test_complete_record(tmp_path):
 def test_inline_prior_art_in_proposal_passes_and_rejects_placeholder(tmp_path):
     base = make_change(tmp_path, name="inline-ok")
     for good_body in (
-        "- Checked existing tool (decision: modify in place).\n",
+        "- Checked existing tool (decision: combine with helper).\n",
         "- **Decision:** build — existing tool lacks layout-free support.\n",
         "- **Decision**: `adopt` — reuse standard library helper directly.\n",
         "Decision: **fork** — keep upstream parser and adapt schema.\n",
@@ -90,6 +90,7 @@ def test_inline_prior_art_in_proposal_passes_and_rejects_placeholder(tmp_path):
         "We have not decided whether to build or adopt yet.\n",
         "No search performed; just building from scratch.\n",
         "Decision: reject — skipped.\n",
+        "Decision: modify — not in prior-art schema enum.\n",
         "Decision: build\n",
     ):
         (base / "proposal.md").write_text(f"# Change\n\n## Prior art\n\n{bad_body}")
@@ -228,10 +229,10 @@ def test_real_record_against_the_real_schema():
 
 @pytest.mark.req("prior-art/complete-record", existing=True)
 def test_lockstep_command_runs_the_check(tmp_path, monkeypatch):
-    from lockstep.checks_domain import check_layout as check
+    from lockstep.cli import cli
 
     monkeypatch.setattr(sys, "argv", ["lockstep", "check", "prior-art", "--repo", str(tmp_path)])
     make_change(tmp_path, record=GOOD)
-    assert check.cli() == 0
+    assert cli() == 0
     make_change(tmp_path, name="no-record")
-    assert check.cli() == 1
+    assert cli() == 1

@@ -1,6 +1,6 @@
 """Lightweight upfront task-plan contract and stdlib HTTP diff-vs-ask fidelity verifier (optional add-on).
 
-Status: Active (opt-in, default `off`); scaffolds/validates active branch `docs/planning/task-plan.md` or changed OpenSpec proposals (including multi-proposal and binary-safe diff handling) and verifies authored diffs via OpenAI-compatible HTTP when enabled under `addons.plan-fidelity`.
+Status: Active (opt-in, default `off`); scaffolds/validates active branch `docs/planning/task-plan.md` or changed OpenSpec proposals (multi-proposal, binary-safe, fence-escaped) and verifies authored diffs via OpenAI-compatible HTTP when enabled under `addons.plan-fidelity`.
 
 Implements: plan-fidelity/plan-fidelity-settings-are-validated-strictly-from-lockstep-yaml
 Implements: plan-fidelity/lightweight-upfront-task-plan-scaffolds-and-validates-active-branch-plans-offline
@@ -287,6 +287,10 @@ def _parse_verdict(raw_content: str) -> dict[str, Any]:
     return {"verdict": verdict, "dropped_asks": dropped, "unrequested_changes": unreq, "reason": reason.strip()}
 
 
+def _escape_fences(text: str) -> str:
+    return text.replace("```", "` ` `")
+
+
 def _call_verifier(cfg: _Config, ask: str, diff_text: str) -> dict[str, Any]:
     api_key = os.environ.get(cfg.api_key_env, "").strip()
     if not api_key:
@@ -294,12 +298,13 @@ def _call_verifier(cfg: _Config, ask: str, diff_text: str) -> dict[str, Any]:
             f"missing {cfg.api_key_env} environment variable; export {cfg.api_key_env} or set "
             f"`addons.{_ADDON_KEY}.mode: off` in lockstep.yaml"
         )
+    safe_ask, safe_diff = _escape_fences(ask), _escape_fences(diff_text)
     payload = json.dumps({
         "model": cfg.model,
         "temperature": 0,
         "messages": [
             {"role": "system", "content": _SYSTEM_PROMPT},
-            {"role": "user", "content": f"## Stated Plan / Ask\n{ask}\n\n## Git Diff\n```diff\n{diff_text}\n```"},
+            {"role": "user", "content": f"## Stated Plan / Ask\n{safe_ask}\n\n## Git Diff\n```diff\n{safe_diff}\n```"},
         ],
     }).encode("utf-8")
     req = urllib.request.Request(

@@ -3,7 +3,7 @@
 Status: Active; builds folder-grouped `docs/generated/files.md` (with Python public exports), optional `results.md`, and accurate greenfield/brownfield Projection Flow Maps.
 
 Implements: project-wiki/a-generated-wiki-shows-test-results-at-this-checkout
-Implements: project-wiki/a-layout-repository-generates-one-wiki-page-per-capability
+Implements: project-wiki/a-layout-repository-generates-docs-index-md-without-per-capability-wiki-pages
 """
 
 from __future__ import annotations
@@ -21,6 +21,7 @@ from urllib.parse import quote
 import yaml
 
 from lockstep.checks_domain.status_report import Report
+from lockstep.contracts import first_sentence
 from lockstep.plumbing.layout_io import _data, generated_paths
 
 WIKI_DIR = Path("docs/generated/wiki")
@@ -87,15 +88,7 @@ def _rel_from(root: Path, base_dir: Path, rel: str) -> str:
 
 
 def _first_sentence(text: str, limit: int = 160) -> str:
-    flat = " ".join(text.split())
-    if not flat:
-        return ""
-    first = re.split(r"(?<=[.!?])\s", flat)[0]
-    if len(first) <= limit:
-        return first
-    cut = first[: limit - 3]
-    trimmed = cut.rsplit(" ", 1)[0] if " " in cut else cut
-    return trimmed.rstrip(" ,;:-") + "..."
+    return first_sentence(text, limit, word_boundary=True)
 
 
 def _tracked_files(root: Path) -> list[str]:

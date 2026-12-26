@@ -6,7 +6,7 @@ Generates the tracked file catalog (`docs/generated/files.md`), optional git-ign
 
 ## Requirements
 
-### Requirement: A layout repository generates one wiki page per capability
+### Requirement: A layout repository generates docs/INDEX.md without per-capability wiki pages
 
 In a repository with `lockstep.yaml` setting `generated_wiki: true` (with or without a `layout:` section), `lockstep check project` SHALL write `docs/INDEX.md` (or `generated/INDEX.md` when `generated_dir: generated` is configured) as the single auto-generated routing front door (without generating redundant per-capability `<generated_dir>/wiki/*.md` pages, and automatically pruning any stale legacy generated wiki pages carrying the generator marker); when `file_index: true` is set, it SHALL also write `<generated_dir>/files.md` (`docs/generated/files.md` by default) grouped into ordered areas (`Source Code`, `Tests`, `Documentation`, `Scripts & Data`, `Configuration & Tooling`) with one-line summaries and compact top-level Python `Exports:` for `src/`/`lib/` modules directly from file-local metadata without requiring `layout:`; and the Projection Flow Map SHALL describe brownfield `src/` package docstring flows accurately without claiming `Status:` or `@pytest.mark.req` flows when no `openspec/specs/` exist.
 

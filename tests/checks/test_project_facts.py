@@ -301,7 +301,7 @@ def test_installed_post_edit_hook_refreshes_and_precommit_rejects_stale(tmp_path
     assert 'pre-commit' not in lefthook
     pre_push = lefthook['pre-push']['commands']['lockstep']['run']
     assert 'project --check' in pre_push
-    command = [sys.executable, '-c', 'from lockstep.checks_domain.check_layout import cli;raise SystemExit(cli())', 'refresh', '--client', client]
+    command = [sys.executable, '-c', 'from lockstep.cli import cli;raise SystemExit(cli())', 'refresh', '--client', client]
     env = {**os.environ, 'PYTHONPATH': str(Path(__file__).resolve().parents[3]/'src')}
     result = subprocess.run(command, env=env, cwd=root, input=json.dumps({'cwd': str(root), 'tool_name': 'Write', 'tool_input': {'file_path': str(root/'docs/plan.md')}}), text=True, capture_output=True)
     assert result.returncode == 0, result.stdout+result.stderr

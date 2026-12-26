@@ -37,6 +37,12 @@ Source: Brian, 2026-12-21: "i approve. lets make sure this is all docuemtned com
 - **WHEN** `lockstep check sources` and `lockstep.decisions.read` run
 - **THEN** `decisions.read` returns the `DECISIONS.md` entries with `docs/architecture/model.c4` in `paths` for the governed entry, and `sources` reports the unattributed row as `missing` and exits 1
 
+#### Scenario: Sources: A configured human pattern replaces the default
+
+- **GIVEN** `lockstep.yaml` with `sources: {human_pattern: dana}` and a requirement whose `Source:` line starts with "Dana"
+- **WHEN** the sources check runs with `--json`
+- **THEN** it lists that requirement as `brian` (the human class), where without the setting it is `other`
+
 ### Requirement: Sources: The statement comes before its Source line
 
 The sources check SHALL fail when an OpenSpec requirement's first paragraph is its `Source:` line, printing

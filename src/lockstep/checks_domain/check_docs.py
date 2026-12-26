@@ -218,15 +218,10 @@ def _strip_docstrings_ast(source: str) -> str | None:
 
 def _status_from_source(source: str) -> str:
     """Extract the `Status:` line from raw Python source text without reading from disk."""
-    try:
-        doc = ast.get_docstring(ast.parse(source))
-    except SyntaxError:
-        return ""
-    if not doc:
-        return ""
+    try: doc = ast.get_docstring(ast.parse(source)) or ""
+    except SyntaxError: return ""
     for line in doc.splitlines():
-        s = line.strip()
-        if s.lower().startswith("status:"):
+        if (s := line.strip()).lower().startswith("status:"):
             return " ".join(s.split(":", 1)[1].split())
     return ""
 
@@ -237,9 +232,8 @@ def _review_base_ref(root: Path) -> str | None:
         return base
     branch = (git_read(root, "rev-parse", "--abbrev-ref", "HEAD") or "").strip()
     for ref in ("main", "master"):
-        if branch and branch != ref:
-            if mb := git_read(root, "merge-base", ref, "HEAD"):
-                return mb.strip()
+        if branch and branch != ref and (mb := git_read(root, "merge-base", ref, "HEAD")):
+            return mb.strip()
     return None
 
 

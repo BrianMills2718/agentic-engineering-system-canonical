@@ -9,7 +9,10 @@ from __future__ import annotations
 import ast
 from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Literal
+
+from lockstep.plumbing.openspec_io import source_dirs as _ast_source_dirs
 
 SymbolKind = Literal["function", "class", "variable"]
 
@@ -156,40 +159,28 @@ def analyze(path: str, source: str, modules: dict[str, str]) -> PythonFacts:
 
 # --- Pure Python AST module, __all__, import, and annotation helpers (shared with check_seams) ---
 
-from pathlib import Path as _Path
-from lockstep.plumbing.openspec_io import source_dirs as _ast_source_dirs
-
-def _module_map(root: _Path) -> dict[str, tuple[_Path, bool]]:
+def _module_map(root: Path) -> dict[str, tuple[Path, bool]]:
     """Map dotted Python module name -> (file path, is_package) across the repository's source directories."""
-    modules: dict[str, tuple[_Path, bool]] = {}
+    modules: dict[str, tuple[Path, bool]] = {}
     for base in _ast_source_dirs(root):
-        if not base.is_dir():
-            continue
+        if not base.is_dir(): continue
         for py in sorted(base.rglob("*.py")):
-            if "__pycache__" in py.parts:
-                continue
+            if "__pycache__" in py.parts: continue
             parts = list(py.relative_to(base).with_suffix("").parts)
             is_pkg = parts[-1] == "__init__"
-            if is_pkg:
-                parts = parts[:-1]
-            if parts:
-                modules.setdefault(".".join(parts), (py, is_pkg))
+            if is_pkg: parts = parts[:-1]
+            if parts: modules.setdefault(".".join(parts), (py, is_pkg))
     return modules
 
 
-def _parse_module(path: _Path) -> tuple[ast.Module | None, str | None]:
-    try:
-        return ast.parse(path.read_text(encoding="utf-8", errors="replace"), filename=str(path)), None
-    except SyntaxError as exc:
-        return None, f"syntax error at line {exc.lineno}: {exc.msg}"
-    except OSError as exc:
-        return None, str(exc)
+def _parse_module(path: Path) -> tuple[ast.Module | None, str | None]:
+    try: return ast.parse(path.read_text(encoding="utf-8", errors="replace"), filename=str(path)), None
+    except SyntaxError as exc: return None, f"syntax error at line {exc.lineno}: {exc.msg}"
+    except OSError as exc: return None, str(exc)
 
 
 def _string_list(expr: ast.expr | None) -> list[str] | None:
-    if not isinstance(expr, (ast.List, ast.Tuple)):
-        return None
-    if not all(isinstance(e, ast.Constant) and isinstance(e.value, str) for e in expr.elts):
+    if not isinstance(expr, (ast.List, ast.Tuple)) or not all(isinstance(e, ast.Constant) and isinstance(e.value, str) for e in expr.elts):
         return None
     return [e.value for e in expr.elts if isinstance(e, ast.Constant) and isinstance(e.value, str)]
 
@@ -296,19 +287,74 @@ def _untyped_parts(fn: ast.FunctionDef | ast.AsyncFunctionDef, *, skip_first: bo
 
 
 def _decorator_name(dec: ast.expr) -> str:
-    target = dec.func if isinstance(dec, ast.Call) else dec
-    if isinstance(target, ast.Name):
-        return target.id
-    if isinstance(target, ast.Attribute):
-        return target.attr
-    return ""
+    t = dec.func if isinstance(dec, ast.Call) else dec
+    return t.id if isinstance(t, ast.Name) else t.attr if isinstance(t, ast.Attribute) else ""
 
 
 def _base_name(base: ast.expr) -> str:
-    if isinstance(base, ast.Name):
-        return base.id
-    if isinstance(base, ast.Attribute):
-        return base.attr
-    if isinstance(base, ast.Subscript):
-        return _base_name(base.value)
-    return ""
+    if isinstance(base, ast.Subscript): return _base_name(base.value)
+    return base.id if isinstance(base, ast.Name) else base.attr if isinstance(base, ast.Attribute) else ""
+
+
+def _ast_path_str(node: ast.AST | None, env: dict[str, str]) -> str | None:
+    if isinstance(node, ast.Constant) and isinstance(node.value, str): return node.value
+    if isinstance(node, ast.Name): return env.get(node.id)
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div):
+        l, r = _ast_path_str(node.left, env), _ast_path_str(node.right, env)
+        return f"{l.rstrip('/')}/{r.lstrip('/')}" if l is not None and r is not None else None
+    if isinstance(node, ast.Call) and node.args:
+        fn = node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, "id", "")
+        if fn in ("Path", "PurePath", "PurePosixPath", "PureWindowsPath", "join"):
+            parts = [_ast_path_str(a, env) for a in node.args]
+            return "/".join(p.rstrip("/") for p in parts if p is not None) if all(p is not None for p in parts) else None
+    return None
+
+
+def _wmode(node: ast.Call, pos: int) -> bool | None:
+    m = node.args[pos] if len(node.args) > pos else next((k.value for k in node.keywords if k.arg == "mode"), None)
+    return False if m is None else (any(c in m.value for c in "wax+") if isinstance(m, ast.Constant) and isinstance(m.value, str) else None)
+
+
+_ATTR_WRITE_SELF = frozenset({"write_text", "write_bytes", "touch", "unlink"})
+_ATTR_WRITE_ARG0 = frozenset({"remove", "truncate", "rmtree"})
+_ATTR_WRITE_ARG1 = frozenset({"copy", "copy2", "copyfile", "copytree", "move"})
+
+
+def _attr_write_exprs(node: ast.Call, fn: ast.Attribute) -> list[ast.AST | None] | None:
+    a = fn.attr
+    if a in _ATTR_WRITE_SELF: return [fn.value]
+    if a == "open":
+        w = _wmode(node, 0)
+        return None if w is None else ([fn.value] if w else [])
+    if a in ("rename", "replace"): return [node.args[0], node.args[1]] if len(node.args) > 1 else [fn.value, node.args[0] if node.args else None]
+    if a in _ATTR_WRITE_ARG0: return [node.args[0] if node.args else None]
+    if a in _ATTR_WRITE_ARG1: return [node.args[1] if len(node.args) > 1 else None]
+    return []
+
+
+def _call_write_exprs(node: ast.Call) -> list[ast.AST | None] | None:
+    if isinstance(node.func, ast.Attribute): return _attr_write_exprs(node, node.func)
+    if not isinstance(node.func, ast.Name): return []
+    if node.func.id in ("exec", "eval"): return None
+    if node.func.id != "open": return []
+    w = _wmode(node, 1)
+    return None if w is None else ([node.args[0] if node.args else next((k.value for k in node.keywords if k.arg == "file"), None)] if w else [])
+
+
+def python_write_targets(code: str) -> list[str] | None:
+    """Statically resolve file-write target paths in inline Python; return None (fail closed) on syntax error or dynamic target."""
+    try: tree = ast.parse(code)
+    except SyntaxError: return None
+    env: dict[str, str] = {}
+    for _ in range(2):
+        for n in ast.walk(tree):
+            if isinstance(n, ast.Assign) and len(n.targets) == 1 and isinstance(n.targets[0], ast.Name) and (v := _ast_path_str(n.value, env)) is not None:
+                env[n.targets[0].id] = v
+    hits: list[str] = []
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Call):
+            if (exprs := _call_write_exprs(n)) is None: return None
+            for ex in exprs:
+                if (p := _ast_path_str(ex, env)) is None: return None
+                hits.append(p)
+    return hits

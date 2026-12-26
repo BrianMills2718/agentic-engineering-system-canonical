@@ -178,3 +178,10 @@ def test_shell_c_redirects_copy_into_dir_and_mutating_readonly_commands(tmp_path
     assert is_readonly_shell("git tag -d v1") is False
     assert is_readonly_shell("git branch --show-current") is True
     assert is_readonly_shell("git tag --list") is True
+
+    # 4. Inline `python -c` with statically resolved write target ignores unrelated path strings in literals.
+    cmd_ok = 'python -c \'from pathlib import Path; Path("notes/out.md").write_text("mentions docs/generated/files.md")\''
+    assert written_paths(cmd_ok, tmp_path) == [tmp_path / "notes/out.md"]
+    # Dynamic write target fails closed (falls back to scanning path words).
+    cmd_dyn = 'python -c \'import sys; open(sys.argv[1], "w").write("docs/generated/files.md")\''
+    assert (tmp_path / "docs/generated/files.md") in written_paths(cmd_dyn, tmp_path)

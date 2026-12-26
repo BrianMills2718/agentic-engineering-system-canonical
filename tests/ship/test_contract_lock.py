@@ -273,3 +273,29 @@ def test_syntax_error_in_base_contract_file_fails_closed() -> None:
 
     problems = check_python_file("tests/test_user_contract.py", "def test_broken(:\n    pass\n", "def test_broken():\n    pass\n")
     assert problems and "syntax error" in problems[0].lower()
+
+
+def test_deleting_contract_file_with_remaining_file_or_multiline_retirement_passes(tmp_path: Path) -> None:
+    repo = _init_repo(tmp_path)
+    (repo / "tests").mkdir()
+    f1 = repo / "tests" / "test_user_contract_a.py"
+    f2 = repo / "tests" / "test_user_contract_b.py"
+    f1.write_text("def test_a():\n    assert 1 == 1\n", encoding="utf-8")
+    f2.write_text("def test_b():\n    assert 2 == 2\n", encoding="utf-8")
+    _git(repo, "add", "tests/test_user_contract_a.py", "tests/test_user_contract_b.py")
+    _git(repo, "commit", "-q", "-m", "add two contract files")
+
+    # Deleting f1 without approval fails.
+    f1.unlink()
+    assert _run_lock(repo).returncode == 1
+
+    # Adding a new dated CONTRACT-CUT approval in remaining f2 allows deleting f1.
+    f2.write_text('# CONTRACT-CUT: "retired a" (2026-12-26)\ndef test_b():\n    assert 2 == 2\n', encoding="utf-8")
+    assert _run_lock(repo).returncode == 0
+
+    # Multi-line docs/retired/*.md record also allows deleting f1 even when f2 is untouched.
+    f2.write_text("def test_b():\n    assert 2 == 2\n", encoding="utf-8")
+    ret = repo / "docs" / "retired"
+    ret.mkdir(parents=True)
+    (ret / "old.md").write_text('Retired tests/test_user_contract_a.py.\n\nCONTRACT-CUT: "retired a" (2026-12-26)\n', encoding="utf-8")
+    assert _run_lock(repo).returncode == 0

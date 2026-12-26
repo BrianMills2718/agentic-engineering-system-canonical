@@ -212,11 +212,9 @@ def main(argv: list[str] | None = None) -> int:
     return 0 if warn_only else (1 if result["decision"] == "block" else 0)
 
 
-from lockstep.cli import _CLI_USAGE, _SUBCOMMANDS, cli  # noqa: F401, E402  # re-exported for existing callers importing lockstep.checks_domain.check_layout.cli
-
 # --- Unplanned governed-file checks (formerly unplanned_files.py) ---
 
-from pathlib import Path, PurePosixPath
+from pathlib import PurePosixPath
 
 from lockstep.plumbing.layout_io import _governed_at, artifact_for_path, convention_capability, has_layout, is_generated_wiki_exempt, is_governed, target, under_governed
 from lockstep.plumbing.side_file import SIDE_FILE, load_side_file

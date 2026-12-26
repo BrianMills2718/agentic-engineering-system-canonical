@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import ast
 from dataclasses import dataclass, field
 from pathlib import Path
 import re
+import tomllib
 
 _HEADING = re.compile(r"^(#{3,4})\s+(Requirement|Scenario):\s*(.+?)\s*$")
 
@@ -148,11 +150,6 @@ def effective_plan(root: Path) -> Plan:
 
 
 # --- Marker & implementer scanning (formerly checks/markers.py) ---
-
-import ast
-from pathlib import Path
-import re
-import tomllib
 
 # A wrapped list continues on indented lines; an indented line that starts a new `Implements:` is its own entry.
 _IMPLEMENTS = re.compile(r"^[ \t]*Implements:[ \t]*(.+(?:\n[ \t]+(?!Implements:)\S.*)*)", re.MULTILINE)
@@ -339,18 +336,12 @@ def _param_req_markers(root: Path) -> list[tuple[str, str]]:
 
 # --- OpenSpec requirement/scenario lookup (formerly openspec_text.py) ---
 
-from pathlib import Path
-import re
-
 _TEXT_HEADING = re.compile(r"^(#{1,6})[ \t]+(.*?)[ \t]*$")
 _REQUIREMENT = re.compile(r"^#{3,4}[ \t]+Requirement:[ \t]*(.+?)[ \t]*$")
 _SCENARIO = re.compile(r"^#{3,4}[ \t]+Scenario:")
 _FENCE = re.compile(r"^[ \t]*(?:```|~~~)")
 
-
-def requirement_slug(name: str) -> str:
-    """The ID part of a requirement heading: lowercase words joined by hyphens."""
-    return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+requirement_slug = slug
 
 
 def _spec_files(root: Path) -> list[tuple[Path, bool]]:
