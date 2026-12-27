@@ -198,34 +198,19 @@ def log_refresh(
 
 
 def log_check_run(
-    root: Path,
-    check_name: str,
-    mode: str,
-    exit_code: int,
-    effective_exit: int,
-    elapsed_ms: int,
+    root: Path, check_name: str, mode: str, exit_code: int, effective_exit: int, elapsed_ms: int,
+    *, detail: str | None = None,
 ) -> None:
     """Append one `check_run` telemetry event when `root` is a repository."""
     if not ((root / "lockstep.yaml").is_file() or (root / ".git").exists()):
         return
-    if exit_code == 0:
-        outcome = "pass"
-    elif exit_code == 1 and mode == "warn":
-        outcome = "warn"
-    elif exit_code == 1:
-        outcome = "block"
-    else:
-        outcome = "error"
+    outcome = "pass" if exit_code == 0 else ("warn" if exit_code == 1 and mode == "warn" else ("block" if exit_code == 1 else "error"))
     record: dict[str, Any] = {
-        "event": "check_run",
-        "client": "cli",
-        "check": check_name,
-        "mode": mode,
-        "outcome": outcome,
-        "exit_code": exit_code,
-        "effective_exit": effective_exit,
-        "elapsed_ms": max(0, elapsed_ms),
+        "event": "check_run", "client": "cli", "check": check_name, "mode": mode, "outcome": outcome,
+        "exit_code": exit_code, "effective_exit": effective_exit, "elapsed_ms": max(0, elapsed_ms),
     }
+    if detail:
+        record["detail"] = detail[:200]
     append_event(root, record, stderr_prefix="lockstep check")
 
 

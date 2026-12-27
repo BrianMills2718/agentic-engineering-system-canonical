@@ -116,7 +116,7 @@ def test_file_brief_emits_once_per_session_respects_cap_and_denials(tmp_path: Pa
     }
     assert edit_guard.decide(plain_call) is None
 
-    # Antigravity payload preserves sessionId for per-session dedupe and formats cleanly.
+    # Antigravity payload preserves sessionId and conversationId for per-session dedupe and formats cleanly.
     ag_payload = {
         "cwd": str(root),
         "sessionId": "ag-session-9",
@@ -124,11 +124,17 @@ def test_file_brief_emits_once_per_session_respects_cap_and_denials(tmp_path: Pa
     }
     ag_norm = normalize_antigravity(ag_payload)
     assert ag_norm["session_id"] == "ag-session-9"
-    ag_first = edit_guard.decide(ag_norm)
+    ag_conv = normalize_antigravity({
+        "cwd": str(root),
+        "conversationId": "ag-conv-42",
+        "toolCall": {"id": "c2", "name": "edit_file", "args": {"Path": str(root / "src/app.py"), "Target": "X = 1", "Replacement": "X = 2"}},
+    })
+    assert ag_conv["session_id"] == "ag-conv-42"
+    ag_first = edit_guard.decide(ag_conv)
     assert ag_first is not None
     ag_fmt = format_client_result("antigravity", ag_first)
     assert ag_fmt is not None and ag_fmt["decision"] == "allow" and "Use single gateway" in ag_fmt["reason"]
-    assert edit_guard.decide(ag_norm) is None
+    assert edit_guard.decide(ag_conv) is None
 
     # Disabled (off) emits nothing even on a governed file.
     off_root = _setup_repo(tmp_path / "off", file_brief="off")

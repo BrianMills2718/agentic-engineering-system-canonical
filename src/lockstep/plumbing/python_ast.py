@@ -10,6 +10,8 @@ import ast
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
+import re
+import tempfile
 from typing import Literal
 
 from lockstep.plumbing.openspec_io import source_dirs as _ast_source_dirs
@@ -296,17 +298,30 @@ def _base_name(base: ast.expr) -> str:
     return base.id if isinstance(base, ast.Name) else base.attr if isinstance(base, ast.Attribute) else ""
 
 
+_ABS_WIN_RE = re.compile(r"^[A-Za-z]:[/\\]")
+
+
 def _ast_path_str(node: ast.AST | None, env: dict[str, str]) -> str | None:
     if isinstance(node, ast.Constant) and isinstance(node.value, str): return node.value
     if isinstance(node, ast.Name): return env.get(node.id)
     if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div):
         l, r = _ast_path_str(node.left, env), _ast_path_str(node.right, env)
-        return f"{l.rstrip('/')}/{r.lstrip('/')}" if l is not None and r is not None else None
+        if l is not None and r is not None: return f"{l.rstrip('/')}/{r.lstrip('/')}"
+        return f"{l.rstrip('/')}/__dynamic__" if l is not None and (l.startswith("/") or _ABS_WIN_RE.match(l)) else None
     if isinstance(node, ast.Call) and node.args:
         fn = node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, "id", "")
         if fn in ("Path", "PurePath", "PurePosixPath", "PureWindowsPath", "join"):
             parts = [_ast_path_str(a, env) for a in node.args]
             return "/".join(p.rstrip("/") for p in parts if p is not None) if all(p is not None for p in parts) else None
+        if isinstance(node.func, ast.Attribute) and fn in ("with_name", "with_suffix"):
+            base, arg = _ast_path_str(node.func.value, env), _ast_path_str(node.args[0], env)
+            if base is None or arg is None: return None
+            norm = base.replace("\\", "/")
+            if fn == "with_name":
+                parent, sep, _ = norm.rpartition("/")
+                return f"{parent}/{arg}" if sep else arg
+            head, dot, tail = norm.rpartition(".")
+            return f"{head}{arg}" if dot and "/" not in tail else f"{norm}{arg}"
     return None
 
 
@@ -341,11 +356,22 @@ def _call_write_exprs(node: ast.Call) -> list[ast.AST | None] | None:
     return None if w is None else ([node.args[0] if node.args else next((k.value for k in node.keywords if k.arg == "file"), None)] if w else [])
 
 
+def _tempdir_env(tree: ast.AST) -> dict[str, str]:
+    env: dict[str, str] = {}
+    for n in ast.walk(tree):
+        for it in (n.items if isinstance(n, ast.With) else ()):
+            if isinstance(it.context_expr, ast.Call) and isinstance(it.optional_vars, ast.Name):
+                fn = it.context_expr.func
+                if (fn.attr if isinstance(fn, ast.Attribute) else getattr(fn, "id", "")) == "TemporaryDirectory":
+                    env[it.optional_vars.id] = f"{tempfile.gettempdir().replace(chr(92), '/')}/__lockstep_tempdir__"
+    return env
+
+
 def python_write_targets(code: str) -> list[str] | None:
     """Statically resolve file-write target paths in inline Python; return None (fail closed) on syntax error or dynamic target."""
     try: tree = ast.parse(code)
     except SyntaxError: return None
-    env: dict[str, str] = {}
+    env = _tempdir_env(tree)
     for _ in range(2):
         for n in ast.walk(tree):
             if isinstance(n, ast.Assign) and len(n.targets) == 1 and isinstance(n.targets[0], ast.Name) and (v := _ast_path_str(n.value, env)) is not None:

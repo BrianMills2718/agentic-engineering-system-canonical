@@ -11,7 +11,7 @@ writes what it names (`mv`, `touch`, `truncate`, `sed -i`, `perl -i`, `dd of=`; 
 something that writes, in which case every path it names counts. A command that only reads a file
 (`cp planned /tmp/x`, `python -c "open(p).read()"`) writes nothing.
 
-Status: Active inside PreToolUse/PostToolUse hooks; uses AST target resolution for inline `python -c` writes and skips refresh on read-only shell commands.
+Status: Active inside PreToolUse/PostToolUse hooks; resolves inline `python -c` AST targets (including PowerShell vars, `Set-Location`, `with_name`, and `TemporaryDirectory`), ignores glob literals, and skips refresh on read-only shell commands.
 
 Implements: shell-targets/shell-commands-are-judged-by-the-paths-they-write
 """
@@ -31,7 +31,7 @@ _WORD = re.compile(r"[^\s'\"`;&|<>(),=]+")
 _REDIRECT = re.compile(r"(?:^|\s)\d?>>?(?!&)\s*['\"]?([^\s;&|'\"]+)")
 _TEE = re.compile(r"\btee\s+(?:-a\s+)?['\"]?([^\s;&|'\"]+)")
 _REDIRECT_WORDS = {">", ">>", ">|", "&>", "&>>"}
-_CD = re.compile(r"^\s*\(?\s*(?:cd|pushd)\s+(?:--\s+)?(['\"]?)([^\s'\";&|()]+)\1\s*\)?\s*$")
+_CD = re.compile(r"^\s*\(?\s*(?:cd|pushd|set-location|sl)\s+(?:(?:--|-literalpath|-path)\s+)?(['\"]?)([^\s'\";&|()]+)\1\s*\)?\s*$", re.IGNORECASE)
 # Code in a command writes the paths it names only when it calls something that writes; `open(p)` or
 # `open(p, "r")` alone only reads.
 _CODE_WRITES = re.compile(
@@ -40,13 +40,14 @@ _CODE_WRITES = re.compile(
     r"\bfile\s*=|\.open\(\s*['\"][wax]|\bopen\(\s*[^,()]*,(?!\s*(?:['\"]r[bt]?['\"]|mode\s*=\s*['\"]r[bt]?['\"])\s*[,)])"
 )
 # Words that run the next word as the command (`sudo cp ...`), and redirects, dropped before reading words.
-_WRAPPERS = {"sudo", "env", "command", "builtin", "exec", "nohup", "time", "nice", "doas"}
+_WRAPPERS = {"sudo", "env", "command", "builtin", "exec", "nohup", "time", "nice", "doas", "&"}
 _REDIRECTION = re.compile(r"\d?(?:>>?|<<?<?)&?-?\s*(?:'[^']*'|\"[^\"]*\"|[^\s;&|]+)")
 # Commands that write every file they name, and copies that write only their destination.
 _WRITE_ALL = {"mv", "touch", "truncate"}
 _COPIES = {"cp", "install", "rsync"}
 _ENV_PREFIX = re.compile(r"^(?:(?:export|env|declare\s+-[a-zA-Z]*x[a-zA-Z]*|typeset\s+-[a-zA-Z]*x[a-zA-Z]*)\s+)+")
 _ENV_ASSIGN = re.compile(r"^([A-Za-z_]\w*)=(?:'([^']*)'|\"([^\"]*)\"|([^\s;&|]+))")
+_PS_ASSIGN = re.compile(r"^\$([A-Za-z_]\w*)\s*=\s*(?:'([^']*)'|\"([^\"]*)\"|([^\s;&|]+))")
 _ENV_LOOKUP = re.compile(r"\b(?:os\.)?(?:environ\s*\[\s*|environ\.get\(\s*|getenv\(\s*)['\"]([A-Za-z_]\w*)['\"]")
 _SHELL_VAR = re.compile(r"\$(?:\{([A-Za-z_]\w*)\}|([A-Za-z_]\w*))")
 
@@ -110,10 +111,10 @@ def _strip_process_substitutions(text: str) -> tuple[str, list[str]]:
 
 
 def _collect_env_assigns(head: str, env_vars: dict[str, str]) -> None:
-    """Record leading literal `VAR=value`, `export`, `env`, or `declare -x` assignments from one command head."""
+    """Record leading literal `VAR=value`, `export`, `env`, `declare -x`, or PowerShell `$var = val` assignments."""
     rest = _ENV_PREFIX.sub("", head.strip())
     while rest:
-        m = _ENV_ASSIGN.match(rest)
+        m = _ENV_ASSIGN.match(rest) or _PS_ASSIGN.match(rest)
         if not m:
             break
         val = next(v for v in (m.group(2), m.group(3), m.group(4)) if v is not None)
@@ -333,9 +334,11 @@ def _code_paths(segment: str) -> list[str]:
     """The path-like words in code that writes: a word with a `/`, or a `name.ext` word the code quotes.
 
     Code is not shell, so `python`, `open`, `.write` and `os.path.join` are not paths; a bare name counts only as a string literal.
+    Glob patterns (`*`, `?`, `[`) and URLs (`://`) are ignored.
     """
     return [w for w in _WORD.findall(segment)
-            if "/" in w or (re.fullmatch(r"[\w-]+\.[A-Za-z0-9]+", w) and re.search(r"['\"]" + re.escape(w) + r"['\"]", segment))]
+            if not any(ch in w for ch in "*?[") and "://" not in w
+            and ("/" in w or (re.fullmatch(r"[\w-]+\.[A-Za-z0-9]+", w) and re.search(r"['\"]" + re.escape(w) + r"['\"]", segment)))]
 
 
 _DATA_HEREDOC_SINKS = frozenset({"cat", "tee", "gh", "git", "echo", "printf"})
@@ -359,14 +362,17 @@ def _env_code_targets(code_text: str, env_vars: dict[str, str]) -> list[str]:
             if (val := env_vars.get(var, "")) and ("/" in val or re.fullmatch(r"[\w-]+\.[A-Za-z0-9]+", val))]
 
 
-def _extract_python_code(head: str, segment: str) -> str | None:
-    try: words = _unwrap_words(shlex.split(_REDIRECTION.sub(" ", head.split("\n", 1)[0])))
-    except ValueError: return None
+def _extract_python_code(head: str, segment: str, env_vars: dict[str, str] | None = None) -> str | None:
+    try: words = _unwrap_words(shlex.split(head))
+    except ValueError:
+        m = re.search(r"(?:^|[\s&\"'])python(?:3|\d+(?:\.\d+)?)?(?:\.exe)?[\"']?\s+-c\s+(\"([\s\S]*)\"|'([\s\S]*)')\s*$", head, re.IGNORECASE)
+        if not m: return None
+        return _expand_env_word(m.group(2).replace("`", ""), env_vars or {}) if m.group(2) is not None else m.group(3)
     for idx, w in enumerate(words):
         if Path(w).name.lower().startswith("python"):
             rest = words[idx + 1:]
             for j, a in enumerate(rest):
-                if a == "-c" and j + 1 < len(rest): return rest[j + 1]
+                if a == "-c" and j + 1 < len(rest): return _expand_env_word(rest[j + 1], env_vars or {})
                 if a == "-" and "\n" in segment:
                     ls = segment.split("\n")[1:]
                     return "\n".join(ls[:-1] if ls and ls[-1].strip() in ("EOF", "'EOF'", '"EOF"') else ls)
@@ -391,7 +397,7 @@ def _segment_entries(
         clean_seg = clean_head + segment[len(head):]
         code_text = clean_seg if _scans_heredoc_code(clean_head, clean_seg) else clean_head
         if _CODE_WRITES.search(code_text):
-            py_code = _extract_python_code(clean_head, clean_seg)
+            py_code = _extract_python_code(clean_head, clean_seg, env_vars)
             ast_targets = python_write_targets(py_code) if py_code is not None else None
             targets += ast_targets if ast_targets is not None else (_code_paths(code_text) + _env_code_targets(code_text, env_vars))
         expanded = [_expand_env_word(w, env_vars) for w in targets]

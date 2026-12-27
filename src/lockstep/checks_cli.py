@@ -9,12 +9,8 @@ it fails and its mode is `warn`; 0 with `skipped (off)` and nothing run when `of
 `lockstep.yaml` or the options cannot be read.
 """
 
-import argparse
-import json
+import argparse, contextlib, io, json, subprocess, sys, time
 from pathlib import Path
-import subprocess
-import sys
-import time
 
 import yaml
 
@@ -369,6 +365,20 @@ _OPTIONS: dict[str, list[tuple[tuple[str, ...], dict]]] = {
 }
 
 
+class _Tee:
+    def __init__(self, real) -> None: self._real, self.buf = real, io.StringIO()
+    def write(self, s: str) -> int: self.buf.write(s); return int(self._real.write(s))
+    def flush(self) -> None: self._real.flush()
+    def __getattr__(self, name: str): return getattr(self._real, name)
+
+
+def _detail_from_output(text: str) -> str | None:
+    lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+    parts = [p for p in (next((ln for ln in reversed(lines) if ln.startswith("RESULT ")), ""),
+                         next((ln for ln in lines if not ln.startswith("RESULT ")), "")) if p]
+    return " | ".join(parts)[:200] if parts else None
+
+
 def run(argv: list[str]) -> int:
     """Run the named check, `argv[0]`, with its options and apply its mode."""
     ap = argparse.ArgumentParser(prog="lockstep check", description="run one commit check")
@@ -397,15 +407,17 @@ def run(argv: list[str]) -> int:
               "suppressions": _suppressions, "prior-art": _prior_art, "layout": _layout, "seams": _seams,
               "maintainability": _maintainability,
               "core-model": _core_model}
-    started = time.monotonic()
+    started, tee = time.monotonic(), _Tee(sys.stdout)
     try:
-        status = runner[args.name](root, args, cfg)
+        with contextlib.redirect_stdout(tee):  # type: ignore[arg-type]
+            status = runner[args.name](root, args, cfg)
     except (ValueError, TypeError, OSError, SyntaxError, yaml.YAMLError) as err:
         print(f"error: {err}", file=sys.stderr)
-        log_check_run(root, args.name, mode, 2, 2, round((time.monotonic() - started) * 1000))
+        log_check_run(root, args.name, mode, 2, 2, round((time.monotonic() - started) * 1000), detail=str(err))
         return 2
     effective = 0 if status == 1 and mode == "warn" else status
-    log_check_run(root, args.name, mode, status, effective, round((time.monotonic() - started) * 1000))
+    detail = _detail_from_output(tee.buf.getvalue()) if status != 0 else None
+    log_check_run(root, args.name, mode, status, effective, round((time.monotonic() - started) * 1000), detail=detail)
     if status == 1 and mode == "warn":
         print(f"warning: {args.name} failed (mode warn in lockstep.yaml); not blocking")
         return 0

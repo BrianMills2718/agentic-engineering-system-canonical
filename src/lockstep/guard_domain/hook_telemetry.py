@@ -1,6 +1,6 @@
 """Unified hook lifecycle telemetry writer and cross-repo `lockstep telemetry` summary.
 
-Status: Active; logs hook decisions, `would_block` daily counts, and `lockstep check` pass/block/warn firings outside the repo (excluding check_run duration from hook latency).
+Status: Active; logs hook decisions, `would_block` daily counts, and `lockstep check` pass/block/warn firings (with compact failure details) outside the repo (excluding check_run duration from hook latency).
 
 Implements: hook-telemetry/hook-lifecycle-telemetry-records-client-latency-refresh-session-start-and-aggregates-cross-repo-summaries
 """
@@ -140,6 +140,7 @@ def _summarize_repo(
     clients: Counter[str],
     all_ms: list[int],
     all_checks: dict[str, Counter[str]],
+    all_details: dict[str, list[str]],
 ) -> dict[str, Any]:
     pre: Counter[str] = Counter()
     refresh: Counter[str] = Counter()
@@ -174,6 +175,8 @@ def _summarize_repo(
             outcome = str(row.get("outcome") or "error")
             checks.setdefault(cname, Counter())[outcome] += 1
             all_checks.setdefault(cname, Counter())[outcome] += 1
+            if isinstance(det := row.get("detail"), str) and det and outcome != "pass" and det not in (b := all_details.setdefault(cname, [])):
+                b.append(det)
         else:
             pre[str(row.get("decision") or "other")] += 1
 
@@ -204,6 +207,7 @@ def summarize(state_dir: Path, ship_log_dir: Path | None = None, days: int = 7) 
     clients: Counter[str] = Counter()
     all_ms: list[int] = []
     all_checks: dict[str, Counter[str]] = {}
+    all_details: dict[str, list[str]] = {}
     repos: dict[str, dict[str, Any]] = {}
     hook_events = 0
 
@@ -213,7 +217,7 @@ def summarize(state_dir: Path, ship_log_dir: Path | None = None, days: int = 7) 
             if not rows:
                 continue
             hook_events += len(rows)
-            repos[repo_dir.name] = _summarize_repo(rows, clients, all_ms, all_checks)
+            repos[repo_dir.name] = _summarize_repo(rows, clients, all_ms, all_checks, all_details)
 
     gate_verdicts, gates = _summarize_gates(ship_log_dir or _default_ship_log_dir(), since)
     return {
@@ -225,6 +229,7 @@ def summarize(state_dir: Path, ship_log_dir: Path | None = None, days: int = 7) 
         "clients": dict(sorted(clients.items())),
         "latency": _latency_summary(all_ms),
         "checks": {c: dict(sorted(cnt.items())) for c, cnt in sorted(all_checks.items())},
+        "check_details": {c: vals[-3:] for c, vals in sorted(all_details.items()) if vals},
         "repos": repos,
         "gates": gates,
     }
@@ -246,9 +251,11 @@ def _print_plain(summary: dict[str, Any]) -> None:
         print(f"  {name}: pre({pre_txt}) refresh(rewrote={ref['rewrote']}/{ref['rewrote_files']}f noop={ref['noop']} err={ref['error']}) start(n={ss['count']} avg={ss['avg_bytes']}B){lat_txt}")
     if summary.get("checks"):
         print("check firings:")
+        details = summary.get("check_details") or {}
         for cname, counts in summary["checks"].items():
             parts = ", ".join(f"{k}={v}" for k, v in counts.items())
-            print(f"  {cname}: {parts}")
+            sample = f"  (recent: {details[cname][-1]})" if details.get(cname) else ""
+            print(f"  {cname}: {parts}{sample}")
     if summary["gates"]:
         print("ship planning verdicts:")
         for gate, counts in summary["gates"].items():
