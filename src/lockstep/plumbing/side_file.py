@@ -21,6 +21,7 @@ class SideFile(NamedTuple):
     fixed: list[str]  # path globs the edit hook refuses rather than warns about (behavior 5.1)
     guard_mode: str | None = None  # `guard.mode`: block, warn, off, or None when absent (behavior 5.1)
     guard_features: tuple[tuple[str, str], ...] = ()  # explicit per-feature `guard.<feature>` overrides
+    file_brief: bool = False  # `guard.file_brief`: opt-in once-per-session per-file handover (default off)
 
 
 def _text(value: object) -> str:
@@ -34,6 +35,7 @@ def _read(root: Path, base: str | None = None) -> dict | None:
 GUARD_MODES = ("block", "warn", "off")
 GUARD_FEATURES = ("derived_targets", "unplanned_files", "document_homes", "symbols")
 GUARD_KEYS = ("mode", *GUARD_FEATURES)
+_GUARD_BOOL_KEYS = ("file_brief",)
 _RETIRED_GUARD_KEYS = frozenset({"context_handover", "reads"})
 
 
@@ -75,6 +77,15 @@ def guard_feature_mode(side: SideFile | None, feature: str) -> str:
     return base or "warn"
 
 
+def guard_file_brief(data: dict) -> bool:
+    """`guard.file_brief` from a parsed side file: True for on/true, False when absent or off/false."""
+    section = data.get("guard")
+    if not isinstance(section, dict) or "file_brief" not in section or section["file_brief"] is None:
+        return False
+    val = section["file_brief"]
+    return val is True or (isinstance(val, str) and val.strip().lower() == "on")
+
+
 def load_side_file(root: Path, base: str | None = None) -> SideFile | None:
     """The side file at `root`, or None when the project has none.
 
@@ -86,7 +97,7 @@ def load_side_file(root: Path, base: str | None = None) -> SideFile | None:
         return None
     raw_fixed = data.get("fixed")
     fixed = [_text(g) for g in raw_fixed if _text(g)] if isinstance(raw_fixed, list) else []
-    return SideFile(fixed, guard_mode(data), tuple(sorted(guard_modes(data).items())))
+    return SideFile(fixed, guard_mode(data), tuple(sorted(guard_modes(data).items())), guard_file_brief(data))
 
 
 def _guard_setting_problems(data: dict) -> list[str]:
@@ -100,13 +111,18 @@ def _guard_setting_problems(data: dict) -> list[str]:
             mode = guard.get(key)
             if mode is not None and not isinstance(mode, bool) and mode not in GUARD_MODES:
                 problems.append(f"{SIDE_FILE}: guard.{key} is {mode!r}; it must be block, warn or off (the edit hook treats it as block).")
-        for k in sorted(set(guard) - set(GUARD_KEYS), key=str):
+        for key in _GUARD_BOOL_KEYS:
+            val = guard.get(key)
+            if val is not None and not isinstance(val, bool) and val not in ("on", "off"):
+                problems.append(f"{SIDE_FILE}: guard.{key} is {val!r}; it must be on, off, true, or false.")
+        allowed = set(GUARD_KEYS) | set(_GUARD_BOOL_KEYS)
+        for k in sorted(set(guard) - allowed, key=str):
             if k in _RETIRED_GUARD_KEYS:
                 if guard.get(k) in ("off", False):
                     continue
                 problems.append(f"{SIDE_FILE}: guard.{k} was retired; remove it from guard:.")
             else:
-                problems.append(f"{SIDE_FILE}: guard has an unknown key '{k}'; it holds only {', '.join(GUARD_KEYS)}.")
+                problems.append(f"{SIDE_FILE}: guard has an unknown key '{k}'; it holds only {', '.join((*GUARD_KEYS, *_GUARD_BOOL_KEYS))}.")
     return problems
 
 

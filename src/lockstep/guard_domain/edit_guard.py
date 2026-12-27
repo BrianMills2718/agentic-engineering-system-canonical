@@ -9,7 +9,7 @@ injection at edit time. Guard mode order: `guard.<feature>`, then `guard.mode` i
 variable overrides it), then defaults (`derived_targets` blocks, others warn unless matched by `fixed:` globs). Appends every decision
 to `hook-<date>.jsonl` outside the checkout (`log_dir()`); `--would-block [--days 14]` summarizes would-block counts.
 
-Status: Active in PreToolUse hooks (Claude, Codex, Antigravity); blocks derived targets (including generated `.importlinter` and shell writes to marked blocks), layout warns.
+Status: Active in PreToolUse hooks (Claude, Codex, Antigravity); blocks derived targets (including generated `.importlinter` and shell writes to marked blocks), warns on layout, and delegates opt-in once-per-session briefs to `file_brief`.
 
 Implements: edit-guard/a-refusal-lists-the-files-the-plan-allows
 Implements: edit-guard/antigravity-cli-hooks-run-lockstep-guard-refresh-and-session-start
@@ -24,16 +24,14 @@ Implements: edit-guard/the-edit-hook-names-the-home-of-a-misplaced-document
 from __future__ import annotations
 
 import argparse
-import datetime as dt
-import fnmatch
 import json
 import os
-import re
 import shlex
 import sys
 import time
 from collections.abc import Iterator
 from pathlib import Path
+import fnmatch
 
 from lockstep.plumbing.hook_io import (
     EDIT_TOOLS,
@@ -47,9 +45,19 @@ from lockstep.plumbing.hook_io import (
     text_after,
 )
 from lockstep.plumbing.layout_io import artifact_for_path, find_root, is_generated_doc_path
+from lockstep.guard_domain.file_brief import brief_for_edit
 from lockstep.guard_domain.shell_targets import written_paths
 from lockstep.plumbing.side_file import guard_feature_mode, load_side_file
-from lockstep.guard_domain.hook_telemetry import LOG_DIR_ENV as LOG_DIR_ENV, append_event, log_dir, main_checkout as _main_checkout
+from lockstep.guard_domain.hook_telemetry import (
+    LOG_DIR as LOG_DIR,
+    LOG_DIR_ENV as LOG_DIR_ENV,
+    OLD_LOG_DIR as OLD_LOG_DIR,
+    append_event,
+    log_dir as log_dir,
+    main_checkout as _main_checkout,
+    print_would_block_counts,
+    would_block_counts as would_block_counts,
+)
 from lockstep.checks_domain.check_layout import allowed_listing, unplanned_reason
 
 # Prefixed to the refusal text when the hook only warns (decision D7).
@@ -62,9 +70,6 @@ _LAYOUT_POINTER = ("Run `uv run lockstep show <file>` to see a file's requiremen
 _CALL_ID: str | None = None
 _LAST: dict = {}
 _PENDING: list = []
-
-LOG_DIR = ".lockstep"  # the guard's old in-checkout log folder (Q23); `--would-block` still counts what is there
-OLD_LOG_DIR = ".pcw"  # where it logged before that; still counted
 
 
 def log(root: Path, record: dict) -> None:
@@ -359,10 +364,31 @@ def _edit_one(call: dict, path: Path, start: Path, root: Path | None) -> dict | 
     return _first_deny([_derived, lambda: _out_of_place(root, rel, has_layout=True), _symbols])
 
 
+def _maybe_file_brief(call: dict, paths: list[tuple[Path, Path, Path | None]]) -> dict | None:
+    """Emit an opt-in once-per-session file brief only after every edited path is allowed with no deny or warning."""
+    for path, start, root in paths:
+        active = root or _side_root(start)
+        if active is None or not (rel := _rel_in_root(active, path)):
+            continue
+        try:
+            side = load_side_file(active)
+        except ValueError:
+            continue
+        if side is None or not side.file_brief:
+            continue
+        if brief := brief_for_edit(active, path, rel, session_id=call.get("session_id")):
+            log(active, {"tool": call.get("tool_name"), "files": [rel], "decision": "allow", "why": "file_brief"})
+            return _out("allow", None, brief)
+    return None
+
+
 def decide(call: dict) -> dict | None:
     if (command := shell_command(call)) is not None:
         return decide_shell(call, command)
-    return _first_deny((lambda p=p, s=s, r=r: _edit_one(call, p, s, r)) for p, s, r in _enabled_edit_paths(call))
+    paths = list(_enabled_edit_paths(call))
+    if outcome := _first_deny((lambda p=p, s=s, r=r: _edit_one(call, p, s, r)) for p, s, r in paths):
+        return outcome
+    return _maybe_file_brief(call, paths)
 
 
 def _out_of_place(root: Path, rel: str, *, has_layout: bool = True) -> dict | None:
@@ -398,45 +424,6 @@ def _out(decision: str, reason: str | None, extra: str | None = None) -> dict:
     return {"hookSpecificOutput": hso}
 
 
-def would_block_counts(root: Path, days: int = 14) -> dict[str, int]:
-    """Per day (ISO date), how many hook decisions in the last `days` days were would_block; days with none are left out."""
-    since = dt.date.today() - dt.timedelta(days=days - 1)
-    counts: dict[str, int] = {}
-    repository = str(_main_checkout(root))
-    folders = dict.fromkeys(f.resolve() for f in (log_dir(root), root / LOG_DIR, root / OLD_LOG_DIR))
-    for path in sorted(p for folder in folders for p in folder.glob("hook-*.jsonl")):
-        day = path.stem.removeprefix("hook-")
-        try:
-            if dt.date.fromisoformat(day) < since:
-                continue
-        except ValueError:
-            continue
-        for line in path.read_text(encoding="utf-8").splitlines():
-            try:
-                rec = json.loads(line)
-                if rec.get("decision") == "would_block" and rec.get("repository", repository) == repository:
-                    counts[day] = counts.get(day, 0) + 1
-            except (ValueError, AttributeError):
-                continue
-    return counts
-
-
-def _print_counts(argv: list[str]) -> int:
-    parser = argparse.ArgumentParser(prog="lockstep-hook --would-block",
-                                     description="Per-day count of edits the hook would have refused (warn mode).")
-    parser.add_argument("--would-block", action="store_true")
-    parser.add_argument("--days", type=int, default=14)
-    args = parser.parse_args(argv)
-    root = find_root(Path.cwd()) or Path.cwd()
-    counts = would_block_counts(root, args.days)
-    today = dt.date.today()
-    for back in range(args.days - 1, -1, -1):
-        day = (today - dt.timedelta(days=back)).isoformat()
-        print(f"{day} {counts.get(day, 0)}")
-    print(f"total {sum(counts.values())} would_block in {args.days} days ({log_dir(root)})")
-    return 0
-
-
 _COMMAND_CHARS = 500
 
 
@@ -462,7 +449,7 @@ from lockstep.plumbing.hook_clients import format_client_result as _format_clien
 
 def main() -> int:
     if "--would-block" in sys.argv[1:]:
-        return _print_counts(sys.argv[1:])
+        return print_would_block_counts(sys.argv[1:], find_root(Path.cwd()) or Path.cwd())
     t0 = time.monotonic()
     parser = argparse.ArgumentParser(prog="lockstep-hook")
     parser.add_argument("--client", choices=("claude", "codex", "openhands", "antigravity"), default="claude")
