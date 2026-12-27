@@ -19,6 +19,7 @@ DOMAINS = (
     "src/aes_addons/plan_fidelity/",
     "src/aes_addons/full_checks/",
     "src/aes_addons/seams/",
+    "src/aes_addons/feedback_triage/",
 )
 FIXED_DOMAINS = (
     "src/lockstep/ship_domain/*",
@@ -28,6 +29,7 @@ FIXED_DOMAINS = (
     "src/aes_addons/plan_fidelity/*",
     "src/aes_addons/full_checks/*",
     "src/aes_addons/seams/*",
+    "src/aes_addons/feedback_triage/*",
 )
 
 

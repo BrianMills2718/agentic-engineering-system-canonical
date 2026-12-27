@@ -20,6 +20,7 @@ _CLI_USAGE = (
     "  refresh       refresh declared source-owned fact projections\n"
     "  session-start emit deterministic SessionStart orientation and stale-checkout warning\n"
     "  telemetry     summarize Lockstep hook lifecycle and ship gate telemetry across repos\n"
+    "  feedback      triage non-pass telemetry firings (catch/false-alarm) and provenanced local feedback items\n"
     "  record-tree   record the tested git tree for `lockstep status`\n"
     "  contract-lock refuse deleting or weakening a user-visible contract test (`--base REF`)\n"
     "  criteria-coverage refuse a listed ask with no requirement or dropped without a cut (`--base REF`)\n"
@@ -30,6 +31,7 @@ _SUBCOMMANDS = {
     "refresh": ("lockstep.refresh_cli", "refresh_cli"),
     "session-start": ("lockstep.guard_domain.session_start", "session_start_cli"),
     "telemetry": ("lockstep.guard_domain.hook_telemetry", "telemetry_cli"),
+    "feedback": ("aes_addons.feedback_triage.feedback_triage", "main"),
     "init": ("lockstep.guard_domain.init_repo", "init_cli"),
     "doctor": ("lockstep.guard_domain.repo_doctor", "doctor_cli"),
     "upgrade": ("lockstep.guard_domain.repo_doctor", "upgrade_cli"),

@@ -50,6 +50,7 @@ maintainability:
     - src/aes_addons/full_checks
     - src/aes_addons/seams
     - src/aes_addons/plan_fidelity
+    - src/aes_addons/feedback_triage
     modules:
     - yaml
     allow: []
@@ -62,6 +63,7 @@ governed:
 - src/aes_addons/plan_fidelity/
 - src/aes_addons/full_checks/
 - src/aes_addons/seams/
+- src/aes_addons/feedback_triage/
 fixed:
 - src/lockstep/ship_domain/*
 - src/lockstep/guard_domain/*
@@ -70,6 +72,7 @@ fixed:
 - src/aes_addons/plan_fidelity/*
 - src/aes_addons/full_checks/*
 - src/aes_addons/seams/*
+- src/aes_addons/feedback_triage/*
 generated_wiki: true
 file_index: true
 document_homes:

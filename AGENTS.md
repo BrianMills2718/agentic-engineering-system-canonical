@@ -61,6 +61,7 @@ Architecture layers ([docs/architecture/model.c4](docs/architecture/model.c4) �
 - `src/aes_addons/seams/` — opt-in Python component seam boundary checker (`lockstep check seams`).
 - `src/aes_addons/worktree_cleanup/` — 1-behavior worktree-cleanup add-on modules (governed by convention alongside core domains).
 - `src/aes_addons/plan_fidelity/` — optional upfront task-plan and diff-vs-ask fidelity add-on (governed by convention alongside core domains).
+- `src/aes_addons/feedback_triage/` — optional offline telemetry catch/false-alarm triage and local `agent-feedback.v1` queue (`lockstep feedback`, governed by convention alongside core domains).
 
 Every behavior capability (`openspec/specs/*/spec.md`) with its 1-to-1 module link, plain-English `Status:`, and the live **Projection Flow Map** is indexed automatically in [docs/INDEX.md](docs/INDEX.md).
 
