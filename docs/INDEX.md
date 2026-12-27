@@ -30,7 +30,7 @@
 
 ## Capabilities & Behaviors
 
-**47 capabilities** (47 implemented and tested; computed automatically from `openspec/specs/`, code, and tests).
+**48 capabilities** (48 implemented and tested; computed automatically from `openspec/specs/`, code, and tests).
 
 *Grouped by code folder (heading projected from each folder's `__init__.py`). Each row projects `What it does` from the spec's `## Purpose`, `Status` from the Python file's `Status:` docstring line, and `Coverage` from `Implements:` / `@pytest.mark.req` links (plus configured `lockstep.yaml` check mode).*
 
@@ -56,13 +56,14 @@
 
 ### Guarding edits, hooks, and repo setup
 
-*5 behaviors · group heading projected from [`src/lockstep/guard_domain/__init__.py`](../src/lockstep/guard_domain/__init__.py).*
+*6 behaviors · group heading projected from [`src/lockstep/guard_domain/__init__.py`](../src/lockstep/guard_domain/__init__.py).*
 
 | Behavior | What it does (from spec) | Status (from code) | Coverage (computed) | Source links |
 | --- | --- | --- | --- | --- |
 | [edit-guard](../openspec/specs/edit-guard/spec.md) | Stops agents from hand-editing generated files, misplaced docs, or unplanned code files before the edit happens. | Active in PreToolUse hooks (Claude, Codex, Antigravity); blocks derived targets (including generated `.importlinter` and shell writes to marked blocks), layo... | implemented and tested | [spec](../openspec/specs/edit-guard/spec.md) · [`edit_guard.py`](../src/lockstep/guard_domain/edit_guard.py) · [`test_edit_guard.py`](../tests/guard/test_edit_guard.py), [`test_lockstep_layout_plan.py`](../tests/lockstep/test_lockstep_layout_plan.py) (+2 more) |
 | [hook-telemetry](../openspec/specs/hook-telemetry/spec.md) | Logs every agent hook decision and timing outside the repo so you can review how often rules fire. | Active; logs hook decisions and `lockstep check` pass/block/warn firings outside the repo (excluding check_run duration from hook latency). | implemented and tested | [spec](../openspec/specs/hook-telemetry/spec.md) · [`hook_telemetry.py`](../src/lockstep/guard_domain/hook_telemetry.py) · [`test_hook_telemetry.py`](../tests/guard/test_hook_telemetry.py) |
 | [init-repo](../openspec/specs/init-repo/spec.md) | Sets up Lockstep (`lockstep.yaml`, git hooks, and editor hooks) in an existing repository without overwriting your files. | Active on Windows and Linux; resolves editable-repo HEAD, installs `profile: lean`, editor hooks, and native `.githooks/pre-push` (auto-activating `core.hook... | implemented and tested | [spec](../openspec/specs/init-repo/spec.md) · [`init_repo.py`](../src/lockstep/guard_domain/init_repo.py) · [`test_init_repo.py`](../tests/guard/test_init_repo.py), [`test_starter_template.py`](../tests/guard/test_starter_template.py) |
+| [repo-doctor](../openspec/specs/repo-doctor/spec.md) | Offline repository health diagnostic (`lockstep doctor`) and deterministic canonical pin updater (`lockstep upgrade`) so consumer repositories neve... | Active on Windows and Linux; diagnoses config, active git hooks (including linked worktrees), editor hooks, canonical pin alignment, host tools, and optional... | implemented and tested | [spec](../openspec/specs/repo-doctor/spec.md) · [`repo_doctor.py`](../src/lockstep/guard_domain/repo_doctor.py) · [`test_repo_doctor.py`](../tests/guard/test_repo_doctor.py) |
 | [session-start](../openspec/specs/session-start/spec.md) | Hands the agent the project index, stale-branch warnings, and unfinished goals automatically when a session starts. | Active in SessionStart hooks; injects `docs/INDEX.md` (capped by `max_index_bytes`, default 8000; retired legacy `generated/` lookup) and stale-checkout warn... | implemented and tested | [spec](../openspec/specs/session-start/spec.md) · [`session_start.py`](../src/lockstep/guard_domain/session_start.py) · [`test_polyrepo_docmeta_session_start.py`](../tests/lockstep/test_polyrepo_docmeta_session_start.py), [`test_starter_template.py`](../tests/guard/test_starter_template.py) |
 | [shell-targets](../openspec/specs/shell-targets/spec.md) | Reads shell commands to tell which files a command writes to and which commands are safe read-only checks. | Active inside PreToolUse/PostToolUse hooks; uses AST target resolution for inline `python -c` writes and skips refresh on read-only shell commands. | implemented and tested | [spec](../openspec/specs/shell-targets/spec.md) · [`shell_targets.py`](../src/lockstep/guard_domain/shell_targets.py) · [`test_shell_targets.py`](../tests/guard/test_shell_targets.py) |
 

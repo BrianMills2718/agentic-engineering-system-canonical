@@ -10,6 +10,8 @@ _CLI_USAGE = (
     "usage: lockstep <command> [args...]\n\n"
     "commands:\n"
     "  init          install Lockstep config and hooks in a repository\n"
+    "  doctor        diagnose Lockstep config, active git/editor hooks, pin alignment, and host tools\n"
+    "  upgrade       update pinned canonical Lockstep refs across hooks, lockstep.yaml, and pyproject.toml\n"
     "  check [NAME]  whole-tree plan check, or one commit check (trace, arch, test-first, sources, docmeta, project, ...)\n"
     "  pre-push      run the cross-platform default pre-push Lockstep check suite\n"
     "  seams scaffold create stub `__init__.py` files for missing declared seams\n"
@@ -29,6 +31,8 @@ _SUBCOMMANDS = {
     "session-start": ("lockstep.guard_domain.session_start", "session_start_cli"),
     "telemetry": ("lockstep.guard_domain.hook_telemetry", "telemetry_cli"),
     "init": ("lockstep.guard_domain.init_repo", "init_cli"),
+    "doctor": ("lockstep.guard_domain.repo_doctor", "doctor_cli"),
+    "upgrade": ("lockstep.guard_domain.repo_doctor", "upgrade_cli"),
     "record-tree": ("lockstep.checks_domain.status_report", "record_tree_cli"),
     "status": ("lockstep.checks_cli", "run_status"),
     "show": ("lockstep.checks_cli", "run_show"),

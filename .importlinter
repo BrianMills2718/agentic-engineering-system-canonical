@@ -414,6 +414,7 @@ forbidden_modules =
     lockstep.checks_cli
     lockstep.cli
     lockstep.guard_domain.init_repo
+    lockstep.guard_domain.repo_doctor
     lockstep.guard_domain.session_start
     lockstep.refresh_cli
     lockstep.ship_domain
@@ -430,6 +431,7 @@ forbidden_modules =
     lockstep.cli
     lockstep.guard_domain.edit_guard
     lockstep.guard_domain.init_repo
+    lockstep.guard_domain.repo_doctor
     lockstep.guard_domain.session_start
     lockstep.guard_domain.shell_targets
     lockstep.refresh_cli
@@ -441,6 +443,24 @@ allow_indirect_imports = True
 name = lockstep.guard_domain.init_repo imports only what the diagram allows
 type = forbidden
 source_modules = lockstep.guard_domain.init_repo
+forbidden_modules =
+    aes_addons
+    lockstep.checks_cli
+    lockstep.cli
+    lockstep.guard_domain.edit_guard
+    lockstep.guard_domain.hook_telemetry
+    lockstep.guard_domain.repo_doctor
+    lockstep.guard_domain.session_start
+    lockstep.guard_domain.shell_targets
+    lockstep.refresh_cli
+    lockstep.ship_domain
+    lockstep.verify
+allow_indirect_imports = True
+
+[importlinter:contract:lockstep.guard_domain.repo_doctor]
+name = lockstep.guard_domain.repo_doctor imports only what the diagram allows
+type = forbidden
+source_modules = lockstep.guard_domain.repo_doctor
 forbidden_modules =
     aes_addons
     lockstep.checks_cli
@@ -464,6 +484,7 @@ forbidden_modules =
     lockstep.cli
     lockstep.guard_domain.edit_guard
     lockstep.guard_domain.init_repo
+    lockstep.guard_domain.repo_doctor
     lockstep.guard_domain.shell_targets
     lockstep.refresh_cli
     lockstep.ship_domain
@@ -481,6 +502,7 @@ forbidden_modules =
     lockstep.guard_domain.edit_guard
     lockstep.guard_domain.hook_telemetry
     lockstep.guard_domain.init_repo
+    lockstep.guard_domain.repo_doctor
     lockstep.guard_domain.session_start
     lockstep.refresh_cli
     lockstep.ship_domain
