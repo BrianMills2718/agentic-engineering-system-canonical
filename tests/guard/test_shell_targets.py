@@ -185,3 +185,35 @@ def test_shell_c_redirects_copy_into_dir_and_mutating_readonly_commands(tmp_path
     # Dynamic write target fails closed (falls back to scanning path words).
     cmd_dyn = 'python -c \'import sys; open(sys.argv[1], "w").write("docs/generated/files.md")\''
     assert (tmp_path / "docs/generated/files.md") in written_paths(cmd_dyn, tmp_path)
+
+
+def test_powershell_and_external_python_writes_do_not_false_alarm(tmp_path):
+    """Telemetry regressions: PowerShell Set-Location/$var, Path.with_name, TemporaryDirectory, external loops, and globs."""
+    # 1. PowerShell Set-Location updates cwd so writes outside the repo resolve there, not inside cwd.
+    other = tmp_path / "other"
+    other.mkdir()
+    assert written_paths(f"Set-Location {other}\necho hi > docs/INDEX.md", tmp_path) == [other / "docs/INDEX.md"]
+
+    # 2. PowerShell `& "python.exe" -c` with Path.with_name resolves external target without flagging repo root.
+    ext = (tmp_path / "ext_scratch").resolve()
+    cmd_with_name = (
+        f'& "python.exe" -c "from pathlib import Path; p = Path(r\'{ext}/in.md\'); '
+        'out = p.with_name(\'out.md\'); out.write_text(\'ok\')"'
+    )
+    assert [p.resolve() for p in written_paths(cmd_with_name, tmp_path / "repo")] == [(ext / "out.md").resolve()]
+
+    # 3. tempfile.TemporaryDirectory writes resolve outside repo.
+    cmd_tmp = 'python -c "import tempfile; from pathlib import Path\nwith tempfile.TemporaryDirectory() as td:\n    (Path(td) / \'proposal.md\').write_text(\'x\')"'
+    assert all(tmp_path not in p.parents for p in written_paths(cmd_tmp, tmp_path))
+
+    # 4. External absolute base with dynamic loop filename stays outside repo without scraping read-only strings.
+    cmd_loop = (
+        f'python -c "from pathlib import Path; out = Path(r\'{ext}\');\n'
+        'for fn in [\'a/b.md\']:\n    (out / fn).write_text(\'docs/generated/files.md\')"'
+    )
+    assert all((tmp_path / "repo") not in p.parents for p in written_paths(cmd_loop, tmp_path / "repo"))
+
+    # 5. PowerShell `$base = "..."` expands inside double-quoted `python -c` and globs like `*/proposal.md` are ignored.
+    cmd_ps = f'$base = "{ext}"\npython -c "from pathlib import Path; (Path(r\'$base\') / \'note.md\').write_text(\'docs/generated/files.md\')"'
+    assert [p.resolve() for p in written_paths(cmd_ps, tmp_path / "repo")] == [(ext / "note.md").resolve()]
+    assert written_paths('python -c "open(x, \'w\').write(\'*/proposal.md\')"', tmp_path) == []

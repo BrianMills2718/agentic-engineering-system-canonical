@@ -234,14 +234,16 @@ def test_commit_checks_record_pass_warn_and_block_firings_and_summarize(tmp_path
     assert log_file.is_file()
     rows = [json.loads(line) for line in log_file.read_text(encoding="utf-8").splitlines() if line.strip()]
     by_check = {r["check"]: r for r in rows if r.get("event") == "check_run"}
-    assert by_check["docmeta"]["outcome"] == "pass" and by_check["docmeta"]["effective_exit"] == 0
+    assert by_check["docmeta"]["outcome"] == "pass" and by_check["docmeta"]["effective_exit"] == 0 and "detail" not in by_check["docmeta"]
     assert by_check["docs"]["outcome"] == "warn" and by_check["docs"]["exit_code"] == 1 and by_check["docs"]["effective_exit"] == 0
     assert by_check["sources"]["outcome"] == "block" and by_check["sources"]["exit_code"] == 1 and by_check["sources"]["effective_exit"] == 1
+    assert "detail" in by_check["docs"] and "RESULT docs" in by_check["docs"]["detail"]
+    assert "detail" in by_check["sources"] and "RESULT sources" in by_check["sources"]["detail"]
     assert all(isinstance(r["elapsed_ms"], int) and r["elapsed_ms"] >= 0 for r in by_check.values())
 
     rc_plain = telemetry_cli(["--days", "7", "--state-dir", str(state_dir), "--ship-log-dir", str(tmp_path / "empty")])
     plain = capsys.readouterr().out
-    assert rc_plain == 0 and "check firings:" in plain and "sources: block=1" in plain and "docs: warn=1" in plain
+    assert rc_plain == 0 and "check firings:" in plain and "sources: block=1" in plain and "docs: warn=1" in plain and "(recent:" in plain
 
     rc_json = telemetry_cli(["--days", "7", "--state-dir", str(state_dir), "--ship-log-dir", str(tmp_path / "empty"), "--json"])
     payload = json.loads(capsys.readouterr().out)
@@ -249,5 +251,6 @@ def test_commit_checks_record_pass_warn_and_block_firings_and_summarize(tmp_path
     assert payload["checks"]["docmeta"]["pass"] == 1
     assert payload["checks"]["docs"]["warn"] == 1
     assert payload["checks"]["sources"]["block"] == 1
+    assert payload["check_details"]["sources"] and payload["check_details"]["docs"]
     # check_run durations do not pollute hook latency summary (no pre_tool/post_refresh/session_start rows here).
     assert payload["repos"][repo.name]["latency"] is None
