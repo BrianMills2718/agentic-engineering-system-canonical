@@ -28,8 +28,9 @@ addons:
     - docs/generated/wiki/results.md
   plan-fidelity:
     mode: warn
+    require_plan_lines: 60
 maintainability:
-  max_prod_lines: 13200
+  max_prod_lines: 13600
   total_mode: block
   max_file_bytes: 80000
   file_mode: block
@@ -44,6 +45,7 @@ maintainability:
     - src/lockstep/ship_domain
     - src/aes_addons/full_checks
     - src/aes_addons/seams
+    - src/aes_addons/plan_fidelity
     modules:
     - yaml
     allow: []

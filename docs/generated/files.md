@@ -18,7 +18,8 @@ Tracked files grouped by area, with one-line summaries (and top-level Python exp
 | [src/aes_addons/full_checks/check_test_first.py](../../src/aes_addons/full_checks/check_test_first.py) | Test-first check: a test for a scenario new since the base revision must fail on the base source, · Exports: `PytestUnavailable`, `Result`, `check` |
 | [src/aes_addons/plan_fidelity/__init__.py](../../src/aes_addons/plan_fidelity/__init__.py) | Checking code diffs against written task plans (optional add-on). |
 | [src/aes_addons/plan_fidelity/__main__.py](../../src/aes_addons/plan_fidelity/__main__.py) | Run the plan-fidelity add-on: `python -m aes_addons.plan_fidelity`. |
-| [src/aes_addons/plan_fidelity/plan_fidelity.py](../../src/aes_addons/plan_fidelity/plan_fidelity.py) | Lightweight upfront task-plan contract and stdlib HTTP diff-vs-ask fidelity verifier (optional add-on). · Exports: `pre_push_check` |
+| [src/aes_addons/plan_fidelity/plan_contract.py](../../src/aes_addons/plan_fidelity/plan_contract.py) | Offline upfront task-plan contract: strict config, scaffolding, failure-modes validation, and changed-line thresholding. · Exports: `FidelityError`, `PlanFidelityConfig`, `load_config`, `validate_plan_text`, `resolve_merge_base`, `branch_changed_files` (+5) |
+| [src/aes_addons/plan_fidelity/plan_fidelity.py](../../src/aes_addons/plan_fidelity/plan_fidelity.py) | Stdlib HTTP diff-vs-ask fidelity verifier and CLI entrypoint (optional add-on). · Exports: `pre_push_check` |
 | [src/aes_addons/seams/__init__.py](../../src/aes_addons/seams/__init__.py) | Opt-in Python component seam boundary checker (`lockstep check seams`). |
 | [src/aes_addons/seams/check_seams.py](../../src/aes_addons/seams/check_seams.py) | Static AST check and stub scaffolder for Python-native component seams (`lockstep check seams`). · Exports: `Finding`, `Result`, `declared_seams`, `check`, `scaffold_seams`, `scaffold_cli` |
 | [src/aes_addons/worktree_cleanup/__init__.py](../../src/aes_addons/worktree_cleanup/__init__.py) | Cleaning up git worktrees (optional add-on). |
@@ -99,6 +100,7 @@ Tracked files grouped by area, with one-line summaries (and top-level Python exp
 
 | File | Summary |
 | --- | --- |
+| [tests/aes_addons/test_plan_contract.py](../../tests/aes_addons/test_plan_contract.py) | Tests for `aes_addons.plan_fidelity.plan_contract` (config validation, failure modes, offline line threshold). |
 | [tests/aes_addons/test_plan_fidelity.py](../../tests/aes_addons/test_plan_fidelity.py) | Tests for the optional `aes_addons.plan_fidelity` add-on (upfront task plan + stdlib diff fidelity check). |
 | [tests/aes_addons/test_worktree_cleanup.py](../../tests/aes_addons/test_worktree_cleanup.py) | Tests for the worktree-cleanup add-on against a throwaway repository, a bare remote and linked worktrees. |
 | [tests/aes_addons/test_worktree_usage_platform.py](../../tests/aes_addons/test_worktree_usage_platform.py) | Cross-platform tests for `worktree_usage` (runs on Windows as well as Linux). |
@@ -205,7 +207,8 @@ Tracked files grouped by area, with one-line summaries (and top-level Python exp
 | [openspec/specs/hook-telemetry/spec.md](../../openspec/specs/hook-telemetry/spec.md) | Logs every agent hook decision and timing outside the repo so you can review how often rules fire. |
 | [openspec/specs/init-repo/spec.md](../../openspec/specs/init-repo/spec.md) | Sets up Lockstep (`lockstep.yaml`, git hooks, and editor hooks) in an existing repository without overwriting your files. |
 | [openspec/specs/intent-gate/spec.md](../../openspec/specs/intent-gate/spec.md) | Checks that non-trivial proposals record the user's exact request, shortcuts left out, and a cold-read review receipt. |
-| [openspec/specs/plan-fidelity/spec.md](../../openspec/specs/plan-fidelity/spec.md) | Provides an optional, lightweight upfront task-plan contract (`docs/planning/task-plan.md` or changed OpenSpec `proposal.md`) and a configurable diff-vs-ask... |
+| [openspec/specs/plan-contract/spec.md](../../openspec/specs/plan-contract/spec.md) | Offline upfront task-plan contract (`docs/planning/task-plan.md` or changed OpenSpec `proposal.md`): strict `addons.plan-fidelity` config validation via... |
+| [openspec/specs/plan-fidelity/spec.md](../../openspec/specs/plan-fidelity/spec.md) | Provides the opt-in stdlib HTTP diff-vs-ask fidelity verifier (`addons.plan-fidelity` in `lockstep.yaml`) paired with offline `plan-contract` validation to... |
 | [openspec/specs/prior-art/spec.md](../../openspec/specs/prior-art/spec.md) | Checks that proposals adding new requirements checked existing off-the-shelf tools first before building custom code. |
 | [openspec/specs/privacy-gate/spec.md](../../openspec/specs/privacy-gate/spec.md) | Blocks pushing unread commits to public GitHub repos until a privacy check has been recorded for the exact commit. |
 | [openspec/specs/project-docstrings/spec.md](../../openspec/specs/project-docstrings/spec.md) | Copies short requirement summaries from specs into code docstrings and updates plan progress blocks. |
