@@ -1,6 +1,6 @@
 """Unified hook lifecycle telemetry writer and cross-repo `lockstep telemetry` summary.
 
-Status: Active; logs hook decisions and `lockstep check` pass/block/warn firings outside the repo (excluding check_run duration from hook latency).
+Status: Active; logs hook decisions, `would_block` daily counts, and `lockstep check` pass/block/warn firings outside the repo (excluding check_run duration from hook latency).
 
 Implements: hook-telemetry/hook-lifecycle-telemetry-records-client-latency-refresh-session-start-and-aggregates-cross-repo-summaries
 """
@@ -26,6 +26,47 @@ from lockstep.plumbing.hook_io import (
 )
 
 _DECISIONS = ("pass", "allow", "would_block", "deny")
+LOG_DIR = ".lockstep"  # the guard's old in-checkout log folder (Q23); `--would-block` still counts what is there
+OLD_LOG_DIR = ".pcw"  # where it logged before that; still counted
+
+
+def would_block_counts(root: Path, days: int = 14) -> dict[str, int]:
+    """Per day (ISO date), how many hook decisions in the last `days` days were would_block; days with none are left out."""
+    since = dt.date.today() - dt.timedelta(days=days - 1)
+    counts: dict[str, int] = {}
+    repository = str(main_checkout(root))
+    folders = dict.fromkeys(f.resolve() for f in (log_dir(root), root / LOG_DIR, root / OLD_LOG_DIR))
+    for path in sorted(p for folder in folders for p in folder.glob("hook-*.jsonl")):
+        day = path.stem.removeprefix("hook-")
+        try:
+            if dt.date.fromisoformat(day) < since:
+                continue
+        except ValueError:
+            continue
+        for line in path.read_text(encoding="utf-8").splitlines():
+            try:
+                rec = json.loads(line)
+                if rec.get("decision") == "would_block" and rec.get("repository", repository) == repository:
+                    counts[day] = counts.get(day, 0) + 1
+            except (ValueError, AttributeError):
+                continue
+    return counts
+
+
+def print_would_block_counts(argv: list[str], root: Path) -> int:
+    """Print per-day `would_block` totals for `lockstep-hook --would-block [--days N]`."""
+    parser = argparse.ArgumentParser(prog="lockstep-hook --would-block",
+                                     description="Per-day count of edits the hook would have refused (warn mode).")
+    parser.add_argument("--would-block", action="store_true")
+    parser.add_argument("--days", type=int, default=14)
+    args = parser.parse_args(argv)
+    counts = would_block_counts(root, args.days)
+    today = dt.date.today()
+    for back in range(args.days - 1, -1, -1):
+        day = (today - dt.timedelta(days=back)).isoformat()
+        print(f"{day} {counts.get(day, 0)}")
+    print(f"total {sum(counts.values())} would_block in {args.days} days ({log_dir(root)})")
+    return 0
 
 
 def _default_ship_log_dir() -> Path:

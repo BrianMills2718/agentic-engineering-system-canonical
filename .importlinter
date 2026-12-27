@@ -421,6 +421,24 @@ forbidden_modules =
     lockstep.verify
 allow_indirect_imports = True
 
+[importlinter:contract:lockstep.guard_domain.file_brief]
+name = lockstep.guard_domain.file_brief imports only what the diagram allows
+type = forbidden
+source_modules = lockstep.guard_domain.file_brief
+forbidden_modules =
+    aes_addons
+    lockstep.checks_cli
+    lockstep.cli
+    lockstep.guard_domain.edit_guard
+    lockstep.guard_domain.init_repo
+    lockstep.guard_domain.repo_doctor
+    lockstep.guard_domain.session_start
+    lockstep.guard_domain.shell_targets
+    lockstep.refresh_cli
+    lockstep.ship_domain
+    lockstep.verify
+allow_indirect_imports = True
+
 [importlinter:contract:lockstep.guard_domain.hook_telemetry]
 name = lockstep.guard_domain.hook_telemetry imports only what the diagram allows
 type = forbidden
@@ -430,6 +448,7 @@ forbidden_modules =
     lockstep.checks_cli
     lockstep.cli
     lockstep.guard_domain.edit_guard
+    lockstep.guard_domain.file_brief
     lockstep.guard_domain.init_repo
     lockstep.guard_domain.repo_doctor
     lockstep.guard_domain.session_start
@@ -448,6 +467,7 @@ forbidden_modules =
     lockstep.checks_cli
     lockstep.cli
     lockstep.guard_domain.edit_guard
+    lockstep.guard_domain.file_brief
     lockstep.guard_domain.hook_telemetry
     lockstep.guard_domain.repo_doctor
     lockstep.guard_domain.session_start
@@ -466,6 +486,7 @@ forbidden_modules =
     lockstep.checks_cli
     lockstep.cli
     lockstep.guard_domain.edit_guard
+    lockstep.guard_domain.file_brief
     lockstep.guard_domain.hook_telemetry
     lockstep.guard_domain.session_start
     lockstep.guard_domain.shell_targets
@@ -483,6 +504,7 @@ forbidden_modules =
     lockstep.checks_cli
     lockstep.cli
     lockstep.guard_domain.edit_guard
+    lockstep.guard_domain.file_brief
     lockstep.guard_domain.init_repo
     lockstep.guard_domain.repo_doctor
     lockstep.guard_domain.shell_targets
@@ -500,6 +522,7 @@ forbidden_modules =
     lockstep.checks_cli
     lockstep.cli
     lockstep.guard_domain.edit_guard
+    lockstep.guard_domain.file_brief
     lockstep.guard_domain.hook_telemetry
     lockstep.guard_domain.init_repo
     lockstep.guard_domain.repo_doctor

@@ -125,13 +125,16 @@ flowchart TD
 ```mermaid
 flowchart TD
     ls_guard_edit_guard["Edit guard (lockstep.guard_domain.edit_guard)"]
+    ls_guard_file_brief["File brief handover (lockstep.guard_domain.file_brief)"]
     ls_guard_hook_telemetry["Hook telemetry (lockstep.guard_domain.hook_telemetry)"]
     ls_guard_init_repo["Init repo (lockstep.guard_domain.init_repo)"]
     ls_guard_repo_doctor["Repo doctor & upgrade (lockstep.guard_domain.repo_doctor)"]
     ls_guard_session_start["Session start (lockstep.guard_domain.session_start)"]
     ls_guard_shell_targets["Shell targets (lockstep.guard_domain.shell_targets)"]
+    ls_guard_edit_guard -->|"emits once-per-session file brief"| ls_guard_file_brief
     ls_guard_edit_guard -->|"records hook decisions"| ls_guard_hook_telemetry
     ls_guard_edit_guard -->|"parses shell write paths"| ls_guard_shell_targets
+    ls_guard_file_brief -->|"stores per-session dedupe state"| ls_guard_hook_telemetry
     ls_guard_repo_doctor -->|"reuses canonical source URL & default pin"| ls_guard_init_repo
     ls_guard_session_start -->|"records session starts"| ls_guard_hook_telemetry
 ```

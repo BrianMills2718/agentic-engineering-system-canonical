@@ -1,6 +1,6 @@
 """Show what one source file must keep true: the requirements its docstrings implement, with their text and scenarios.
 
-Status: Active read-only CLI helper; inspects one file or lists configured check modes without editing files.
+Status: Active read-only CLI helper; inspects one file or lists configured check/guard modes (including `guard.file_brief`) without editing files.
 
 Implements: check-show/project-status-and-show-are-lockstep-commands
 Implements: check-show/show-prints-what-a-file-must-keep-true
@@ -128,10 +128,11 @@ def parts(repo: Path) -> list[Part]:
              for key in config.PLANNING_KEYS]
     if "validator" in planning:
         rows.append(Part("planning.validator", str(planning["validator"])))
-    from lockstep.plumbing.side_file import guard_mode, guard_modes
+    from lockstep.plumbing.side_file import guard_file_brief, guard_mode, guard_modes
     rows.append(Part("guard.mode", guard_mode(data) or "warn (default)"))
     for key, mode in sorted(guard_modes(data).items()):
         rows.append(Part(f"guard.{key}", mode))
+    rows.append(Part("guard.file_brief", "on" if guard_file_brief(data) else "off"))
     rows += [Part(name, "per-repository control unavailable") for name in NOT_BUILT]
     return rows
 

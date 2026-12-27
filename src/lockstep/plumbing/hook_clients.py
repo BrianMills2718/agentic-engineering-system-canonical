@@ -48,7 +48,9 @@ def normalize_antigravity(payload: dict) -> dict:
     raw_cwd = payload.get("cwd")
     # Antigravity invokes hooks with cwd=.agents and hooks.json runs `cd ..`; prefer os.getcwd() over `.agents`.
     cwd = os.getcwd() if (not raw_cwd or Path(str(raw_cwd)).name == ".agents") else raw_cwd
-    base = {"cwd": cwd, "tool_use_id": tool_call.get("id") or payload.get("tool_use_id")}
+    base: dict = {"cwd": cwd, "tool_use_id": tool_call.get("id") or payload.get("tool_use_id")}
+    if sid := (payload.get("session_id") or payload.get("sessionId")):
+        base["session_id"] = str(sid)
     if name == "run_command":
         return {**base, "tool_name": "Bash", "tool_input": {"command": args.get("CommandLine") or args.get("command") or ""}}
     if name in _ANTIGRAVITY_WRITE_TOOLS:

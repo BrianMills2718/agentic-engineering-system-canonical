@@ -14,6 +14,10 @@ seams:
 - lockstep.contracts
 session_start:
   specs: false
+guard:
+  mode: warn
+  derived_targets: block
+  file_brief: true
 ship:
   check: uv run --all-extras python -m lockstep.plumbing.verify
   check_budget:
