@@ -30,7 +30,7 @@ This repository holds the starter template ([copier.yml](copier.yml) and [templa
 uvx copier copy --trust gh:BrianMills2718/agentic-engineering-system-canonical <dir>
 ```
 
-It needs `git`, [uv](https://docs.astral.sh/uv/) (Python package runner), [gitleaks](https://github.com/gitleaks/gitleaks) (secret scanner), and for `ship` a logged-in GitHub CLI (`gh`); [lefthook](https://github.com/evilmartians/lefthook) and [Node.js](https://nodejs.org/) (`npx`, for LikeC4 CLI) are optional. Fresh copies ship a lean cross-platform stack (`pytest`, `ruff`, `import-linter`, and `lockstep pre-push` / `ship.check` working natively on Windows and Linux without POSIX `Makefile` assumptions).
+It needs `git`, [uv](https://docs.astral.sh/uv/) (Python package runner), [gitleaks](https://github.com/gitleaks/gitleaks) (secret scanner), and for `ship` a logged-in GitHub CLI (`gh`); [Node.js](https://nodejs.org/) (`npx`, for LikeC4 CLI) is optional. Fresh copies ship a lean cross-platform stack (`pytest`, `ruff`, `import-linter`, native `.githooks/` git hooks without `lefthook`, and `lockstep pre-push` / `ship.check` working natively on Windows and Linux without POSIX `Makefile` assumptions).
 
 A fresh copy ships:
 - A lean `lockstep.yaml` (`profile: lean`) with `generated_wiki: true`, `file_index: true`, `checks.docs: block`, `checks.maintainability: block`, and standard `document_homes:` (with stricter checks and `profile: full` opt-in).
@@ -62,7 +62,7 @@ It writes only what is missing, never overwrites existing files, pins hook comma
 
 - `lockstep.yaml`: `profile: lean` single-source-of-truth defaults (`project`, `arch`, and `layout` at `block`; `docs` at `off` until opted in; switch to `profile: full` or override any check under `checks:`), `guard:`, `maintainability.max_prod_lines`, and `document_homes:`.
 - `.claude/settings.json`, `.codex/hooks.json`, and `.agents/hooks.json`: before-edit (`lockstep-hook`), after-edit (`lockstep refresh`), and session-start (`lockstep session-start`, preferring `docs/INDEX.md`) hooks.
-- `lefthook.yml`: a cross-platform `lockstep pre-push` command (keeping `pre-commit` fast).
+- `.githooks/pre-push`: native executable `lockstep pre-push` + `lockstep check project --check` hook (no `lefthook` binary required; auto-activates `core.hooksPath .githooks` when no conflicting hooks exist).
 - `.gitignore`: `.lockstep/` for older logs (new guard logs live outside the checkout under `~/.local/state/lockstep/<repo>/` or `$LOCKSTEP_LOG_DIR`).
 
 After staging your initial files, run `uv run lockstep check project` once to generate `docs/INDEX.md` and `docs/generated/files.md`.

@@ -19,13 +19,13 @@ _OWNER = re.compile(r"~/|github-personal|Brian|[\w.+-]+@[\w-]+\.[\w.]+")
 
 
 def machine_bound(repo: Path) -> list[str]:
-    """Return `<file>:<line>: <text>` for each owner-specific mention in AGENTS.md, pyproject.toml and lefthook.yml.
+    """Return `<file>:<line>: <text>` for each owner-specific mention in AGENTS.md, pyproject.toml and .githooks/*.
 
     A home-folder path, the private SSH alias, the owner's name or an e-mail address counts; the public URL Lockstep
     installs from does not.
     """
     found = []
-    for name in ("AGENTS.md", "pyproject.toml", "lefthook.yml"):
+    for name in ("AGENTS.md", "pyproject.toml", ".githooks/pre-commit", ".githooks/post-commit", ".githooks/pre-push"):
         path = repo / name
         if path.exists():
             for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
@@ -51,8 +51,9 @@ def render(tmp_path: Path, *data: str) -> Path:
 @pytest.mark.req("starter-template/default-copy-has-no-machine-bound-parts", existing=True)
 def test_default_copy_has_no_machine_bound_parts(tmp_path):
     out = render(tmp_path)
-    hooks = (out / "lefthook.yml").read_text()
-    assert "remotes:" not in hooks and "name: no-env-file" in hooks and "name: secrets-staged" in hooks
+    assert not (out / "lefthook.yml").exists()
+    pre = (out / ".githooks/pre-commit").read_text(encoding="utf-8")
+    assert "refusing to commit an environment file" in pre and "gitleaks" in pre and "lefthook" not in pre
     assert machine_bound(out) == []
     assert "authors" not in (out / "pyproject.toml").read_text()
     answers = (out / ".copier-answers.yml").read_text()
@@ -63,8 +64,8 @@ def test_default_copy_has_no_machine_bound_parts(tmp_path):
 @pytest.mark.req("starter-template/workspace-copy-keeps-the-remote", existing=True)
 def test_workspace_copy_keeps_the_remote(tmp_path):
     out = render(tmp_path, "code2_workspace=true")
-    hooks = (out / "lefthook.yml").read_text()
-    assert "github-personal:BrianMills2718/code2-workspace.git" in hooks and "hooks/base.yml" in hooks
+    assert not (out / "lefthook.yml").exists()
+    assert "lefthook" not in (out / ".githooks/pre-commit").read_text(encoding="utf-8")
     assert "`~/code2/AGENTS.md`" in (out / "AGENTS.md").read_text()
     assert "git_user_name: BrianMills2718" in (out / ".copier-answers.yml").read_text()
 
@@ -86,39 +87,37 @@ def _commit(repo: Path, name: str) -> str:
     return done.stdout + done.stderr
 
 
-def _lefthook_runnable() -> bool:
-    exe = shutil.which("lefthook")
-    if not exe:
-        return False
-    try:
-        return subprocess.run([exe, "version"], capture_output=True, timeout=10).returncode == 0
-    except OSError:
-        return False
-
-
-@pytest.mark.skip_ok("lefthook is optional on Windows hosts")
 @pytest.mark.req("starter-template/a-moved-copy-and-a-worktree-still-run-the-hooks", existing=True)
 def test_a_moved_copy_and_a_worktree_still_run_the_hooks(tmp_path):
-    if not _lefthook_runnable():
-        pytest.skip("lefthook is not runnable on this host")
     out = render(tmp_path)
     for hook in ("pre-commit", "pre-push"):
         script = out / ".githooks" / hook
-        assert os.access(script, os.X_OK) and f"lefthook run {hook}" in script.read_text()
-        assert not _OWNER.search(script.read_text()) and "/home/" not in script.read_text()
-    tasks = (ROOT / "copier.yml").read_text()
+        text = script.read_text(encoding="utf-8")
+        assert os.access(script, os.X_OK) and "lefthook run" not in text
+        assert not _OWNER.search(text) and "/home/" not in text
+    tasks = (ROOT / "copier.yml").read_text(encoding="utf-8")
     assert "git config --local core.hooksPath .githooks" in tasks and "lefthook install" not in tasks
-    assert "no_auto_install: true" in (out / "lefthook.yml").read_text()
-    (out / "lefthook.yml").write_text("pre-commit:\n  jobs:\n    - name: marker\n      run: echo HOOK-MARKER\n")
+    # Negative control: the shipped native pre-commit hook refuses a staged .env file directly without lefthook.
     subprocess.run(["git", "init", "-q", "-b", "main", str(out)], check=True)
     subprocess.run(["git", "-C", str(out), "config", "--local", "core.hooksPath", ".githooks"], check=True)
-    subprocess.run(["git", "-C", str(out), "add", "-A"], check=True)  # a worktree checks out only committed files
+    (out / ".env").write_text("SECRET=1\n", encoding="utf-8")
+    env = {"PATH": os.environ["PATH"], "HOME": str(out.parent), "TMPDIR": str(out.parent), "TEMP": str(out.parent), "TMP": str(out.parent), "GIT_CONFIG_NOSYSTEM": "1"}
+    subprocess.run(["git", "-C", str(out), "add", ".env"], check=True, env=env)
+    refused = subprocess.run(["git", "-C", str(out), "-c", "user.name=t", "-c", "user.email=t@example.invalid",
+                              "commit", "-m", "bad-env"], capture_output=True, text=True, env=env)
+    assert refused.returncode != 0 and "environment file" in (refused.stdout + refused.stderr)
+    subprocess.run(["git", "-C", str(out), "reset", "-q", "HEAD", "--", ".env"], check=True, env=env)
+    (out / ".env").unlink()
+    # Replace pre-commit with a marker hook and verify it runs after moving the repo and inside a linked worktree.
+    (out / ".githooks/pre-commit").write_text("#!/bin/sh\necho HOOK-MARKER\n", encoding="utf-8", newline="\n")
+    (out / ".githooks/post-commit").write_text("#!/bin/sh\nexit 0\n", encoding="utf-8", newline="\n")
+    subprocess.run(["git", "-C", str(out), "add", "-A"], check=True, env=env)
     assert "HOOK-MARKER" in _commit(out, "first")
     moved = tmp_path / "moved"
     out.rename(moved)
     assert "HOOK-MARKER" in _commit(moved, "after-move")
     tree = tmp_path / "tree"
-    subprocess.run(["git", "-C", str(moved), "worktree", "add", "-q", "-b", "side", str(tree)], check=True)
+    subprocess.run(["git", "-C", str(moved), "worktree", "add", "-q", "-b", "side", str(tree)], check=True, env=env)
     assert "HOOK-MARKER" in _commit(tree, "in-worktree")
 
 
@@ -126,10 +125,9 @@ def test_a_moved_copy_and_a_worktree_still_run_the_hooks(tmp_path):
 def test_a_commit_in_a_fresh_copy_rewrites_the_results_page(tmp_path):
     out = render(tmp_path)
     script = out / ".githooks" / "post-commit"
-    assert os.access(script, os.X_OK) and "lefthook run post-commit" in script.read_text()
-    hooks = (out / "lefthook.yml").read_text()
-    assert "post-commit:" in hooks and "lockstep check project" in hooks.split("post-commit:", 1)[1]
-    make = (out / "Makefile").read_text()
+    post_text = script.read_text(encoding="utf-8")
+    assert os.access(script, os.X_OK) and "lockstep check project" in post_text and "lefthook run" not in post_text
+    make = (out / "Makefile").read_text(encoding="utf-8")
     assert "lockstep check project" in make and "lockstep record-tree" in make
     assert "docs/generated/wiki/results.md" in (out / ".gitignore").read_text(encoding="utf-8").splitlines()
 
@@ -142,8 +140,6 @@ def test_machine_bound_names_each_mention(tmp_path):
 
 @pytest.mark.req("starter-template/default-and-workspace-copies-omit-lockstep-fast-from-pre-commit-and-keep-pre-push", existing=True)
 def test_default_and_workspace_copies_omit_lockstep_fast_from_pre_commit_and_keep_pre_push(tmp_path):
-    import yaml
-
     default_dir = tmp_path / "default"
     workspace_dir = tmp_path / "workspace"
     default_dir.mkdir()
@@ -151,26 +147,17 @@ def test_default_and_workspace_copies_omit_lockstep_fast_from_pre_commit_and_kee
     default_out = render(default_dir)
     workspace_out = render(workspace_dir, "code2_workspace=true")
 
-    default_hooks = yaml.safe_load((default_out / "lefthook.yml").read_text(encoding="utf-8"))
-    pre_jobs = default_hooks["pre-commit"]["jobs"]
-    assert [j["name"] for j in pre_jobs] == ["no-env-file", "secrets-staged"]
-    pre_text = yaml.safe_dump(default_hooks["pre-commit"])
-    assert "lockstep-fast" not in pre_text and "make fast" not in pre_text and "lockstep check project" not in pre_text
-
-    workspace_hooks = yaml.safe_load((workspace_out / "lefthook.yml").read_text(encoding="utf-8"))
-    assert "pre-commit" not in workspace_hooks
-
-    for label, out, hooks in (("default", default_out, default_hooks), ("workspace", workspace_out, workspace_hooks)):
-        post_jobs = hooks["post-commit"]["jobs"]
-        assert any(j["name"] == "results-page" and "lockstep check project" in j["run"] for j in post_jobs), label
-        push_jobs = hooks["pre-push"]["jobs"]
-        assert any(
-            j["name"] == "lockstep-fast"
-            and "uv run lockstep pre-push" in j["run"]
-            and "lockstep check project --check" in j["run"]
-            and "ruff check src tests" in j["run"]
-            for j in push_jobs
-        ), label
+    for label, out in (("default", default_out), ("workspace", workspace_out)):
+        assert not (out / "lefthook.yml").exists(), label
+        pre = (out / ".githooks/pre-commit").read_text(encoding="utf-8")
+        assert "refusing to commit an environment file" in pre and "gitleaks" in pre, label
+        for slow in ("lockstep-fast", "make fast", "lockstep pre-push", "lockstep check project"):
+            assert slow not in pre, (label, slow)
+        post = (out / ".githooks/post-commit").read_text(encoding="utf-8")
+        assert "lockstep check project" in post, label
+        push = (out / ".githooks/pre-push").read_text(encoding="utf-8")
+        assert "uv run lockstep pre-push" in push and "lockstep check project --check" in push and "ruff check src tests" in push, label
+        assert "LEFTHOOK_EXCLUDE" in push, label
         agents = (out / "AGENTS.md").read_text(encoding="utf-8")
         assert "runs on commit" not in agents and "lockstep pre-push" in agents and "run on push" in agents, label
 
@@ -463,55 +450,12 @@ def test_a_fresh_copy_has_its_homes_and_no_misplaced_document(tmp_path):
     assert blocked["decision"] == "block" and any("stray_notes.md" in f["reason"] for f in blocked["files"])
 
 
-@pytest.mark.skip_ok("lefthook is optional on Windows hosts")
-def test_template_fetches_remote_hooks_and_links_generated_wiki(tmp_path):
-    """Issue #1135: README links generated wiki + file index, and .githooks fetches lefthook remotes once."""
-    if not _lefthook_runnable():
-        pytest.skip("lefthook is not runnable on this host")
+def test_template_links_generated_index_and_files(tmp_path):
+    """README links auto-generated docs/INDEX.md and docs/generated/files.md and documents zero lefthook dependency."""
     out = render(tmp_path)
     readme = (out / "README.md").read_text(encoding="utf-8")
     assert "(docs/INDEX.md)" in readme and "(docs/generated/files.md)" in readme
-    rem = tmp_path / "remote-hooks"
-    rem.mkdir()
-    _git(rem, "init", "-q", "-b", "main")
-    (rem / "base.yml").write_text("pre-commit:\n  jobs:\n    - name: from-remote\n      run: echo REMOTE-HOOK-RAN\n")
-    _git(rem, "add", "-A")
-    _git(rem, "commit", "-qm", "init")
-    (out / "lefthook.yml").write_text(
-        f"remotes:\n  - git_url: {rem}\n    ref: main\n    configs:\n      - base.yml\n"
-        "no_auto_install: true\npre-commit:\n  jobs:\n    - name: local\n      run: echo LOCAL-HOOK-RAN\n",
-        encoding="utf-8",
-    )
-    _git(out, "init", "-q", "-b", "main")
-    _git(out, "config", "--local", "core.hooksPath", ".githooks")
-    before = (out / ".githooks/pre-commit").read_text(encoding="utf-8")
-    _git(out, "add", "-A")
-    output = _commit(out, "check-remote")
-    assert "REMOTE-HOOK-RAN" in output and "LOCAL-HOOK-RAN" in output
-    assert (out / ".git/info/lefthook-remotes").is_dir()
-    assert (out / ".githooks/pre-commit").read_text(encoding="utf-8") == before
-    # Failing remote fetch must fail closed loudly rather than silently skipping shared security hooks.
-    import sys
-    def _rm_ro(fn, p, _exc):
-        os.chmod(p, 0o700)
-        fn(p)
-    rm_kw = {"onexc": _rm_ro} if sys.version_info >= (3, 12) else {"onerror": _rm_ro}
-    shutil.rmtree(out / ".git/info/lefthook-remotes", **rm_kw)
-    (out / "lefthook.yml").write_text(
-        "remotes:\n  - git_url: /nonexistent/remote-hooks.git\n    ref: main\n    configs:\n      - base.yml\n"
-        "no_auto_install: true\npre-commit:\n  jobs:\n    - name: local\n      run: echo LOCAL-HOOK-RAN\n",
-        encoding="utf-8",
-    )
-    (out / "broken-remote").write_text("x")
-    env = {"PATH": os.environ["PATH"], "HOME": str(out.parent), "GIT_CONFIG_NOSYSTEM": "1"}
-    subprocess.run(["git", "-C", str(out), "add", "lefthook.yml", "broken-remote"], check=True, env=env)
-    failed = subprocess.run(["git", "-C", str(out), "-c", "user.name=t", "-c", "user.email=t@example.invalid",
-                             "commit", "-m", "fail-closed"], capture_output=True, text=True, env=env)
-    assert failed.returncode != 0 and "ALLOW_MISSING_LEFTHOOK_REMOTES=1" in failed.stderr
-    bypass = subprocess.run(["git", "-C", str(out), "-c", "user.name=t", "-c", "user.email=t@example.invalid",
-                             "commit", "-m", "bypass-once"], capture_output=True, text=True,
-                            env={**env, "ALLOW_MISSING_LEFTHOOK_REMOTES": "1"})
-    assert bypass.returncode == 0 and "LOCAL-HOOK-RAN" in (bypass.stdout + bypass.stderr)
+    assert "zero `lefthook` dependency" in readme
 
 
 @pytest.mark.req("edit-guard/lockstep-init-and-the-starter-template-install-antigravity-hooks-without-overwriting-others")
@@ -599,7 +543,7 @@ def test_fresh_copy_ships_lean_cross_platform_verification_stack(tmp_path):
     for retired_tool in ("pydoclint", "interrogate", "ty", "mutmut"):
         assert retired_tool not in pyproject["tool"], retired_tool
 
-    for obsolete in ("mkdocs.yml", "sgconfig.yml", "rules/ast-grep"):
+    for obsolete in ("lefthook.yml", "mkdocs.yml", "sgconfig.yml", "rules/ast-grep"):
         assert not (out / obsolete).exists(), obsolete
 
     lockstep_cfg = yaml.safe_load((out / "lockstep.yaml").read_text(encoding="utf-8"))
@@ -614,11 +558,11 @@ def test_fresh_copy_ships_lean_cross_platform_verification_stack(tmp_path):
     for retired_ignore in ("mutants/", ".mutmut-cache", "site/"):
         assert retired_ignore not in gitignore, retired_ignore
 
-    hooks = yaml.safe_load((out / "lefthook.yml").read_text(encoding="utf-8"))
-    assert [j["name"] for j in hooks["pre-commit"]["jobs"]] == ["no-env-file", "secrets-staged"]
+    pre = (out / ".githooks/pre-commit").read_text(encoding="utf-8")
+    assert "refusing to commit an environment file" in pre and "gitleaks" in pre
     assert (out / "docs/decisions/DECISIONS.md").is_file()
 
-    for rel in ("Makefile", "pyproject.toml", "lockstep.yaml", ".gitignore", "AGENTS.md"):
+    for rel in ("Makefile", "pyproject.toml", "lockstep.yaml", ".gitignore", "AGENTS.md", ".githooks/pre-commit", ".githooks/pre-push"):
         text = (out / rel).read_text(encoding="utf-8").replace(LOCKSTEP_URL, "")
         assert _OWNER.search(text) is None, rel
 
@@ -649,8 +593,9 @@ def test_fresh_copy_agents_md_includes_core_model_above_ui_object_model_and_spec
 @pytest.mark.req("starter-template/default-copy-uses-cross-platform-hooks-and-embeds-the-arch-diagram-markers")
 def test_default_copy_uses_cross_platform_hooks_and_embeds_arch_diagram_markers(tmp_path):
     out = render(tmp_path)
-    hooks = (out / "lefthook.yml").read_text(encoding="utf-8")
-    assert "grep -E" not in hooks and "> /dev/null" not in hooks
+    for rel in (".githooks/pre-commit", ".githooks/post-commit", ".githooks/pre-push"):
+        hook_text = (out / rel).read_text(encoding="utf-8")
+        assert "grep -E" not in hook_text and "> /dev/null" not in hook_text and "lefthook run" not in hook_text, rel
     arc42 = (out / "docs/architecture/arc42.md").read_text(encoding="utf-8")
     assert "<!-- lockstep arch-diagram -->" in arc42 and "<!-- /lockstep arch-diagram -->" in arc42
     assert "```mermaid\nflowchart TD" in arc42
@@ -659,7 +604,7 @@ def test_default_copy_uses_cross_platform_hooks_and_embeds_arch_diagram_markers(
     assert "docs/index.md" not in lockstep_yaml
     assert "specs: false" in lockstep_yaml
     pyproject_text = (out / "pyproject.toml").read_text(encoding="utf-8")
-    assert 'rev = "c175a1f092eede6d9e894f832db4c635d25ce42f"' in pyproject_text and 'branch = "main"' not in pyproject_text
+    assert 'rev = "02c8b0fdf5e6c0c6c23d321fd458a14e4f5921af"' in pyproject_text and 'branch = "main"' not in pyproject_text
     assert "uv run lockstep layout" not in (out / "AGENTS.md").read_text(encoding="utf-8")
     for hook_rel in (".agents/hooks.json", ".claude/settings.json", ".codex/hooks.json"):
         hook_text = (out / hook_rel).read_text(encoding="utf-8")

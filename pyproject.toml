@@ -9,7 +9,6 @@ description = "Canonical Agentic Engineering System"
 requires-python = ">=3.11"
 dependencies = [
   "PyYAML==6.0.3",
-  "ruamel.yaml>=0.18,<0.20",
   # `lockstep check arch` runs the generated contracts against the code; `check test-first` runs the tests.
   # Both fail loudly when missing, so a Lockstep install must carry them.
   "import-linter>=2",

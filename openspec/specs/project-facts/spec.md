@@ -68,7 +68,7 @@ Source: Brian, 2026-12-23: "ok do that" (refresh `docs/INDEX.md`, `docs/generate
 
 - **GIVEN** fresh initialization or a repository with `generated_wiki: true` and `file_index: true`
 - **WHEN** the installed refresh command receives a source edit event
-- **THEN** it updates declared fact targets as well as `docs/INDEX.md` and `docs/generated/files.md` (or `generated/` when legacy) and records the rewrite in the trace; `lefthook.yml` places `lockstep check project --check` under `pre-push` (not `pre-commit`) and a source edit bypassing the hook fails the read-only freshness check
+- **THEN** it updates declared fact targets as well as `docs/INDEX.md` and `docs/generated/files.md` (or `generated/` when legacy) and records the rewrite in the trace; `.githooks/pre-push` runs `lockstep check project --check` on push (not `pre-commit`) and a source edit bypassing the hook fails the read-only freshness check
 
 ### Requirement: Declared record arrays project as rows
 

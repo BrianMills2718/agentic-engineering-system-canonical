@@ -1,0 +1,2 @@
+# Keep git hook scripts LF on Windows checkouts so Git Bash /bin/sh never sees CRLF.
+.githooks/* text eol=lf

@@ -6,6 +6,11 @@
 _subdirectory: template
 _min_copier_version: "9.4.0"
 _answers_file: .copier-answers.yml
+# Implements: starter-template/a-repository-made-with-the-defaults-works-for-anyone
+# Implements: starter-template/a-workspace-repository-keeps-the-shared-hooks
+# Implements: starter-template/commit-hooks-stay-fast-without-running-lockstep-fast-or-make-fast
+# Implements: starter-template/a-fresh-copy-rewrites-its-results-page-after-each-commit
+# (template/.githooks/ holds native pre-commit, post-commit, and pre-push hooks; template/AGENTS.md.jinja links workspace rules.)
 # Implements: starter-template/a-fresh-copy-starts-each-session-with-the-wiki-index
 # (the SessionStart hook in template/.claude/settings.json and template/.codex/hooks.json; JSON holds no comments.)
 # Implements: starter-template/a-fresh-copy-generates-and-checks-its-wiki
@@ -56,7 +61,7 @@ lockstep_git:
 lockstep_ref:
   type: str
   help: Immutable git tag or commit SHA to pin Lockstep to (never floating main)
-  default: c175a1f092eede6d9e894f832db4c635d25ce42f
+  default: 02c8b0fdf5e6c0c6c23d321fd458a14e4f5921af
 goal_actor:
   type: str
   help: Who this repository is for (the person or team whose work it changes)
@@ -75,7 +80,7 @@ author:
   default: ""
 code2_workspace:
   type: bool
-  help: Is this repository part of Brian's ~/code2 workspace (shared hooks from code2-workspace, workspace rules)?
+  help: Is this repository part of Brian's personal workspace (links workspace rules and default git identity)?
   default: false
 git_user_name:
   type: str

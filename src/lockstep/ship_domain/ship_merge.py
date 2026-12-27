@@ -8,7 +8,7 @@ Steps (printed and appended to `$SHIP_LOG_DIR/<date>.log`): clean non-default br
 sprawl, and public privacy gates; prepare fresh worktree env and run check (`make check`, cached by tree hash
 unless `--recheck`); verify clean tree/HEAD; push, open/merge PR pinned to HEAD, read back MERGED, and sweep lanes.
 
-Status: Active on Windows and Linux; runs committed checks, privacy/intent/sprawl/contract-lock gates (delivery/UI critic gates retired), repo-scoped cache, and PR merges.
+Status: Active on Windows and Linux; runs committed checks, privacy/intent/sprawl/contract-lock gates, uvx-aware regeneration fallback, repo-scoped cache, and PR merges.
 
 Implements: ship-merge/do-not-delete-the-caller-s-live-working-directory
 Implements: ship-merge/install-ship-as-a-command-from-the-public-repository
@@ -26,6 +26,7 @@ Implements: ship-merge/skip-a-check-that-already-passed-on-the-same-tree
 import argparse
 import contextlib
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -82,7 +83,28 @@ SLOT_POLL = 2.0        # seconds between looks at the slots
 
 
 GENERATED = ("docs/status.md", "docs/links.json")
-REGENERATE = "uv run python -m lockstep.cli check project" # fixed: no environment override; avoids Windows .exe shim blocks
+_DEFAULT_REGENERATE = "uv run python -m lockstep.cli check project"
+REGENERATE = _DEFAULT_REGENERATE  # fixed: no environment override; avoids Windows .exe shim blocks
+
+
+def _repo_has_lockstep(repo: Path) -> bool:
+    """True when `repo` installs Lockstep locally (canonical itself or `pyproject.toml` naming `agentic-engineering-system`)."""
+    if (repo / "src" / "lockstep").is_dir():
+        return True
+    pyproject = repo / "pyproject.toml"
+    if not pyproject.is_file():
+        return False
+    try:
+        return "agentic-engineering-system" in pyproject.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return False
+
+
+def _regenerate_command(repo: Path) -> str:
+    """Use `REGENERATE` (preserving overrides); fall back to `sys.executable` on `uvx`-only repos lacking `lockstep`."""
+    if REGENERATE != _DEFAULT_REGENERATE or _repo_has_lockstep(repo):
+        return REGENERATE
+    return f"{shlex.quote(Path(sys.executable).as_posix())} -m lockstep.cli check project"
 
 
 def _read_slot_label(handle, slot: int) -> str:
@@ -191,7 +213,7 @@ def catch_up(run: Run, repo: Path, branch: str) -> str | None:
     if rebased.returncode == 0:
         run.rebased_from = before
         note(f"rebased onto {default} ({git(repo, 'rev-parse', '--short', default)})")
-        return ship_regen.commit_regenerated(run, repo, REGENERATE) if settled else None
+        return ship_regen.commit_regenerated(run, repo, _regenerate_command(repo)) if settled else None
     run.step("abort the rebase", ["git", "-C", str(repo), "rebase", "--abort"])
     return (f"{branch} conflicts with {default} in: {', '.join(conflicts) or 'paths git did not name'}; the branch is unchanged. "
             f"Rebase it onto {default} and resolve these (a log file may take `merge=union` in .gitattributes), then ship again")
@@ -348,7 +370,7 @@ def main(argv: list[str] | None = None) -> int:
     branch = git(repo, "branch", "--show-current")
     if not branch or branch in ("main", "master"): return run.fail(f"on {branch or 'a detached HEAD'}; ship works from a feature branch")
     if git(repo, "status", "--porcelain"): return run.fail("the tree has uncommitted changes; commit them first")
-    if behind := privacy_gate.keeping_reads(repo, lambda: catch_up(run, repo, branch) or ship_regen.regenerate_stale(run, repo, REGENERATE), run.say): return run.fail(f"{behind}; nothing was pushed")
+    if behind := privacy_gate.keeping_reads(repo, lambda: catch_up(run, repo, branch) or ship_regen.regenerate_stale(run, repo, _regenerate_command(repo)), run.say): return run.fail(f"{behind}; nothing was pushed")
     head = git(repo, "rev-parse", "HEAD")
     if gate_err := ship_check_choice.choose_check(run, repo, args) or _pre_check_refusal(run, repo, branch, head, args.intent_override): return run.fail(gate_err)
     gh = _gh_for(run, repo)

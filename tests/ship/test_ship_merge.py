@@ -1702,6 +1702,36 @@ def test_a_repository_without_lockstep_yaml_on_the_default_branch_is_untouched(r
     assert not marker.exists()
 
 
+@pytest.mark.req("ship-regen/uvx-only-consumer-repo-regenerates-using-ship-s-own-interpreter")
+def test_uvx_only_consumer_repo_regenerates_using_ships_own_interpreter(repo, tmp_path):
+    work, remote, _ = repo
+    # Consumer repo with pyproject.toml NOT depending on agentic-engineering-system (uvx-only consumer like linguistic-core)
+    git(work, "checkout", "-q", "main")
+    (work / "pyproject.toml").write_text('[project]\nname = "consumer"\nversion = "0.1.0"\n', encoding="utf-8")
+    (work / "lockstep.yaml").write_text("schema: lockstep.side.v1\nprofile: lean\ngenerated_wiki: true\nfile_index: true\n", encoding="utf-8")
+    git(work, "add", "pyproject.toml", "lockstep.yaml")
+    git(work, "commit", "-q", "-m", "add uvx-only consumer config")
+    git(work, "push", "-q", "origin", "main")
+    git(work, "checkout", "-q", "-B", "feature", "main")
+    (work / "src").mkdir(exist_ok=True)
+    (work / "src" / "app.py").write_text('"""Sample module."""\nX = 1\n', encoding="utf-8")
+    git(work, "add", "src/app.py")
+    git(work, "commit", "-q", "-m", "add app module")
+
+    # Verify resolver chooses sys.executable for uvx-only repo vs uv run for repos installing agentic-engineering-system.
+    cmd = ship._regenerate_command(work)
+    assert Path(sys.executable).as_posix() in cmd and "-m lockstep.cli check project" in cmd
+    local_pkg = tmp_path / "local-pkg"
+    local_pkg.mkdir()
+    (local_pkg / "pyproject.toml").write_text('[dependency-groups]\ndev = ["agentic-engineering-system"]\n', encoding="utf-8")
+    assert ship._regenerate_command(local_pkg) == ship.REGENERATE
+
+    # End-to-end ship without monkeypatching ship.REGENERATE regenerates docs/INDEX.md and docs/generated/files.md cleanly.
+    assert ship.main(["--repo", str(work), "--check", "true"]) == 0
+    assert (work / "docs/INDEX.md").is_file() and (work / "docs/generated/files.md").is_file()
+    assert on_remote(remote, "feature")
+
+
 # Step 0(d): `block` by default, a flag with no repository check refused, the bootstrap path (aes-direction.md, open question 6).
 @pytest.fixture
 def real_override_default(monkeypatch):

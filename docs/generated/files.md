@@ -136,7 +136,7 @@ Tracked files grouped by area, with one-line summaries (and top-level Python exp
 | [tests/guard/conftest.py](../../tests/guard/conftest.py) | Guard-domain tests: reuse Lockstep's shared project fixtures and isolate edit-guard logs. |
 | [tests/guard/test_edit_guard.py](../../tests/guard/test_edit_guard.py) | Behavior 5.1: at edit time the hook warns about an edit to a file the plan does not declare, |
 | [tests/guard/test_hook_telemetry.py](../../tests/guard/test_hook_telemetry.py) | Tests for unified hook lifecycle telemetry and cross-repo `lockstep telemetry` summary. |
-| [tests/guard/test_init_repo.py](../../tests/guard/test_init_repo.py) | `lockstep init` installs Lockstep in a repository: config, Claude Code and Codex hooks, lefthook. |
+| [tests/guard/test_init_repo.py](../../tests/guard/test_init_repo.py) | `lockstep init` installs Lockstep in a repository: config, Claude Code/Codex/Antigravity hooks, native `.githooks/pre-push`. |
 | [tests/guard/test_shell_targets.py](../../tests/guard/test_shell_targets.py) | Behavior 5.1 (lockstep-guard): the hook judges a shell command by the paths it writes, found the way |
 | [tests/guard/test_starter_template.py](../../tests/guard/test_starter_template.py) | Tests that the template in this repository renders a portable repository (spec starter-template). |
 | [tests/lockstep/conftest.py](../../tests/lockstep/conftest.py) | Lockstep's tests: the example project is input the tests copy, not a test. |
@@ -241,6 +241,7 @@ Tracked files grouped by area, with one-line summaries (and top-level Python exp
 | [template/.agents/hooks.json](../../template/.agents/hooks.json) | JSON data |
 | [template/.claude/settings.json](../../template/.claude/settings.json) | JSON data |
 | [template/.codex/hooks.json](../../template/.codex/hooks.json) | JSON data |
+| [template/.gitattributes](../../template/.gitattributes) | Keep git hook scripts LF on Windows checkouts so Git Bash /bin/sh never sees CRLF. |
 | [template/.githooks/post-commit](../../template/.githooks/post-commit) | Repository file |
 | [template/.githooks/pre-commit](../../template/.githooks/pre-commit) | Repository file |
 | [template/.githooks/pre-push](../../template/.githooks/pre-push) | Repository file |
@@ -259,7 +260,6 @@ Tracked files grouped by area, with one-line summaries (and top-level Python exp
 | [template/docs/decisions/DECISIONS.md.jinja](../../template/docs/decisions/DECISIONS.md.jinja) | Copier template |
 | [template/docs/planning/open-questions.json](../../template/docs/planning/open-questions.json) | JSON data |
 | [template/docs/reference/api.md.jinja](../../template/docs/reference/api.md.jinja) | API reference |
-| [template/lefthook.yml.jinja](../../template/lefthook.yml.jinja) | Copier template |
 | [template/lockstep.yaml.jinja](../../template/lockstep.yaml.jinja) | Copier template |
 | [template/openspec/specs/core/spec.md](../../template/openspec/specs/core/spec.md) | Starter capability; replace it with the repository's first real behavior. |
 | [template/pyproject.toml.jinja](../../template/pyproject.toml.jinja) | Copier template |
@@ -287,9 +287,10 @@ Tracked files grouped by area, with one-line summaries (and top-level Python exp
 | [.agents/skills/openspec-update-change/SKILL.md](../../.agents/skills/openspec-update-change/SKILL.md) | Update an OpenSpec change by revising its existing planning artifacts and keeping them coherent with one another. |
 | [.claude/settings.json](../../.claude/settings.json) | JSON data |
 | [.codex/hooks.json](../../.codex/hooks.json) | JSON data |
+| [.gitattributes](../../.gitattributes) | Keep template git hook scripts LF on Windows checkouts so Git Bash /bin/sh never sees CRLF. |
 | [.gitignore](../../.gitignore) | Repository file |
 | [.importlinter](../../.importlinter) | Generated from docs/architecture/*.c4 by `lockstep check arch gen`. |
-| [.project-brain/now.md](../../.project-brain/now.md) | AES canonical — 6-PR structural refactor, lean guards, and live dogfooding (updated 2026-12-26) |
+| [.project-brain/now.md](../../.project-brain/now.md) | AES canonical — Windows-native hooks, uvx-safe ship, and live dogfooding (updated 2026-12-27) |
 | [Makefile](../../Makefile) | AES canonical checks (delegates to cross-platform `python -m lockstep.plumbing.verify`). |
 | [copier.yml](../../copier.yml) | Copier template for a code2 repository. |
 | [lefthook.yml](../../lefthook.yml) | YAML configuration |
