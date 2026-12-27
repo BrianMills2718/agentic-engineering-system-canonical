@@ -9,6 +9,8 @@ Tracked files grouped by area, with one-line summaries (and top-level Python exp
 | File | Summary |
 | --- | --- |
 | [src/aes_addons/__init__.py](../../src/aes_addons/__init__.py) | Switchable AES add-ons: each folder is one add-on with its own settings under `addons:` in the AES settings file. |
+| [src/aes_addons/feedback_triage/__init__.py](../../src/aes_addons/feedback_triage/__init__.py) | Feedback triage add-on: catch/false-alarm telemetry triage and local provenanced feedback queue. |
+| [src/aes_addons/feedback_triage/feedback_triage.py](../../src/aes_addons/feedback_triage/feedback_triage.py) | Offline feedback triage (`lockstep feedback review\|label\|log\|close\|digest`) for telemetry and local feedback items. |
 | [src/aes_addons/full_checks/__init__.py](../../src/aes_addons/full_checks/__init__.py) | Opt-in profile:full checks (`changed`, `test-first`, `suppressions`, `docmeta`, `instructions`, `core-model`). |
 | [src/aes_addons/full_checks/check_changed.py](../../src/aes_addons/full_checks/check_changed.py) | Changed check: requirements whose text differs from a base revision, with their code, tests and plan. · Exports: `ChangePlan`, `Item`, `Result`, `change_set`, `wording_only`, `check` |
 | [src/aes_addons/full_checks/check_core_model.py](../../src/aes_addons/full_checks/check_core_model.py) | AGENTS.md OpenSpec capability index sync and adopt-when-changed `## Core Model` check. · Exports: `Result`, `has_core_model_section`, `changed_spec_files`, `check` |
@@ -102,6 +104,7 @@ Tracked files grouped by area, with one-line summaries (and top-level Python exp
 
 | File | Summary |
 | --- | --- |
+| [tests/aes_addons/test_feedback_triage.py](../../tests/aes_addons/test_feedback_triage.py) | Tests for `src/aes_addons/feedback_triage/feedback_triage.py` (`lockstep feedback`). |
 | [tests/aes_addons/test_plan_contract.py](../../tests/aes_addons/test_plan_contract.py) | Tests for `aes_addons.plan_fidelity.plan_contract` (config validation, failure modes, offline line threshold). |
 | [tests/aes_addons/test_plan_fidelity.py](../../tests/aes_addons/test_plan_fidelity.py) | Tests for the optional `aes_addons.plan_fidelity` add-on (upfront task plan + stdlib diff fidelity check). |
 | [tests/aes_addons/test_worktree_cleanup.py](../../tests/aes_addons/test_worktree_cleanup.py) | Tests for the worktree-cleanup add-on against a throwaway repository, a bare remote and linked worktrees. |
@@ -208,6 +211,7 @@ Tracked files grouped by area, with one-line summaries (and top-level Python exp
 | [openspec/specs/contract-lock/spec.md](../../openspec/specs/contract-lock/spec.md) | Blocks merges that delete or weaken locked user-contract tests without explicit approval. |
 | [openspec/specs/criteria-coverage/spec.md](../../openspec/specs/criteria-coverage/spec.md) | Checks that every item in a project's `criteria-list.json` is tied to a requirement or explicitly cut. |
 | [openspec/specs/edit-guard/spec.md](../../openspec/specs/edit-guard/spec.md) | Stops agents from hand-editing generated files, misplaced docs, or unplanned code files before the edit happens. |
+| [openspec/specs/feedback-triage/spec.md](../../openspec/specs/feedback-triage/spec.md) | Lean zero-daemon local feedback loop (`lockstep feedback review\|label\|log\|close\|digest`) that triages non-pass Lockstep and `ship` firings as true catches... |
 | [openspec/specs/file-brief/spec.md](../../openspec/specs/file-brief/spec.md) | Optional once-per-session per-file context handover (`guard.file_brief: on \| off`, default `off`) that attaches a compact (`<= 600` UTF-8 bytes) reminder of... |
 | [openspec/specs/hook-telemetry/spec.md](../../openspec/specs/hook-telemetry/spec.md) | Logs every agent hook decision and timing outside the repo so you can review how often rules fire. |
 | [openspec/specs/init-repo/spec.md](../../openspec/specs/init-repo/spec.md) | Sets up Lockstep (`lockstep.yaml`, git hooks, and editor hooks) in an existing repository without overwriting your files. |

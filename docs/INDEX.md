@@ -30,7 +30,7 @@
 
 ## Capabilities & Behaviors
 
-**49 capabilities** (49 implemented and tested; computed automatically from `openspec/specs/`, code, and tests).
+**50 capabilities** (50 implemented and tested; computed automatically from `openspec/specs/`, code, and tests).
 
 *Grouped by code folder (heading projected from each folder's `__init__.py`). Each row projects `What it does` from the spec's `## Purpose`, `Status` from the Python file's `Status:` docstring line, and `Coverage` from `Implements:` / `@pytest.mark.req` links (plus configured `lockstep.yaml` check mode).*
 
@@ -86,6 +86,14 @@
 | [ship-regen](../openspec/specs/ship-regen/spec.md) | Rebuilds and commits stale generated files before merging, refusing if anything hand-written changed. | Active in ship; auto-commits clean generated-file refreshes before running merge checks. | implemented and tested | [spec](../openspec/specs/ship-regen/spec.md) · [`ship_regen.py`](../src/lockstep/ship_domain/ship_regen.py) · [`test_ship_merge.py`](../tests/ship/test_ship_merge.py), [`test_user_contract_ship_regen.py`](../tests/test_user_contract_ship_regen.py) |
 | [ship-sprawl](../openspec/specs/ship-sprawl/spec.md) | Enforces file size caps, unused-code blocks, and total production line budgets before merging. | Active in ship; blocks newly unused code, file-cap growth, and total line budget (`total_mode: block` in canonical). | implemented and tested | [spec](../openspec/specs/ship-sprawl/spec.md) · [`ship_sprawl.py`](../src/lockstep/ship_domain/ship_sprawl.py) · [`test_ship_sprawl.py`](../tests/ship/test_ship_sprawl.py) |
 | [ship-status](../openspec/specs/ship-status/spec.md) | Posts the `ship` pass/fail commit status to GitHub and configures the branch protection ruleset. | Active in ship; requires `gh` CLI auth to post commit statuses and read branch rulesets. | implemented and tested | [spec](../openspec/specs/ship-status/spec.md) · [`ship_status.py`](../src/lockstep/ship_domain/ship_status.py) · [`test_ship_merge.py`](../tests/ship/test_ship_merge.py), [`test_ship_status.py`](../tests/ship/test_ship_status.py) |
+
+### Feedback triage add-on: catch/false-alarm telemetry triage and local provenanced feedback queue
+
+*1 behavior · group heading projected from [`src/aes_addons/feedback_triage/__init__.py`](../src/aes_addons/feedback_triage/__init__.py).*
+
+| Behavior | What it does (from spec) | Status (from code) | Coverage (computed) | Source links |
+| --- | --- | --- | --- | --- |
+| [feedback-triage](../openspec/specs/feedback-triage/spec.md) | Lean zero-daemon local feedback loop (`lockstep feedback review\|label\|log\|close\|digest`) that triages non-pass Lockstep and `ship` firings as t... | Active opt-in CLI add-on (`lockstep feedback`); labels non-pass Lockstep/ship firings against `docs/GOAL.md` cut thresholds and manages the local `agent-feed... | implemented and tested | [spec](../openspec/specs/feedback-triage/spec.md) · [`feedback_triage.py`](../src/aes_addons/feedback_triage/feedback_triage.py) · [`test_feedback_triage.py`](../tests/aes_addons/test_feedback_triage.py) |
 
 ### Opt-in profile:full checks (`changed`, `test-first`, `suppressions`, `docmeta`, `instructions`, `core-model`)
 

@@ -13,6 +13,16 @@ are explicitly listed under `docs.decisions_allow_extra` in `lockstep.yaml`.
 
 ## Accepted Decisions
 
+### 2026-12-27 — Lean zero-daemon local feedback triage (`lockstep feedback` add-on & `agent-feedback.v1`)
+
+- Status: accepted
+- Governs: src/aes_addons/feedback_triage/, src/lockstep/cli.py, openspec/specs/feedback-triage/spec.md, lockstep.yaml
+- Source: Brian, 2026-12-27: "ys" (approving the lean 3-part local Windows feedback loop after auditing 7-day Lockstep telemetry and retired WSL feedback systems)
+
+Replace write-only historical feedback backlogs and retired WSL systemd daemons with a single offline, zero-daemon local feedback add-on (`src/aes_addons/feedback_triage/feedback_triage.py`, zero core line bloat):
+1. **Telemetry catch vs. false-alarm triage (`review` / `label` / `digest`):** Scans Lockstep `hook-*.jsonl` and `ship` `planning-verdicts/*.jsonl` for non-pass events, separates runtime infrastructure errors from governance firings, folds last-write-wins verdicts from `~/.local/state/lockstep/verdicts.jsonl`, weights firing counts by occurrence, and flags `docs/GOAL.md` cut candidates (`0` catches across `>= 20` labeled firings or `> 30%` false alarms across `>= 5` labeled firings).
+2. **Single provenanced local feedback queue (`agent-feedback.v1` in `~/.local/state/agent-feedback/events.jsonl`):** `log` requires non-empty `--evidence` (refusing unprovenanced noise) and `close` drains resolved items (`fixed | wontfix | kept`) so the open queue returns to zero.
+
 ### 2026-12-27 — Tier 1 developer-experience suite (`doctor`/`upgrade`, offline `plan-contract` thresholds & failure modes, and once-per-session `file_brief`)
 
 - Status: accepted
