@@ -79,7 +79,7 @@ checks:
   docmeta: off    # skipped
 ```
 
-Other CLI commands: `lockstep status [--parts|--json|--md]`, `lockstep show <file>`, `lockstep pre-push`, `lockstep seams scaffold`, `lockstep telemetry --days 7`, and `ship-ruleset`.
+Other CLI commands: `lockstep doctor [--json] [--online]`, `lockstep upgrade [--ref SHA] [--check]`, `lockstep status [--parts|--json|--md]`, `lockstep show <file>`, `lockstep pre-push`, `lockstep seams scaffold`, `lockstep telemetry --days 7`, and `ship-ruleset`.
 
 ## Project source-owned facts
 

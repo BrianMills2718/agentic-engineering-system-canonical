@@ -30,7 +30,7 @@ addons:
     mode: warn
     require_plan_lines: 60
 maintainability:
-  max_prod_lines: 13600
+  max_prod_lines: 13750
   total_mode: block
   max_file_bytes: 80000
   file_mode: block

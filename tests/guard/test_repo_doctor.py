@@ -1,0 +1,144 @@
+"""Tests for `lockstep doctor` and `lockstep upgrade` (`src/lockstep/guard_domain/repo_doctor.py`)."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import subprocess
+
+import pytest
+
+from lockstep.cli import cli
+from lockstep.guard_domain.init_repo import init_repo
+from lockstep.guard_domain.repo_doctor import diagnose, doctor_cli, upgrade_cli
+
+OLD_SHA = "1" * 40
+NEW_SHA = "a" * 40
+OTHER_SHA = "b" * 40
+
+
+def _git(repo: Path, *args: str) -> str:
+    return subprocess.run(
+        ["git", "-C", str(repo), *args],
+        check=True, capture_output=True, text=True, encoding="utf-8", errors="replace",
+    ).stdout
+
+
+def _init_git(path: Path) -> Path:
+    path.mkdir(parents=True, exist_ok=True)
+    _git(path, "init", "-q", "-b", "main")
+    _git(path, "config", "user.email", "t@example.invalid")
+    _git(path, "config", "user.name", "T")
+    return path
+
+
+@pytest.mark.req("repo-doctor/doctor-passes-on-healthy-initialized-repo-and-flags-unplugged-hooks-stale-lefthook-mixed-pins-and-bad-config")
+def test_doctor_passes_healthy_repo_and_worktree_and_flags_defects(tmp_path: Path, capsys) -> None:
+    # 1. Healthy initialized repo + linked worktree pass doctor cleanly (including --json).
+    repo = _init_git(tmp_path / "healthy")
+    assert init_repo(repo, owner="Acme", source=f"git+https://github.com/BrianMills2718/agentic-engineering-system-canonical@{OLD_SHA}") == 0
+    _git(repo, "add", "-A")
+    _git(repo, "update-index", "--chmod=+x", ".githooks/pre-push")
+    _git(repo, "commit", "-q", "-m", "init")
+    capsys.readouterr()
+    assert doctor_cli(["--repo", str(repo), "--json"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["fail"] == 0 and payload["exit"] == 0
+    by_name = {c["name"]: c for c in payload["checks"]}
+    assert by_name["config"]["status"] == "PASS"
+    assert by_name["git-hooks"]["status"] == "PASS"
+    assert by_name["editor-hooks"]["status"] == "PASS"
+    assert by_name["pins"]["status"] == "PASS"
+
+    wt = tmp_path / "healthy-wt"
+    _git(repo, "worktree", "add", "-q", "-b", "feat/wt", str(wt))
+    assert doctor_cli(["--repo", str(wt)]) == 0
+    assert "RESULT doctor" in capsys.readouterr().out
+
+    # Tracked 100644 .githooks/pre-push warns with actionable chmod fix without failing Windows users.
+    _git(repo, "update-index", "--chmod=-x", ".githooks/pre-push")
+    _git(repo, "commit", "-q", "-m", "drop exec bit")
+    res_mode = {r.name: r for r in diagnose(repo)}
+    assert res_mode["git-hooks"].status in ("WARN", "FAIL") and "chmod" in (res_mode["git-hooks"].fix or "")
+
+    # 2. Unplugged hooks (core.hooksPath unset + stale lefthook.yml) fails git-hooks.
+    broken = _init_git(tmp_path / "unplugged")
+    assert init_repo(broken, owner="Acme", source=f"git+https://github.com/BrianMills2718/agentic-engineering-system-canonical@{OLD_SHA}") == 0
+    _git(broken, "config", "--local", "--unset", "core.hooksPath")
+    (broken / ".githooks" / "pre-push").unlink()
+    (broken / "lefthook.yml").write_text("pre-push:\n  commands: {}\n", encoding="utf-8")
+    res_unplugged = {r.name: r for r in diagnose(broken)}
+    assert res_unplugged["git-hooks"].status == "FAIL" and "lefthook.yml" in res_unplugged["git-hooks"].detail
+
+    # 3. Mixed canonical pins across files fails pins check.
+    mixed = _init_git(tmp_path / "mixed")
+    assert init_repo(mixed, owner="Acme", source=f"git+https://github.com/BrianMills2718/agentic-engineering-system-canonical@{OLD_SHA}") == 0
+    hook_file = mixed / ".claude/settings.json"
+    hook_file.write_text(hook_file.read_text(encoding="utf-8").replace(OLD_SHA, NEW_SHA), encoding="utf-8")
+    assert doctor_cli(["--repo", str(mixed)]) == 1
+    out_mixed = capsys.readouterr().out
+    assert "FAIL pins" in out_mixed and "lockstep upgrade" in out_mixed
+
+    # 4. Malformed lockstep.yaml fails config check.
+    bad_cfg = _init_git(tmp_path / "badcfg")
+    (bad_cfg / "lockstep.yaml").write_text("schema: wrong.v0\nchecks:\n  docs: invalid_mode\n", encoding="utf-8")
+    res_bad = {r.name: r for r in diagnose(bad_cfg)}
+    assert res_bad["config"].status == "FAIL"
+
+    # 5. CRLF line endings in .githooks/pre-push fail git-hooks check.
+    crlf = _init_git(tmp_path / "crlf")
+    assert init_repo(crlf, owner="Acme", source=f"git+https://github.com/BrianMills2718/agentic-engineering-system-canonical@{OLD_SHA}") == 0
+    p = crlf / ".githooks/pre-push"
+    p.write_bytes(p.read_text(encoding="utf-8").replace("\n", "\r\n").encode("utf-8"))
+    res_crlf = {r.name: r for r in diagnose(crlf)}
+    assert res_crlf["git-hooks"].status == "FAIL" and "CRLF" in res_crlf["git-hooks"].detail
+
+
+@pytest.mark.req("repo-doctor/upgrade-updates-all-canonical-pins-preserving-unrelated-deps-rejects-branch-refs-and-supports-read-only-check-mode")
+def test_upgrade_updates_canonical_pins_safely_and_rejects_branch_refs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys) -> None:
+    repo = _init_git(tmp_path / "upg")
+    assert init_repo(repo, owner="Acme", source=f"git+https://github.com/BrianMills2718/agentic-engineering-system-canonical@{OLD_SHA}") == 0
+    (repo / "lockstep.yaml").write_text(
+        (repo / "lockstep.yaml").read_text(encoding="utf-8")
+        + f"\nship:\n  check: uvx --from git+https://github.com/BrianMills2718/agentic-engineering-system-canonical@{OLD_SHA} lockstep pre-push\n",
+        encoding="utf-8",
+    )
+    (repo / "pyproject.toml").write_text(
+        '[project]\nname = "demo"\nversion = "0.1.0"\n\n'
+        '[tool.uv.sources]\n'
+        f'agentic-engineering-system = {{ git = "https://github.com/BrianMills2718/agentic-engineering-system-canonical.git", rev = "{OLD_SHA}" }}\n'
+        f'other-tool = {{ git = "https://github.com/example/other-tool.git", rev = "{OTHER_SHA}" }}\n',
+        encoding="utf-8",
+    )
+    capsys.readouterr()
+
+    # Floating branch name is refused with exit 2 without modifying files.
+    assert upgrade_cli(["--repo", str(repo), "--ref", "main"]) == 2
+    assert "invalid --ref" in capsys.readouterr().err
+    assert OLD_SHA in (repo / ".githooks/pre-push").read_text(encoding="utf-8")
+
+    # --check reports stale and exits 1 without modifying any file.
+    assert upgrade_cli(["--repo", str(repo), "--ref", NEW_SHA, "--check"]) == 1
+    assert "stale=6" in capsys.readouterr().out
+    assert OLD_SHA in (repo / "pyproject.toml").read_text(encoding="utf-8")
+
+    # Applying upgrade updates all 6 files, preserves unrelated dependency rev, keeps valid JSON and LF pre-push.
+    assert upgrade_cli(["--repo", str(repo), "--ref", NEW_SHA]) == 0
+    assert "updated=6" in capsys.readouterr().out
+    for rel in (".claude/settings.json", ".codex/hooks.json", ".agents/hooks.json"):
+        text = (repo / rel).read_text(encoding="utf-8")
+        assert NEW_SHA in text and OLD_SHA not in text
+        json.loads(text)
+    pre_push_bytes = (repo / ".githooks/pre-push").read_bytes()
+    assert b"\r\n" not in pre_push_bytes and NEW_SHA.encode("ascii") in pre_push_bytes
+    pyproj = (repo / "pyproject.toml").read_text(encoding="utf-8")
+    assert f'rev = "{NEW_SHA}"' in pyproj and f'rev = "{OTHER_SHA}"' in pyproj
+    assert NEW_SHA in (repo / "lockstep.yaml").read_text(encoding="utf-8")
+
+    # Second --check reports 0 stale and exits 0; CLI dispatch wires both doctor and upgrade.
+    assert upgrade_cli(["--repo", str(repo), "--ref", NEW_SHA, "--check"]) == 0
+    assert "stale=0" in capsys.readouterr().out
+    monkeypatch.setattr("sys.argv", ["lockstep", "doctor", "--repo", str(repo)])
+    assert cli() == 0
+    monkeypatch.setattr("sys.argv", ["lockstep", "upgrade", "--repo", str(repo), "--ref", NEW_SHA, "--check"])
+    assert cli() == 0

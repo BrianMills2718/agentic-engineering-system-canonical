@@ -47,6 +47,7 @@ model {
     init_repo = behavior 'Init repo' { metadata { python 'lockstep.guard_domain.init_repo' } }
     session_start = behavior 'Session start' { metadata { python 'lockstep.guard_domain.session_start' } }
     hook_telemetry = behavior 'Hook telemetry' { metadata { python 'lockstep.guard_domain.hook_telemetry' } }
+    repo_doctor = behavior 'Repo doctor & upgrade' { metadata { python 'lockstep.guard_domain.repo_doctor' } }
   }
   ls_ship = package 'Ship domain' {
     description '1-behavior merge runner, gates, sprawl/budget checks, and regen (lockstep.ship_domain)'
@@ -107,6 +108,7 @@ model {
   ls_guard.edit_guard -> ls_guard.shell_targets 'parses shell write paths'
   ls_guard.edit_guard -> ls_guard.hook_telemetry 'records hook decisions'
   ls_guard.session_start -> ls_guard.hook_telemetry 'records session starts'
+  ls_guard.repo_doctor -> ls_guard.init_repo 'reuses canonical source URL & default pin'
   ls_ship.ship_merge -> ls_ship.ship_fast_lane 'uses doc fast-lane & PR retry'
   ls_ship.ship_merge -> ls_ship.ship_check_choice 'chooses committed check'
   ls_ship.ship_merge -> ls_ship.ship_budget 'reports check timing budget'
