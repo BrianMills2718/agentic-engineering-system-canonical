@@ -1,22 +1,9 @@
 #!/bin/sh
-# Runs the lefthook.yml jobs for the git pre-push hook. Tracked, and found through the relative
-# core.hooksPath .githooks, so worktrees and moved copies keep their checks.
-if grep -q '^remotes:' lefthook.yml 2>/dev/null; then
-  common="$(git rev-parse --git-common-dir 2>/dev/null)"
-  if [ -n "$common" ] && [ -z "$(find "$common/info/lefthook-remotes" -mindepth 1 -maxdepth 3 -type f 2>/dev/null | head -n 1)" ]; then
-    tmp_hooks="$(mktemp -d)"
-    GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0="$tmp_hooks" \
-      lefthook install -f >/dev/null
-    rc=$?
-    rm -rf "$tmp_hooks"
-    if [ "$rc" -ne 0 ] || [ -z "$(find "$common/info/lefthook-remotes" -mindepth 1 -maxdepth 3 -type f 2>/dev/null | head -n 1)" ]; then
-      rmdir "$common/info/lefthook-remotes" 2>/dev/null || true
-      if [ "${ALLOW_MISSING_LEFTHOOK_REMOTES:-0}" != "1" ]; then
-        echo "lefthook: failed to fetch shared remote hooks into $common/info/lefthook-remotes; set ALLOW_MISSING_LEFTHOOK_REMOTES=1 to bypass once." >&2
-        exit 1
-      fi
-      echo "lefthook: warning: continuing without shared remote hooks (ALLOW_MISSING_LEFTHOOK_REMOTES=1)." >&2
-    fi
-  fi
-fi
-exec lefthook run pre-push "$@"
+# Runs cross-platform Lockstep and ruff checks on git push.
+# Tracked under .githooks/ (core.hooksPath .githooks), so moved copies and worktrees keep their push checks.
+case ",${LEFTHOOK_EXCLUDE:-}," in
+  *,lockstep-fast,*|*,lockstep,*) exit 0 ;;
+esac
+uv run lockstep pre-push || exit $?
+uv run lockstep check project --check || exit $?
+uv run ruff check src tests || exit $?

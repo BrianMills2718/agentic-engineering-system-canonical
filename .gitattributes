@@ -1,0 +1,2 @@
+# Keep template git hook scripts LF on Windows checkouts so Git Bash /bin/sh never sees CRLF.
+template/.githooks/* text eol=lf

@@ -9,14 +9,15 @@ Writes, each only when absent (nothing is overwritten; what was written and what
     .claude/settings.json  PreToolUse guard, PostToolUse refresh, and SessionStart orientation hooks
     .codex/hooks.json      the same three hooks for Codex (merged into an existing file)
     .agents/hooks.json     the same three hooks for Antigravity CLI (merged under `lockstep`)
-    lefthook.yml           a `lockstep` pre-push command (added to an existing file; migrates init's old pre-commit command)
+    .githooks/pre-push     native executable pre-push script running `lockstep pre-push` and `check project --check`
+                           (zero lefthook binary required; sets local `core.hooksPath .githooks` when safe)
     .gitignore             a `.lockstep/` line, the edit guard's log folder
 
-The hook and lefthook commands install Lockstep from a git address with `uvx`, so no file holds an absolute path.
+The editor and git hook commands install Lockstep from a pinned git address with `uvx`, so no file holds an absolute path.
 The hook command sets no `PCW_MODE`; an earlier init's `PCW_MODE=block` command is rewritten only when lockstep.yaml
 already has a `guard:` section, so an installed repository never drops from refusing to warning unasked.
 
-Status: Active on Windows and Linux; resolves editable-repo HEAD (fallback pinned to PR 5 canonical ref), installs `profile: lean` (with `maintainability: block`), cross-platform `lockstep pre-push`, editor hooks, and warns when git hooks are inactive.
+Status: Active on Windows and Linux; resolves editable-repo HEAD, installs `profile: lean`, editor hooks, and native `.githooks/pre-push` (auto-activating `core.hooksPath .githooks` without requiring `lefthook`).
 
 Implements: init-repo/fresh-and-initialized-repositories-start-with-a-default-max-prod-lines-budget
 Implements: init-repo/fresh-template-agents-md-seeds-core-model-and-auto-synced-openspec-index
@@ -33,18 +34,14 @@ import re
 import subprocess
 import sys
 
-from ruamel.yaml import YAML
-from ruamel.yaml.error import YAMLError
-
 from lockstep.contracts import DEFAULT_HUMAN_PATTERN
-from lockstep.plumbing.checks_config import CHECK_NAMES, PRE_PUSH_CHECKS
-from lockstep.plumbing.config_io import file_index_enabled, wiki_enabled
+from lockstep.plumbing.config_io import file_index_enabled, load_lockstep_yaml, wiki_enabled
 from lockstep.plumbing.layout_io import standard_document_homes
 from lockstep.plumbing.side_file import guard_mode
 from lockstep.plumbing.sprawl_io import default_max_prod_lines
 
 SOURCE = "git+https://github.com/BrianMills2718/agentic-engineering-system-canonical"
-_PINNED_FALLBACK_REF = "c175a1f092eede6d9e894f832db4c635d25ce42f"
+_PINNED_FALLBACK_REF = "02c8b0fdf5e6c0c6c23d321fd458a14e4f5921af"
 OWNER_PLACEHOLDER = "YOUR-GITHUB-OWNER"
 HOOK_NAMES = ("lockstep-hook", "pcw-hook")
 
@@ -242,115 +239,70 @@ def _install_hooks(path: Path, source: str, client: str, upgrade: bool = False, 
     return "wrote" if "wrote" in (before, after, start) else "skipped"
 
 
-def _has_guard(config: Path) -> bool:
+def _has_guard(root: Path) -> bool:
     """True when lockstep.yaml's `guard:` sets a mode (an empty `guard:` or an unreadable file counts as not set)."""
     try:
-        data = YAML(typ="safe").load(config.read_text(encoding="utf-8")) if config.is_file() else None
-    except (YAMLError, OSError, UnicodeDecodeError):  # unreadable: do not rewrite the hook
+        data = load_lockstep_yaml(root, error_cls=ValueError)
+    except (ValueError, OSError):  # unreadable: do not rewrite the hook
         return False
     return isinstance(data, dict) and guard_mode(data) is not None
 
 
-def _load_lefthook(path: Path) -> tuple[YAML, dict, dict]:
-    """Load `lefthook.yml` and return `(yaml, root_mapping, pre_push_commands)` or raise ValueError on bad YAML/shape."""
-    yaml = YAML()
-    yaml.preserve_quotes = True
-    yaml.width = 4096
-    try:
-        data = yaml.load(path) if path.is_file() else None
-    except YAMLError as err:
-        raise ValueError(f"{path}: invalid YAML: {err}") from err
-    if data is None:
-        data = {}
-    if not isinstance(data, dict):
-        raise ValueError(f"{path}: expected a YAML mapping at root")
-    pre_push = data.get("pre-push")
-    if pre_push is None:
-        pre_push = {}
-        data["pre-push"] = pre_push
-    if not isinstance(pre_push, dict):
-        raise ValueError(f"{path}: expected a YAML mapping under 'pre-push'")
-    commands = pre_push.get("commands")
-    if commands is None:
-        commands = {}
-        pre_push["commands"] = commands
-    if not isinstance(commands, dict):
-        raise ValueError(f"{path}: expected a YAML mapping under 'pre-push.commands'")
-    return yaml, data, commands
+def _native_pre_push_script(source: str) -> str:
+    """Native cross-platform `.githooks/pre-push` script (runs directly under git's sh; no lefthook required)."""
+    return (
+        "#!/bin/sh\n"
+        "# Installed by `lockstep init`. Runs Lockstep pre-push checks without requiring lefthook.\n"
+        'case ",${LEFTHOOK_EXCLUDE:-}," in\n'
+        "  *,lockstep,*|*,lockstep-fast,*) exit 0 ;;\n"
+        "esac\n"
+        f"uvx --from {source} lockstep pre-push || exit $?\n"
+        f"uvx --from {source} lockstep check project --check || exit $?\n"
+    )
 
 
-def _migrate_old_pre_commit(data: dict, generated: tuple[str, ...]) -> bool:
-    """Remove init's own exact unmodified earlier generated `pre-commit.commands.lockstep`, pruning empty parents."""
-    pre_commit = data.get("pre-commit")
-    if not isinstance(pre_commit, dict):
-        return False
-    pre_cmds = pre_commit.get("commands")
-    if not isinstance(pre_cmds, dict):
-        return False
-    old_pre = pre_cmds.get("lockstep")
-    if not (isinstance(old_pre, dict) and set(old_pre.keys()) == {"run"} and old_pre.get("run") in generated):
-        return False
-    del pre_cmds["lockstep"]
-    if not pre_cmds:
-        del pre_commit["commands"]
-    if not pre_commit:
-        del data["pre-commit"]
-    return True
-
-
-def _legacy_lefthook_runs(source: str) -> tuple[str, ...]:
-    """Return exact earlier generated `lefthook.yml` `lockstep` commands safe to upgrade in place."""
-    names = " ".join(PRE_PUSH_CHECKS)
-    prev_docs_names = " ".join(name for name in PRE_PUSH_CHECKS if name != "docs")
-    prev_names = " ".join(name for name in PRE_PUSH_CHECKS if name not in ("docs", "core-model"))
-    legacy_names = " ".join(name for name in CHECK_NAMES if name not in ("arch", "test-first", "project", "docs", "core-model"))
-    skip_first = '[ -z "$c" ] && ! git rev-parse -q --verify HEAD >/dev/null && continue'
-    out: list[str] = []
-    for src in dict.fromkeys((source, SOURCE)):
-        fresh = f"uvx --from {src} lockstep check project --check"
-        pre_only = f"uvx --from {src} lockstep pre-push"
-        out.append(pre_only)
-        if src != source:
-            out.append(f"{pre_only} && {fresh}")
-        for grp in (names, prev_docs_names, prev_names, legacy_names):
-            loop = f'for c in "" {grp}; do {skip_first}; uvx --from {src} lockstep check $c || exit 1; done'
-            out.extend((loop, f"{loop} && {fresh}"))
-    return tuple(out)
-
-
-def _lefthook(path: Path, source: str) -> str:
-    """Add a cross-platform `lockstep` pre-push command to lefthook.yml, migrating init's old commands. Returns `wrote` or `skipped`."""
-    freshness = f"uvx --from {source} lockstep check project --check"
-    run = f"uvx --from {source} lockstep pre-push && {freshness}"
-    upgradable = _legacy_lefthook_runs(source)
-    yaml, data, commands = _load_lefthook(path)
-    changed = _migrate_old_pre_commit(data, (*upgradable, run))
-    existing = commands.get("lockstep")
-    if existing is None:
-        commands["lockstep"] = {"run": run}
-        changed = True
-    elif isinstance(existing, dict) and existing.get("run") == run:
-        pass
-    elif isinstance(existing, dict) and existing.get("run") in upgradable:
-        # Only an exact known generated command is safe to upgrade in place.
-        existing["run"] = run
-        changed = True
-    else:
-        # Preserve custom policy, including old/custom Lockstep loops; add a separate gate.
-        guard = commands.get("lockstep-project")
-        if guard is not None:
-            if not (isinstance(guard, dict) and guard.get("run") == freshness):
-                raise ValueError(
-                    "lefthook command lockstep-project is custom; keep it and add lockstep check project --check under a free command name"
-                )
-        else:
-            commands["lockstep-project"] = {"run": freshness}
-            changed = True
-    if not changed:
+def _install_pre_push_hook(path: Path, source: str, notes: list[str]) -> str:
+    """Write `.githooks/pre-push` when absent (never overwriting custom hooks). Returns `wrote` or `skipped`."""
+    if path.is_file():
+        text = path.read_text(encoding="utf-8", errors="replace")
+        if "lockstep pre-push" not in text and "lockstep.cli pre-push" not in text:
+            notes.append(
+                f"{path.parent.name}/{path.name} already exists without Lockstep; add "
+                f"`uvx --from {source} lockstep pre-push || exit $?` and "
+                f"`uvx --from {source} lockstep check project --check || exit $?` to run Lockstep on push"
+            )
         return "skipped"
-    with path.open("w", encoding="utf-8") as fh:
-        yaml.dump(data, fh)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(_native_pre_push_script(source), encoding="utf-8", newline="\n")
+    try:
+        path.chmod(0o755)
+    except OSError:
+        pass
     return "wrote"
+
+
+def _configure_hooks_path(root: Path) -> str | None:
+    """Set `core.hooksPath .githooks` when safe, or return a note when existing hooks/config take precedence (`Q27`)."""
+    if not (root / ".git").exists():
+        return None
+    done = subprocess.run(["git", "-C", str(root), "config", "--get", "core.hooksPath"], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    configured = done.stdout.strip() if done.returncode == 0 else ""
+    if configured == ".githooks":
+        return None
+    if configured:
+        return (f"git core.hooksPath is set to {configured!r}, which overrides .githooks/pre-push; "
+                "reconcile core.hooksPath or invoke `.githooks/pre-push` from that hooks folder")
+    hooks_dir = root / ".git" / "hooks"
+    if hooks_dir.is_dir():
+        existing = sorted(p.name for p in hooks_dir.iterdir() if p.is_file() and not p.name.endswith(".sample"))
+        if existing:
+            return (f"existing git hooks found in .git/hooks ({', '.join(existing)}); left core.hooksPath unset so they "
+                    "keep running — run `git config --local core.hooksPath .githooks` or invoke `.githooks/pre-push` from .git/hooks/pre-push")
+    set_done = subprocess.run(["git", "-C", str(root), "config", "--local", "core.hooksPath", ".githooks"],
+                              capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if set_done.returncode != 0:
+        return "could not set git core.hooksPath to .githooks; run `git config --local core.hooksPath .githooks` so `.githooks/pre-push` runs on `git push`"
+    return None
 
 
 def _gitignore(path: Path) -> str:
@@ -360,18 +312,6 @@ def _gitignore(path: Path) -> str:
         return "skipped"
     path.write_text(text + ("" if not text or text.endswith("\n") else "\n") + ".lockstep/\n", encoding="utf-8")
     return "wrote"
-
-
-def _hooks_path_note(root: Path) -> str | None:
-    """Warn when git's `core.hooksPath` overrides `lefthook.yml` or when no pre-push hook is active (`Q27`)."""
-    done = subprocess.run(["git", "-C", str(root), "config", "--get", "core.hooksPath"], capture_output=True, text=True, encoding="utf-8", errors="replace")
-    configured = done.stdout.strip() if done.returncode == 0 else ""
-    if configured and configured not in (".githooks", ".git/hooks"):
-        return (f"git core.hooksPath is set to {configured!r}, which overrides lefthook.yml; "
-                "reconcile core.hooksPath or invoke `lefthook run pre-push` from that hooks folder")
-    if not configured and (root / ".git").is_dir() and not (root / ".git/hooks/pre-push").is_file():
-        return "no git pre-push hook is active; run `lefthook install` (or install `.git/hooks/pre-push`) so `lockstep pre-push` runs on `git push`"
-    return None
 
 
 def _missing_generated_note(root: Path, source: str) -> str | None:
@@ -396,7 +336,7 @@ def init_repo(root: Path, owner: str | None = None, source: str | None = None,
     owner = owner or _origin_owner(root) or OWNER_PLACEHOLDER
     results: list[tuple[str, str]] = []
     config = root / "lockstep.yaml"
-    upgrade = _has_guard(config)
+    upgrade = _has_guard(root)
     if config.exists():
         results.append(("lockstep.yaml", "skipped"))
     else:
@@ -406,9 +346,9 @@ def init_repo(root: Path, owner: str | None = None, source: str | None = None,
     results.append((".claude/settings.json", _install_hooks(root / ".claude/settings.json", source, "claude", upgrade, notes)))
     results.append((".codex/hooks.json", _install_hooks(root / ".codex/hooks.json", source, "codex", upgrade, notes)))
     results.append((".agents/hooks.json", _install_antigravity_hooks(root / ".agents/hooks.json", source)))
-    results.append(("lefthook.yml", _lefthook(root / "lefthook.yml", source)))
+    results.append((".githooks/pre-push", _install_pre_push_hook(root / ".githooks/pre-push", source, notes)))
     results.append((".gitignore", _gitignore(root / ".gitignore")))
-    if hooks_note := _hooks_path_note(root):
+    if hooks_note := _configure_hooks_path(root):
         notes.append(hooks_note)
     if gen_note := _missing_generated_note(root, source):
         notes.append(gen_note)
@@ -434,6 +374,6 @@ def init_cli(argv: list[str]) -> int:
         return int(exit_.code or 0) if isinstance(exit_.code, int) else 2
     try:
         return init_repo(args.repo, args.owner, args.source, args.human_pattern)
-    except (ValueError, OSError) as err:  # an existing settings or lefthook file that is not valid JSON or YAML
+    except (ValueError, OSError) as err:  # an existing settings file that is not valid JSON
         print(f"error: {err}", file=sys.stderr)
         return 2

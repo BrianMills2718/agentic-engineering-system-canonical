@@ -36,7 +36,7 @@ status: current
 ## 5. Known Limits & Open Questions for Review
 
 - **Core line budget (now blocking):** After the 2026-12-26 structural refactor (centralized plumbing, acyclic projection DAG, Option C add-on demotions, and retirement of unused gates/legacy paths), core production code sits under a blocking `13,200`-line ceiling (~`13,174` core lines, down from `16,587`) enforced at `maintainability.total_mode: block`.
-- **Consumer repo rollout status:** Brownfield dogfooding is active on `linguistic-core` (currently pinned to `6c0e2abc` with `docs/INDEX.md` Code Map, grouped `files.md`, and `plan-fidelity: warn`; post-refactor pin refresh queued after PR 6) and `thesis`; broader rollout across remaining local repositories remains paused until live dogfood telemetry proves sustained catch value.
+- **Consumer repo rollout status:** Brownfield dogfooding is active on `linguistic-core` (pinned to canonical `02c8b0fd` with `docs/INDEX.md` Code Map, grouped `files.md`, and `plan-fidelity: warn`) and `thesis`; broader rollout across remaining local repositories remains paused until live dogfood telemetry proves sustained catch value.
 
 ### Active Open Questions (Projected from `docs/planning/open-questions.json`)
 

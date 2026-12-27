@@ -8,33 +8,33 @@ Copier starter template that creates a new Python repository pre-wired with 1-be
 
 ### Requirement: A repository made with the defaults works for anyone
 
-A repository made with `copier copy --defaults` SHALL have a `lefthook.yml` with no `remotes:` block, whose cross-platform pre-commit jobs refuse a staged `.env` file without POSIX-only `grep`/`[ -z` syntax and run `gitleaks` on the staged changes, and whose `docs/architecture/arc42.md` §5 includes `<!-- lockstep arch-diagram -->` markers pre-populated from `model.c4`; an `AGENTS.md`, `pyproject.toml` and `lefthook.yml` that name no home-folder path (`~/`), SSH alias, person or e-mail address of the template's owner, other than the public URL Lockstep installs from; no `authors` line when `author` is empty; no local git `user.name` or `user.email` unless `git_user_name` and `git_user_email` were answered; and `.copier-answers.yml` with `code2_workspace: false`. Its `make check` SHALL exit 0.
+A repository made with `copier copy --defaults` SHALL have tracked native `.githooks/pre-commit`, `.githooks/post-commit`, and `.githooks/pre-push` scripts (with zero `lefthook` or `lefthook.yml` requirement) whose fast pre-commit checks refuse a staged `.env` file without POSIX-only `grep` syntax and run `gitleaks` on staged changes, and whose `docs/architecture/arc42.md` §5 includes `<!-- lockstep arch-diagram -->` markers pre-populated from `model.c4`; an `AGENTS.md`, `pyproject.toml`, and `.githooks/*` that name no home-folder path (`~/`), SSH alias, person or e-mail address of the template's owner, other than the public URL Lockstep installs from; no `authors` line when `author` is empty; no local git `user.name` or `user.email` unless `git_user_name` and `git_user_email` were answered; and `.copier-answers.yml` with `code2_workspace: false`. Its checks SHALL exit 0.
 
-Source: Brian, 2026-12-23: "Yes proceed" (make template `lefthook.yml` cross-platform and include `<!-- lockstep arch-diagram -->` in `template/docs/architecture/arc42.md.jinja`); earlier Brian, 2026-11-20 and 2026-12-18.
+Source: Brian, 2026-12-27: "i approve step 1 then lets discuss step 2" (replace required `lefthook` with native `.githooks/` scripts); earlier Brian, 2026-12-23, 2026-11-20, and 2026-12-18.
 
 #### Scenario: Default copy has no machine-bound parts
 
 - **GIVEN** the template rendered with `--defaults`, a project name and a description
 - **WHEN** its files are read
-- **THEN** `lefthook.yml` has no `remotes:` and has the jobs `no-env-file` and `secrets-staged`, `AGENTS.md`, `pyproject.toml` and `lefthook.yml` contain no `~/`, `github-personal`, `Brian` (outside the Lockstep URL) or e-mail address, the local git config has no `user.name`, the answers file has `code2_workspace: false`, and `make check` exits 0
+- **THEN** no `lefthook.yml` is required, `.githooks/pre-commit` blocks staged `.env` files and runs `gitleaks`, `AGENTS.md`, `pyproject.toml`, and `.githooks/*` contain no `~/`, `github-personal`, `Brian` (outside the Lockstep URL) or e-mail address, the local git config has no `user.name`, and the answers file has `code2_workspace: false`
 
 #### Scenario: Default copy uses cross-platform hooks and embeds the arch-diagram markers
 
 - **GIVEN** the template rendered with `--defaults`, a project name, and a description
-- **WHEN** `lefthook.yml`, `docs/architecture/arc42.md`, `lockstep.yaml`, and `.agents/hooks.json` are read
-- **THEN** `lefthook.yml` contains no POSIX-only `grep -E` or `> /dev/null`, `docs/architecture/arc42.md` holds `<!-- lockstep arch-diagram -->` enclosing a Mermaid `flowchart TD` for `model.c4`, and `lockstep.yaml` and `.agents/hooks.json` omit retired `docs/index.md` / `wiki/index.md` / `generated/INDEX.md` references
+- **WHEN** `.githooks/*`, `docs/architecture/arc42.md`, `lockstep.yaml`, and `.agents/hooks.json` are read
+- **THEN** `.githooks/*` contain no `lefthook` dependency, `grep -E`, or `> /dev/null`, `docs/architecture/arc42.md` holds `<!-- lockstep arch-diagram -->` enclosing a Mermaid `flowchart TD` for `model.c4`, and `lockstep.yaml` and `.agents/hooks.json` omit retired `docs/index.md` / `wiki/index.md` / `generated/INDEX.md` references
 
 ### Requirement: A workspace repository keeps the shared hooks
 
-With `code2_workspace: true`, the template SHALL write today's `lefthook.yml` (the `code2-workspace` remote with `hooks/base.yml`) an `AGENTS.md` that links the workspace rules, and set the local git identity to Brian's GitHub name and no-reply address unless other values are answered.
+With `code2_workspace: true`, the template SHALL link the workspace rules in `AGENTS.md`, keep native `.githooks/` working without requiring `lefthook`, and set the local git identity to Brian's GitHub name and no-reply address unless other values are answered.
 
-Source: inferred by agent: Brian's own repositories keep the shared hooks and rules they use today (code2-workspace AGENTS.md, "Checks").
+Source: Brian, 2026-12-27: "i approve step 1 then lets discuss step 2" (native `.githooks/` without `lefthook` on Windows); earlier inferred from code2-workspace AGENTS.md.
 
 #### Scenario: Workspace copy keeps the remote
 
 - **GIVEN** the template rendered with `code2_workspace=true`
-- **WHEN** `lefthook.yml` and `AGENTS.md` are read
-- **THEN** `lefthook.yml` names the `code2-workspace` remote and `hooks/base.yml`, `AGENTS.md` links `~/code2/AGENTS.md`, and a commit succeeds on a machine with no global git identity
+- **WHEN** `AGENTS.md`, `.githooks/pre-commit`, and `.copier-answers.yml` are read
+- **THEN** `AGENTS.md` links `~/code2/AGENTS.md`, `.githooks/pre-commit` stays native with no `lefthook` call, and `.copier-answers.yml` sets Brian's GitHub identity
 
 ### Requirement: Make a repository from this repository
 
@@ -51,18 +51,17 @@ Source: Brian, 2026-11-21: "i thoguht as canoncial was one repo that contained a
 ### Requirement: A copy runs its commit checks after a move and in every worktree
 
 A repository made from the template SHALL hold tracked, executable `.githooks/pre-commit` and `.githooks/pre-push`
-scripts that each run `lefthook run` for their hook and name no machine path, and the copier tasks SHALL set the local
+scripts that run directly without requiring `lefthook` and name no machine path, and the copier tasks SHALL set the local
 `core.hooksPath` to the relative path `.githooks`, so a commit in a moved copy or in any worktree runs the
-`lefthook.yml` jobs.
+`.githooks/` scripts on Windows, macOS, and Linux.
 
-Source: Brian, 2026-11-20: "the whole thing should be configurable and shareable/protable"; inferred by agent from the
-2026-11-21 milestone run, where a moved copy committed with no hooks because `core.hooksPath` held an absolute path.
+Source: Brian, 2026-12-27: "i approve step 1 then lets discuss step 2" (native `.githooks/` without `lefthook`); earlier Brian, 2026-11-20.
 
 #### Scenario: A moved copy and a worktree still run the hooks
 
-- **GIVEN** a rendered copy with `core.hooksPath` set as the copier task sets it and a `lefthook.yml` job that prints a marker
+- **GIVEN** a rendered copy with `core.hooksPath` set as the copier task sets it and a `.githooks/pre-commit` hook that prints a marker
 - **WHEN** the copy's folder is moved and a commit is made there, and a commit is made in a new worktree of it
-- **THEN** both commits print the marker, and the hook scripts contain no home-folder path
+- **THEN** both commits print the marker (running live on Windows and POSIX without `lefthook`), and the shipped hook scripts refuse a staged `.env` file and contain no home-folder path
 
 ### Requirement: A copy hands an editing agent the requirement text
 
@@ -117,7 +116,7 @@ Source: inferred by agent (cold review finding 1 of https://github.com/BrianMill
 
 ### Requirement: A fresh copy generates and checks its wiki
 
-A repository made with `copier copy` SHALL set `profile: lean`, `generated_wiki: true`, `file_index: true`, `session_start: {specs: false}`, `checks.docs: block`, and cross-platform `ship.check` in its `lockstep.yaml`, pin `agentic-engineering-system` to an immutable `rev` (tag or commit SHA, never floating `branch = "main"`), use `docs/INDEX.md` as its single auto-generated routing front door (NOT shipping a default `wiki/index.md`, colliding lowercase `docs/index.md`, or redundant per-capability `docs/generated/wiki/*.md` pages, leaving `wiki/` strictly optional for research/knowledge-synthesis repositories and placing workflow notes in `docs/GUIDE.md`), hold committed `docs/INDEX.md` and `docs/generated/files.md` written by its `lockstep check project`, and run `lockstep pre-push` and `lockstep check project --check` in its `lefthook.yml`, `lockstep.yaml` `ship.check`, and `Makefile`. Its `AGENTS.md`, `README.md`, and `docs/GUIDE.md` SHALL point to `docs/INDEX.md` as the primary front door alongside `docs/generated/files.md`.
+A repository made with `copier copy` SHALL set `profile: lean`, `generated_wiki: true`, `file_index: true`, `session_start: {specs: false}`, `checks.docs: block`, and cross-platform `ship.check` in its `lockstep.yaml`, pin `agentic-engineering-system` to an immutable `rev` (tag or commit SHA, never floating `branch = "main"`), use `docs/INDEX.md` as its single auto-generated routing front door (NOT shipping a default `wiki/index.md`, colliding lowercase `docs/index.md`, or redundant per-capability `docs/generated/wiki/*.md` pages, leaving `wiki/` strictly optional for research/knowledge-synthesis repositories and placing workflow notes in `docs/GUIDE.md`), hold committed `docs/INDEX.md` and `docs/generated/files.md` written by its `lockstep check project`, and run `lockstep pre-push` and `lockstep check project --check` in its `.githooks/pre-push`, `lockstep.yaml` `ship.check`, and `Makefile`. Its `AGENTS.md`, `README.md`, and `docs/GUIDE.md` SHALL point to `docs/INDEX.md` as the primary front door alongside `docs/generated/files.md`.
 
 Source: Brian, 2026-12-26: "yeah, and make sure you have docuemtned our deicsions which i assuemd would be the first part" (Windows-native lean starter template recorded in `docs/decisions/DECISIONS.md`); earlier Brian, 2026-12-23, 2026-12-21, and 2026-12-06.
 
@@ -153,15 +152,15 @@ Source: Brian, 2026-12-23: "ok do that" (fresh software template declares `docs/
 
 ### Requirement: Commit hooks stay fast without running lockstep-fast or make fast
 
-A repository made from the template SHALL keep `pre-commit` fast (`<3s`) by never putting `lockstep-fast`, `make fast`, or `lockstep check project` in `pre-commit`: with `code2_workspace: false`, `pre-commit` SHALL run only `no-env-file` and `secrets-staged`; with `code2_workspace: true`, `lefthook.yml` SHALL inherit fast shared pre-commit checks from `code2-workspace` (`hooks/base.yml`) without defining a local `pre-commit` `lockstep-fast` job. The template SHALL keep `results-page` (`uv run lockstep check project`) in `post-commit` and `lockstep-fast` (cross-platform `uv run lockstep pre-push && uv run lockstep check project --check && uv run ruff check src tests`) in `pre-push`, and `AGENTS.md` SHALL state that push runs `lockstep pre-push` while `ship` runs `lockstep.yaml` `ship.check` at merge time.
+A repository made from the template SHALL keep `.githooks/pre-commit` fast (`<3s`) by never putting `lockstep-fast`, `make fast`, `lockstep pre-push`, or `lockstep check project` in `pre-commit`: `.githooks/pre-commit` SHALL run only `.env` blocking and `gitleaks` on staged changes. The template SHALL keep `lockstep check project` in `.githooks/post-commit` and cross-platform `uv run lockstep pre-push`, `uv run lockstep check project --check`, and `uv run ruff check src tests` in `.githooks/pre-push` (honoring `LEFTHOOK_EXCLUDE` when `ship` pushes), and `AGENTS.md` SHALL state that push runs `lockstep pre-push` while `ship` runs `lockstep.yaml` `ship.check` at merge time.
 
-Source: Brian, 2026-12-26: "yeah, and make sure you have docuemtned our deicsions which i assuemd would be the first part" (cross-platform Windows-native pre-push without GNU `make`); earlier Brian, 2026-12-06.
+Source: Brian, 2026-12-27: "i approve step 1 then lets discuss step 2" (native `.githooks/` scripts without `lefthook`); earlier Brian, 2026-12-26 and 2026-12-06.
 
 #### Scenario: Default and workspace copies omit lockstep-fast from pre-commit and keep pre-push
 
 - **GIVEN** the template rendered with `--defaults` (`code2_workspace=false`) and separately with `code2_workspace=true`
-- **WHEN** `lefthook.yml` and `AGENTS.md` are read
-- **THEN** neither copy has `lockstep-fast`, `make fast`, or `lockstep check project` under `pre-commit`, the default copy keeps `no-env-file` and `secrets-staged` under `pre-commit`, both keep `results-page` under `post-commit` and `lockstep-fast` (running `lockstep pre-push`, `lockstep check project --check`, and `ruff check src tests`) under `pre-push`, and `AGENTS.md` does not claim push checks run on commit
+- **WHEN** `.githooks/pre-commit`, `.githooks/post-commit`, `.githooks/pre-push`, and `AGENTS.md` are read
+- **THEN** neither copy runs `lockstep-fast`, `make fast`, `lockstep pre-push`, or `lockstep check project` in `.githooks/pre-commit`, both block `.env` files and run `gitleaks` in `.githooks/pre-commit`, both run `lockstep check project` in `.githooks/post-commit` and `lockstep pre-push`, `lockstep check project --check`, and `ruff check src tests` in `.githooks/pre-push`, and `AGENTS.md` does not claim push checks run on commit
 
 ### Requirement: Fresh copies ship a portable living DECISIONS.md with a Ruled Out table
 
@@ -177,24 +176,24 @@ Source: Brian, 2026-12-23: "ok do that" (rename `docs/index.md` to `docs/GUIDE.m
 
 ### Requirement: Fresh copies ship the lean cross-platform verification stack
 
-A repository made from the Copier starter template (`template/`) SHALL ship a Windows-native, lean `profile: lean` verification stack alongside its `<3s` `lefthook.yml`, `docs/decisions/DECISIONS.md`, and `lockstep.yaml`: dev dependencies limited to `agentic-engineering-system`, `pytest>=9.1`, `ruff>=0.11`, and `import-linter>=2.15` (with `[tool.ruff]` in `pyproject.toml`, and without mandatory `zensical`, `mkdocstrings-python`, `mkdocs-llmstxt`, `pydoclint`, `interrogate`, `ty`, `ast-grep`, or `mutmut` configs/files); a committed cross-platform `ship.check` in `lockstep.yaml` (without a hardcoded `maintainability.max_prod_lines: 3000` ceiling); a cross-platform `Makefile` without POSIX-only `ln -sfn`, `make docs-specs`, or `openspec init` copier tasks; and zero owner-specific or machine-bound strings when rendered with defaults.
+A repository made from the Copier starter template (`template/`) SHALL ship a Windows-native, lean `profile: lean` verification stack alongside its `<3s` native `.githooks/`, `docs/decisions/DECISIONS.md`, and `lockstep.yaml`: dev dependencies limited to `agentic-engineering-system`, `pytest>=9.1`, `ruff>=0.11`, and `import-linter>=2.15` (with `[tool.ruff]` in `pyproject.toml`, and without mandatory `lefthook.yml`, `zensical`, `mkdocstrings-python`, `mkdocs-llmstxt`, `pydoclint`, `interrogate`, `ty`, `ast-grep`, or `mutmut` configs/files); a committed cross-platform `ship.check` in `lockstep.yaml` (without a hardcoded `maintainability.max_prod_lines: 3000` ceiling); a cross-platform `Makefile` without POSIX-only `ln -sfn`, `make docs-specs`, or `openspec init` copier tasks; and zero owner-specific or machine-bound strings when rendered with defaults.
 
-Source: Brian, 2026-12-26: "yeah, and make sure you have docuemtned our deicsions which i assuemd would be the first part" (Option C + Windows-native lean starter template recorded in `docs/decisions/DECISIONS.md`).
+Source: Brian, 2026-12-27: "i approve step 1 then lets discuss step 2" (native `.githooks/` without `lefthook`); earlier Brian, 2026-12-26.
 
 #### Scenario: Fresh copy ships lean pytest, ruff, import-linter, and cross-platform ship.check
 
 - **GIVEN** a fresh repository rendered from `template/` with default copier answers
-- **WHEN** `Makefile`, `pyproject.toml`, `lockstep.yaml`, `.gitignore`, `lefthook.yml`, `copier.yml`, and `docs/decisions/DECISIONS.md` are inspected
-- **THEN** `pyproject.toml` lists only `agentic-engineering-system`, `pytest`, `ruff`, and `import-linter` under `dev` with no `mutation` extra, `[tool.pydoclint]`, `[tool.interrogate]`, `[tool.ty]`, or `[tool.mutmut]`, no `mkdocs.yml`, `sgconfig.yml`, or `rules/ast-grep/` files are shipped, `lockstep.yaml` sets cross-platform `ship.check` without an active `maintainability.max_prod_lines: 3000`, `Makefile` runs `lockstep pre-push`, `lockstep check project --check`, and `ruff check src tests` with no POSIX `ln -sfn` or `docs-specs`, `copier.yml` omits `openspec init` and `make docs-specs`, `<3s` `lefthook.yml` and `DECISIONS.md` remain intact, and zero owner-specific or machine-bound strings appear
+- **WHEN** `Makefile`, `pyproject.toml`, `lockstep.yaml`, `.gitignore`, `.githooks/`, `copier.yml`, and `docs/decisions/DECISIONS.md` are inspected
+- **THEN** `pyproject.toml` lists only `agentic-engineering-system`, `pytest`, `ruff`, and `import-linter` under `dev` with no `mutation` extra, `[tool.pydoclint]`, `[tool.interrogate]`, `[tool.ty]`, or `[tool.mutmut]`, no `lefthook.yml`, `mkdocs.yml`, `sgconfig.yml`, or `rules/ast-grep/` files are shipped, `lockstep.yaml` sets cross-platform `ship.check` without an active `maintainability.max_prod_lines: 3000`, `Makefile` runs `lockstep pre-push`, `lockstep check project --check`, and `ruff check src tests` with no POSIX `ln -sfn` or `docs-specs`, `copier.yml` omits `openspec init` and `make docs-specs`, `<3s` `.githooks/pre-commit` and `DECISIONS.md` remain intact, and zero owner-specific or machine-bound strings appear
 
 ### Requirement: A fresh copy rewrites its results page after each commit
 
-A fresh copy of the template SHALL run `lockstep check project` from a tracked `post-commit` hook (`.githooks/post-commit`, a lefthook `post-commit` job), so that its git-ignored `docs/generated/wiki/results.md` gives pass or fail for the new commit when the commit holds the files `make check` tested.
+A fresh copy of the template SHALL run `lockstep check project` directly from a tracked executable `.githooks/post-commit` script (without requiring `lefthook`), so that its git-ignored `docs/generated/wiki/results.md` gives pass or fail for the new commit when the commit holds the files `check` tested.
 
-Source: Brian, 2026-12-23: "ok do that" (move git-ignored results page to `docs/generated/wiki/results.md`); earlier Brian, 2026-11-27.
+Source: Brian, 2026-12-27: "i approve step 1 then lets discuss step 2" (native `.githooks/post-commit`); earlier Brian, 2026-12-23 and 2026-11-27.
 
 #### Scenario: A commit in a fresh copy rewrites the results page
 
 - **GIVEN** a fresh copy of the template
-- **WHEN** its hooks and `.gitignore` are read
-- **THEN** `.githooks/post-commit` is executable and runs lefthook's `post-commit` jobs, `lefthook.yml` has a `post-commit` job that runs `lockstep check project`, and `.gitignore` ignores `docs/generated/wiki/results.md`
+- **WHEN** its `.githooks/post-commit` and `.gitignore` are read
+- **THEN** `.githooks/post-commit` is executable and runs `lockstep check project` directly without `lefthook`, and `.gitignore` ignores `docs/generated/wiki/results.md`

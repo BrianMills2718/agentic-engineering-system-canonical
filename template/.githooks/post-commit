@@ -1,4 +1,3 @@
 #!/bin/sh
-# Runs the lefthook.yml jobs for the git post-commit hook. Tracked, and found through the relative
-# core.hooksPath .githooks, so worktrees and moved copies keep their checks.
-exec lefthook run post-commit "$@"
+# Rewrites the git-ignored results page after each commit.
+uv run --no-project python -c "import subprocess; subprocess.run('uv run lockstep check project'.split(), stdout=subprocess.DEVNULL)"

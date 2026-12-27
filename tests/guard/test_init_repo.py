@@ -1,6 +1,7 @@
-"""`lockstep init` installs Lockstep in a repository: config, Claude Code and Codex hooks, lefthook."""
+"""`lockstep init` installs Lockstep in a repository: config, Claude Code/Codex/Antigravity hooks, native `.githooks/pre-push`."""
 
 import json
+import os
 from pathlib import Path
 import subprocess
 
@@ -10,7 +11,7 @@ import yaml
 from lockstep.plumbing.checks_config import CHECK_NAMES, DEFAULT_OFF, load
 from lockstep.guard_domain.init_repo import init_repo, owner_from_origin
 
-FILES = ("lockstep.yaml", ".claude/settings.json", ".codex/hooks.json", "lefthook.yml")
+FILES = ("lockstep.yaml", ".claude/settings.json", ".codex/hooks.json", ".githooks/pre-push")
 
 
 def _git_repo(path: Path, origin: str | None = None) -> Path:
@@ -50,22 +51,37 @@ def test_fresh_repository_gets_all_four(tmp_path, capsys):
         assert "lockstep-hook" in hook["command"] and "uvx --from git+https://" in hook["command"]
         assert "PCW_MODE" not in hook["command"]
     assert "--client codex" in (root / ".codex/hooks.json").read_text()
-    lefthook = yaml.safe_load((root / "lefthook.yml").read_text())
-    assert "pre-commit" not in lefthook
-    assert "lockstep" in lefthook["pre-push"]["commands"]
-    assert " layout " not in lefthook["pre-push"]["commands"]["lockstep"]["run"]
+    assert not (root / "lefthook.yml").exists()
+    assert not (root / ".githooks/pre-commit").exists()
+    hook_path = root / ".githooks/pre-push"
+    assert os.access(hook_path, os.X_OK)
+    hook_text = hook_path.read_text(encoding="utf-8")
+    assert "lockstep pre-push" in hook_text and "lockstep check project --check" in hook_text
+    assert "lefthook run" not in hook_text and " layout " not in hook_text
+    hooks_path = subprocess.run(["git", "-C", str(root), "config", "--get", "core.hooksPath"], capture_output=True, text=True, check=True).stdout.strip()
+    assert hooks_path == ".githooks"
     assert ".lockstep/" in (root / ".gitignore").read_text().splitlines()
     out = capsys.readouterr().out
     assert all(f"wrote   {rel}" in out for rel in FILES)
     assert "lockstep check project" in out and "docs/INDEX.md" in out
     assert "docs/generated/wiki/index.md" not in out
-    # Q27: warn clearly when core.hooksPath overrides lefthook.yml (naming pre-push).
+    # Q27: preserve custom core.hooksPath and warn clearly.
     custom = _git_repo(tmp_path / "custom-hooks")
     subprocess.run(["git", "-C", str(custom), "config", "--local", "core.hooksPath", "/tmp/other-hooks"], check=True)
     assert init_repo(custom, owner="Acme", human_pattern=r"\bbrian\b") == 0
     note_out = capsys.readouterr().out
-    assert "core.hooksPath" in note_out and "pre-push" in note_out
+    assert "core.hooksPath" in note_out and ".githooks/pre-push" in note_out
+    assert subprocess.run(["git", "-C", str(custom), "config", "--get", "core.hooksPath"], capture_output=True, text=True, check=True).stdout.strip() == "/tmp/other-hooks"
     assert yaml.safe_load((custom / "lockstep.yaml").read_text())["sources"]["human_pattern"] == r"\bbrian\b"
+    # Existing custom .git/hooks/* files are preserved without silently overriding them via core.hooksPath.
+    with_local = _git_repo(tmp_path / "local-hooks")
+    local_hook = with_local / ".git/hooks/pre-commit"
+    local_hook.parent.mkdir(parents=True, exist_ok=True)
+    local_hook.write_text("#!/bin/sh\necho custom\n", encoding="utf-8")
+    assert init_repo(with_local, owner="Acme") == 0
+    local_out = capsys.readouterr().out
+    assert ".git/hooks" in local_out and "pre-commit" in local_out
+    assert subprocess.run(["git", "-C", str(with_local), "config", "--get", "core.hooksPath"], capture_output=True, text=True).returncode != 0
 
 
 @pytest.mark.req("init-repo/a-second-run-changes-nothing", existing=True)
@@ -108,106 +124,30 @@ def test_existing_settings_keep_their_other_keys(tmp_path):
 
 
 @pytest.mark.req("init-repo/existing-settings-keep-their-other-keys", existing=True)
-def test_an_existing_lefthook_keeps_its_commands(tmp_path):
+def test_an_existing_pre_push_hook_is_never_overwritten(tmp_path, capsys):
     root = _git_repo(tmp_path / "r")
-    (root / "lefthook.yml").write_text("# mine\npre-commit:\n  commands:\n    lint:\n      run: ruff check\n")
-    init_repo(root)
-    text = (root / "lefthook.yml").read_text()
-    data = yaml.safe_load(text)
-    assert text.startswith("# mine") and set(data["pre-commit"]["commands"]) == {"lint"}
-    assert set(data["pre-push"]["commands"]) == {"lockstep"}
+    hook = root / ".githooks/pre-push"
+    hook.parent.mkdir(parents=True)
+    custom = "#!/bin/sh\necho custom-push-check\n"
+    hook.write_text(custom, encoding="utf-8")
+    assert init_repo(root, owner="Acme") == 0
+    assert hook.read_text(encoding="utf-8") == custom
+    out = capsys.readouterr().out
+    assert "skipped .githooks/pre-push" in out and "already exists without Lockstep" in out
+    assert init_repo(root, owner="Acme") == 0
+    assert hook.read_text(encoding="utf-8") == custom
 
 
-@pytest.mark.req('project-facts/installed-post-edit-hook-refreshes-and-precommit-rejects-stale', existing=True)
-def test_init_upgrades_recognized_lefthook_command(tmp_path):
-    root = _git_repo(tmp_path/'r')
-    init_repo(root)
-    path = root/'lefthook.yml'
-    data = yaml.safe_load(path.read_text())
-    commands = data['pre-push']['commands']
-    commands['lockstep']['run'] = commands['lockstep']['run'].split(' && uvx')[0]
-    commands['lint'] = {'run': 'ruff check'}
-    path.write_text('# keep this\n'+yaml.safe_dump(data))
-    init_repo(root)
-    upgraded = yaml.safe_load(path.read_text())['pre-push']['commands']
-    assert 'project --check' in upgraded['lockstep']['run']
-    assert upgraded['lint'] == {'run': 'ruff check'}
-    assert path.read_text().startswith('# keep this')
-    before = path.read_bytes()
-    init_repo(root)
-    assert path.read_bytes() == before
-
-
-@pytest.mark.req("init-repo/init-migrates-its-own-old-pre-commit-lockstep-command-to-pre-push", existing=True)
-@pytest.mark.parametrize("with_project_check", [False, True])
-def test_init_migrates_old_pre_commit_lockstep_to_pre_push(tmp_path, with_project_check):
-    root = _git_repo(tmp_path / "r")
-    init_repo(root)
-    path = root / "lefthook.yml"
-    current_run = yaml.safe_load(path.read_text())["pre-push"]["commands"]["lockstep"]["run"]
-    old_cmd = current_run if with_project_check else current_run.split(" && uvx")[0]
-    path.write_text(
-        "# keep comment\n"
-        + yaml.safe_dump({"pre-commit": {"commands": {"lint": {"run": "ruff check"}, "lockstep": {"run": old_cmd}}}})
-    )
-    assert init_repo(root) == 0
-    migrated = yaml.safe_load(path.read_text())
-    assert set(migrated["pre-commit"]["commands"]) == {"lint"}
-    assert "project --check" in migrated["pre-push"]["commands"]["lockstep"]["run"]
-    assert path.read_text().startswith("# keep comment")
-    before = path.read_bytes()
-    assert init_repo(root) == 0
-    assert path.read_bytes() == before
-
-    # Also verify an empty pre-commit section is pruned cleanly when lockstep was its only command.
-    solo = _git_repo(tmp_path / "solo")
-    (solo / "lefthook.yml").write_text(yaml.safe_dump({"pre-commit": {"commands": {"lockstep": {"run": old_cmd}}}}))
-    assert init_repo(solo) == 0
-    solo_data = yaml.safe_load((solo / "lefthook.yml").read_text())
-    assert "pre-commit" not in solo_data
-    assert "project --check" in solo_data["pre-push"]["commands"]["lockstep"]["run"]
-
-    # An entry with extra user-added fields (e.g. priority) is treated as custom and preserved in pre-commit.
-    extra = _git_repo(tmp_path / "extra")
-    (extra / "lefthook.yml").write_text(
-        yaml.safe_dump({"pre-commit": {"commands": {"lockstep": {"run": old_cmd, "priority": 1}}}})
-    )
-    assert init_repo(extra) == 0
-    extra_data = yaml.safe_load((extra / "lefthook.yml").read_text())
-    assert extra_data["pre-commit"]["commands"]["lockstep"] == {"run": old_cmd, "priority": 1}
-    assert "project --check" in extra_data["pre-push"]["commands"]["lockstep"]["run"]
-
-
-@pytest.mark.parametrize("bad_yaml", [":::not-yaml:\n  - [", "- list-root\n", "pre-push: true\n", "pre-push:\n  commands: []\n"])
-def test_init_cli_rejects_malformed_or_non_mapping_lefthook_cleanly(tmp_path, bad_yaml, capsys):
+def test_init_cli_rejects_malformed_json_settings_cleanly(tmp_path, capsys):
     from lockstep.guard_domain.init_repo import init_cli
 
     root = _git_repo(tmp_path / "bad")
-    lefthook_path = root / "lefthook.yml"
-    lefthook_path.write_text(bad_yaml, encoding="utf-8")
+    settings = root / ".claude/settings.json"
+    settings.parent.mkdir(parents=True)
+    settings.write_text("{not-json", encoding="utf-8")
     assert init_cli(["--repo", str(root), "--owner", "Acme"]) == 2
-    assert lefthook_path.read_text(encoding="utf-8") == bad_yaml
+    assert settings.read_text(encoding="utf-8") == "{not-json"
     assert "error:" in capsys.readouterr().err
-
-
-@pytest.mark.req('project-facts/installed-post-edit-hook-refreshes-and-precommit-rejects-stale', existing=True)
-@pytest.mark.parametrize('custom', [False, True])
-def test_init_preserves_custom_lefthook_and_does_not_skip_comments(tmp_path, custom):
-    root = _git_repo(tmp_path/'r')
-    commands = {'lint': {'run': 'ruff check'}}
-    if custom:
-        commands['lockstep'] = {'run': 'custom-lockstep-check --strict', 'priority': 2}
-    path = root/'lefthook.yml'
-    path.write_text('# custom lockstep integration\n'+yaml.safe_dump({'pre-push': {'commands': commands}}))
-    init_repo(root)
-    installed = yaml.safe_load(path.read_text())['pre-push']['commands']
-    for name, value in commands.items():
-        assert installed[name] == value
-    assert any('project --check' in row['run'] for row in installed.values())
-    assert path.read_text().startswith('# custom lockstep integration')
-    before = path.read_bytes()
-    init_repo(root)
-    assert path.read_bytes() == before
 
 
 @pytest.mark.req("init-repo/no-written-file-holds-an-absolute-path", existing=True)
@@ -217,9 +157,12 @@ def test_no_written_file_holds_an_absolute_path(tmp_path):
     for rel, data in _snapshot(root).items():
         text = data.decode()
         assert "/home/" not in text and "~/" not in text and str(tmp_path) not in text, rel
-        for token in text.replace('"', " ").replace("'", " ").split():
-            assert not token.startswith("/"), (rel, token)
-    for rel in (".claude/settings.json", ".codex/hooks.json", ".agents/hooks.json", "lefthook.yml"):
+        for line in text.splitlines():
+            if line.startswith("#!/bin/sh"):
+                continue
+            for token in line.replace('"', " ").replace("'", " ").split():
+                assert not token.startswith("/"), (rel, token)
+    for rel in (".claude/settings.json", ".codex/hooks.json", ".agents/hooks.json", ".githooks/pre-push"):
         text = (root / rel).read_text()
         assert "agentic-engineering-system-canonical@" in text, (rel, text)
 
@@ -424,30 +367,17 @@ def test_init_does_not_downgrade_old_blocking_hook_when_lockstep_yaml_was_absent
 
 
 @pytest.mark.req("init-repo/init-writes-a-cross-platform-pre-push-hook-without-posix-shell-loops")
-def test_init_writes_cross_platform_pre_push_hook_and_upgrades_bash_loop(tmp_path):
+def test_init_writes_cross_platform_pre_push_hook_without_lefthook(tmp_path):
     from lockstep.checks_cli import run_pre_push
-    from lockstep.guard_domain.init_repo import _legacy_lefthook_runs
 
     root = _git_repo(tmp_path / "fresh")
     assert init_repo(root, owner="Acme") == 0
-    run_cmd = yaml.safe_load((root / "lefthook.yml").read_text(encoding="utf-8"))["pre-push"]["commands"]["lockstep"]["run"]
-    assert "lockstep pre-push" in run_cmd and "lockstep check project --check" in run_cmd
-    for posix_only in ("for c in", ">/dev/null", "[ -z"):
-        assert posix_only not in run_cmd
+    hook = (root / ".githooks/pre-push").read_text(encoding="utf-8")
+    assert "lockstep pre-push" in hook and "lockstep check project --check" in hook
+    for forbidden in ("for c in", ">/dev/null", "[ -z", "lefthook run"):
+        assert forbidden not in hook
+    assert "LEFTHOOK_EXCLUDE" in hook
     assert run_pre_push(["--repo", str(root)]) == 0
-
-    # Existing repo with an older bash `for c in` loop upgrades in place cleanly.
-    legacy = _git_repo(tmp_path / "legacy")
-    assert init_repo(legacy, owner="Acme") == 0
-    source = run_cmd.split("--from ", 1)[1].split(" ", 1)[0]
-    old_bash = next(c for c in _legacy_lefthook_runs(source) if c.startswith('for c in ""') and "project --check" in c)
-    (legacy / "lefthook.yml").write_text(
-        yaml.safe_dump({"pre-push": {"commands": {"lockstep": {"run": old_bash}}}}),
-        encoding="utf-8",
-    )
-    assert init_repo(legacy, owner="Acme") == 0
-    upgraded = yaml.safe_load((legacy / "lefthook.yml").read_text(encoding="utf-8"))["pre-push"]["commands"]["lockstep"]["run"]
-    assert upgraded == run_cmd
 
 
 def test_pre_push_runs_arch_check_when_importlinter_present(tmp_path, monkeypatch):

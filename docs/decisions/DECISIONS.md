@@ -13,6 +13,15 @@ are explicitly listed under `docs.decisions_allow_extra` in `lockstep.yaml`.
 
 ## Accepted Decisions
 
+### 2026-12-27 — Native `.githooks/` without `lefthook` and `uvx`-safe `ship` regeneration
+
+- Status: accepted
+- Governs: src/lockstep/guard_domain/init_repo.py, src/lockstep/ship_domain/ship_merge.py, template/.githooks/, copier.yml, pyproject.toml
+- Source: Brian, 2026-12-27: "i approve step 1 then lets discuss step 2"
+
+1. **Drop `lefthook` as a required hook runner:** Unsigned WinGet `lefthook.exe` is blocked by Windows Application Control policy (`WinError 4551`), and `lockstep pre-push` already replaced its shell loops. `template/.githooks/{pre-commit,post-commit,pre-push}` and `lockstep init` (`.githooks/pre-push` + automatic `core.hooksPath .githooks` when no custom hooks conflict) now run directly under git's built-in `sh` with zero third-party hook-runner binary and remove `ruamel.yaml` from runtime dependencies.
+2. **`uvx`-safe `ship` regeneration fallback:** When `ship` runs on a brownfield consumer repository whose own `.venv` does not install `agentic-engineering-system` (e.g., `linguistic-core` invoking Lockstep via `uvx`), `ship_merge.py` falls back to `sys.executable -m lockstep.cli check project` instead of failing with `ModuleNotFoundError: No module named 'lockstep'`, while repositories that install `lockstep` locally still run `uv run python -m lockstep.cli check project`.
+
 ### 2026-12-26 — Strict 1-behavior decomposition, fine-grained `model.c4`, enforced shared plumbing, offline `ship`, and Option C core slimming
 
 - Status: accepted

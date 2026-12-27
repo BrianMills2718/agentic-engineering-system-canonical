@@ -8,15 +8,15 @@ Sets up Lockstep (`lockstep.yaml`, git hooks, and editor hooks) in an existing r
 
 ### Requirement: Init installs Lockstep in a repository without overwriting
 
-`lockstep init` SHALL write, for each of these that is absent, `lockstep.yaml` (setting `profile: lean`, `generated_wiki: true`, `file_index: true`, `session_start: {specs: false}`, `checks: {docs: off}` — so `project`, `arch`, and `layout` run at `block` while `docs` and stricter checks stay opt-in until ready — `maintainability.max_prod_lines`, `owner`, `sources.human_pattern`, a `guard:` section setting `mode: warn` and `derived_targets: block` with a comment saying what each does, and standard `document_homes:` covering the adopted `wiki_methodology` concern roots without forcing `layout:` rows), a Claude Code hook config in `.claude/settings.json`, a Codex hook config in `.codex/hooks.json`, neither setting `PCW_MODE`, Antigravity hooks in `.agents/hooks.json`, a cross-platform `lockstep` `pre-push` command in `lefthook.yml` invoking `lockstep pre-push` and `lockstep check project --check` without POSIX-only shell loops (keeping `pre-commit` free of slow Lockstep checks and migrating `init`'s own exact earlier generated `pre-commit` and bash-loop `pre-push` `lockstep` commands), and `.lockstep/` in `.gitignore`. `lockstep init` SHALL NOT create `wiki/index.md` by default (keeping `wiki/` strictly optional for research/knowledge-synthesis repositories; software repositories use `docs/INDEX.md` created by `lockstep check project`). When git's `core.hooksPath` is configured to a folder that overrides `lefthook.yml`, `lockstep init` SHALL print an explicit note warning that `lefthook.yml` hooks may not fire until `core.hooksPath` is reconciled. It SHALL print one line per file it wrote or skipped, SHALL leave an existing `lockstep.yaml` unchanged, SHALL add its hooks to existing settings or hooks files without removing other keys, and a second run SHALL change nothing.
+`lockstep init` SHALL write, for each of these that is absent, `lockstep.yaml` (setting `profile: lean`, `generated_wiki: true`, `file_index: true`, `session_start: {specs: false}`, `checks: {docs: off}` — so `project`, `arch`, and `layout` run at `block` while `docs` and stricter checks stay opt-in until ready — `maintainability.max_prod_lines`, `owner`, `sources.human_pattern`, a `guard:` section setting `mode: warn` and `derived_targets: block` with a comment saying what each does, and standard `document_homes:` covering the adopted `wiki_methodology` concern roots without forcing `layout:` rows), a Claude Code hook config in `.claude/settings.json`, a Codex hook config in `.codex/hooks.json`, neither setting `PCW_MODE`, Antigravity hooks in `.agents/hooks.json`, a native cross-platform `.githooks/pre-push` script invoking `lockstep pre-push` and `lockstep check project --check` without requiring `lefthook` or POSIX-only shell loops (keeping `pre-commit` free of slow Lockstep checks and never overwriting an existing custom `.githooks/pre-push`), and `.lockstep/` in `.gitignore`. When inside a git repository whose `core.hooksPath` is unset and `.git/hooks/` has no custom non-sample hooks, `lockstep init` SHALL set `git config --local core.hooksPath .githooks` automatically so `.githooks/pre-push` is active immediately; when `core.hooksPath` is already set to another folder or custom `.git/hooks/` files exist, `lockstep init` SHALL leave them untouched and print an explicit note warning how to reconcile them. `lockstep init` SHALL NOT create `wiki/index.md` by default (keeping `wiki/` strictly optional for research/knowledge-synthesis repositories; software repositories use `docs/INDEX.md` created by `lockstep check project`). It SHALL print one line per file it wrote or skipped, SHALL leave an existing `lockstep.yaml` unchanged, SHALL add its hooks to existing settings or hooks files without removing other keys, and a second run SHALL change nothing.
 
-Source: Brian, 2026-12-23: "Yes proceed" (replace POSIX-only `for c in` bash loop in `init_repo.py` with cross-platform `lockstep pre-push` subcommand); earlier Brian, 2026-12-23 ("ok do that"), 2026-12-21, 2026-12-07, and 2026-12-06.
+Source: Brian, 2026-12-27: "i approve step 1 then lets discuss step 2" (replace required `lefthook` with native `.githooks/pre-push` and automatic `core.hooksPath .githooks`); earlier Brian, 2026-12-23, 2026-12-21, 2026-12-07, and 2026-12-06.
 
 #### Scenario: Fresh repository gets all four
 
 - **GIVEN** an empty git repository
 - **WHEN** `lockstep init` runs
-- **THEN** `lockstep.yaml`, `.claude/settings.json`, `.codex/hooks.json`, `.agents/hooks.json`, and `lefthook.yml` exist and each names Lockstep, `wiki/index.md` is not created by default, stdout guides running `lockstep check project` to write `docs/INDEX.md` (without mentioning retired `docs/generated/wiki/index.md`), `lefthook.yml` places `lockstep` under `pre-push` with no `lockstep` command under `pre-commit`, and `lockstep.yaml` sets `profile: lean`, `generated_wiki: true`, `file_index: true`, `session_start: {specs: false}`, `checks: {docs: off}` (`project`, `arch`, and `layout` default to `block`; `planning.intent_check` defaults to `off`), `guard:` sets `mode: warn` and `derived_targets: block`, `document_homes:` lists the standard concern roots, and no hook command holds `PCW_MODE`; if `core.hooksPath` is set to another folder, `init` prints a note warning about it
+- **THEN** `lockstep.yaml`, `.claude/settings.json`, `.codex/hooks.json`, `.agents/hooks.json`, and `.githooks/pre-push` exist and each names Lockstep (without requiring `lefthook.yml`), `wiki/index.md` is not created by default, stdout guides running `lockstep check project` to write `docs/INDEX.md` (without mentioning retired `docs/generated/wiki/index.md`), git `core.hooksPath` is configured to `.githooks` when safe, `.githooks/pre-push` runs `lockstep pre-push` and `lockstep check project --check` with no `pre-commit` Lockstep check, `lockstep.yaml` sets `profile: lean`, `generated_wiki: true`, `file_index: true`, `session_start: {specs: false}`, `checks: {docs: off}` (`project`, `arch`, and `layout` default to `block`; `planning.intent_check` defaults to `off`), `guard:` sets `mode: warn` and `derived_targets: block`, `document_homes:` lists the standard concern roots, and no hook command holds `PCW_MODE`; if `core.hooksPath` is set to another folder or custom `.git/hooks/` scripts exist, `init` leaves them intact and prints a note warning about it
 
 #### Scenario: A second run changes nothing
 
@@ -26,21 +26,15 @@ Source: Brian, 2026-12-23: "Yes proceed" (replace POSIX-only `for c in` bash loo
 
 #### Scenario: Existing settings keep their other keys
 
-- **GIVEN** a `.claude/settings.json` with other keys and another PreToolUse hook
+- **GIVEN** a `.claude/settings.json` with other keys and another PreToolUse hook, or an existing custom `.githooks/pre-push`
 - **WHEN** `lockstep init` runs
-- **THEN** those remain and the Lockstep hook is added once
-
-#### Scenario: Init migrates its own old pre-commit lockstep command to pre-push
-
-- **GIVEN** a repository whose `lefthook.yml` holds `lockstep init`'s exact earlier generated `lockstep` command under `pre-commit` (with or without `project --check`) alongside another `pre-commit` command `lint`
-- **WHEN** `lockstep init` runs twice
-- **THEN** the first run removes the generated `lockstep` entry from `pre-commit`, keeps `lint` under `pre-commit`, writes `lockstep` (including `project --check`) under `pre-push`, and the second run changes nothing
+- **THEN** existing keys and custom `.githooks/pre-push` remain untouched, Lockstep hooks are added once, and a custom `.githooks/pre-push` lacking Lockstep prints a clear guidance note
 
 #### Scenario: Init writes a cross-platform pre-push hook without POSIX shell loops
 
-- **GIVEN** an empty git repository and a repository holding `lockstep init`'s earlier bash `for c in` `pre-push` command
+- **GIVEN** an empty git repository
 - **WHEN** `lockstep init` runs
-- **THEN** `lefthook.yml` invokes `lockstep pre-push` and `lockstep check project --check` with no `for c in`, `>/dev/null`, or `[ -z` bash syntax, upgrades the earlier bash loop in place, and `lockstep pre-push --repo` runs cleanly on Windows and Linux
+- **THEN** `.githooks/pre-push` invokes `lockstep pre-push` and `lockstep check project --check` with no `for c in`, `>/dev/null`, `[ -z`, or `lefthook` dependency, sets `core.hooksPath .githooks`, and `lockstep pre-push --repo` runs cleanly on Windows and Linux
 
 ### Requirement: Installed files name no machine and read their settings from lockstep.yaml
 

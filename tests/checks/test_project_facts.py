@@ -297,10 +297,9 @@ def test_installed_post_edit_hook_refreshes_and_precommit_rejects_stale(tmp_path
     rel = '.claude/settings.json' if client == 'claude' else '.codex/hooks.json'
     hooks = json.loads((root/rel).read_text())['hooks']['PostToolUse']
     assert any('lockstep refresh' in h['command'] for row in hooks for h in row['hooks'])
-    lefthook = yaml.safe_load((root/'lefthook.yml').read_text())
-    assert 'pre-commit' not in lefthook
-    pre_push = lefthook['pre-push']['commands']['lockstep']['run']
-    assert 'project --check' in pre_push
+    hook = (root / '.githooks/pre-push').read_text(encoding='utf-8')
+    assert not (root / '.githooks/pre-commit').exists()
+    assert 'lockstep pre-push' in hook and 'lockstep check project --check' in hook
     command = [sys.executable, '-c', 'from lockstep.cli import cli;raise SystemExit(cli())', 'refresh', '--client', client]
     env = {**os.environ, 'PYTHONPATH': str(Path(__file__).resolve().parents[3]/'src')}
     result = subprocess.run(command, env=env, cwd=root, input=json.dumps({'cwd': str(root), 'tool_name': 'Write', 'tool_input': {'file_path': str(root/'docs/plan.md')}}), text=True, capture_output=True)
