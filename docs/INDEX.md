@@ -30,7 +30,7 @@
 
 ## Capabilities & Behaviors
 
-**46 capabilities** (46 implemented and tested; computed automatically from `openspec/specs/`, code, and tests).
+**47 capabilities** (47 implemented and tested; computed automatically from `openspec/specs/`, code, and tests).
 
 *Grouped by code folder (heading projected from each folder's `__init__.py`). Each row projects `What it does` from the spec's `## Purpose`, `Status` from the Python file's `Status:` docstring line, and `Coverage` from `Implements:` / `@pytest.mark.req` links (plus configured `lockstep.yaml` check mode).*
 
@@ -100,11 +100,12 @@
 
 ### Checking code diffs against written task plans (optional add-on)
 
-*1 behavior · group heading projected from [`src/aes_addons/plan_fidelity/__init__.py`](../src/aes_addons/plan_fidelity/__init__.py).*
+*2 behaviors · group heading projected from [`src/aes_addons/plan_fidelity/__init__.py`](../src/aes_addons/plan_fidelity/__init__.py).*
 
 | Behavior | What it does (from spec) | Status (from code) | Coverage (computed) | Source links |
 | --- | --- | --- | --- | --- |
-| [plan-fidelity](../openspec/specs/plan-fidelity/spec.md) | Provides an optional, lightweight upfront task-plan contract (`docs/planning/task-plan.md` or changed OpenSpec `proposal.md`) and a configurable di... | Active (opt-in, default `off`); scaffolds/validates active branch `docs/planning/task-plan.md` or changed OpenSpec proposals (multi-proposal, binary-safe, fe... | implemented and tested | [spec](../openspec/specs/plan-fidelity/spec.md) · [`plan_fidelity.py`](../src/aes_addons/plan_fidelity/plan_fidelity.py) · [`test_plan_fidelity.py`](../tests/aes_addons/test_plan_fidelity.py) |
+| [plan-contract](../openspec/specs/plan-contract/spec.md) | Offline upfront task-plan contract (`docs/planning/task-plan.md` or changed OpenSpec `proposal.md`): strict `addons.plan-fidelity` config validatio... | Active (opt-in under `addons.plan-fidelity`); loads config via centralized `config_io`, scaffolds `docs/planning/task-plan.md` with optional `## Failure mode... | implemented and tested | [spec](../openspec/specs/plan-contract/spec.md) · [`plan_contract.py`](../src/aes_addons/plan_fidelity/plan_contract.py) · [`test_plan_contract.py`](../tests/aes_addons/test_plan_contract.py) |
+| [plan-fidelity](../openspec/specs/plan-fidelity/spec.md) | Provides the opt-in stdlib HTTP diff-vs-ask fidelity verifier (`addons.plan-fidelity` in `lockstep.yaml`) paired with offline `plan-contract` valid... | Active (opt-in, default `off`); composes offline `plan_contract` validation and `require_plan_lines` thresholds with stdlib OpenAI-compatible diff-vs-ask ver... | implemented and tested | [spec](../openspec/specs/plan-fidelity/spec.md) · [`plan_fidelity.py`](../src/aes_addons/plan_fidelity/plan_fidelity.py) · [`test_plan_fidelity.py`](../tests/aes_addons/test_plan_fidelity.py) |
 
 ### Opt-in Python component seam boundary checker (`lockstep check seams`)
 

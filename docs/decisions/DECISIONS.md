@@ -13,6 +13,17 @@ are explicitly listed under `docs.decisions_allow_extra` in `lockstep.yaml`.
 
 ## Accepted Decisions
 
+### 2026-12-27 — Tier 1 developer-experience suite (`doctor`/`upgrade`, offline `plan-contract` thresholds & failure modes, and once-per-session `file_brief`)
+
+- Status: accepted
+- Governs: src/lockstep/guard_domain/, src/aes_addons/plan_fidelity/, src/lockstep/cli.py, lockstep.yaml, docs/architecture/model.c4
+- Source: Brian, 2026-12-27: "ok lets do tier 1"
+
+Add three high-leverage, strictly configurable behaviors (delivered as three 1-behavior PRs, budgeting `maintainability.max_prod_lines: 13600` under `total_mode: block`):
+1. **`lockstep doctor` + `lockstep upgrade` (`src/lockstep/guard_domain/repo_doctor.py`):** Offline health diagnostic (config, active git hooks, editor hooks, pin alignment, host tools, plus optional `--online` ruleset check) and one-command pinned SHA updater so consumer repos never silently drift or lose hooks after moves/OS changes.
+2. **Offline `plan-contract` failure modes & line threshold (`src/aes_addons/plan_fidelity/plan_contract.py`):** Split offline task-plan scaffolding/validation out of `plan_fidelity.py` (keeping every file `<500` lines and banning direct `yaml` imports), add optional `## Failure modes & controls` (`require_failure_modes: false` default), and add offline `require_plan_lines` thresholding so substantive branches prompt for an active task plan with zero LLM calls.
+3. **Once-per-session per-file context handover (`src/lockstep/guard_domain/file_brief.py`):** Opt-in `guard.file_brief: on | off` (default `off`) that injects a short (`<= 600` UTF-8 byte) once-per-session reminder of governing `DECISIONS.md` titles and `Implements:` requirement titles on the first allowed edit of a governed file, keeping retired `guard.context_handover` retired.
+
 ### 2026-12-27 — Native `.githooks/` without `lefthook` and `uvx`-safe `ship` regeneration
 
 - Status: accepted
