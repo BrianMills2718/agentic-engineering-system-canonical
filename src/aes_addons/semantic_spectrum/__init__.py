@@ -1,1 +1,1 @@
-"""Semantic spectrum and human-attention plan-review add-ons (`lockstep spectrum`, `lockstep plan-review`)."""
+"""Semantic spectrum, plan-review, and unified planning workflow add-ons (`lockstep spectrum`, `plan-review`, `planning`)."""

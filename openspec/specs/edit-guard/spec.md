@@ -198,3 +198,15 @@ Source: Brian, 2026-12-23: "ok do that" (guard `docs/INDEX.md` and `docs/generat
 - **GIVEN** a governed file covered by a fixed glob and no layout row for it
 - **WHEN** the agent tries an edit and a shell write with `guard.mode: off`
 - **THEN** the guard returns no decision, context or log for either call
+
+### Requirement: Opt-in spec-first guard blocks creating new governed behaviors before an approved spec exists
+
+When `guard.spec_first` in `lockstep.yaml` is set to `block` or `warn` (default `off`, never overridden by environment variables), creating a non-existent `.py` file (excluding `__init__.py` and `__main__.py`) inside any `governed:` folder via Edit/Write or shell redirection/commands SHALL verify that `openspec/specs/<kebab-stem>/spec.md` exists and contains at least one requirement with a stakeholder-approved `Source:` line (matching `sources.human_pattern`, never `inferred` or missing). When absent or unapproved, the guard SHALL refuse (in `block` mode or when matched by `fixed:`) or warn (in `warn` mode) naming `lockstep.yaml`, the expected spec path, and `uv run lockstep planning status` / `uv run lockstep planning check --render`. Edits to existing files, files outside `governed:`, and repositories with `guard.spec_first` unset (`off`) SHALL NOT be affected.
+
+Source: Brian, 2026-12-28: "yes" (approved pre-code enforcement so agents cannot create new governed behaviors before the AES planning spec is approved).
+
+#### Scenario: Opt-in spec-first guard blocks new governed behavior until approved spec exists
+
+- **GIVEN** a repository with `governed: [src/pkg/]` and `guard: {mode: warn, derived_targets: block, spec_first: block}`
+- **WHEN** an agent (1) writes a brand-new `src/pkg/billing.py` via Write or shell with no `openspec/specs/billing/spec.md`, (2) writes it after creating a spec with only `Source: inferred by agent`, (3) writes it after adding `Source: Brian, 2026-12-28: "approved"`, and (4) edits an existing `src/pkg/existing.py`
+- **THEN** (1) and (2) are denied naming `lockstep.yaml`, `openspec/specs/billing/spec.md`, and `lockstep planning`, while (3) and (4) are allowed cleanly; with `guard.spec_first` omitted (`off`), (1) is not blocked by `spec_first`

@@ -1067,3 +1067,52 @@ def test_editing_inside_arch_diagram_or_specs_block_is_refused_and_outside_is_al
     })
     assert deny_il is not None and deny_il["hookSpecificOutput"]["permissionDecision"] == "deny"
     assert ".importlinter" in deny_il["hookSpecificOutput"]["permissionDecisionReason"]
+
+
+@pytest.mark.req("edit-guard/opt-in-spec-first-guard-blocks-new-governed-behavior-until-approved-spec-exists")
+def test_opt_in_spec_first_guard_blocks_new_governed_behavior_until_approved_spec_exists(tmp_path):
+    (tmp_path / "src" / "pkg").mkdir(parents=True)
+    existing = tmp_path / "src" / "pkg" / "existing.py"
+    existing.write_text("X = 1\n", encoding="utf-8")
+    (tmp_path / "lockstep.yaml").write_text(
+        "schema: lockstep.side.v1\ngoverned:\n  - src/pkg/\n"
+        "guard:\n  mode: warn\n  derived_targets: block\n  spec_first: block\n",
+        encoding="utf-8",
+    )
+
+    # 1. Missing spec blocks both Write and Bash creation of new governed behavior.
+    billing = tmp_path / "src" / "pkg" / "billing.py"
+    d1 = decide({"tool_name": "Write", "cwd": str(tmp_path), "tool_input": {"file_path": str(billing), "content": "X = 1\n"}})
+    assert d1 is not None and d1["hookSpecificOutput"]["permissionDecision"] == "deny"
+    r1 = d1["hookSpecificOutput"]["permissionDecisionReason"]
+    assert "lockstep.yaml" in r1 and "openspec/specs/billing/spec.md" in r1 and "lockstep planning" in r1
+    d1_sh = decide({"tool_name": "Bash", "cwd": str(tmp_path), "tool_input": {"command": "echo 'X = 1' > src/pkg/billing.py"}})
+    assert d1_sh is not None and d1_sh["hookSpecificOutput"]["permissionDecision"] == "deny"
+
+    # 2. Spec with only `Source: inferred by agent` still blocks.
+    spec = tmp_path / "openspec" / "specs" / "billing" / "spec.md"
+    spec.parent.mkdir(parents=True)
+    spec.write_text("# billing\n\n### Requirement: Bill users\nBills users.\n\nSource: inferred by agent\n", encoding="utf-8")
+    d2 = decide({"tool_name": "Write", "cwd": str(tmp_path), "tool_input": {"file_path": str(billing), "content": "X = 1\n"}})
+    assert d2 is not None and d2["hookSpecificOutput"]["permissionDecision"] == "deny"
+    assert "lockstep.yaml" in d2["hookSpecificOutput"]["permissionDecisionReason"]
+
+    # 3. Spec with stakeholder approval (`Source: Brian`) allows creating the new behavior file.
+    spec.write_text("# billing\n\n### Requirement: Bill users\nBills users.\n\nSource: Brian, 2026-12-28: \"approved\"\n", encoding="utf-8")
+    assert decide({"tool_name": "Write", "cwd": str(tmp_path), "tool_input": {"file_path": str(billing), "content": "X = 1\n"}}) is None
+
+    # 4. Existing governed file edit is never blocked by spec_first (even if its spec has no Source:).
+    ex_spec = tmp_path / "openspec" / "specs" / "existing" / "spec.md"
+    ex_spec.parent.mkdir(parents=True)
+    ex_spec.write_text("# existing\n\n### Requirement: Legacy\nLegacy.\n", encoding="utf-8")
+    assert decide({"tool_name": "Edit", "cwd": str(tmp_path),
+                   "tool_input": {"file_path": str(existing), "old_string": "X = 1", "new_string": "X = 2"}}) is None
+
+    # 5. Default when guard.spec_first is omitted (`off`) does not block new governed files.
+    (tmp_path / "lockstep.yaml").write_text(
+        "schema: lockstep.side.v1\ngoverned:\n  - src/pkg/\nguard:\n  mode: warn\n  derived_targets: block\n",
+        encoding="utf-8",
+    )
+    other = tmp_path / "src" / "pkg" / "unplanned_new.py"
+    d_off = decide({"tool_name": "Write", "cwd": str(tmp_path), "tool_input": {"file_path": str(other), "content": "X = 1\n"}})
+    assert d_off is None or d_off["hookSpecificOutput"]["permissionDecision"] != "deny"

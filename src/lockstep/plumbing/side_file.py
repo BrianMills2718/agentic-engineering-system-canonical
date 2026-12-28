@@ -33,7 +33,7 @@ def _read(root: Path, base: str | None = None) -> dict | None:
 
 
 GUARD_MODES = ("block", "warn", "off")
-GUARD_FEATURES = ("derived_targets", "unplanned_files", "document_homes", "symbols")
+GUARD_FEATURES = ("derived_targets", "unplanned_files", "document_homes", "symbols", "spec_first")
 GUARD_KEYS = ("mode", *GUARD_FEATURES)
 _GUARD_BOOL_KEYS = ("file_brief",)
 _RETIRED_GUARD_KEYS = frozenset({"context_handover", "reads"})
@@ -69,6 +69,8 @@ def guard_feature_mode(side: SideFile | None, feature: str) -> str:
     explicit = dict(side.guard_features).get(feature) if side is not None else None
     if explicit is not None:
         return explicit
+    if feature == "spec_first":
+        return "off"
     base = side.guard_mode if side is not None else None
     if base == "off":
         return "off"
