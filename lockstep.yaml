@@ -30,6 +30,7 @@ addons:
     - docs/links.json
     - docs/status.md
     - docs/generated/wiki/results.md
+    - docs/generated/plan-review.md
   plan-fidelity:
     mode: warn
     require_plan_lines: 60
@@ -48,6 +49,10 @@ addons:
       interface_contracts: on
       executable_specs: on
       simulation: "off: Lockstep verifies software repositories directly rather than simulating an external system"
+  plan-review:
+    mode: block
+    require_plan_lines: 60
+    output: docs/generated/plan-review.md
 maintainability:
   max_prod_lines: 13750
   total_mode: block

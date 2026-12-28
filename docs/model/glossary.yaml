@@ -21,7 +21,7 @@ terms:
     source: "DECISIONS.md, 2026-10-15: committed configuration only"
   derived target:
     kind: artifact
-    definition: Generated file or marked block (such as docs/INDEX.md, docs/generated/files.md, or .importlinter) rebuilt from editable sources and read-only to hand-edits.
+    definition: Generated file or marked block (such as docs/INDEX.md, docs/generated/files.md, .importlinter, or docs/generated/plan-review.md) rebuilt from editable sources and read-only to hand-edits.
     aliases: [generated target]
     links: [projection, lockstep]
     source: "DECISIONS.md, 2026-10-10: truth lives where it is edited"
@@ -55,11 +55,17 @@ terms:
     aliases: [lockstep feedback]
     links: [add-on, ship]
     source: "Brian, 2026-12-27: lean zero-daemon local feedback loop"
+  plan review:
+    kind: artifact
+    definition: Auto-generated human-attention Markdown and Mermaid review packet (docs/generated/plan-review.md) projecting changed architecture diagrams, glossary diffs, and two-tier authority provenance for triggered branches.
+    aliases: [human-attention packet]
+    links: [derived target, agent call, semantic spectrum]
+    source: "Brian, 2026-12-28: /grill-me enforced upfront planning and human-attention design"
 
 ambiguous_words:
   plan:
-    terms: [spec, decision]
-    note: Use 'spec' for normative behavior requirements in openspec/specs/ and 'decision' for durable settled choices in docs/decisions/DECISIONS.md.
+    terms: [spec, plan review]
+    note: Use 'spec' for normative behavior requirements in openspec/specs/ and 'plan review' for a branch's generated human-attention review packet.
   status:
     terms: [status, check mode]
     note: Use 'status' for a module's plain-English implementation state docstring and 'check mode' for block/warn/off settings in lockstep.yaml.

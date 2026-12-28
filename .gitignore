@@ -17,6 +17,9 @@ docs/links.json
 # Pass or fail at this checkout, written by `lockstep check project`; not committed (it would be stale once committed).
 docs/generated/wiki/results.md
 
+# Branch human-attention review packet, written by `lockstep plan-review render`; not committed (branch-local).
+docs/generated/plan-review.md
+
 # Test results `make check` records for `lockstep status` (old name, still the path).
 .code2check/
 

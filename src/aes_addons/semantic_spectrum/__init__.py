@@ -1,1 +1,1 @@
-"""Semantic spectrum rung and two-layer glossary add-on (`lockstep spectrum`)."""
+"""Semantic spectrum and human-attention plan-review add-ons (`lockstep spectrum`, `lockstep plan-review`)."""
