@@ -1,23 +1,12 @@
 """`lockstep init [--repo PATH] [--owner NAME] [--source URL]`: install Lockstep in a repository.
 
-
 Writes, each only when absent (nothing is overwritten; what was written and what was skipped is printed):
+`lockstep.yaml`, `.claude/settings.json`, `.codex/hooks.json`, `.agents/hooks.json`, `.githooks/pre-push`,
+`.gitattributes` (`.githooks/* text eol=lf`, preserving existing rules), and `.gitignore` (`.lockstep/`).
+Fixes tracked `.githooks/pre-push` to git mode `100755` (`+x`) or prints a Windows staging hint, sets
+`core.hooksPath .githooks` when safe, and prints a worktree `core.hooksPath` note.
 
-    lockstep.yaml          profile: lean, generated_wiki, file_index, session_start.specs: false,
-                           checks (docs: off until docs/ is ready), max_prod_lines, owner,
-                           sources.human_pattern, guard ({mode: warn, derived_targets: block}), and document_homes
-    .claude/settings.json  PreToolUse guard, PostToolUse refresh, and SessionStart orientation hooks
-    .codex/hooks.json      the same three hooks for Codex (merged into an existing file)
-    .agents/hooks.json     the same three hooks for Antigravity CLI (merged under `lockstep`)
-    .githooks/pre-push     native executable pre-push script running `lockstep pre-push` and `check project --check`
-                           (zero lefthook binary required; sets local `core.hooksPath .githooks` when safe)
-    .gitignore             a `.lockstep/` line, the edit guard's log folder
-
-The editor and git hook commands install Lockstep from a pinned git address with `uvx`, so no file holds an absolute path.
-The hook command sets no `PCW_MODE`; an earlier init's `PCW_MODE=block` command is rewritten only when lockstep.yaml
-already has a `guard:` section, so an installed repository never drops from refusing to warning unasked.
-
-Status: Active on Windows and Linux; resolves editable-repo HEAD (fallback `1e184660`), installs `profile: lean`, editor hooks, and native `.githooks/pre-push` (auto-activating `core.hooksPath .githooks` without requiring `lefthook`).
+Status: Active on Windows and Linux; resolves editable-repo HEAD (fallback `1e184660`), installs `profile: lean`, editor hooks, native `.githooks/pre-push`, `.gitattributes` LF rule, `+x` (`100755`) git-index fix/hint, and worktree `core.hooksPath` note.
 
 Implements: init-repo/fresh-and-initialized-repositories-start-with-a-default-max-prod-lines-budget
 Implements: init-repo/fresh-template-agents-md-seeds-core-model-and-auto-synced-openspec-index
@@ -36,7 +25,7 @@ import sys
 
 from lockstep.contracts import DEFAULT_HUMAN_PATTERN
 from lockstep.plumbing.config_io import file_index_enabled, load_lockstep_yaml, wiki_enabled
-from lockstep.plumbing.layout_io import standard_document_homes
+from lockstep.plumbing.layout_io import generated_paths, standard_document_homes
 from lockstep.plumbing.side_file import guard_mode
 from lockstep.plumbing.sprawl_io import default_max_prod_lines
 
@@ -44,6 +33,11 @@ SOURCE = "git+https://github.com/BrianMills2718/agentic-engineering-system-canon
 _PINNED_FALLBACK_REF = "1e184660fe50430b264112189fa7b2e05fb99f8f"
 OWNER_PLACEHOLDER = "YOUR-GITHUB-OWNER"
 HOOK_NAMES = ("lockstep-hook", "pcw-hook")
+_ANTIGRAVITY_MATCHER = "edit_file|write_file|replace_file_content|multi_replace_file_content|write_to_file|run_command"
+
+
+def _git(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, encoding="utf-8", errors="replace")
 
 
 def _default_source() -> str:
@@ -62,16 +56,13 @@ def _default_source() -> str:
         url = info.get("url") if isinstance(info, dict) else None
         if (isinstance(commit, str) and re.fullmatch(r"[0-9a-f]{40}", commit)
                 and isinstance(url, str) and url.startswith(("https://", "http://"))):
-            base = url.rstrip("/").removesuffix(".git")
-            return f"git+{base}@{commit}"
+            return f"git+{url.rstrip('/').removesuffix('.git')}@{commit}"
     pkg_root = Path(__file__).resolve().parents[3]
     if (pkg_root / ".git").exists():
         for ref in ("origin/main", "HEAD"):
-            done = subprocess.run(["git", "-C", str(pkg_root), "rev-parse", "-q", "--verify", f"{ref}^{{commit}}"],
-                                  capture_output=True, text=True, encoding="utf-8", errors="replace")
-            sha = done.stdout.strip()
-            if done.returncode == 0 and re.fullmatch(r"[0-9a-f]{40}", sha):
-                return f"{SOURCE}@{sha}"
+            done = _git(pkg_root, "rev-parse", "-q", "--verify", f"{ref}^{{commit}}")
+            if done.returncode == 0 and re.fullmatch(r"[0-9a-f]{40}", done.stdout.strip()):
+                return f"{SOURCE}@{done.stdout.strip()}"
     return f"{SOURCE}@{_PINNED_FALLBACK_REF}"
 
 
@@ -82,7 +73,7 @@ def owner_from_origin(url: str) -> str | None:
 
 
 def _origin_owner(root: Path) -> str | None:
-    done = subprocess.run(["git", "-C", str(root), "remote", "get-url", "origin"], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    done = _git(root, "remote", "get-url", "origin")
     return owner_from_origin(done.stdout) if done.returncode == 0 else None
 
 
@@ -127,25 +118,16 @@ document_homes:
 
 
 def _guard_command(source: str, client: str, prefix: str = "") -> str:
-    """The edit-guard command for `client`; `prefix` is what an earlier init put before uvx (`PCW_MODE=block `)."""
     guard = f"{prefix}uvx --from {source} lockstep-hook"
     return f"{guard} --client codex" if client == "codex" else f'cd "$CLAUDE_PROJECT_DIR" && {guard}'
 
 
 def _hook_entry(source: str, client: str) -> dict:
-    """One PreToolUse entry for `client` (`claude` or `codex`): the edit guard, installed from `source` by uvx.
-
-    No `PCW_MODE` in the command: the hook reads `guard.mode` from lockstep.yaml, which init writes.
-    """
     matcher = "apply_patch|Edit|Write|Bash|shell|exec_command" if client == "codex" else "Edit|Write|MultiEdit|NotebookEdit|Bash"
     return {"matcher": matcher, "hooks": [{"type": "command", "command": _guard_command(source, client), "timeout": 30}]}
 
 
 def _upgrade_old_guard(hooks: list, source: str, client: str, upgrade: bool) -> str | None:
-    """Rewrite the exact command an earlier init wrote (`PCW_MODE=block uvx ...`) when `upgrade`.
-
-    Returns `wrote` after a rewrite, `old` when the old command is there but `upgrade` is False, None when it is absent.
-    """
     olds = {_guard_command(source, client, "PCW_MODE=block "), _guard_command(SOURCE, client, "PCW_MODE=block ")}
     new = _guard_command(source, client)
     found = [h for e in hooks for h in e.get("hooks", []) if h.get("command") in olds]
@@ -160,11 +142,6 @@ def _upgrade_old_guard(hooks: list, source: str, client: str, upgrade: bool) -> 
 
 def _merge_hooks(path: Path, entry: dict, event: str = "PreToolUse",
                  upgrade: tuple[str, str, bool] | None = None) -> str:
-    """Add `entry` to the file's `event` hooks, keeping everything else. Returns `wrote`, `skipped` or `old`.
-
-    `upgrade` is (source, client, allowed) for the PreToolUse guard: its old generated command is rewritten when
-    allowed, else left and `old` returned.
-    """
     data = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
     pre = data.setdefault("hooks", {}).setdefault(event, [])
     names = ("lockstep refresh",) if event == "PostToolUse" else ("lockstep session-start",) if event == "SessionStart" else HOOK_NAMES
@@ -180,7 +157,6 @@ def _merge_hooks(path: Path, entry: dict, event: str = "PreToolUse",
 
 
 def _refresh_entry(source: str, client: str) -> dict:
-    """Native PostToolUse hook: update declared source-owned fact projections only."""
     command = f"uvx --from {source} lockstep refresh --client {client}"
     if client == "claude":
         command = f'cd "$CLAUDE_PROJECT_DIR" && {command}'
@@ -189,14 +165,10 @@ def _refresh_entry(source: str, client: str) -> dict:
 
 
 def _session_start_entry(source: str, client: str) -> dict:
-    """Native SessionStart hook: emit configurable orientation and local stale-checkout warning."""
     command = f"uvx --from {source} lockstep session-start --client {client}"
     if client == "claude":
         command = f'cd "$CLAUDE_PROJECT_DIR" && {command}'
     return {"hooks": [{"type": "command", "command": command, "timeout": 10}]}
-
-
-_ANTIGRAVITY_MATCHER = "edit_file|write_file|replace_file_content|multi_replace_file_content|write_to_file|run_command"
 
 
 def _install_antigravity_hooks(path: Path, source: str) -> str:
@@ -229,7 +201,6 @@ def _install_antigravity_hooks(path: Path, source: str) -> str:
 
 
 def _install_hooks(path: Path, source: str, client: str, upgrade: bool = False, notes: list[str] | None = None) -> str:
-    """Install guard, refresh, and SessionStart hooks; `upgrade` allows rewriting init's old `PCW_MODE=block` guard command."""
     before = _merge_hooks(path, _hook_entry(source, client), upgrade=(source, client, upgrade))
     after = _merge_hooks(path, _refresh_entry(source, client), "PostToolUse")
     start = _merge_hooks(path, _session_start_entry(source, client), "SessionStart")
@@ -240,16 +211,14 @@ def _install_hooks(path: Path, source: str, client: str, upgrade: bool = False, 
 
 
 def _has_guard(root: Path) -> bool:
-    """True when lockstep.yaml's `guard:` sets a mode (an empty `guard:` or an unreadable file counts as not set)."""
     try:
         data = load_lockstep_yaml(root, error_cls=ValueError)
-    except (ValueError, OSError):  # unreadable: do not rewrite the hook
+    except (ValueError, OSError):
         return False
     return isinstance(data, dict) and guard_mode(data) is not None
 
 
 def _native_pre_push_script(source: str) -> str:
-    """Native cross-platform `.githooks/pre-push` script (runs directly under git's sh; no lefthook required)."""
     return (
         "#!/bin/sh\n"
         "# Installed by `lockstep init`. Runs Lockstep pre-push checks without requiring lefthook.\n"
@@ -262,7 +231,6 @@ def _native_pre_push_script(source: str) -> str:
 
 
 def _install_pre_push_hook(path: Path, source: str, notes: list[str]) -> str:
-    """Write `.githooks/pre-push` when absent (never overwriting custom hooks). Returns `wrote` or `skipped`."""
     if path.is_file():
         text = path.read_text(encoding="utf-8", errors="replace")
         if "lockstep pre-push" not in text and "lockstep.cli pre-push" not in text:
@@ -281,32 +249,63 @@ def _install_pre_push_hook(path: Path, source: str, notes: list[str]) -> str:
     return "wrote"
 
 
+def _gitattributes(path: Path) -> str:
+    """Add `.githooks/* text eol=lf` to `.gitattributes` without removing existing rules."""
+    text = path.read_text(encoding="utf-8") if path.is_file() else ""
+    if any(not ln.lstrip().startswith("#") and ".githooks/*" in ln and "eol=lf" in ln for ln in text.splitlines()):
+        return "skipped"
+    sep = "" if not text or text.endswith("\n") else "\n"
+    path.write_text(f"{text}{sep}.githooks/* text eol=lf\n", encoding="utf-8", newline="\n")
+    return "wrote"
+
+
+def _ensure_hook_index_mode(root: Path) -> str | None:
+    """Fix tracked `.githooks/pre-push` to git mode 100755 (+x), or emit an explicit staging hint."""
+    if not (root / ".git").exists() or not (root / ".githooks/pre-push").is_file():
+        return None
+    ls = _git(root, "ls-files", "-s", ".githooks/pre-push")
+    out = ls.stdout.strip() if ls.returncode == 0 else ""
+    if out.startswith("100755 "):
+        return None
+    if out:
+        fix = _git(root, "update-index", "--chmod=+x", ".githooks/pre-push")
+        return ("marked .githooks/pre-push executable (100755) in git index" if fix.returncode == 0 else
+                "run `git update-index --chmod=+x .githooks/pre-push` so POSIX checkouts see mode 100755")
+    return ("when staging .githooks/pre-push on Windows, run `git add --chmod=+x .githooks/pre-push` "
+            "(or `git update-index --chmod=+x .githooks/pre-push`) so git records mode 100755")
+
+
 def _configure_hooks_path(root: Path) -> str | None:
-    """Set `core.hooksPath .githooks` when safe, or return a note when existing hooks/config take precedence (`Q27`)."""
+    """Set `core.hooksPath .githooks` when safe, and return a worktree or conflict note."""
     if not (root / ".git").exists():
         return None
-    done = subprocess.run(["git", "-C", str(root), "config", "--get", "core.hooksPath"], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    is_worktree = (root / ".git").is_file()
+    done = _git(root, "config", "--get", "core.hooksPath")
     configured = done.stdout.strip() if done.returncode == 0 else ""
     if configured == ".githooks":
+        if is_worktree:
+            return ("linked worktree: `core.hooksPath=.githooks` is shared via common git config; commit `.githooks/pre-push` "
+                    "so every worktree resolves it (or set `git config --worktree core.hooksPath .githooks` if `extensions.worktreeConfig` is enabled)")
         return None
     if configured:
         return (f"git core.hooksPath is set to {configured!r}, which overrides .githooks/pre-push; "
                 "reconcile core.hooksPath or invoke `.githooks/pre-push` from that hooks folder")
-    hooks_dir = root / ".git" / "hooks"
+    hp_res = _git(root, "rev-parse", "--git-path", "hooks")
+    hooks_dir = (Path(hp_res.stdout.strip()) if Path(hp_res.stdout.strip()).is_absolute()
+                 else root / hp_res.stdout.strip()) if hp_res.returncode == 0 and hp_res.stdout.strip() else (root / ".git/hooks")
     if hooks_dir.is_dir():
         existing = sorted(p.name for p in hooks_dir.iterdir() if p.is_file() and not p.name.endswith(".sample"))
         if existing:
             return (f"existing git hooks found in .git/hooks ({', '.join(existing)}); left core.hooksPath unset so they "
                     "keep running — run `git config --local core.hooksPath .githooks` or invoke `.githooks/pre-push` from .git/hooks/pre-push")
-    set_done = subprocess.run(["git", "-C", str(root), "config", "--local", "core.hooksPath", ".githooks"],
-                              capture_output=True, text=True, encoding="utf-8", errors="replace")
-    if set_done.returncode != 0:
+    if _git(root, "config", "--local", "core.hooksPath", ".githooks").returncode != 0:
         return "could not set git core.hooksPath to .githooks; run `git config --local core.hooksPath .githooks` so `.githooks/pre-push` runs on `git push`"
-    return None
+    prefix = "linked worktree: " if is_worktree else ""
+    return (f"{prefix}worktrees share `core.hooksPath=.githooks` via common git config; commit `.githooks/pre-push` "
+            "so sibling worktrees resolve it (use `git config --worktree core.hooksPath .githooks` if `extensions.worktreeConfig` is enabled)")
 
 
 def _gitignore(path: Path) -> str:
-    """Add the `.lockstep/` line to .gitignore. Returns `wrote` or `skipped`."""
     text = path.read_text(encoding="utf-8") if path.is_file() else ""
     if ".lockstep/" in text.splitlines():
         return "skipped"
@@ -315,9 +314,6 @@ def _gitignore(path: Path) -> str:
 
 
 def _missing_generated_note(root: Path, source: str) -> str | None:
-    """Remind users to run `lockstep check project` when enabled generated navigation files do not yet exist."""
-    from lockstep.plumbing.layout_io import generated_paths
-
     paths = generated_paths(root)
     missing = [rel for flag, rel in ((wiki_enabled(root), paths.index_page.as_posix()),
                                      (file_index_enabled(root), paths.files_page.as_posix()))
@@ -347,11 +343,11 @@ def init_repo(root: Path, owner: str | None = None, source: str | None = None,
     results.append((".codex/hooks.json", _install_hooks(root / ".codex/hooks.json", source, "codex", upgrade, notes)))
     results.append((".agents/hooks.json", _install_antigravity_hooks(root / ".agents/hooks.json", source)))
     results.append((".githooks/pre-push", _install_pre_push_hook(root / ".githooks/pre-push", source, notes)))
+    results.append((".gitattributes", _gitattributes(root / ".gitattributes")))
     results.append((".gitignore", _gitignore(root / ".gitignore")))
-    if hooks_note := _configure_hooks_path(root):
-        notes.append(hooks_note)
-    if gen_note := _missing_generated_note(root, source):
-        notes.append(gen_note)
+    for maybe_note in (_ensure_hook_index_mode(root), _configure_hooks_path(root), _missing_generated_note(root, source)):
+        if maybe_note:
+            notes.append(maybe_note)
     for rel, what in results:
         print(f"{what:7} {rel}")
     for note in notes:
@@ -374,6 +370,6 @@ def init_cli(argv: list[str]) -> int:
         return int(exit_.code or 0) if isinstance(exit_.code, int) else 2
     try:
         return init_repo(args.repo, args.owner, args.source, args.human_pattern)
-    except (ValueError, OSError) as err:  # an existing settings file that is not valid JSON
+    except (ValueError, OSError) as err:
         print(f"error: {err}", file=sys.stderr)
         return 2
