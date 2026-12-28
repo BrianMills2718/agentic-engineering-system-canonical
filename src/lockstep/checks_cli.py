@@ -444,8 +444,9 @@ def run_pre_push(argv: list[str]) -> int:
         base = default_merge_base(root, "HEAD") or "HEAD"
         if (rc := whole_tree_main(["--repo", str(root), "--base", base])) != 0: return rc
         if (rc := contract_lock_main(["--repo", str(root), "--base", base])) != 0: return rc
-        from aes_addons.plan_fidelity.plan_fidelity import pre_push_check
-        if (rc := pre_push_check(root, base)) != 0: return rc
+        from aes_addons.plan_fidelity.plan_fidelity import pre_push_check as plan_fidelity_pre_push
+        from aes_addons.semantic_spectrum.semantic_spectrum import pre_push_check as spectrum_pre_push
+        if (rc := plan_fidelity_pre_push(root, base)) != 0 or (rc := spectrum_pre_push(root)) != 0: return rc
     if (root / ".importlinter").is_file() or any((root / "docs/architecture").glob("*.c4")):
         if (rc := run(["arch", "check", "--repo", str(root)])) != 0: return rc
     for name in PRE_PUSH_CHECKS:
