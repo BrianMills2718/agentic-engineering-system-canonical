@@ -61,8 +61,11 @@ def test_fresh_repository_gets_all_four(tmp_path, capsys):
     hooks_path = subprocess.run(["git", "-C", str(root), "config", "--get", "core.hooksPath"], capture_output=True, text=True, check=True).stdout.strip()
     assert hooks_path == ".githooks"
     assert ".lockstep/" in (root / ".gitignore").read_text().splitlines()
+    ga = (root / ".gitattributes").read_bytes()
+    assert b".githooks/* text eol=lf\n" in ga and b"\r\n" not in ga
     out = capsys.readouterr().out
-    assert all(f"wrote   {rel}" in out for rel in FILES)
+    assert all(f"wrote   {rel}" in out for rel in (*FILES, ".gitattributes"))
+    assert "100755" in out and "worktrees share `core.hooksPath=.githooks`" in out
     assert "lockstep check project" in out and "docs/INDEX.md" in out
     assert "docs/generated/wiki/index.md" not in out
     # Q27: preserve custom core.hooksPath and warn clearly.
@@ -427,3 +430,35 @@ def test_pre_push_runs_contract_lock_and_blocks_deleted_contract_test(tmp_path):
     subprocess.run(["git", "-C", str(root), "update-ref", "refs/remotes/origin/main", main_sha], check=True)
     subprocess.run(["git", "-C", str(root), "checkout", "-q", "feat/behind"], check=True)
     assert run_pre_push(["--repo", str(root)]) == 0
+
+
+def test_init_gitattributes_preserves_rules_ignores_comments_and_fixes_tracked_hook_mode_and_worktree_note(tmp_path, capsys):
+    # 1. Existing .gitattributes rules are preserved; commented-out .githooks rule does NOT suppress adding active rule.
+    root = _git_repo(tmp_path / "winrepo")
+    (root / ".gitattributes").write_text("# .githooks/* text eol=lf\n*.bin binary\n", encoding="utf-8")
+    assert init_repo(root, owner="Acme") == 0
+    ga_text = (root / ".gitattributes").read_text(encoding="utf-8")
+    assert "*.bin binary" in ga_text
+    assert any(ln.strip() == ".githooks/* text eol=lf" for ln in ga_text.splitlines())
+    out = capsys.readouterr().out
+    assert "wrote   .gitattributes" in out and "100755" in out
+
+    # 2. Tracked .githooks/pre-push at mode 100644 is automatically upgraded to 100755 (+x) in git index.
+    subprocess.run(["git", "-C", str(root), "-c", "user.name=T", "-c", "user.email=t@e", "add", ".githooks/pre-push"], check=True)
+    subprocess.run(["git", "-C", str(root), "update-index", "--chmod=-x", ".githooks/pre-push"], check=True)
+    before_mode = subprocess.run(["git", "-C", str(root), "ls-files", "-s", ".githooks/pre-push"], capture_output=True, text=True, check=True).stdout
+    assert before_mode.startswith("100644 ")
+    assert init_repo(root, owner="Acme") == 0
+    after_mode = subprocess.run(["git", "-C", str(root), "ls-files", "-s", ".githooks/pre-push"], capture_output=True, text=True, check=True).stdout
+    assert after_mode.startswith("100755 ")
+    out2 = capsys.readouterr().out
+    assert "skipped .gitattributes" in out2 and "marked .githooks/pre-push executable (100755)" in out2
+
+    # 3. Linked git worktree emits linked-worktree core.hooksPath note without crashing on `.git` file.
+    subprocess.run(["git", "-C", str(root), "-c", "user.name=T", "-c", "user.email=t@e", "add", "-A"], check=True)
+    subprocess.run(["git", "-C", str(root), "-c", "user.name=T", "-c", "user.email=t@e", "commit", "-q", "-m", "init"], check=True)
+    wt = tmp_path / "linked-wt"
+    subprocess.run(["git", "-C", str(root), "worktree", "add", "-q", "-b", "feat/wt", str(wt)], check=True)
+    assert init_repo(wt, owner="Acme") == 0
+    wt_out = capsys.readouterr().out
+    assert "linked worktree:" in wt_out and "core.hooksPath=.githooks" in wt_out

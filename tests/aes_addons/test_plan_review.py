@@ -116,6 +116,11 @@ def test_untriggered_and_triggered_tier1_tier2_pass_and_guard_protects_output(tm
     assert "triggered=1 tier=1 stale=0 findings=0 exit=0" in capsys.readouterr().out
 
     rendered = (repo / "docs" / "generated" / "plan-review.md").read_text(encoding="utf-8")
+    assert "## What to check (~60-second review)" in rendered
+    assert rendered.index("## What to check") < rendered.index("## Triggers & Authority")
+    assert "**Behavior specs:** added `api`" in rendered
+    assert "**Architecture boundaries:** added 1 component(s) (`API`)" in rendered
+    assert "**Glossary terms:** added `gateway`" in rendered
     assert "[ADDED]" in rendered and "#2563eb" in rendered and "#d97706" in rendered and "`gateway`" in rendered
 
     # 4. edit_guard denies direct hand-edits to gitignored docs/generated/plan-review.md.
@@ -125,8 +130,10 @@ def test_untriggered_and_triggered_tier1_tier2_pass_and_guard_protects_output(tm
     })
     assert verdict is not None and verdict["hookSpecificOutput"]["permissionDecision"] == "deny"
 
-    # 5. Deleted model.c4 nodes and deleted glossary terms render as [REMOVED] in the review packet.
+    # 5. Deleted model.c4 nodes and deleted glossary terms render as [REMOVED] in the review packet,
+    #    and Goal/Decisions bullets surface in the top What to check summary.
     r_del = _init_repo(tmp_path, "del_repo")
+    (r_del / "docs" / "GOAL.md").write_text("# Goal\nNarrow focus.\n", encoding="utf-8")
     (r_del / "docs" / "architecture" / "model.c4").write_text("model {\n  core = package 'Core' {}\n}\n", encoding="utf-8")
     (r_del / "docs" / "model" / "glossary.yaml").write_text("schema: lockstep.glossary.v1\nterms: {}\n", encoding="utf-8")
     (r_del / "docs" / "decisions" / "DECISIONS.md").write_text(
@@ -138,8 +145,34 @@ def test_untriggered_and_triggered_tier1_tier2_pass_and_guard_protects_output(tm
     capsys.readouterr()
     assert plan_review_main(["check", "--repo", str(r_del), "--base", "main"]) == 0
     del_packet = (r_del / "docs" / "generated" / "plan-review.md").read_text(encoding="utf-8")
+    assert "**Goal changed:**" in del_packet and 'Prune unused UI and widget' in del_packet
     assert "## Architecture Diff" in del_packet and "UI [REMOVED]" in del_packet
     assert "## Glossary Changes" in del_packet and "| REMOVED | `widget` |" in del_packet
+
+    # 6. Large model.c4 (>8 nodes) renders a focused zoomed view capped to <=8 displayed nodes.
+    r_big = _init_repo(tmp_path, "big_c4")
+    _git(r_big, "checkout", "-q", "main")
+    base_nodes = "\n".join(f"  n{i} = package 'Node {i}' {{}}" for i in range(1, 13))
+    (r_big / "docs" / "architecture" / "model.c4").write_text(f"model {{\n{base_nodes}\n  n2 -> n1 'uses'\n}}\n", encoding="utf-8")
+    _git(r_big, "commit", "-q", "-am", "large-c4")
+    _git(r_big, "checkout", "-q", "-B", "feat/big-zoom")
+    extra_nodes = "\n".join(f"  a{i} = package 'Added {i}' {{}}" for i in range(1, 11))
+    (r_big / "docs" / "architecture" / "model.c4").write_text(
+        f"model {{\n{base_nodes}\n{extra_nodes}\n  n2 -> n1 'uses'\n  a1 -> n1 'calls'\n}}\n", encoding="utf-8",
+    )
+    (r_big / "docs" / "decisions" / "DECISIONS.md").write_text(
+        (r_big / "docs" / "decisions" / "DECISIONS.md").read_text(encoding="utf-8")
+        + "\n### 2026-12-28 — Expand architecture\n- Source: Brian, 2026-12-28: \"approved\"\n",
+        encoding="utf-8",
+    )
+    assert plan_review_main(["render", "--repo", str(r_big), "--base", "main"]) == 0
+    capsys.readouterr()
+    assert plan_review_main(["check", "--repo", str(r_big), "--base", "main"]) == 0
+    big_pkt = (r_big / "docs" / "generated" / "plan-review.md").read_text(encoding="utf-8")
+    assert "Focused zoomed view: showing 8 of 22 components" in big_pkt
+    assert "more touched component(s) omitted" in big_pkt
+    assert "see focused zoomed view below" in big_pkt
+    assert "Node 9" not in big_pkt and "Node 10" not in big_pkt
 
 
 @pytest.mark.req("plan-review/negative-controls-refuse-stale-packet-missing-tier-1-approval-inferred-new-spec-irreversible-agent-call-and-explicitly-linked-open-question")
@@ -218,7 +251,16 @@ def test_negative_controls_refuse_every_plan_review_violation(tmp_path, capsys):
         "addons:\n  semantic-spectrum:\n    mode: off\n  plan-review:\n    mode: block\n",
         encoding="utf-8",
     )
+    assert plan_review_main(["render", "--repo", str(r4), "--base", "main"]) == 0
+    capsys.readouterr()
+    assert "**Governance weakened:**" in (r4 / "docs" / "generated" / "plan-review.md").read_text(encoding="utf-8")
     assert plan_review_main(["check", "--repo", str(r4), "--base", "main", "--json"]) == 1
     ev4 = json.loads(capsys.readouterr().out)
     assert ev4["triggered"] is True and ev4["tier"] == 1
     assert "missing-human-approval" in {f["rule"] for f in ev4["findings"]}
+
+    # 7. Hand-editing the rendered What to check summary is caught as stale-review-packet.
+    pkt_path = r4 / "docs" / "generated" / "plan-review.md"
+    pkt_path.write_text(pkt_path.read_text(encoding="utf-8").replace("What to check", "All good"), encoding="utf-8")
+    assert plan_review_main(["check", "--repo", str(r4), "--base", "main", "--json"]) == 1
+    assert "stale-review-packet" in {f["rule"] for f in json.loads(capsys.readouterr().out)["findings"]}
