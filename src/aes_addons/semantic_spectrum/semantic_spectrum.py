@@ -1,6 +1,6 @@
 """Semantic Spectrum rung and two-layer glossary checker (`lockstep spectrum check|terms`).
 
-Status: Active opt-in add-on (`addons.semantic-spectrum`, default `off`, `block` on canonical); validates declared spectrum rungs and enforces deterministic glossary rules over `docs/model/glossary.yaml` against the shared AES vocabulary.
+Status: Active opt-in add-on (`addons.semantic-spectrum`, default `off`, `block` on canonical); validates declared spectrum rungs, shares add-on config loading with `plan_review`, and enforces deterministic glossary rules over `docs/model/glossary.yaml` against the shared AES vocabulary.
 
 Implements: semantic-spectrum/semantic-spectrum-validates-declared-project-rungs-and-enforces-two-layer-glossary-integrity
 """
@@ -110,27 +110,35 @@ def _parse_rungs(raw_rungs: Any) -> dict[str, tuple[bool, str]]:
     return rungs
 
 
-def load_config(root: Path) -> SpectrumConfig:
-    """Load and validate `addons.semantic-spectrum` from `lockstep.yaml` (default `mode: off`)."""
+def load_addon_section(root: Path, key: str, typo_key: str, allowed_keys: set[str]) -> tuple[str, dict[str, Any]]:
+    """Read and validate a standard `addons.<key>` mapping from `lockstep.yaml`, returning `(mode, section)`."""
     raw = load_lockstep_yaml(root, error_cls=ValueError) or {}
     addons = raw.get("addons")
     if addons is None:
-        return SpectrumConfig("off", "docs/model/glossary.yaml", {})
+        return "off", {}
     if not isinstance(addons, dict):
         raise ValueError("lockstep.yaml: addons must be a mapping")
-    if "semantic_spectrum" in addons:
-        raise ValueError("lockstep.yaml: use `addons.semantic-spectrum` (hyphen), not `semantic_spectrum`")
-    sec = addons.get("semantic-spectrum")
+    if typo_key in addons:
+        raise ValueError(f"lockstep.yaml: use `addons.{key}` (hyphen), not `{typo_key}`")
+    sec = addons.get(key)
     if sec is None:
-        return SpectrumConfig("off", "docs/model/glossary.yaml", {})
+        return "off", {}
     if not isinstance(sec, dict):
-        raise ValueError("lockstep.yaml: addons.semantic-spectrum must be a mapping")
-    if extra := sorted(set(sec) - {"mode", "glossary", "rungs"}, key=str):
-        raise ValueError(f"lockstep.yaml: addons.semantic-spectrum has unknown key(s): {', '.join(extra)}")
+        raise ValueError(f"lockstep.yaml: addons.{key} must be a mapping")
+    if extra := sorted(set(sec) - allowed_keys, key=str):
+        raise ValueError(f"lockstep.yaml: addons.{key} has unknown key(s): {', '.join(extra)}")
+    return _parse_mode(sec.get("mode")), sec
+
+
+def load_config(root: Path) -> SpectrumConfig:
+    """Load and validate `addons.semantic-spectrum` from `lockstep.yaml` (default `mode: off`)."""
+    mode, sec = load_addon_section(root, "semantic-spectrum", "semantic_spectrum", {"mode", "glossary", "rungs"})
+    if not sec:
+        return SpectrumConfig("off", "docs/model/glossary.yaml", {})
     glossary = str(sec.get("glossary") or "docs/model/glossary.yaml").strip()
     if not glossary:
         raise ValueError("lockstep.yaml: addons.semantic-spectrum.glossary must be non-empty")
-    return SpectrumConfig(_parse_mode(sec.get("mode")), glossary, _parse_rungs(sec.get("rungs")))
+    return SpectrumConfig(mode, glossary, _parse_rungs(sec.get("rungs")))
 
 
 def _check_rungs(root: Path, cfg: SpectrumConfig) -> list[Finding]:

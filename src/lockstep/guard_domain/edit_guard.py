@@ -9,7 +9,7 @@ injection at edit time. Guard mode order: `guard.<feature>`, then `guard.mode` i
 variable overrides it), then defaults (`derived_targets` blocks, others warn unless matched by `fixed:` globs). Appends every decision
 to `hook-<date>.jsonl` outside the checkout (`log_dir()`); `--would-block [--days 14]` summarizes would-block counts.
 
-Status: Active in PreToolUse hooks (Claude, Codex, Antigravity); blocks derived targets (including generated `.importlinter` and shell writes to marked blocks), warns on layout, and delegates opt-in once-per-session briefs to `file_brief`.
+Status: Active in PreToolUse hooks (Claude, Codex, Antigravity); blocks derived targets (including gitignored `docs/generated/*`, generated `.importlinter`, and shell writes to marked blocks), warns on layout, and delegates opt-in once-per-session briefs to `file_brief`.
 
 Implements: edit-guard/a-refusal-lists-the-files-the-plan-allows
 Implements: edit-guard/antigravity-cli-hooks-run-lockstep-guard-refresh-and-session-start
@@ -221,7 +221,7 @@ def _derived_target_reason(root: Path, rel: str, call: dict, path: Path | None =
     raw_projs = raw.get("projections")
     projs = raw_projs if isinstance(raw_projs, list) else []
     rows = [r for r in projs if isinstance(r, dict) and str(r.get("target") or "").strip("/") == rel]
-    if is_generated_doc_path(rel) and not _ignored(root, rel):
+    if is_generated_doc_path(rel) and (rel.startswith("docs/generated/") or not _ignored(root, rel)):
         if rows:
             sources = ", ".join(dict.fromkeys(str(r.get("source")) for r in rows if r.get("source")))
             return (f"{rel} is generated from {sources}. Edit the owning source file instead, then run "

@@ -25,7 +25,8 @@ _CLI_USAGE = (
     "  contract-lock refuse deleting or weakening a user-visible contract test (`--base REF`)\n"
     "  criteria-coverage refuse a listed ask with no requirement or dropped without a cut (`--base REF`)\n"
     "  plan-fidelity scaffold/validate a lightweight task plan and check branch diff fidelity (opt-in add-on)\n"
-    "  spectrum      validate declared Semantic Spectrum rungs and two-layer glossary (opt-in add-on)"
+    "  spectrum      validate declared Semantic Spectrum rungs and two-layer glossary (opt-in add-on)\n"
+    "  plan-review   render/check the proportional Human-Attention Review Packet and two-tier provenance gate (opt-in add-on)"
 )
 
 _SUBCOMMANDS = {
@@ -44,6 +45,7 @@ _SUBCOMMANDS = {
     "criteria-coverage": ("lockstep.ship_domain.criteria_coverage", "main"),
     "plan-fidelity": ("aes_addons.plan_fidelity.plan_fidelity", "main"),
     "spectrum": ("aes_addons.semantic_spectrum.semantic_spectrum", "main"),
+    "plan-review": ("aes_addons.semantic_spectrum.plan_review", "main"),
 }
 
 
