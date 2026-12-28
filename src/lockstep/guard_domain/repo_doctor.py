@@ -1,6 +1,6 @@
 """`lockstep doctor` and `lockstep upgrade`: diagnose Lockstep health and update pinned canonical refs safely.
 
-Status: Active on Windows and Linux; diagnoses config, active git hooks (including linked worktrees), editor hooks, canonical pin alignment, host tools, and optional `--online` GitHub ruleset status, and rewrites pinned canonical refs atomically across repo files.
+Status: Active on Windows and Linux; diagnoses config, active git hooks (including linked worktrees), editor hooks, canonical pin alignment (`rev`/`tag`), host tools, and optional `--online` GitHub ruleset status, and rewrites pinned canonical refs atomically while preserving EOLs (forcing LF on `.githooks/pre-push`).
 
 Implements: repo-doctor/doctor-checks-repo-lockstep-health-offline-with-actionable-fix-commands
 Implements: repo-doctor/upgrade-rewrites-pinned-canonical-refs-atomically-and-safely-across-repo-files
@@ -170,7 +170,7 @@ def _extract_pins(root: Path) -> tuple[dict[str, set[str]], list[str]]:
         for m in _CANON_URL_RE.finditer(text):
             ref = m.group("ref")
             if not ref:
-                if rel != "pyproject.toml" or "rev =" not in text[m.end():m.end() + 80]:
+                if rel != "pyproject.toml" or not re.search(r"\b(?:rev|tag)\s*=", text[m.end():m.end() + 80]):
                     floating.append(f"{rel} (unpinned canonical URL)")
             elif not _VALID_REF_RE.fullmatch(ref):
                 floating.append(f"{rel} (@{ref})")
@@ -323,7 +323,9 @@ def upgrade_repo(root: Path, ref: str | None = None, *, check: bool = False) -> 
         path = root / rel
         if not path.is_file():
             continue
-        original = path.read_text(encoding="utf-8")
+        raw_bytes = path.read_bytes()
+        original = raw_bytes.decode("utf-8").replace("\r\n", "\n")
+        eol = "\n" if rel == ".githooks/pre-push" else ("\r\n" if b"\r\n" in raw_bytes else "\n")
         updated = _rewrite_file_text(rel, original, target)
         if updated == original:
             continue
@@ -333,13 +335,10 @@ def upgrade_repo(root: Path, ref: str | None = None, *, check: bool = False) -> 
             except ValueError as exc:
                 raise ValueError(f"refusing to write invalid JSON to {rel}: {exc}") from exc
         changed.append(rel)
-        pending.append((path, rel, updated))
+        pending.append((path, updated, eol))
     if not check:
-        for path, rel, updated in pending:
-            if rel == ".githooks/pre-push":
-                path.write_text(updated.replace("\r\n", "\n"), encoding="utf-8", newline="\n")
-            else:
-                path.write_text(updated, encoding="utf-8")
+        for path, updated, eol in pending:
+            path.write_text(updated, encoding="utf-8", newline=eol)
     return (1 if check and changed else 0), target, changed
 
 

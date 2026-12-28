@@ -217,3 +217,16 @@ def test_powershell_and_external_python_writes_do_not_false_alarm(tmp_path):
     cmd_ps = f'$base = "{ext}"\npython -c "from pathlib import Path; (Path(r\'$base\') / \'note.md\').write_text(\'docs/generated/files.md\')"'
     assert [p.resolve() for p in written_paths(cmd_ps, tmp_path / "repo")] == [(ext / "note.md").resolve()]
     assert written_paths('python -c "open(x, \'w\').write(\'*/proposal.md\')"', tmp_path) == []
+
+    # 6. Repo-internal absolute base with dynamic loop filename fails closed (catches docs/INDEX.md, never bypasses edit_guard).
+    repo = (tmp_path / "repo_in").resolve()
+    repo.mkdir(exist_ok=True)
+    cmd_in = f'python -c "from pathlib import Path\nfor f in [\'docs/INDEX.md\']: (Path(r\'{repo}\') / f).write_text(\'x\')"'
+    assert (repo / "docs/INDEX.md") in [p.resolve() for p in written_paths(cmd_in, repo)]
+
+    # 7. PowerShell `@'...'@` inline Python here-strings resolve external targets without false-alarming on basenames,
+    #    while still blocking repo-internal writes.
+    cmd_ps_ext = f"@'\nfrom pathlib import Path\nPath(r'{ext}/LICENSE.md').write_text('ok')\n'@ | python -"
+    assert [p.resolve() for p in written_paths(cmd_ps_ext, repo)] == [(ext / "LICENSE.md").resolve()]
+    cmd_ps_in = "@'\nfrom pathlib import Path\nPath('docs/INDEX.md').write_text('x')\n'@ | python -"
+    assert (repo / "docs/INDEX.md") in [p.resolve() for p in written_paths(cmd_ps_in, repo)]
