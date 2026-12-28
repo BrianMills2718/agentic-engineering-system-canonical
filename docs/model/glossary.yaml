@@ -1,0 +1,65 @@
+# AES canonical project glossary: Lockstep-specific domain terms, kinds, aliases, and ambiguous words.
+schema: lockstep.glossary.v1
+terms:
+  lockstep:
+    kind: mechanism
+    definition: The deterministic governance, traceability, check, hook, and projection toolkit in src/lockstep/.
+    aliases: [lockstep-cli]
+    links: [projection, spec, enforced]
+    source: "Brian, 2026-12-02: narrowed AES to one focused tool"
+  ship:
+    kind: mechanism
+    definition: Local cross-platform merge runner that executes committed checks, sprawl budgets, privacy checks, deletion guards, and GitHub PR merge with zero LLM calls.
+    aliases: [ship-merge]
+    links: [enforced, contract lock]
+    source: "DECISIONS.md, 2026-12-26: offline deterministic ship"
+  side file:
+    kind: artifact
+    definition: Committed repository configuration file lockstep.yaml declaring profile, check modes, guard modes, add-ons, governed folders, and projections.
+    aliases: [lockstep.yaml]
+    links: [check mode, add-on]
+    source: "DECISIONS.md, 2026-10-15: committed configuration only"
+  derived target:
+    kind: artifact
+    definition: Generated file or marked block (such as docs/INDEX.md, docs/generated/files.md, or .importlinter) rebuilt from editable sources and read-only to hand-edits.
+    aliases: [generated target]
+    links: [projection, lockstep]
+    source: "DECISIONS.md, 2026-10-10: truth lives where it is edited"
+  check mode:
+    kind: concept
+    definition: Committed enforcement level (block, warn, or off) assigned to an individual Lockstep check or add-on in lockstep.yaml.
+    aliases: [enforcement mode]
+    links: [side file, enforced]
+    source: "Brian, 2026-12-09: everything should be configurable"
+  add-on:
+    kind: mechanism
+    definition: Switchable optional behavior package under src/aes_addons/ governed by convention with its own 2,500-line budget so core Lockstep stays lean.
+    aliases: [aes addon]
+    links: [lockstep, behavior]
+    source: "DECISIONS.md, 2026-12-26: Option C core slimming"
+  file brief:
+    kind: mechanism
+    definition: Opt-in once-per-session PreToolUse context handover (<=600 UTF-8 bytes) listing active governing DECISIONS.md titles and Implements requirement titles on allowed edits.
+    aliases: [guard.file_brief]
+    links: [decision, requirement]
+    source: "Brian, 2026-12-27: Tier 1C opt-in once-per-session file brief"
+  contract lock:
+    kind: mechanism
+    definition: Pre-push and ship guard refusing PRs that delete or weaken locked user-visible contract tests without explicit approval.
+    aliases: [deletion guard]
+    links: [ship, scenario, enforced]
+    source: "DECISIONS.md, 2026-12-26: contract-lock enforcement"
+  feedback triage:
+    kind: mechanism
+    definition: Offline add-on (lockstep feedback) labeling non-pass Lockstep and ship firings as true_catch, paperwork, or false_alarm against GOAL.md cut thresholds alongside the local agent-feedback.v1 queue.
+    aliases: [lockstep feedback]
+    links: [add-on, ship]
+    source: "Brian, 2026-12-27: lean zero-daemon local feedback loop"
+
+ambiguous_words:
+  plan:
+    terms: [spec, decision]
+    note: Use 'spec' for normative behavior requirements in openspec/specs/ and 'decision' for durable settled choices in docs/decisions/DECISIONS.md.
+  status:
+    terms: [status, check mode]
+    note: Use 'status' for a module's plain-English implementation state docstring and 'check mode' for block/warn/off settings in lockstep.yaml.

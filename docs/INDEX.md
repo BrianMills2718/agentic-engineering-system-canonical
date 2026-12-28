@@ -30,7 +30,7 @@
 
 ## Capabilities & Behaviors
 
-**50 capabilities** (50 implemented and tested; computed automatically from `openspec/specs/`, code, and tests).
+**51 capabilities** (51 implemented and tested; computed automatically from `openspec/specs/`, code, and tests).
 
 *Grouped by code folder (heading projected from each folder's `__init__.py`). Each row projects `What it does` from the spec's `## Purpose`, `Status` from the Python file's `Status:` docstring line, and `Coverage` from `Implements:` / `@pytest.mark.req` links (plus configured `lockstep.yaml` check mode).*
 
@@ -124,6 +124,14 @@
 | Behavior | What it does (from spec) | Status (from code) | Coverage (computed) | Source links |
 | --- | --- | --- | --- | --- |
 | [check-seams](../openspec/specs/check-seams/spec.md) | Checks that declared shared modules list their public exports explicitly, type-annotate them, and hide internal helpers. | Active in verify and ship (opt-in on init); enforces `__all__` exports on declared seams. | implemented and tested (block) | [spec](../openspec/specs/check-seams/spec.md) · [`check_seams.py`](../src/aes_addons/seams/check_seams.py) · [`test_check_seams.py`](../tests/checks/test_check_seams.py) |
+
+### Semantic spectrum rung and two-layer glossary add-on (`lockstep spectrum`)
+
+*1 behavior · group heading projected from [`src/aes_addons/semantic_spectrum/__init__.py`](../src/aes_addons/semantic_spectrum/__init__.py).*
+
+| Behavior | What it does (from spec) | Status (from code) | Coverage (computed) | Source links |
+| --- | --- | --- | --- | --- |
+| [semantic-spectrum](../openspec/specs/semantic-spectrum/spec.md) | Optional offline Semantic Spectrum and two-layer glossary checker (`addons.semantic-spectrum` / `lockstep spectrum check\|terms`, default `off`) th... | Active opt-in add-on (`addons.semantic-spectrum`, default `off`, `block` on canonical); validates declared spectrum rungs and enforces deterministic glossary... | implemented and tested | [spec](../openspec/specs/semantic-spectrum/spec.md) · [`semantic_spectrum.py`](../src/aes_addons/semantic_spectrum/semantic_spectrum.py) · [`test_semantic_spectrum.py`](../tests/aes_addons/test_semantic_spectrum.py) |
 
 ### Cleaning up git worktrees (optional add-on)
 
@@ -222,9 +230,10 @@ flowchart LR
 | [`src/lockstep/checks_domain/project_facts.py`](../src/lockstep/checks_domain/project_facts.py) | [`docs/architecture/arc42.md`](architecture/arc42.md) | Fact block `projection-component-assessment` | `lockstep check project` |
 | [`docs/planning/open-questions.json`](planning/open-questions.json) | [`docs/REVIEW_BRIEF.md`](REVIEW_BRIEF.md) | Fact block `projection-open-questions` | `lockstep check project` |
 
-## Generated Views & Shared Contracts
+## Generated Views & Pre-code Contracts
 
 *Auto-discovered generated catalogs, shared contracts, and any additional pre-code contracts not listed above.*
 
 - **Complete file catalog (auto-generated):** [docs/generated/files.md](generated/files.md)
 - **Shared contracts:** [src/lockstep/contracts.py](../src/lockstep/contracts.py)
+- [docs/model/glossary.yaml](model/glossary.yaml) — AES canonical project glossary: Lockstep-specific domain terms, kinds, aliases, and ambiguous words.

@@ -152,6 +152,7 @@ def _check_format(repo: Path, base_ref: str) -> int:
     for spec in (s for s in CHECK_SPECS if s.name in post_layout):
         args = ["check", spec.name, "--repo", ".", *(["--base", base_ref] if spec.verify_base else [])]
         if _format_gate(repo, spec.verify_prefixes, args, f"check-{spec.name}", spec.verify_tail) != 0: return 1
+    if _format_gate(repo, ("RESULT spectrum ", "spectrum: skipped"), ["spectrum", "check", "--repo", "."], "check-spectrum") != 0: return 1
     print("RESULT check-format exit=0")
     return 0
 

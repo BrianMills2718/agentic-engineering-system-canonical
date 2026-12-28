@@ -24,7 +24,8 @@ _CLI_USAGE = (
     "  record-tree   record the tested git tree for `lockstep status`\n"
     "  contract-lock refuse deleting or weakening a user-visible contract test (`--base REF`)\n"
     "  criteria-coverage refuse a listed ask with no requirement or dropped without a cut (`--base REF`)\n"
-    "  plan-fidelity scaffold/validate a lightweight task plan and check branch diff fidelity (opt-in add-on)"
+    "  plan-fidelity scaffold/validate a lightweight task plan and check branch diff fidelity (opt-in add-on)\n"
+    "  spectrum      validate declared Semantic Spectrum rungs and two-layer glossary (opt-in add-on)"
 )
 
 _SUBCOMMANDS = {
@@ -42,6 +43,7 @@ _SUBCOMMANDS = {
     "contract-lock": ("lockstep.ship_domain.contract_lock", "main"),
     "criteria-coverage": ("lockstep.ship_domain.criteria_coverage", "main"),
     "plan-fidelity": ("aes_addons.plan_fidelity.plan_fidelity", "main"),
+    "spectrum": ("aes_addons.semantic_spectrum.semantic_spectrum", "main"),
 }
 
 

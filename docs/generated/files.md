@@ -24,6 +24,8 @@ Tracked files grouped by area, with one-line summaries (and top-level Python exp
 | [src/aes_addons/plan_fidelity/plan_fidelity.py](../../src/aes_addons/plan_fidelity/plan_fidelity.py) | Stdlib HTTP diff-vs-ask fidelity verifier and CLI entrypoint (optional add-on). · Exports: `pre_push_check` |
 | [src/aes_addons/seams/__init__.py](../../src/aes_addons/seams/__init__.py) | Opt-in Python component seam boundary checker (`lockstep check seams`). |
 | [src/aes_addons/seams/check_seams.py](../../src/aes_addons/seams/check_seams.py) | Static AST check and stub scaffolder for Python-native component seams (`lockstep check seams`). · Exports: `Finding`, `Result`, `declared_seams`, `check`, `scaffold_seams`, `scaffold_cli` |
+| [src/aes_addons/semantic_spectrum/__init__.py](../../src/aes_addons/semantic_spectrum/__init__.py) | Semantic spectrum rung and two-layer glossary add-on (`lockstep spectrum`). |
+| [src/aes_addons/semantic_spectrum/semantic_spectrum.py](../../src/aes_addons/semantic_spectrum/semantic_spectrum.py) | Semantic Spectrum rung and two-layer glossary checker (`lockstep spectrum check\|terms`). · Exports: `SpectrumConfig`, `Finding`, `load_config`, `load_glossary_raw`, `pre_push_check` |
 | [src/aes_addons/worktree_cleanup/__init__.py](../../src/aes_addons/worktree_cleanup/__init__.py) | Cleaning up git worktrees (optional add-on). |
 | [src/aes_addons/worktree_cleanup/__main__.py](../../src/aes_addons/worktree_cleanup/__main__.py) | Run the add-on: `python -m aes_addons.worktree_cleanup`, or this file (`~/.local/bin/aes-worktree-cleanup` links here). |
 | [src/aes_addons/worktree_cleanup/worktree_gitlane.py](../../src/aes_addons/worktree_cleanup/worktree_gitlane.py) | Git facts about a repository and its linked worktrees (lanes), and pruning of merged local branches. · Exports: `Lane`, `git`, `lanes`, `default_branch`, `content_on`, `github_slug` (+6) |
@@ -107,6 +109,7 @@ Tracked files grouped by area, with one-line summaries (and top-level Python exp
 | [tests/aes_addons/test_feedback_triage.py](../../tests/aes_addons/test_feedback_triage.py) | Tests for `src/aes_addons/feedback_triage/feedback_triage.py` (`lockstep feedback`). |
 | [tests/aes_addons/test_plan_contract.py](../../tests/aes_addons/test_plan_contract.py) | Tests for `aes_addons.plan_fidelity.plan_contract` (config validation, failure modes, offline line threshold). |
 | [tests/aes_addons/test_plan_fidelity.py](../../tests/aes_addons/test_plan_fidelity.py) | Tests for the optional `aes_addons.plan_fidelity` add-on (upfront task plan + stdlib diff fidelity check). |
+| [tests/aes_addons/test_semantic_spectrum.py](../../tests/aes_addons/test_semantic_spectrum.py) | Tests for `src/aes_addons/semantic_spectrum/semantic_spectrum.py` (`lockstep spectrum`). |
 | [tests/aes_addons/test_worktree_cleanup.py](../../tests/aes_addons/test_worktree_cleanup.py) | Tests for the worktree-cleanup add-on against a throwaway repository, a bare remote and linked worktrees. |
 | [tests/aes_addons/test_worktree_usage_platform.py](../../tests/aes_addons/test_worktree_usage_platform.py) | Cross-platform tests for `worktree_usage` (runs on Windows as well as Linux). |
 | [tests/checks/conftest.py](../../tests/checks/conftest.py) | Checks-domain tests: reuse Lockstep shared project fixtures and isolate edit-guard logs. |
@@ -189,6 +192,7 @@ Tracked files grouped by area, with one-line summaries (and top-level Python exp
 | [docs/architecture/arc42.md](../architecture/arc42.md) | AES canonical architecture in standard arc42 sections, including visual component diagram, constraints, Lockstep mechanisms, document authority, and honest... |
 | [docs/architecture/model.c4](../architecture/model.c4) | LikeC4 architecture diagram |
 | [docs/decisions/DECISIONS.md](../decisions/DECISIONS.md) | Living register of accepted AES canonical decisions and ruled-out options |
+| [docs/model/glossary.yaml](../model/glossary.yaml) | AES canonical project glossary: Lockstep-specific domain terms, kinds, aliases, and ambiguous words. |
 | [docs/planning/open-questions.json](../planning/open-questions.json) | JSON data |
 | [docs/planning/trace-accepted.txt](../planning/trace-accepted.txt) | Text file |
 | [openspec/changes/archive/.gitkeep](../../openspec/changes/archive/.gitkeep) | Repository file |
@@ -226,6 +230,7 @@ Tracked files grouped by area, with one-line summaries (and top-level Python exp
 | [openspec/specs/pytest-plugin/spec.md](../../openspec/specs/pytest-plugin/spec.md) | Connects pytest to Lockstep markers (`@pytest.mark.req`) and fails any test that skips without a stated reason. |
 | [openspec/specs/repo-doctor/spec.md](../../openspec/specs/repo-doctor/spec.md) | Offline repository health diagnostic (`lockstep doctor`) and deterministic canonical pin updater (`lockstep upgrade`) so consumer repositories never... |
 | [openspec/specs/routing-index/spec.md](../../openspec/specs/routing-index/spec.md) | Generates `docs/INDEX.md` as the plain-English front door showing goal, architecture links, open questions, and grouped behaviors. |
+| [openspec/specs/semantic-spectrum/spec.md](../../openspec/specs/semantic-spectrum/spec.md) | Optional offline Semantic Spectrum and two-layer glossary checker (`addons.semantic-spectrum` / `lockstep spectrum check\|terms`, default `off`) that... |
 | [openspec/specs/session-start/spec.md](../../openspec/specs/session-start/spec.md) | Hands the agent the project index, stale-branch warnings, and unfinished goals automatically when a session starts. |
 | [openspec/specs/shell-targets/spec.md](../../openspec/specs/shell-targets/spec.md) | Reads shell commands to tell which files a command writes to and which commands are safe read-only checks. |
 | [openspec/specs/ship-budget/spec.md](../../openspec/specs/ship-budget/spec.md) | Times verification runs during `ship` and highlights the slowest steps when checks exceed their time budget. |
@@ -303,7 +308,7 @@ Tracked files grouped by area, with one-line summaries (and top-level Python exp
 | [.gitattributes](../../.gitattributes) | Keep template git hook scripts LF on Windows checkouts so Git Bash /bin/sh never sees CRLF. |
 | [.gitignore](../../.gitignore) | Repository file |
 | [.importlinter](../../.importlinter) | Generated from docs/architecture/*.c4 by `lockstep check arch gen`. |
-| [.project-brain/now.md](../../.project-brain/now.md) | AES canonical — Windows-native hooks, uvx-safe ship, and live dogfooding (updated 2026-12-27) |
+| [.project-brain/now.md](../../.project-brain/now.md) | AES canonical — Windows-native hooks, Semantic Spectrum glossary, and live dogfooding (updated 2026-12-28) |
 | [Makefile](../../Makefile) | AES canonical checks (delegates to cross-platform `python -m lockstep.plumbing.verify`). |
 | [copier.yml](../../copier.yml) | Copier template for a code2 repository. |
 | [lefthook.yml](../../lefthook.yml) | YAML configuration |

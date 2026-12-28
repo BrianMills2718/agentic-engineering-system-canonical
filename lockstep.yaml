@@ -33,6 +33,21 @@ addons:
   plan-fidelity:
     mode: warn
     require_plan_lines: 60
+  semantic-spectrum:
+    mode: block
+    glossary: docs/model/glossary.yaml
+    rungs:
+      glossary: on
+      kinds: on
+      domain_model: "off: Lockstep analyzes repository files statically without a persistent multi-entity database"
+      schema: on
+      rules: on
+      instances: on
+      architecture: on
+      behavior_models: "off: Lockstep CLI and hook commands are single-pass runs without multi-step persisted lifecycles"
+      interface_contracts: on
+      executable_specs: on
+      simulation: "off: Lockstep verifies software repositories directly rather than simulating an external system"
 maintainability:
   max_prod_lines: 13750
   total_mode: block
@@ -51,6 +66,7 @@ maintainability:
     - src/aes_addons/seams
     - src/aes_addons/plan_fidelity
     - src/aes_addons/feedback_triage
+    - src/aes_addons/semantic_spectrum
     modules:
     - yaml
     allow: []
@@ -64,6 +80,7 @@ governed:
 - src/aes_addons/full_checks/
 - src/aes_addons/seams/
 - src/aes_addons/feedback_triage/
+- src/aes_addons/semantic_spectrum/
 fixed:
 - src/lockstep/ship_domain/*
 - src/lockstep/guard_domain/*
@@ -73,6 +90,7 @@ fixed:
 - src/aes_addons/full_checks/*
 - src/aes_addons/seams/*
 - src/aes_addons/feedback_triage/*
+- src/aes_addons/semantic_spectrum/*
 generated_wiki: true
 file_index: true
 document_homes:

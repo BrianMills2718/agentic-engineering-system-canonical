@@ -13,6 +13,16 @@ are explicitly listed under `docs.decisions_allow_extra` in `lockstep.yaml`.
 
 ## Accepted Decisions
 
+### 2026-12-28 — Enforced upfront planning, human-attention review packet (`plan-review`), and Semantic Spectrum glossary rung (`semantic-spectrum`)
+
+- Status: accepted
+- Governs: src/aes_addons/semantic_spectrum/, docs/model/glossary.yaml, lockstep.yaml, src/lockstep/cli.py, src/lockstep/checks_cli.py, src/lockstep/verify.py, src/lockstep/guard_domain/edit_guard.py
+- Source: Brian, 2026-12-28: `/grill-me` (approved all 8 design decisions: both add-ons under `src/aes_addons/`, structural/substantive triggers, generated `docs/generated/plan-review.md` Markdown + Mermaid preview, two-tier Brian-approved vs. `Agent Call` gate backed purely by committed repo truth, two-layer project glossary checked against shared AES vocabulary, declared active/skipped spectrum rungs in `lockstep.yaml`, dogfooded in `block` mode on canonical and `off` by default elsewhere)
+
+Close the gap between upfront planning and Lockstep enforcement without rebuilding heavy Company Planning paperwork or bloating core (`<= 13,750` lines):
+1. **Semantic Spectrum & two-layer glossary (`src/aes_addons/semantic_spectrum/semantic_spectrum.py`, PR 1):** Opt-in `addons.semantic-spectrum` (`off | warn | block`; `block` on canonical) validates declared spectrum rungs in `lockstep.yaml` (every skipped rung requires a 1-line reason; active rungs verify their required artifacts) and enforces deterministic glossary rules on `docs/model/glossary.yaml` against the shared AES base vocabulary (definitions, valid kinds, `source` provenance, no alias collisions, >=2-term `ambiguous_words`, no near-duplicates, no silently redefining shared AES terms, valid `links`). Optional `file_brief` glossary injection is deferred out of PR 1 to protect canonical's core line cap under `.importlinter` isolation.
+2. **Human-Attention Review Packet & proportional two-tier gate (`src/aes_addons/semantic_spectrum/plan_review.py`, PR 2):** Opt-in `addons.plan-review` (`off | warn | block`; `block` on canonical) stays silent on tiny fixes and triggers only on structural or substantive changes (new governed behavior module, `model.c4` edit, `docs/model/glossary.yaml` edit, or authored diff `> require_plan_lines`). Projects one gitignored branch review page (`docs/generated/plan-review.md`, guarded read-only by `edit_guard.py` and marked `regenerable`) with a colorblind-safe diff-highlighted `model.c4` Mermaid diagram (blue `[ADDED]`, orange `[CHANGED]`, grey unchanged neighbor), glossary diff map, and two-tier provenance check purely from committed git files (`Source: Brian` / `DECISIONS.md` for Tier 1 structural/high-impact/open-decision changes; explicit reversible `Agent call:` block for Tier 2 confident reversible changes; zero separate local sign-off receipts).
+
 ### 2026-12-27 — Lean zero-daemon local feedback triage (`lockstep feedback` add-on & `agent-feedback.v1`)
 
 - Status: accepted
