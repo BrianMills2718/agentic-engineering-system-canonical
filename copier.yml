@@ -61,7 +61,7 @@ lockstep_git:
 lockstep_ref:
   type: str
   help: Immutable git tag or commit SHA to pin Lockstep to (never floating main)
-  default: 02c8b0fdf5e6c0c6c23d321fd458a14e4f5921af
+  default: 1e184660fe50430b264112189fa7b2e05fb99f8f
 goal_actor:
   type: str
   help: Who this repository is for (the person or team whose work it changes)

@@ -16,7 +16,7 @@ before assessing a narrow mechanism.
 
 ### Current state
 
-See [.project-brain/now.md](.project-brain/now.md) for the current snapshot, active add-ons (`src/aes_addons/worktree_cleanup/`, `src/aes_addons/plan_fidelity/`), retired subsystems (`v0.1.0` legacy engine, `code2-workspace` ops scripts, retired Company Planning), and open evaluation work. Direction: [AES direction plan](https://github.com/BrianMills2718/aes-config/blob/main/docs/plans/aes-direction.md). Behavior changes here go through OpenSpec (`openspec/specs/`); merges go through `ship` from git worktrees.
+See [.project-brain/now.md](.project-brain/now.md) for the current snapshot, active add-ons (`full_checks/`, `seams/`, `worktree_cleanup/`, `plan_fidelity/`, `feedback_triage/`, `semantic_spectrum/`), retired subsystems (`v0.1.0` legacy engine, `code2-workspace` ops scripts, retired Company Planning), and open evaluation work. Direction: [AES direction plan](https://github.com/BrianMills2718/aes-config/blob/main/docs/plans/aes-direction.md). Behavior changes here go through OpenSpec (`openspec/specs/`); merges go through `ship` from git worktrees.
 
 ## Commands
 

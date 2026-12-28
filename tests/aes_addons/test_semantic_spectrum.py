@@ -137,3 +137,22 @@ addons:
     typo_root = _make_repo(tmp_path, "typo", "schema: lockstep.side.v1\naddons:\n  semantic_spectrum:\n    mode: block\n")
     assert spectrum_main(["check", "--repo", str(typo_root)]) == 2
     assert "semantic-spectrum" in capsys.readouterr().err
+
+    # Cross-layer alias-vs-canonical collisions (project alias hijacking shared `spec` or project term colliding with shared alias `capability`).
+    alias_hijack = """\
+schema: lockstep.glossary.v1
+terms:
+  custom_doc:
+    kind: artifact
+    definition: Custom document.
+    aliases: [spec]
+    source: "Brian, 2026-12-28"
+  capability:
+    kind: concept
+    definition: Collides with shared alias of behavior.
+    source: "Brian, 2026-12-28"
+"""
+    hijack_root = _make_repo(tmp_path, "hijack", _VALID_SIDE, alias_hijack)
+    assert spectrum_main(["check", "--repo", str(hijack_root), "--json"]) == 1
+    h_rules = {f["rule"] for f in json.loads(capsys.readouterr().out)["findings"]}
+    assert {"alias-collision", "redefines-shared"}.issubset(h_rules)

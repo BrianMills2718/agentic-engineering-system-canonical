@@ -142,3 +142,11 @@ def test_qualitative_feedback_log_close_and_wire_schema(tmp_path, capsys):
     assert feedback_main(["digest", "--days", "7", "--json", *common]) == 0
     dig_closed = json.loads(capsys.readouterr().out)
     assert dig_closed["open_items_count"] == 0 and dig_closed["open_by_target"] == {}
+
+
+def test_default_ship_dir_honors_ship_log_dir_env(tmp_path, monkeypatch):
+    from aes_addons.feedback_triage.feedback_triage import _default_ship_dir
+
+    custom = tmp_path / "custom-ship-logs"
+    monkeypatch.setenv("SHIP_LOG_DIR", str(custom))
+    assert _default_ship_dir() == custom

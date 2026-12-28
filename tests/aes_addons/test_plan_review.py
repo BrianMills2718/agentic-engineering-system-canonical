@@ -125,6 +125,22 @@ def test_untriggered_and_triggered_tier1_tier2_pass_and_guard_protects_output(tm
     })
     assert verdict is not None and verdict["hookSpecificOutput"]["permissionDecision"] == "deny"
 
+    # 5. Deleted model.c4 nodes and deleted glossary terms render as [REMOVED] in the review packet.
+    r_del = _init_repo(tmp_path, "del_repo")
+    (r_del / "docs" / "architecture" / "model.c4").write_text("model {\n  core = package 'Core' {}\n}\n", encoding="utf-8")
+    (r_del / "docs" / "model" / "glossary.yaml").write_text("schema: lockstep.glossary.v1\nterms: {}\n", encoding="utf-8")
+    (r_del / "docs" / "decisions" / "DECISIONS.md").write_text(
+        (r_del / "docs" / "decisions" / "DECISIONS.md").read_text(encoding="utf-8")
+        + "\n### 2026-12-28 — Prune unused UI and widget\n- Source: Brian, 2026-12-28: \"approved\"\n",
+        encoding="utf-8",
+    )
+    assert plan_review_main(["render", "--repo", str(r_del), "--base", "main"]) == 0
+    capsys.readouterr()
+    assert plan_review_main(["check", "--repo", str(r_del), "--base", "main"]) == 0
+    del_packet = (r_del / "docs" / "generated" / "plan-review.md").read_text(encoding="utf-8")
+    assert "## Architecture Diff" in del_packet and "UI [REMOVED]" in del_packet
+    assert "## Glossary Changes" in del_packet and "| REMOVED | `widget` |" in del_packet
+
 
 @pytest.mark.req("plan-review/negative-controls-refuse-stale-packet-missing-tier-1-approval-inferred-new-spec-irreversible-agent-call-and-explicitly-linked-open-question")
 def test_negative_controls_refuse_every_plan_review_violation(tmp_path, capsys):
@@ -173,3 +189,36 @@ def test_negative_controls_refuse_every_plan_review_violation(tmp_path, capsys):
     assert plan_review_main(["check", "--repo", str(r3), "--base", "main"]) == 2
     (r3 / "lockstep.yaml").write_text("schema: lockstep.side.v1\naddons:\n  plan-review:\n    mode: block\n    require_plan_lines: true\n", encoding="utf-8")
     assert plan_review_main(["check", "--repo", str(r3), "--base", "main"]) == 2
+
+    # 5. Missing/invalid --base fails closed with exit 2 (never silently triggered=0 exit=0).
+    assert plan_review_main(["check", "--repo", str(r1), "--base", "nonexistent-ref"]) == 2
+    assert plan_review_main(["check", "--repo", str(r1)]) == 2  # no origin/main in local fixture
+    capsys.readouterr()
+
+    # 6. Governance-weakening triggers Tier 1 for profile full->lean, deleted max_prod_lines, and downgraded maintainability/addons modes.
+    r4 = _init_repo(tmp_path, "neg_gov")
+    (r4 / "lockstep.yaml").write_text(
+        "schema: lockstep.side.v1\nprofile: full\n"
+        "maintainability:\n  max_prod_lines: 1000\n  total_mode: block\n  unused_mode: block\n"
+        "addons:\n  semantic-spectrum:\n    mode: block\n  plan-review:\n    mode: block\n",
+        encoding="utf-8",
+    )
+    _git(r4, "checkout", "-q", "main")
+    (r4 / "lockstep.yaml").write_text(
+        "schema: lockstep.side.v1\nprofile: full\n"
+        "maintainability:\n  max_prod_lines: 1000\n  total_mode: block\n  unused_mode: block\n"
+        "addons:\n  semantic-spectrum:\n    mode: block\n  plan-review:\n    mode: block\n",
+        encoding="utf-8",
+    )
+    _git(r4, "commit", "-q", "-am", "strict-base")
+    _git(r4, "checkout", "-q", "-B", "feat/weaken")
+    (r4 / "lockstep.yaml").write_text(
+        "schema: lockstep.side.v1\nprofile: lean\n"
+        "maintainability:\n  total_mode: report\n  unused_mode: off\n"
+        "addons:\n  semantic-spectrum:\n    mode: off\n  plan-review:\n    mode: block\n",
+        encoding="utf-8",
+    )
+    assert plan_review_main(["check", "--repo", str(r4), "--base", "main", "--json"]) == 1
+    ev4 = json.loads(capsys.readouterr().out)
+    assert ev4["triggered"] is True and ev4["tier"] == 1
+    assert "missing-human-approval" in {f["rule"] for f in ev4["findings"]}

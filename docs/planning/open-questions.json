@@ -42,12 +42,12 @@
     {
       "id": "Q71",
       "short": "Live dogfood outcome evaluation (real catches vs. false alarms)",
-      "question": "Core production Python code is capped under a blocking 15,200-line ceiling (`maintainability.total_mode: block`), and real dogfood telemetry in consumer repositories needs 1 week of live usage (>= 10 substantive tasks) to prove whether checks catch real bugs without excessive false alarms. How should Lockstep reclaim line-budget headroom and measure real dogfood outcomes?",
+      "question": "Core production Python code is capped under a blocking 13,750-line ceiling (`maintainability.total_mode: block`), and real dogfood telemetry in consumer repositories needs 1 week of live usage (>= 10 substantive tasks) to prove whether checks catch real bugs without excessive false alarms. How should Lockstep reclaim line-budget headroom and measure real dogfood outcomes?",
       "blocks": "reclaiming core line-budget headroom and proving AES improves live coding-agent outcomes",
-      "resolves_with": "Evaluate >= 7 days / >= 10 live dogfood tasks with real-catch vs. false-alarm labelling and reclaim comfortable headroom below the blocking 15,200-line cap.",
+      "resolves_with": "Evaluate >= 7 days / >= 10 live dogfood tasks with real-catch vs. false-alarm labelling and reclaim comfortable headroom below the blocking 13,750-line cap.",
       "recommendation": "Keep trimming unused legacy compatibility code and label real catches vs. false alarms against the keep/cut thresholds in docs/GOAL.md.",
       "default": "Live dogfood lift stays unproven until a 1-week real-task window is measured.",
-      "evidence": "Core line budget is now enforced at `maintainability.total_mode: block` (`15,200` ceiling in `lockstep.yaml`, down from `16,587`). Remaining open: 1-week live dogfood evaluation (>= 7 days, >= 10 tasks) measuring real catches vs. false alarms against docs/GOAL.md keep/cut thresholds (0 real catches in >= 20 firings or > 30% false-alarm rate).",
+      "evidence": "Core line budget is now enforced at `maintainability.total_mode: block` (`13,750` ceiling in `lockstep.yaml`, down from `16,587`). Remaining open: 1-week live dogfood evaluation (>= 7 days, >= 10 tasks) measuring real catches vs. false alarms against docs/GOAL.md keep/cut thresholds (0 real catches in >= 20 firings or > 30% false-alarm rate).",
       "owner": "agent",
       "status": "open",
       "touches": [

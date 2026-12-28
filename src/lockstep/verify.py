@@ -175,9 +175,9 @@ def _is_docs_only(repo: Path, base_ref: str) -> bool:
 def _convention_test_targets(repo: Path, path: str) -> list[str]:
     """Map `src/lockstep/<domain>_domain/<behavior>.py` or `src/aes_addons/<addon>/*.py` to matching tests."""
     parts = Path(path).parts
-    if len(parts) == 4 and parts[0] == "src" and parts[1] == "aes_addons" and path.endswith(".py"):
-        tfile = f"tests/aes_addons/test_{parts[2]}.py"
-        return [tfile] if (repo / tfile).is_file() else []
+    if len(parts) == 4 and parts[0] == "src" and parts[1] == "aes_addons" and path.endswith(".py") and (tdir := repo / "tests" / "aes_addons").is_dir():
+        pats = (f"test_{parts[2]}*.py", *(() if Path(path).stem == "__init__" else (f"test_{Path(path).stem}*.py",)))
+        return sorted({p.relative_to(repo).as_posix() for pat in pats for p in tdir.glob(pat)})
     if len(parts) == 4 and parts[0] == "src" and parts[1] == "lockstep" and parts[2].endswith("_domain") and path.endswith(".py"):
         domain = parts[2].removesuffix("_domain")
         stem = Path(path).stem

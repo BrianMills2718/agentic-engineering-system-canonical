@@ -136,3 +136,13 @@ def test_shell_exec_posixify_win_paths_is_python311_compatible() -> None:
     assert "replace('\\\\'" not in src and 'replace("\\\\"' not in src.split("_posixify_win_paths")[1].split("def ")[0].split("f\"")[0] if 'f"' in src.split("_posixify_win_paths")[1].split("def ")[0] else True
     assert _posixify_win_paths(r"C:\code\repo\.venv\Scripts\python.exe -m lockstep.cli") == "C:/code/repo/.venv/Scripts/python.exe -m lockstep.cli"
 
+
+def test_verify_convention_test_targets_includes_addon_module_stem_tests() -> None:
+    """`verify._convention_test_targets` selects both folder and module-stem tests for multi-module add-ons."""
+    from lockstep.verify import _convention_test_targets
+
+    root = Path(__file__).resolve().parents[2]
+    assert "tests/aes_addons/test_plan_review.py" in _convention_test_targets(root, "src/aes_addons/semantic_spectrum/plan_review.py")
+    assert "tests/aes_addons/test_plan_contract.py" in _convention_test_targets(root, "src/aes_addons/plan_fidelity/plan_contract.py")
+    assert "tests/aes_addons/test_worktree_usage_platform.py" in _convention_test_targets(root, "src/aes_addons/worktree_cleanup/worktree_usage.py")
+

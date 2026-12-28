@@ -24,7 +24,7 @@ Off-the-shelf tools first, fast deterministic checks, and ordinary modular engin
 
 ## 3. Context and Scope
 
-This repository owns one focused toolkit (**Lockstep + OpenSpec + LikeC4 + `ship`**) plus optional switchable add-ons under `src/aes_addons/` (`worktree_cleanup` and `plan_fidelity`). Project Brains and coding agents (Claude Code, Codex, Antigravity CLI) are consumers of Lockstep, not parts inside it (Brian, 2026-11-06 & 2026-12-02).
+This repository owns one focused toolkit (**Lockstep + OpenSpec + LikeC4 + `ship`**) plus optional switchable add-ons under `src/aes_addons/` (`full_checks`, `seams`, `worktree_cleanup`, `plan_fidelity`, `feedback_triage`, and `semantic_spectrum`). Project Brains and coding agents (Claude Code, Codex, Antigravity CLI) are consumers of Lockstep, not parts inside it (Brian, 2026-11-06 & 2026-12-02).
 
 ### Owned Outside This Repository
 
@@ -35,7 +35,7 @@ This repository owns one focused toolkit (**Lockstep + OpenSpec + LikeC4 + `ship
 
 ### Integration Without Authority Collapse
 
-- **Compose external tools cleanly:** AES composes external tools (OpenSpec, LikeC4, `import-linter`, `lefthook`, and optional docs site builders) without collapsing their native authority. Each mutable fact has one owning file or is an auto-generated projection.
+- **Compose external tools cleanly:** AES composes external tools (OpenSpec, LikeC4, `import-linter`, native `.githooks/`, and optional docs site builders) without collapsing their native authority. Each mutable fact has one owning file or is an auto-generated projection.
 - **Preserve working incumbents:** Existing tools remain authoritative for capabilities they already own until an explicit evidence-backed decision replaces or retires them.
 
 ## 4. Solution Strategy
@@ -171,7 +171,7 @@ flowchart TD
 
 <!-- /lockstep arch-diagram -->
 
-*Note: `docs/architecture/model.c4` enforces a strict acyclic DAG (`cli -> {guard, ship} -> checks -> plumbing -> contracts`, and `aes_addons -> plumbing`) with zero domain-to-domain cycles.*
+*Note: `docs/architecture/model.c4` enforces a strict acyclic DAG (`cli -> {addons, guard, ship} -> checks -> plumbing -> contracts`) with zero domain-to-domain cycles.*
 
 | Layer / Package | Role | Key boundary |
 | --- | --- | --- |
@@ -179,18 +179,20 @@ flowchart TD
 | `src/lockstep/contracts.py` | Shared data contracts, constants, and pure text validators | Stdlib-only; zero internal imports; explicit `__all__` checked by `seams` |
 | `src/lockstep/plumbing/` | Shared IO, config, OpenSpec, layout, git, AST, markdown, receipt, and cross-platform adapters | May import `contracts`; zero `*_domain` or `aes_addons` imports |
 | `src/lockstep/checks_domain/` | Core 1-behavior commit checks, acyclic projections, routing index, and status reporting | Governed 1-to-1 by `openspec/specs/<kebab>/spec.md` (live counts in [docs/INDEX.md](../INDEX.md)) |
-| `src/lockstep/guard_domain/` | 1-behavior edit guard, shell parser, session-start, `init`, and telemetry modules | Governed 1-to-1 by `openspec/specs/<kebab>/spec.md` |
+| `src/lockstep/guard_domain/` | 1-behavior edit guard, shell parser, session-start, `init`, `doctor`/`upgrade`, `file_brief`, and telemetry modules | Governed 1-to-1 by `openspec/specs/<kebab>/spec.md` |
 | `src/lockstep/ship_domain/` | 1-behavior merge runner, gates, sprawl/budget checks, and regen modules | Governed 1-to-1 by `openspec/specs/<kebab>/spec.md` |
 | `src/aes_addons/full_checks/` | Opt-in `profile: full` checks (`changed`, `test-first`, `suppressions`, `docmeta`, `instructions`, `core-model`) | Separate 2,500-line add-on budget; governed 1-to-1 by convention |
 | `src/aes_addons/seams/` | Opt-in Python component seam boundary checker (`lockstep check seams`) | Separate 2,500-line add-on budget; governed 1-to-1 by convention |
 | `src/aes_addons/worktree_cleanup/` | 1-behavior worktree-cleanup add-on modules | Separate 2,500-line add-on budget; governed 1-to-1 by convention |
-| `src/aes_addons/plan_fidelity/` | Optional lightweight task-plan and stdlib diff-fidelity verifier | Separate 2,500-line add-on budget; governed 1-to-1 by convention |
+| `src/aes_addons/plan_fidelity/` | Optional offline `plan-contract` and diff-fidelity verifier (`lockstep plan-fidelity`) | Separate 2,500-line add-on budget; governed 1-to-1 by convention |
+| `src/aes_addons/feedback_triage/` | Optional offline telemetry catch/false-alarm triage and local `agent-feedback.v1` queue (`lockstep feedback`) | Separate 2,500-line add-on budget; governed 1-to-1 by convention |
+| `src/aes_addons/semantic_spectrum/` | Optional Semantic Spectrum rung/glossary checker (`lockstep spectrum`) and proportional Human-Attention Review Packet (`lockstep plan-review`) | Separate 2,500-line add-on budget; governed 1-to-1 by convention |
 
 Every Git-tracked file is summarized automatically in [docs/generated/files.md](../generated/files.md).
 
 ### Source-Owned Fact Projection (Live Self-Dogfooding)
 
-The block below is projected statically from `src/lockstep/checks_domain/project_facts.py` by `lockstep check project` and verified read-only by `python -m lockstep.plumbing.verify --step doc-facts` and `lefthook`:
+The block below is projected statically from `src/lockstep/checks_domain/project_facts.py` by `lockstep check project` and verified read-only by `python -m lockstep.plumbing.verify --step doc-facts` and `.githooks/pre-push`:
 
 <!-- lockstep facts: projection-component-assessment -->
 
@@ -240,7 +242,7 @@ All repository policy settings (`checks.*`, `docs.*`, `guard.*`, `ship.regenerat
 
 ### Add-on Governance Tier
 
-Switchable add-ons under `src/aes_addons/<name>/` (`worktree_cleanup`, `plan_fidelity`, `full_checks`, `seams`) carry their own 2,500-line maintainability budget (`maintainability.addons`) outside the `src/lockstep/` core budget (`13,200` lines in `lockstep.yaml`) and may read optional machine-level settings (`~/.config/aes/config.yaml` / `$AES_CONFIG`, with safe defaults when absent).
+Switchable add-ons under `src/aes_addons/<name>/` (`worktree_cleanup`, `plan_fidelity`, `full_checks`, `seams`, `feedback_triage`, `semantic_spectrum`) carry their own 2,500-line maintainability budget (`maintainability.addons`) outside the `src/lockstep/` core budget configured in `lockstep.yaml` and may read optional machine-level settings (`~/.config/aes/config.yaml` / `$AES_CONFIG`, with safe defaults when absent).
 
 ## 9. Architecture Decisions
 

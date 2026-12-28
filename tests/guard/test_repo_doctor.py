@@ -142,3 +142,20 @@ def test_upgrade_updates_canonical_pins_safely_and_rejects_branch_refs(tmp_path:
     assert cli() == 0
     monkeypatch.setattr("sys.argv", ["lockstep", "upgrade", "--repo", str(repo), "--ref", NEW_SHA, "--check"])
     assert cli() == 0
+
+    # Regression: doctor accepts pyproject.toml `tag = "v..."` pins and upgrade preserves LF on non-pre-push files.
+    tag_repo = _init_git(tmp_path / "tag_ok")
+    assert init_repo(tag_repo, owner="Acme", source=f"git+https://github.com/BrianMills2718/agentic-engineering-system-canonical@v0.5.0") == 0
+    (tag_repo / "pyproject.toml").write_bytes(
+        b'[project]\nname = "demo"\nversion = "0.1.0"\n\n[tool.uv.sources]\n'
+        b'agentic-engineering-system = { git = "https://github.com/BrianMills2718/agentic-engineering-system-canonical.git", tag = "v0.5.0" }\n'
+    )
+    tag_checks = {r.name: r for r in diagnose(tag_repo)}
+    assert tag_checks["pins"].status == "PASS", tag_checks["pins"]
+    (tag_repo / "lockstep.yaml").write_bytes(
+        (tag_repo / "lockstep.yaml").read_bytes().replace(b"\r\n", b"\n")
+        + b"\nship:\n  check: uvx --from git+https://github.com/BrianMills2718/agentic-engineering-system-canonical@v0.5.0 lockstep pre-push\n"
+    )
+    assert upgrade_cli(["--repo", str(tag_repo), "--ref", NEW_SHA]) == 0
+    assert b"\r\n" not in (tag_repo / "lockstep.yaml").read_bytes()
+    assert b"\r\n" not in (tag_repo / "pyproject.toml").read_bytes()

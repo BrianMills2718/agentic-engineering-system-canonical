@@ -1,17 +1,9 @@
-"""Which paths a shell command writes: the parser the edit hook judges shell commands by (behavior 5.1).
+"""Which paths a shell command writes: the parser the edit hook judges shell commands by.
 
-Ported from code2check's guard (code2-template `src/code2check/guard.py` at revision 6ce00a9, pull
-requests 25 and 26): `segments`, `command_writes` and the code-writes rule are its code, with two
-changes Lockstep needs. Redirect and tee targets are read from shell words (so `echo 'a > b.py'` names no
-file), and `written_paths` follows `cd`. This reads command text (code), never prose.
+Judges redirects, tee targets, write/copy commands, `cd`/`Set-Location`, and inline Python (`-c`,
+heredocs, PowerShell `@'...'@` here-strings) while failing closed on repo-internal dynamic writes.
 
-A simple command writes a word when the word is its redirect or tee target, when the command is one that
-writes what it names (`mv`, `touch`, `truncate`, `sed -i`, `perl -i`, `dd of=`; a copy (`cp`, `install`,
-`rsync`) writes only its destination), or when code in it (a `python -c`, a heredoc script) calls
-something that writes, in which case every path it names counts. A command that only reads a file
-(`cp planned /tmp/x`, `python -c "open(p).read()"`) writes nothing.
-
-Status: Active inside PreToolUse/PostToolUse hooks; resolves inline `python -c` AST targets (including PowerShell vars, `Set-Location`, `with_name`, and `TemporaryDirectory`), ignores glob literals, and skips refresh on read-only shell commands.
+Status: Active inside PreToolUse/PostToolUse hooks; resolves inline Python (`-c`, heredocs, PowerShell `@'...'@`), fails closed on repo-internal dynamic writes, tracks PowerShell vars/`Set-Location`/`with_name`/`TemporaryDirectory`, and skips refresh on read-only commands.
 
 Implements: shell-targets/shell-commands-are-judged-by-the-paths-they-write
 """
@@ -380,6 +372,20 @@ def _extract_python_code(head: str, segment: str, env_vars: dict[str, str] | Non
     return None
 
 
+def _ps_herestring_code(segment: str, env_vars: dict[str, str] | None) -> str | None:
+    m = re.search(r"@(['\"])\r?\n([\s\S]*?)\r?\n\1@", segment)
+    return None if not m else (_expand_env_word(m.group(2), env_vars or {}) if m.group(1) == '"' else m.group(2))
+
+
+def _safe_ast_targets(ast_targets: list[str] | None, here: Path | None) -> list[str] | None:
+    if not ast_targets: return ast_targets
+    base = here.resolve() if here is not None else None
+    for t in ast_targets:
+        if t.endswith("/__dynamic__") and (base is None or (p := Path(t).resolve()).is_relative_to(base) or base.is_relative_to(p.parent)):
+            return None
+    return ast_targets
+
+
 def _segment_entries(
     command: str, initial_env: dict[str, str] | None = None, cwd: Path | None = None,
 ) -> list[tuple[str, list[str], list[str], dict[str, str]]]:
@@ -397,8 +403,8 @@ def _segment_entries(
         clean_seg = clean_head + segment[len(head):]
         code_text = clean_seg if _scans_heredoc_code(clean_head, clean_seg) else clean_head
         if _CODE_WRITES.search(code_text):
-            py_code = _extract_python_code(clean_head, clean_seg, env_vars)
-            ast_targets = python_write_targets(py_code) if py_code is not None else None
+            py_code = _extract_python_code(clean_head, clean_seg, env_vars) or _ps_herestring_code(clean_seg, env_vars)
+            ast_targets = _safe_ast_targets(python_write_targets(py_code), here) if py_code is not None else None
             targets += ast_targets if ast_targets is not None else (_code_paths(code_text) + _env_code_targets(code_text, env_vars))
         expanded = [_expand_env_word(w, env_vars) for w in targets]
         words = [w for w in dict.fromkeys(expanded) if w and not w.startswith("-")]
@@ -448,12 +454,6 @@ def written_paths(command: str, cwd: Path) -> list[Path]:
 
 
 from lockstep.plumbing.hook_io import (  # noqa: E402  # re-exported from plumbing to keep guard/checks acyclic
-    _GIT_MUTATE,
-    _READONLY_CMDS,
-    _READONLY_GIT,
-    _STDERR_REDIR,
-    _is_readonly_git,
-    _is_readonly_words,
-    _split_shell_segments,
-    is_readonly_shell,
+    _GIT_MUTATE, _READONLY_CMDS, _READONLY_GIT, _STDERR_REDIR,
+    _is_readonly_git, _is_readonly_words, _split_shell_segments, is_readonly_shell,
 )

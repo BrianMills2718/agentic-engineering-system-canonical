@@ -1,6 +1,6 @@
 """Semantic Spectrum rung and two-layer glossary checker (`lockstep spectrum check|terms`).
 
-Status: Active opt-in add-on (`addons.semantic-spectrum`, default `off`, `block` on canonical); validates declared spectrum rungs, shares add-on config loading with `plan_review`, and enforces deterministic glossary rules over `docs/model/glossary.yaml` against the shared AES vocabulary.
+Status: Active opt-in add-on (`addons.semantic-spectrum`, default `off`, `block` on canonical); validates declared spectrum rungs, shares add-on config loading with `plan_review`, and enforces deterministic glossary rules (including cross-layer term/alias collision checks) over `docs/model/glossary.yaml` against the shared AES vocabulary.
 
 Implements: semantic-spectrum/semantic-spectrum-validates-declared-project-rungs-and-enforces-two-layer-glossary-integrity
 """
@@ -177,10 +177,34 @@ def _validate_term_fields(term: str, body: Any, findings: list[Finding]) -> dict
     return body
 
 
+def _check_term_aliases(
+    term: str, aliases: Any, shared_norms: dict[str, str], proj_norms: dict[str, str],
+    alias_owner: dict[str, str], findings: list[Finding],
+) -> None:
+    if not isinstance(aliases, list):
+        findings.append(Finding("bad-aliases", term, "`aliases` must be a list of strings"))
+        return
+    for al in aliases:
+        ak = _norm_key(str(al))
+        if not ak:
+            continue
+        if ak in shared_norms:
+            findings.append(Finding("alias-collision", str(al), f"alias `{al}` collides with shared AES term `{shared_norms[ak]}`"))
+        elif ak in proj_norms and proj_norms[ak] != term:
+            findings.append(Finding("alias-collision", str(al), f"alias `{al}` collides with project term `{proj_norms[ak]}`"))
+        elif (prev := alias_owner.get(ak)) is not None and prev != term:
+            findings.append(Finding("alias-collision", str(al), f"alias `{al}` maps to both `{prev}` and `{term}`"))
+        else:
+            alias_owner[ak] = term
+
+
 def _check_collisions(
     proj_terms: dict[str, dict[str, Any]], shared: dict[str, dict[str, Any]], findings: list[Finding],
 ) -> None:
     shared_norms = {_norm_key(t): t for t in shared}
+    proj_norms: dict[str, str] = {}
+    for term in proj_terms:
+        proj_norms.setdefault(_norm_key(term), term)
     seen_norms: dict[str, str] = {}
     alias_owner: dict[str, str] = {}
     for sterm, sbody in shared.items():
@@ -190,23 +214,13 @@ def _check_collisions(
         nk = _norm_key(term)
         if nk in shared_norms:
             findings.append(Finding("redefines-shared", term, f"cannot redefine shared AES term `{shared_norms[nk]}`"))
+        elif nk in alias_owner:
+            findings.append(Finding("redefines-shared", term, f"collides with shared AES alias of `{alias_owner[nk]}`"))
         elif nk in seen_norms:
             findings.append(Finding("near-duplicate", term, f"near-duplicate of project term `{seen_norms[nk]}`"))
         else:
             seen_norms[nk] = term
-        aliases = body.get("aliases") or []
-        if not isinstance(aliases, list):
-            findings.append(Finding("bad-aliases", term, "`aliases` must be a list of strings"))
-            continue
-        for al in aliases:
-            ak = _norm_key(str(al))
-            if not ak:
-                continue
-            prev = alias_owner.get(ak)
-            if prev is not None and prev != term:
-                findings.append(Finding("alias-collision", str(al), f"alias `{al}` maps to both `{prev}` and `{term}`"))
-            else:
-                alias_owner[ak] = term
+        _check_term_aliases(term, body.get("aliases") or [], shared_norms, proj_norms, alias_owner, findings)
 
 
 def _check_ambiguous(raw_ambig: Any, all_norms: set[str], findings: list[Finding]) -> None:

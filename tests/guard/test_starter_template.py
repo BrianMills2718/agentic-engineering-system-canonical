@@ -604,7 +604,12 @@ def test_default_copy_uses_cross_platform_hooks_and_embeds_arch_diagram_markers(
     assert "docs/index.md" not in lockstep_yaml
     assert "specs: false" in lockstep_yaml
     pyproject_text = (out / "pyproject.toml").read_text(encoding="utf-8")
-    assert 'rev = "02c8b0fdf5e6c0c6c23d321fd458a14e4f5921af"' in pyproject_text and 'branch = "main"' not in pyproject_text
+    import re as _re
+    from lockstep.guard_domain.init_repo import _PINNED_FALLBACK_REF
+    copier_text = (Path(__file__).resolve().parents[2] / "copier.yml").read_text(encoding="utf-8")
+    m_ref = _re.search(r"lockstep_ref:\s*(?:\n\s+[^\n]+)*?\n\s+default:\s*([0-9a-f]{40})\b", copier_text)
+    assert m_ref is not None and m_ref.group(1) == _PINNED_FALLBACK_REF
+    assert f'rev = "{m_ref.group(1)}"' in pyproject_text and 'branch = "main"' not in pyproject_text
     assert "uv run lockstep layout" not in (out / "AGENTS.md").read_text(encoding="utf-8")
     for hook_rel in (".agents/hooks.json", ".claude/settings.json", ".codex/hooks.json"):
         hook_text = (out / hook_rel).read_text(encoding="utf-8")
