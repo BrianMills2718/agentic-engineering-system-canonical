@@ -17,6 +17,7 @@ session_start:
 guard:
   mode: warn
   derived_targets: block
+  spec_first: block
   file_brief: true
 ship:
   check: uv run --all-extras python -m lockstep.plumbing.verify

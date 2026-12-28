@@ -32,7 +32,9 @@ Capabilities (synced by `uv run lockstep check project`; never edit between the 
   `human-facing/` (or `docs/UI_MODEL.md`), deployment/operations in `deployment/` and `operations/`, and `datasets/`. A
   Markdown file anywhere else fails `lockstep pre-push`; move it, or declare a new home there.
 - Behavior changes go through OpenSpec (`openspec/changes/<name>/` or direct edits to `openspec/specs/` under
-  `profile: lean`). By default `planning.gate` is `off`, so no `Plan size:` ceremony is required unless opted in.
+  `profile: lean`). Before substantive or structural work (new behavior, `model.c4`, `GOAL.md`, glossary, or large
+  diffs), run `uv run lockstep planning status` and `uv run lockstep planning check --render` to verify active planning
+  gates (`semantic-spectrum`, `plan-review`, `guard.spec_first` when opted in) and produce `docs/generated/plan-review.md`.
 {% if code2_workspace -%}
 - Every requirement and decision record carries a `Source:` line: `Source: Brian, <date>: "<his words>"`
   or `Source: inferred by agent (<basis>)`. Implementation (code, tests, diagram) is the agent's call; a

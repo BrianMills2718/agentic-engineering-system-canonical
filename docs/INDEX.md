@@ -30,7 +30,7 @@
 
 ## Capabilities & Behaviors
 
-**52 capabilities** (52 implemented and tested; computed automatically from `openspec/specs/`, code, and tests).
+**53 capabilities** (53 implemented and tested; computed automatically from `openspec/specs/`, code, and tests).
 
 *Grouped by code folder (heading projected from each folder's `__init__.py`). Each row projects `What it does` from the spec's `## Purpose`, `Status` from the Python file's `Status:` docstring line, and `Coverage` from `Implements:` / `@pytest.mark.req` links (plus configured `lockstep.yaml` check mode).*
 
@@ -60,7 +60,7 @@
 
 | Behavior | What it does (from spec) | Status (from code) | Coverage (computed) | Source links |
 | --- | --- | --- | --- | --- |
-| [edit-guard](../openspec/specs/edit-guard/spec.md) | Stops agents from hand-editing generated files, misplaced docs, or unplanned code files before the edit happens. | Active in PreToolUse hooks (Claude, Codex, Antigravity); blocks derived targets (including gitignored `docs/generated/*`, generated `.importlinter`, and shel... | implemented and tested | [spec](../openspec/specs/edit-guard/spec.md) · [`edit_guard.py`](../src/lockstep/guard_domain/edit_guard.py) · [`test_edit_guard.py`](../tests/guard/test_edit_guard.py), [`test_lockstep_layout_plan.py`](../tests/lockstep/test_lockstep_layout_plan.py) (+2 more) |
+| [edit-guard](../openspec/specs/edit-guard/spec.md) | Stops agents from hand-editing generated files, misplaced docs, or unplanned code files before the edit happens. | Active in PreToolUse hooks (Claude, Codex, Antigravity); blocks derived targets (including gitignored `docs/generated/*`, `.importlinter`, and shell writes t... | implemented and tested | [spec](../openspec/specs/edit-guard/spec.md) · [`edit_guard.py`](../src/lockstep/guard_domain/edit_guard.py) · [`test_edit_guard.py`](../tests/guard/test_edit_guard.py), [`test_lockstep_layout_plan.py`](../tests/lockstep/test_lockstep_layout_plan.py) (+2 more) |
 | [file-brief](../openspec/specs/file-brief/spec.md) | Optional once-per-session per-file context handover (`guard.file_brief: on \| off`, default `off`) that attaches a compact (`<= 600` UTF-8 bytes) r... | Active when enabled via `guard.file_brief: on`; emits a <=600-byte reminder of governing `DECISIONS.md` titles and `Implements:` requirement titles once per... | implemented and tested | [spec](../openspec/specs/file-brief/spec.md) · [`file_brief.py`](../src/lockstep/guard_domain/file_brief.py) · [`test_file_brief.py`](../tests/guard/test_file_brief.py) |
 | [hook-telemetry](../openspec/specs/hook-telemetry/spec.md) | Logs every agent hook decision and timing outside the repo so you can review how often rules fire. | Active; logs hook decisions, `would_block` daily counts, and `lockstep check` pass/block/warn firings (with compact failure details) outside the repo (exclud... | implemented and tested | [spec](../openspec/specs/hook-telemetry/spec.md) · [`hook_telemetry.py`](../src/lockstep/guard_domain/hook_telemetry.py) · [`test_hook_telemetry.py`](../tests/guard/test_hook_telemetry.py) |
 | [init-repo](../openspec/specs/init-repo/spec.md) | Sets up Lockstep (`lockstep.yaml`, git hooks, and editor hooks) in an existing repository without overwriting your files. | Active on Windows and Linux; resolves editable-repo HEAD (fallback `1e184660`), installs `profile: lean`, editor hooks, and native `.githooks/pre-push` (auto... | implemented and tested | [spec](../openspec/specs/init-repo/spec.md) · [`init_repo.py`](../src/lockstep/guard_domain/init_repo.py) · [`test_init_repo.py`](../tests/guard/test_init_repo.py), [`test_starter_template.py`](../tests/guard/test_starter_template.py) |
@@ -125,13 +125,14 @@
 | --- | --- | --- | --- | --- |
 | [check-seams](../openspec/specs/check-seams/spec.md) | Checks that declared shared modules list their public exports explicitly, type-annotate them, and hide internal helpers. | Active in verify and ship (opt-in on init); enforces `__all__` exports on declared seams. | implemented and tested (block) | [spec](../openspec/specs/check-seams/spec.md) · [`check_seams.py`](../src/aes_addons/seams/check_seams.py) · [`test_check_seams.py`](../tests/checks/test_check_seams.py) |
 
-### Semantic spectrum and human-attention plan-review add-ons (`lockstep spectrum`, `lockstep plan-review`)
+### Semantic spectrum, plan-review, and unified planning workflow add-ons (`lockstep spectrum`, `plan-review`, `planning`)
 
-*2 behaviors · group heading projected from [`src/aes_addons/semantic_spectrum/__init__.py`](../src/aes_addons/semantic_spectrum/__init__.py).*
+*3 behaviors · group heading projected from [`src/aes_addons/semantic_spectrum/__init__.py`](../src/aes_addons/semantic_spectrum/__init__.py).*
 
 | Behavior | What it does (from spec) | Status (from code) | Coverage (computed) | Source links |
 | --- | --- | --- | --- | --- |
 | [plan-review](../openspec/specs/plan-review/spec.md) | Optional proportional Human-Attention Review Packet (`docs/generated/plan-review.md`) and two-tier upfront planning gate (`addons.plan-review` / `l... | Active opt-in add-on (`addons.plan-review`, default `off`, `block` on canonical); stays silent on tiny fixes, fails closed on missing/invalid `--base`, rende... | implemented and tested | [spec](../openspec/specs/plan-review/spec.md) · [`plan_review.py`](../src/aes_addons/semantic_spectrum/plan_review.py) · [`test_plan_review.py`](../tests/aes_addons/test_plan_review.py) |
+| [plan-workflow](../openspec/specs/plan-workflow/spec.md) | Single deterministic AES planning entrypoint (`lockstep planning status\|check`) that surfaces missing normative planning artifacts and next steps... | Active opt-in add-on CLI (`lockstep planning status\|check`); surfaces missing normative homes and ordered planning next steps and runs active `semantic-spec... | implemented and tested | [spec](../openspec/specs/plan-workflow/spec.md) · [`plan_workflow.py`](../src/aes_addons/semantic_spectrum/plan_workflow.py) · [`test_plan_workflow.py`](../tests/aes_addons/test_plan_workflow.py) |
 | [semantic-spectrum](../openspec/specs/semantic-spectrum/spec.md) | Optional offline Semantic Spectrum and two-layer glossary checker (`addons.semantic-spectrum` / `lockstep spectrum check\|terms`, default `off`) th... | Active opt-in add-on (`addons.semantic-spectrum`, default `off`, `block` on canonical); validates declared spectrum rungs, shares add-on config loading with... | implemented and tested | [spec](../openspec/specs/semantic-spectrum/spec.md) · [`semantic_spectrum.py`](../src/aes_addons/semantic_spectrum/semantic_spectrum.py) · [`test_semantic_spectrum.py`](../tests/aes_addons/test_semantic_spectrum.py) |
 
 ### Cleaning up git worktrees (optional add-on)

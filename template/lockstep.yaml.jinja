@@ -29,7 +29,14 @@ ship:
 # not keep a finished worktree. Add any other output your own tools rebuild.
 addons:
   worktree-cleanup:
-    regenerable: [docs/links.json, docs/status.md, docs/generated/wiki/results.md]
+    regenerable: [docs/links.json, docs/status.md, docs/generated/wiki/results.md, docs/generated/plan-review.md]
+#   semantic-spectrum:
+#     mode: block            # opt-in two-layer glossary & declared spectrum rungs (`lockstep spectrum check`)
+#     glossary: docs/model/glossary.yaml
+#   plan-review:
+#     mode: block            # opt-in proportional review packet & two-tier provenance (`lockstep planning check --render`)
+#     require_plan_lines: 60
+#     output: docs/generated/plan-review.md
 # docmeta:
 #   folders: [wiki, docs]
 #   exclude: [docs/decisions, docs/retired, docs/specs]
@@ -41,6 +48,8 @@ addons:
 # guard:
 #   mode: warn
 #   derived_targets: block
+#   spec_first: block        # opt-in pre-code gate: block creating new governed behaviors before an approved spec exists
+#   file_brief: true         # opt-in once-per-session per-file handover on allowed edits
 document_homes:
   docs/INDEX.md: "Auto-generated routing front door (never edit; rebuilt by lockstep check project)"
   docs/generated/: "Auto-generated file catalog (never edit; rebuilt by lockstep check project)"

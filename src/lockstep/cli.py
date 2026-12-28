@@ -26,7 +26,8 @@ _CLI_USAGE = (
     "  criteria-coverage refuse a listed ask with no requirement or dropped without a cut (`--base REF`)\n"
     "  plan-fidelity scaffold/validate a lightweight task plan and check branch diff fidelity (opt-in add-on)\n"
     "  spectrum      validate declared Semantic Spectrum rungs and two-layer glossary (opt-in add-on)\n"
-    "  plan-review   render/check the proportional Human-Attention Review Packet and two-tier provenance gate (opt-in add-on)"
+    "  plan-review   render/check the proportional Human-Attention Review Packet and two-tier provenance gate (opt-in add-on)\n"
+    "  planning      inspect AES planning readiness (`status`) and run all active planning gates (`check [--render]`)"
 )
 
 _SUBCOMMANDS = {
@@ -46,6 +47,7 @@ _SUBCOMMANDS = {
     "plan-fidelity": ("aes_addons.plan_fidelity.plan_fidelity", "main"),
     "spectrum": ("aes_addons.semantic_spectrum.semantic_spectrum", "main"),
     "plan-review": ("aes_addons.semantic_spectrum.plan_review", "main"),
+    "planning": ("aes_addons.semantic_spectrum.plan_workflow", "main"),
 }
 
 

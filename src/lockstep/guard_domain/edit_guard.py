@@ -1,15 +1,8 @@
-"""Agent edit hook (Claude Code, Codex, OpenHands, and Antigravity PreToolUse): guard derived targets and warn or refuse unplanned edits.
+"""Agent edit hook (Claude Code, Codex, OpenHands, and Antigravity PreToolUse): guard derived targets, spec-first new behaviors, and unplanned edits.
 
-Reads the tool call on stdin. Refuses (or warns under `guard.mode: warn`) on: direct edits to derived
-`generated/` or `<!-- lockstep facts: -->` targets, unplanned governed files (`lockstep.checks_domain.check_layout`),
-misplaced documents (`document_homes:`), shell writes to unplanned/planned files (`lockstep.guard_domain.shell_targets`),
-or undeclared public symbols (`lockstep.plumbing.symbol_io`). Concise requirement statements live in synced `.py`
-docstrings (`lockstep check project` / `PostToolUse` `lockstep refresh`), so normal edits receive no prose
-injection at edit time. Guard mode order: `guard.<feature>`, then `guard.mode` in `lockstep.yaml` (no environment
-variable overrides it), then defaults (`derived_targets` blocks, others warn unless matched by `fixed:` globs). Appends every decision
-to `hook-<date>.jsonl` outside the checkout (`log_dir()`); `--would-block [--days 14]` summarizes would-block counts.
+Guard mode order: `guard.<feature>`, then `guard.mode` in `lockstep.yaml` (no env-var overrides), then defaults (`derived_targets` blocks, `spec_first` defaults `off`, others warn unless matched by `fixed:`). Logs outside the checkout (`log_dir()`); `--would-block [--days 14]` summarizes counts.
 
-Status: Active in PreToolUse hooks (Claude, Codex, Antigravity); blocks derived targets (including gitignored `docs/generated/*`, generated `.importlinter`, and shell writes to marked blocks), warns on layout, and delegates opt-in once-per-session briefs to `file_brief`.
+Status: Active in PreToolUse hooks (Claude, Codex, Antigravity); blocks derived targets (including gitignored `docs/generated/*`, `.importlinter`, and shell writes to marked blocks), enforces opt-in `guard.spec_first` on new governed behaviors, warns on layout, and delegates opt-in briefs to `file_brief`.
 
 Implements: edit-guard/a-refusal-lists-the-files-the-plan-allows
 Implements: edit-guard/antigravity-cli-hooks-run-lockstep-guard-refresh-and-session-start
@@ -17,48 +10,33 @@ Implements: edit-guard/derived-projection-targets-are-read-only-at-edit-time
 Implements: edit-guard/each-edit-guard-feature-is-independently-configurable-as-block-warn-or-off
 Implements: edit-guard/handing-over-text-never-approves-an-edit
 Implements: edit-guard/only-lockstep-yaml-sets-whether-an-unplanned-file-is-refused-or-warned-about
+Implements: edit-guard/opt-in-spec-first-guard-blocks-creating-new-governed-behaviors-before-an-approved-spec-exists
 Implements: edit-guard/the-edit-guard-logs-outside-the-checkout
 Implements: edit-guard/the-edit-hook-names-the-home-of-a-misplaced-document
 """
 
 from __future__ import annotations
 
-import argparse
-import json
-import os
-import shlex
-import sys
-import time
+import argparse, fnmatch, json, os, shlex, sys, time
 from collections.abc import Iterator
 from pathlib import Path
-import fnmatch
 
+from lockstep.checks_domain.check_layout import allowed_listing, unplanned_reason
+from lockstep.checks_domain.check_sources import DEFAULT_HUMAN_PATTERN, _spec_items
+from lockstep.guard_domain.file_brief import brief_for_edit
+from lockstep.guard_domain.hook_telemetry import (
+    LOG_DIR as LOG_DIR, LOG_DIR_ENV as LOG_DIR_ENV, OLD_LOG_DIR as OLD_LOG_DIR,
+    append_event, log_dir as log_dir, main_checkout as _main_checkout,
+    print_would_block_counts, would_block_counts as would_block_counts,
+)
+from lockstep.guard_domain.shell_targets import written_paths
+from lockstep.plumbing.config_io import load_lockstep_yaml
 from lockstep.plumbing.hook_io import (
-    EDIT_TOOLS,
-    FILE_EDITOR,
-    PATCH_PATH,
-    SHELL_TOOLS,
-    derived_docstring_reason,
-    derived_marker_reason,
-    paths_from_call,
-    shell_command,
-    text_after,
+    EDIT_TOOLS, FILE_EDITOR, PATCH_PATH, SHELL_TOOLS,
+    derived_docstring_reason, derived_marker_reason, paths_from_call, shell_command, text_after,
 )
 from lockstep.plumbing.layout_io import artifact_for_path, find_root, is_generated_doc_path
-from lockstep.guard_domain.file_brief import brief_for_edit
-from lockstep.guard_domain.shell_targets import written_paths
 from lockstep.plumbing.side_file import guard_feature_mode, load_side_file
-from lockstep.guard_domain.hook_telemetry import (
-    LOG_DIR as LOG_DIR,
-    LOG_DIR_ENV as LOG_DIR_ENV,
-    OLD_LOG_DIR as OLD_LOG_DIR,
-    append_event,
-    log_dir as log_dir,
-    main_checkout as _main_checkout,
-    print_would_block_counts,
-    would_block_counts as would_block_counts,
-)
-from lockstep.checks_domain.check_layout import allowed_listing, unplanned_reason
 
 # Prefixed to the refusal text when the hook only warns (decision D7).
 WARN_PREFIX = "Lockstep would block this edit (warn mode): "
@@ -93,11 +71,8 @@ def _guard_is_off(root: Path | None) -> bool:
 
 
 def _feature_mode(root: Path | None, feature: str) -> str:
-    """The feature's mode from lockstep.yaml alone (no environment variable overrides it); unreadable reads as block."""
-    try:
-        return guard_feature_mode(load_side_file(root) if root is not None else None, feature)
-    except ValueError:
-        return "block"
+    try: return guard_feature_mode(load_side_file(root) if root is not None else None, feature)
+    except ValueError: return "block"
 
 
 def _fixed_blocks(side, rel: str) -> bool:
@@ -106,10 +81,8 @@ def _fixed_blocks(side, rel: str) -> bool:
 
 def blocks(root: Path, rel: str, *, feature: str | None = None) -> bool:
     """True when the guard refuses an edit to `rel` rather than warning or skipping (lockstep.yaml alone decides)."""
-    try:
-        side = load_side_file(root)
-    except ValueError:
-        return True
+    try: side = load_side_file(root)
+    except ValueError: return True
     if feature is not None:
         fmode = guard_feature_mode(side, feature)
         return fmode == "block" if fmode != "warn" else _fixed_blocks(side, rel)
@@ -118,65 +91,49 @@ def blocks(root: Path, rel: str, *, feature: str | None = None) -> bool:
 
 
 def _with_allowed(root: Path, rel: str, reason: str) -> str:
-    """`reason` followed by the files the plan does allow, so the agent sees what it may write instead."""
     listing = allowed_listing(root, rel)
     return f"{reason}\n\n{listing}" if listing else reason
 
 
-def _refuse_or_warn(root: Path, rel_files: list[str], record: dict, reason: str,
-                    *, feature: str | None = None) -> dict:
-    """Deny when any of `rel_files` blocks; otherwise allow, hand the refusal over as a warning, log would_block."""
+def _refuse_or_warn(root: Path, rel_files: list[str], record: dict, reason: str, *, feature: str | None = None) -> dict:
     reason = f"{reason}\n\n{_LAYOUT_POINTER}"
     if any(blocks(root, r, feature=feature) for r in rel_files):
-        log(root, {**record, "decision": "deny"})
-        return _out("deny", reason)
-    log(root, {**record, "decision": "would_block"})
-    return _out("allow", None, WARN_PREFIX + reason)
+        log(root, {**record, "decision": "deny"}); return _out("deny", reason)
+    log(root, {**record, "decision": "would_block"}); return _out("allow", None, WARN_PREFIX + reason)
 
 
 def _rel_in_root(root: Path, path: Path) -> str | None:
-    try:
-        return path.resolve().relative_to(root.resolve()).as_posix()
-    except (ValueError, OSError):
-        return None
+    try: return path.resolve().relative_to(root.resolve()).as_posix()
+    except (ValueError, OSError): return None
 
 
 def _ignored(root: Path, rel: str) -> bool:
     import subprocess
-    try:
-        return subprocess.run(["git", "-C", str(root), "check-ignore", "-q", "--", rel],
-                              capture_output=True, timeout=10).returncode == 0
-    except (OSError, subprocess.SubprocessError):
-        return False
+    try: return subprocess.run(["git", "-C", str(root), "check-ignore", "-q", "--", rel], capture_output=True, timeout=10).returncode == 0
+    except (OSError, subprocess.SubprocessError): return False
 
 
 def _shell_write_targets(root: Path, cwd: Path, command: str) -> list[str]:
-    """Files inside the project (relative to `root`) that `command` writes, following `cd`; git-ignored ones left out."""
     hits: list[str] = []
     for path in written_paths(command, cwd):
         rel = _rel_in_root(root, path)
-        if rel is None or rel in hits or rel == "." or path.is_dir() or _ignored(root, rel):
-            continue
-        hits.append(rel)
+        if rel is not None and rel not in hits and rel != "." and not path.is_dir() and not _ignored(root, rel):
+            hits.append(rel)
     return hits
 
 
 def _fact_block(text: str, ident: str) -> str | None:
-    """Return the exact `<!-- lockstep facts: ident -->...<!-- /lockstep facts: ident -->` span, or None."""
     start, end = f"<!-- lockstep facts: {ident} -->", f"<!-- /lockstep facts: {ident} -->"
     i = text.find(start)
-    if i < 0:
-        return None
+    if i < 0: return None
     j = text.find(end, i + len(start))
     return text[i:j + len(end)] if j >= 0 else None
 
 
 def _markdown_marker_reason(rel: str, call: dict, path: Path | None) -> str | None:
-    if path is None or not path.is_file() or not rel.lower().endswith(".md"):
-        return None
-    before = path.read_text(encoding="utf-8", errors="replace")
+    if path is None or not path.is_file() or not rel.lower().endswith(".md"): return None
     after = text_after(call, path)
-    return derived_marker_reason(rel, before, after) if after is not None else None
+    return derived_marker_reason(rel, path.read_text(encoding="utf-8", errors="replace"), after) if after is not None else None
 
 
 def _projected_block_reason(rel: str, rows: list[dict], call: dict, path: Path | None) -> str | None:
@@ -276,6 +233,33 @@ def _first_deny(steps) -> dict | None:
     return warn[0]
 
 
+def _spec_first_reason(root: Path, rel: str, path: Path) -> str | None:
+    if path.is_file() or not rel.endswith(".py") or Path(rel).name in ("__init__.py", "__main__.py"):
+        return None
+    raw = load_lockstep_yaml(root) or {}
+    governed = [str(g).rstrip("/") + "/" for g in (raw.get("governed") or []) if isinstance(g, str)]
+    if not any(rel.startswith(g) for g in governed):
+        return None
+    kebab = Path(rel).stem.replace("_", "-")
+    spec_path = root / "openspec" / "specs" / kebab / "spec.md"
+    if not spec_path.is_file():
+        return (f"Refused by guard.spec_first in lockstep.yaml: `{rel}` is a new governed behavior without an approved spec at "
+                f"`openspec/specs/{kebab}/spec.md`. Run `uv run lockstep planning status`, write the spec with stakeholder `Source:`, "
+                "and run `uv run lockstep planning check --render` before coding.")
+    human_pat = str((raw.get("sources") or {}).get("human_pattern") or DEFAULT_HUMAN_PATTERN)
+    items = _spec_items(root, spec_path, human_pat)
+    if not items or not any(it.source == "brian" for it in items):
+        return (f"Refused by guard.spec_first in lockstep.yaml: `openspec/specs/{kebab}/spec.md` has no stakeholder-approved `Source:` "
+                f"line yet for new governed behavior `{rel}`. Align with the owner, add `Source:`, and run `uv run lockstep planning check --render`.")
+    return None
+
+
+def _spec_first_refusal(root: Path, rel: str, path: Path, record: dict) -> dict | None:
+    if _feature_mode(root, "spec_first") != "off" and (why := _spec_first_reason(root, rel, path)):
+        return _refuse_or_warn(root, [rel], record, why, feature="spec_first")
+    return None
+
+
 def _home_refusal(root: Path, rel: str, record: dict, *, has_layout: bool = False, check_ignored: bool = True) -> dict | None:
     if _feature_mode(root, "document_homes") != "off" and (not has_layout or artifact_for_path(root, rel) is None):
         from lockstep.plumbing.layout_io import misplaced_document
@@ -319,16 +303,23 @@ def decide_shell(call: dict, command: str) -> dict | None:
             (lambda r=rel: _home_refusal(active, r, {"tool": call.get("tool_name"), "files": [r], "why": "document_home"},
                                          has_layout=root is not None, check_ignored=False)) for rel in targets
         )
+    def _spec_first() -> dict | None:
+        return _first_deny(
+            (lambda r=rel: _spec_first_refusal(active, r, active / r, {"tool": call.get("tool_name"), "files": [r], "why": "spec_first"}))
+            for rel in targets
+        )
     if root is None:
         return _first_deny([
             lambda: _shell_derived_refusal(active, targets, call),
+            _spec_first,
             lambda: _shell_unplanned(call, active, targets),
             _homes,
         ])
     named = [(a["locator"]["exact_path"], a["id"]) for a in target(root).get("planned_artifacts") or []
              if a.get("locator", {}).get("exact_path")
              and (a["locator"]["exact_path"] in command or a["locator"]["exact_path"] in targets)]
-    outcome = _first_deny([lambda: _shell_derived_refusal(root, targets, call), lambda: _shell_unplanned(call, root, targets),
+    outcome = _first_deny([lambda: _shell_derived_refusal(root, targets, call), _spec_first,
+                           lambda: _shell_unplanned(call, root, targets),
                            lambda: _shell_planned_outcome(call, root, named, targets), _homes])
     if outcome is None and not named and targets:
         log(root, {"tool": call.get("tool_name"), "files": targets, "decision": "pass", "why": "shell_write_unruled"})
@@ -354,14 +345,16 @@ def _edit_one(call: dict, path: Path, start: Path, root: Path | None) -> dict | 
         if _feature_mode(active, "derived_targets") != "off" and (d := _derived_target_reason(active, rel, call, path)):
             return _derived_outcome(active, rel, d, {"file": rel, "why": "derived_target"})
         return None
+    def _spec_first() -> dict | None:
+        return _spec_first_refusal(active, rel, path, {"file": rel, "why": "spec_first"})
     if root is None:
-        return _first_deny([_derived, lambda: _out_of_place(active, rel, has_layout=False)])
+        return _first_deny([_derived, _spec_first, lambda: _out_of_place(active, rel, has_layout=False)])
     def _symbols() -> dict | None:
         if (art := artifact_for_path(root, rel)) is not None and _feature_mode(root, "symbols") != "off":
             if added := _added_symbols(call, root, rel, path):
                 return _refuse_or_warn(root, [rel], {"file": rel, "artifact": art, "why": "symbols"}, " ".join(added), feature="symbols")
         return None
-    return _first_deny([_derived, lambda: _out_of_place(root, rel, has_layout=True), _symbols])
+    return _first_deny([_derived, _spec_first, lambda: _out_of_place(root, rel, has_layout=True), _symbols])
 
 
 def _maybe_file_brief(call: dict, paths: list[tuple[Path, Path, Path | None]]) -> dict | None:

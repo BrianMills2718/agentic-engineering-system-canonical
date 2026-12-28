@@ -38,6 +38,7 @@ uv run --all-extras python -m lockstep.plumbing.verify --step full # verify plus
 
 ## Workflow
 
+- **Upfront AES planning (`lockstep planning`):** Before starting substantive or structural work (new behavior/spec, `model.c4` boundary change, `GOAL.md` change, glossary edit, or large diff), run `uv run lockstep planning status` to see the required steps, align open design calls with Brian, update the owning normative files (`docs/GOAL.md`, `docs/model/glossary.yaml`, `docs/architecture/model.c4`, `openspec/specs/`, `docs/decisions/DECISIONS.md`), and run `uv run lockstep planning check --render` to produce `docs/generated/plan-review.md` before coding (`guard.spec_first: block` refuses creating a new governed behavior module without an approved spec).
 - Apply AES-CAP-001 through AES-CAP-005 ([arc42.md](docs/architecture/arc42.md#2-constraints)) and [Modular product design through AES](docs/decisions/DECISIONS.md#2026-09-22--modular-product-design-through-aes-instead-of-a-parallel-platform) during normal product design: adopt a sufficient existing product/framework first, use its native modules and extension points, and record the disposition in the proposal.
 - Keep cohesive reusable behavior behind clean module seams (`lockstep.contracts`); keep consequential product policy in committed `lockstep.yaml` settings, never environment-variable overrides.
 - Every blocking check must provide a runnable recovery path or an explicit human escalation boundary, plus a negative-control test proving it refuses known-bad inputs.
