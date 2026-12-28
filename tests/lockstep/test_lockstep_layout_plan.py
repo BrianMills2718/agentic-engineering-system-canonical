@@ -547,12 +547,20 @@ def test_docstring_text_immediately_after_implements_is_preserved(lay):
     assert project(lay, check=True) == []
     second = (lay / rel).read_text(encoding="utf-8")
     assert second == first and "Args:\n        name: The caller name." in second
-    assert count_prod_lines(second) == orig_count  # generated lines + trailing separator blank excluded
-    # When a blank line already separates Implements: from Args:, counted prod lines never increase.
+    assert count_prod_lines(second) == orig_count + 1  # +1 permanent separator blank before Args:; generated lines excluded
+    # When a blank line already separates Implements: from Args:, counted prod lines stay exact across add and lean strip.
     spaced = src.replace("Implements: greeting/greet-by-name\n    Args:", "Implements: greeting/greet-by-name\n\n    Args:")
     (lay / rel).write_text(spaced, encoding="utf-8")
     project(lay)
-    assert count_prod_lines((lay / rel).read_text(encoding="utf-8")) <= count_prod_lines(spaced)
+    with_gen = (lay / rel).read_text(encoding="utf-8")
+    assert count_prod_lines(with_gen) == count_prod_lines(spaced)
+    orig_side = (lay / "lockstep.yaml").read_text(encoding="utf-8")
+    (lay / "lockstep.yaml").write_text("schema: lockstep.side.v1\nproject:\n  docstring_text: false\n", encoding="utf-8")
+    project(lay)
+    stripped_spaced = (lay / rel).read_text(encoding="utf-8")
+    assert "Requirement text (generated):" not in stripped_spaced
+    assert count_prod_lines(stripped_spaced) == count_prod_lines(with_gen) == count_prod_lines(spaced)
+    (lay / "lockstep.yaml").write_text(orig_side, encoding="utf-8")
 
     # H2 + M5: 4+ quotes in requirement text, closing-quote lines, and opt-out on opening-line Implements:.
     import ast as _ast
