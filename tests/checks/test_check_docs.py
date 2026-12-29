@@ -247,3 +247,42 @@ def test_human_followups_require_grounded_link_or_runtime_action(tmp_path, capsy
     capsys.readouterr()
     _write(repo, "lockstep.yaml", "schema: lockstep.side.v1\nchecks:\n  docs: block\ndocs:\n  check_human_followups: maybe\n")
     assert run(["docs", "--repo", str(repo)]) == 2
+
+
+@pytest.mark.req("check-docs/silent-trace-off-with-specs-blocks-until-trace-blocks-or-off-reason-is-recorded")
+def test_silent_trace_off_blocks_when_specs_exist(tmp_path, capsys):
+    repo = _make_clean_repo(tmp_path)
+    _write(repo, "openspec/specs/demo/spec.md", "# Demo\n\n### Requirement: Demo\nDo demo.\n")
+    _write(repo, "lockstep.yaml", "schema: lockstep.side.v1\nprofile: lean\nchecks:\n  docs: block\n")
+    assert run(["docs", "--repo", str(repo)]) == 1
+    out = capsys.readouterr().out
+    assert "silent_trace_off" in out and "lockstep.yaml" in out
+
+    # Enabling checks.trace: block passes.
+    _write(repo, "lockstep.yaml", "schema: lockstep.side.v1\nprofile: lean\nchecks:\n  docs: block\n  trace: block\n")
+    assert run(["docs", "--repo", str(repo)]) == 0
+    capsys.readouterr()
+
+    # Recording an explicit committed trace.off_reason passes.
+    _write(
+        repo,
+        "lockstep.yaml",
+        "schema: lockstep.side.v1\nprofile: lean\nchecks:\n  docs: block\n  trace: off\ntrace:\n  off_reason: shell-only repo\n",
+    )
+    assert run(["docs", "--repo", str(repo)]) == 0
+    capsys.readouterr()
+
+    # Opting out via committed docs.check_spec_trace_active: false passes; non-boolean exits 2.
+    _write(
+        repo,
+        "lockstep.yaml",
+        "schema: lockstep.side.v1\nprofile: lean\nchecks:\n  docs: block\ndocs:\n  check_spec_trace_active: false\n",
+    )
+    assert run(["docs", "--repo", str(repo)]) == 0
+    capsys.readouterr()
+    _write(
+        repo,
+        "lockstep.yaml",
+        "schema: lockstep.side.v1\nprofile: lean\nchecks:\n  docs: block\ndocs:\n  check_spec_trace_active: maybe\n",
+    )
+    assert run(["docs", "--repo", str(repo)]) == 2

@@ -1,6 +1,6 @@
 """Documentation standards and relative Markdown link check (`lockstep check docs`).
 
-Status: Active on Windows and Linux; enforces `docs/` structure, links, grounded `Human Follow-Ups` items, and per-file `Status:` review (including hyphenated paths).
+Status: Active on Windows and Linux; enforces `docs/` structure, links, grounded `Human Follow-Ups` items, silent `trace: off` opt-out guards when `openspec/specs/` exists, and per-file `Status:` review (including hyphenated paths).
 
 Implements: check-docs/docs-check-enforces-standard-docs-layout-and-clean-architecture-folder
 Implements: check-docs/docs-check-forbids-wiki-folder-in-software-repositories
@@ -8,6 +8,7 @@ Implements: check-docs/docs-check-blocks-broken-relative-markdown-links
 Implements: check-docs/docs-check-requires-status-docstring-on-governed-behavior-modules
 Implements: check-docs/docs-check-requires-status-review-when-governed-code-changes
 Implements: check-docs/docs-check-requires-grounded-human-follow-ups
+Implements: check-docs/docs-check-refuses-silent-trace-off-when-specs-exist
 """
 
 from __future__ import annotations
@@ -20,8 +21,8 @@ import subprocess
 from urllib.parse import unquote
 
 from lockstep.checks_domain.routing_index import extract_docstring_status
-from lockstep.contracts import outside_fences
-from lockstep.plumbing.checks_config import DocsConfig
+from lockstep.contracts import SIDE_FILE, outside_fences
+from lockstep.plumbing.checks_config import DocsConfig, silent_trace_off_issue
 from lockstep.plumbing.git_io import default_merge_base, git_read
 from lockstep.plumbing.layout_io import governed_roots, under_governed
 
@@ -301,6 +302,12 @@ def _check_human_followups(root: Path, cfg: DocsConfig) -> list[Finding]:
     return findings
 
 
+def _check_spec_trace_active(root: Path, cfg: DocsConfig) -> list[Finding]:
+    """Refuse silent `checks.trace: off` when `openspec/specs/*/spec.md` exists and no `trace.off_reason` is recorded."""
+    msg = silent_trace_off_issue(root) if cfg.check_spec_trace_active else None
+    return [Finding("silent_trace_off", SIDE_FILE, f"{msg} (or set `docs.check_spec_trace_active: false`)")] if msg else []
+
+
 def check(root: Path, cfg: DocsConfig | None = None) -> Result:
     """Run all configured documentation-standards checks for `root` and return findings."""
     active = cfg or DocsConfig()
@@ -311,4 +318,5 @@ def check(root: Path, cfg: DocsConfig | None = None) -> Result:
         *_check_human_followups(root, active),
         *_check_governed_status(root, active),
         *_check_status_review(root, active),
+        *_check_spec_trace_active(root, active),
     ])
