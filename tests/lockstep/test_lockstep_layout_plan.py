@@ -421,10 +421,8 @@ def test_writing_a_note_outside_every_home_is_warned_about(lay, monkeypatch, cap
     assert refused["permissionDecision"] == "deny" and "research/" in refused["permissionDecisionReason"]
     shell_write = {"hook_event_name": "PreToolUse", "cwd": str(lay), "tool_name": "Bash",
                    "tool_input": {"command": "echo hi > stray.md"}}
-    shell_warn = _warn_hook(shell_write, monkeypatch, capsys)
-    assert "research/" in shell_warn.get("additionalContext", "")
-    shell_deny = _hook(shell_write, monkeypatch, capsys)
-    assert shell_deny["permissionDecision"] == "deny" and "research/" in shell_deny["permissionDecisionReason"]
+    assert _warn_hook(shell_write, monkeypatch, capsys) == {}
+    assert _hook(shell_write, monkeypatch, capsys) == {}
     records = [json.loads(line) for f in hook.log_dir(lay).glob("hook-*.jsonl") for line in f.read_text().splitlines()]
     mine = [r.get("decision") for r in records if r.get("why") == "document_home" and r.get("file") == "notes.md"]
     assert "would_block" in mine and "deny" in mine

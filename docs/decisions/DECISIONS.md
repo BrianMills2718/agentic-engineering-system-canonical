@@ -13,6 +13,17 @@ are explicitly listed under `docs.decisions_allow_extra` in `lockstep.yaml`.
 
 ## Accepted Decisions
 
+### 2026-12-29 — Close Q71 7-day telemetry evaluation: drop noisy `Bash` guard heuristics and default `plan-fidelity` to `off`
+
+- Status: accepted
+- Governs: src/lockstep/guard_domain/edit_guard.py, openspec/specs/edit-guard/spec.md, lockstep.yaml, docs/planning/open-questions.json, docs/REVIEW_BRIEF.md
+- Source: Brian, 2026-12-29: "i dont want to wait for 7 days though." / "proceed with all high confidnce work in the order you see best" (approving the three evidence-backed cuts from the 7-day labeled `lockstep feedback digest --days 7` window)
+
+Labeling all 50 groups across the 7-day window (`observed_days=7`, `unlabeled=0`, `corrupt=0`, `11,168` hook events, `343` gate verdicts) settled `Q71` directly against the `docs/GOAL.md` keep/cut thresholds (`0` catches across `>= 20` firings or `> 30%` false-alarm rate):
+1. **Kept (100% true catches):** `check:maintainability` (`101/101`), `check:project` (`26/26`), `check:trace` (`6/6`), `check:docs` (`5/5`), `check:arch` (`3/3`), `check:changed` (`2/2`), `guard:unplanned` (`1/1`), `ship:check-choice` (`1/1`), and `guard:derived_target` on direct file edits (`4/4`).
+2. **Cut #1 & #2 — Stop running `document_homes` and `derived_targets` heuristics on shell commands (`Bash` / `run_command`):** `guard:document_home` fired `17/17` (`100%`) false alarms exclusively on `Bash` commands touching temp/external markdown names, and `guard:derived_target` fired `3/3` (`100%`) false alarms on `Bash` vs. `4/4` (`100%`) true catches on direct `Edit`/`Write`. Keeping both guards on direct file-edit tools (`Edit`/`Write`/`apply_patch`) eliminates 100% of shell false alarms while `lockstep pre-push` and `ship` continue enforcing `document_homes` and projection freshness deterministically on committed files.
+3. **Cut #3 — Turn `addons.plan-fidelity` `off` by default (`lockstep.yaml`):** `check:plan-fidelity` produced `92` paperwork warnings and `20` missing-API-key runtime errors with `0` real catches across 7 days; deterministic offline `addons.plan-review` (`block`) and `guard.spec_first` (`block`) remain active.
+
 ### 2026-12-28 — Enforced upfront planning, human-attention review packet (`plan-review`), and Semantic Spectrum glossary rung (`semantic-spectrum`)
 
 - Status: accepted
