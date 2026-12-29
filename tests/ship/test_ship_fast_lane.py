@@ -227,6 +227,40 @@ def test_non_transient_merge_error_fails_without_retrying(monkeypatch: pytest.Mo
     assert len(run.steps) == 1
 
 
+@pytest.mark.req("ship-fast-lane/pending-required-status-check-passes-and-merge-succeeds")
+def test_pending_required_status_check_waits_and_merges(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SHIP_MERGE_RETRY_DELAY", "0")
+    run = _FakeRun(
+        [
+            subprocess.CompletedProcess([], 1, "", 'GraphQL: Required status check "verify" is expected. (mergePullRequest)'),
+            subprocess.CompletedProcess([], 1, "", "no checks reported on the branch"),
+            subprocess.CompletedProcess([], 0, "verify\tpass\t59s\n", ""),
+            subprocess.CompletedProcess([], 0, "", ""),
+        ]
+    )
+    result = merge_pr_with_retry(run, "140", "squash", "777998f9", gh="gh")
+    assert result.returncode == 0
+    assert run.steps[1][1] == ["gh", "pr", "checks", "140", "--required", "--watch", "--fail-fast"]
+    assert run.steps[2][1] == ["gh", "pr", "checks", "140", "--required", "--watch", "--fail-fast"]
+    assert run.steps[3][1] == ["gh", "pr", "merge", "140", "--squash", "--match-head-commit", "777998f9"]
+    assert any("required status checks pending on #140" in line for line in run.lines)
+
+
+@pytest.mark.req("ship-fast-lane/failing-required-status-check-stops-the-merge-without-retrying")
+def test_failing_required_status_check_stops_without_retrying_merge(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SHIP_MERGE_RETRY_DELAY", "0")
+    run = _FakeRun(
+        [
+            subprocess.CompletedProcess([], 1, "", 'GraphQL: Required status check "verify" is expected.'),
+            subprocess.CompletedProcess([], 1, "verify\tfail\t30s\n", ""),
+        ]
+    )
+    result = merge_pr_with_retry(run, "140", "squash", "777998f9", gh="gh")
+    assert result.returncode == 1
+    assert len(run.steps) == 2
+    assert run.steps[1][1] == ["gh", "pr", "checks", "140", "--required", "--watch", "--fail-fast"]
+
+
 @pytest.mark.req("ship-fast-lane/ship-push-excludes-lockstep-fast-while-preserving-existing-exclusions-and-secrets-push", existing=True)
 def test_push_env_excludes_lockstep_fast_and_preserves_existing(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("LEFTHOOK_EXCLUDE", "other-job")

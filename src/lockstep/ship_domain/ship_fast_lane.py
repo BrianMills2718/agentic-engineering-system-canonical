@@ -1,12 +1,13 @@
 """Stdlib-only speed and resilience helpers for ship: doc-only fast lane, merge retry, push dedup, and sweep PYTHONPATH.
 
-Status: Active in ship; skips full test suite on doc-only branches (honoring committed ship.doc_check) and retries transient merge races.
+Status: Active in ship; skips full test suite on doc-only branches (honoring committed ship.doc_check), waits on pending required GitHub checks, and retries transient merge races.
 
 Implements: ship-fast-lane/gate-ship-checks-on-memory-admission-and-cap-pytest-xdist-auto-workers
 Implements: ship-fast-lane/rebase-and-recheck-when-the-default-branch-moves-during-the-check
 Implements: ship-fast-lane/retry-transient-base-branch-modified-merge-races
 Implements: ship-fast-lane/run-fast-checks-on-a-separate-lane-for-doc-only-branches
 Implements: ship-fast-lane/skip-duplicate-pre-push-lockstep-fast-and-pass-pythonpath-to-lane-sweep
+Implements: ship-fast-lane/wait-for-pending-required-github-status-checks-before-retrying-merge
 """
 from __future__ import annotations
 
@@ -31,6 +32,7 @@ DEFAULT_PYTEST_WORKERS = "2"
 MAX_POST_CHECK_REBASE = 1
 _FAST_TARGET_RE = re.compile(r"^fast\s*:", re.MULTILINE)
 _BASE_MODIFIED_MARKER = "Base branch was modified"
+_REQUIRED_CHECK_RE = re.compile(r"required status check", re.IGNORECASE)
 _DOC_ONLY_PREFIXES = ("openspec/changes/archive/", "raw/sources/", "notes/")
 _DOC_ONLY_SUFFIXES = (".md", ".txt", ".rst")
 _EXCLUDED_DOC_PREFIXES = ("tests/", "template/", "openspec/")
@@ -97,28 +99,35 @@ def resolve_doc_fast_check(run: Any, repo: Path, check_cmd: str, committed: bool
     return chosen, True
 
 
-def merge_pr_with_retry(
-    run: Any,
-    number: str,
-    method: str,
-    head: str,
-    gh: str = "gh",
-) -> subprocess.CompletedProcess[str]:
-    """Run `gh pr merge --match-head-commit` with bounded retries on transient `Base branch was modified` races."""
+def _wait_required_checks(run: Any, number: str, gh: str, delay: float) -> bool:
+    """Wait for pending required GitHub checks (`gh pr checks --required --watch --fail-fast`); return True on pass."""
+    watch = [gh, "pr", "checks", number, "--required", "--watch", "--fail-fast"]
+    run.say(f"ship: required status checks pending on #{number}; waiting for them to pass")
+    for attempt in range(2):
+        checked = run.step(f"wait for required checks on #{number}", watch)
+        if checked.returncode == 0: return True
+        if attempt == 0 and "no checks" in ((checked.stdout or "") + (checked.stderr or "")).lower():
+            if delay > 0: time.sleep(delay)
+            continue
+        return False
+    return False
+
+
+def merge_pr_with_retry(run: Any, number: str, method: str, head: str, gh: str = "gh") -> subprocess.CompletedProcess[str]:
+    """Run `gh pr merge --match-head-commit`, waiting on pending required checks and retrying base-branch races."""
     retries = max(0, int(os.environ.get("SHIP_MERGE_RETRIES", str(DEFAULT_MERGE_RETRIES))))
     delay = max(0.0, float(os.environ.get("SHIP_MERGE_RETRY_DELAY", str(DEFAULT_MERGE_RETRY_DELAY))))
     cmd = [gh, "pr", "merge", number, f"--{method}", "--match-head-commit", head]
     max_attempts = retries + 1
     result = run.step(f"merge #{number} ({method})", cmd)
+    combined = (result.stdout or "") + (result.stderr or "")
+    if result.returncode != 0 and _REQUIRED_CHECK_RE.search(combined) and os.environ.get("SHIP_WAIT_CHECKS", "1") != "0":
+        if not _wait_required_checks(run, number, gh, delay): return result
+        result = run.step(f"merge #{number} ({method}) after checks", cmd)
     for attempt in range(2, max_attempts + 1):
-        if result.returncode == 0:
-            break
-        combined = (result.stdout or "") + (result.stderr or "")
-        if _BASE_MODIFIED_MARKER not in combined:
-            break
+        if result.returncode == 0 or _BASE_MODIFIED_MARKER not in ((result.stdout or "") + (result.stderr or "")): break
         run.say(f"ship: base branch moved during merge; retrying #{number} (attempt {attempt}/{max_attempts})")
-        if delay > 0:
-            time.sleep(delay)
+        if delay > 0: time.sleep(delay)
         result = run.step(f"merge #{number} ({method}) retry {attempt}/{max_attempts}", cmd)
     return result
 
@@ -143,37 +152,26 @@ def sweep_env(ship_file: Path) -> dict[str, str]:
     return {"PYTHONPATH": os.pathsep.join(parts)}
 
 
-def memory_pressure(
-    meminfo: Path = Path("/proc/meminfo"),
-    psi: Path = Path("/proc/pressure/memory"),
-) -> str | None:
+def memory_pressure(meminfo: Path = Path("/proc/meminfo"), psi: Path = Path("/proc/pressure/memory")) -> str | None:
     """Return a human-readable pressure reason when host RAM or PSI stall exceeds thresholds, else None."""
     min_gib = float(os.environ.get("SHIP_MIN_MEM_GIB", str(DEFAULT_MIN_MEM_GIB)))
     if min_gib > 0 and meminfo.is_file():
         for line in meminfo.read_text(encoding="utf-8").splitlines():
             if line.startswith("MemAvailable:"):
                 avail_gib = int(line.split()[1]) / (1024.0 * 1024.0)
-                if avail_gib < min_gib:
-                    return f"available memory is {avail_gib:.2f} GiB (need {min_gib:.2f} GiB)"
+                if avail_gib < min_gib: return f"available memory is {avail_gib:.2f} GiB (need {min_gib:.2f} GiB)"
                 break
     max_stall = float(os.environ.get("SHIP_MAX_MEM_STALL", str(DEFAULT_MAX_MEM_STALL)))
     if max_stall > 0 and psi.is_file():
         for line in psi.read_text(encoding="utf-8").splitlines():
             if line.startswith("full avg10="):
                 stall = float(line.split()[1].removeprefix("avg10="))
-                if stall >= max_stall:
-                    return f"memory stalls averaged {stall:.2f}% over 10 s (limit {max_stall:.1f}%)"
+                if stall >= max_stall: return f"memory stalls averaged {stall:.2f}% over 10 s (limit {max_stall:.1f}%)"
                 break
     return None
 
 
-def wait_for_memory(
-    run: Any,
-    wait: float,
-    poll: float,
-    *,
-    pressure_fn: Callable[[], str | None] = memory_pressure,
-) -> str | None:
+def wait_for_memory(run: Any, wait: float, poll: float, *, pressure_fn: Callable[[], str | None] = memory_pressure) -> str | None:
     """Wait until memory pressure clears (return None) or return the last pressure reason on timeout."""
     started, announced = time.monotonic(), False
     while True:
