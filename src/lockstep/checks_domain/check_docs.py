@@ -1,12 +1,13 @@
 """Documentation standards and relative Markdown link check (`lockstep check docs`).
 
-Status: Active on Windows and Linux; enforces `docs/` structure, links, and per-file `Status:` review (including hyphenated paths).
+Status: Active on Windows and Linux; enforces `docs/` structure, links, grounded `Human Follow-Ups` items, and per-file `Status:` review (including hyphenated paths).
 
 Implements: check-docs/docs-check-enforces-standard-docs-layout-and-clean-architecture-folder
 Implements: check-docs/docs-check-forbids-wiki-folder-in-software-repositories
 Implements: check-docs/docs-check-blocks-broken-relative-markdown-links
 Implements: check-docs/docs-check-requires-status-docstring-on-governed-behavior-modules
 Implements: check-docs/docs-check-requires-status-review-when-governed-code-changes
+Implements: check-docs/docs-check-requires-grounded-human-follow-ups
 """
 
 from __future__ import annotations
@@ -30,6 +31,13 @@ _MD_LINK = re.compile(r"!?\[[^\]\n]*\]\(\s*<?([^)\s>]+)>?(?:\s+[\"'][^\"']*[\"']
 _REF_LINK = re.compile(r"^[ \t]{0,3}\[[^\]]+\]:[ \t]*<?(\S+?)>?(?:[ \t]+.*)?$", re.MULTILINE)
 _URI_SCHEME = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:")
 _STATUS_UNCHANGED = re.compile(r"(?im)^[ \t]*status-unchanged:[ \t]*(.+?)[ \t]*$")
+_HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*$")
+_FOLLOWUP_HEADING_RE = re.compile(r"(?i)^human\s+follow[- ]?ups?\b")
+_LIST_ITEM_RE = re.compile(r"^[ \t]*(?:[-*+]|\d+[.)])[ \t]+(.+)$")
+_REF_USE_RE = re.compile(r"\[[^\]\n]+\]\[[^\]\n]+\]")
+_HTTP_URL_RE = re.compile(r"https?://\S+")
+_RUNTIME_ACTION_RE = re.compile(r"(?i)\[runtime-action\]")
+_NONE_ITEM_RE = re.compile(r"(?i)^none\b")
 _SKIP_DIRS = frozenset({".git", ".venv", "__pycache__", ".pytest_cache", ".lockstep", ".code2check", "node_modules"})
 
 
@@ -74,41 +82,29 @@ def _non_ignored_files(root: Path, *paths: str) -> list[str]:
 
 
 def _check_required_and_architecture(root: Path, cfg: DocsConfig) -> list[Finding]:
-    """Check required standard `docs/` files and ensure `docs/architecture/` stays clean."""
-    findings: list[Finding] = []
-    for rel in cfg.required_files:
-        if not (root / rel).is_file():
-            findings.append(Finding(
-                "missing_required_doc",
-                rel,
-                f"required standard document `{rel}` is missing; create it or customize `docs.required_files` in lockstep.yaml",
-            ))
-    arch_dir = root / "docs" / "architecture"
-    if arch_dir.is_dir():
+    """Check required standard `docs/` files and ensure `docs/architecture/` and `docs/decisions/` stay clean."""
+    findings = [
+        Finding("missing_required_doc", rel, f"required standard document `{rel}` is missing; create it or customize `docs.required_files` in lockstep.yaml")
+        for rel in cfg.required_files if not (root / rel).is_file()
+    ]
+    if (root / "docs" / "architecture").is_dir():
         allowed_extra = set(cfg.architecture_allow_extra)
         for rel in _non_ignored_files(root, "docs/architecture"):
             sub = rel.removeprefix("docs/architecture/")
-            if sub == "arc42.md" or Path(sub).suffix.lower() in _DIAGRAM_EXTS or sub in allowed_extra:
-                continue
-            findings.append(Finding(
-                "extra_architecture_doc",
-                rel,
-                f"unexpected file inside `docs/architecture/` (only `arc42.md` and diagrams `*.c4`/`*.mmd`/`*.puml` belong here); "
-                f"consolidate into `docs/architecture/arc42.md` or allow `{sub}` in `docs.architecture_allow_extra` in lockstep.yaml",
-            ))
-    decisions_dir = root / "docs" / "decisions"
-    if decisions_dir.is_dir():
+            if sub != "arc42.md" and Path(sub).suffix.lower() not in _DIAGRAM_EXTS and sub not in allowed_extra:
+                findings.append(Finding(
+                    "extra_architecture_doc", rel,
+                    f"unexpected file inside `docs/architecture/` (only `arc42.md` and diagrams `*.c4`/`*.mmd`/`*.puml` belong here); consolidate into `docs/architecture/arc42.md` or allow `{sub}` in `docs.architecture_allow_extra` in lockstep.yaml",
+                ))
+    if (root / "docs" / "decisions").is_dir():
         allowed_dec = set(cfg.decisions_allow_extra)
         for rel in _non_ignored_files(root, "docs/decisions"):
             sub = rel.removeprefix("docs/decisions/")
-            if sub == "DECISIONS.md" or sub in allowed_dec:
-                continue
-            findings.append(Finding(
-                "extra_decision_doc",
-                rel,
-                f"unexpected file inside `docs/decisions/` (keep one uniform living `DECISIONS.md`); "
-                f"fold into `docs/decisions/DECISIONS.md` or allow `{sub}` in `docs.decisions_allow_extra` in lockstep.yaml",
-            ))
+            if sub != "DECISIONS.md" and sub not in allowed_dec:
+                findings.append(Finding(
+                    "extra_decision_doc", rel,
+                    f"unexpected file inside `docs/decisions/` (keep one uniform living `DECISIONS.md`); fold into `docs/decisions/DECISIONS.md` or allow `{sub}` in `docs.decisions_allow_extra` in lockstep.yaml",
+                ))
     return findings
 
 
@@ -116,32 +112,14 @@ def _check_software_wiki(root: Path, cfg: DocsConfig) -> list[Finding]:
     """Block hand-maintained `wiki/` Markdown files in software repositories."""
     if cfg.repo_kind != "software" or not (root / "wiki").is_dir():
         return []
-    findings: list[Finding] = []
-    for rel in _non_ignored_files(root, "wiki"):
-        if rel.lower().endswith(".md"):
-            findings.append(Finding(
-                "wiki_in_software_repo",
-                rel,
-                "software repositories use auto-generated `docs/INDEX.md` and `docs/generated/files.md`, not a hand-maintained `wiki/`; "
-                "remove `wiki/` or explicitly set `docs: {repo_kind: research}` in lockstep.yaml",
-            ))
-    return findings
-
-
-def _strip_inline_code(text: str) -> str:
-    """Replace inline code spans with spaces while preserving line structure."""
-    return _INLINE_CODE.sub(" ", text)
+    msg = "software repositories use auto-generated `docs/INDEX.md` and `docs/generated/files.md`, not a hand-maintained `wiki/`; remove `wiki/` or explicitly set `docs: {repo_kind: research}` in lockstep.yaml"
+    return [Finding("wiki_in_software_repo", rel, msg) for rel in _non_ignored_files(root, "wiki") if rel.lower().endswith(".md")]
 
 
 def _extract_relative_targets(markdown_text: str) -> list[str]:
     """Return raw relative link targets outside fenced code blocks and inline code spans."""
-    plain = _strip_inline_code(outside_fences(markdown_text))
-    targets: list[str] = []
-    for m in _MD_LINK.finditer(plain):
-        targets.append(m.group(1))
-    for m in _REF_LINK.finditer(plain):
-        targets.append(m.group(1))
-    return targets
+    plain = _INLINE_CODE.sub(" ", outside_fences(markdown_text))
+    return [m.group(1) for pat in (_MD_LINK, _REF_LINK) for m in pat.finditer(plain)]
 
 
 def _check_markdown_links(root: Path, cfg: DocsConfig) -> list[Finding]:
@@ -149,13 +127,10 @@ def _check_markdown_links(root: Path, cfg: DocsConfig) -> list[Finding]:
     if not cfg.check_links or not cfg.link_roots:
         return []
     root_res = root.resolve()
-    md_files = [rel for rel in _non_ignored_files(root, *cfg.link_roots) if rel.lower().endswith(".md")]
     findings: list[Finding] = []
-    for rel in md_files:
-        path = root / rel
-        text = path.read_text(encoding="utf-8", errors="replace")
-        seen: set[str] = set()
-        for raw_target in _extract_relative_targets(text):
+    for rel in (r for r in _non_ignored_files(root, *cfg.link_roots) if r.lower().endswith(".md")):
+        path, seen = root / rel, set()
+        for raw_target in _extract_relative_targets(path.read_text(encoding="utf-8", errors="replace")):
             if raw_target in seen or "{{" in raw_target or "}}" in raw_target:
                 continue
             seen.add(raw_target)
@@ -165,41 +140,23 @@ def _check_markdown_links(root: Path, cfg: DocsConfig) -> list[Finding]:
             decoded = unquote(cleaned)
             dest = (root_res / decoded.lstrip("/")).resolve() if decoded.startswith("/") else (path.parent / decoded).resolve()
             if not dest.is_relative_to(root_res):
-                findings.append(Finding(
-                    "broken_link",
-                    rel,
-                    f"relative link `{raw_target}` escapes the repository root; point to a valid repo-relative path or disable `docs.check_links`",
-                ))
+                findings.append(Finding("broken_link", rel, f"relative link `{raw_target}` escapes the repository root; point to a valid repo-relative path or disable `docs.check_links`"))
             elif not dest.exists():
-                findings.append(Finding(
-                    "broken_link",
-                    rel,
-                    f"broken relative link `{raw_target}` (target does not exist); fix or remove the link, or set `docs.check_links: false`",
-                ))
+                findings.append(Finding("broken_link", rel, f"broken relative link `{raw_target}` (target does not exist); fix or remove the link, or set `docs.check_links: false`"))
     return findings
 
 
 def _check_governed_status(root: Path, cfg: DocsConfig) -> list[Finding]:
     """Require a non-empty `Status:` line in every non-ignored 1-behavior Python module under `governed:`."""
-    if not cfg.require_status:
-        return []
-    roots = governed_roots(root)
+    roots = governed_roots(root) if cfg.require_status else []
     if not roots:
         return []
-    findings: list[Finding] = []
-    for rel in _non_ignored_files(root):
-        if not rel.endswith(".py") or Path(rel).name in ("__init__.py", "__main__.py"):
-            continue
-        if not any(under_governed(rel, g) for g in roots):
-            continue
-        if not extract_docstring_status(root / rel):
-            findings.append(Finding(
-                "missing_status",
-                rel,
-                f"governed behavior module `{rel}` has no `Status:` line in its module docstring; "
-                "add a plain-English `Status:` line or set `docs.require_status: false` in lockstep.yaml",
-            ))
-    return findings
+    return [
+        Finding("missing_status", rel, f"governed behavior module `{rel}` has no `Status:` line in its module docstring; add a plain-English `Status:` line or set `docs.require_status: false` in lockstep.yaml")
+        for rel in _non_ignored_files(root)
+        if rel.endswith(".py") and Path(rel).name not in ("__init__.py", "__main__.py")
+        and any(under_governed(rel, g) for g in roots) and not extract_docstring_status(root / rel)
+    ]
 
 
 def _strip_docstrings_ast(source: str) -> str | None:
@@ -305,14 +262,53 @@ def _check_status_review(root: Path, cfg: DocsConfig) -> list[Finding]:
     return findings
 
 
+def _iter_human_followup_items(text: str) -> list[tuple[int, str]]:
+    """Return `(1-based line, joined item text)` for list items under `Human Follow-Up(s)` headings outside fences."""
+    items: list[tuple[int, str]] = []
+    level: int | None = None
+    cur_line = 0
+    cur_parts: list[str] = []
+    for lineno, raw in enumerate(outside_fences(text).splitlines(), 1):
+        if m := _HEADING_RE.match(raw):
+            if cur_parts: items.append((cur_line, " ".join(cur_parts))); cur_parts = []
+            lvl = len(m.group(1))
+            level = lvl if _FOLLOWUP_HEADING_RE.match(m.group(2)) else (None if level is not None and lvl <= level else level)
+        elif level is None:
+            continue
+        elif m := _LIST_ITEM_RE.match(raw):
+            if cur_parts: items.append((cur_line, " ".join(cur_parts)))
+            cur_line, cur_parts = lineno, [m.group(1).strip()]
+        elif cur_parts and raw[:1] in (" ", "\t") and raw.strip():
+            cur_parts.append(raw.strip())
+        elif cur_parts:
+            items.append((cur_line, " ".join(cur_parts))); cur_parts = []
+    if cur_parts:
+        items.append((cur_line, " ".join(cur_parts)))
+    return items
+
+
+def _check_human_followups(root: Path, cfg: DocsConfig) -> list[Finding]:
+    """Require every `Human Follow-Ups` list item to carry a Markdown link, URL, or `[runtime-action]` marker."""
+    if not cfg.check_human_followups or not cfg.link_roots:
+        return []
+    msg = "human follow-up item has no verified artifact link or `[runtime-action]` tag; link a real committed file/external authority (verified by `docs.check_links`), add `[runtime-action]`, or set `docs.check_human_followups: false` in lockstep.yaml"
+    findings: list[Finding] = []
+    for rel in (r for r in _non_ignored_files(root, *cfg.link_roots) if r.lower().endswith(".md")):
+        for lineno, item in _iter_human_followup_items((root / rel).read_text(encoding="utf-8", errors="replace")):
+            plain = _INLINE_CODE.sub(" ", item)
+            if not (_NONE_ITEM_RE.match(item) or _RUNTIME_ACTION_RE.search(item) or _MD_LINK.search(plain) or _REF_USE_RE.search(plain) or _HTTP_URL_RE.search(plain)):
+                findings.append(Finding("ungrounded_human_followup", f"{rel}:{lineno}", msg))
+    return findings
+
+
 def check(root: Path, cfg: DocsConfig | None = None) -> Result:
     """Run all configured documentation-standards checks for `root` and return findings."""
     active = cfg or DocsConfig()
-    findings = [
+    return Result([
         *_check_required_and_architecture(root, active),
         *_check_software_wiki(root, active),
         *_check_markdown_links(root, active),
+        *_check_human_followups(root, active),
         *_check_governed_status(root, active),
         *_check_status_review(root, active),
-    ]
-    return Result(findings)
+    ])
