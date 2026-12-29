@@ -48,6 +48,24 @@ Source: Brian, 2026-12-06, "fix ship now" (avoiding wasted full re-runs when ano
 - **WHEN** `ship` merges the pull request
 - **THEN** it fails after one attempt without retrying
 
+### Requirement: Wait for pending required GitHub status checks before retrying merge
+
+When `gh pr merge --match-head-commit <head>` fails with output matching `Required status check` and `SHIP_WAIT_CHECKS` is not `0`, `ship` SHALL wait for required checks via `gh pr checks <number> --required --watch --fail-fast` (retrying the watch call once after `$SHIP_MERGE_RETRY_DELAY` seconds when GitHub has not yet reported any checks on the newly created PR). When the required checks exit `0`, `ship` SHALL retry the exact same `gh pr merge --match-head-commit <head>` command; when the required checks exit non-zero, `ship` SHALL stop immediately with exit `1` without retrying the merge.
+
+Source: Brian, 2026-12-29, "approve" (closing `fb-20261229-f8b1ee`: avoiding failed autonomous merges when GitHub Actions required checks like `verify` are still running right after PR creation).
+
+#### Scenario: Pending required status check passes and merge succeeds
+
+- **GIVEN** `gh pr merge` returns exit 1 with `GraphQL: Required status check "verify" is expected. (mergePullRequest)` and `gh pr checks <number> --required --watch --fail-fast` exits 0
+- **WHEN** `ship` merges the pull request
+- **THEN** it waits for the required checks, retries the exact same `--match-head-commit` merge command, and returns exit 0
+
+#### Scenario: Failing required status check stops the merge without retrying
+
+- **GIVEN** `gh pr merge` returns exit 1 with `Required status check "verify" is expected.` and `gh pr checks <number> --required --watch --fail-fast` exits 1
+- **WHEN** `ship` merges the pull request
+- **THEN** it stops immediately with exit 1 without retrying `gh pr merge`
+
 ### Requirement: Skip duplicate pre-push lockstep-fast and pass PYTHONPATH to lane sweep
 
 When `ship` pushes a commit whose check just passed, it SHALL set `LEFTHOOK_EXCLUDE` to include `lockstep-fast`, `lockstep-full`, `lockstep`, and `lockstep-project` (preserving any existing exclusions and never excluding `secrets-push`). When `ship` invokes the worktree-cleanup add-on after a merge, it SHALL include the `src/` directory containing `lockstep` on `PYTHONPATH` so the add-on's launcher imports `aes_addons` from the same source tree as `ship` without `ModuleNotFoundError`.
