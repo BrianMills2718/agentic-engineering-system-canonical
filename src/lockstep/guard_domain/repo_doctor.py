@@ -1,6 +1,6 @@
 """`lockstep doctor` and `lockstep upgrade`: diagnose Lockstep health and update pinned canonical refs safely.
 
-Status: Active on Windows and Linux; diagnoses config, active git hooks (including linked worktrees), editor hooks, canonical pin alignment (`rev`/`tag`), host tools, and optional `--online` GitHub ruleset status, and rewrites pinned canonical refs atomically while preserving EOLs (forcing LF on `.githooks/pre-push`).
+Status: Active on Windows and Linux; diagnoses config, active git hooks (including linked worktrees), editor hooks, canonical pin alignment (`rev`/`tag`), host tools, silent `trace: off` opt-out guards, and optional `--online` GitHub ruleset status, and rewrites pinned canonical refs atomically while preserving EOLs (forcing LF on `.githooks/pre-push`).
 
 Implements: repo-doctor/doctor-checks-repo-lockstep-health-offline-with-actionable-fix-commands
 Implements: repo-doctor/upgrade-rewrites-pinned-canonical-refs-atomically-and-safely-across-repo-files
@@ -20,7 +20,7 @@ import sys
 
 from lockstep.contracts import ConfigError, SIDE_FILE
 from lockstep.guard_domain.init_repo import _default_source
-from lockstep.plumbing.checks_config import load as load_checks_config
+from lockstep.plumbing.checks_config import load as load_checks_config, silent_trace_off_issue
 from lockstep.plumbing.gate_records import ORIGIN_NAME
 from lockstep.plumbing.side_file import side_file_problems
 
@@ -224,44 +224,38 @@ def _check_host_tools() -> CheckResult:
 
 
 def _check_ruleset_online(root: Path) -> CheckResult:
-    if not shutil.which("gh"):
-        return CheckResult("ruleset", "WARN", "gh CLI not installed; cannot inspect GitHub rulesets", "install gh and run `gh auth login`")
+    if not shutil.which("gh"): return CheckResult("ruleset", "WARN", "gh CLI not installed; cannot inspect GitHub rulesets", "install gh and run `gh auth login`")
     rc, url = _git(root, "remote", "get-url", "origin")
     found = ORIGIN_NAME.search(url) if rc == 0 else None
-    if not found:
-        return CheckResult("ruleset", "WARN", "no GitHub origin remote detected", "configure origin remote")
+    if not found: return CheckResult("ruleset", "WARN", "no GitHub origin remote detected", "configure origin remote")
     slug = f"{found.group(1)}/{found.group(2)}"
-    try:
-        done = subprocess.run(["gh", "api", f"repos/{slug}/rulesets"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=20)
-    except (OSError, subprocess.SubprocessError) as exc:
-        return CheckResult("ruleset", "WARN", f"gh api failed ({exc})", f"ship-ruleset --repo {slug}")
-    if done.returncode != 0:
-        return CheckResult("ruleset", "WARN", f"could not query rulesets for {slug}", f"ship-ruleset --repo {slug}")
-    try:
-        rulesets = json.loads(done.stdout or "[]")
-    except ValueError:
-        rulesets = []
-    has_ship = isinstance(rulesets, list) and any(
-        isinstance(r, dict) and (r.get("name") == "ship" or "ship" in json.dumps(r))
-        for r in rulesets
-    )
-    if not has_ship:
-        return CheckResult("ruleset", "WARN", f"no `ship` GitHub ruleset active on {slug}", f"ship-ruleset --repo {slug}")
-    return CheckResult("ruleset", "PASS", f"`ship` GitHub ruleset active on {slug}")
+    try: done = subprocess.run(["gh", "api", f"repos/{slug}/rulesets"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=20)
+    except (OSError, subprocess.SubprocessError) as exc: return CheckResult("ruleset", "WARN", f"gh api failed ({exc})", f"ship-ruleset --repo {slug}")
+    if done.returncode != 0: return CheckResult("ruleset", "WARN", f"could not query rulesets for {slug}", f"ship-ruleset --repo {slug}")
+    try: rulesets = json.loads(done.stdout or "[]")
+    except ValueError: rulesets = []
+    if isinstance(rulesets, list) and any(isinstance(r, dict) and (r.get("name") == "ship" or "ship" in json.dumps(r)) for r in rulesets):
+        return CheckResult("ruleset", "PASS", f"`ship` GitHub ruleset active on {slug}")
+    return CheckResult("ruleset", "WARN", f"no `ship` GitHub ruleset active on {slug}", f"ship-ruleset --repo {slug}")
+
+
+def _check_trace_guard(root: Path) -> CheckResult:
+    if msg := silent_trace_off_issue(root):
+        return CheckResult("trace-guard", "FAIL", msg.replace(" is off ", " is silently off "), f"set checks.trace: block in {SIDE_FILE} (or record trace.off_reason)")
+    specs = root / "openspec" / "specs"
+    n = sum(1 for _ in specs.glob("*/spec.md")) if specs.is_dir() else 0
+    if n == 0 or not (root / SIDE_FILE).is_file(): return CheckResult("trace-guard", "PASS", "no openspec/specs yet")
+    try: cfg = load_checks_config(root)
+    except ConfigError: return CheckResult("trace-guard", "WARN", f"{SIDE_FILE} invalid; trace check not evaluated", f"fix {SIDE_FILE}")
+    if cfg.mode("trace") == "block": return CheckResult("trace-guard", "PASS", f"spec traceability active ({n} spec(s), checks.trace: block)")
+    return CheckResult("trace-guard", "WARN", f"checks.trace is {cfg.mode('trace')} for {n} spec(s)" + (f" (reason: {cfg.trace_off_reason})" if cfg.trace_off_reason else ""), f"set checks.trace: block in {SIDE_FILE}")
 
 
 def diagnose(root: Path, *, online: bool = False) -> list[CheckResult]:
     """Run all read-only Lockstep health checks against `root`."""
     root = root.resolve()
-    results = [
-        _check_config(root),
-        _check_git_hooks(root),
-        _check_editor_hooks(root),
-        _check_pins(root),
-        _check_host_tools(),
-    ]
-    if online:
-        results.append(_check_ruleset_online(root))
+    results = [_check_config(root), _check_git_hooks(root), _check_editor_hooks(root), _check_pins(root), _check_host_tools(), _check_trace_guard(root)]
+    if online: results.append(_check_ruleset_online(root))
     return results
 
 

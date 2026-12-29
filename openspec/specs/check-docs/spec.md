@@ -77,3 +77,15 @@ Source: Brian, 2026-12-29: "i approve" (approving fail-closed enforcement agains
 - **GIVEN** a repository with `checks: {docs: block}` whose `docs/GOAL.md` has a `## Human Follow-Ups` bullet asking the owner to pick from an unlinked shortlist (`Pick one project from the Track 3 shortlist.`)
 - **WHEN** `lockstep check docs` runs on the bare prose bullet, again after linking a nonexistent file `[shortlist](planning/missing.md)`, again after creating `docs/planning/shortlist.md` and linking it alongside a `[runtime-action]` bullet and an external URL bullet, and again with `docs: {check_human_followups: false}` on the bare bullet
 - **THEN** the bare prose bullet exits 1 with `ungrounded_human_followup`, the nonexistent-file link exits 1 with `broken_link`, and both the grounded bullets (existing relative link, external URL, `[runtime-action]`) and the `check_human_followups: false` setting exit 0
+
+### Requirement: Docs check refuses silent trace off when specs exist
+
+When `checks.docs` is enabled and `docs.check_spec_trace_active` is `true` (the default; setting `check_spec_trace_active: false` disables it; non-boolean values SHALL exit 2), `lockstep check docs` SHALL check whether `openspec/specs/*/spec.md` contains at least one specification file while `checks.trace` resolves to `off` (including when omitted under `profile: lean`) without a non-empty committed `trace.off_reason` string in `lockstep.yaml`. When that silent opt-out occurs, `lockstep check docs` SHALL report `silent_trace_off` on `lockstep.yaml` naming the spec count and recovery options (`checks.trace: block`, `trace.off_reason`, or `docs.check_spec_trace_active: false`) and exit 1.
+
+Source: Brian, 2026-12-29: "ok lets do that" (refusing silent `trace: off` when a repository has `openspec/specs/` so spec-to-docstring-to-test traceability is never quietly skipped).
+
+#### Scenario: Silent trace off with specs blocks until trace blocks or off reason is recorded
+
+- **GIVEN** a repository with `profile: lean`, `checks: {docs: block}`, and `openspec/specs/demo/spec.md` where `checks.trace` is omitted (`off`) and `trace.off_reason` is absent
+- **WHEN** `lockstep check docs` runs on the silent opt-out, again with `checks: {docs: block, trace: block}`, again with `checks: {docs: block, trace: off}` plus `trace: {off_reason: "shell-only repo"}`, and again with `docs: {check_spec_trace_active: false}`
+- **THEN** the silent opt-out exits 1 with `silent_trace_off`, and each explicit configuration (`checks.trace: block`, non-empty `trace.off_reason`, or `docs.check_spec_trace_active: false`) exits 0

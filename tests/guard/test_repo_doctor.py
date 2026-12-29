@@ -79,6 +79,19 @@ def test_doctor_passes_healthy_repo_and_worktree_and_flags_defects(tmp_path: Pat
     out_mixed = capsys.readouterr().out
     assert "FAIL pins" in out_mixed and "lockstep upgrade" in out_mixed
 
+    # 4. Silent trace:off with openspec/specs/ fails trace-guard until trace:block or trace.off_reason is set.
+    silent = _init_git(tmp_path / "silent-trace")
+    assert init_repo(silent, owner="Acme", source=f"git+https://github.com/BrianMills2718/agentic-engineering-system-canonical@{OLD_SHA}") == 0
+    (silent / "openspec" / "specs" / "demo").mkdir(parents=True)
+    (silent / "openspec" / "specs" / "demo" / "spec.md").write_text("# Demo\n", encoding="utf-8")
+    res_silent = {r.name: r for r in diagnose(silent)}
+    assert res_silent["trace-guard"].status == "FAIL" and "silently off" in res_silent["trace-guard"].detail
+    cfg_path = silent / "lockstep.yaml"
+    cfg_path.write_text(cfg_path.read_text(encoding="utf-8") + "\ntrace:\n  off_reason: bash tests\n", encoding="utf-8")
+    assert {r.name: r for r in diagnose(silent)}["trace-guard"].status == "WARN"
+    cfg_path.write_text(cfg_path.read_text(encoding="utf-8").replace("docs: off", "docs: off\n  trace: block"), encoding="utf-8")
+    assert {r.name: r for r in diagnose(silent)}["trace-guard"].status == "PASS"
+
     # 4. Malformed lockstep.yaml fails config check.
     bad_cfg = _init_git(tmp_path / "badcfg")
     (bad_cfg / "lockstep.yaml").write_text("schema: wrong.v0\nchecks:\n  docs: invalid_mode\n", encoding="utf-8")

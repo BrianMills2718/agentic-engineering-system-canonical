@@ -84,6 +84,7 @@ class DocsConfig:
     require_status: bool = True
     require_status_review: bool = False
     check_human_followups: bool = True
+    check_spec_trace_active: bool = True
 
 
 @dataclass(frozen=True)
@@ -106,6 +107,7 @@ class Config:
     docs: DocsConfig = field(default_factory=DocsConfig)
     trace_untraced_modules: str = "off"
     trace_exclude_modules: tuple[str, ...] = ()
+    trace_off_reason: str = ""
     prototype_exempt: bool = False
     banned_imports: tuple[BannedImportRule, ...] = ()
 
@@ -312,103 +314,92 @@ def _docmeta_settings(data: dict) -> tuple[tuple[str, ...], tuple[str, ...]]:
     return folders, exclude
 
 
-_DOCS_KEYS = frozenset({"repo_kind", "required_files", "architecture_allow_extra", "decisions_allow_extra", "check_links", "link_roots", "require_status", "require_status_review", "check_human_followups"})
+_DOCS_KEYS = frozenset({"repo_kind", "required_files", "architecture_allow_extra", "decisions_allow_extra", "check_links", "link_roots", "require_status", "require_status_review", "check_human_followups", "check_spec_trace_active"})
 _REPO_KINDS = ("software", "research")
 
 
 def parse_docs_settings(data: dict) -> DocsConfig:
     """Validate and return the `docs:` section of `lockstep.yaml`, filling defaults when absent."""
-    section = data.get("docs")
-    if section is None:
-        return DocsConfig()
-    if not isinstance(section, dict):
-        raise ConfigError(f"{SIDE_FILE}: docs must be a mapping")
-    unknown = sorted(str(k) for k in set(section) - _DOCS_KEYS)
-    if unknown:
-        raise ConfigError(f"{SIDE_FILE}: docs has unknown key {unknown[0]!r}; known: {', '.join(sorted(_DOCS_KEYS))}")
-    repo_kind = section.get("repo_kind", "software")
-    if not isinstance(repo_kind, str) or repo_kind not in _REPO_KINDS:
-        raise ConfigError(f"{SIDE_FILE}: docs.repo_kind must be one of {', '.join(_REPO_KINDS)}, got {repo_kind!r}")
-    required = (_rel_str_list(section["required_files"], "docs.required_files", allow_empty=True)
-                if "required_files" in section else DEFAULT_DOCS_REQUIRED_FILES)
-    extra = (_rel_str_list(section["architecture_allow_extra"], "docs.architecture_allow_extra", allow_empty=True)
-             if "architecture_allow_extra" in section else ())
-    decisions_extra = (_rel_str_list(section["decisions_allow_extra"], "docs.decisions_allow_extra", allow_empty=True)
-                       if "decisions_allow_extra" in section else ())
-    link_roots = (_rel_str_list(section["link_roots"], "docs.link_roots", allow_empty=True)
-                  if "link_roots" in section else DEFAULT_DOCS_LINK_ROOTS)
-    check_links = section.get("check_links", True)
-    require_status = section.get("require_status", True)
-    require_status_review = section.get("require_status_review", False)
-    check_human_followups = section.get("check_human_followups", True)
-    for flag_name, flag_val in (("check_links", check_links), ("require_status", require_status), ("require_status_review", require_status_review), ("check_human_followups", check_human_followups)):
-        if not isinstance(flag_val, bool):
-            raise ConfigError(f"{SIDE_FILE}: docs.{flag_name} must be true or false, got {flag_val!r}")
-    return DocsConfig(repo_kind, required, extra, decisions_extra, check_links, link_roots, require_status, require_status_review, check_human_followups)
+    sec = data.get("docs")
+    if sec is None: return DocsConfig()
+    if not isinstance(sec, dict): raise ConfigError(f"{SIDE_FILE}: docs must be a mapping")
+    if unk := sorted(str(k) for k in set(sec) - _DOCS_KEYS):
+        raise ConfigError(f"{SIDE_FILE}: docs has unknown key {unk[0]!r}; known: {', '.join(sorted(_DOCS_KEYS))}")
+    kind = sec.get("repo_kind", "software")
+    if not isinstance(kind, str) or kind not in _REPO_KINDS:
+        raise ConfigError(f"{SIDE_FILE}: docs.repo_kind must be one of {', '.join(_REPO_KINDS)}, got {kind!r}")
+    req = _rel_str_list(sec["required_files"], "docs.required_files", allow_empty=True) if "required_files" in sec else DEFAULT_DOCS_REQUIRED_FILES
+    ext = _rel_str_list(sec["architecture_allow_extra"], "docs.architecture_allow_extra", allow_empty=True) if "architecture_allow_extra" in sec else ()
+    dec = _rel_str_list(sec["decisions_allow_extra"], "docs.decisions_allow_extra", allow_empty=True) if "decisions_allow_extra" in sec else ()
+    roots = _rel_str_list(sec["link_roots"], "docs.link_roots", allow_empty=True) if "link_roots" in sec else DEFAULT_DOCS_LINK_ROOTS
+    flags = {k: sec.get(k, d) for k, d in (("check_links", True), ("require_status", True), ("require_status_review", False), ("check_human_followups", True), ("check_spec_trace_active", True))}
+    for k, v in flags.items():
+        if not isinstance(v, bool): raise ConfigError(f"{SIDE_FILE}: docs.{k} must be true or false, got {v!r}")
+    return DocsConfig(kind, req, ext, dec, flags["check_links"], roots, flags["require_status"], flags["require_status_review"], flags["check_human_followups"], flags["check_spec_trace_active"])
 
 
 def validate_generated_dir(data: dict) -> str | None:
     """Validate optional `generated_dir` in `lockstep.yaml` (`docs/generated` or `generated`), else raise ConfigError."""
     raw = data.get("generated_dir")
-    if raw is None:
-        return None
+    if raw is None: return None
     cleaned = raw.strip().strip("/") if isinstance(raw, str) else ""
-    if cleaned not in GENERATED_DIRS:
-        raise ConfigError(f"{SIDE_FILE}: generated_dir must be one of {', '.join(GENERATED_DIRS)}, got {raw!r}")
+    if cleaned not in GENERATED_DIRS: raise ConfigError(f"{SIDE_FILE}: generated_dir must be one of {', '.join(GENERATED_DIRS)}, got {raw!r}")
     return cleaned
 
 
-def _trace_settings(data: dict) -> tuple[str, tuple[str, ...]]:
-    """Return `(trace.untraced_modules, trace.exclude_modules)` from lockstep.yaml; defaults to `('off', ())`."""
-    section = data.get("trace")
-    if section is None:
-        return "off", ()
-    if not isinstance(section, dict):
-        raise ConfigError(f"{SIDE_FILE}: trace must be a mapping")
-    unknown = sorted(str(k) for k in set(section) - {"untraced_modules", "exclude_modules"})
-    if unknown:
-        raise ConfigError(f"{SIDE_FILE}: trace has unknown key {unknown[0]!r}; known: untraced_modules, exclude_modules")
-    raw = section.get("untraced_modules", "off")
+def _trace_settings(data: dict) -> tuple[str, tuple[str, ...], str]:
+    """Return `(trace.untraced_modules, trace.exclude_modules, trace.off_reason)` from lockstep.yaml."""
+    sec = data.get("trace")
+    if sec is None: return "off", (), ""
+    if not isinstance(sec, dict): raise ConfigError(f"{SIDE_FILE}: trace must be a mapping")
+    if unk := sorted(str(k) for k in set(sec) - {"untraced_modules", "exclude_modules", "off_reason"}):
+        raise ConfigError(f"{SIDE_FILE}: trace has unknown key {unk[0]!r}; known: untraced_modules, exclude_modules, off_reason")
+    raw = sec.get("untraced_modules", "off")
     mode = "off" if raw is False else "block" if raw is True else raw
-    if mode not in MODES:
-        raise ConfigError(f"{SIDE_FILE}: trace.untraced_modules is {mode!r}; it must be one of {', '.join(MODES)}")
-    exclude = _rel_str_list(section["exclude_modules"], "trace.exclude_modules", allow_empty=True) if "exclude_modules" in section else ()
-    return str(mode), exclude
+    if mode not in MODES: raise ConfigError(f"{SIDE_FILE}: trace.untraced_modules is {mode!r}; it must be one of {', '.join(MODES)}")
+    excl = _rel_str_list(sec["exclude_modules"], "trace.exclude_modules", allow_empty=True) if "exclude_modules" in sec else ()
+    reason = sec.get("off_reason", "")
+    if reason is not None and (not isinstance(reason, str) or ("off_reason" in sec and not reason.strip())):
+        raise ConfigError(f"{SIDE_FILE}: trace.off_reason must be a non-empty string")
+    return str(mode), excl, (reason or "").strip()
+
+
+def silent_trace_off_issue(root: Path) -> str | None:
+    """Return an actionable message when `openspec/specs/` exists while `checks.trace` is silently `off`."""
+    specs = root / "openspec" / "specs"
+    n = sum(1 for _ in specs.glob("*/spec.md")) if specs.is_dir() else 0
+    if n == 0 or not (root / SIDE_FILE).is_file(): return None
+    try: cfg = load(root)
+    except ConfigError: return None
+    if cfg.mode("trace") == "off" and not cfg.trace_off_reason:
+        return f"openspec/specs/ has {n} spec(s) while checks.trace is off with no trace.off_reason; set `checks.trace: block` or `trace: {{off_reason: \"...\"}}` in {SIDE_FILE}"
+    return None
 
 
 def load(root: Path) -> Config:
     """Read commit-check settings from `root/lockstep.yaml`, filling defaults or raising ConfigError."""
     data = load_lockstep_yaml(root)
-    if data is None:
-        return Config(has_layout_plan=False)
-    prof = parse_profile(data)
-    modes = check_modes(data)
+    if data is None: return Config(has_layout_plan=False)
+    prof, modes = parse_profile(data), check_modes(data)
     sources = data.get("sources") or {}
-    if not isinstance(sources, dict):
-        raise ConfigError(f"{SIDE_FILE}: sources must be a mapping")
+    if not isinstance(sources, dict): raise ConfigError(f"{SIDE_FILE}: sources must be a mapping")
     pattern = sources.get("human_pattern", DEFAULT_HUMAN_PATTERN)
-    if not isinstance(pattern, str) or not pattern:
-        raise ConfigError(f"{SIDE_FILE}: sources.human_pattern must be a non-empty regex string")
-    planning = planning_modes(data)
-    owner = data.get("owner")
-    likec4 = data.get("likec4")
-    max_prod_lines = _max_prod_lines(data)
+    if not isinstance(pattern, str) or not pattern: raise ConfigError(f"{SIDE_FILE}: sources.human_pattern must be a non-empty regex string")
+    owner, likec4 = data.get("owner"), data.get("likec4")
     docmeta_folders, docmeta_exclude = _docmeta_settings(data)
     docs_cfg = parse_docs_settings(data)
     validate_generated_dir(data)
-    trace_untraced, trace_exclude = _trace_settings(data)
+    trace_untraced, trace_exclude, trace_off_reason = _trace_settings(data)
     proto = data.get("prototype_exempt", False)
-    if not isinstance(proto, bool):
-        raise ConfigError(f"{SIDE_FILE}: prototype_exempt must be true or false, not {proto!r}")
+    if not isinstance(proto, bool): raise ConfigError(f"{SIDE_FILE}: prototype_exempt must be true or false, not {proto!r}")
     sizes = _size_settings(data)
     return Config(
-        profile=prof, modes=dict(modes), human_pattern=pattern,
-        owner=str(owner) if owner is not None else None,
+        profile=prof, modes=dict(modes), human_pattern=pattern, owner=str(owner) if owner is not None else None,
         likec4=(str(likec4) if str(likec4).startswith("likec4@") else f"likec4@{likec4}") if likec4 is not None else LIKEC4,
-        planning=planning, has_layout_plan=_has_layout_plan(root, data), max_prod_lines=max_prod_lines,
+        planning=planning_modes(data), has_layout_plan=_has_layout_plan(root, data), max_prod_lines=_max_prod_lines(data),
         addons=_addon_budget(data), total_mode=sizes["total_mode"], addons_mode=sizes["addons_mode"],
         docmeta_folders=docmeta_folders, docmeta_exclude=docmeta_exclude, docs=docs_cfg,
-        trace_untraced_modules=trace_untraced, trace_exclude_modules=trace_exclude,
+        trace_untraced_modules=trace_untraced, trace_exclude_modules=trace_exclude, trace_off_reason=trace_off_reason,
         prototype_exempt=proto, banned_imports=_banned_imports(data),
     )
 
