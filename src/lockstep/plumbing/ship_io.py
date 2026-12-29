@@ -99,10 +99,11 @@ def _windows_git_bash_env(env: dict[str, str], *, platform: str = sys.platform) 
     git_bin = next((c for c in cands if (c / "bash.exe").is_file()), None)
     if git_bin is None:
         return env
-    cur = env.get("PATH") or env.get("Path") or ""
+    cur = next((v for k, v in env.items() if k.lower() == "path"), "")
     if cur.split(";")[0].rstrip("\\").lower() == str(git_bin).rstrip("\\").lower():
         return env
-    return {**env, "PATH": f"{git_bin};{cur}" if cur else str(git_bin)}
+    clean = {k: v for k, v in env.items() if k.lower() != "path"}
+    return {**clean, "PATH": f"{git_bin};{cur}" if cur else str(git_bin)}
 
 
 def run_timed(cmd: list[str] | str, cwd: Path, env: dict[str, str]) -> TimedCheck:

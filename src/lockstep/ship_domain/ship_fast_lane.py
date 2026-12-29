@@ -80,7 +80,7 @@ def _committed_doc_check(repo: Path) -> str | None:
         text = cfg.read_text(encoding="utf-8")
     except OSError:
         return None
-    sec = re.search(r"^ship:[ \t]*\n((?:[ \t]+.*\n?)*)", text, re.M)
+    sec = re.search(r"^ship:[ \t]*\r?\n((?:(?:[ \t]+.*|[ \t]*)\r?\n?)*)", text, re.M)
     m = _DOC_CHECK_RE.search(sec.group(1)) if sec else None
     return m.group(1).strip() if m and m.group(1).strip() else None
 
