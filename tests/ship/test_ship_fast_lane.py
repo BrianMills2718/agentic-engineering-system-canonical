@@ -364,3 +364,23 @@ def test_memory_pressure_wait_runs_before_acquiring_check_slot(
     err = ship._run_tree_check(timeout_run, repo, head, "make check", recheck=True)
     assert err is not None and "memory pressure did not clear" in err
     assert timeout_run.steps == []
+
+
+def test_doc_only_branch_uses_committed_ship_doc_check(tmp_path: Path) -> None:
+    repo = _init_repo(tmp_path, {"lockstep.yaml": 'ship:\n  check: "bash tests/run.sh"\n  doc_check: "lockstep check docs"\n', "docs/g.md": "# G\n", "app.py": "x=1\n"})
+    (repo / "docs/g.md").write_text("# G\nUpdated.\n", encoding="utf-8")
+    _git(repo, "add", "-A"); _git(repo, "commit", "-m", "docs")
+    assert resolve_doc_fast_check(_FakeRun(), repo, "bash tests/run.sh", committed=True) == ("lockstep check docs", True)
+    (repo / "app.py").write_text("x=2\n", encoding="utf-8")
+    _git(repo, "add", "-A"); _git(repo, "commit", "-m", "code")
+    assert resolve_doc_fast_check(_FakeRun(), repo, "bash tests/run.sh", committed=True) == ("bash tests/run.sh", False)
+
+
+def test_windows_git_bash_env_prepends_git_bin(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from lockstep.plumbing.ship_io import _windows_git_bash_env
+
+    (tmp_path / "Git" / "bin").mkdir(parents=True)
+    (tmp_path / "Git" / "bin" / "bash.exe").write_text("", encoding="utf-8")
+    monkeypatch.setattr("shutil.which", lambda n: str(tmp_path / "Git" / "cmd" / "git.exe") if n == "git" else None)
+    assert _windows_git_bash_env({"PATH": r"C:\Windows\System32"}, platform="win32")["PATH"].split(";")[0].lower().endswith(r"\git\bin")
+    assert _windows_git_bash_env({"PATH": "/usr/bin"}, platform="linux") == {"PATH": "/usr/bin"}

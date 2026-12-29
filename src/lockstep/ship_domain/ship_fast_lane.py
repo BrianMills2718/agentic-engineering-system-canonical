@@ -1,6 +1,6 @@
 """Stdlib-only speed and resilience helpers for ship: doc-only fast lane, merge retry, push dedup, and sweep PYTHONPATH.
 
-Status: Active in ship; skips full test suite on doc-only branches and retries transient merge races.
+Status: Active in ship; skips full test suite on doc-only branches (honoring committed ship.doc_check) and retries transient merge races.
 
 Implements: ship-fast-lane/gate-ship-checks-on-memory-admission-and-cap-pytest-xdist-auto-workers
 Implements: ship-fast-lane/rebase-and-recheck-when-the-default-branch-moves-during-the-check
@@ -68,18 +68,29 @@ def _is_doc_only_path(rel_path: str) -> bool:
     return rel_path.endswith(_DOC_ONLY_SUFFIXES) and not rel_path.startswith(_EXCLUDED_DOC_PREFIXES)
 
 
+def _committed_doc_check(repo: Path) -> str | None:
+    """Return committed `ship.doc_check` from `lockstep.yaml` when configured."""
+    cfg = repo / "lockstep.yaml"
+    if not cfg.is_file():
+        return None
+    try:
+        import yaml
+        val = ((yaml.safe_load(cfg.read_text(encoding="utf-8")) or {}).get("ship") or {}).get("doc_check")
+        return val.strip() if isinstance(val, str) and val.strip() else None
+    except Exception:
+        return None
+
+
 def resolve_doc_fast_check(run: Any, repo: Path, check_cmd: str, committed: bool = False) -> tuple[str, bool]:
-    """Return `(cmd, use_fast_slot)`: doc-only branches running `make check` (swapped for `make fast`) or the `committed` check use the fast lane."""
+    """Return `(cmd, use_fast_slot)`: doc-only branches use committed `ship.doc_check`, `make fast`, or the committed check on the fast lane."""
     if (check_cmd != DEFAULT_CHECK and not committed) or os.environ.get("SHIP_DOC_FAST", "1") == "0":
         return check_cmd, False
     changed = _changed_files_from_base(repo)
     if not changed or not all(_is_doc_only_path(path) for path in changed):
         return check_cmd, False
-    if check_cmd == DEFAULT_CHECK and _has_fast_target(repo):
-        run.say(f"ship: doc-only change ({len(changed)} files); using `{FAST_CHECK_CMD}` on fast lane")
-        return FAST_CHECK_CMD, True
-    run.say(f"ship: doc-only change ({len(changed)} files); using `{check_cmd}` on fast lane")
-    return check_cmd, True
+    chosen = _committed_doc_check(repo) or (FAST_CHECK_CMD if check_cmd == DEFAULT_CHECK and _has_fast_target(repo) else check_cmd)
+    run.say(f"ship: doc-only change ({len(changed)} files); using `{chosen}` on fast lane")
+    return chosen, True
 
 
 def merge_pr_with_retry(
