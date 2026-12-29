@@ -2,7 +2,7 @@
 
 Guard mode order: `guard.<feature>`, then `guard.mode` in `lockstep.yaml` (no env-var overrides), then defaults (`derived_targets` blocks, `spec_first` defaults `off`, others warn unless matched by `fixed:`). Logs outside the checkout (`log_dir()`); `--would-block [--days 14]` summarizes counts.
 
-Status: Active in PreToolUse hooks (Claude, Codex, Antigravity); blocks derived targets (including gitignored `docs/generated/*`, `.importlinter`, and shell writes to marked blocks), enforces opt-in `guard.spec_first` on new governed behaviors, warns on layout, and delegates opt-in briefs to `file_brief`.
+Status: Active in PreToolUse hooks (Claude, Codex, Antigravity); blocks direct-edit writes to derived targets (including gitignored `docs/generated/*` and `.importlinter`), enforces opt-in `guard.spec_first` on new governed behaviors, warns on direct-edit misplaced docs and layout, skips noisy shell guesses for `document_homes`/`derived_targets` (2026-12-29 Q71 cut), and delegates opt-in briefs to `file_brief`.
 
 Implements: edit-guard/a-refusal-lists-the-files-the-plan-allows
 Implements: edit-guard/antigravity-cli-hooks-run-lockstep-guard-refresh-and-session-start
@@ -155,19 +155,15 @@ def _projected_block_reason(rel: str, rows: list[dict], call: dict, path: Path |
     return None
 
 
-def _shell_or_importlinter_reason(root: Path, rel: str, call: dict) -> str | None:
+def _importlinter_reason(root: Path, rel: str) -> str | None:
     if rel == ".importlinter" and (root / ".importlinter").is_file():
         if "Generated from docs/architecture/*.c4" in (root / ".importlinter").read_text(encoding="utf-8", errors="replace")[:200]:
             return ".importlinter is generated from docs/architecture/*.c4; edit the .c4 diagram instead, then run `uv run lockstep check arch gen`."
-    if shell_command(call) is not None and (target := root / rel).is_file():
-        body = target.read_text(encoding="utf-8", errors="replace")
-        if "<!-- lockstep " in body or "Requirement text (generated):" in body:
-            return f"{rel} contains Lockstep-generated block(s); edit the owning source instead of overwriting via shell."
     return None
 
 
 def _derived_target_reason(root: Path, rel: str, call: dict, path: Path | None = None) -> str | None:
-    """Refusal reason when an edit/shell write touches a derived `generated/` file or `<!-- lockstep facts: -->` block."""
+    """Refusal reason when a direct edit touches a derived `generated/` file or `<!-- lockstep facts: -->` block."""
     from lockstep.plumbing.side_file import SIDE_FILE, _read
     try:
         raw = _read(root) or {}
@@ -186,9 +182,7 @@ def _derived_target_reason(root: Path, rel: str, call: dict, path: Path | None =
         return (f"{rel} is generated output (never edit by hand). Edit the owning source in `openspec/specs/` or "
                 "`lockstep.yaml`, then run `uv run lockstep check project`.")
     if not rows:
-        return _shell_or_importlinter_reason(root, rel, call) or (
-            None if shell_command(call) is not None else (_markdown_marker_reason(rel, call, path) or derived_docstring_reason(rel, call, path))
-        )
+        return _importlinter_reason(root, rel) or _markdown_marker_reason(rel, call, path) or derived_docstring_reason(rel, call, path)
     return _projected_block_reason(rel, rows, call, path)
 
 
@@ -208,13 +202,6 @@ def _derived_outcome(root: Path, rel: str, reason: str, record: dict) -> dict | 
     blocking = blocks(root, rel, feature="derived_targets")
     log(root, {**record, "decision": "deny" if blocking else "would_block"})
     return _out("deny", reason) if blocking else _out("allow", None, WARN_PREFIX + reason)
-
-
-def _shell_derived_refusal(root: Path, targets: list[str], call: dict) -> dict | None:
-    if _feature_mode(root, "derived_targets") == "off":
-        return None
-    return _first_deny((lambda r=rel: _derived_outcome(root, r, d, {"tool": call.get("tool_name"), "files": [r], "why": "derived_target"})
-                        if (d := _derived_target_reason(root, r, call)) else None) for rel in targets)
 
 
 def _first_deny(steps) -> dict | None:
@@ -289,7 +276,7 @@ def _shell_planned_outcome(call: dict, root: Path, named: list[tuple[str, str]],
 
 
 def decide_shell(call: dict, command: str) -> dict | None:
-    """Guard shell writes: derived targets, unplanned files, planned shell writes, and document_homes (deny beats warn)."""
+    """Guard shell writes for spec_first, unplanned files, and planned shell writes (document_homes/derived_targets stay direct-edit only)."""
     from lockstep.plumbing.layout_io import target
 
     cwd = Path(call.get("cwd") or os.getcwd())
@@ -298,29 +285,18 @@ def decide_shell(call: dict, command: str) -> dict | None:
     if active is None or _guard_is_off(active):
         return None
     targets = _shell_write_targets(active, cwd, command)
-    def _homes() -> dict | None:
-        return _first_deny(
-            (lambda r=rel: _home_refusal(active, r, {"tool": call.get("tool_name"), "files": [r], "why": "document_home"},
-                                         has_layout=root is not None, check_ignored=False)) for rel in targets
-        )
     def _spec_first() -> dict | None:
         return _first_deny(
             (lambda r=rel: _spec_first_refusal(active, r, active / r, {"tool": call.get("tool_name"), "files": [r], "why": "spec_first"}))
             for rel in targets
         )
     if root is None:
-        return _first_deny([
-            lambda: _shell_derived_refusal(active, targets, call),
-            _spec_first,
-            lambda: _shell_unplanned(call, active, targets),
-            _homes,
-        ])
+        return _first_deny([_spec_first, lambda: _shell_unplanned(call, active, targets)])
     named = [(a["locator"]["exact_path"], a["id"]) for a in target(root).get("planned_artifacts") or []
              if a.get("locator", {}).get("exact_path")
              and (a["locator"]["exact_path"] in command or a["locator"]["exact_path"] in targets)]
-    outcome = _first_deny([lambda: _shell_derived_refusal(root, targets, call), _spec_first,
-                           lambda: _shell_unplanned(call, root, targets),
-                           lambda: _shell_planned_outcome(call, root, named, targets), _homes])
+    outcome = _first_deny([_spec_first, lambda: _shell_unplanned(call, root, targets),
+                           lambda: _shell_planned_outcome(call, root, named, targets)])
     if outcome is None and not named and targets:
         log(root, {"tool": call.get("tool_name"), "files": targets, "decision": "pass", "why": "shell_write_unruled"})
     return outcome

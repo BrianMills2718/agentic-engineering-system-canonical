@@ -491,8 +491,8 @@ def test_layout_free_repo_blocks_generated_edits_and_allows_normal_python_edits(
                                      "old_string": "# ", "new_string": "# hacked "})
         assert denied["permissionDecision"] == "deny", rel
         assert "openspec/specs/" in denied["permissionDecisionReason"], rel
-    shell_denied = hook(root, "Bash", {"command": "echo hacked > docs/generated/wiki/core.md"})
-    assert shell_denied["permissionDecision"] == "deny"
+    assert decide({"cwd": str(root), "tool_name": "Bash",
+                   "tool_input": {"command": "echo hacked > docs/generated/wiki/core.md"}}) is None
     allowed = decide({"cwd": str(root), "tool_name": "Write",
                       "tool_input": {"file_path": str(root / "src/brand_new.py"), "content": '"""New module."""\n'}})
     assert allowed is None or allowed.get("hookSpecificOutput", {}).get("permissionDecision") != "deny"
@@ -530,7 +530,8 @@ def test_layout_free_guard_regressions(tmp_path, monkeypatch):
     assert decide({"cwd": str(root), "tool_name": "Bash",
                    "tool_input": {"command": "sed -n 1,5p .venv/pkg/mod.py"}}) is None
 
-    # 3. Misplaced Markdown file outside document_homes triggers a document_home warning/refusal on both Write and Bash.
+    # 3. Misplaced Markdown file outside document_homes triggers a document_home warning/refusal on Write,
+    #    while Bash shell commands do not trigger document_home heuristics (2026-12-29 Q71 telemetry cut).
     stray = decide({"cwd": str(root), "tool_name": "Write",
                     "tool_input": {"file_path": str(root / "stray.md"), "content": "# stray\n"}})
     assert stray is not None and "document_homes" in (
@@ -539,10 +540,7 @@ def test_layout_free_guard_regressions(tmp_path, monkeypatch):
     )
     stray_sh = decide({"cwd": str(root), "tool_name": "Bash",
                        "tool_input": {"command": "cat > stray.md <<'EOF'\n# stray\nEOF"}})
-    assert stray_sh is not None and "document_homes" in (
-        stray_sh["hookSpecificOutput"].get("permissionDecisionReason")
-        or stray_sh["hookSpecificOutput"].get("additionalContext") or ""
-    )
+    assert stray_sh is None
 
     # 4. Passing call in a layout-free repo is logged by _log_pass.
     monkeypatch.setattr(sys, "argv", ["lockstep-hook"])
@@ -590,8 +588,8 @@ def test_antigravity_pretooluse_logs_and_enforces_derived_targets_and_requiremen
     allowed = call_agy("edit_file", {"Path": str(root / "src/app.py")})
     assert allowed == {"decision": "allow"}
 
-    shell_denied = call_agy("run_command", {"CommandLine": "echo hacked > generated/wiki/core.md"})
-    assert shell_denied["decision"] == "deny"
+    shell_allowed = call_agy("run_command", {"CommandLine": "echo hacked > generated/wiki/core.md"})
+    assert shell_allowed["decision"] == "allow"
 
     logged = [json.loads(line) for p in log_folder.glob("hook-*.jsonl") for line in p.read_text().splitlines()]
     assert len(logged) == 3 and logged[0]["decision"] == "deny" and logged[1]["decision"] == "pass"
@@ -1049,13 +1047,13 @@ def test_editing_inside_arch_diagram_or_specs_block_is_refused_and_outside_is_al
     assert deny_specs is not None and deny_specs["hookSpecificOutput"]["permissionDecision"] == "deny"
     assert "lockstep:specs:start" in deny_specs["hookSpecificOutput"]["permissionDecisionReason"]
 
-    # Shell overwrite of a file with generated markers is also denied.
-    deny_shell = decide({
+    # Shell commands skip derived_target heuristics at edit time (2026-12-29 Q71 cut; pre-push/ship enforce deterministically).
+    shell_pass = decide({
         "tool_name": "Bash",
         "cwd": str(tmp_path),
         "tool_input": {"command": "echo hacked > docs/architecture/arc42.md"},
     })
-    assert deny_shell is not None and deny_shell["hookSpecificOutput"]["permissionDecision"] == "deny"
+    assert shell_pass is None
 
     # Direct edit to generated .importlinter is denied.
     il = tmp_path / ".importlinter"

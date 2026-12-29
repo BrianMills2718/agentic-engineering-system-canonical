@@ -30,19 +30,19 @@ status: current
 - **Automated verification (native Windows, 2026-12-29 at `1a1eb27b`):**
   - `uv run --all-extras python -m lockstep.plumbing.verify` + `lockstep doctor`: `mypy src/` 0 issues across 94 source files, `arch-check` 0 broken contracts across all nested CLI/domain behavior modules in `model.c4`/`.importlinter` and 4 zoomed `arc42.md` Mermaid views, `seams` 0 findings, `maintainability` 0 new findings under blocking `13,750`-line core cap (`13,738` core lines, `banned_imports` `allow: []` across core domains and five add-ons; all six add-on folders under the `2,500`-line per-add-on cap), `planning check` (`spectrum` + `plan-review` + `guard.spec_first`) 0 blocking findings (23 terms), `check-trace` 0 findings, `lockstep doctor` `5/5` (`warn=0 fail=0`), and full pytest suite passing via `ship`.
   - `lockstep check docs` on canonical itself (`checks.docs: block`): 0 findings covering required `docs/` files, clean `docs/architecture/` and `docs/decisions/`, zero `wiki/` files, zero broken relative Markdown links, and 100% `Status:` coverage.
-- **Live 7-day dogfood telemetry snapshot (`lockstep feedback digest --days 7` & `lockstep telemetry --days 7`, 2026-12-22 to 2026-12-29):**
-  - Observed `6` days across `9` local repositories (`11,168` hook events, `343` gate verdicts, `corrupt=0`, hook latency `median=63ms`, `p95=2517ms`).
-  - Blocking check firings: `maintainability` (`99` blocks across consumer repos catching duplicate-code and complexity regressions), `project` (`26` stale-doc blocks), `trace` (`6`), `docs` (`5`), `arch` (`3` invalid LikeC4 diagrams), `changed` (`2`).
-  - Surfaced cut candidates (pending `>= 10`-task confirmation and labeling of `34` unlabeled groups): `guard:derived_target` (`7` firings: `3` catch, `3` false alarm = `50%`, `1` unlabeled) and `guard:document_home` (`17` firings: `0` catch, `7` false alarm = `100%` labeled, `10` unlabeled).
+- **Live 7-day dogfood telemetry verdict (`Q71` closed, 2026-12-23 to 2026-12-29):**
+  - Fully labeled all `50` groups (`observed_days=7`, `unlabeled=0`, `corrupt=0`, `11,168` hook events, `343` gate verdicts, hook latency `median=63ms`, `p95=2517ms`).
+  - **Kept (`100%` true catches):** `check:maintainability` (`101/101`), `check:project` (`26/26`), `check:trace` (`6/6`), `check:docs` (`5/5`), `check:arch` (`3/3`), `check:changed` (`2/2`), `guard:unplanned` (`1/1`), `ship:check-choice` (`1/1`), and direct-edit `guard:derived_target` (`4/4`).
+  - **Cut immediately per `docs/GOAL.md` thresholds ([DECISIONS.md](decisions/DECISIONS.md#2026-12-29--close-q71-7-day-telemetry-evaluation-drop-noisy-bash-guard-heuristics-and-default-plan-fidelity-to-off)):** removed `Bash` shell path-guessing from `guard:document_home` (`17/17 = 100%` false alarms) and `guard:derived_target` (`3/3 = 100%` false alarms on `Bash`), and set `addons.plan-fidelity.mode: off` (`92` warns + `20` infra errors, `0` catches), reclaiming core lines below `13,750`.
 - **Autonomous staged-pipeline pilot & clean-room benchmark findings (2026-12-29):**
   - Three end-to-end Tier 2 small-task pilot runs (isolated worktree -> coding agent + deterministic checks -> independent fresh-context cross-model review bound to exact commit SHA -> pinned `1a1eb27b` `ship`) merged `3/3` cleanly with `0` false stops and `100%` manual diff audit pass.
   - Across a 5-capability clean-room reproduction suite (re-checking one clarified spec plus three larger multi-file capabilities), fresh-context cross-model review achieved `100%` precision on the three committed runs (passing a `4/4` 100%-held-out run and catching exact held-out spec defects on both failing runs before held-out tests ran), and clarifying one undocumented null-normalization detail in a spec moved held-out pass rate from `75%` (`3/4`) to `100%` (`4/4`), while undocumented internal dict keys/fields drove the majority of failures on larger tasks.
-- **Honest benchmark status:** Controlled synthetic coding-agent benchmarks (`ledgerflow`, `v2-large`, `v3-stress`) have **not yet proved** outcome lift over plain coding; live dogfood evaluation (`Q71`) remains open pending `>= 7` observed days and labeling of the `34` unlabeled groups against pre-declared keep/cut thresholds (`0` real catches in `>= 20` firings or `> 30%` false-alarm rate).
+- **Honest benchmark status:** Controlled synthetic coding-agent benchmarks (`ledgerflow`, `v2-large`, `v3-stress`) have **not yet proved** outcome lift over plain coding; live 7-day dogfood evaluation (`Q71`) closed after proving core deterministic check catches and cutting all three noisy features.
 
 ## 5. Known Limits & Open Questions for Review
 
-- **Core line budget (now blocking):** After the 2026-12-26 structural refactor and 2026-12-27/28 additions (`repo_doctor`, `plan_contract`, `file_brief`, `feedback_triage`, `semantic_spectrum`, `plan_review`, `plan_workflow`), core production code sits under a blocking `13,750`-line ceiling (`13,738` core lines, down from `16,587`) enforced at `maintainability.total_mode: block`.
-- **Consumer repo rollout status:** Three consumer repositories are upgraded and verified at canonical pin `1a1eb27b` (`lockstep doctor` `5/5 PASS`), while two other active local checkouts with in-flight work were left untouched; new AES features remain paused until live `Q71` telemetry evaluation settles keep/cut decisions.
+- **Core line budget (now blocking):** After the 2026-12-26 structural refactor, 2026-12-27/28 additions, and 2026-12-29 `Q71` shell-guard cuts, core production code sits comfortably under the blocking `13,750`-line ceiling (`maintainability.total_mode: block`, down from `16,587`).
+- **Consumer repo rollout status:** Three consumer repositories are upgraded and verified at canonical pin (`lockstep doctor` `5/5 PASS`), with `Q71` telemetry cuts landed (`Bash` guard heuristics dropped, `plan-fidelity: off`); two other active local checkouts with in-flight work were left untouched.
 
 ### Active Open Questions (Projected from `docs/planning/open-questions.json`)
 
@@ -54,6 +54,6 @@ status: current
 | --- | --- | --- | --- |
 | Q25 | open | agent | Fresh-user default session hook loading and sync parity |
 | Q59 | closed | agent | Next switchable add-on after worktree-cleanup |
-| Q71 | open | agent | Live dogfood outcome evaluation (real catches vs. false alarms) |
+| Q71 | closed | agent | Live dogfood outcome evaluation (real catches vs. false alarms) |
 
 <!-- /lockstep facts: projection-open-questions -->

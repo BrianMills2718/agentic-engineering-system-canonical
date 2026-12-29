@@ -33,7 +33,7 @@ addons:
     - docs/generated/wiki/results.md
     - docs/generated/plan-review.md
   plan-fidelity:
-    mode: warn
+    mode: off
     require_plan_lines: 60
   semantic-spectrum:
     mode: block
