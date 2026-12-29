@@ -68,17 +68,21 @@ def _is_doc_only_path(rel_path: str) -> bool:
     return rel_path.endswith(_DOC_ONLY_SUFFIXES) and not rel_path.startswith(_EXCLUDED_DOC_PREFIXES)
 
 
+_DOC_CHECK_RE = re.compile(r"^[ \t]+doc_check:[ \t]*['\"]?([^'\"\r\n#]+?)['\"]?[ \t]*(?:#.*)?$", re.M)
+
+
 def _committed_doc_check(repo: Path) -> str | None:
     """Return committed `ship.doc_check` from `lockstep.yaml` when configured."""
     cfg = repo / "lockstep.yaml"
     if not cfg.is_file():
         return None
     try:
-        import yaml
-        val = ((yaml.safe_load(cfg.read_text(encoding="utf-8")) or {}).get("ship") or {}).get("doc_check")
-        return val.strip() if isinstance(val, str) and val.strip() else None
-    except Exception:
+        text = cfg.read_text(encoding="utf-8")
+    except OSError:
         return None
+    sec = re.search(r"^ship:[ \t]*\n((?:[ \t]+.*\n?)*)", text, re.M)
+    m = _DOC_CHECK_RE.search(sec.group(1)) if sec else None
+    return m.group(1).strip() if m and m.group(1).strip() else None
 
 
 def resolve_doc_fast_check(run: Any, repo: Path, check_cmd: str, committed: bool = False) -> tuple[str, bool]:
