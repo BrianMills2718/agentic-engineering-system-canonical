@@ -90,11 +90,26 @@ def record_pass(repo: Path, tree: str, check: str, head: str) -> None:
         fh.write(json.dumps(entry) + "\n")
 
 
+def _windows_git_bash_env(env: dict[str, str], *, platform: str = sys.platform) -> dict[str, str]:
+    """On Windows, prepend Git Bash's bin dir so `bash` avoids the retired WSL System32\\bash.exe stub."""
+    if platform != "win32":
+        return env
+    git_exe = shutil.which("git")
+    cands = [Path(r"C:\Program Files\Git\bin")] + ([Path(git_exe).resolve().parent.parent / "bin"] if git_exe else [])
+    git_bin = next((c for c in cands if (c / "bash.exe").is_file()), None)
+    if git_bin is None:
+        return env
+    cur = env.get("PATH") or env.get("Path") or ""
+    if cur.split(";")[0].rstrip("\\").lower() == str(git_bin).rstrip("\\").lower():
+        return env
+    return {**env, "PATH": f"{git_bin};{cur}" if cur else str(git_bin)}
+
+
 def run_timed(cmd: list[str] | str, cwd: Path, env: dict[str, str]) -> TimedCheck:
     """Run `cmd` with stderr merged into stdout, stamping each output line with elapsed seconds."""
     started = time.monotonic()
     proc = subprocess.Popen(
-        cmd, cwd=cwd, env={**env, "PYTHONUNBUFFERED": "1"}, text=True, encoding="utf-8", errors="replace", bufsize=1,
+        cmd, cwd=cwd, env=_windows_git_bash_env({**env, "PYTHONUNBUFFERED": "1"}), text=True, encoding="utf-8", errors="replace", bufsize=1,
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
     )
     assert proc.stdout is not None
