@@ -83,6 +83,7 @@ class DocsConfig:
     link_roots: tuple[str, ...] = DEFAULT_DOCS_LINK_ROOTS
     require_status: bool = True
     require_status_review: bool = False
+    check_human_followups: bool = True
 
 
 @dataclass(frozen=True)
@@ -311,7 +312,7 @@ def _docmeta_settings(data: dict) -> tuple[tuple[str, ...], tuple[str, ...]]:
     return folders, exclude
 
 
-_DOCS_KEYS = frozenset({"repo_kind", "required_files", "architecture_allow_extra", "decisions_allow_extra", "check_links", "link_roots", "require_status", "require_status_review"})
+_DOCS_KEYS = frozenset({"repo_kind", "required_files", "architecture_allow_extra", "decisions_allow_extra", "check_links", "link_roots", "require_status", "require_status_review", "check_human_followups"})
 _REPO_KINDS = ("software", "research")
 
 
@@ -339,10 +340,11 @@ def parse_docs_settings(data: dict) -> DocsConfig:
     check_links = section.get("check_links", True)
     require_status = section.get("require_status", True)
     require_status_review = section.get("require_status_review", False)
-    for flag_name, flag_val in (("check_links", check_links), ("require_status", require_status), ("require_status_review", require_status_review)):
+    check_human_followups = section.get("check_human_followups", True)
+    for flag_name, flag_val in (("check_links", check_links), ("require_status", require_status), ("require_status_review", require_status_review), ("check_human_followups", check_human_followups)):
         if not isinstance(flag_val, bool):
             raise ConfigError(f"{SIDE_FILE}: docs.{flag_name} must be true or false, got {flag_val!r}")
-    return DocsConfig(repo_kind, required, extra, decisions_extra, check_links, link_roots, require_status, require_status_review)
+    return DocsConfig(repo_kind, required, extra, decisions_extra, check_links, link_roots, require_status, require_status_review, check_human_followups)
 
 
 def validate_generated_dir(data: dict) -> str | None:

@@ -202,3 +202,48 @@ def test_modified_governed_code_requires_status_review_or_attestation(tmp_path, 
     subprocess.run(["git", "-C", str(repo), "checkout", "-qb", "feat/updated", "main"], check=True)
     _write(repo, "src/pkg/feature.py", '"""Feature.\n\nStatus: Active; returns 2 now.\n"""\n\ndef run():\n    return 2\n')
     assert run(["docs", "--repo", str(repo)]) == 0
+
+
+@pytest.mark.req("check-docs/ungrounded-human-follow-up-blocks-while-linked-or-runtime-action-passes")
+def test_human_followups_require_grounded_link_or_runtime_action(tmp_path, capsys):
+    repo = _make_clean_repo(tmp_path)
+    _write(
+        repo,
+        "docs/GOAL.md",
+        "# Goal\n\n## Human Follow-Ups (Tracked, Non-Blocking)\n\n"
+        "- Pick one project from the Track 3 shortlist.\n",
+    )
+    assert run(["docs", "--repo", str(repo)]) == 1
+    out = capsys.readouterr().out
+    assert "ungrounded_human_followup" in out and "docs/GOAL.md:5" in out
+
+    # Linking a nonexistent file fails closed via broken_link.
+    _write(
+        repo,
+        "docs/GOAL.md",
+        "# Goal\n\n## Human Follow-Ups\n\n"
+        "- Pick one project from the [shortlist](planning/missing.md).\n",
+    )
+    assert run(["docs", "--repo", str(repo)]) == 1
+    assert "broken_link" in capsys.readouterr().out
+
+    # Grounding with an existing relative file, external URL, [runtime-action], or None passes cleanly.
+    _write(repo, "docs/planning/shortlist.md", "# Shortlist\n")
+    _write(
+        repo,
+        "docs/GOAL.md",
+        "# Goal\n\n## Human Follow-Ups\n\n"
+        "- Pick one project from the\n  [shortlist](planning/shortlist.md).\n"
+        "- Track rollout in [Example PLAN](https://github.com/example/repo/blob/main/docs/PLAN.md).\n"
+        "- [runtime-action] Inspect the live 7-day digest before raising concurrency.\n",
+    )
+    assert run(["docs", "--repo", str(repo)]) == 0
+    assert "RESULT docs findings=0 exit=0" in capsys.readouterr().out
+
+    # Opt-out via committed lockstep.yaml setting passes; non-boolean exits 2.
+    _write(repo, "docs/GOAL.md", "# Goal\n\n## Human Follow-Ups\n\n- Unlinked item.\n")
+    _write(repo, "lockstep.yaml", "schema: lockstep.side.v1\nchecks:\n  docs: block\ndocs:\n  check_human_followups: false\n")
+    assert run(["docs", "--repo", str(repo)]) == 0
+    capsys.readouterr()
+    _write(repo, "lockstep.yaml", "schema: lockstep.side.v1\nchecks:\n  docs: block\ndocs:\n  check_human_followups: maybe\n")
+    assert run(["docs", "--repo", str(repo)]) == 2

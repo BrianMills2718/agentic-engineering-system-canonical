@@ -65,3 +65,15 @@ Source: Brian, 2026-12-23: "Yes proceed" (tightening per-file `Status-unchanged:
 - **GIVEN** a git repository with `checks: {docs: block}`, `docs: {require_status_review: true}`, and `governed: [src/pkg/]` where a feature branch modifies Python code in `src/pkg/feature.py` without changing its `Status:` line
 - **WHEN** `lockstep check docs` runs before updating `Status:`, again with an attestation naming a different file (`Status-unchanged: other.py — unrelated refactor only`), again after a docstring-only edit, again after adding `Status-unchanged: feature.py — internal refactor without behavior change` in a commit message, and again after updating `Status:`
 - **THEN** both the unmodified-`Status:` code change and the wrong-file attestation exit 1 naming `status_not_reviewed` and `src/pkg/feature.py`, while docstring-only edits, a matching per-file `Status-unchanged:` attestation (3+ words), or an updated `Status:` line all exit 0
+
+### Requirement: Docs check requires grounded human follow-ups
+
+When `checks.docs` is enabled and `docs.check_human_followups` is `true` (the default; setting `check_human_followups: false` disables it; non-boolean values SHALL exit 2), `lockstep check docs` SHALL scan non-ignored Markdown files under `docs.link_roots` outside fenced code blocks for any heading starting with `Human Follow-Up` or `Human Follow-Ups` (case-insensitive, with optional hyphen/space and suffix), and SHALL verify that every list item under that section (joining indented continuation lines; excluding `None` placeholders) contains either a grounded locator (a Markdown link `[label](target)` / `[label][ref]` outside inline code, whose relative targets are verified on disk by `check_links`, or an `http(s)://` URL) or an explicit `[runtime-action]` marker. Any ungrounded list item SHALL be reported as `ungrounded_human_followup` naming the file, line number, and recovery guidance.
+
+Source: Brian, 2026-12-29: "i approve" (approving fail-closed enforcement against phantom human follow-ups citing nonexistent artifacts or stranded cross-repo milestones).
+
+#### Scenario: Ungrounded human follow-up blocks while linked or runtime-action passes
+
+- **GIVEN** a repository with `checks: {docs: block}` whose `docs/GOAL.md` has a `## Human Follow-Ups` bullet asking the owner to pick from an unlinked shortlist (`Pick one project from the Track 3 shortlist.`)
+- **WHEN** `lockstep check docs` runs on the bare prose bullet, again after linking a nonexistent file `[shortlist](planning/missing.md)`, again after creating `docs/planning/shortlist.md` and linking it alongside a `[runtime-action]` bullet and an external URL bullet, and again with `docs: {check_human_followups: false}` on the bare bullet
+- **THEN** the bare prose bullet exits 1 with `ungrounded_human_followup`, the nonexistent-file link exits 1 with `broken_link`, and both the grounded bullets (existing relative link, external URL, `[runtime-action]`) and the `check_human_followups: false` setting exit 0
