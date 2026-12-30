@@ -1,14 +1,16 @@
 """Trace check: every requirement has an implementer, every scenario a test, and no ID is unknown.
 
-Status: Active in verify and pre-push; `untraced_modules` reporting is configurable per repo.
+Status: Active in verify and pre-push; flags missing configured/default source folders, supports per-spec `trace.specs` overrides, and configurable `untraced_modules`.
 
 Implements: check-trace/trace-a-marked-quote-matches-its-requirement
 Implements: check-trace/trace-can-flag-untraced-public-source-modules
 Implements: check-trace/trace-comment-lines-in-configured-files-implement-requirements
 Implements: check-trace/trace-every-requirement-has-an-implementer
 Implements: check-trace/trace-every-scenario-has-a-test
+Implements: check-trace/trace-flags-missing-source-folders-when-python-packages-or-configured-paths-exist
 Implements: check-trace/trace-ids-from-changes-in-progress-are-known
 Implements: check-trace/trace-source-folders-are-configurable
+Implements: check-trace/trace-supports-per-spec-mode-overrides-in-lockstep-yaml
 Implements: check-trace/trace-test-folders-are-configurable
 Implements: check-trace/trace-unknown-ids-fail
 """
@@ -17,9 +19,12 @@ import ast
 from dataclasses import dataclass
 from fnmatch import fnmatch
 from pathlib import Path
+import re
+import subprocess
 
-from lockstep.plumbing.openspec_io import _param_req_markers, implementers, implements, req_markers, source_dirs
-from lockstep.plumbing.openspec_io import read_plan
+from lockstep.plumbing.openspec_io import (
+    Plan, _param_req_markers, implementers, implements, missing_source_dirs, normal, read_plan, req_markers, source_dirs,
+)
 
 # A quote's state, other than current, and the finding it gives.
 QUOTE_FINDINGS = {"stale": "stale-quote", "unknown": "unknown", "unclosed": "unclosed-quote"}
@@ -53,7 +58,13 @@ def check(root: Path) -> list[Finding]:
     tests = req_markers(root)
     implemented = {i for i, _ in impl}
     tested = {i for i, _, _ in tests}
-    findings = [Finding("unimplemented", r, w) for r, w in plan.requirements.items() if r not in implemented]
+    findings = []
+    if plan.requirements:
+        missing, cands = missing_source_dirs(root)
+        if missing:
+            hint = f"set [tool.lockstep] source = {cands!r} in pyproject.toml" if cands else "fix [tool.lockstep] source in pyproject.toml"
+            findings.append(Finding("missing-source-dir", ",".join(missing), hint))
+    findings += [Finding("unimplemented", r, w) for r, w in plan.requirements.items() if r not in implemented]
     findings += [Finding("untested", s, w) for s, w in plan.scenarios.items() if s not in tested]
     findings += [Finding("unknown", i, w) for i, w in impl if i not in known_requirements]
     findings += [Finding("unknown", i, w) for i, w, _ in tests if i not in known_scenarios]
@@ -85,14 +96,19 @@ def untraced_modules(root: Path, exclude: tuple[str, ...] = ()) -> list[Finding]
                 findings.append(Finding("untraced-module", module, rel))
     return findings
 
+def split_by_spec_mode(findings: list[Finding], default_mode: str, spec_modes: dict[str, str]) -> tuple[list[Finding], list[Finding]]:
+    """Split trace findings into `(blocking, warnings)` using optional per-capability `trace.specs` overrides."""
+    if not spec_modes: return (findings, []) if default_mode == "block" else ([], findings) if default_mode == "warn" else ([], [])
+    blocking, warnings = [], []
+    for f in findings:
+        cap = f.id.split("/", 1)[0] if "/" in f.id else ""
+        mode = ("block" if "block" in spec_modes.values() else default_mode) if f.kind == "missing-source-dir" else spec_modes.get(cap, default_mode)
+        if mode == "block": blocking.append(f)
+        elif mode == "warn": warnings.append(f)
+    return blocking, warnings
+
+
 # --- Marked requirement quotes (formerly checks/quotes.py) ---
-
-from dataclasses import dataclass
-from pathlib import Path
-import re
-import subprocess
-
-from lockstep.plumbing.openspec_io import Plan, normal, read_plan
 
 START = re.compile(r"<!--[ \t]*lockstep quote:[ \t]*(\S+?)[ \t]*-->")
 END = re.compile(r"<!--[ \t]*/lockstep quote[ \t]*-->")

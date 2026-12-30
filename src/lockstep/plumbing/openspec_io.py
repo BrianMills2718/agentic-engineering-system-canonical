@@ -167,6 +167,16 @@ def source_dirs(root: Path) -> list[Path]:
     return [root / name for name in names]
 
 
+def missing_source_dirs(root: Path) -> tuple[list[str], list[str]]:
+    """Return `(missing_names, candidate_pkgs)` when configured `source` dirs (or default `src` beside top-level Python packages) do not exist."""
+    raw = _tool_table(root).get("source")
+    names = [str(n) for n in raw] if isinstance(raw, list) and raw else ["src"]
+    missing = [n for n in names if not (root / n).is_dir()]
+    if not missing: return [], []
+    cands = sorted(p.name for p in root.iterdir() if p.is_dir() and not p.name.startswith(".") and p.name != "tests" and (p / "__init__.py").is_file())
+    return (missing, cands) if (raw is not None or cands) else ([], [])
+
+
 def test_dirs(root: Path) -> list[Path]:
     """Return configured test folders, defaulting to the repository's tests folder.
 

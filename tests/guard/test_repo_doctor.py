@@ -92,6 +92,14 @@ def test_doctor_passes_healthy_repo_and_worktree_and_flags_defects(tmp_path: Pat
     cfg_path.write_text(cfg_path.read_text(encoding="utf-8").replace("docs: off", "docs: off\n  trace: block"), encoding="utf-8")
     assert {r.name: r for r in diagnose(silent)}["trace-guard"].status == "PASS"
 
+    # Missing default src/ alongside real top-level package fails trace-guard with actionable pyproject fix.
+    (silent / "my_pkg").mkdir()
+    (silent / "my_pkg" / "__init__.py").write_text("", encoding="utf-8")
+    res_src_miss = {r.name: r for r in diagnose(silent)}
+    assert res_src_miss["trace-guard"].status == "FAIL" and "my_pkg" in (res_src_miss["trace-guard"].fix or "")
+    (silent / "pyproject.toml").write_text('[tool.lockstep]\nsource = ["my_pkg"]\n', encoding="utf-8")
+    assert {r.name: r for r in diagnose(silent)}["trace-guard"].status == "PASS"
+
     # 4. Malformed lockstep.yaml fails config check.
     bad_cfg = _init_git(tmp_path / "badcfg")
     (bad_cfg / "lockstep.yaml").write_text("schema: wrong.v0\nchecks:\n  docs: invalid_mode\n", encoding="utf-8")

@@ -169,3 +169,54 @@ def test_req_marker_inside_pytest_param_is_reported(repo):
     findings = check(repo)
     param_findings = [f for f in findings if f.kind == "param-req-marker" and f.id == "core/it-works"]
     assert len(param_findings) == 2 and all("tests/test_param.py:" in f.where for f in param_findings), findings
+
+
+@pytest.mark.req("check-trace/trace-reports-missing-source-dir-for-omitted-default-src-or-missing-configured-folder")
+def test_trace_reports_missing_source_dir(tmp_path):
+    from lockstep.checks_cli import run as check_run
+
+    # Case 1: omitted [tool.lockstep] source (default src missing) alongside real top-level package my_pkg/
+    r1 = tmp_path / "pkg_repo"
+    write(r1, "openspec/specs/core/spec.md", "## Requirements\n### Requirement: Do the thing\nThe tool SHALL.\n")
+    write(r1, "my_pkg/__init__.py", "")
+    write(r1, "my_pkg/core.py", IMPL)
+    write(r1, "lockstep.yaml", "schema: lockstep.side.v1\nchecks:\n  trace: block\n")
+    f1 = [f for f in check(r1) if f.kind == "missing-source-dir"]
+    assert len(f1) == 1 and f1[0].id == "src" and "my_pkg" in f1[0].where
+    assert check_run(["trace", "--repo", str(r1)]) == 1
+
+    # Case 2: explicitly configured missing source directory
+    r2 = tmp_path / "cfg_missing"
+    write(r2, "openspec/specs/core/spec.md", "## Requirements\n### Requirement: Do the thing\nThe tool SHALL.\n")
+    write(r2, "pyproject.toml", '[tool.lockstep]\nsource = ["missing_dir"]\n')
+    write(r2, "lockstep.yaml", "schema: lockstep.side.v1\nchecks:\n  trace: block\n")
+    f2 = [f for f in check(r2) if f.kind == "missing-source-dir"]
+    assert len(f2) == 1 and f2[0].id == "missing_dir"
+    assert check_run(["trace", "--repo", str(r2)]) == 1
+
+
+@pytest.mark.req("check-trace/per-spec-trace-overrides-block-finished-specs-while-warning-on-others")
+def test_per_spec_trace_overrides(tmp_path, capsys):
+    from lockstep.checks_cli import run as check_run
+
+    r = tmp_path / "staged"
+    write(r, "openspec/specs/alpha/spec.md", "## Requirements\n### Requirement: Alpha req\nThe tool SHALL.\n#### Scenario: Alpha works\n- **WHEN** run\n- **THEN** ok\n")
+    write(r, "openspec/specs/beta/spec.md", "## Requirements\n### Requirement: Beta req\nThe tool SHALL.\n")
+    write(r, "lockstep.yaml", "schema: lockstep.side.v1\nchecks:\n  trace: warn\ntrace:\n  specs:\n    alpha: block\n    beta: warn\n")
+    (r / "src").mkdir(parents=True)
+
+    # Alpha unimplemented -> blocks with exit 1 despite checks.trace: warn
+    assert check_run(["trace", "--repo", str(r)]) == 1
+    out1 = capsys.readouterr().out
+    assert "alpha/alpha-req" in out1 and "beta/beta-req" in out1
+
+    # Implement & test alpha (beta still unimplemented) -> warns on beta and exits 0
+    write(r, "src/alpha.py", '"""Alpha.\n\nImplements: alpha/alpha-req\n"""\n')
+    write(r, "tests/test_alpha.py", 'import pytest\n@pytest.mark.req("alpha/alpha-works")\ndef test_a(): assert True\n')
+    assert check_run(["trace", "--repo", str(r)]) == 0
+    out2 = capsys.readouterr().out
+    assert "beta/beta-req" in out2 and "RESULT trace findings=0 exit=0" in out2
+
+    # Negative control: malformed trace.specs mode fails closed with exit 2
+    write(r, "lockstep.yaml", "schema: lockstep.side.v1\nchecks:\n  trace: warn\ntrace:\n  specs:\n    alpha: bogus\n")
+    assert check_run(["trace", "--repo", str(r)]) == 2

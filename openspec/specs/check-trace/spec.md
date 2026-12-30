@@ -198,3 +198,27 @@ Source: Brian, 2026-12-05: "ok but as always this should be configurable and sha
 - **GIVEN** a repository with a public source module `src/demo/extra.py` defining `def helper()` with no `Implements:` line
 - **WHEN** `lockstep check trace` runs with `trace.untraced_modules` set to `off`, `warn`, and `block`
 - **THEN** `off` reports 0 findings and exits 0, `warn` prints `untraced-module` for `src/demo/extra.py` and exits 0, and `block` prints `untraced-module` and exits 1
+
+### Requirement: Trace flags missing source folders when Python packages or configured paths exist
+
+When `openspec/specs/` defines requirements and `[tool.lockstep] source` names a folder that does not exist (or is omitted so default `src` is missing while at least one top-level Python package directory with `__init__.py` exists outside `tests`), `lockstep check trace` SHALL emit a `missing-source-dir` finding naming the missing folder(s) and an actionable `[tool.lockstep] source = [...]` fix in `pyproject.toml`, rather than silently scanning zero files.
+
+Source: Brian, 2026-12-30: "do this first (b) ship the highest-leverage aes-canonical (lockstep) and loop-harness fixes above first." (observed when a repository keeps its Python package at top level instead of `src/`).
+
+#### Scenario: Trace reports missing-source-dir for omitted default src or missing configured folder
+
+- **GIVEN** a repository with an OpenSpec requirement and a top-level package `my_pkg/__init__.py` (no `src/` and no `[tool.lockstep] source`), and a second repository with `[tool.lockstep] source = ["missing_dir"]`
+- **WHEN** `lockstep check trace` runs on each
+- **THEN** both report a `missing-source-dir` finding with a `[tool.lockstep] source` fix hint and exit 1
+
+### Requirement: Trace supports per-spec mode overrides in lockstep.yaml
+
+`lockstep.yaml` MAY declare `trace.specs` mapping capability directory names to `block`, `warn`, or `off`. When `trace.specs` is set, `lockstep check trace` SHALL evaluate each finding against its capability's configured mode (falling back to `checks.trace` for unlisted capabilities), blocking with exit 1 when any `block`-mode capability (or `missing-source-dir` while any capability is `block`) has a finding while printing `warn`-mode capability findings without blocking.
+
+Source: Brian, 2026-12-30: "do this first (b) ship the highest-leverage aes-canonical (lockstep) and loop-harness fixes above first." (enables locking completed slice specs to `block` immediately during multi-slice builds).
+
+#### Scenario: Per-spec trace overrides block finished specs while warning on others
+
+- **GIVEN** a repository with `checks.trace: warn`, `trace.specs: {alpha: block, beta: warn}`, an unimplemented requirement in `beta`, and a requirement in `alpha`
+- **WHEN** `lockstep check trace` runs first with `alpha` unimplemented and then after `alpha` is implemented and tested (while `beta` stays unimplemented)
+- **THEN** the first run exits 1 blocking on `alpha`, and the second run warns on `beta` and exits 0

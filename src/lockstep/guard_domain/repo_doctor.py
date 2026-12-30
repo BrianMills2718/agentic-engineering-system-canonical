@@ -1,6 +1,6 @@
 """`lockstep doctor` and `lockstep upgrade`: diagnose Lockstep health and update pinned canonical refs safely.
 
-Status: Active on Windows and Linux; diagnoses config, active git hooks (including linked worktrees), editor hooks, canonical pin alignment (`rev`/`tag`), host tools, silent `trace: off` opt-out guards, and optional `--online` GitHub ruleset status, and rewrites pinned canonical refs atomically while preserving EOLs (forcing LF on `.githooks/pre-push`).
+Status: Active on Windows and Linux; diagnoses config, active git hooks (including linked worktrees), editor hooks, canonical pin alignment (`rev`/`tag`), host tools, silent `trace: off` and missing-source-dir guards, and optional `--online` GitHub ruleset status, and rewrites pinned canonical refs atomically while preserving EOLs (forcing LF on `.githooks/pre-push`).
 
 Implements: repo-doctor/doctor-checks-repo-lockstep-health-offline-with-actionable-fix-commands
 Implements: repo-doctor/upgrade-rewrites-pinned-canonical-refs-atomically-and-safely-across-repo-files
@@ -22,6 +22,7 @@ from lockstep.contracts import ConfigError, SIDE_FILE
 from lockstep.guard_domain.init_repo import _default_source
 from lockstep.plumbing.checks_config import load as load_checks_config, silent_trace_off_issue
 from lockstep.plumbing.gate_records import ORIGIN_NAME
+from lockstep.plumbing.openspec_io import missing_source_dirs
 from lockstep.plumbing.side_file import side_file_problems
 
 _VALID_REF_RE = re.compile(r"^(?:[0-9a-f]{40}|v[0-9]+\.[0-9]+\.[0-9][0-9A-Za-z._-]*)$")
@@ -31,14 +32,7 @@ _CANON_URL_RE = re.compile(
 _PYPROJECT_SRC_RE = re.compile(
     r'(?m)^([ \t]*agentic-engineering-system[ \t]*=[ \t]*\{[^\n]*?)(rev|tag|branch)([ \t]*=[ \t]*")([^"]+)(")'
 )
-_PIN_FILES = (
-    ".claude/settings.json",
-    ".codex/hooks.json",
-    ".agents/hooks.json",
-    ".githooks/pre-push",
-    SIDE_FILE,
-    "pyproject.toml",
-)
+_PIN_FILES = (".claude/settings.json", ".codex/hooks.json", ".agents/hooks.json", ".githooks/pre-push", SIDE_FILE, "pyproject.toml")
 _PRE_PUSH_TOKENS = ("lockstep pre-push", "lockstep.cli pre-push")
 
 
@@ -54,10 +48,7 @@ class CheckResult:
 
 def _git(root: Path, *args: str) -> tuple[int, str]:
     try:
-        done = subprocess.run(
-            ["git", "-C", str(root), *args],
-            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=15,
-        )
+        done = subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=15)
         return done.returncode, done.stdout.strip()
     except (OSError, subprocess.SubprocessError):
         return 1, ""
@@ -67,13 +58,9 @@ def _check_config(root: Path) -> CheckResult:
     if not (root / SIDE_FILE).is_file():
         return CheckResult("config", "FAIL", f"{SIDE_FILE} is missing", "uv run lockstep init")
     problems = side_file_problems(root, {})
-    try:
-        load_checks_config(root)
-    except ConfigError as exc:
-        problems.append(str(exc))
-    if problems:
-        return CheckResult("config", "FAIL", "; ".join(problems[:3]), f"fix the reported keys in {SIDE_FILE}")
-    return CheckResult("config", "PASS", f"{SIDE_FILE} is valid")
+    try: load_checks_config(root)
+    except ConfigError as exc: problems.append(str(exc))
+    return CheckResult("config", "FAIL", "; ".join(problems[:3]), f"fix the reported keys in {SIDE_FILE}") if problems else CheckResult("config", "PASS", f"{SIDE_FILE} is valid")
 
 
 def _check_git_hooks(root: Path) -> CheckResult:
@@ -188,38 +175,29 @@ def _extract_pins(root: Path) -> tuple[dict[str, set[str]], list[str]]:
 
 def _check_pins(root: Path) -> CheckResult:
     pins, floating = _extract_pins(root)
-    if floating:
-        return CheckResult("pins", "FAIL", f"floating or unpinned canonical ref(s): {', '.join(dict.fromkeys(floating))}",
-                           "lockstep upgrade --ref <40-char-sha>")
+    if floating: return CheckResult("pins", "FAIL", f"floating or unpinned canonical ref(s): {', '.join(dict.fromkeys(floating))}", "lockstep upgrade --ref <40-char-sha>")
     unique = sorted({ref for refs in pins.values() for ref in refs})
     if len(unique) > 1:
         summary = ", ".join(f"{rel}={','.join(sorted(refs))}" for rel, refs in sorted(pins.items()))
         return CheckResult("pins", "FAIL", f"mixed canonical pins ({summary})", f"lockstep upgrade --ref {unique[-1]}")
     if not unique:
-        detail = "canonical source repo (no external pin needed)" if (root / "src/lockstep").is_dir() else "no external canonical @ref pins found"
-        return CheckResult("pins", "PASS", detail)
+        return CheckResult("pins", "PASS", "canonical source repo (no external pin needed)" if (root / "src/lockstep").is_dir() else "no external canonical @ref pins found")
     return CheckResult("pins", "PASS", f"all {len(pins)} pinned file(s) aligned at {unique[0][:12]}")
 
 
 def _find_gitleaks() -> str | None:
-    if found := shutil.which("gitleaks"):
-        return found
+    if found := shutil.which("gitleaks"): return found
     if local := os.environ.get("LOCALAPPDATA"):
         base = Path(local) / "Microsoft" / "WinGet"
-        for candidate in (base / "Links" / "gitleaks.exe", *sorted(base.glob("Packages/*Gitleaks*/gitleaks.exe"))):
-            if candidate.is_file():
-                return str(candidate)
+        return next((str(c) for c in (base / "Links" / "gitleaks.exe", *sorted(base.glob("Packages/*Gitleaks*/gitleaks.exe"))) if c.is_file()), None)
     return None
 
 
 def _check_host_tools() -> CheckResult:
-    missing_req = [tool for tool in ("git", "uv") if not shutil.which(tool)]
-    if missing_req:
-        return CheckResult("host-tools", "FAIL", f"missing required tool(s): {', '.join(missing_req)}",
-                           "install git and uv (https://docs.astral.sh/uv/)")
+    if missing_req := [t for t in ("git", "uv") if not shutil.which(t)]:
+        return CheckResult("host-tools", "FAIL", f"missing required tool(s): {', '.join(missing_req)}", "install git and uv (https://docs.astral.sh/uv/)")
     if not _find_gitleaks():
-        return CheckResult("host-tools", "WARN", "git and uv found; gitleaks not found on PATH or WinGet",
-                           "install gitleaks (https://github.com/gitleaks/gitleaks)")
+        return CheckResult("host-tools", "WARN", "git and uv found; gitleaks not found on PATH or WinGet", "install gitleaks (https://github.com/gitleaks/gitleaks)")
     return CheckResult("host-tools", "PASS", "git, uv, and gitleaks available")
 
 
@@ -245,6 +223,10 @@ def _check_trace_guard(root: Path) -> CheckResult:
     specs = root / "openspec" / "specs"
     n = sum(1 for _ in specs.glob("*/spec.md")) if specs.is_dir() else 0
     if n == 0 or not (root / SIDE_FILE).is_file(): return CheckResult("trace-guard", "PASS", "no openspec/specs yet")
+    missing, cands = missing_source_dirs(root)
+    if missing:
+        fix = f"set [tool.lockstep] source = {cands!r} in pyproject.toml" if cands else "fix [tool.lockstep] source in pyproject.toml"
+        return CheckResult("trace-guard", "FAIL", f"source folder(s) missing: {', '.join(missing)}", fix)
     try: cfg = load_checks_config(root)
     except ConfigError: return CheckResult("trace-guard", "WARN", f"{SIDE_FILE} invalid; trace check not evaluated", f"fix {SIDE_FILE}")
     if cfg.mode("trace") == "block": return CheckResult("trace-guard", "PASS", f"spec traceability active ({n} spec(s), checks.trace: block)")
@@ -265,22 +247,13 @@ def doctor_cli(argv: list[str]) -> int:
     ap.add_argument("--repo", type=Path, default=Path.cwd())
     ap.add_argument("--json", action="store_true", dest="as_json", help="emit JSON results")
     ap.add_argument("--online", action="store_true", help="also query GitHub rulesets via `gh api`")
-    try:
-        args = ap.parse_args(argv)
-    except SystemExit as exc:
-        return int(exc.code or 0) if isinstance(exc.code, int) else 2
+    try: args = ap.parse_args(argv)
+    except SystemExit as exc: return int(exc.code or 0) if isinstance(exc.code, int) else 2
     results = diagnose(args.repo, online=args.online)
-    fails = sum(r.status == "FAIL" for r in results)
-    warns = sum(r.status == "WARN" for r in results)
-    passes = sum(r.status == "PASS" for r in results)
-    if args.as_json:
-        print(json.dumps({"checks": [asdict(r) for r in results], "pass": passes, "warn": warns, "fail": fails, "exit": int(bool(fails))}, indent=2))
+    fails, warns, passes = sum(r.status == "FAIL" for r in results), sum(r.status == "WARN" for r in results), sum(r.status == "PASS" for r in results)
+    if args.as_json: print(json.dumps({"checks": [asdict(r) for r in results], "pass": passes, "warn": warns, "fail": fails, "exit": int(bool(fails))}, indent=2))
     else:
-        for r in results:
-            line = f"{r.status:4} {r.name:13} {r.detail}"
-            if r.fix and r.status != "PASS":
-                line += f"  [fix: {r.fix}]"
-            print(line)
+        for r in results: print(f"{r.status:4} {r.name:13} {r.detail}" + (f"  [fix: {r.fix}]" if r.fix and r.status != "PASS" else ""))
         print(f"RESULT doctor pass={passes} warn={warns} fail={fails} exit={int(bool(fails))}")
     return int(bool(fails))
 
@@ -290,49 +263,33 @@ def _resolve_target_ref(raw_ref: str | None) -> str:
         src = _default_source()
         raw_ref = src.split("@", 1)[1] if "@" in src else ""
     ref = raw_ref.strip()
-    if not _VALID_REF_RE.fullmatch(ref):
-        raise ValueError(f"invalid --ref {raw_ref!r}: expected a 40-char lowercase hex commit SHA or v<semver> tag (never a branch name)")
+    if not _VALID_REF_RE.fullmatch(ref): raise ValueError(f"invalid --ref {raw_ref!r}: expected a 40-char lowercase hex commit SHA or v<semver> tag (never a branch name)")
     return ref
 
 
 def _rewrite_file_text(rel: str, text: str, target_ref: str) -> str:
-    def _sub_url(m: re.Match[str]) -> str:
-        if rel == "pyproject.toml" and not m.group("ref"):
-            return m.group(0)
-        return f"{m.group('prefix')}@{target_ref}"
-
-    updated = _CANON_URL_RE.sub(_sub_url, text)
-    if rel == "pyproject.toml":
-        updated = _PYPROJECT_SRC_RE.sub(lambda m: f'{m.group(1)}rev{m.group(3)}{target_ref}{m.group(5)}', updated)
-    return updated
+    updated = _CANON_URL_RE.sub(lambda m: m.group(0) if rel == "pyproject.toml" and not m.group("ref") else f"{m.group('prefix')}@{target_ref}", text)
+    return _PYPROJECT_SRC_RE.sub(lambda m: f'{m.group(1)}rev{m.group(3)}{target_ref}{m.group(5)}', updated) if rel == "pyproject.toml" else updated
 
 
 def upgrade_repo(root: Path, ref: str | None = None, *, check: bool = False) -> tuple[int, str, list[str]]:
     """Update pinned canonical Lockstep refs in `root`; under `check=True`, exit 1 if stale without writing."""
-    root = root.resolve()
-    target = _resolve_target_ref(ref)
-    changed: list[str] = []
-    pending: list[tuple[Path, str, str]] = []
+    root, target = root.resolve(), _resolve_target_ref(ref)
+    changed, pending = [], []
     for rel in _PIN_FILES:
         path = root / rel
-        if not path.is_file():
-            continue
+        if not path.is_file(): continue
         raw_bytes = path.read_bytes()
         original = raw_bytes.decode("utf-8").replace("\r\n", "\n")
         eol = "\n" if rel == ".githooks/pre-push" else ("\r\n" if b"\r\n" in raw_bytes else "\n")
         updated = _rewrite_file_text(rel, original, target)
-        if updated == original:
-            continue
+        if updated == original: continue
         if rel.endswith(".json"):
-            try:
-                json.loads(updated)
-            except ValueError as exc:
-                raise ValueError(f"refusing to write invalid JSON to {rel}: {exc}") from exc
-        changed.append(rel)
-        pending.append((path, updated, eol))
+            try: json.loads(updated)
+            except ValueError as exc: raise ValueError(f"refusing to write invalid JSON to {rel}: {exc}") from exc
+        changed.append(rel); pending.append((path, updated, eol))
     if not check:
-        for path, updated, eol in pending:
-            path.write_text(updated, encoding="utf-8", newline=eol)
+        for path, updated, eol in pending: path.write_text(updated, encoding="utf-8", newline=eol)
     return (1 if check and changed else 0), target, changed
 
 
@@ -342,18 +299,11 @@ def upgrade_cli(argv: list[str]) -> int:
     ap.add_argument("--repo", type=Path, default=Path.cwd())
     ap.add_argument("--ref", default=None, help="target 40-char commit SHA or v<semver> tag (default: current canonical ref)")
     ap.add_argument("--check", action="store_true", help="report stale pins and exit 1 without writing")
-    try:
-        args = ap.parse_args(argv)
-    except SystemExit as exc:
-        return int(exc.code or 0) if isinstance(exc.code, int) else 2
-    try:
-        rc, target, changed = upgrade_repo(args.repo, args.ref, check=args.check)
-    except (ValueError, OSError) as exc:
-        print(f"error: {exc}", file=sys.stderr)
-        return 2
-    verb = "stale  " if args.check else "updated"
-    for rel in changed:
-        print(f"{verb} {rel}")
-    key = "stale" if args.check else "updated"
+    try: args = ap.parse_args(argv)
+    except SystemExit as exc: return int(exc.code or 0) if isinstance(exc.code, int) else 2
+    try: rc, target, changed = upgrade_repo(args.repo, args.ref, check=args.check)
+    except (ValueError, OSError) as exc: print(f"error: {exc}", file=sys.stderr); return 2
+    verb, key = ("stale  ", "stale") if args.check else ("updated", "updated")
+    for rel in changed: print(f"{verb} {rel}")
     print(f"RESULT upgrade ref={target[:12]} {key}={len(changed)} exit={rc}")
     return rc
