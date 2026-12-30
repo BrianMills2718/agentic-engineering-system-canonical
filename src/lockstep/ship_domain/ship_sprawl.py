@@ -36,34 +36,7 @@ from lockstep.plumbing.sprawl_io import (
 
 
 _BANNED_SRC_STEM = re.compile(r"(?:^|_)(evaluation|benchmark|experiment)(?:_|$)")
-_DIRECT_OPENROUTER_RE = re.compile(
-    r"openrouter\.ai/api|os\.(?:environ(?:\.get)?|getenv)\s*[\(\[]\s*['\"]OPENROUTER_API_KEY['\"]"
-)
-
-
-def _direct_openrouter_findings(
-    s: dict[str, Any], head: dict[str, bytes], before: dict[str, bytes], hprod: set[str]
-) -> tuple[list[str], list[str]]:
-    """Refuse newly added direct OpenRouter HTTP calls or raw OPENROUTER_API_KEY reads in prod Python."""
-    mode = s.get("direct_openrouter_mode", "block")
-    if mode == "off":
-        return [], []
-    allow: tuple[str, ...] = tuple(s.get("direct_openrouter_allow") or ())
-    found: list[str] = []
-    for path in sorted(hprod):
-        if path.startswith("llm_client/") or any(path == a or path.startswith(a.rstrip("/") + "/") for a in allow):
-            continue
-        cur_txt = head[path].decode("utf-8", errors="replace")
-        prev_txt = before.get(path, b"").decode("utf-8", errors="replace")
-        if len(_DIRECT_OPENROUTER_RE.findall(cur_txt)) > len(_DIRECT_OPENROUTER_RE.findall(prev_txt)):
-            found.append(
-                f"direct OpenRouter call or OPENROUTER_API_KEY read added in {path}; "
-                "route through llm_client instead (configure maintainability.direct_openrouter_mode "
-                "or direct_openrouter_allow in lockstep.yaml)"
-            )
-    if mode == "block":
-        return found, []
-    return [], found
+_DIRECT_OR = re.compile(r"openrouter\.ai/api|os\.(?:environ(?:\.get)?|getenv)\s*[\(\[]\s*['\"]OPENROUTER_API_KEY['\"]")
 
 
 def _default_branch_and_base(repo: Path) -> tuple[str, str] | None:
@@ -231,9 +204,12 @@ def sprawl_refusal(run: Any, repo: Path) -> str | None:
     reports = [line for line in over if line not in refused]
     problems += refused
     blocking, found = _size_findings(s, head, before, hprod, bprod)
-    or_block, or_report = _direct_openrouter_findings(s, head, before, hprod)
-    blocking = [*blocking, *or_block]
-    found = [*found, *or_report]
+    if (or_mode := s.get("direct_openrouter_mode", "block")) != "off":
+        allow = s.get("direct_openrouter_allow") or ()
+        or_hits = [f"direct OpenRouter call or OPENROUTER_API_KEY read added in {p}; route through llm_client instead"
+                   for p in sorted(hprod) if not p.startswith("llm_client/") and not any(p == a or p.startswith(a.rstrip("/") + "/") for a in allow)
+                   and len(_DIRECT_OR.findall(head[p].decode("utf-8", "replace"))) > len(_DIRECT_OR.findall(before.get(p, b"").decode("utf-8", "replace")))]
+        (blocking if or_mode == "block" else found).extend(or_hits)
     try:
         estimated, over_estimate = _estimate_findings(repo, base, s, hl)
     except ConfigError as exc:
