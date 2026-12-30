@@ -25,11 +25,12 @@
 
 *Projected from active (`status: "open"`) items in [docs/planning/open-questions.json](planning/open-questions.json).*
 
+- **Concept & Architecture page density and standardized output-proof contract across repos** (`Q72`, owner: brian)
 - **Fresh-user default session hook loading and sync parity** (`Q25`, owner: agent)
 
 ## Capabilities & Behaviors
 
-**53 capabilities** (53 implemented and tested; computed automatically from `openspec/specs/`, code, and tests).
+**55 capabilities** (55 implemented and tested; computed automatically from `openspec/specs/`, code, and tests).
 
 *Grouped by code folder (heading projected from each folder's `__init__.py`). Each row projects `What it does` from the spec's `## Purpose`, `Status` from the Python file's `Status:` docstring line, and `Coverage` from `Implements:` / `@pytest.mark.req` links (plus configured `lockstep.yaml` check mode).*
 
@@ -126,10 +127,12 @@
 
 ### Semantic spectrum, plan-review, and unified planning workflow add-ons (`lockstep spectrum`, `plan-review`, `planning`)
 
-*3 behaviors · group heading projected from [`src/aes_addons/semantic_spectrum/__init__.py`](../src/aes_addons/semantic_spectrum/__init__.py).*
+*5 behaviors · group heading projected from [`src/aes_addons/semantic_spectrum/__init__.py`](../src/aes_addons/semantic_spectrum/__init__.py).*
 
 | Behavior | What it does (from spec) | Status (from code) | Coverage (computed) | Source links |
 | --- | --- | --- | --- | --- |
+| [boundary-guard](../openspec/specs/boundary-guard/spec.md) | Mechanically enforces declarative conceptual boundary allowlists declared in `lockstep.yaml` (such as single external notification or API gateways)... | Active opt-in add-on (`addons.boundaries`, default `off`); scans configured source roots for declared boundary regex patterns and blocks any matching file ou... | implemented and tested | [spec](../openspec/specs/boundary-guard/spec.md) · [`boundary_guard.py`](../src/aes_addons/semantic_spectrum/boundary_guard.py) · [`test_boundary_guard.py`](../tests/addons/test_boundary_guard.py) |
+| [concept-page](../openspec/specs/concept-page/spec.md) | Projects a single plain-English whole-repository Concept & Architecture page (`docs/generated/concept.md`) from existing normative files so a human... | Active opt-in add-on (`addons.concept-page`, default `off`, `block` on canonical); projects a single plain-English Concept & Architecture page from `GOAL.md`... | implemented and tested | [spec](../openspec/specs/concept-page/spec.md) · [`concept_page.py`](../src/aes_addons/semantic_spectrum/concept_page.py) · [`test_concept_page.py`](../tests/addons/test_concept_page.py) |
 | [plan-review](../openspec/specs/plan-review/spec.md) | Optional proportional Human-Attention Review Packet (`docs/generated/plan-review.md`) and two-tier upfront planning gate (`addons.plan-review` / `l... | Active opt-in add-on (`addons.plan-review`, default `off`, `block` on canonical); opens `docs/generated/plan-review.md` with a plain-English `What to check`... | implemented and tested | [spec](../openspec/specs/plan-review/spec.md) · [`plan_review.py`](../src/aes_addons/semantic_spectrum/plan_review.py) · [`test_plan_review.py`](../tests/aes_addons/test_plan_review.py) |
 | [plan-workflow](../openspec/specs/plan-workflow/spec.md) | Single deterministic AES planning entrypoint (`lockstep planning status\|check`) that surfaces missing normative planning artifacts and next steps... | Active opt-in add-on CLI (`lockstep planning status\|check`); surfaces missing normative homes and ordered planning next steps and runs active `semantic-spec... | implemented and tested | [spec](../openspec/specs/plan-workflow/spec.md) · [`plan_workflow.py`](../src/aes_addons/semantic_spectrum/plan_workflow.py) · [`test_plan_workflow.py`](../tests/aes_addons/test_plan_workflow.py) |
 | [semantic-spectrum](../openspec/specs/semantic-spectrum/spec.md) | Optional offline Semantic Spectrum and two-layer glossary checker (`addons.semantic-spectrum` / `lockstep spectrum check\|terms`, default `off`) th... | Active opt-in add-on (`addons.semantic-spectrum`, default `off`, `block` on canonical); validates declared spectrum rungs, shares add-on config loading with... | implemented and tested | [spec](../openspec/specs/semantic-spectrum/spec.md) · [`semantic_spectrum.py`](../src/aes_addons/semantic_spectrum/semantic_spectrum.py) · [`test_semantic_spectrum.py`](../tests/aes_addons/test_semantic_spectrum.py) |
