@@ -13,6 +13,18 @@ are explicitly listed under `docs.decisions_allow_extra` in `lockstep.yaml`.
 
 ## Accepted Decisions
 
+### 2026-12-30 — Four-tab human-first Concept & Architecture views (`docs/model/concept.yaml` -> `concept.json`)
+
+- Status: accepted
+- Governs: src/aes_addons/semantic_spectrum/concept_page.py, openspec/specs/concept-page/spec.md, docs/model/concept.yaml, docs/planning/open-questions.json
+- Source: Brian, 2026-12-30: "yeah this seems helpful... what do you recommend? ... yes" (after reviewing the 4-view interactive prototype comparing Zones, Workflow Swimlanes, Input-to-Output Data Pipeline, Authority Matrix, and Node-Link Graph)
+
+Standardize the Concept & Architecture payload (`docs/generated/concept.json`, `lockstep.concept.v1`) around four complementary human-first views projected from existing normative sources plus an optional declarative `docs/model/concept.yaml` (stored under `docs/model/` to respect `checks.docs` single-home rules):
+1. **Click-to-Zoom Areas (`zones`):** 3–6 plain-English areas that drill down into components and cross-area connections, automatically synthesized from `model.c4` element kinds when a repository has not yet written `docs/model/concept.yaml`.
+2. **Workflow Swimlanes (`workflow`) or Data Stage Pipeline (`pipeline`):** Agent/server repositories declare step-by-step role swimlanes; data/product repositories declare input-to-output stages with sample input/output, enforced rules, and failure modes.
+3. **Authority & Boundary Matrix (`authority_matrix`):** Active actors/agents (not passive scripts or static pages) mapped against sensitive actions with clickable rule and test provenance.
+4. **Interactive Node-Link Graph (`views` / `typed-graph/v1`):** Retained as a secondary detail tab for full component/edge inspection via shared `GraphViewer`, with isolated leaf nodes blocked by `lockstep concept check`.
+
 ### 2026-12-30 — Three-stage Human Oversight add-ons: whole-repo Concept & Architecture page (`concept-page`) and declarative boundary allowlists (`boundary-guard`)
 
 - Status: accepted

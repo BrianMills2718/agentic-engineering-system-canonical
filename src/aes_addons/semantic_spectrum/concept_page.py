@@ -1,6 +1,6 @@
 """Whole-repository plain-English Concept & Architecture page (`docs/generated/concept.md` + `concept.json`).
 
-Status: Active opt-in add-on (`addons.concept-page`, default `off`, `block` on canonical); projects a single plain-English Concept & Architecture page plus interactive `typed-graph/v1` JSON (`concept.json` for shared `GraphViewer`) from `GOAL.md`, nested `model.c4` (nodes, descriptions, edges, and named views), `glossary.yaml`, `openspec/specs/`, `addons.boundaries`, `DECISIONS.md`, and `open-questions.json`, and blocks stale, missing, or isolated-leaf-node outputs in `pre-push`.
+Status: Active opt-in add-on (`addons.concept-page`, default `off`, `block` on canonical); projects a single plain-English Concept & Architecture page plus interactive `lockstep.concept.v1` JSON (grouped zones, workflow/pipeline, authority matrix, and `typed-graph/v1` views) from `GOAL.md`, nested `model.c4`, optional `docs/model/concept.yaml`, `glossary.yaml`, `openspec/specs/`, `addons.boundaries`, `DECISIONS.md`, and `open-questions.json`, blocking stale, missing, malformed, or isolated-node outputs in `pre-push`.
 
 Implements: concept-page/render-a-plain-english-whole-repo-concept-and-architecture-page
 """
@@ -17,7 +17,7 @@ from typing import Any
 
 from aes_addons.semantic_spectrum.semantic_spectrum import load_addon_section, load_glossary_raw
 from lockstep.contracts import first_sentence
-from lockstep.plumbing.config_io import load_lockstep_yaml
+from lockstep.plumbing.config_io import load_lockstep_yaml, parse_yaml_mapping
 from lockstep.plumbing.git_io import git_read
 from lockstep.plumbing.markdown_io import extract_purpose
 
@@ -29,7 +29,7 @@ _TITLE_RE = re.compile(r"^\s*title\s+['\"]([^'\"]+)['\"]")
 _INCLUDE_RE = re.compile(r"^\s*include\s+(.+?)\s*$")
 _LAYOUT_RE = re.compile(r"^\s*autoLayout\s+([A-Za-z]+)")
 _DECISION_HEAD_RE = re.compile(r"^#{2,3}\s+(20\d{2}-\d{2}-\d{2}\s+—\s+.+?)\s*$")
-
+_CONCEPT_YAML_KEYS = {"schema", "zones", "workflow", "pipeline", "authority_matrix"}
 _C4_KINDS: dict[str, dict[str, Any]] = {
     "system": {"label": "External / Human", "color": "#b35c00", "dashed": True, "explain": "External system or human actor outside this repository."},
     "container": {"label": "Service / Container", "color": "#2f6fb5", "explain": "Deployable service or host subsystem owned by this repository."},
@@ -62,7 +62,6 @@ def _json_output_rel(output_rel: str) -> str:
 
 
 def _plain_inline(text: str) -> str:
-    """Unwrap relative Markdown links `[label](path)` to plain text so relocated summaries never emit broken links."""
     return re.sub(r"\[([^\]]+)\]\((?!https?://)[^)]+\)", r"\1", text).strip()
 
 
@@ -71,30 +70,17 @@ def _extract_goal_sections(root: Path) -> tuple[str, list[str]]:
     if not goal.is_file():
         return "", []
     text = goal.read_text(encoding="utf-8", errors="replace")
-    purpose = extract_purpose(text)
-    if not purpose:
-        for para in re.split(r"\r?\n\r?\n", text):
-            cleaned = para.strip()
-            if cleaned and not cleaned.startswith(("#", "---", ">", "|", "-")):
-                purpose = first_sentence(cleaned)
-                break
+    purpose = extract_purpose(text) or next((first_sentence(p.strip()) for p in re.split(r"\r?\n\r?\n", text) if p.strip() and not p.strip().startswith(("#", "---", ">", "|", "-"))), "")
     non_goals: list[str] = []
     in_ng = False
-    for raw in text.splitlines():
-        line = raw.strip()
+    for line in (raw.strip() for raw in text.splitlines()):
         if re.match(r"^#{1,3}\s+.*(?:Non-Goal|Out of Scope)", line, re.IGNORECASE):
             in_ng = True
-            continue
-        if in_ng and line.startswith("#"):
+        elif in_ng and line.startswith("#"):
             break
-        if in_ng and line.startswith(("- ", "* ")):
+        elif in_ng and line.startswith(("- ", "* ")):
             non_goals.append(_plain_inline(line[2:].strip()))
     return _plain_inline(purpose), non_goals[:8]
-
-
-def _strip_c4_comment(line: str) -> str:
-    idx = line.find("//")
-    return line if idx == -1 else line[:idx]
 
 
 def _parse_c4_model_block(lines: list[str]) -> tuple[dict[str, dict[str, str]], list[tuple[str, str, str]]]:
@@ -103,7 +89,7 @@ def _parse_c4_model_block(lines: list[str]) -> tuple[dict[str, dict[str, str]], 
     in_model, depth = False, 0
     elem_stack: list[tuple[str, int]] = []
     for raw in lines:
-        clean = _strip_c4_comment(raw)
+        clean = raw.split("//", 1)[0]
         if not in_model:
             if clean.strip().startswith("model") and "{" in clean:
                 in_model, depth = True, clean.count("{") - clean.count("}")
@@ -142,7 +128,7 @@ def _parse_c4_views_block(lines: list[str]) -> list[dict[str, Any]]:
     in_views, depth, cur_depth = False, 0, 0
     cur: dict[str, Any] | None = None
     for raw in lines:
-        clean = _strip_c4_comment(raw)
+        clean = raw.split("//", 1)[0]
         if not in_views:
             if clean.strip().startswith("views") and "{" in clean:
                 in_views, depth = True, clean.count("{") - clean.count("}")
@@ -182,26 +168,19 @@ def _expand_view_includes(includes: list[str], all_nodes: dict[str, dict[str, st
         if tok == "*":
             out.extend(top_ids)
         elif tok.endswith(".*"):
-            prefix = tok[:-2]
-            out.extend(nid for nid, nd in all_nodes.items() if nd["parent"] == prefix)
+            out.extend(nid for nid, nd in all_nodes.items() if nd["parent"] == tok[:-2])
         elif tok in all_nodes:
             out.append(tok)
     return list(dict.fromkeys(out))
 
 
 def _kind_style(kind: str) -> dict[str, Any]:
-    if kind in _C4_KINDS:
-        return _C4_KINDS[kind]
-    return {"label": kind.replace("_", " ").title(), "color": "#5d6876", "explain": f"Architecture {kind} declared in model.c4."}
+    return _C4_KINDS.get(kind) or {"label": kind.replace("_", " ").title(), "color": "#5d6876", "explain": f"Architecture {kind} declared in model.c4."}
 
 
 def _build_single_typed_view(
-    vid: str,
-    title: str,
-    direction: str,
-    node_ids: list[str],
-    all_nodes: dict[str, dict[str, str]],
-    raw_edges: list[tuple[str, str, str]],
+    vid: str, title: str, direction: str, node_ids: list[str],
+    all_nodes: dict[str, dict[str, str]], raw_edges: list[tuple[str, str, str]],
 ) -> dict[str, Any]:
     inc_list = _expand_view_includes(node_ids, all_nodes)
     inc_set = set(inc_list)
@@ -222,11 +201,10 @@ def _build_single_typed_view(
             "id": f"e{len(v_edges) + 1}-{eff_src}--{eff_dst}", "source": eff_src, "target": eff_dst, "label": label,
             "explain": f"{s_lbl} → {d_lbl}: {label}" if label else f"{s_lbl} connects to {d_lbl}.",
         })
-    used_kinds = sorted({n["kind"] for n in v_nodes})
     return {
         "id": vid, "title": title,
         "graph": {
-            "schema": "typed-graph/v1", "kinds": {k: _kind_style(k) for k in used_kinds},
+            "schema": "typed-graph/v1", "kinds": {k: _kind_style(k) for k in sorted({n["kind"] for n in v_nodes})},
             "layout": {"direction": direction, "algorithm": "layered"}, "nodes": v_nodes, "edges": v_edges,
         },
     }
@@ -250,22 +228,56 @@ def _extract_c4_views(root: Path) -> list[dict[str, Any]]:
     return built
 
 
-def _format_c4_edge(src: str, dst: str, label: str) -> str:
-    safe_lbl = label.replace('"', "'")
-    s_id, d_id = src.replace(".", "_"), dst.replace(".", "_")
-    return f'  {s_id} -->|"{safe_lbl}"| {d_id}' if safe_lbl else f"  {s_id} --> {d_id}"
+def _load_concept_views(root: Path) -> dict[str, Any]:
+    path = root / "docs" / "model" / "concept.yaml"
+    if not path.is_file():
+        return {}
+    raw = parse_yaml_mapping(path.read_text(encoding="utf-8"), "docs/model/concept.yaml", error_cls=ValueError)
+    unknown = sorted(set(raw) - _CONCEPT_YAML_KEYS)
+    if unknown:
+        raise ValueError(f"docs/model/concept.yaml has unknown keys: {', '.join(unknown)}")
+    if "zones" in raw and not isinstance(raw["zones"], list):
+        raise ValueError("docs/model/concept.yaml: zones must be a list")
+    for key in ("workflow", "pipeline", "authority_matrix"):
+        if key in raw and raw[key] is not None and not isinstance(raw[key], dict):
+            raise ValueError(f"docs/model/concept.yaml: {key} must be a mapping")
+    return raw
+
+
+def _default_zones(views: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    if not views or not views[0]["graph"]["nodes"]:
+        return []
+    g = views[0]["graph"]
+    by_kind: dict[str, list[dict[str, Any]]] = {}
+    for n in g["nodes"]:
+        by_kind.setdefault(n["kind"], []).append(n)
+    id_to_kind = {n["id"]: n["kind"] for n in g["nodes"]}
+    out: list[dict[str, Any]] = []
+    for kind, nodes in by_kind.items():
+        st = _kind_style(kind)
+        seen: set[tuple[str, str]] = set()
+        links: list[dict[str, str]] = []
+        for e in g["edges"]:
+            sk, dk = id_to_kind.get(e["source"]), id_to_kind.get(e["target"])
+            if sk == kind and dk and dk != kind and (dk, e["label"]) not in seen:
+                seen.add((dk, e["label"]))
+                links.append({"to": dk, "label": e["label"] or "connects to"})
+        tone = "orange" if kind == "system" else ("blue" if kind in {"container", "package"} else "slate")
+        out.append({"id": kind, "title": st["label"], "summary": st["explain"], "tone": tone,
+                    "parts": [{"name": n["label"], "role": n["explain"]} for n in nodes], "links": links[:8]})
+    return out
 
 
 def _render_mermaid_from_views(views: list[dict[str, Any]]) -> list[str]:
     if not views or not views[0]["graph"]["nodes"]:
         return []
     g = views[0]["graph"]
-    return [
-        "```mermaid", "flowchart LR",
-        *[f'  {n["id"].replace(".", "_")}["{n["label"].replace(chr(34), chr(39))}"]' for n in g["nodes"]],
-        *[_format_c4_edge(e["source"], e["target"], e["label"]) for e in g["edges"]],
-        "```",
+    edges = [
+        f'  {e["source"].replace(".", "_")} -->|"{e["label"].replace(chr(34), chr(39))}"| {e["target"].replace(".", "_")}'
+        if e["label"] else f'  {e["source"].replace(".", "_")} --> {e["target"].replace(".", "_")}'
+        for e in g["edges"]
     ]
+    return ["```mermaid", "flowchart LR", *[f'  {n["id"].replace(".", "_")}["{n["label"].replace(chr(34), chr(39))}"]' for n in g["nodes"]], *edges, "```"]
 
 
 def _extract_glossary_items(root: Path) -> list[dict[str, Any]]:
@@ -276,15 +288,11 @@ def _extract_glossary_items(root: Path) -> list[dict[str, Any]]:
         terms = load_glossary_raw(gpath).get("terms")
     except (OSError, ValueError):
         return []
-    pairs = list(terms.items()) if isinstance(terms, dict) else [
-        (m.get("term"), m) for m in (terms if isinstance(terms, list) else []) if isinstance(m, dict)
-    ]
+    pairs = list(terms.items()) if isinstance(terms, dict) else [(m.get("term"), m) for m in (terms if isinstance(terms, list) else []) if isinstance(m, dict)]
     return [
         {"term": str(name).strip(), "kind": str(meta.get("kind") or "concept").strip(),
-         "definition": first_sentence(str(meta["definition"]).strip()),
-         "links": [str(x) for x in (meta.get("links") or []) if isinstance(x, str)]}
-        for name, meta in pairs[:30]
-        if name and isinstance(meta, dict) and meta.get("definition")
+         "definition": first_sentence(str(meta["definition"]).strip()), "links": [str(x) for x in (meta.get("links") or []) if isinstance(x, str)]}
+        for name, meta in pairs[:30] if name and isinstance(meta, dict) and meta.get("definition")
     ]
 
 
@@ -303,23 +311,16 @@ def _extract_boundaries(root: Path) -> list[dict[str, Any]]:
         cfg = load_lockstep_yaml(root) or {}
     except (OSError, ValueError):
         return []
-    addons = cfg.get("addons") if isinstance(cfg, dict) else None
-    sec = addons.get("boundaries") if isinstance(addons, dict) else None
+    sec = (cfg.get("addons") or {}).get("boundaries") if isinstance(cfg, dict) and isinstance(cfg.get("addons"), dict) else None
     rules = sec.get("rules") if isinstance(sec, dict) else None
     if not isinstance(rules, list):
         return []
-    return [
-        {"id": str(r["id"]), "description": str(r.get("description") or r.get("pattern") or ""),
-         "allowed": [str(a) for a in (r.get("allowed") or [])]}
-        for r in rules if isinstance(r, dict) and r.get("id")
-    ]
+    return [{"id": str(r["id"]), "description": str(r.get("description") or r.get("pattern") or ""), "allowed": [str(a) for a in (r.get("allowed") or [])]} for r in rules if isinstance(r, dict) and r.get("id")]
 
 
 def _extract_decisions_and_questions(root: Path) -> tuple[list[str], list[dict[str, Any]], list[dict[str, Any]]]:
-    decisions: list[str] = []
     dpath = root / "docs" / "decisions" / "DECISIONS.md"
-    if dpath.is_file():
-        decisions = [m.group(1).strip() for ln in dpath.read_text(encoding="utf-8", errors="replace").splitlines() if (m := _DECISION_HEAD_RE.match(ln))]
+    decisions = [m.group(1).strip() for ln in dpath.read_text(encoding="utf-8", errors="replace").splitlines() if (m := _DECISION_HEAD_RE.match(ln))] if dpath.is_file() else []
     your_calls: list[dict[str, Any]] = []
     agent_qs: list[dict[str, Any]] = []
     qpath = root / "docs" / "planning" / "open-questions.json"
@@ -328,22 +329,16 @@ def _extract_decisions_and_questions(root: Path) -> tuple[list[str], list[dict[s
             for q in json.loads(qpath.read_text(encoding="utf-8")).get("questions") or []:
                 if not isinstance(q, dict) or str(q.get("status") or "").lower() != "open":
                     continue
-                owner_str = str(q.get("owner") or "?")
-                entry: dict[str, Any] = {
-                    "id": str(q.get("id") or "?"), "owner": owner_str,
-                    "short": str(q.get("short") or ""), "question": str(q.get("question") or ""),
-                    "recommendation": str(q.get("recommendation") or ""), "default": str(q.get("default") or ""),
-                    "blocks": str(q.get("blocks") or ""),
-                    "touches": [str(t) for t in (q.get("touches") or []) if isinstance(t, str)],
-                }
-                (your_calls if owner_str.lower() == "brian" else agent_qs).append(entry)
+                owner = str(q.get("owner") or "?")
+                entry: dict[str, Any] = {k: str(q.get(k) or "") for k in ("short", "question", "recommendation", "default", "blocks")}
+                entry.update({"id": str(q.get("id") or "?"), "owner": owner, "touches": [str(t) for t in (q.get("touches") or []) if isinstance(t, str)]})
+                (your_calls if owner.lower() == "brian" else agent_qs).append(entry)
         except (OSError, ValueError):
             pass
     return decisions[:10], your_calls, agent_qs
 
 
 def _repo_display_name(root: Path) -> str:
-    """Resolve a worktree-invariant repository name from `origin` URL when available, else folder name."""
     url = (git_read(root, "remote", "get-url", "origin") or "").strip().rstrip("/")
     if url:
         tail = url.rsplit("/", 1)[-1].rsplit(":", 1)[-1]
@@ -354,15 +349,16 @@ def _repo_display_name(root: Path) -> str:
 
 
 def render_concept_data(root: Path) -> dict[str, Any]:
-    """Build the complete structured Concept & Architecture payload (including `typed-graph/v1` views)."""
+    """Build the complete structured Concept & Architecture payload (4-tab views + `typed-graph/v1`)."""
     purpose, non_goals = _extract_goal_sections(root)
     decisions, your_calls, agent_qs = _extract_decisions_and_questions(root)
+    views, extra = _extract_c4_views(root), _load_concept_views(root)
     return {
-        "schema": "lockstep.concept.v1", "repo": _repo_display_name(root),
-        "purpose": purpose, "non_goals": non_goals, "views": _extract_c4_views(root),
+        "schema": "lockstep.concept.v1", "repo": _repo_display_name(root), "purpose": purpose, "non_goals": non_goals,
+        "views": views, "zones": extra.get("zones") or _default_zones(views),
+        "workflow": extra.get("workflow"), "pipeline": extra.get("pipeline"), "authority_matrix": extra.get("authority_matrix"),
         "glossary": _extract_glossary_items(root), "capabilities": _extract_capabilities(root),
-        "boundaries": _extract_boundaries(root), "decisions": decisions,
-        "your_calls": your_calls, "agent_questions": agent_qs,
+        "boundaries": _extract_boundaries(root), "decisions": decisions, "your_calls": your_calls, "agent_questions": agent_qs,
     }
 
 
@@ -371,8 +367,7 @@ def _format_capabilities_section(caps: list[dict[str, str]], boundaries: list[di
     lines += ["**Governed capabilities (`openspec/specs/`):**", *[f"- **`{c['name']}`**: {c['summary']}" for c in caps]] if caps else ["_No `openspec/specs/*/spec.md` capabilities declared yet._"]
     if boundaries:
         lines += ["", "**Enforced conceptual boundaries (`addons.boundaries`):**", *[
-            f"- **`{b['id']}`**: {b['description']} (allowed only in: {', '.join(f'`{a}`' for a in b['allowed']) or 'none'})"
-            for b in boundaries
+            f"- **`{b['id']}`**: {b['description']} (allowed only in: {', '.join(f'`{a}`' for a in b['allowed']) or 'none'})" for b in boundaries
         ]]
     return lines
 
@@ -392,21 +387,15 @@ def _format_decisions_section(decisions: list[str], your_calls: list[dict[str, A
 
 def render_markdown_from_data(data: dict[str, Any]) -> str:
     """Render deterministic Markdown from a structured concept payload."""
-    mermaid = _render_mermaid_from_views(data["views"])
     lines = [
-        f"# Concept & Architecture — {data['repo']}", "",
-        "<!-- generated by `lockstep concept render`; do not edit by hand -->", "",
-        "A whole-repository conceptual view projected from normative files so you can review what this system is, "
-        "what boundaries it enforces, and what decisions remain open in ~3 minutes.", "",
-        "## 1. Purpose & Non-Goals", "",
-        data["purpose"] or "_No `docs/GOAL.md` purpose recorded yet._",
+        f"# Concept & Architecture — {data['repo']}", "", "<!-- generated by `lockstep concept render`; do not edit by hand -->", "",
+        "A whole-repository conceptual view projected from normative files so you can review what this system is, what boundaries it enforces, and what decisions remain open in ~3 minutes.", "",
+        "## 1. Purpose & Non-Goals", "", data["purpose"] or "_No `docs/GOAL.md` purpose recorded yet._",
         *(["", "**Explicit non-goals / out of scope:**", *[f"- {item}" for item in data["non_goals"]]] if data["non_goals"] else []),
-        "", "## 2. Conceptual Architecture", "",
-        *(mermaid or ["_No `docs/architecture/model.c4` conceptual nodes found._"]),
+        "", "## 2. Conceptual Architecture", "", *(_render_mermaid_from_views(data["views"]) or ["_No `docs/architecture/model.c4` conceptual nodes found._"]),
     ]
     if data["glossary"]:
-        lines += ["", "## 3. Key Domain Terms", "", "| Term | Meaning |", "|---|---|",
-                  *[f"| `{g['term']}` | {g['definition'].replace('|', '/')} |" for g in data["glossary"][:20]]]
+        lines += ["", "## 3. Key Domain Terms", "", "| Term | Meaning |", "|---|---|", *[f"| `{g['term']}` | {g['definition'].replace('|', '/')} |" for g in data["glossary"][:20]]]
     lines += _format_capabilities_section(data["capabilities"], data["boundaries"])
     lines += _format_decisions_section(data["decisions"], data["your_calls"], data["agent_questions"])
     return "\n".join(lines)
@@ -423,7 +412,6 @@ def write_concept_page(root: Path, output_rel: str) -> Path:
 
 
 def _isolated_node_findings(data: dict[str, Any]) -> list[str]:
-    """Flag leaf nodes with zero incident edges in any rendered architecture view."""
     findings: list[str] = []
     for view in data.get("views") or []:
         if not isinstance(view, dict):
@@ -436,8 +424,8 @@ def _isolated_node_findings(data: dict[str, Any]) -> list[str]:
         connected = {str(e.get(k) or "") for e in edges for k in ("source", "target")}
         vid = str(view.get("id") or view.get("title") or "view")
         for n in nodes:
-            nid = str(n.get("id") or "")
-            if nid and nid not in connected and nid not in parents:
+            nid, parent = str(n.get("id") or ""), str(n.get("parent") or "")
+            if nid and nid not in connected and nid not in parents and (not parent or parent not in connected):
                 findings.append(f"isolated-concept-node    {vid}:{nid}  (0 connections in view; connect in docs/architecture/model.c4 or remove from view)")
     return findings
 
@@ -470,9 +458,10 @@ def pre_push_check(root: Path) -> int:
     """Run `addons.concept-page` freshness check during `lockstep pre-push`."""
     try:
         cfg = load_config(root)
+        return 0 if cfg.mode == "off" else _run_concept_check(root, cfg)
     except ValueError as err:
-        print(f"error: {err}", file=sys.stderr); return 2
-    return 0 if cfg.mode == "off" else _run_concept_check(root, cfg)
+        print(f"error: {err}", file=sys.stderr)
+        return 2
 
 
 def main(argv: list[str]) -> int:
@@ -483,14 +472,16 @@ def main(argv: list[str]) -> int:
     try:
         ns = ap.parse_args(argv)
         cfg = load_config(ns.repo)
+        if ns.action == "render":
+            write_concept_page(ns.repo, cfg.output)
+            print(f"wrote {cfg.output} and {_json_output_rel(cfg.output)}\nRESULT concept-render output={cfg.output} exit=0")
+            return 0
+        if cfg.mode == "off":
+            print("concept: skipped (off)")
+            return 0
+        return _run_concept_check(ns.repo, cfg)
     except SystemExit as exc:
         return int(exc.code or 0) if isinstance(exc.code, int) else 2
     except ValueError as err:
-        print(f"error: {err}", file=sys.stderr); return 2
-    if ns.action == "render":
-        write_concept_page(ns.repo, cfg.output)
-        print(f"wrote {cfg.output} and {_json_output_rel(cfg.output)}\nRESULT concept-render output={cfg.output} exit=0")
-        return 0
-    if cfg.mode == "off":
-        print("concept: skipped (off)"); return 0
-    return _run_concept_check(ns.repo, cfg)
+        print(f"error: {err}", file=sys.stderr)
+        return 2

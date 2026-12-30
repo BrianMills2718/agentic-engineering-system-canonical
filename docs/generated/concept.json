@@ -1350,6 +1350,335 @@
       }
     }
   ],
+  "zones": [
+    {
+      "id": "core_checks",
+      "title": "Core Checks & Projections",
+      "summary": "Enforces OpenSpec traceability, architecture layers, docs standards, and maintainability while auto-generating docs/INDEX.md and file catalogs.",
+      "tone": "blue",
+      "parts": [
+        {
+          "name": "Architecture & Layer Check (check_arch)",
+          "role": "Projects model.c4 arrows into .importlinter forbidden-import contracts and blocks layer violations."
+        },
+        {
+          "name": "Trace & Sources Checks (check_trace, check_sources)",
+          "role": "Verifies every requirement has a linked test (@pytest.mark.req) and explicit decision source."
+        },
+        {
+          "name": "Docs & Layout Checks (check_docs, check_layout)",
+          "role": "Keeps docs/ clean, blocks broken relative links, and enforces 1-behavior-per-file layout."
+        },
+        {
+          "name": "Projections & Routing Index (project_docstrings, routing_index)",
+          "role": "Generates docs/INDEX.md, docs/generated/files.md, and verified doc fact blocks from normative files."
+        }
+      ],
+      "links": [
+        {
+          "to": "addons_plumbing",
+          "label": "Uses shared plumbing and contracts"
+        },
+        {
+          "to": "ship_gate",
+          "label": "Runs inside offline ship verification"
+        }
+      ]
+    },
+    {
+      "id": "guard_hooks",
+      "title": "Guard & Session Hooks",
+      "summary": "Runs on every agent file edit and session start to prevent direct edits to generated files, enforce spec-first creation, and diagnose consumer repo health.",
+      "tone": "blue",
+      "parts": [
+        {
+          "name": "Pre-Edit Guard (edit_guard, shell_targets)",
+          "role": "Blocks direct edits to generated files and refuses new behavior modules without an approved spec."
+        },
+        {
+          "name": "Once-Per-Session File Brief (file_brief)",
+          "role": "Reminds coding agents of governing DECISIONS.md titles and requirement titles on first edit."
+        },
+        {
+          "name": "Consumer Setup & Health (init_repo, repo_doctor)",
+          "role": "Installs native .githooks/, checks consumer pin alignment, and upgrades pinned canonical SHAs."
+        }
+      ],
+      "links": [
+        {
+          "to": "core_checks",
+          "label": "Runs layout and projection freshness checks"
+        },
+        {
+          "to": "addons_plumbing",
+          "label": "Logs hook verdicts and reads lockstep.yaml"
+        }
+      ]
+    },
+    {
+      "id": "ship_gate",
+      "title": "Offline Merge Gate (ship)",
+      "summary": "Runs the repository's committed check suite, sprawl caps, privacy gate, and automatic doc regeneration before merging any pull request.",
+      "tone": "orange",
+      "parts": [
+        {
+          "name": "Ship Merge Runner (ship_merge, ship_fast_lane)",
+          "role": "Runs committed checks locally, creates/updates the PR, and merges only when every blocking gate passes."
+        },
+        {
+          "name": "Sprawl & Budget Gates (ship_sprawl, ship_budget)",
+          "role": "Enforces the 500-line per-file cap, 13,750-line core cap, and check-time budget."
+        },
+        {
+          "name": "Privacy & Contract Gates (privacy_gate, contract_lock, criteria_coverage)",
+          "role": "Requires privacy check on public repos and verifies declared contracts and scenarios before merge."
+        }
+      ],
+      "links": [
+        {
+          "to": "core_checks",
+          "label": "Runs docstring sync and pre-push checks"
+        },
+        {
+          "to": "addons_plumbing",
+          "label": "Uses shared git, receipt, and config plumbing"
+        }
+      ]
+    },
+    {
+      "id": "addons_plumbing",
+      "title": "Optional Add-ons & Shared Plumbing",
+      "summary": "Switchable opt-in capabilities (Concept page, Plan Review, Boundary Guard, Feedback Triage, Worktree Cleanup) backed by zero-domain shared IO plumbing.",
+      "tone": "slate",
+      "parts": [
+        {
+          "name": "Human Oversight Add-ons (concept_page, plan_review, boundary_guard)",
+          "role": "Generates whole-repo Concept pages, branch plan-review packets, and declarative boundary allowlists."
+        },
+        {
+          "name": "Feedback & Cleanup Add-ons (feedback_triage, worktree_cleanup)",
+          "role": "Labels real catches vs. false alarms from local telemetry and prunes stale worktrees safely."
+        },
+        {
+          "name": "Shared Plumbing & Contracts (plumbing/, contracts.py)",
+          "role": "Single-owner YAML, git, AST, markdown, and receipt helpers with zero imports from domain layers."
+        }
+      ],
+      "links": [
+        {
+          "to": "core_checks",
+          "label": "Reads status and trace reports"
+        }
+      ]
+    }
+  ],
+  "workflow": {
+    "title": "How a Change Moves Through Lockstep",
+    "subtitle": "Compare the full structural planning path against a small fix inside an existing behavior.",
+    "lanes": [
+      {
+        "id": "human",
+        "title": "Human Owner",
+        "tone": "orange"
+      },
+      {
+        "id": "agent",
+        "title": "Coding Agent",
+        "tone": "blue"
+      },
+      {
+        "id": "hooks",
+        "title": "Edit & Pre-Push Hooks",
+        "tone": "slate"
+      },
+      {
+        "id": "ship",
+        "title": "Offline Ship Gate",
+        "tone": "blue"
+      }
+    ],
+    "modes": [
+      {
+        "id": "structural",
+        "label": "Structural / New Behavior Change",
+        "steps": [
+          {
+            "lane": "human",
+            "title": "Agree on concept, goal, or boundary",
+            "detail": "Reviews the Concept page or open decision call and records the decision in DECISIONS.md or spec Source lines.",
+            "tag": "Stage 1 (Human)"
+          },
+          {
+            "lane": "agent",
+            "title": "Update normative spec & architecture first",
+            "detail": "Updates openspec/specs/, model.c4, or docs/model/concept.yaml before writing new governed modules."
+          },
+          {
+            "lane": "hooks",
+            "title": "Guard enforces spec-first & derived targets",
+            "detail": "PreToolUse refuses creating an unspec'd behavior file or hand-editing docs/generated/* files.",
+            "tag": "Mechanical"
+          },
+          {
+            "lane": "agent",
+            "title": "Implement code, tests, and regenerate projections",
+            "detail": "Writes 1-behavior code with Implements pointer, @pytest.mark.req tests, and runs lockstep refresh + concept render."
+          },
+          {
+            "lane": "ship",
+            "title": "Run full verify, privacy gate, and merge",
+            "detail": "Runs pytest, mypy, import-linter, gitleaks, privacy check (public repo), and merges via ship.",
+            "tag": "Blocking"
+          }
+        ]
+      },
+      {
+        "id": "small",
+        "label": "Small Fix in Existing Behavior",
+        "steps": [
+          {
+            "lane": "agent",
+            "title": "Edit existing behavior and add regression test",
+            "detail": "Works inside an existing module and spec without changing system boundaries or GOAL.md."
+          },
+          {
+            "lane": "hooks",
+            "title": "Pre-edit & pre-push verify freshness",
+            "detail": "Confirms no layer violation, no broken doc links, file <500 lines, and generated projections stay fresh.",
+            "tag": "Mechanical"
+          },
+          {
+            "lane": "ship",
+            "title": "Run committed verify suite and merge cleanly",
+            "detail": "Passes full offline verification and merges without interrupting the human upfront.",
+            "tag": "Fast path"
+          }
+        ]
+      }
+    ]
+  },
+  "pipeline": null,
+  "authority_matrix": {
+    "title": "Authority & Boundary Matrix (agentic-engineering-system-canonical)",
+    "subtitle": "Active actors on the left, sensitive actions across the top. Click any cell to inspect the enforcing gate.",
+    "actions": [
+      "Edit Existing Behavior",
+      "Create New Behavior Module",
+      "Hand-Edit Generated Docs",
+      "Change Architecture / Guardrails",
+      "Merge Public Release"
+    ],
+    "actors": [
+      {
+        "name": "Coding Agent",
+        "summary": "Interactive or autonomous agent working in a git worktree.",
+        "cells": [
+          {
+            "level": "allowed",
+            "label": "Allowed",
+            "rule": "Agents can edit existing governed modules inside an isolated worktree when tests and layer rules pass.",
+            "test": "lockstep check arch + pytest"
+          },
+          {
+            "level": "conditional",
+            "label": "Spec Required First",
+            "rule": "guard.spec_first blocks creating a new governed behavior module until an OpenSpec capability exists.",
+            "test": "tests/test_edit_guard.py"
+          },
+          {
+            "level": "blocked",
+            "label": "Blocked",
+            "rule": "guard.derived_targets blocks direct edits to docs/INDEX.md, docs/generated/*, and .importlinter; agents must regenerate via lockstep commands.",
+            "test": "tests/test_edit_guard.py"
+          },
+          {
+            "level": "needs_brian",
+            "label": "Needs Owner Approval",
+            "rule": "Structural changes to GOAL.md, model.c4 boundaries, or weakening lockstep.yaml checks require an explicit human Source/decision in DECISIONS.md.",
+            "test": "addons.plan-review (Tier 1 provenance)"
+          },
+          {
+            "level": "blocked",
+            "label": "Must Use ship",
+            "rule": "Direct merges to main are blocked; merges go through ship with full offline verify and privacy check.",
+            "test": "ship_merge.py + privacy_gate.py"
+          }
+        ]
+      },
+      {
+        "name": "Pre-Push & Edit Hooks",
+        "summary": "Deterministic local hooks running on edits and git pushes.",
+        "cells": [
+          {
+            "level": "blocked",
+            "label": "Read-Only Validator",
+            "rule": "Hooks inspect diffs and block invalid states; they never silently rewrite normative source code.",
+            "test": "src/lockstep/guard_domain/edit_guard.py"
+          },
+          {
+            "level": "blocked",
+            "label": "Enforces Spec-First",
+            "rule": "Refuses unspec'd behavior files rather than auto-generating fake specs.",
+            "test": "tests/test_edit_guard.py"
+          },
+          {
+            "level": "allowed",
+            "label": "Refreshes Projections",
+            "rule": "PostToolUse lockstep refresh keeps docs/INDEX.md and docs/generated/files.md in sync with normative sources.",
+            "test": "src/lockstep/refresh_cli.py"
+          },
+          {
+            "level": "blocked",
+            "label": "Refuses Unbacked Drift",
+            "rule": "Blocks pushes when model.c4, .importlinter, concept.json, or plan-review provenance are stale or missing.",
+            "test": "tests/addons/test_concept_page.py"
+          },
+          {
+            "level": "blocked",
+            "label": "Never Merges",
+            "rule": "Hooks validate locally; only ship merges after full verification.",
+            "test": "template/.githooks/pre-push"
+          }
+        ]
+      },
+      {
+        "name": "Offline ship Runner",
+        "summary": "Deterministic local merge runner (lockstep ship).",
+        "cells": [
+          {
+            "level": "blocked",
+            "label": "No Feature Edits",
+            "rule": "ship only runs auto-regeneration for declared derived projections; it does not author feature logic.",
+            "test": "src/lockstep/ship_domain/ship_regen.py"
+          },
+          {
+            "level": "blocked",
+            "label": "Blocked",
+            "rule": "ship refuses branches with unspec'd files, sprawl violations (>500 lines/file or >13,750 core lines), or failing tests.",
+            "test": "src/lockstep/ship_domain/ship_sprawl.py"
+          },
+          {
+            "level": "allowed",
+            "label": "Auto-Regenerates Only",
+            "rule": "Runs committed doc regeneration when configured and verifies zero stale projections before merge.",
+            "test": "src/lockstep/ship_domain/ship_regen.py"
+          },
+          {
+            "level": "conditional",
+            "label": "Verified Provenance Only",
+            "rule": "Accepts structural changes only when plan-review provenance, tests, and architecture contracts all pass.",
+            "test": "tests/addons/test_plan_review.py"
+          },
+          {
+            "level": "conditional",
+            "label": "After Verify + Privacy",
+            "rule": "Public canonical merges require full offline verify, gitleaks, and an independent publish-checker receipt (--record-privacy-check).",
+            "test": "src/lockstep/ship_domain/privacy_gate.py"
+          }
+        ]
+      }
+    ]
+  },
   "glossary": [
     {
       "term": "lockstep",
@@ -1508,7 +1837,7 @@
     },
     {
       "name": "concept-page",
-      "summary": "Projects a single plain-English whole-repository Concept & Architecture page (`docs/generated/concept.md`) from existing normative files so a human can revie..."
+      "summary": "Projects a single plain-English whole-repository Concept & Architecture page (`docs/generated/concept.md` + `docs/generated/concept.json`) from existing norm..."
     },
     {
       "name": "contract-lock",
@@ -1669,6 +1998,7 @@
   ],
   "boundaries": [],
   "decisions": [
+    "2026-12-30 — Four-tab human-first Concept & Architecture views (`docs/model/concept.yaml` -> `concept.json`)",
     "2026-12-30 — Three-stage Human Oversight add-ons: whole-repo Concept & Architecture page (`concept-page`) and declarative boundary allowlists (`boundary-guard`)",
     "2026-12-29 — Close Q71 7-day telemetry evaluation: drop noisy `Bash` guard heuristics and default `plan-fidelity` to `off`",
     "2026-12-28 — Enforced upfront planning, human-attention review packet (`plan-review`), and Semantic Spectrum glossary rung (`semantic-spectrum`)",
@@ -1677,30 +2007,18 @@
     "2026-12-27 — Native `.githooks/` without `lefthook` and `uvx`-safe `ship` regeneration",
     "2026-12-26 — Strict 1-behavior decomposition, fine-grained `model.c4`, enforced shared plumbing, offline `ship`, and Option C core slimming",
     "2026-12-23 — Configurable `profile: lean | full`, live Projection Flow Map, ablation of redundant subsystems, and blocking core line cap",
-    "2026-12-23 — Enforce standard `docs/` structure with `checks.docs: block` and move generated docs to `docs/INDEX.md` + `docs/generated/`",
-    "2026-12-21 — Settled AES core loop, greenfield 1-behavior-per-file layout, and single routing front door"
+    "2026-12-23 — Enforce standard `docs/` structure with `checks.docs: block` and move generated docs to `docs/INDEX.md` + `docs/generated/`"
   ],
-  "your_calls": [
-    {
-      "id": "Q72",
-      "owner": "brian",
-      "short": "Concept & Architecture page density and standardized output-proof contract across repos",
-      "question": "After dogfooding `docs/generated/concept.md` (`lockstep concept render`) and `/inbox` real-output review (`Inspect Output`) on live personal repositories, does the 5-section Concept page show the right level of conceptual clarity (without code-module noise) and should a repo-level `output_proof` contract be promoted into `lockstep.yaml` defaults?",
-      "recommendation": "Keep `addons.concept-page` and `addons.boundaries` opt-in (`block` on canonical and dogfooded consumer repos) until Brian evaluates the first live rendered Concept page and `/inbox` output proof.",
-      "default": "Keep `addons.concept-page` and `addons.boundaries` opt-in (`mode: off` by default for new consumers) and keep Stage 3 output proofs repo-configured.",
-      "blocks": "promoting `addons.concept-page` into `profile: lean` defaults and standardizing a cross-repo `output_proof` manifest in AES Canonical",
-      "touches": []
-    }
-  ],
+  "your_calls": [],
   "agent_questions": [
     {
-      "id": "Q25",
-      "owner": "agent",
       "short": "Fresh-user default session hook loading and sync parity",
       "question": "Does a fresh default user session in a newly created template repository automatically load Lockstep hooks and sync generated docs without manual trust flags across Claude Code, Codex, and Antigravity CLI?",
       "recommendation": "Keep open until a fresh default user session in a new template copy is observed loading hooks and syncing without manual trust flags.",
       "default": "",
       "blocks": "A broader claim about zero-setup automatic AES operation on fresh machines.",
+      "id": "Q25",
+      "owner": "agent",
       "touches": []
     }
   ]
