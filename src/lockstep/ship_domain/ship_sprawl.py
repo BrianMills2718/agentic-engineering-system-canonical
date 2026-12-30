@@ -1,7 +1,7 @@
 """Anti-sprawl merge gates for ship: line budgets (report by default), one-read file size, unused functions,
 size estimates and no-eval-in-src.
 
-Status: Active in ship; blocks newly unused code, file-cap growth, and total line budget (`total_mode: block` in canonical).
+Status: Active in ship; blocks newly unused code, file-cap growth, total line budget (`total_mode: block`), and newly added direct OpenRouter calls outside `llm_client` (`direct_openrouter_mode: block`).
 
 Implements: ship-sprawl/enforce-max-prod-lines-repository-budget-before-running-the-check
 Implements: ship-sprawl/refuse-a-production-file-too-big-for-one-read
