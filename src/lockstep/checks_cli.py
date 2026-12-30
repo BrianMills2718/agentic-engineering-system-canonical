@@ -445,9 +445,11 @@ def run_pre_push(argv: list[str]) -> int:
         if (rc := whole_tree_main(["--repo", str(root), "--base", base])) != 0: return rc
         if (rc := contract_lock_main(["--repo", str(root), "--base", base])) != 0: return rc
         from aes_addons.plan_fidelity.plan_fidelity import pre_push_check as plan_fidelity_pre_push
+        from aes_addons.semantic_spectrum.boundary_guard import pre_push_check as boundary_pre_push
+        from aes_addons.semantic_spectrum.concept_page import pre_push_check as concept_pre_push
         from aes_addons.semantic_spectrum.plan_review import pre_push_check as plan_review_pre_push
         from aes_addons.semantic_spectrum.semantic_spectrum import pre_push_check as spectrum_pre_push
-        if (rc := plan_fidelity_pre_push(root, base)) or (rc := spectrum_pre_push(root)) or (rc := plan_review_pre_push(root, base)): return rc
+        if (rc := plan_fidelity_pre_push(root, base)) or (rc := spectrum_pre_push(root)) or (rc := plan_review_pre_push(root, base)) or (rc := concept_pre_push(root)) or (rc := boundary_pre_push(root)): return rc
     if (root / ".importlinter").is_file() or any((root / "docs/architecture").glob("*.c4")):
         if (rc := run(["arch", "check", "--repo", str(root)])) != 0: return rc
     for name in PRE_PUSH_CHECKS:

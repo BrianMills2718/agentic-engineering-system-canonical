@@ -60,6 +60,24 @@
         "lockstep.yaml",
         ".project-brain/now.md"
       ]
+    },
+    {
+      "id": "Q72",
+      "short": "Concept & Architecture page density and standardized output-proof contract across repos",
+      "question": "After dogfooding `docs/generated/concept.md` (`lockstep concept render`) and `/inbox` real-output review (`Inspect Output`) on live personal repositories, does the 5-section Concept page show the right level of conceptual clarity (without code-module noise) and should a repo-level `output_proof` contract be promoted into `lockstep.yaml` defaults?",
+      "owner": "brian",
+      "status": "open",
+      "blocks": "promoting `addons.concept-page` into `profile: lean` defaults and standardizing a cross-repo `output_proof` manifest in AES Canonical",
+      "resolves_with": "Brian inspecting the first live rendered Concept & Architecture page and real-output review entry and stating what to keep, trim, or standardize",
+      "recommendation": "Keep `addons.concept-page` and `addons.boundaries` opt-in (`block` on canonical and dogfooded consumer repos) until Brian evaluates the first live rendered Concept page and `/inbox` output proof.",
+      "default": "Keep `addons.concept-page` and `addons.boundaries` opt-in (`mode: off` by default for new consumers) and keep Stage 3 output proofs repo-configured.",
+      "evidence": "Decisions recorded 2026-12-30; awaiting Brian's cold-start review of the first rendered live Concept page and `/inbox` Inspect Output flow.",
+      "sources": [
+        "docs/decisions/DECISIONS.md",
+        "openspec/specs/concept-page/spec.md",
+        "openspec/specs/boundary-guard/spec.md"
+      ],
+      "touches": []
     }
   ]
 }

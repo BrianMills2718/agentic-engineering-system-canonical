@@ -25,6 +25,8 @@ Tracked files grouped by area, with one-line summaries (and top-level Python exp
 | [src/aes_addons/seams/__init__.py](../../src/aes_addons/seams/__init__.py) | Opt-in Python component seam boundary checker (`lockstep check seams`). |
 | [src/aes_addons/seams/check_seams.py](../../src/aes_addons/seams/check_seams.py) | Static AST check and stub scaffolder for Python-native component seams (`lockstep check seams`). · Exports: `Finding`, `Result`, `declared_seams`, `check`, `scaffold_seams`, `scaffold_cli` |
 | [src/aes_addons/semantic_spectrum/__init__.py](../../src/aes_addons/semantic_spectrum/__init__.py) | Semantic spectrum, plan-review, and unified planning workflow add-ons (`lockstep spectrum`, `plan-review`, `planning`). |
+| [src/aes_addons/semantic_spectrum/boundary_guard.py](../../src/aes_addons/semantic_spectrum/boundary_guard.py) | Declarative conceptual boundary allowlist guard (`addons.boundaries` in `lockstep.yaml`). · Exports: `BoundaryRule`, `BoundaryConfig`, `BoundaryFinding`, `load_config`, `check_boundaries`, `pre_push_check` |
+| [src/aes_addons/semantic_spectrum/concept_page.py](../../src/aes_addons/semantic_spectrum/concept_page.py) | Whole-repository plain-English Concept & Architecture page (`docs/generated/concept.md`). · Exports: `ConceptConfig`, `load_config`, `render_markdown`, `write_concept_page`, `check_concept_page`, `pre_push_check` |
 | [src/aes_addons/semantic_spectrum/plan_review.py](../../src/aes_addons/semantic_spectrum/plan_review.py) | Proportional Human-Attention Review Packet (`docs/generated/plan-review.md`) and two-tier committed provenance gate. · Exports: `ReviewConfig`, `Finding`, `load_config`, `pre_push_check` |
 | [src/aes_addons/semantic_spectrum/plan_workflow.py](../../src/aes_addons/semantic_spectrum/plan_workflow.py) | Unified AES planning entrypoint (`lockstep planning status\|check`) across spectrum, plan-fidelity, and plan-review. · Exports: `evaluate_planning` |
 | [src/aes_addons/semantic_spectrum/semantic_spectrum.py](../../src/aes_addons/semantic_spectrum/semantic_spectrum.py) | Semantic Spectrum rung and two-layer glossary checker (`lockstep spectrum check\|terms`). · Exports: `SpectrumConfig`, `Finding`, `load_addon_section`, `load_config`, `load_glossary_raw`, `pre_push_check` |
@@ -108,6 +110,8 @@ Tracked files grouped by area, with one-line summaries (and top-level Python exp
 
 | File | Summary |
 | --- | --- |
+| [tests/addons/test_boundary_guard.py](../../tests/addons/test_boundary_guard.py) | Tests for `boundary-guard` add-on (`lockstep boundaries check`). |
+| [tests/addons/test_concept_page.py](../../tests/addons/test_concept_page.py) | Tests for `concept-page` add-on (`lockstep concept render\|check`). |
 | [tests/aes_addons/test_feedback_triage.py](../../tests/aes_addons/test_feedback_triage.py) | Tests for `src/aes_addons/feedback_triage/feedback_triage.py` (`lockstep feedback`). |
 | [tests/aes_addons/test_plan_contract.py](../../tests/aes_addons/test_plan_contract.py) | Tests for `aes_addons.plan_fidelity.plan_contract` (config validation, failure modes, offline line threshold). |
 | [tests/aes_addons/test_plan_fidelity.py](../../tests/aes_addons/test_plan_fidelity.py) | Tests for the optional `aes_addons.plan_fidelity` add-on (upfront task plan + stdlib diff fidelity check). |
@@ -196,6 +200,7 @@ Tracked files grouped by area, with one-line summaries (and top-level Python exp
 | [docs/architecture/arc42.md](../architecture/arc42.md) | AES canonical architecture in standard arc42 sections, including visual component diagram, constraints, Lockstep mechanisms, document authority, and honest... |
 | [docs/architecture/model.c4](../architecture/model.c4) | LikeC4 architecture diagram |
 | [docs/decisions/DECISIONS.md](../decisions/DECISIONS.md) | Living register of accepted AES canonical decisions and ruled-out options |
+| [docs/generated/concept.md](concept.md) | Concept & Architecture — agentic-engineering-system-canonical |
 | [docs/model/glossary.yaml](../model/glossary.yaml) | AES canonical project glossary: Lockstep-specific domain terms, kinds, aliases, and ambiguous words. |
 | [docs/planning/open-questions.json](../planning/open-questions.json) | JSON data |
 | [docs/planning/task-plan.md](../planning/task-plan.md) | Task Plan |
@@ -203,6 +208,7 @@ Tracked files grouped by area, with one-line summaries (and top-level Python exp
 | [openspec/changes/archive/.gitkeep](../../openspec/changes/archive/.gitkeep) | Repository file |
 | [openspec/config.yaml](../../openspec/config.yaml) | OpenSpec schema configuration for specification-driven changes in this repository. |
 | [openspec/specs/.gitkeep](../../openspec/specs/.gitkeep) | Repository file |
+| [openspec/specs/boundary-guard/spec.md](../../openspec/specs/boundary-guard/spec.md) | Mechanically enforces declarative conceptual boundary allowlists declared in `lockstep.yaml` (such as single external notification or API gateways) across... |
 | [openspec/specs/check-arch/spec.md](../../openspec/specs/check-arch/spec.md) | Turns the component diagram (`model.c4`) into import rules and blocks code that imports across forbidden boundaries. |
 | [openspec/specs/check-changed/spec.md](../../openspec/specs/check-changed/spec.md) | Lists which requirements changed on a branch and checks that their scenarios and plan notes were updated to match. |
 | [openspec/specs/check-core-model/spec.md](../../openspec/specs/check-core-model/spec.md) | Makes sure `AGENTS.md` keeps a short Core Model summary whenever specs change. |
@@ -217,6 +223,7 @@ Tracked files grouped by area, with one-line summaries (and top-level Python exp
 | [openspec/specs/check-suppressions/spec.md](../../openspec/specs/check-suppressions/spec.md) | Requires a plain-English reason beside any newly added linter or type-check ignore comment. |
 | [openspec/specs/check-test-first/spec.md](../../openspec/specs/check-test-first/spec.md) | Checks that tests for new or changed requirements actually fail on the base branch before the new code is added. |
 | [openspec/specs/check-trace/spec.md](../../openspec/specs/check-trace/spec.md) | Checks that every requirement is linked to code, every scenario has a test, and quoted requirements in docs still match. |
+| [openspec/specs/concept-page/spec.md](../../openspec/specs/concept-page/spec.md) | Projects a single plain-English whole-repository Concept & Architecture page (`docs/generated/concept.md`) from existing normative files so a human can... |
 | [openspec/specs/contract-lock/spec.md](../../openspec/specs/contract-lock/spec.md) | Blocks merges that delete or weaken locked user-contract tests without explicit approval. |
 | [openspec/specs/criteria-coverage/spec.md](../../openspec/specs/criteria-coverage/spec.md) | Checks that every item in a project's `criteria-list.json` is tied to a requirement or explicitly cut. |
 | [openspec/specs/edit-guard/spec.md](../../openspec/specs/edit-guard/spec.md) | Stops agents from hand-editing generated files, misplaced docs, or unplanned code files before the edit happens. |

@@ -13,6 +13,17 @@ are explicitly listed under `docs.decisions_allow_extra` in `lockstep.yaml`.
 
 ## Accepted Decisions
 
+### 2026-12-30 — Three-stage Human Oversight add-ons: whole-repo Concept & Architecture page (`concept-page`) and declarative boundary allowlists (`boundary-guard`)
+
+- Status: accepted
+- Governs: src/aes_addons/semantic_spectrum/concept_page.py, src/aes_addons/semantic_spectrum/boundary_guard.py, openspec/specs/concept-page/spec.md, openspec/specs/boundary-guard/spec.md, src/lockstep/cli.py, src/lockstep/checks_cli.py, lockstep.yaml, docs/planning/open-questions.json
+- Source: Brian, 2026-12-30: "yeah but i also want a more systematic way to be able to look at the normative architecture of something and see whether i agree with it conceptually, then aes should enforce that is what is built, and then also checking the output. basically humans should be part of the upfront planning, and then part of the quality review of output but the aes agent loop takes the middle" / "make sure to document all the decisions and any open questions and do any other documentation updating then proceed"
+
+Extend the existing opt-in `src/aes_addons/semantic_spectrum/` suite (keeping canonical core strictly under the blocking `13,750`-line cap) with two deterministic, offline behaviors that close the upfront-concept and conceptual-boundary gaps without duplicating existing normative files:
+1. **Whole-repo Concept & Architecture Page (`lockstep concept render|check`, `addons.concept-page`, default `off`, `block` on canonical):** Projects one 3-minute plain-English summary (`docs/generated/concept.md`, guarded read-only as a derived target under `docs/generated/` and marked `regenerable`) directly from existing repo authorities (`docs/GOAL.md`, top-level conceptual `docs/architecture/model.c4` Mermaid view, `docs/model/glossary.yaml`, plain-English capability purposes from `openspec/specs/*/spec.md`, declared `addons.boundaries` rules, accepted `docs/decisions/DECISIONS.md` titles, and open questions from `docs/planning/open-questions.json`).
+2. **Declarative Conceptual Boundary Allowlists (`lockstep boundaries check`, `addons.boundaries`, default `off`):** Enforces non-Python and external-edge conceptual boundaries declaratively in `lockstep.yaml` (`rules: [{id, description, pattern, roots, allowed, extensions}]`), scanning matching files under `roots` and refusing merges at `pre-push` / `ship` whenever any file outside `allowed` matches `pattern` — turning conceptual agreements from Stage 1 into mechanical Stage 2 enforcement without hand-writing per-repo shell scanners.
+3. **Stage 3 Real-Output Review (`Q72`):** Consumer platforms (starting with `personal-vps` `/inbox`) attach real-output proof URLs (`output_url` -> `Inspect Output`) rather than forcing humans to read raw code diffs; any future standardization into AES `lockstep.yaml` waits until Brian reviews the first live dogfooded Concept page and Output Proof (`Q72`).
+
 ### 2026-12-29 — Close Q71 7-day telemetry evaluation: drop noisy `Bash` guard heuristics and default `plan-fidelity` to `off`
 
 - Status: accepted

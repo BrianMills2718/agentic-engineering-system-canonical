@@ -54,6 +54,9 @@ addons:
     mode: block
     require_plan_lines: 60
     output: docs/generated/plan-review.md
+  concept-page:
+    mode: block
+    output: docs/generated/concept.md
 maintainability:
   max_prod_lines: 13750
   total_mode: block
