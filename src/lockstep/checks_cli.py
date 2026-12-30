@@ -32,16 +32,20 @@ from lockstep.ship_domain.prior_art import ENFORCED_FROM
 
 
 def _trace(root: Path, args: argparse.Namespace, cfg: Config) -> int:
-    """Print trace findings (plus opt-in untraced public modules) and return the exit status."""
+    """Print trace findings (honoring `trace.specs` and `trace.untraced_modules`) and return the exit status."""
     findings = trace.check(root)
     untraced = trace.untraced_modules(root, cfg.trace_exclude_modules) if cfg.trace_untraced_modules != "off" else []
     if cfg.trace_untraced_modules == "block":
         findings += untraced
-    for f in findings:
-        print(f"{f.kind:15} {f.id}  ({f.where})")
+    if cfg.trace_specs:
+        blocking, warns = trace.split_by_spec_mode(findings, cfg.mode("trace"), cfg.trace_specs)
+        for f in blocking: print(f"{f.kind:15} {f.id}  ({f.where})")
+        for f in warns: print(f"{f.kind:15} {f.id}  ({f.where})  (warning; trace.specs/warn)")
+        findings = blocking
+    else:
+        for f in findings: print(f"{f.kind:15} {f.id}  ({f.where})")
     if cfg.trace_untraced_modules == "warn":
-        for f in untraced:
-            print(f"{f.kind:15} {f.id}  ({f.where})  (warning; trace.untraced_modules: warn)")
+        for f in untraced: print(f"{f.kind:15} {f.id}  ({f.where})  (warning; trace.untraced_modules: warn)")
     extra = f" untraced_warnings={len(untraced)}" if cfg.trace_untraced_modules == "warn" and untraced else ""
     print(f"RESULT trace findings={len(findings)}{extra} exit={int(bool(findings))}")
     return int(bool(findings))
@@ -399,6 +403,8 @@ def run(argv: list[str]) -> int:
         print(f"error: {err}", file=sys.stderr)
         return 2
     mode = cfg.mode(args.name)
+    if args.name == "trace" and cfg.trace_specs:
+        mode = "block" if "block" in cfg.trace_specs.values() else ("warn" if "warn" in cfg.trace_specs.values() else mode)
     if mode == "off":
         print(f"{args.name}: skipped (off)")
         return 0

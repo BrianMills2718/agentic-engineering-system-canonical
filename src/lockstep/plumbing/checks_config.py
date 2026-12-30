@@ -108,6 +108,7 @@ class Config:
     trace_untraced_modules: str = "off"
     trace_exclude_modules: tuple[str, ...] = ()
     trace_off_reason: str = ""
+    trace_specs: dict[str, str] = field(default_factory=dict)
     prototype_exempt: bool = False
     banned_imports: tuple[BannedImportRule, ...] = ()
 
@@ -347,13 +348,13 @@ def validate_generated_dir(data: dict) -> str | None:
     return cleaned
 
 
-def _trace_settings(data: dict) -> tuple[str, tuple[str, ...], str]:
-    """Return `(trace.untraced_modules, trace.exclude_modules, trace.off_reason)` from lockstep.yaml."""
+def _trace_settings(data: dict) -> tuple[str, tuple[str, ...], str, dict[str, str]]:
+    """Return `(trace.untraced_modules, trace.exclude_modules, trace.off_reason, trace.specs)` from lockstep.yaml."""
     sec = data.get("trace")
-    if sec is None: return "off", (), ""
+    if sec is None: return "off", (), "", {}
     if not isinstance(sec, dict): raise ConfigError(f"{SIDE_FILE}: trace must be a mapping")
-    if unk := sorted(str(k) for k in set(sec) - {"untraced_modules", "exclude_modules", "off_reason"}):
-        raise ConfigError(f"{SIDE_FILE}: trace has unknown key {unk[0]!r}; known: untraced_modules, exclude_modules, off_reason")
+    if unk := sorted(str(k) for k in set(sec) - {"untraced_modules", "exclude_modules", "off_reason", "specs"}):
+        raise ConfigError(f"{SIDE_FILE}: trace has unknown key {unk[0]!r}; known: untraced_modules, exclude_modules, off_reason, specs")
     raw = sec.get("untraced_modules", "off")
     mode = "off" if raw is False else "block" if raw is True else raw
     if mode not in MODES: raise ConfigError(f"{SIDE_FILE}: trace.untraced_modules is {mode!r}; it must be one of {', '.join(MODES)}")
@@ -361,7 +362,15 @@ def _trace_settings(data: dict) -> tuple[str, tuple[str, ...], str]:
     reason = sec.get("off_reason", "")
     if reason is not None and (not isinstance(reason, str) or ("off_reason" in sec and not reason.strip())):
         raise ConfigError(f"{SIDE_FILE}: trace.off_reason must be a non-empty string")
-    return str(mode), excl, (reason or "").strip()
+    raw_specs, specs = sec.get("specs"), {}
+    if raw_specs is not None:
+        if not isinstance(raw_specs, dict): raise ConfigError(f"{SIDE_FILE}: trace.specs must be a mapping")
+        for cap, sm in raw_specs.items():
+            sm_val = "off" if sm is False else "block" if sm is True else sm
+            if not isinstance(cap, str) or not cap.strip() or sm_val not in MODES:
+                raise ConfigError(f"{SIDE_FILE}: trace.specs[{cap!r}] must map a spec name to {', '.join(MODES)}")
+            specs[cap.strip()] = str(sm_val)
+    return str(mode), excl, (reason or "").strip(), specs
 
 
 def silent_trace_off_issue(root: Path) -> str | None:
@@ -389,7 +398,7 @@ def load(root: Path) -> Config:
     docmeta_folders, docmeta_exclude = _docmeta_settings(data)
     docs_cfg = parse_docs_settings(data)
     validate_generated_dir(data)
-    trace_untraced, trace_exclude, trace_off_reason = _trace_settings(data)
+    trace_untraced, trace_exclude, trace_off_reason, trace_specs = _trace_settings(data)
     proto = data.get("prototype_exempt", False)
     if not isinstance(proto, bool): raise ConfigError(f"{SIDE_FILE}: prototype_exempt must be true or false, not {proto!r}")
     sizes = _size_settings(data)
@@ -400,7 +409,7 @@ def load(root: Path) -> Config:
         addons=_addon_budget(data), total_mode=sizes["total_mode"], addons_mode=sizes["addons_mode"],
         docmeta_folders=docmeta_folders, docmeta_exclude=docmeta_exclude, docs=docs_cfg,
         trace_untraced_modules=trace_untraced, trace_exclude_modules=trace_exclude, trace_off_reason=trace_off_reason,
-        prototype_exempt=proto, banned_imports=_banned_imports(data),
+        trace_specs=trace_specs, prototype_exempt=proto, banned_imports=_banned_imports(data),
     )
 
 
