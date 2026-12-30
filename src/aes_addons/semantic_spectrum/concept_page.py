@@ -412,16 +412,6 @@ def render_markdown_from_data(data: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def render_markdown(root: Path) -> str:
-    """Build the deterministic whole-repo Concept & Architecture Markdown document."""
-    return render_markdown_from_data(render_concept_data(root))
-
-
-def render_json(root: Path) -> str:
-    """Build the deterministic companion `concept.json` (including `typed-graph/v1` views for GraphViewer)."""
-    return json.dumps(render_concept_data(root), indent=2, ensure_ascii=False) + "\n"
-
-
 def write_concept_page(root: Path, output_rel: str) -> Path:
     """Render and write both `concept.md` and companion `concept.json` cleanly with LF line endings."""
     data = render_concept_data(root)
