@@ -207,3 +207,22 @@ def test_isolated_node_findings_flags_orphan_and_ignores_parent_containers():
     findings = _isolated_node_findings(data)
     assert len(findings) == 1
     assert "v1:floating_orphan" in findings[0]
+
+
+def test_post_tool_refresh_and_project_auto_regenerate_concept(tmp_path: Path) -> None:
+    from lockstep.checks_cli import run as checks_run
+    from lockstep.refresh_cli import refresh_cli
+
+    repo = _seed_repo(tmp_path)
+    assert main(["render", "--repo", str(repo)]) == 0
+    (repo / "docs" / "GOAL.md").write_text("# Goal\n\n## Purpose\n\nAuto-refreshed by hooks.\n", encoding="utf-8")
+    assert main(["check", "--repo", str(repo)]) == 1
+    assert refresh_cli(["--repo", str(repo)]) == 0
+    assert "Auto-refreshed by hooks." in (repo / "docs" / "generated" / "concept.md").read_text(encoding="utf-8")
+    assert main(["check", "--repo", str(repo)]) == 0
+
+    (repo / "docs" / "GOAL.md").write_text("# Goal\n\n## Purpose\n\nAuto-refreshed by ship project.\n", encoding="utf-8")
+    assert main(["check", "--repo", str(repo)]) == 1
+    assert checks_run(["project", "--repo", str(repo)]) == 0
+    assert "Auto-refreshed by ship project." in (repo / "docs" / "generated" / "concept.md").read_text(encoding="utf-8")
+    assert main(["check", "--repo", str(repo)]) == 0

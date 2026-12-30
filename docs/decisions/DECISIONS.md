@@ -13,6 +13,14 @@ are explicitly listed under `docs.decisions_allow_extra` in `lockstep.yaml`.
 
 ## Accepted Decisions
 
+### 2026-12-30 — Hooks and `ship` auto-regenerate add-on projections (`concept-page` and `plan-review`)
+
+- Status: accepted
+- Governs: src/aes_addons/semantic_spectrum/plan_workflow.py, src/lockstep/refresh_cli.py, src/lockstep/checks_cli.py, docs/model/concept.yaml, openspec/specs/concept-page/spec.md
+- Source: Brian, 2026-12-30: "and it seems to say that an agent is handling projections rather than hooks?" / "ys" (after catching on the live `aes-canonical/concept` workflow tab that `concept` and `plan-review` still required manual agent renders instead of hook automation)
+
+Wire enabled add-on projections (`addons.concept-page` `docs/generated/concept.{md,json}` and triggered `addons.plan-review` `docs/generated/plan-review.md`) into both `PostToolUse` `lockstep refresh` (`refresh_cli.py`) and `ship`'s `lockstep check project` auto-regeneration (`checks_cli.py`) via `plan_workflow.refresh_addon_projections()`, keeping zero overhead when those add-ons are `off`. Agents never have to remember manual projection commands; hooks and `ship` own all generated projections mechanically.
+
 ### 2026-12-30 — Four-tab human-first Concept & Architecture views (`docs/model/concept.yaml` -> `concept.json`)
 
 - Status: accepted

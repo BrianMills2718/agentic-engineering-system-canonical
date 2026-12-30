@@ -122,6 +122,7 @@ flowchart LR
 ## 5. Accepted Decisions & Open Questions
 
 **Recent accepted decisions (`docs/decisions/DECISIONS.md`):**
+- 2026-12-30 — Hooks and `ship` auto-regenerate add-on projections (`concept-page` and `plan-review`)
 - 2026-12-30 — Four-tab human-first Concept & Architecture views (`docs/model/concept.yaml` -> `concept.json`)
 - 2026-12-30 — Three-stage Human Oversight add-ons: whole-repo Concept & Architecture page (`concept-page`) and declarative boundary allowlists (`boundary-guard`)
 - 2026-12-29 — Close Q71 7-day telemetry evaluation: drop noisy `Bash` guard heuristics and default `plan-fidelity` to `off`
@@ -131,7 +132,6 @@ flowchart LR
 - 2026-12-27 — Native `.githooks/` without `lefthook` and `uvx`-safe `ship` regeneration
 - 2026-12-26 — Strict 1-behavior decomposition, fine-grained `model.c4`, enforced shared plumbing, offline `ship`, and Option C core slimming
 - 2026-12-23 — Configurable `profile: lean | full`, live Projection Flow Map, ablation of redundant subsystems, and blocking core line cap
-- 2026-12-23 — Enforce standard `docs/` structure with `checks.docs: block` and move generated docs to `docs/INDEX.md` + `docs/generated/`
 
 **Agent housekeeping questions (1):**
 - **`Q25`** *(owner: agent)*: Fresh-user default session hook loading and sync parity

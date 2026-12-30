@@ -102,11 +102,15 @@ workflow:
           detail: PreToolUse refuses creating an unspec'd behavior file or hand-editing docs/generated/* files.
           tag: Mechanical
         - lane: agent
-          title: Implement code, tests, and regenerate projections
-          detail: Writes 1-behavior code with Implements pointer, @pytest.mark.req tests, and runs lockstep refresh + concept render.
+          title: Implement code & tests
+          detail: Writes 1-behavior code with Implements pointer and @pytest.mark.req tests (never hand-edits generated docs).
+        - lane: hooks
+          title: PostToolUse auto-regenerates all projections
+          detail: Automatically runs lockstep refresh after edits to regenerate docs/INDEX.md, docs/generated/files.md, concept.md/concept.json, and plan-review.md; pre-push blocks any remaining drift.
+          tag: Automatic
         - lane: ship
-          title: Run full verify, privacy gate, and merge
-          detail: Runs pytest, mypy, import-linter, gitleaks, privacy check (public repo), and merges via ship.
+          title: Auto-regen, full verify, privacy gate, and merge
+          detail: Auto-regenerates any stale generated pages via lockstep check project, runs pytest, mypy, import-linter, gitleaks, privacy check (public repo), and merges via ship.
           tag: Blocking
     - id: small
       label: Small Fix in Existing Behavior
@@ -115,12 +119,12 @@ workflow:
           title: Edit existing behavior and add regression test
           detail: Works inside an existing module and spec without changing system boundaries or GOAL.md.
         - lane: hooks
-          title: Pre-edit & pre-push verify freshness
-          detail: Confirms no layer violation, no broken doc links, file <500 lines, and generated projections stay fresh.
-          tag: Mechanical
+          title: Hooks auto-refresh projections & verify pre-push
+          detail: PostToolUse keeps INDEX.md, files.md, and concept.json fresh automatically; pre-push confirms no layer violation, no broken doc links, and file <500 lines.
+          tag: Automatic
         - lane: ship
-          title: Run committed verify suite and merge cleanly
-          detail: Passes full offline verification and merges without interrupting the human upfront.
+          title: Auto-regen, run committed verify suite, and merge
+          detail: Auto-commits any stale generated pages, passes full offline verification, and merges without interrupting the human upfront.
           tag: Fast path
 
 authority_matrix:

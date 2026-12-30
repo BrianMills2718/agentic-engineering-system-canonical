@@ -1521,13 +1521,19 @@
           },
           {
             "lane": "agent",
-            "title": "Implement code, tests, and regenerate projections",
-            "detail": "Writes 1-behavior code with Implements pointer, @pytest.mark.req tests, and runs lockstep refresh + concept render."
+            "title": "Implement code & tests",
+            "detail": "Writes 1-behavior code with Implements pointer and @pytest.mark.req tests (never hand-edits generated docs)."
+          },
+          {
+            "lane": "hooks",
+            "title": "PostToolUse auto-regenerates all projections",
+            "detail": "Automatically runs lockstep refresh after edits to regenerate docs/INDEX.md, docs/generated/files.md, concept.md/concept.json, and plan-review.md; pre-push blocks any remaining drift.",
+            "tag": "Automatic"
           },
           {
             "lane": "ship",
-            "title": "Run full verify, privacy gate, and merge",
-            "detail": "Runs pytest, mypy, import-linter, gitleaks, privacy check (public repo), and merges via ship.",
+            "title": "Auto-regen, full verify, privacy gate, and merge",
+            "detail": "Auto-regenerates any stale generated pages via lockstep check project, runs pytest, mypy, import-linter, gitleaks, privacy check (public repo), and merges via ship.",
             "tag": "Blocking"
           }
         ]
@@ -1543,14 +1549,14 @@
           },
           {
             "lane": "hooks",
-            "title": "Pre-edit & pre-push verify freshness",
-            "detail": "Confirms no layer violation, no broken doc links, file <500 lines, and generated projections stay fresh.",
-            "tag": "Mechanical"
+            "title": "Hooks auto-refresh projections & verify pre-push",
+            "detail": "PostToolUse keeps INDEX.md, files.md, and concept.json fresh automatically; pre-push confirms no layer violation, no broken doc links, and file <500 lines.",
+            "tag": "Automatic"
           },
           {
             "lane": "ship",
-            "title": "Run committed verify suite and merge cleanly",
-            "detail": "Passes full offline verification and merges without interrupting the human upfront.",
+            "title": "Auto-regen, run committed verify suite, and merge",
+            "detail": "Auto-commits any stale generated pages, passes full offline verification, and merges without interrupting the human upfront.",
             "tag": "Fast path"
           }
         ]
@@ -1998,6 +2004,7 @@
   ],
   "boundaries": [],
   "decisions": [
+    "2026-12-30 — Hooks and `ship` auto-regenerate add-on projections (`concept-page` and `plan-review`)",
     "2026-12-30 — Four-tab human-first Concept & Architecture views (`docs/model/concept.yaml` -> `concept.json`)",
     "2026-12-30 — Three-stage Human Oversight add-ons: whole-repo Concept & Architecture page (`concept-page`) and declarative boundary allowlists (`boundary-guard`)",
     "2026-12-29 — Close Q71 7-day telemetry evaluation: drop noisy `Bash` guard heuristics and default `plan-fidelity` to `off`",
@@ -2006,8 +2013,7 @@
     "2026-12-27 — Tier 1 developer-experience suite (`doctor`/`upgrade`, offline `plan-contract` thresholds & failure modes, and once-per-session `file_brief`)",
     "2026-12-27 — Native `.githooks/` without `lefthook` and `uvx`-safe `ship` regeneration",
     "2026-12-26 — Strict 1-behavior decomposition, fine-grained `model.c4`, enforced shared plumbing, offline `ship`, and Option C core slimming",
-    "2026-12-23 — Configurable `profile: lean | full`, live Projection Flow Map, ablation of redundant subsystems, and blocking core line cap",
-    "2026-12-23 — Enforce standard `docs/` structure with `checks.docs: block` and move generated docs to `docs/INDEX.md` + `docs/generated/`"
+    "2026-12-23 — Configurable `profile: lean | full`, live Projection Flow Map, ablation of redundant subsystems, and blocking core line cap"
   ],
   "your_calls": [],
   "agent_questions": [

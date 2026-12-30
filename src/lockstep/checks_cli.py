@@ -19,6 +19,7 @@ from aes_addons.full_checks import (
     check_instructions as instructions, check_suppressions as suppressions, check_test_first as test_first,
 )
 from aes_addons.seams import check_seams as seams
+from aes_addons.semantic_spectrum.plan_workflow import refresh_addon_projections
 from lockstep.checks_domain import (
     check_arch as arch, check_docs as docs_check, check_maintainability as maintainability,
     check_show as show, check_sources as sources, check_trace as trace,
@@ -200,6 +201,8 @@ def _project(root: Path, args: argparse.Namespace, cfg: Config) -> int:
     """Rewrite generated blocks (or with --check, list stale ones) and return the exit status."""
     skipped_ext: list[str] = []
     changed = project.project(root, check=args.check, skipped_external=skipped_ext)
+    if not args.check:
+        changed += refresh_addon_projections(root)
     for path in changed:
         print(f"stale         {path}" if args.check else f"rewrote {path}")
     for note in skipped_ext:

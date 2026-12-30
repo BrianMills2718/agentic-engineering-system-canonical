@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse, hashlib, json, os, sys, time
 from pathlib import Path
 
+from aes_addons.semantic_spectrum.plan_workflow import addon_projections_enabled, refresh_addon_projections
 from lockstep.checks_domain.project_docstrings import _refresh_docstrings
 from lockstep.checks_domain.project_facts import (
     ProjectionError, _append_trace, _declared_inputs, _facts, _root, _trace_path, declarations, project_facts,
@@ -74,8 +75,8 @@ def _refresh_targets(root: Path, rows: list[dict], edited: set[Path] | None) -> 
 
 
 def _run_refresh(root: Path, call: dict, rows: list[dict], run_facts: bool, run_wiki: bool,
-                 run_docstrings: bool = False, edited: set[Path] | None = None) -> list[str]:
-    """Execute staged docstring, fact, and wiki refreshes, append one trace record, and return rewritten paths."""
+                 run_docstrings: bool = False, edited: set[Path] | None = None, run_addons: bool = False) -> list[str]:
+    """Execute staged docstring, fact, wiki, and add-on projection refreshes, append one trace record, and return rewritten paths."""
     _trace_path(root)  # Validate the append path before any projection write.
     changed: list[str] = []
     inputs: list[dict] = []
@@ -94,6 +95,8 @@ def _run_refresh(root: Path, call: dict, rows: list[dict], run_facts: bool, run_
         outputs = [{"target": r["target"], "sha256": hashlib.sha256((root / r["target"]).read_bytes()).hexdigest()} for r in rows]
     if run_wiki:
         changed += _refresh_wiki_and_index(root)
+    if run_addons:
+        changed += refresh_addon_projections(root)
     seen = {o["target"] for o in outputs}
     outputs += [{"target": rel, "sha256": hashlib.sha256((root / rel).read_bytes()).hexdigest()}
                 for rel in dict.fromkeys(changed) if rel not in seen and (root / rel).is_file()]
@@ -172,8 +175,9 @@ def refresh_cli(argv: list[str]) -> int:
         if args.client and edited is None and not skip and not has_ext and _refresh_stamp(root):
             skip = True
         run_facts, run_wiki, run_docs = (False, False, False) if skip else _refresh_targets(root, rows, edited)
-        changed = _run_refresh(root, call, rows, run_facts, run_wiki, run_docs, edited) if (run_facts or run_wiki or run_docs) else None
-        if args.client and not has_ext and (edited is None or run_wiki) and not skip:
+        run_addons = (not skip) and addon_projections_enabled(root) and (edited is None or _is_wiki_source_edit(root, edited, file_index=True))
+        changed = _run_refresh(root, call, rows, run_facts, run_wiki, run_docs, edited, run_addons) if (run_facts or run_wiki or run_docs or run_addons) else None
+        if args.client and not has_ext and (edited is None or run_wiki or run_addons) and not skip:
             _refresh_stamp(root, write=True)
         log_refresh(root, args.client, call.get("tool_name"), changed, int((time.monotonic() - t0) * 1000))
         return _finish_refresh(args.client, changed)
