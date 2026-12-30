@@ -1,6 +1,6 @@
 """Unified AES planning entrypoint (`lockstep planning status|check`) across spectrum, plan-fidelity, and plan-review.
 
-Status: Active opt-in add-on CLI (`lockstep planning status|check`) and automatic add-on projection refresher (`refresh_addon_projections` called by `PostToolUse` `lockstep refresh` and `ship` `lockstep check project` to keep `concept.{md,json}` and `plan-review.md` fresh); surfaces missing normative homes and runs active `semantic-spectrum`, offline `plan-fidelity`, and `plan-review` gates offline.
+Status: Active opt-in add-on CLI (`lockstep planning status|check`, emitting clean JSON on `--json` errors) and automatic add-on projection refresher (`refresh_addon_projections` returning `(rewritten, errors)` for `PostToolUse` `lockstep refresh` and `ship` `lockstep check project`); evaluates offline `require_plan_lines` even when LLM `plan-fidelity` is `off`.
 
 Implements: plan-workflow/unified-planning-entrypoint-reports-ordered-next-steps-and-runs-active-planning-gates-offline
 """
@@ -71,7 +71,7 @@ def _eval_spectrum(root: Path) -> dict[str, Any]:
 
 def _eval_fidelity(root: Path, resolved_base: str) -> dict[str, Any]:
     cfg = load_fidelity_config(root)
-    if cfg.mode == "off":
+    if cfg.mode == "off" and not cfg.require_plan and cfg.require_plan_lines <= 0:
         return {"mode": "off", "triggered": False, "findings": []}
     changed = branch_changed_files(root, resolved_base)
     authored = [p for p in changed if not is_excluded(p, cfg.exclude_globs)]
@@ -79,18 +79,19 @@ def _eval_fidelity(root: Path, resolved_base: str) -> dict[str, Any]:
     triggered = cfg.require_plan or (cfg.require_plan_lines > 0 and added >= cfg.require_plan_lines)
     if not triggered:
         return {"mode": cfg.mode, "triggered": False, "added_lines": added, "findings": []}
+    eff_mode = "block" if cfg.mode == "off" else cfg.mode
     active = find_active_plans(root, changed, cfg)
     findings: list[dict[str, str]] = []
     if not active:
         findings.append({
-            "gate": "plan-fidelity", "mode": cfg.mode, "rule": "missing-plan", "target": cfg.plan_file,
+            "gate": "plan-fidelity", "mode": eff_mode, "rule": "missing-plan", "target": cfg.plan_file,
             "reason": f"no active branch plan ({cfg.plan_file} or openspec/changes/*/proposal.md); run `uv run lockstep plan-fidelity init --ask \"...\"`",
         })
     else:
         for rel in active:
             for err in validate_plan_text(rel, (root / rel).read_text(encoding="utf-8", errors="replace"), require_failure_modes=cfg.require_failure_modes):
-                findings.append({"gate": "plan-fidelity", "mode": cfg.mode, "rule": "invalid-plan", "target": rel, "reason": err})
-    return {"mode": cfg.mode, "triggered": True, "added_lines": added, "findings": findings}
+                findings.append({"gate": "plan-fidelity", "mode": eff_mode, "rule": "invalid-plan", "target": rel, "reason": err})
+    return {"mode": eff_mode, "triggered": True, "added_lines": added, "findings": findings}
 
 
 def _build_next_steps(
@@ -216,9 +217,10 @@ def addon_projections_enabled(root: Path) -> bool:
     return False
 
 
-def refresh_addon_projections(root: Path) -> list[str]:
-    """Regenerate enabled `concept-page` and `plan-review` projections when stale; return rewritten relative paths."""
+def refresh_addon_projections(root: Path) -> tuple[list[str], list[str]]:
+    """Regenerate enabled `concept-page` and `plan-review` projections when stale; return `(rewritten, errors)`."""
     rewritten: list[str] = []
+    errors: list[str] = []
     try:
         c_cfg = load_concept_config(root)
         if c_cfg.mode != "off":
@@ -234,20 +236,20 @@ def refresh_addon_projections(root: Path) -> list[str]:
                     out.parent.mkdir(parents=True, exist_ok=True)
                     out.write_text(expected, encoding="utf-8", newline="\n")
                     rewritten.append(rel)
-    except (OSError, ValueError):
-        pass
+    except (OSError, ValueError) as err:
+        errors.append(f"concept-page: {err}")
     try:
         rv_cfg = load_review_config(root)
-        if rv_cfg.mode != "off":
+        if rv_cfg.mode != "off" and (root / ".git").exists():
             ev = eval_plan_review(root, "origin/main")
             if ev.get("triggered") and ev.get("stale") and ev.get("packet"):
                 out = root / ev["output"]
                 out.parent.mkdir(parents=True, exist_ok=True)
                 out.write_text(ev["packet"], encoding="utf-8", newline="\n")
                 rewritten.append(str(ev["output"]))
-    except (OSError, ValueError):
-        pass
-    return rewritten
+    except (OSError, ValueError) as err:
+        errors.append(f"plan-review: {err}")
+    return rewritten, errors
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -270,5 +272,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         return _cmd_status(ns.repo, ns.base, as_json=ns.as_json) if ns.cmd == "status" else _cmd_check(ns.repo, ns.base, render=ns.render, as_json=ns.as_json)
     except (ValueError, FidelityError, OSError) as err:
-        print(f"error: {err}", file=sys.stderr)
+        if ns.as_json:
+            print(json.dumps({"error": str(err), "exit": 2}, indent=2))
+        else:
+            print(f"error: {err}", file=sys.stderr)
         return 2

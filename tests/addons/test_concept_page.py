@@ -226,3 +226,55 @@ def test_post_tool_refresh_and_project_auto_regenerate_concept(tmp_path: Path) -
     assert checks_run(["project", "--repo", str(repo)]) == 0
     assert "Auto-refreshed by ship project." in (repo / "docs" / "generated" / "concept.md").read_text(encoding="utf-8")
     assert main(["check", "--repo", str(repo)]) == 0
+
+
+def test_concept_integrity_blocks_broken_refs_and_stamps_evidence_status(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    repo = _seed_repo(tmp_path)
+    (repo / "tests").mkdir()
+    (repo / "tests" / "real_test.py").write_text("assert True\n", encoding="utf-8")
+    (repo / "docs" / "model" / "concept.yaml").write_text(
+        "schema: lockstep.concept-views.v1\n"
+        "zones:\n"
+        "  - id: core\n"
+        "    title: Core\n"
+        "    summary: Main\n"
+        "    parts: []\n"
+        "    links:\n"
+        "      - to: ghost_zone\n"
+        "        label: broken link\n"
+        "workflow:\n"
+        "  lanes:\n"
+        "    - id: human\n"
+        "      title: Human\n"
+        "  modes:\n"
+        "    - id: m1\n"
+        "      label: Main\n"
+        "      steps:\n"
+        "        - lane: ghost_lane\n"
+        "          title: Step\n"
+        "authority_matrix:\n"
+        "  actions: [A1, A2]\n"
+        "  actors:\n"
+        "    - name: Bot\n"
+        "      cells:\n"
+        "        - level: blocked\n"
+        "          label: Blocked\n"
+        "          rule: Guarded\n"
+        "          test: tests/real_test.py\n"
+        "          boundary_ref: single-telegram-gateway\n"
+        "        - level: allowed\n"
+        "          label: Allowed\n"
+        "          rule: Missing test path\n"
+        "          test: tests/missing_test.py\n",
+        encoding="utf-8",
+    )
+    assert main(["render", "--repo", str(repo)]) == 0
+    payload = json.loads((repo / "docs" / "generated" / "concept.json").read_text(encoding="utf-8"))
+    cells = payload["authority_matrix"]["actors"][0]["cells"]
+    assert cells[0]["evidence_status"] == "verified_ref"
+    assert cells[1]["evidence_status"] == "illustrative"
+    assert main(["check", "--repo", str(repo)]) == 1
+    out = capsys.readouterr().out
+    assert "zone:core->ghost_zone" in out
+    assert "workflow:m1:ghost_lane" in out
+    assert "tests/missing_test.py" in out

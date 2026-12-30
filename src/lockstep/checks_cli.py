@@ -200,9 +200,10 @@ def _print_stale_hint(changed: list[str]) -> None:
 def _project(root: Path, args: argparse.Namespace, cfg: Config) -> int:
     """Rewrite generated blocks (or with --check, list stale ones) and return the exit status."""
     skipped_ext: list[str] = []
-    changed = project.project(root, check=args.check, skipped_external=skipped_ext)
-    if not args.check:
-        changed += refresh_addon_projections(root)
+    addon_changed, addon_errors = ([], []) if args.check else refresh_addon_projections(root)
+    if addon_errors:
+        raise ValueError("; ".join(addon_errors))
+    changed = addon_changed + project.project(root, check=args.check, skipped_external=skipped_ext)
     for path in changed:
         print(f"stale         {path}" if args.check else f"rewrote {path}")
     for note in skipped_ext:

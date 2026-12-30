@@ -1,6 +1,6 @@
 """Semantic Spectrum rung and two-layer glossary checker (`lockstep spectrum check|terms`).
 
-Status: Active opt-in add-on (`addons.semantic-spectrum`, default `off`, `block` on canonical); validates declared spectrum rungs, shares add-on config loading with `plan_review`, and enforces deterministic glossary rules (including cross-layer term/alias collision checks) over `docs/model/glossary.yaml` against the shared AES vocabulary.
+Status: Active opt-in add-on (`addons.semantic-spectrum`, default `off`, `block` on canonical); validates declared spectrum rungs, shares add-on config loading with `plan_review`, enforces deterministic glossary rules against the shared AES vocabulary, and validates `docs/model/concept.yaml` referential integrity and `evidence_status` provenance.
 
 Implements: semantic-spectrum/semantic-spectrum-validates-declared-project-rungs-and-enforces-two-layer-glossary-integrity
 """
@@ -329,6 +329,61 @@ def pre_push_check(root: Path) -> int:
     except ValueError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
+
+
+_AUTH_LEVELS = frozenset({"allowed", "conditional", "needs_brian", "blocked"})
+_REPO_PATH_RE = re.compile(r"(?<![A-Za-z0-9_./-])(?:src|tests|apps|host|scripts|template|openspec|docs)/[A-Za-z0-9_./-]+")
+
+
+def stamp_authority_evidence(root: Path, mat: Any, active_bnds: set[str]) -> list[str]:
+    """Validate authority_matrix columns/levels/references and stamp `evidence_status` on each cell."""
+    if not isinstance(mat, dict):
+        return []
+    actions, actors, findings = mat.get("actions") or [], mat.get("actors") or [], []
+    for actor in actors:
+        if not isinstance(actor, dict):
+            continue
+        aname, cells = str(actor.get("name") or "?"), actor.get("cells") or []
+        if len(cells) != len(actions):
+            findings.append(f"broken-concept-ref       authority_matrix:{aname}  ({len(cells)} cells != {len(actions)} actions)")
+        for idx, cell in enumerate(cells):
+            if not isinstance(cell, dict):
+                continue
+            lv = str(cell.get("level") or "")
+            if lv not in _AUTH_LEVELS:
+                findings.append(f"broken-concept-ref       authority_matrix:{aname}[{idx}]  (invalid level {lv!r})")
+            bref = str(cell.get("boundary_ref") or "").strip()
+            refs = _REPO_PATH_RE.findall(str(cell.get("test") or ""))
+            missing = [p for p in refs if not (root / p.rstrip(".,;:)")).exists()]
+            if bref and bref not in active_bnds:
+                findings.append(f"broken-concept-ref       authority_matrix:{aname}[{idx}]  (boundary_ref {bref!r} not in lockstep.yaml addons.boundaries)")
+            for p in missing:
+                findings.append(f"broken-concept-ref       authority_matrix:{aname}[{idx}]  (referenced path {p!r} does not exist)")
+            cell["evidence_status"] = "verified_ref" if ((refs or bref) and not missing and (not bref or bref in active_bnds)) else "illustrative"
+    return findings
+
+
+def check_concept_integrity(root: Path, data: dict[str, Any]) -> list[str]:
+    """Verify referential integrity of `docs/model/concept.yaml` links, workflow lanes, and authority references."""
+    findings: list[str] = []
+    z_ids = {str(z.get("id") or "") for z in (data.get("zones") or []) if isinstance(z, dict) and z.get("id")}
+    for z in data.get("zones") or []:
+        if isinstance(z, dict):
+            for lk in z.get("links") or []:
+                tgt = str(lk.get("to") or "") if isinstance(lk, dict) else ""
+                if tgt and z_ids and tgt not in z_ids:
+                    findings.append(f"broken-concept-ref       zone:{z.get('id')}->{tgt}  (unknown target zone id)")
+    wf = data.get("workflow")
+    if isinstance(wf, dict):
+        l_ids = {str(ln.get("id") or "") for ln in (wf.get("lanes") or []) if isinstance(ln, dict) and ln.get("id")}
+        for mode in wf.get("modes") or []:
+            for st in (mode.get("steps") or []) if isinstance(mode, dict) else []:
+                lane = str(st.get("lane") or "") if isinstance(st, dict) else ""
+                if lane and l_ids and lane not in l_ids:
+                    findings.append(f"broken-concept-ref       workflow:{mode.get('id')}:{lane}  (unknown lane id)")
+    active_bnds = {str(b.get("id") or "") for b in (data.get("boundaries") or []) if isinstance(b, dict) and b.get("id")}
+    findings.extend(stamp_authority_evidence(root, data.get("authority_matrix"), active_bnds))
+    return findings
 
 
 def main(argv: list[str] | None = None) -> int:

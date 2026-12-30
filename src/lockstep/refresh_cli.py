@@ -75,10 +75,11 @@ def _refresh_targets(root: Path, rows: list[dict], edited: set[Path] | None) -> 
 
 
 def _run_refresh(root: Path, call: dict, rows: list[dict], run_facts: bool, run_wiki: bool,
-                 run_docstrings: bool = False, edited: set[Path] | None = None, run_addons: bool = False) -> list[str]:
-    """Execute staged docstring, fact, wiki, and add-on projection refreshes, append one trace record, and return rewritten paths."""
+                 run_docstrings: bool = False, edited: set[Path] | None = None, run_addons: bool = False) -> tuple[list[str], list[str]]:
+    """Execute staged docstring, fact, add-on, and wiki refreshes; return `(rewritten, addon_errors)`."""
     _trace_path(root)  # Validate the append path before any projection write.
     changed: list[str] = []
+    addon_errors: list[str] = []
     inputs: list[dict] = []
     outputs: list[dict] = []
     skipped_ext: list[str] = []
@@ -87,23 +88,23 @@ def _run_refresh(root: Path, call: dict, rows: list[dict], run_facts: bool, run_
     if run_facts:
         changed += project_facts(root, skipped_external=skipped_ext)
         inputs = [{
-            "source": r["source"], "fields": r["fields"],
-            "sha256": hashlib.sha256((root / r["source"]).read_bytes()).hexdigest(),
+            "source": r["source"], "fields": r["fields"], "sha256": hashlib.sha256((root / r["source"]).read_bytes()).hexdigest(),
             "facts": _facts(root / r["source"], r["fields"], r.get("symbol"), items=r.get("items"), key=r.get("key", "id")),
             **({"items": r["items"]} if "items" in r else {}),
         } for r in rows if "repo" not in r]
         outputs = [{"target": r["target"], "sha256": hashlib.sha256((root / r["target"]).read_bytes()).hexdigest()} for r in rows]
+    if run_addons:
+        a_changed, addon_errors = refresh_addon_projections(root)
+        changed += a_changed
     if run_wiki:
         changed += _refresh_wiki_and_index(root)
-    if run_addons:
-        changed += refresh_addon_projections(root)
     seen = {o["target"] for o in outputs}
     outputs += [{"target": rel, "sha256": hashlib.sha256((root / rel).read_bytes()).hexdigest()}
                 for rel in dict.fromkeys(changed) if rel not in seen and (root / rel).is_file()]
     event = {"tool": call.get("tool_name"), "inputs": inputs, "outputs": outputs, "rewrote": changed, "exit_status": 0,
-             **({"skipped_external": skipped_ext} if skipped_ext else {})}
+             **({"skipped_external": skipped_ext} if skipped_ext else {}), **({"addon_errors": addon_errors} if addon_errors else {})}
     _append_trace(root, event)
-    return changed
+    return changed, addon_errors
 
 
 def _client_edited_paths(call: dict) -> tuple[set[Path] | None, bool]:
@@ -128,26 +129,20 @@ def _read_client_call(client: str | None) -> dict:
 
 def _finish_refresh(client: str | None, changed: list[str] | None = None) -> int:
     """Emit PostToolUse stdout for `client` (JSON `{}` for Antigravity; summary lines otherwise) and return 0."""
-    if client == "antigravity":
-        print("{}")
+    if client == "antigravity": print("{}")
     elif changed is not None:
-        for rel in changed:
-            print(f"rewrote {rel}")
+        for rel in changed: print(f"rewrote {rel}")
         print(f"RESULT refresh rewrote={len(changed)} exit=0")
     return 0
 
 
 def _refresh_stamp(root: Path, *, write: bool = False) -> bool:
     """When `write=False`, True if `root` matches its saved stamp; when `write=True`, save current stamp."""
-    if not (stamped := worktree_stamp(root)):
-        return False
+    if not (stamped := worktree_stamp(root)): return False
     try:
-        if write:
-            stamped[0].write_text(stamped[1], encoding="utf-8")
-            return True
+        if write: stamped[0].write_text(stamped[1], encoding="utf-8"); return True
         return stamped[0].is_file() and stamped[0].read_text(encoding="utf-8").strip() == stamped[1]
-    except OSError:
-        return False
+    except OSError: return False
 
 
 def refresh_cli(argv: list[str]) -> int:
@@ -176,10 +171,13 @@ def refresh_cli(argv: list[str]) -> int:
             skip = True
         run_facts, run_wiki, run_docs = (False, False, False) if skip else _refresh_targets(root, rows, edited)
         run_addons = (not skip) and addon_projections_enabled(root) and (edited is None or _is_wiki_source_edit(root, edited, file_index=True))
-        changed = _run_refresh(root, call, rows, run_facts, run_wiki, run_docs, edited, run_addons) if (run_facts or run_wiki or run_docs or run_addons) else None
-        if args.client and not has_ext and (edited is None or run_wiki or run_addons) and not skip:
+        changed, addon_errors = _run_refresh(root, call, rows, run_facts, run_wiki, run_docs, edited, run_addons) if (run_facts or run_wiki or run_docs or run_addons) else (None, [])
+        if args.client and not has_ext and (edited is None or run_wiki or run_addons) and not skip and not addon_errors:
             _refresh_stamp(root, write=True)
-        log_refresh(root, args.client, call.get("tool_name"), changed, int((time.monotonic() - t0) * 1000))
+        err_note = "; ".join(addon_errors) or None
+        if err_note and args.client != "antigravity":
+            print(f"warning: addon refresh skipped: {err_note}", file=sys.stderr)
+        log_refresh(root, args.client, call.get("tool_name"), changed, int((time.monotonic() - t0) * 1000), error=err_note)
         return _finish_refresh(args.client, changed)
     except (OSError, ValueError, TypeError, SyntaxError) as exc:
         message = getattr(exc, "problem", None) or getattr(exc, "msg", None) or str(exc)

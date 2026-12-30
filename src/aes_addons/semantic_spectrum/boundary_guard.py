@@ -1,6 +1,6 @@
 """Declarative conceptual boundary allowlist guard (`addons.boundaries` in `lockstep.yaml`).
 
-Status: Active opt-in add-on (`addons.boundaries`, default `off`); scans configured source roots for declared boundary regex patterns and blocks any matching file outside each rule's `allowed` gateway list during `lockstep boundaries check` and `lockstep pre-push`.
+Status: Active opt-in add-on (`addons.boundaries`, default `off`); validates rule keys and repo-relative roots fail-closed, scans configured source roots for declared boundary regex patterns (including `.jsx`/`.tsx`/`.mts`), fails closed on unreadable files, and blocks unauthorized callers during `lockstep boundaries check` and `lockstep pre-push`.
 
 Implements: boundary-guard/enforce-declarative-conceptual-boundary-allowlists-across-repository-files
 """
@@ -16,7 +16,8 @@ import sys
 from aes_addons.semantic_spectrum.semantic_spectrum import load_addon_section
 
 _DEFAULT_ROOTS = ("src", "apps", "host", "scripts")
-_DEFAULT_EXTS = (".py", ".sh", ".js", ".ts", ".mjs", ".go", ".rs")
+_DEFAULT_EXTS = (".py", ".sh", ".js", ".jsx", ".ts", ".tsx", ".mjs", ".mts", ".go", ".rs")
+_RULE_KEYS = frozenset({"id", "description", "pattern", "roots", "allowed", "extensions"})
 _SKIP_DIRS = frozenset({".git", ".venv", "venv", "node_modules", "__pycache__", ".pytest_cache", "dist", "build"})
 
 
@@ -44,6 +45,47 @@ class BoundaryFinding:
     allowed: tuple[str, ...]
 
 
+def _parse_roots(idx: int, rid: str, roots_raw: object) -> tuple[str, ...]:
+    if not isinstance(roots_raw, list):
+        raise ValueError(f"addons.boundaries.rules[{idx}] ({rid}): roots must be a list")
+    clean_roots: list[str] = []
+    for raw_r in roots_raw:
+        rs = str(raw_r).strip().replace("\\", "/")
+        if not rs:
+            continue
+        p_r = Path(rs)
+        if p_r.is_absolute() or rs.startswith("/") or ".." in p_r.parts:
+            raise ValueError(f"addons.boundaries.rules[{idx}] ({rid}): root {raw_r!r} must be repo-relative without '..'")
+        clean_roots.append(rs.strip("/"))
+    if not clean_roots:
+        raise ValueError(f"addons.boundaries.rules[{idx}] ({rid}): roots must be a non-empty list of repo-relative paths")
+    return tuple(clean_roots)
+
+
+def _parse_rule(idx: int, item: object) -> BoundaryRule:
+    if not isinstance(item, dict):
+        raise ValueError(f"addons.boundaries.rules[{idx}] must be a mapping")
+    if unknown := sorted(set(item) - _RULE_KEYS):
+        raise ValueError(f"addons.boundaries.rules[{idx}] has unknown keys: {', '.join(unknown)}")
+    rid = str(item.get("id") or "").strip()
+    pat_raw = str(item.get("pattern") or "").strip()
+    if not rid or not pat_raw:
+        raise ValueError(f"addons.boundaries.rules[{idx}] requires non-empty 'id' and 'pattern'")
+    try:
+        compiled = re.compile(pat_raw)
+    except re.error as err:
+        raise ValueError(f"addons.boundaries.rules[{idx}] ({rid}) has invalid regex {pat_raw!r}: {err}") from err
+    allowed_raw = item.get("allowed", [])
+    exts_raw = item.get("extensions", list(_DEFAULT_EXTS))
+    if not isinstance(allowed_raw, list) or not isinstance(exts_raw, list):
+        raise ValueError(f"addons.boundaries.rules[{idx}] ({rid}): allowed and extensions must be lists")
+    roots = _parse_roots(idx, rid, item.get("roots", list(_DEFAULT_ROOTS)))
+    allowed = frozenset(str(a).strip().replace("\\", "/").lstrip("./") for a in allowed_raw if str(a).strip())
+    exts = frozenset((e if e.startswith(".") else f".{e}").lower() for e in (str(x).strip() for x in exts_raw) if e)
+    desc = str(item.get("description") or f"pattern `{pat_raw}` restricted to declared gateway(s)").strip()
+    return BoundaryRule(rid, desc, compiled, roots, allowed, exts)
+
+
 def load_config(root: Path) -> BoundaryConfig:
     """Load and validate `addons.boundaries` from `lockstep.yaml` (default `mode: off`)."""
     mode, sec = load_addon_section(root, "boundaries", "boundary_guard", {"mode", "rules"})
@@ -52,29 +94,7 @@ def load_config(root: Path) -> BoundaryConfig:
     raw_rules = sec.get("rules", [])
     if not isinstance(raw_rules, list):
         raise ValueError("addons.boundaries.rules must be a list of rule mappings")
-    parsed: list[BoundaryRule] = []
-    for idx, item in enumerate(raw_rules):
-        if not isinstance(item, dict):
-            raise ValueError(f"addons.boundaries.rules[{idx}] must be a mapping")
-        rid = str(item.get("id") or "").strip()
-        pat_raw = str(item.get("pattern") or "").strip()
-        if not rid or not pat_raw:
-            raise ValueError(f"addons.boundaries.rules[{idx}] requires non-empty 'id' and 'pattern'")
-        try:
-            compiled = re.compile(pat_raw)
-        except re.error as err:
-            raise ValueError(f"addons.boundaries.rules[{idx}] ({rid}) has invalid regex {pat_raw!r}: {err}") from err
-        roots_raw = item.get("roots", list(_DEFAULT_ROOTS))
-        allowed_raw = item.get("allowed", [])
-        exts_raw = item.get("extensions", list(_DEFAULT_EXTS))
-        if not isinstance(roots_raw, list) or not isinstance(allowed_raw, list) or not isinstance(exts_raw, list):
-            raise ValueError(f"addons.boundaries.rules[{idx}] ({rid}): roots, allowed, and extensions must be lists")
-        roots = tuple(str(r).strip().strip("/") for r in roots_raw if str(r).strip())
-        allowed = frozenset(str(a).strip().replace("\\", "/").lstrip("./") for a in allowed_raw if str(a).strip())
-        exts = frozenset((e if e.startswith(".") else f".{e}").lower() for e in (str(x).strip() for x in exts_raw) if e)
-        desc = str(item.get("description") or f"pattern `{pat_raw}` restricted to declared gateway(s)").strip()
-        parsed.append(BoundaryRule(rid, desc, compiled, roots, allowed, exts))
-    return BoundaryConfig(mode, tuple(parsed))
+    return BoundaryConfig(mode, tuple(_parse_rule(idx, item) for idx, item in enumerate(raw_rules)))
 
 
 def _iter_candidate_files(root: Path, rule: BoundaryRule) -> list[tuple[str, Path]]:
@@ -85,7 +105,7 @@ def _iter_candidate_files(root: Path, rule: BoundaryRule) -> list[tuple[str, Pat
         if not base.is_dir():
             continue
         for path in sorted(base.rglob("*")):
-            if not path.is_file() or any(part in _SKIP_DIRS for part in path.relative_to(root).parts[:-1]):
+            if not path.is_file() or any(part in _SKIP_DIRS for part in path.relative_to(base).parts[:-1]):
                 continue
             if rule.extensions and path.suffix.lower() not in rule.extensions:
                 continue
@@ -104,7 +124,8 @@ def check_boundaries(root: Path, rules: tuple[BoundaryRule, ...]) -> list[Bounda
         for rel, path in _iter_candidate_files(root, rule):
             try:
                 text = path.read_text(encoding="utf-8", errors="replace")
-            except OSError:
+            except OSError as err:
+                findings.append(BoundaryFinding(rule.id, rel, f"unreadable file ({err})", allowed_sorted))
                 continue
             if rule.pattern.search(text):
                 findings.append(BoundaryFinding(rule.id, rel, rule.description, allowed_sorted))

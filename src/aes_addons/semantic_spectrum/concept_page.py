@@ -1,6 +1,6 @@
 """Whole-repository plain-English Concept & Architecture page (`docs/generated/concept.md` + `concept.json`).
 
-Status: Active opt-in add-on (`addons.concept-page`, default `off`, `block` on canonical); projects a single plain-English Concept & Architecture page plus interactive `lockstep.concept.v1` JSON (grouped zones, workflow/pipeline, authority matrix, and `typed-graph/v1` views) from `GOAL.md`, nested `model.c4`, optional `docs/model/concept.yaml`, `glossary.yaml`, `openspec/specs/`, `addons.boundaries`, `DECISIONS.md`, and `open-questions.json`, blocking stale, missing, malformed, or isolated-node outputs in `pre-push`.
+Status: Active opt-in add-on (`addons.concept-page`, default `off`, `block` on canonical); projects a single plain-English Concept & Architecture page plus interactive `lockstep.concept.v1` JSON (grouped zones, workflow/pipeline, authority matrix with `evidence_status` provenance, and `typed-graph/v1` views) from `GOAL.md`, nested `model.c4`, optional `docs/model/concept.yaml`, `glossary.yaml`, `openspec/specs/`, `addons.boundaries`, `DECISIONS.md`, and `open-questions.json`, blocking stale, missing, malformed, isolated-node, or broken-reference outputs in `pre-push`.
 
 Implements: concept-page/render-a-plain-english-whole-repo-concept-and-architecture-page
 """
@@ -15,7 +15,9 @@ import re
 import sys
 from typing import Any
 
-from aes_addons.semantic_spectrum.semantic_spectrum import load_addon_section, load_glossary_raw
+from aes_addons.semantic_spectrum.semantic_spectrum import (
+    check_concept_integrity, load_addon_section, load_glossary_raw, stamp_authority_evidence,
+)
 from lockstep.contracts import first_sentence
 from lockstep.plumbing.config_io import load_lockstep_yaml, parse_yaml_mapping
 from lockstep.plumbing.git_io import git_read
@@ -352,13 +354,15 @@ def render_concept_data(root: Path) -> dict[str, Any]:
     """Build the complete structured Concept & Architecture payload (4-tab views + `typed-graph/v1`)."""
     purpose, non_goals = _extract_goal_sections(root)
     decisions, your_calls, agent_qs = _extract_decisions_and_questions(root)
-    views, extra = _extract_c4_views(root), _load_concept_views(root)
+    views, extra, boundaries = _extract_c4_views(root), _load_concept_views(root), _extract_boundaries(root)
+    mat = extra.get("authority_matrix")
+    stamp_authority_evidence(root, mat, {str(b["id"]) for b in boundaries if b.get("id")})
     return {
         "schema": "lockstep.concept.v1", "repo": _repo_display_name(root), "purpose": purpose, "non_goals": non_goals,
         "views": views, "zones": extra.get("zones") or _default_zones(views),
-        "workflow": extra.get("workflow"), "pipeline": extra.get("pipeline"), "authority_matrix": extra.get("authority_matrix"),
+        "workflow": extra.get("workflow"), "pipeline": extra.get("pipeline"), "authority_matrix": mat,
         "glossary": _extract_glossary_items(root), "capabilities": _extract_capabilities(root),
-        "boundaries": _extract_boundaries(root), "decisions": decisions, "your_calls": your_calls, "agent_questions": agent_qs,
+        "boundaries": boundaries, "decisions": decisions, "your_calls": your_calls, "agent_questions": agent_qs,
     }
 
 
@@ -442,6 +446,7 @@ def check_concept_page(root: Path, output_rel: str) -> list[str]:
         elif out.read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n") != expected:
             findings.append(f"stale-concept-page       {rel}  (out of date with normative sources; run `lockstep concept render`)")
     findings.extend(_isolated_node_findings(data))
+    findings.extend(check_concept_integrity(root, data))
     return findings
 
 
