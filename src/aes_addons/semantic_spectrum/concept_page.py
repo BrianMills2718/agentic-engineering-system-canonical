@@ -1,6 +1,6 @@
 """Whole-repository plain-English Concept & Architecture page (`docs/generated/concept.md` + `concept.json`).
 
-Status: Active opt-in add-on (`addons.concept-page`, default `off`, `block` on canonical); projects a single plain-English Concept & Architecture page plus interactive `typed-graph/v1` JSON (`concept.json` for shared `GraphViewer`) from `GOAL.md`, nested `model.c4` (nodes, descriptions, edges, and named views), `glossary.yaml`, `openspec/specs/`, `addons.boundaries`, `DECISIONS.md`, and `open-questions.json`, and blocks stale or missing outputs in `pre-push`.
+Status: Active opt-in add-on (`addons.concept-page`, default `off`, `block` on canonical); projects a single plain-English Concept & Architecture page plus interactive `typed-graph/v1` JSON (`concept.json` for shared `GraphViewer`) from `GOAL.md`, nested `model.c4` (nodes, descriptions, edges, and named views), `glossary.yaml`, `openspec/specs/`, `addons.boundaries`, `DECISIONS.md`, and `open-questions.json`, and blocks stale, missing, or isolated-leaf-node outputs in `pre-push`.
 
 Implements: concept-page/render-a-plain-english-whole-repo-concept-and-architecture-page
 """
@@ -422,8 +422,28 @@ def write_concept_page(root: Path, output_rel: str) -> Path:
     return out_md
 
 
+def _isolated_node_findings(data: dict[str, Any]) -> list[str]:
+    """Flag leaf nodes with zero incident edges in any rendered architecture view."""
+    findings: list[str] = []
+    for view in data.get("views") or []:
+        if not isinstance(view, dict):
+            continue
+        graph = view.get("graph") or {}
+        nodes, edges = graph.get("nodes") or [], graph.get("edges") or []
+        if len(nodes) <= 1:
+            continue
+        parents = {n.get("parent") for n in nodes if n.get("parent")}
+        connected = {str(e.get(k) or "") for e in edges for k in ("source", "target")}
+        vid = str(view.get("id") or view.get("title") or "view")
+        for n in nodes:
+            nid = str(n.get("id") or "")
+            if nid and nid not in connected and nid not in parents:
+                findings.append(f"isolated-concept-node    {vid}:{nid}  (0 connections in view; connect in docs/architecture/model.c4 or remove from view)")
+    return findings
+
+
 def check_concept_page(root: Path, output_rel: str) -> list[str]:
-    """Return findings if `concept.md` or companion `concept.json` is missing or differs from fresh output."""
+    """Return findings if `concept.md` or companion `concept.json` is missing, stale, or has isolated nodes."""
     data = render_concept_data(root)
     targets = [(output_rel, render_markdown_from_data(data)), (_json_output_rel(output_rel), json.dumps(data, indent=2, ensure_ascii=False) + "\n")]
     findings: list[str] = []
@@ -433,6 +453,7 @@ def check_concept_page(root: Path, output_rel: str) -> list[str]:
             findings.append(f"missing-concept-page     {rel}  (run `lockstep concept render`)")
         elif out.read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n") != expected:
             findings.append(f"stale-concept-page       {rel}  (out of date with normative sources; run `lockstep concept render`)")
+    findings.extend(_isolated_node_findings(data))
     return findings
 
 

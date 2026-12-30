@@ -134,3 +134,27 @@ def test_concept_check_blocks_missing_and_stale(tmp_path: Path, capsys: pytest.C
     (repo / "docs" / "generated" / "concept.json").unlink()
     assert main(["check", "--repo", str(repo)]) == 1
     assert "missing-concept-page" in capsys.readouterr().out
+
+
+def test_isolated_node_findings_flags_orphan_and_ignores_parent_containers():
+    from aes_addons.semantic_spectrum.concept_page import _isolated_node_findings
+
+    data = {
+        "views": [
+            {
+                "id": "v1",
+                "graph": {
+                    "nodes": [
+                        {"id": "parent_box"},
+                        {"id": "child_a", "parent": "parent_box"},
+                        {"id": "target_b"},
+                        {"id": "floating_orphan"},
+                    ],
+                    "edges": [{"source": "child_a", "target": "target_b"}],
+                },
+            }
+        ]
+    }
+    findings = _isolated_node_findings(data)
+    assert len(findings) == 1
+    assert "v1:floating_orphan" in findings[0]
