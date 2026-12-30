@@ -55,6 +55,6 @@ status: current
 | Q25 | open | agent | Fresh-user default session hook loading and sync parity |
 | Q59 | closed | agent | Next switchable add-on after worktree-cleanup |
 | Q71 | closed | agent | Live dogfood outcome evaluation (real catches vs. false alarms) |
-| Q72 | open | brian | Concept &amp; Architecture page density and standardized output-proof contract across repos |
+| Q72 | closed | brian | Concept &amp; Architecture page density and standardized output-proof contract across repos |
 
 <!-- /lockstep facts: projection-open-questions -->

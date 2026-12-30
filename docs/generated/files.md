@@ -202,6 +202,7 @@ Tracked files grouped by area, with one-line summaries (and top-level Python exp
 | [docs/decisions/DECISIONS.md](../decisions/DECISIONS.md) | Living register of accepted AES canonical decisions and ruled-out options |
 | [docs/generated/concept.json](concept.json) | JSON data |
 | [docs/generated/concept.md](concept.md) | Concept & Architecture — agentic-engineering-system-canonical |
+| [docs/model/concept.yaml](../model/concept.yaml) | Normative 4-tab conceptual views for agentic-engineering-system-canonical (`lockstep concept render`). |
 | [docs/model/glossary.yaml](../model/glossary.yaml) | AES canonical project glossary: Lockstep-specific domain terms, kinds, aliases, and ambiguous words. |
 | [docs/planning/open-questions.json](../planning/open-questions.json) | JSON data |
 | [docs/planning/task-plan.md](../planning/task-plan.md) | Task Plan |
@@ -224,7 +225,7 @@ Tracked files grouped by area, with one-line summaries (and top-level Python exp
 | [openspec/specs/check-suppressions/spec.md](../../openspec/specs/check-suppressions/spec.md) | Requires a plain-English reason beside any newly added linter or type-check ignore comment. |
 | [openspec/specs/check-test-first/spec.md](../../openspec/specs/check-test-first/spec.md) | Checks that tests for new or changed requirements actually fail on the base branch before the new code is added. |
 | [openspec/specs/check-trace/spec.md](../../openspec/specs/check-trace/spec.md) | Checks that every requirement is linked to code, every scenario has a test, and quoted requirements in docs still match. |
-| [openspec/specs/concept-page/spec.md](../../openspec/specs/concept-page/spec.md) | Projects a single plain-English whole-repository Concept & Architecture page (`docs/generated/concept.md`) from existing normative files so a human can... |
+| [openspec/specs/concept-page/spec.md](../../openspec/specs/concept-page/spec.md) | Projects a single plain-English whole-repository Concept & Architecture page (`docs/generated/concept.md` + `docs/generated/concept.json`) from existing... |
 | [openspec/specs/contract-lock/spec.md](../../openspec/specs/contract-lock/spec.md) | Blocks merges that delete or weaken locked user-contract tests without explicit approval. |
 | [openspec/specs/criteria-coverage/spec.md](../../openspec/specs/criteria-coverage/spec.md) | Checks that every item in a project's `criteria-list.json` is tied to a requirement or explicitly cut. |
 | [openspec/specs/edit-guard/spec.md](../../openspec/specs/edit-guard/spec.md) | Stops agents from hand-editing generated files, misplaced docs, or unplanned code files before the edit happens. |

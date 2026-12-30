@@ -118,7 +118,51 @@ def test_concept_render_and_fresh_check(tmp_path: Path) -> None:
     assert "all_components" in view_ids
     assert [q["id"] for q in payload["your_calls"]] == ["Q1"]
     assert [q["id"] for q in payload["agent_questions"]] == ["Q2"]
+    assert len(payload["zones"]) == 2
+    assert any(z["id"] == "container" and z["links"] for z in payload["zones"])
     assert main(["check", "--repo", str(repo)]) == 0
+
+
+def test_concept_yaml_views_and_invalid_schema_refusal(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    repo = _seed_repo(tmp_path)
+    (repo / "docs" / "model" / "concept.yaml").write_text(
+        "schema: lockstep.concept-views.v1\n"
+        "zones:\n"
+        "  - id: core\n"
+        "    title: Core Zone\n"
+        "    summary: Handles alerts.\n"
+        "    tone: blue\n"
+        "    parts:\n"
+        "      - name: Worker\n"
+        "        role: Runs jobs\n"
+        "    links: []\n"
+        "pipeline:\n"
+        "  title: Alert Pipeline\n"
+        "  stages:\n"
+        "    - id: s1\n"
+        "      title: Ingest\n"
+        "      summary: Validates payload\n"
+        "authority_matrix:\n"
+        "  title: Rules\n"
+        "  actions: [Send Alert]\n"
+        "  actors:\n"
+        "    - name: Worker\n"
+        "      cells:\n"
+        "        - level: blocked\n"
+        "          label: Blocked\n"
+        "          rule: Must route through gateway\n",
+        encoding="utf-8",
+    )
+    assert main(["render", "--repo", str(repo)]) == 0
+    payload = json.loads((repo / "docs" / "generated" / "concept.json").read_text(encoding="utf-8"))
+    assert payload["zones"][0]["id"] == "core"
+    assert payload["pipeline"]["title"] == "Alert Pipeline"
+    assert payload["authority_matrix"]["actors"][0]["name"] == "Worker"
+    assert main(["check", "--repo", str(repo)]) == 0
+
+    (repo / "docs" / "model" / "concept.yaml").write_text("bogus_key: 123\n", encoding="utf-8")
+    assert main(["check", "--repo", str(repo)]) == 2
+    assert "unknown keys" in capsys.readouterr().err
 
 
 @pytest.mark.req("concept-page/stale-or-missing-concept-page-is-blocked-in-block-mode")
@@ -147,10 +191,15 @@ def test_isolated_node_findings_flags_orphan_and_ignores_parent_containers():
                     "nodes": [
                         {"id": "parent_box"},
                         {"id": "child_a", "parent": "parent_box"},
+                        {"id": "connected_pkg"},
+                        {"id": "inherited_child", "parent": "connected_pkg"},
                         {"id": "target_b"},
                         {"id": "floating_orphan"},
                     ],
-                    "edges": [{"source": "child_a", "target": "target_b"}],
+                    "edges": [
+                        {"source": "child_a", "target": "target_b"},
+                        {"source": "connected_pkg", "target": "target_b"},
+                    ],
                 },
             }
         ]
