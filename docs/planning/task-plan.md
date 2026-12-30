@@ -2,27 +2,25 @@
 
 ## Verbatim request
 
-"if you agree i would say 1-3" (PR 2: core surgical bugfixes, headroom cleanup, `worktree_cleanup` YAML plumbing ban, and faster default `verify` workers)
+"aes is suppsoed to maks reu that this ... doesnt happen. how can we improve aes? ... i want to fix aes canoncial first and then come back to this" (Add deterministic, configurable glossary-coverage enforcement to `lockstep check docs` so new `docs/architecture/*.c4` modules cannot be added without updating the repository glossary.)
 
 ## Deliverables
 
-- Read `ship.doc_check` from `origin`'s default branch via `load_default_branch_yaml(repo)` in `src/lockstep/ship_domain/ship_fast_lane.py` (removing working-tree regex read and reclaiming core headroom).
-- Validate `ship.check_budget` unconditionally on cached passes (`ship_merge.py`, `ship_budget.py`, `ship_io.py`) and invalidate cached passes when the default branch tightens to `mode: block` without a recorded in-budget elapsed time.
-- Harden `contract_lock.py` (compare normalized JS `expect(...)` lines, match `test.each`/`it.each`, require target file name in cross-file deletion approvals) and expand `privacy_gate.py` `_MSG_SECRET_RE` (`gh[pousr]_`, `glpat-`, `xox[baprs]-`, PEM private keys, JWTs).
-- Harden `edit_guard.py` (always protect `docs/INDEX.md` even when gitignored; fail closed cleanly on malformed `lockstep.yaml` in `_spec_first_reason`), `init_repo.py` (`_merge_hooks` JSON shape validation), `git_io.py` (`default_branch` verified `origin/HEAD -> origin/main -> origin/master` probe), and `verify.py` (default `PYTEST_XDIST_AUTO_NUM_WORKERS` up to 8 workers).
-- Route `src/aes_addons/worktree_cleanup/worktree_settings.py` through `lockstep.plumbing.config_io.parse_yaml_mapping` and add `src/aes_addons/worktree_cleanup` to `lockstep.yaml` `maintainability.banned_imports`.
-- Add unit + negative-control tests, confirm net core lines drop below `13,750`, pass `verify`, `gitleaks`, independent `publish-checker`, and merge via `ship`.
+- Add configurable `docs.check_glossary_coverage` (default `true`), `docs.glossary_path` (auto-detecting `docs/reference/glossary.md` when present, fail-closed `missing_glossary` when explicitly set and missing), and `docs.glossary_exclude` to `DocsConfig` in `src/lockstep/plumbing/checks_config.py`.
+- Implement `_check_glossary_coverage` in `src/lockstep/checks_domain/check_docs.py` parsing `metadata { python '<module>' }` from `docs/architecture/*.c4` and blocking uncovered modules with `undocumented_glossary_module`.
+- Add OpenSpec requirement and scenario to `openspec/specs/check-docs/spec.md` and positive + negative-control `@pytest.mark.req(...)` tests in `tests/checks/test_check_docs.py`.
+- Verify full `lockstep.plumbing.verify` under the `13,750`-line core cap and merge to `main`.
 
 ## Shortcuts / Left Out
 
-- Spec-bound compatibility shims (`verify.py`, `docs/links.json`, `pytest11`, `one_page_plans`) were intentionally preserved after falsification confirmed active tests/specs pin them.
-- Reducing per-test subprocess setup overhead in `tests/ship/test_ship_merge.py` (22 of the 25 slowest tests) is deferred as a separate optional test-refactoring task.
+- Repos without `docs/reference/glossary.md` (and without explicit `docs.glossary_path`) skip glossary coverage cleanly so repos using `docs/model/glossary.yaml` via `addons.semantic-spectrum` or repos without a glossary are not falsely broken.
+- Updating `claim-extraction`'s own `docs/reference/glossary.md` and AES pin is a follow-up in `claim-extraction` after this lands.
 
 ## Failure modes & controls
 
-- Core line ceiling (`13,750`) exceeded: controlled by reclaiming ~29 net core lines during cleanup and verifying via `lockstep check maintainability`.
-- Cached `ship` pass bypassing tightened `mode: block` or malformed branch `check_budget`: controlled by `resolve_budget` + `cached_pass_valid` and negative-control test `test_cached_pass_validates_budget_and_rechecks_when_default_tightens_to_block`.
+- Core line ceiling (`13,750`) exceeded: controlled by keeping the addition compact under `13,750` and verifying via `lockstep check maintainability`.
+- False positives on repos without a Markdown glossary or intentional helper modules: controlled by auto-detect no-op when `docs/reference/glossary.md` is absent and committed `docs.glossary_exclude` / `docs.check_glossary_coverage: false` settings in `lockstep.yaml`.
 
 ## Decision
 
-- Source: Brian, 2026-12-30: "if you agree i would say 1-3" (recorded in `docs/decisions/DECISIONS.md`).
+- Source: Brian, 2026-12-30: "i want to fix aes canoncial first and then come back to this".

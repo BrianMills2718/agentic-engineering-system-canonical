@@ -1,6 +1,6 @@
 """Documentation standards and relative Markdown link check (`lockstep check docs`).
 
-Status: Active on Windows and Linux; enforces `docs/` structure, links, grounded `Human Follow-Ups` items, silent `trace: off` opt-out guards when `openspec/specs/` exists, and per-file `Status:` review (including hyphenated paths).
+Status: Active on Windows and Linux; enforces `docs/` structure, links, grounded `Human Follow-Ups` items, silent `trace: off` opt-out guards when `openspec/specs/` exists, glossary coverage of `model.c4` modules, and per-file `Status:` review (including hyphenated paths).
 
 Implements: check-docs/docs-check-enforces-standard-docs-layout-and-clean-architecture-folder
 Implements: check-docs/docs-check-forbids-wiki-folder-in-software-repositories
@@ -9,6 +9,7 @@ Implements: check-docs/docs-check-requires-status-docstring-on-governed-behavior
 Implements: check-docs/docs-check-requires-status-review-when-governed-code-changes
 Implements: check-docs/docs-check-requires-grounded-human-follow-ups
 Implements: check-docs/docs-check-refuses-silent-trace-off-when-specs-exist
+Implements: check-docs/docs-check-enforces-glossary-coverage-of-architecture-modules
 """
 
 from __future__ import annotations
@@ -39,6 +40,8 @@ _REF_USE_RE = re.compile(r"\[[^\]\n]+\]\[[^\]\n]+\]")
 _HTTP_URL_RE = re.compile(r"https?://\S+")
 _RUNTIME_ACTION_RE = re.compile(r"(?i)\[runtime-action\]")
 _NONE_ITEM_RE = re.compile(r"(?i)^none\b")
+_C4_PYTHON_META_RE = re.compile(r"\bmetadata\s*\{[^{}]*\bpython\s+['\"]([^'\"]+)['\"]", re.DOTALL)
+_DEFAULT_GLOSSARY = "docs/reference/glossary.md"
 _SKIP_DIRS = frozenset({".git", ".venv", "__pycache__", ".pytest_cache", ".lockstep", ".code2check", "node_modules"})
 
 
@@ -93,19 +96,13 @@ def _check_required_and_architecture(root: Path, cfg: DocsConfig) -> list[Findin
         for rel in _non_ignored_files(root, "docs/architecture"):
             sub = rel.removeprefix("docs/architecture/")
             if sub != "arc42.md" and Path(sub).suffix.lower() not in _DIAGRAM_EXTS and sub not in allowed_extra:
-                findings.append(Finding(
-                    "extra_architecture_doc", rel,
-                    f"unexpected file inside `docs/architecture/` (only `arc42.md` and diagrams `*.c4`/`*.mmd`/`*.puml` belong here); consolidate into `docs/architecture/arc42.md` or allow `{sub}` in `docs.architecture_allow_extra` in lockstep.yaml",
-                ))
+                findings.append(Finding("extra_architecture_doc", rel, f"unexpected file inside `docs/architecture/` (only `arc42.md` and diagrams `*.c4`/`*.mmd`/`*.puml` belong here); consolidate into `docs/architecture/arc42.md` or allow `{sub}` in `docs.architecture_allow_extra` in lockstep.yaml"))
     if (root / "docs" / "decisions").is_dir():
         allowed_dec = set(cfg.decisions_allow_extra)
         for rel in _non_ignored_files(root, "docs/decisions"):
             sub = rel.removeprefix("docs/decisions/")
             if sub != "DECISIONS.md" and sub not in allowed_dec:
-                findings.append(Finding(
-                    "extra_decision_doc", rel,
-                    f"unexpected file inside `docs/decisions/` (keep one uniform living `DECISIONS.md`); fold into `docs/decisions/DECISIONS.md` or allow `{sub}` in `docs.decisions_allow_extra` in lockstep.yaml",
-                ))
+                findings.append(Finding("extra_decision_doc", rel, f"unexpected file inside `docs/decisions/` (keep one uniform living `DECISIONS.md`); fold into `docs/decisions/DECISIONS.md` or allow `{sub}` in `docs.decisions_allow_extra` in lockstep.yaml"))
     return findings
 
 
@@ -308,15 +305,41 @@ def _check_spec_trace_active(root: Path, cfg: DocsConfig) -> list[Finding]:
     return [Finding("silent_trace_off", SIDE_FILE, f"{msg} (or set `docs.check_spec_trace_active: false`)")] if msg else []
 
 
+def _module_covered_in_glossary(mod: str, text_low: str) -> bool:
+    """True when `mod` (full dotted name, `<stem>.py`, stem token, or space/hyphen words) appears in `text_low`."""
+    stem = mod.rsplit(".", 1)[-1].lower()
+    words = "[ _-]+".join(re.escape(p) for p in stem.split("_") if p)
+    return mod.lower() in text_low or f"{stem}.py" in text_low or bool(words and re.search(rf"(?<![a-z0-9_]){words}(?![a-z0-9_])", text_low))
+
+
+def _check_glossary_coverage(root: Path, cfg: DocsConfig) -> list[Finding]:
+    """Require `docs/architecture/*.c4` Python modules to be covered in the repo glossary when present."""
+    if not cfg.check_glossary_coverage:
+        return []
+    grel = cfg.glossary_path or _DEFAULT_GLOSSARY
+    gpath = root / grel
+    if not gpath.is_file():
+        return [Finding("missing_glossary", grel, f"configured `docs.glossary_path` (`{grel}`) does not exist; create it or update `docs.glossary_path` / `docs.check_glossary_coverage: false` in {SIDE_FILE}")] if cfg.glossary_path else []
+    c4_files = [r for r in _non_ignored_files(root, "docs/architecture") if r.lower().endswith(".c4")]
+    if not c4_files:
+        return []
+    text_low, excl, findings, seen = gpath.read_text(encoding="utf-8", errors="replace").lower(), {e.lower() for e in cfg.glossary_exclude}, [], set()
+    for c4_rel in c4_files:
+        for mod in _C4_PYTHON_META_RE.findall((root / c4_rel).read_text(encoding="utf-8", errors="replace")):
+            if mod in seen or mod.lower() in excl or mod.rsplit(".", 1)[-1].lower() in excl:
+                continue
+            seen.add(mod)
+            if not _module_covered_in_glossary(mod, text_low):
+                findings.append(Finding("undocumented_glossary_module", grel, f"architecture module `{mod}` from `{c4_rel}` is not covered in `{grel}`; document its domain terms in `{grel}`, exclude it via `docs.glossary_exclude`, or set `docs.check_glossary_coverage: false` in {SIDE_FILE}"))
+    return findings
+
+
 def check(root: Path, cfg: DocsConfig | None = None) -> Result:
     """Run all configured documentation-standards checks for `root` and return findings."""
     active = cfg or DocsConfig()
     return Result([
-        *_check_required_and_architecture(root, active),
-        *_check_software_wiki(root, active),
-        *_check_markdown_links(root, active),
-        *_check_human_followups(root, active),
-        *_check_governed_status(root, active),
-        *_check_status_review(root, active),
-        *_check_spec_trace_active(root, active),
+        *_check_required_and_architecture(root, active), *_check_software_wiki(root, active),
+        *_check_markdown_links(root, active), *_check_human_followups(root, active),
+        *_check_governed_status(root, active), *_check_status_review(root, active),
+        *_check_spec_trace_active(root, active), *_check_glossary_coverage(root, active),
     ])
