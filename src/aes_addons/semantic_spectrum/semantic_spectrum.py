@@ -1,6 +1,6 @@
 """Semantic Spectrum rung and two-layer glossary checker (`lockstep spectrum check|terms`).
 
-Status: Active opt-in add-on (`addons.semantic-spectrum`, default `off`, `block` on canonical); validates declared spectrum rungs, shares add-on config loading with `plan_review`, enforces deterministic glossary rules against the shared AES vocabulary, and validates `docs/model/concept.yaml` referential integrity and `evidence_status` provenance.
+Status: Active opt-in add-on (`addons.semantic-spectrum`, default `off`, `block` on canonical); validates declared spectrum rungs, shares add-on config loading and spec-example/output-check rendering with `plan_review`, enforces deterministic glossary rules against the shared AES vocabulary, and validates `docs/model/concept.yaml` referential integrity and `evidence_status` provenance.
 
 Implements: semantic-spectrum/semantic-spectrum-validates-declared-project-rungs-and-enforces-two-layer-glossary-integrity
 """
@@ -16,6 +16,8 @@ import sys
 from typing import Any
 
 from lockstep.plumbing.config_io import load_lockstep_yaml, parse_yaml_mapping
+from lockstep.plumbing.git_io import git_read
+from lockstep.plumbing.openspec_io import scenario_examples, scenario_examples_from_text
 
 VALID_MODES = ("off", "warn", "block")
 VALID_KINDS = frozenset({"direction", "ask", "test", "risk", "means", "artifact", "concept", "mechanism"})
@@ -384,6 +386,67 @@ def check_concept_integrity(root: Path, data: dict[str, Any]) -> list[str]:
     active_bnds = {str(b.get("id") or "") for b in (data.get("boundaries") or []) if isinstance(b, dict) and b.get("id")}
     findings.extend(stamp_authority_evidence(root, data.get("authority_matrix"), active_bnds))
     return findings
+
+
+def spec_example_diff(root: Path, base: str, statuses: dict[str, str]) -> tuple[list[dict[str, str]], int, bool]:
+    """Compare base vs HEAD spec Example Tables; return `(changed_rows, unchanged_scenarios, tier1_modified_or_removed)`."""
+    changed_rows: list[dict[str, str]] = []
+    tier1_locked = False
+    for rel in sorted(p for p in statuses if p.startswith("openspec/specs/") and p.endswith("/spec.md")):
+        cap = Path(rel).parent.name
+        b_map = scenario_examples_from_text(cap, git_read(root, "show", f"{base}:{rel}") or "")
+        h_text = (root / rel).read_text(encoding="utf-8", errors="replace") if (root / rel).is_file() else ""
+        h_map = scenario_examples_from_text(cap, h_text)
+        for sid in sorted(set(b_map) | set(h_map)):
+            b_by_case = {ex.case: ex for ex in b_map.get(sid, [])}
+            h_by_case = {ex.case: ex for ex in h_map.get(sid, [])}
+            for ex in h_map.get(sid, []):
+                if ex.case not in b_by_case:
+                    changed_rows.append({"status": "ADDED", "scenario": sid, "case": ex.case, "input": ex.input, "expected": ex.expected})
+                elif b_by_case[ex.case] != ex:
+                    tier1_locked = True
+                    changed_rows.append({"status": "CHANGED", "scenario": sid, "case": ex.case, "input": ex.input, "expected": ex.expected})
+            for case, ex in b_by_case.items():
+                if case not in h_by_case:
+                    tier1_locked = True
+                    changed_rows.append({"status": "REMOVED", "scenario": sid, "case": ex.case, "input": ex.input, "expected": ex.expected})
+    changed_sids = {r["scenario"] for r in changed_rows}
+    return changed_rows, len(set(scenario_examples(root)) - changed_sids), tier1_locked
+
+
+def _active_output_scale_check(root: Path, statuses: dict[str, str]) -> str:
+    """Extract non-placeholder `## Output & Scale Check` from changed proposal.md or task-plan.md."""
+    from aes_addons.plan_fidelity.plan_contract import _extract_sections, _has_meaningful_body
+    cands = [p for p in sorted(statuses) if p.startswith("openspec/changes/") and not p.startswith("openspec/changes/archive/") and p.endswith("/proposal.md")]
+    if "docs/planning/task-plan.md" in statuses:
+        cands.append("docs/planning/task-plan.md")
+    for rel in cands:
+        if not (fp := root / rel).is_file(): continue
+        body = _extract_sections(fp.read_text(encoding="utf-8", errors="replace")).get("output & scale check", "")
+        if _has_meaningful_body(body):
+            return body
+    return ""
+
+
+def render_examples_and_output_sections(
+    root: Path, statuses: dict[str, str], rows: list[dict[str, str]], unchanged: int,
+) -> tuple[list[str], str]:
+    """Render deterministic `## Approved Spec Examples` and `## Output & Scale Check` Markdown sections + summary bullet."""
+    lines, bullet = [], ""
+    if rows or unchanged:
+        lines += ["## Approved Spec Examples", ""]
+        if rows:
+            esc = lambda s: s.replace("|", "\\|")
+            lines += ["| Change | Scenario | Case | Input | Approved Expected |", "| --- | --- | --- | --- | --- |"]
+            lines += [f"| {r['status']} | `{r['scenario']}` | {esc(r['case'])} | `{esc(r['input'])}` | `{esc(r['expected'])}` |" for r in rows]
+            parts = [f"{n} {k.lower()}" for k in ("ADDED", "CHANGED", "REMOVED") if (n := sum(1 for r in rows if r["status"] == k))]
+            bullet = f"{', '.join(parts)} literal spec example row(s) — verify exact input/output expectations below."
+        if unchanged:
+            lines += ([""] if rows else []) + [f"*{unchanged} existing example scenario(s) unchanged.*"]
+        lines.append("")
+    if scale_body := _active_output_scale_check(root, statuses):
+        lines += ["## Output & Scale Check", "", scale_body, ""]
+    return lines, bullet
 
 
 def main(argv: list[str] | None = None) -> int:

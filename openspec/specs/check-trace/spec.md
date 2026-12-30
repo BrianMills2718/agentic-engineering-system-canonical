@@ -222,3 +222,20 @@ Source: Brian, 2026-12-30: "do this first (b) ship the highest-leverage aes-cano
 - **GIVEN** a repository with `checks.trace: warn`, `trace.specs: {alpha: block, beta: warn}`, an unimplemented requirement in `beta`, and a requirement in `alpha`
 - **WHEN** `lockstep check trace` runs first with `alpha` unimplemented and then after `alpha` is implemented and tested (while `beta` stays unimplemented)
 - **THEN** the first run exits 1 blocking on `alpha`, and the second run warns on `beta` and exits 0
+
+### Requirement: Trace: Scenario example tables are executed by marked tests
+
+When an OpenSpec scenario contains a Markdown example table (`| Case | Input | Expected |` or `| Input | Expected |`, outside fenced code blocks), `lockstep check trace` SHALL verify that at least one test decorated with `@pytest.mark.req("<capability>/<scenario-slug>")` either loads the table via `spec_examples("<capability>/<scenario-slug>")` or asserts every row's literal `Expected` value in its test file, and SHALL emit an `unexecuted-example` finding naming the scenario and spec file when no marked test exercises the table.
+
+Source: Brian, 2026-12-30: "i am fine with this ... Design and build the single locked Example Table loop (spec format + pytest loader/enforcer + Before/After plan-review.md table + Dagu test-first locked stage) as one cohesive, enforced design"
+
+#### Scenario: Trace refuses an unexecuted scenario example table and passes when spec_examples loads it
+
+| Case | Input | Expected |
+| --- | --- | --- |
+| Empty test body ignoring table | `unexecuted` | `unexecuted-example` |
+| Test loading table via spec_examples | `executed` | `0` |
+
+- **GIVEN** a spec scenario declaring a literal Markdown example table
+- **WHEN** a marked `@pytest.mark.req` test ignores the example table, then is updated to load it with `spec_examples(...)`
+- **THEN** the first run reports `unexecuted-example` and exits 1, and the second run reports 0 findings and exits 0

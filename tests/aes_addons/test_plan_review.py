@@ -264,3 +264,34 @@ def test_negative_controls_refuse_every_plan_review_violation(tmp_path, capsys):
     pkt_path.write_text(pkt_path.read_text(encoding="utf-8").replace("What to check", "All good"), encoding="utf-8")
     assert plan_review_main(["check", "--repo", str(r4), "--base", "main", "--json"]) == 1
     assert "stale-review-packet" in {f["rule"] for f in json.loads(capsys.readouterr().out)["findings"]}
+
+
+def test_plan_review_locks_spec_examples_as_tier1_and_renders_output_scale(tmp_path: Path, capsys) -> None:
+    r = _init_repo(tmp_path, "ex_lock")
+    _git(r, "checkout", "-q", "main")
+    (r / "openspec" / "specs" / "demo").mkdir(parents=True, exist_ok=True)
+    spec = r / "openspec" / "specs" / "demo" / "spec.md"
+    spec.write_text(
+        "# Demo\n\n### Requirement: Split\nSplits.\n\nSource: Brian, 2026-12-30: \"ok\"\n\n"
+        "#### Scenario: Basic\n\n| Case | Input | Expected |\n| --- | --- | --- |\n"
+        "| Normal | `a. b.` | `2` |\n| Decimal | `-.5` | `1` |\n",
+        encoding="utf-8",
+    )
+    _git(r, "add", "-A"); _git(r, "commit", "-qm", "base-examples")
+    _git(r, "checkout", "-q", "-B", "feat/weaken-example")
+
+    # Weakening an existing Example Table row triggers Tier 1 (blocked without Brian approval) and renders Approved Spec Examples + Output & Scale Check.
+    spec.write_text(spec.read_text(encoding="utf-8").replace("| Decimal | `-.5` | `1` |", "| Decimal | `-.5` | `2` |"), encoding="utf-8")
+    (r / "docs" / "planning" / "task-plan.md").write_text(
+        "# Task Plan\n\n## Output & Scale Check\n\n- Checked 500 real sentences; 0 regressions.\n",
+        encoding="utf-8",
+    )
+    assert plan_review_main(["render", "--repo", str(r), "--base", "main"]) == 0
+    pkt = (r / "docs" / "generated" / "plan-review.md").read_text(encoding="utf-8")
+    assert "## Approved Spec Examples" in pkt and "| CHANGED | `demo/basic` | Decimal |" in pkt
+    assert "## Output & Scale Check" in pkt and "Checked 500 real sentences" in pkt
+    assert "**Spec examples:**" in pkt
+    capsys.readouterr()
+    assert plan_review_main(["check", "--repo", str(r), "--base", "main", "--json"]) == 1
+    ev = json.loads(capsys.readouterr().out)
+    assert ev["tier"] == 1 and "missing-human-approval" in {f["rule"] for f in ev["findings"]}

@@ -121,6 +121,7 @@ flowchart LR
 ## 5. Accepted Decisions & Open Questions
 
 **Recent accepted decisions (`docs/decisions/DECISIONS.md`):**
+- 2026-12-30 — Phase 2: Locked Spec-Example Table, executable pytest loader, and Output & Scale review section
 - 2026-12-30 — Phase 1 subtraction: retire dead LLM `plan-fidelity` verifier and unify `lockstep planning check`
 - 2026-12-30 — Core surgical bugfixes, cached budget enforcement, `worktree_cleanup` YAML ban, and faster default `verify` workers
 - 2026-12-30 — Concept referential integrity, fail-closed add-on refresh/boundaries, and `planning check` parity (ChatGPT + Muse Ember sweep)
@@ -130,7 +131,6 @@ flowchart LR
 - 2026-12-29 — Close Q71 7-day telemetry evaluation: drop noisy `Bash` guard heuristics and default `plan-fidelity` to `off`
 - 2026-12-28 — Enforced upfront planning, human-attention review packet (`plan-review`), and Semantic Spectrum glossary rung (`semantic-spectrum`)
 - 2026-12-27 — Lean zero-daemon local feedback triage (`lockstep feedback` add-on & `agent-feedback.v1`)
-- 2026-12-27 — Tier 1 developer-experience suite (`doctor`/`upgrade`, offline `plan-contract` thresholds & failure modes, and once-per-session `file_brief`)
 
 **Agent housekeeping questions (1):**
 - **`Q25`** *(owner: agent)*: Fresh-user default session hook loading and sync parity

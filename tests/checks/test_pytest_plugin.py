@@ -104,3 +104,29 @@ def test_old_code2check_block_is_replaced(repo):
     assert "docs/plans/0001-x.md" in project(repo)
     text = (repo / "docs/plans/0001-x.md").read_text()
     assert "code2check" not in text and text.count("<!-- /lockstep status -->") == 1 and "- old" not in text
+
+
+@pytest.mark.req("pytest-plugin/spec-examples-loads-literal-table-rows-and-record-example-result-writes-tree-bound-outcomes")
+def test_spec_examples_loader_and_record_example_result(tmp_path):
+    import json
+
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    subprocess.run(["git", "-C", str(tmp_path), "config", "user.email", "t@e.com"], check=True)
+    subprocess.run(["git", "-C", str(tmp_path), "config", "user.name", "T"], check=True)
+    write(tmp_path, "openspec/specs/calc/spec.md", (
+        "# Calc\n\n### Requirement: Add\nAdds.\n\n#### Scenario: Basic sums\n\n"
+        "| Case | Input | Expected |\n| --- | --- | --- |\n"
+        "| Positive | `1+2` | `3` |\n| Zero | `0+0` | `0` |\n"
+    ))
+    subprocess.run(["git", "-C", str(tmp_path), "add", "-A"], check=True)
+    subprocess.run(["git", "-C", str(tmp_path), "commit", "-qm", "init"], check=True)
+
+    rows = plugin.spec_examples("calc/basic-sums", repo=tmp_path)
+    assert [(r.case, r.input, r.expected) for r in rows] == [("Positive", "1+2", "3"), ("Zero", "0+0", "0")]
+    with pytest.raises(ValueError, match="no example table"):
+        plugin.spec_examples("calc/missing-scenario", repo=tmp_path)
+
+    out = plugin.record_example_result("calc/basic-sums", "Positive", 3, expected=3, passed=True, repo=tmp_path)
+    rec = json.loads(out.read_text(encoding="utf-8").splitlines()[-1])
+    tree = subprocess.run(["git", "-C", str(tmp_path), "rev-parse", "HEAD^{tree}"], check=True, capture_output=True, text=True).stdout.strip()
+    assert rec["tree"] == tree and rec["scenario"] == "calc/basic-sums" and rec["case"] == "Positive" and rec["passed"] is True

@@ -2,23 +2,30 @@
 
 ## Verbatim request
 
-"i am fine with this ... Subtract first (retire dead plan-fidelity LLM code, collapse redundant planning commands, stop maintaining duplicate per-change planning files) so complexity drops immediately."
+"i am fine with this ... Design and build the single locked Example Table loop (spec format + pytest loader/enforcer + Before/After plan-review.md table + Dagu test-first locked stage) as one cohesive, enforced design" + "agent should review the actual output at scale, then provide compendiously enough context for the human to doublecheck while focusing more on quality."
 
 ## Deliverables
 
-- Delete dead LLM HTTP verifier (`src/aes_addons/plan_fidelity/plan_fidelity.py`, `openspec/specs/plan-fidelity/spec.md`, `tests/aes_addons/test_plan_fidelity.py`) while keeping offline `plan_contract.py` (`init`, `check-plan`, `check`, `pre-push`, `require_plan_lines`) 100% compatible with existing consumer `lockstep.yaml` files.
-- Remove unused LLM transport settings (`model`, `api_base`, `api_key_env`, `timeout_seconds`, `max_diff_chars`) from `plan_contract.py` and reject them cleanly as unknown keys.
-- Unify `verify.py` (`_check_format`) to run `lockstep planning check` once instead of invoking `spectrum check` and `plan-review check` separately.
-- Add an optional `## Output & Scale Check` placeholder to `plan_contract.cmd_init`.
+- Add typed `SpecExample` contract in `src/lockstep/contracts.py` and Markdown scenario example-table parser + `spec_examples()` loader in `src/lockstep/plumbing/openspec_io.py` (strictly keeping core `<= 13,750` lines).
+- Enforce `unexecuted-example` in `src/lockstep/checks_domain/check_trace.py` so every scenario declaring an Example Table must be exercised by its `@pytest.mark.req` test.
+- Export `spec_examples` and tree-bound `record_example_result()` from `src/lockstep/checks_domain/pytest_plugin.py`.
+- Lock edits/deletions to existing spec Example Table rows as Tier 1 in `plan_review.py` and render `## Approved Spec Examples` + `## Output & Scale Check` in `docs/generated/plan-review.md` via `plan_workflow.py`.
+- Dogfood a real Example Table in `openspec/specs/check-trace/spec.md` with positive and negative-control tests.
 
 ## Shortcuts / Left Out
 
-- Locked spec-example table + Before/After output-proof loop (`spec_examples`, `check_trace`, `plan_review`) lands immediately in Phase 2 (PR 2) right after this subtraction PR merges.
+- Dagu locked acceptance-test stage on `personal-vps` (`coding-feature.yaml` + `pipeline_runner.py`) lands immediately after this canonical PR merges as Phase 2b.
 
 ## Failure modes & controls
 
-- Breaking consumer repos whose `lockstep.yaml` declares `addons.plan-fidelity: {mode: off, require_plan_lines: 60}`: controlled by retaining the `addons.plan-fidelity` key and offline `plan_contract.py` entrypoint, verified by `test_plan_contract.py` and `test_plan_workflow.py`.
+- Agent marks `@pytest.mark.req` on an empty test while ignoring the spec's Example Table: refused mechanically by `check_trace` (`unexecuted-example`), verified by negative-control test.
+- Agent silently weakens an approved Example Table row: elevated to Tier 1 human approval by `plan_review.py`, verified by negative-control test.
+- Core line ceiling (`13,750`) exceeded: controlled by keeping review rendering in `src/aes_addons/semantic_spectrum/` and trimming verbose docstrings in touched core files.
+
+## Output & Scale Check
+
+- Checked all 579+ existing scenarios across `openspec/specs/` to verify zero false-positive table parses on existing prose specs, and verified the new dogfooded `check-trace` Example Table executes end-to-end via `spec_examples()` and renders cleanly inside `docs/generated/plan-review.md`.
 
 ## Decision
 
-- Source: Brian, 2026-12-30: "i am fine with this ... Subtract first (retire dead plan-fidelity LLM code, collapse redundant planning commands)" (recorded in `docs/decisions/DECISIONS.md`).
+- Source: Brian, 2026-12-30: "i am fine with this ... Design and build the single locked Example Table loop" (recorded in `docs/decisions/DECISIONS.md`).

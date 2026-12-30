@@ -1,6 +1,6 @@
 """Proportional Human-Attention Review Packet (`docs/generated/plan-review.md`) and two-tier committed provenance gate.
 
-Status: Active opt-in add-on (`addons.plan-review`, default `off`, `block` on canonical); opens `docs/generated/plan-review.md` with a plain-English `What to check` 60-second executive summary and focused zoomed `model.c4` view (>8 nodes), stays silent on tiny fixes, fails closed on missing/invalid `--base`, and blocks triggered or governance-weakening branches missing a fresh packet or committed provenance.
+Status: Active opt-in add-on (`addons.plan-review`, default `off`, `block` on canonical); opens `docs/generated/plan-review.md` with a plain-English `What to check` executive summary, `Approved Spec Examples`, `Output & Scale Check`, and focused zoomed `model.c4` view (>8 nodes), locks modified/removed spec Example Table rows as Tier 1, stays silent on tiny fixes, and fails closed on invalid `--base` or missing provenance.
 
 Implements: plan-review/proportional-plan-review-renders-colorblind-safe-diff-diagrams-and-enforces-two-tier-committed-provenance
 """
@@ -17,6 +17,7 @@ from typing import Any
 
 from aes_addons.semantic_spectrum.semantic_spectrum import (
     load_addon_section, load_config as load_spectrum_config, load_glossary_raw,
+    render_examples_and_output_sections, spec_example_diff,
 )
 from lockstep.checks_domain.check_sources import DEFAULT_HUMAN_PATTERN, classify
 from lockstep.contracts import first_sentence
@@ -134,31 +135,21 @@ def _weakens_governance(root: Path, base: str) -> list[str]:
 
 def _detect_triggers(
     root: Path, base: str, cfg: ReviewConfig, statuses: dict[str, str], added_lines: int, glossary_rel: str,
+    ex_tier1: bool = False,
 ) -> tuple[list[str], int, list[str]]:
     raw_cfg = load_lockstep_yaml(root) or {}
     governed = [str(g).rstrip("/") + "/" for g in (raw_cfg.get("governed") or []) if isinstance(g, str)]
-    triggers: list[str] = []
-    tier1 = False
+    triggers, tier1 = [], False
     new_mods = [p for p, st in sorted(statuses.items()) if st == "A" and p.endswith(".py")
                 and Path(p).name not in ("__init__.py", "__main__.py") and any(p.startswith(g) for g in governed)]
     new_specs = [p for p, st in sorted(statuses.items()) if st == "A" and p.startswith("openspec/specs/") and p.endswith("/spec.md")]
-    if new_mods or new_specs:
-        triggers.append(f"new behavior ({', '.join((new_mods + new_specs)[:3])})")
-        tier1 = True
-    if "docs/architecture/model.c4" in statuses:
-        triggers.append("architecture boundary change (docs/architecture/model.c4)")
-        tier1 = True
-    if "docs/GOAL.md" in statuses:
-        triggers.append("goal change (docs/GOAL.md)")
-        tier1 = True
-    weak = _weakens_governance(root, base)
-    if weak:
-        triggers.append(f"weakened governance ({', '.join(weak[:2])})")
-        tier1 = True
-    if glossary_rel in statuses:
-        triggers.append(f"glossary change ({glossary_rel})")
-    if added_lines > cfg.require_plan_lines:
-        triggers.append(f"substantive diff ({added_lines} > {cfg.require_plan_lines} added lines)")
+    if new_mods or new_specs: triggers.append(f"new behavior ({', '.join((new_mods + new_specs)[:3])})"); tier1 = True
+    if ex_tier1: triggers.append("spec example table modified or removed"); tier1 = True
+    if "docs/architecture/model.c4" in statuses: triggers.append("architecture boundary change (docs/architecture/model.c4)"); tier1 = True
+    if "docs/GOAL.md" in statuses: triggers.append("goal change (docs/GOAL.md)"); tier1 = True
+    if weak := _weakens_governance(root, base): triggers.append(f"weakened governance ({', '.join(weak[:2])})"); tier1 = True
+    if glossary_rel in statuses: triggers.append(f"glossary change ({glossary_rel})")
+    if added_lines > cfg.require_plan_lines: triggers.append(f"substantive diff ({added_lines} > {cfg.require_plan_lines} added lines)")
     return triggers, (1 if tier1 else (2 if triggers else 0)), weak
 
 
@@ -370,37 +361,32 @@ def _decisions_bullet(root: Path, base: str, statuses: dict[str, str]) -> str:
 def _what_to_check(
     root: Path, base: str, statuses: dict[str, str], added_lines: int, auth_summary: str,
     c4_bullet: str, g_diff: list[tuple[str, str, str]], linked_oq: list[tuple[str, str]], weak: list[str],
+    ex_bullet: str = "",
 ) -> list[str]:
     bullets = [f"- **Decision needed:** {auth_summary}"]
-    if "docs/GOAL.md" in statuses:
-        bullets.append("- **Goal changed:** `docs/GOAL.md` was updated — confirm project purpose and scope boundaries still match your intent.")
-    if spec_txt := _specs_bullet(root, statuses):
-        bullets.append(f"- **Behavior specs:** {spec_txt}")
-    if c4_bullet:
-        bullets.append(f"- **Architecture boundaries:** {c4_bullet}")
-    if dec_txt := _decisions_bullet(root, base, statuses):
-        bullets.append(f"- **Decisions:** {dec_txt}")
-    if weak:
-        bullets.append(f"- **Governance weakened:** {', '.join(weak[:3])} — confirm lowering these gates is intentional.")
-    if g_diff:
-        bullets.append(f"- **Glossary terms:** {', '.join(f'{ch.lower()} `{t}`' for ch, t, _ in g_diff[:4])}{f' (+{len(g_diff) - 4} more)' if len(g_diff) > 4 else ''}.")
-    if linked_oq:
-        bullets.append("- **Open questions blocking:** " + ", ".join(f"{q} ({s})" for q, s in linked_oq[:3]) + ".")
-    if len(bullets) == 1:
-        bullets.append(f"- **Scope:** substantive code change (+{added_lines} added lines) with no goal, spec, architecture-boundary, or decision changes.")
+    if "docs/GOAL.md" in statuses: bullets.append("- **Goal changed:** `docs/GOAL.md` was updated — confirm project purpose and scope boundaries still match your intent.")
+    if spec_txt := _specs_bullet(root, statuses): bullets.append(f"- **Behavior specs:** {spec_txt}")
+    if ex_bullet: bullets.append(f"- **Spec examples:** {ex_bullet}")
+    if c4_bullet: bullets.append(f"- **Architecture boundaries:** {c4_bullet}")
+    if dec_txt := _decisions_bullet(root, base, statuses): bullets.append(f"- **Decisions:** {dec_txt}")
+    if weak: bullets.append(f"- **Governance weakened:** {', '.join(weak[:3])} — confirm lowering these gates is intentional.")
+    if g_diff: bullets.append(f"- **Glossary terms:** {', '.join(f'{ch.lower()} `{t}`' for ch, t, _ in g_diff[:4])}{f' (+{len(g_diff) - 4} more)' if len(g_diff) > 4 else ''}.")
+    if linked_oq: bullets.append("- **Open questions blocking:** " + ", ".join(f"{q} ({s})" for q, s in linked_oq[:3]) + ".")
+    if len(bullets) == 1: bullets.append(f"- **Scope:** substantive code change (+{added_lines} added lines) with no goal, spec, architecture-boundary, or decision changes.")
     return ["## What to check (~60-second review)", "", *bullets, ""]
 
 
 def _render_packet(
     root: Path, base: str, triggers: list[str], auth_summary: str, c4_section: str, c4_bullet: str,
     g_diff: list[tuple[str, str, str]], statuses: dict[str, str], linked_oq: list[tuple[str, str]],
-    added_lines: int, weak: list[str],
+    added_lines: int, weak: list[str], ex_lines: list[str] | None = None, ex_bullet: str = "",
 ) -> str:
     spec_cfg = load_spectrum_config(root)
     lines = [
         "# Plan Review Packet (Auto-Generated — Do Not Hand-Edit)", "",
         "*Projected from committed `model.c4`, `docs/model/glossary.yaml`, `openspec/specs/`, `DECISIONS.md`, and `open-questions.json` via `lockstep plan-review render`.*", "",
-        *_what_to_check(root, base, statuses, added_lines, auth_summary, c4_bullet, g_diff, linked_oq, weak),
+        *_what_to_check(root, base, statuses, added_lines, auth_summary, c4_bullet, g_diff, linked_oq, weak, ex_bullet),
+        *(ex_lines or []),
         "## Triggers & Authority", f"- **Authority status:** {auth_summary}", "- **Triggered by:** " + "; ".join(triggers), "",
     ]
     if c4_section:
@@ -423,13 +409,15 @@ def _evaluate(root: Path, base_ref: str) -> dict[str, Any]:
     base = _resolve_base(root, base_ref)
     spec_cfg = load_spectrum_config(root)
     statuses, added_lines = _branch_changes(root, base, cfg.output)
-    triggers, tier, weak = _detect_triggers(root, base, cfg, statuses, added_lines, spec_cfg.glossary_path)
+    ex_rows, ex_unchanged, ex_tier1 = spec_example_diff(root, base, statuses)
+    triggers, tier, weak = _detect_triggers(root, base, cfg, statuses, added_lines, spec_cfg.glossary_path, ex_tier1=ex_tier1)
     if not triggers:
         return {"mode": cfg.mode, "skipped": False, "triggered": False, "tier": 0, "stale": False, "findings": [], "packet": "", "output": cfg.output}
     findings, auth_summary, linked_oq, eff_tier = _audit_authority(root, base, statuses, tier)
     c4_section, c4_bullet = _c4_diff_section(root, base)
+    ex_lines, ex_bullet = render_examples_and_output_sections(root, statuses, ex_rows, ex_unchanged)
     packet = _render_packet(root, base, triggers, auth_summary, c4_section, c4_bullet,
-                            _glossary_diff(root, base, spec_cfg.glossary_path), statuses, linked_oq, added_lines, weak)
+                            _glossary_diff(root, base, spec_cfg.glossary_path), statuses, linked_oq, added_lines, weak, ex_lines, ex_bullet)
     out_path = root / cfg.output
     stale = (not out_path.is_file()) or (out_path.read_text(encoding="utf-8", errors="replace") != packet)
     if stale:

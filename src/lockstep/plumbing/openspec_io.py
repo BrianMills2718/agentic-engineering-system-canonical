@@ -2,26 +2,96 @@
 
 from __future__ import annotations
 
-import ast
+import ast, re, tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
-import re
-import tomllib
+
+from lockstep.contracts import SpecExample
 
 _HEADING = re.compile(r"^(#{3,4})\s+(Requirement|Scenario):\s*(.+?)\s*$")
 _FENCE = re.compile(r"^[ \t]*(?:```|~~~)")
+_SEP_CELL = re.compile(r"^:?-{3,}:?$")
 
 
 def slug(name: str) -> str:
-    """Turn a requirement or scenario name into its ID part.
-
-    Args:
-        name: The heading text after "Requirement:" or "Scenario:".
-
-    Returns:
-        Lowercase words joined by hyphens.
-    """
+    """Turn a requirement or scenario heading name into a lowercase hyphenated ID part."""
     return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+
+
+def _strip_code(cell: str) -> str:
+    s = cell.strip()
+    return s[1:-1] if len(s) >= 2 and s[0] == "`" and s[-1] == "`" else s
+
+
+def _table_cells(line: str) -> list[str] | None:
+    s = line.strip()
+    if not (s.startswith("|") and s.endswith("|") and len(s) > 2):
+        return None
+    return [c.strip() for c in s[1:-1].split("|")]
+
+
+def parse_scenario_examples(lines: list[str]) -> list[SpecExample]:
+    """Parse Markdown `| Case | Input | Expected |` (or `| Input | Expected |`) tables from scenario lines."""
+    out: list[SpecExample] = []
+    fenced = False
+    i = 0
+    while i < len(lines):
+        if _FENCE.match(lines[i]):
+            fenced = not fenced
+        elif not fenced and i + 2 < len(lines) and (hdr := _table_cells(lines[i])) and (sep := _table_cells(lines[i + 1])):
+            low = [h.lower() for h in hdr]
+            if len(hdr) == len(sep) and all(_SEP_CELL.match(c) for c in sep) and "input" in low and "expected" in low:
+                ci, ii, ei = (low.index("case") if "case" in low else -1), low.index("input"), low.index("expected")
+                i += 2
+                while i < len(lines) and (row := _table_cells(lines[i])) and len(row) == len(hdr):
+                    case = _strip_code(row[ci]) if ci >= 0 else f"case-{len(out) + 1}"
+                    out.append(SpecExample(case, _strip_code(row[ii]), _strip_code(row[ei])))
+                    i += 1
+                continue
+        i += 1
+    return out
+
+
+def scenario_examples_from_text(capability: str, text: str) -> dict[str, list[SpecExample]]:
+    """Map `<capability>/<scenario-slug>` -> example rows for every scenario with an example table in `text`."""
+    blocks: dict[str, list[str]] = {}
+    cur, fenced = "", False
+    for line in text.splitlines():
+        if _FENCE.match(line):
+            fenced = not fenced
+        elif not fenced and (m := _HEADING.match(line)):
+            cur = f"{capability}/{slug(m.group(3))}" if m.group(2) == "Scenario" else ""
+            if cur: blocks.setdefault(cur, [])
+            continue
+        elif not fenced and line.startswith("#"):
+            cur = ""
+            continue
+        if cur: blocks[cur].append(line)
+    return {sid: rows for sid, lns in blocks.items() if (rows := parse_scenario_examples(lns))}
+
+
+def scenario_examples(root: Path) -> dict[str, list[SpecExample]]:
+    """Return `{scenario_id: [SpecExample, ...]}` across all `openspec/specs/*/spec.md` under `root`."""
+    found: dict[str, list[SpecExample]] = {}
+    for spec in sorted((root / "openspec" / "specs").glob("*/spec.md")):
+        found.update(scenario_examples_from_text(spec.parent.name, spec.read_text(encoding="utf-8", errors="replace")))
+    return found
+
+
+def spec_examples(scenario_id: str, repo: Path | None = None) -> list[SpecExample]:
+    """Load typed `SpecExample` rows for `<capability>/<scenario-slug>` directly from `openspec/specs/`; fail closed."""
+    if "/" not in scenario_id:
+        raise ValueError(f"spec_examples expects '<capability>/<scenario-slug>', got {scenario_id!r}")
+    cap = scenario_id.split("/", 1)[0]
+    start = (repo or Path.cwd()).resolve()
+    root = next((c for c in (start, *start.parents) if (c / "openspec" / "specs" / cap / "spec.md").is_file()), None)
+    if root is None:
+        raise ValueError(f"spec_examples: spec `openspec/specs/{cap}/spec.md` not found from {start}")
+    spec = root / "openspec" / "specs" / cap / "spec.md"
+    rows = scenario_examples_from_text(cap, spec.read_text(encoding="utf-8", errors="replace")).get(scenario_id)
+    if not rows:
+        raise ValueError(f"spec_examples: no example table found for `{scenario_id}` in {spec}")
+    return rows
 
 
 @dataclass
@@ -155,16 +225,8 @@ def _tool_table(root: Path) -> dict:
 
 
 def source_dirs(root: Path) -> list[Path]:
-    """Return the folders searched for `Implements:` lines.
-
-    Args:
-        root: Repository root.
-
-    Returns:
-        The folders named by `[tool.lockstep] source` in pyproject.toml, or `src` when none are.
-    """
-    names = _tool_table(root).get("source", ["src"])
-    return [root / name for name in names]
+    """Return folders named by `[tool.lockstep] source` in pyproject.toml, or `src` when omitted."""
+    return [root / name for name in _tool_table(root).get("source", ["src"])]
 
 
 def missing_source_dirs(root: Path) -> tuple[list[str], list[str]]:
@@ -178,49 +240,27 @@ def missing_source_dirs(root: Path) -> tuple[list[str], list[str]]:
 
 
 def test_dirs(root: Path) -> list[Path]:
-    """Return configured test folders, defaulting to the repository's tests folder.
-
-    Args:
-        root: Repository root.
-
-    Returns:
-        The folders named by `[tool.lockstep] tests`, or `tests` when omitted.
-    """
-    names = _tool_table(root).get("tests", ["tests"])
-    return [root / name for name in names]
+    """Return configured test folders (`[tool.lockstep] tests`), defaulting to `tests`."""
+    return [root / name for name in _tool_table(root).get("tests", ["tests"])]
 
 
 def implementers(root: Path, only: Path | None = None) -> list[tuple[str, str, str]]:
-    """List (requirement ID, file:line, symbol) for each `Implements:` line in source docstrings.
-
-    Args:
-        root: Repository root.
-        only: Read just this file (absolute) instead of every file in the source folders.
-
-    Returns:
-        One entry per ID; a line may name several IDs separated by commas. The symbol is the dotted
-        module path, plus the class and function names for a docstring inside one.
-    """
+    """List `(requirement ID, file:line, symbol)` for each `Implements:` line in source docstrings."""
     found = []
     for folder in source_dirs(root):
-        if only is not None and not only.is_relative_to(folder):
-            continue
+        if only is not None and not only.is_relative_to(folder): continue
         for path in [only] if only is not None else sorted(folder.rglob("*.py")):
             tree = ast.parse(path.read_bytes(), filename=str(path))  # bytes: honours a BOM or coding line
             parts = list(path.relative_to(folder).with_suffix("").parts)
             module = ".".join(parts[:-1] if parts[-1] == "__init__" else parts)
             for node, symbol in _documented(tree, module):
                 doc = ast.get_docstring(node, clean=False)  # type: ignore[arg-type]  # _documented yields AST nodes with docstrings
-                if not doc:
-                    continue
+                if not doc: continue
                 line = getattr(node, "lineno", 1)
                 for m in _IMPLEMENTS.finditer(doc):
-                    for ident in m.group(1).replace("\n", " ").split(","):
-                        if ident.strip():
-                            found.append((ident.strip(), f"{path.relative_to(root).as_posix()}:{line}", symbol))
-    if only is None:
-        found += _comment_implementers(root)
-    return found
+                    found += [(ident.strip(), f"{path.relative_to(root).as_posix()}:{line}", symbol)
+                              for ident in m.group(1).replace("\n", " ").split(",") if ident.strip()]
+    return found + (_comment_implementers(root) if only is None else [])
 
 
 def _comment_implementers(root: Path) -> list[tuple[str, str, str]]:
@@ -228,12 +268,9 @@ def _comment_implementers(root: Path) -> list[tuple[str, str, str]]:
     found = []
     for name in _tool_table(root).get("comment_sources", []):
         base = root / name
-        paths = [base] if base.is_file() else sorted(p for p in base.rglob("*") if p.is_file())
-        for path in paths:
-            try:
-                text = path.read_text(encoding="utf-8")
-            except (UnicodeDecodeError, OSError):
-                continue
+        for path in ([base] if base.is_file() else sorted(p for p in base.rglob("*") if p.is_file())):
+            try: text = path.read_text(encoding="utf-8")
+            except (UnicodeDecodeError, OSError): continue
             rel = path.relative_to(root).as_posix()
             for m in _COMMENT_IMPLEMENTS.finditer(text):
                 line = text.count("\n", 0, m.start()) + 1
@@ -245,61 +282,32 @@ def _documented(node: ast.AST, name: str) -> list[tuple[ast.AST, str]]:
     """Return node and every class or function inside it, at any depth, each with its dotted name."""
     found = [(node, name)]
     for child in ast.iter_child_nodes(node):
-        if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-            found += _documented(child, f"{name}.{child.name}")
-        else:
-            found += [(n, s) for n, s in _documented(child, name)[1:]]
+        if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)): found += _documented(child, f"{name}.{child.name}")
+        else: found += [(n, s) for n, s in _documented(child, name)[1:]]
     return found
 
 
 def implements(root: Path) -> list[tuple[str, str]]:
-    """List (requirement ID, file:line) for each `Implements:` line in source docstrings.
-
-    Args:
-        root: Repository root.
-
-    Returns:
-        One entry per ID; a line may name several IDs separated by commas.
-    """
+    """List `(requirement ID, file:line)` for each `Implements:` line in source docstrings."""
     return [(ident, where) for ident, where, _ in implementers(root)]
 
 
 def req_markers(root: Path, existing: bool | None = None) -> list[tuple[str, str, str]]:
-    """List (scenario ID, file:line, test node ID) for each `@pytest.mark.req("...")` in tests.
-
-    Args:
-        root: Repository root.
-        existing: When set, keep only markers whose `existing=True` flag equals it.
-
-    Returns:
-        One entry per marker on a test function.
-    """
+    """List `(scenario ID, file:line, test node ID)` for each `@pytest.mark.req("...")` in tests."""
     found = []
     for path in sorted({path for folder in test_dirs(root) for path in folder.rglob("test_*.py")}):
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
         rel = path.relative_to(root).as_posix()
         def _visit(body: list[ast.stmt], prefix: str = "") -> None:
             for node in body:
-                if isinstance(node, ast.ClassDef):
-                    _visit(node.body, f"{prefix}{node.name}::")
-                    continue
-                if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                    continue
+                if isinstance(node, ast.ClassDef): _visit(node.body, f"{prefix}{node.name}::"); continue
+                if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)): continue
                 for dec in node.decorator_list:
-                    if (
-                        isinstance(dec, ast.Call)
-                        and isinstance(dec.func, ast.Attribute)
-                        and dec.func.attr == "req"
-                        and dec.args
-                        and isinstance(dec.args[0], ast.Constant)
-                    ):
-                        flag = any(
-                            k.arg == "existing" and isinstance(k.value, ast.Constant) and k.value.value is True
-                            for k in dec.keywords
-                        )
+                    if (isinstance(dec, ast.Call) and isinstance(dec.func, ast.Attribute) and dec.func.attr == "req"
+                            and dec.args and isinstance(dec.args[0], ast.Constant)):
+                        flag = any(k.arg == "existing" and isinstance(k.value, ast.Constant) and k.value.value is True for k in dec.keywords)
                         if existing is None or flag == existing:
                             found.append((str(dec.args[0].value), f"{rel}:{dec.lineno}", f"{rel}::{prefix}{node.name}"))
-
         _visit(tree.body)
     return found
 
@@ -342,33 +350,22 @@ requirement_slug = slug
 
 def _parse(spec: Path, root: Path, delta: bool) -> dict[str, tuple[str, str]]:
     """Requirement ID -> (spec path relative to root, the requirement's block word for word) for one spec file."""
-    capability = spec.parent.name
-    rel = spec.relative_to(root).as_posix()
+    capability, rel, ident, fenced, removed = spec.parent.name, spec.relative_to(root).as_posix(), "", False, False
     found: dict[str, tuple[str, str]] = {}
-    ident = ""
     block: list[str] | None = None
-    fenced = False
-    removed = False
 
     def close() -> None:
-        if block is not None:
-            found[ident] = (rel, "\n".join(block).rstrip())
+        if block is not None: found[ident] = (rel, "\n".join(block).rstrip())
 
     for line in spec.read_text(encoding="utf-8", errors="replace").splitlines():
-        if _FENCE.match(line):
-            fenced = not fenced
+        if _FENCE.match(line): fenced = not fenced
         elif not fenced and (heading := _TEXT_HEADING.match(line)):
             requirement = _REQUIREMENT.match(line)
             if requirement or not (_SCENARIO.match(line) and block is not None):
-                close()
-                block = None
-                if heading.group(1) == "##":
-                    removed = delta and heading.group(2).upper().startswith("REMOVED")
-                if requirement and not removed:
-                    ident = f"{capability}/{requirement_slug(requirement.group(1))}"
-                    block = []
-        if block is not None:
-            block.append(line)
+                close(); block = None
+                if heading.group(1) == "##": removed = delta and heading.group(2).upper().startswith("REMOVED")
+                if requirement and not removed: ident, block = f"{capability}/{requirement_slug(requirement.group(1))}", []
+        if block is not None: block.append(line)
     close()
     return found
 
@@ -376,6 +373,5 @@ def _parse(spec: Path, root: Path, delta: bool) -> dict[str, tuple[str, str]]:
 def read_requirements(root: Path) -> dict[str, str]:
     """Every requirement ID the specs and active changes under `root` define, with its block word for word."""
     found: dict[str, tuple[str, str]] = {}
-    for spec, delta in _spec_files(root):
-        found.update(_parse(spec, root, delta))
+    for spec, delta in _spec_files(root): found.update(_parse(spec, root, delta))
     return {ident: text for ident, (_, text) in found.items()}

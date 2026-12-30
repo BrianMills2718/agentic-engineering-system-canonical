@@ -58,3 +58,15 @@ render green; an allow must be explicit and reasoned).
 - **GIVEN** a test marked `xfail` that fails
 - **WHEN** pytest runs
 - **THEN** it is reported as xfailed and the run exits 0
+
+### Requirement: Spec examples loader and tree-bound result recorder
+
+`lockstep.checks.plugin` SHALL expose `spec_examples(scenario_id, repo=None)` returning typed `SpecExample(case, input, expected)` rows parsed directly from `openspec/specs/<capability>/spec.md` (failing with `ValueError` when the capability, scenario, or example table is missing or empty), and `record_example_result(...)` appending commit-tree-bound execution outcomes to `.code2check/example-results.json`.
+
+Source: Brian, 2026-12-30: "i am fine with this ... Design and build the single locked Example Table loop (spec format + pytest loader/enforcer + Before/After plan-review.md table + Dagu test-first locked stage) as one cohesive, enforced design"
+
+#### Scenario: spec_examples loads literal table rows and record_example_result writes tree-bound outcomes
+
+- **GIVEN** an OpenSpec scenario with a Markdown `| Case | Input | Expected |` table inside a git repository
+- **WHEN** a test calls `spec_examples("<capability>/<scenario>")` and `record_example_result(...)`
+- **THEN** `spec_examples` returns the exact typed rows, raises `ValueError` on missing scenarios, and `record_example_result` writes a JSONL entry bound to `HEAD^{tree}`

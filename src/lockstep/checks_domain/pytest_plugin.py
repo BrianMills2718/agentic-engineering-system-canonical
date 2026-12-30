@@ -1,26 +1,43 @@
-"""pytest plugin: registers the `req` marker and never lets a skipped test count as a pass.
+"""pytest plugin: registers `req`/`skip_ok`, blocks unreasoned skips, and exposes `spec_examples` + `record_example_result`.
 
-Status: Active; registers Lockstep pytest markers and blocks unreasoned test skips.
+Status: Active; registers Lockstep pytest markers, blocks unreasoned skips, loads literal spec example tables (`spec_examples`), and records tree-bound outcomes (`record_example_result`).
 
 Implements: pytest-plugin/a-skipped-test-fails-unless-it-says-why-skipping-is-right
+Implements: pytest-plugin/spec-examples-loader-and-tree-bound-result-recorder
 Implements: pytest-plugin/the-pytest-plugin-ships-as-a-pytest11-entry-point
 """
 
 from collections.abc import Generator
+import json
+from pathlib import Path
 from typing import Any
 
 import pytest
+
+from lockstep.plumbing.git_io import git_or_empty
+from lockstep.plumbing.openspec_io import spec_examples as spec_examples
 
 _HOW = ("a skipped test proves nothing, so it is not a pass; install what it needs, or mark it "
         '@pytest.mark.skip_ok("<why skipping is right here>")')
 
 
-def pytest_configure(config: object) -> None:
-    """Register the `req` and `skip_ok` markers so pytest does not warn about them.
+def record_example_result(
+    scenario_id: str, case: str, actual: object, *, expected: object | None = None,
+    passed: bool = True, repo: Path | None = None,
+) -> Path:
+    """Append one tree-bound spec-example outcome to `.code2check/example-results.json` and return its path."""
+    root = (repo or Path.cwd()).resolve()
+    out = root / ".code2check" / "example-results.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    rec = {"tree": git_or_empty(root, "rev-parse", "HEAD^{tree}"), "scenario": scenario_id, "case": case,
+           "expected": str(expected) if expected is not None else "", "actual": str(actual), "passed": bool(passed)}
+    with out.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps(rec) + "\n")
+    return out
 
-    Args:
-        config: The pytest config object.
-    """
+
+def pytest_configure(config: object) -> None:
+    """Register the `req` and `skip_ok` markers so pytest does not warn about them."""
     for line in (
         'req(id, existing=False): the OpenSpec scenario this test verifies, as "<capability>/<scenario-slug>"; '
         "existing=True when the behavior already existed before the scenario was written",
