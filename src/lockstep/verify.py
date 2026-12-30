@@ -222,7 +222,7 @@ def _run_streamed(repo: Path, args: list[str]) -> int:
 
 
 def _pytest_workers() -> str:
-    return os.environ.get("PYTEST_XDIST_AUTO_NUM_WORKERS") or str(min(8, max(2, (os.cpu_count() or 2) // 2)))
+    return os.environ.get("PYTEST_XDIST_AUTO_NUM_WORKERS") or str(min(6, max(2, (os.cpu_count() or 2) // 2)))
 
 
 def _run_tests_and_status(repo: Path, base_ref: str, scope: str) -> int:
