@@ -1,10 +1,14 @@
 """Tests for scripts/ship.py against a throwaway repository, a bare remote and a fake gh."""
 
+import atexit
 import json
 import os
+import re
+import shutil
 import stat
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -81,11 +85,19 @@ def git(repo: Path, *args: str) -> str:
     return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, check=True).stdout.strip()
 
 
-def make_repo(tmp_path: Path, monkeypatch, first_commit: str) -> tuple[Path, Path, Path]:
-    """A clone on a feature branch whose first commit has this date, with a bare remote and a fake gh."""
-    remote = tmp_path / "remote.git"
+_REAL_SWEEP = Path(__file__).resolve().parents[2] / "src" / "aes_addons" / "worktree_cleanup" / "__main__.py"
+_TEMPLATE_CACHE: dict[str, tuple[Path, Path]] = {}
+
+
+def _repo_template(first_commit: str) -> tuple[Path, Path]:
+    """Build `(remote.git, work)` once per worker for `first_commit` so tests copy instead of re-running 10 git spawns."""
+    if first_commit in _TEMPLATE_CACHE:
+        return _TEMPLATE_CACHE[first_commit]
+    base = Path(tempfile.mkdtemp(prefix="ship-test-tpl-"))
+    atexit.register(shutil.rmtree, base, True)
+    remote = base / "remote.git"
     subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(remote)], check=True)
-    work = tmp_path / "work"
+    work = base / "work"
     subprocess.run(["git", "init", "-q", "-b", "main", str(work)], check=True)
     git(work, "config", "user.email", "t@example.com")
     git(work, "config", "user.name", "t")
@@ -98,6 +110,21 @@ def make_repo(tmp_path: Path, monkeypatch, first_commit: str) -> tuple[Path, Pat
     git(work, "checkout", "-q", "-b", "feature")
     (work / "a.txt").write_text("b\n")
     git(work, "commit", "-q", "-am", "change")
+    _TEMPLATE_CACHE[first_commit] = (remote, work)
+    return remote, work
+
+
+def make_repo(tmp_path: Path, monkeypatch, first_commit: str, *, enable_sweep: bool = False) -> tuple[Path, Path, Path]:
+    """A clone on a feature branch whose first commit has this date, with a bare remote and a fake gh."""
+    tpl_remote, tpl_work = _repo_template(first_commit)
+    remote = tmp_path / "remote.git"
+    work = tmp_path / "work"
+    shutil.copytree(tpl_remote, remote)
+    shutil.copytree(tpl_work, work)
+    cfg = work / ".git" / "config"
+    escaped = str(remote).replace("\\", "\\\\")
+    cfg.write_text(re.sub(r"(?m)^([ \t]*url[ \t]*=[ \t]*).*$", lambda m: m.group(1) + escaped,
+                          cfg.read_text(encoding="utf-8")), encoding="utf-8")
     bindir = tmp_path / "bin"
     bindir.mkdir()
     gh = bindir / "gh"
@@ -109,8 +136,8 @@ def make_repo(tmp_path: Path, monkeypatch, first_commit: str) -> tuple[Path, Pat
     monkeypatch.setenv("FAKE_GH_LOG", str(tmp_path / "gh.log"))
     monkeypatch.setenv("SHIP_LOG_DIR", str(tmp_path / "logs"))
     monkeypatch.setenv("LANE_SWEEP_LOG_DIR", str(tmp_path / "sweep-logs"))
-    # The sweep is this checkout's add-on, never whatever is installed on the machine's PATH.
-    monkeypatch.setenv("SHIP_LANE_SWEEP", str(Path(__file__).resolve().parents[2] / "src" / "aes_addons" / "worktree_cleanup" / "__main__.py"))
+    # Only lane-sweep tests spawn worktree_cleanup; other ship tests skip the redundant post-merge Python process.
+    monkeypatch.setenv("SHIP_LANE_SWEEP", str(_REAL_SWEEP if enable_sweep else (tmp_path / "no-sweep")))
     monkeypatch.setenv("AES_CONFIG", str(tmp_path / "no-config" / "config.yaml"))
     monkeypatch.setenv("SHIP_STATE_DIR", str(tmp_path / "state"))
     monkeypatch.setenv("SHIP_MIN_MEM_GIB", "0")
@@ -129,6 +156,12 @@ def make_repo(tmp_path: Path, monkeypatch, first_commit: str) -> tuple[Path, Pat
 def repo(tmp_path, monkeypatch):
     """An older repository: its first commit is one second before a repository counts as new."""
     return make_repo(tmp_path, monkeypatch, "2026-11-04T23:59:59+00:00")
+
+
+@pytest.fixture
+def sweep_repo(tmp_path, monkeypatch):
+    """Same throwaway repository with this checkout's real worktree-cleanup add-on enabled."""
+    return make_repo(tmp_path, monkeypatch, "2026-11-04T23:59:59+00:00", enable_sweep=True)
 
 
 @pytest.fixture
@@ -350,8 +383,8 @@ def test_settings_that_cannot_be_read_leave_the_method_unchanged(repo, monkeypat
     assert "unreadable" in capsys.readouterr().out
 
 
-def test_a_shipped_lane_is_removed_right_after_merge(repo, tmp_path):
-    work, remote, _ = repo
+def test_a_shipped_lane_is_removed_right_after_merge(sweep_repo, tmp_path):
+    work, remote, _ = sweep_repo
     git(work, "checkout", "-q", "main")
     lane = tmp_path / "lane"
     git(work, "worktree", "add", "-q", "-b", "shipped", str(lane))
@@ -385,8 +418,8 @@ def make_idle(lane: Path) -> None:
 
 
 @pytest.mark.req("ship-merge/keep-lane-leaves-this-lane-and-sweeps-the-others", existing=True)
-def test_keep_lane_leaves_this_lane_and_sweeps_the_others(repo, tmp_path, capsys):
-    work, remote, _ = repo
+def test_keep_lane_leaves_this_lane_and_sweeps_the_others(sweep_repo, tmp_path, capsys):
+    work, remote, _ = sweep_repo
     git(work, "checkout", "-q", "main")
     other = shipped_lane(work, tmp_path, "other")
     git(work, "pull", "-q", "--ff-only", "origin", "main")
@@ -401,8 +434,8 @@ def test_keep_lane_leaves_this_lane_and_sweeps_the_others(repo, tmp_path, capsys
 
 
 @pytest.mark.req("ship-merge/the-environment-variable-keeps-the-lane-too", existing=True)
-def test_the_environment_variable_keeps_the_lane_too(repo, tmp_path, monkeypatch):
-    work, remote, _ = repo
+def test_the_environment_variable_keeps_the_lane_too(sweep_repo, tmp_path, monkeypatch):
+    work, remote, _ = sweep_repo
     git(work, "checkout", "-q", "main")
     lane = shipped_lane(work, tmp_path, "kept")
     monkeypatch.setenv("SHIP_KEEP_LANE", "1")
@@ -1225,8 +1258,8 @@ def test_explicit_gh_config_dir_keeps_plain_gh(repo, tmp_path, monkeypatch):
 
 
 @pytest.mark.req("ship-merge/running-ship-from-inside-a-lane-keeps-it-and-sweeps-other-lanes", existing=True)
-def test_running_ship_from_inside_a_lane_keeps_it_and_sweeps_other_lanes(repo, tmp_path, monkeypatch, capsys):
-    work, remote, _ = repo
+def test_running_ship_from_inside_a_lane_keeps_it_and_sweeps_other_lanes(sweep_repo, tmp_path, monkeypatch, capsys):
+    work, remote, _ = sweep_repo
     git(work, "checkout", "-q", "main")
     other = shipped_lane(work, tmp_path, "other-idle")
     git(work, "pull", "-q", "--ff-only", "origin", "main")
@@ -1243,8 +1276,8 @@ def test_running_ship_from_inside_a_lane_keeps_it_and_sweeps_other_lanes(repo, t
 @pytest.mark.skip_ok("Windows forbids removing a directory held as the calling process's CWD")
 @pytest.mark.skipif(sys.platform == "win32", reason="Windows forbids removing active CWD")
 @pytest.mark.req("ship-merge/sweep-current-removes-the-lane-even-when-invoked-from-inside-it", existing=True)
-def test_sweep_current_removes_the_lane_even_when_invoked_from_inside_it(repo, tmp_path, monkeypatch, capsys):
-    work, remote, _ = repo
+def test_sweep_current_removes_the_lane_even_when_invoked_from_inside_it(sweep_repo, tmp_path, monkeypatch, capsys):
+    work, remote, _ = sweep_repo
     git(work, "checkout", "-q", "main")
     lane = shipped_lane(work, tmp_path, "inside-swept")
     monkeypatch.chdir(lane)

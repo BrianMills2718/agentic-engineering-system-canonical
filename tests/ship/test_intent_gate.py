@@ -1,11 +1,15 @@
 """Tests for opt-in pre-implementation intent-alignment check in `ship` (`src/lockstep/intent_gate.py`)."""
 from __future__ import annotations
 
+import atexit
 import json
 from pathlib import Path
+import re
+import shutil
 import stat
 import subprocess
 import sys
+import tempfile
 
 import pytest
 
@@ -53,18 +57,41 @@ elif args[:2] == ["pr", "view"]:
     return gh
 
 
-@pytest.fixture
-def ship_env(tmp_path: Path, monkeypatch):
-    """Create a local repo + bare origin + fake gh configured for fast end-to-end `ship.main` tests."""
-    bare = tmp_path / "origin.git"
+_INTENT_TEMPLATE: tuple[Path, Path] | None = None
+
+
+def _intent_template() -> tuple[Path, Path]:
+    """Create `(origin.git, repo)` once per worker so intent-gate tests copy instead of re-cloning."""
+    global _INTENT_TEMPLATE
+    if _INTENT_TEMPLATE is not None:
+        return _INTENT_TEMPLATE
+    base = Path(tempfile.mkdtemp(prefix="intent-test-tpl-"))
+    atexit.register(shutil.rmtree, base, True)
+    bare = base / "origin.git"
     subprocess.run(["git", "init", "--bare", "-q", "-b", "main", str(bare)], check=True)
-    repo = tmp_path / "repo"
+    repo = base / "repo"
     subprocess.run(["git", "clone", "-q", str(bare), str(repo)], check=True)
     (repo / "README.md").write_text("# Demo\n", encoding="utf-8")
     _git(repo, "add", "-A")
     _git(repo, "commit", "-qm", "init")
     _git(repo, "push", "-q", "-u", "origin", "main")
     _git(repo, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main")
+    _INTENT_TEMPLATE = (bare, repo)
+    return _INTENT_TEMPLATE
+
+
+@pytest.fixture
+def ship_env(tmp_path: Path, monkeypatch):
+    """Create a local repo + bare origin + fake gh configured for fast end-to-end `ship.main` tests."""
+    tpl_bare, tpl_repo = _intent_template()
+    bare = tmp_path / "origin.git"
+    repo = tmp_path / "repo"
+    shutil.copytree(tpl_bare, bare)
+    shutil.copytree(tpl_repo, repo)
+    cfg = repo / ".git" / "config"
+    escaped = str(bare).replace("\\", "\\\\")
+    cfg.write_text(re.sub(r"(?m)^([ \t]*url[ \t]*=[ \t]*).*$", lambda m: m.group(1) + escaped,
+                          cfg.read_text(encoding="utf-8")), encoding="utf-8")
 
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()

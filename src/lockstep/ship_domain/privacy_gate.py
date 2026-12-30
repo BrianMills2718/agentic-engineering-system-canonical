@@ -5,7 +5,7 @@ rebase does not undo it while a changed message or added line does. Records are 
 $SHIP_STATE_DIR/privacy.jsonl (default ~/.local/state/ship), scoped to the origin URL. A record is the
 caller's statement that a check ran; it does not prove one did.
 
-Status: Active in ship; blocks public-repo pushes until a `publish-checker` receipt matches HEAD, with expanded commit-message secret detection on pure-deletion fast paths.
+Status: Active in ship; blocks public-repo pushes until a `publish-checker` receipt matches HEAD, avoids redundant `_key()` hashing on private/unread commits, and scans commit messages for secrets on pure-deletion fast paths.
 
 Implements: privacy-gate/publish-only-commits-a-privacy-check-read
 Implements: privacy-gate/route-gh-by-repository-owner
@@ -282,8 +282,9 @@ def refusal(repo: Path, head: str, override: str | None, say: Callable[[str], No
         origin = _origin(repo)
         commits = _new_commits(repo, head)
         read = _read_keys(origin)
-        pure_del = {c for c in commits if _key(repo, c) not in read and _has_no_additions(repo, c)}
-        unread = [c for c in commits if _key(repo, c) not in read and c not in pure_del]
+        missing = [c for c in commits if not read or _key(repo, c) not in read]
+        pure_del = {c for c in missing if _has_no_additions(repo, c)}
+        unread = [c for c in missing if c not in pure_del]
         if not unread:
             say(_read_status_line(len(commits), len(pure_del)))
             return None

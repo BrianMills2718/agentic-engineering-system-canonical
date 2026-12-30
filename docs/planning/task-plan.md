@@ -2,25 +2,26 @@
 
 ## Verbatim request
 
-"aes is suppsoed to maks reu that this ... doesnt happen. how can we improve aes? ... i want to fix aes canoncial first and then come back to this" (Add deterministic, configurable glossary-coverage enforcement to `lockstep check docs` so new `docs/architecture/*.c4` modules cannot be added without updating the repository glossary.)
+"do the optional suff first hen i will reivew" (speed up `tests/ship/test_ship_merge.py` & `tests/ship/test_intent_gate.py` plus eliminate redundant `git` subprocesses in `git_io.default_branch` and `privacy_gate.refusal`)
 
 ## Deliverables
 
-- Add configurable `docs.check_glossary_coverage` (default `true`), `docs.glossary_path` (auto-detecting `docs/reference/glossary.md` when present, fail-closed `missing_glossary` when explicitly set and missing), and `docs.glossary_exclude` to `DocsConfig` in `src/lockstep/plumbing/checks_config.py`.
-- Implement `_check_glossary_coverage` in `src/lockstep/checks_domain/check_docs.py` parsing `metadata { python '<module>' }` from `docs/architecture/*.c4` and blocking uncovered modules with `undocumented_glossary_module`.
-- Add OpenSpec requirement and scenario to `openspec/specs/check-docs/spec.md` and positive + negative-control `@pytest.mark.req(...)` tests in `tests/checks/test_check_docs.py`.
-- Verify full `lockstep.plumbing.verify` under the `13,750`-line core cap and merge to `main`.
+- Add a fast loose-ref filesystem lookup in `src/lockstep/plumbing/git_io.py:default_branch` (falling back to `git symbolic-ref`/`rev-parse` for packed refs) to eliminate ~24 redundant `git` subprocess spawns per `ship` run.
+- Avoid computing `_key(repo, c)` twice per commit (or at all when no prior privacy receipts exist) in `src/lockstep/ship_domain/privacy_gate.py:refusal`.
+- Cache per-worker throwaway template git repos (`shutil.copytree`) in `tests/ship/test_ship_merge.py` and `tests/ship/test_intent_gate.py` and run real `worktree_cleanup` only on the 5 lane-sweep tests (`sweep_repo` fixture), cutting slowest `test_ship_merge.py` test durations by ~2.6x while keeping 100% real `ship` and `gh` execution.
+- Cap interactive `verify.py` default workers at `6` (`min(6, max(2, cpu_count // 2))`) to avoid Windows xdist memory spikes under concurrent sessions.
+- Keep core production lines `<= 13,750`, pass full `verify`, `gitleaks`, independent `publish-checker`, and merge via `ship`.
 
 ## Shortcuts / Left Out
 
-- Repos without `docs/reference/glossary.md` (and without explicit `docs.glossary_path`) skip glossary coverage cleanly so repos using `docs/model/glossary.yaml` via `addons.semantic-spectrum` or repos without a glossary are not falsely broken.
-- Updating `claim-extraction`'s own `docs/reference/glossary.md` and AES pin is a follow-up in `claim-extraction` after this lands.
+- Kept real fake-`gh` subprocesses and real `git push` in `test_ship_merge.py` and `test_intent_gate.py` so end-to-end merge tests stay authentic without mocking `ship`.
 
 ## Failure modes & controls
 
-- Core line ceiling (`13,750`) exceeded: controlled by keeping the addition compact under `13,750` and verifying via `lockstep check maintainability`.
-- False positives on repos without a Markdown glossary or intentional helper modules: controlled by auto-detect no-op when `docs/reference/glossary.md` is absent and committed `docs.glossary_exclude` / `docs.check_glossary_coverage: false` settings in `lockstep.yaml`.
+- Stale cached git refs across tests or in-process commits: controlled by reading live `.git/refs/remotes/` loose files directly (never caching ref contents in memory) and falling back to `git` when packed.
+- Windows `.git/config` remote URL mismatch on copied templates: controlled by escaping backslashes cleanly and verified by `test_privacy_override` and all 134 tests in `test_ship_merge.py` + `test_intent_gate.py`.
 
 ## Decision
 
-- Source: Brian, 2026-12-30: "i want to fix aes canoncial first and then come back to this".
+- Source: Brian, 2026-12-30: "do the optional suff first hen i will reivew".
+- Agent call: confidence=high, reversible=true, reason="Optimize ship loose-ref lookup, privacy_gate key hashing, and ship test template caching with zero behavior or API change."

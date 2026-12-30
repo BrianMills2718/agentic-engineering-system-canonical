@@ -2,11 +2,7 @@
 
 from __future__ import annotations
 
-import hashlib
-import io
-import os
-import subprocess
-import tarfile
+import hashlib, io, os, subprocess, tarfile
 from pathlib import Path
 
 _HOOK_GIT_VARS = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_PREFIX", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY")
@@ -40,55 +36,53 @@ def git_bytes_or_none(repo: Path, *args: str) -> bytes | None:
     return done.stdout if done.returncode == 0 else None
 
 
+def _common_git_dir(repo: Path) -> Path | None:
+    if (gdir := _git_dir(repo)) is None: return None
+    if (cd := gdir / "commondir").is_file() and (rel := cd.read_text(encoding="utf-8", errors="replace").strip()):
+        return (gdir / rel).resolve()
+    return gdir
+
+
 def default_branch(repo: Path) -> str:
     """Return origin's verified default branch (`origin/HEAD`, `origin/main`, or `origin/master`), defaulting to `origin/main`."""
-    done = subprocess.run(["git", "-C", str(repo), "symbolic-ref", "-q", "--short", "refs/remotes/origin/HEAD"],
-                          capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
-    named = done.stdout.strip() if done.returncode == 0 else ""
+    if cdir := _common_git_dir(repo):
+        remotes = cdir / "refs" / "remotes"
+        head_f = remotes / "origin" / "HEAD"
+        raw = head_f.read_text(encoding="utf-8", errors="replace").strip() if head_f.is_file() else ""
+        named = raw.removeprefix("ref: refs/remotes/") if raw.startswith("ref: refs/remotes/") else ""
+        for ref in dict.fromkeys(r for r in (named, "origin/main", "origin/master") if r):
+            if (remotes / ref).is_file(): return ref
+    named = git_or_empty(repo, "symbolic-ref", "-q", "--short", "refs/remotes/origin/HEAD")
     for ref in dict.fromkeys(r for r in (named, "origin/main", "origin/master") if r):
-        if git_bytes_or_none(repo, "rev-parse", "-q", "--verify", ref) is not None:
-            return ref
+        if git_bytes_or_none(repo, "rev-parse", "-q", "--verify", ref) is not None: return ref
     return named or "origin/main"
 
 
 def default_merge_base(repo: Path, head: str) -> str | None:
     """Return the merge base of `head` with the first existing of origin/HEAD, origin/main, origin/master, or None."""
     for ref in dict.fromkeys((default_branch(repo), "origin/main", "origin/master")):
-        if git_bytes_or_none(repo, "rev-parse", "-q", "--verify", ref) is not None:
-            if base := git_bytes_or_none(repo, "merge-base", ref, head):
-                return base.decode().strip()
+        if git_bytes_or_none(repo, "rev-parse", "-q", "--verify", ref) is not None and (base := git_bytes_or_none(repo, "merge-base", ref, head)):
+            return base.decode().strip()
     return None
 
 
 def base_exists(root: Path, base: str) -> bool:
     """True when `base` names a commit in the repository at `root`."""
-    return subprocess.run(
-        ["git", "-C", str(root), "rev-parse", "--verify", "--quiet", f"{base}^{{commit}}"], capture_output=True
-    ).returncode == 0
+    return subprocess.run(["git", "-C", str(root), "rev-parse", "--verify", "--quiet", f"{base}^{{commit}}"], capture_output=True).returncode == 0
 
 
 def compare_with(root: Path, base: str) -> str | None:
     """Return merge-base of `base` and HEAD (`base` if disjoint history, None if `base` is missing)."""
-    if not base_exists(root, base):
-        return None
-    found = subprocess.run(
-        ["git", "-C", str(root), "merge-base", base, "HEAD"],
-        capture_output=True, text=True, encoding="utf-8", errors="replace",
-    )
-    return found.stdout.strip() if found.returncode == 0 and found.stdout.strip() else base
+    if not base_exists(root, base): return None
+    return git_or_empty(root, "merge-base", base, "HEAD") or base
 
 
 def extract(root: Path, base: str, dest: Path, paths: list[str]) -> None:
     """Unpack `paths` at revision `base` into `dest`, skipping any paths absent at `base`."""
-    if not paths:
-        return
-    listed = subprocess.run(
-        ["git", "-C", str(root), "ls-tree", "-r", "-z", "--name-only", "--full-tree", base, "--", *paths],
-        check=True, capture_output=True,
-    ).stdout.decode().split("\0")
+    if not paths: return
+    listed = subprocess.run(["git", "-C", str(root), "ls-tree", "-r", "-z", "--name-only", "--full-tree", base, "--", *paths], check=True, capture_output=True).stdout.decode().split("\0")
     present = [p for p in paths if any(f == p or f.startswith(p.rstrip("/") + "/") for f in listed)]
-    if not present:
-        return
+    if not present: return
     archive = subprocess.run(["git", "-C", str(root), "archive", base, "--", *present], check=True, capture_output=True).stdout
     with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
         tar.extractall(dest, filter="data")
@@ -96,8 +90,7 @@ def extract(root: Path, base: str, dest: Path, paths: list[str]) -> None:
 
 def _git_dir(repo: Path) -> Path | None:
     dot_git = repo / ".git"
-    if dot_git.is_dir():
-        return dot_git
+    if dot_git.is_dir(): return dot_git
     if dot_git.is_file() and (line := dot_git.read_text(encoding="utf-8", errors="replace").strip()).startswith("gitdir:"):
         p = Path(line.removeprefix("gitdir:").strip())
         return p if p.is_absolute() else (repo / p).resolve()
