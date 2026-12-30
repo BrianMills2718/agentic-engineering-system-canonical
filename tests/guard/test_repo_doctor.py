@@ -114,6 +114,42 @@ def test_doctor_passes_healthy_repo_and_worktree_and_flags_defects(tmp_path: Pat
     res_crlf = {r.name: r for r in diagnose(crlf)}
     assert res_crlf["git-hooks"].status == "FAIL" and "CRLF" in res_crlf["git-hooks"].detail
 
+    # 6. git-hygiene checks fetch.prune offline (WARN when false, PASS when true).
+    _git(repo, "config", "--local", "fetch.prune", "false")
+    res_noprune = {r.name: r for r in diagnose(repo)}
+    assert res_noprune["git-hygiene"].status == "WARN" and "fetch.prune true" in (res_noprune["git-hygiene"].fix or "")
+    _git(repo, "config", "--local", "fetch.prune", "true")
+    assert {r.name: r for r in diagnose(repo)}["git-hygiene"].status == "PASS"
+
+
+def test_doctor_online_checks_delete_branch_on_merge(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    repo = _init_git(tmp_path / "online")
+    _git(repo, "remote", "add", "origin", "https://github.com/Acme/demo.git")
+    monkeypatch.setattr("shutil.which", lambda name: name if name in ("git", "uv", "gh") else None)
+    state = {"delete_branch_on_merge": False}
+
+    def fake_run(cmd, **_kwargs):
+        if cmd[:3] == ["gh", "api", "repos/Acme/demo"]:
+            return subprocess.CompletedProcess(cmd, 0, json.dumps(state), "")
+        if cmd[:3] == ["gh", "api", "repos/Acme/demo/rulesets"]:
+            return subprocess.CompletedProcess(cmd, 0, "[]", "")
+        return subprocess.CompletedProcess(cmd, 0, "", "")
+
+    orig_run = subprocess.run
+
+    def selective_run(cmd, **kwargs):
+        if cmd and cmd[0] == "gh":
+            return fake_run(cmd, **kwargs)
+        return orig_run(cmd, **kwargs)
+
+    monkeypatch.setattr(subprocess, "run", selective_run)
+    res_off = {r.name: r for r in diagnose(repo, online=True)}
+    assert res_off["branch-delete"].status == "WARN"
+    assert "gh repo edit Acme/demo --delete-branch-on-merge" in (res_off["branch-delete"].fix or "")
+    state["delete_branch_on_merge"] = True
+    res_on = {r.name: r for r in diagnose(repo, online=True)}
+    assert res_on["branch-delete"].status == "PASS"
+
 
 @pytest.mark.req("repo-doctor/upgrade-updates-all-canonical-pins-preserving-unrelated-deps-rejects-branch-refs-and-supports-read-only-check-mode")
 def test_upgrade_updates_canonical_pins_safely_and_rejects_branch_refs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys) -> None:

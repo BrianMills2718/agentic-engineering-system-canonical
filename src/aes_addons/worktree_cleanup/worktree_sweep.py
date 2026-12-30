@@ -1,6 +1,6 @@
 """Remove finished git worktrees (lanes), rescue abandoned uncommitted work, and report the rest.
 
-Status: Active; runs worktree cleanup sweeps while skipping active or locked folders.
+Status: Active; runs worktree cleanup sweeps (defaulting to `~/code2`, or `C:/code` on native Windows when `~/code2` is absent) while skipping active or locked folders.
 
 Implements: worktree-sweep/count-kept-lanes-per-repository
 Implements: worktree-sweep/keep-lanes-git-will-not-remove-without-force
@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import os
 import re
+import sys
 import threading
 import time
 from collections import Counter
@@ -281,11 +282,21 @@ def sweep_repo(run: Run, repo: Path) -> tuple[list[str], Counter]:
     return lines + ff_lines + br_lines, tally + ff_tally + br_tally
 
 
+def _default_root(*, home: Path | None = None, platform: str | None = None, win_code: Path = Path("C:/code")) -> Path:
+    """Default workspace root: ~/code2 when present, else C:/code on native Windows if present, else ~/code2."""
+    code2 = (home or Path.home()) / "code2"
+    if code2.is_dir():
+        return code2
+    if (platform or sys.platform) == "win32" and win_code.is_dir():
+        return win_code
+    return code2
+
+
 def _parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(prog="aes-worktree-cleanup", description=(__doc__ or "").splitlines()[0])
     ap.add_argument("--apply", action="store_true", help="remove, archive and rescue lanes (default: report only)")
     ap.add_argument("--repo", action="append", type=Path, help="repository to sweep (repeatable)")
-    ap.add_argument("--root", type=Path, default=Path.home() / "code2", help="sweep every repository under this folder")
+    ap.add_argument("--root", type=Path, default=_default_root(), help="sweep every repository under this folder")
     ap.add_argument("--no-fetch", action="store_true", help="do not fetch the remote default branch first")
     ap.add_argument("--log-dir", type=Path, default=None, help="log folder (default: $LANE_SWEEP_LOG_DIR, else ~/code2/.lane-sweep-logs)")
     ap.add_argument("--idle-minutes", type=float, default=None, help="idle wait for a finished lane (default: idle_minutes setting, 30)")

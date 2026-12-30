@@ -14,6 +14,7 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
 from lockstep.contracts import TimedCheck, outside_fences
 from lockstep.plumbing.git_io import default_branch, git_or_empty as _git_read
@@ -322,34 +323,32 @@ def choose_method(run: Run, requested: str | None, gh: str = "gh") -> str | None
     return chosen
 
 
+def _delete_remote_branch(run: Run, branch: str, *, gh: str = "gh") -> None:
+    """Best-effort delete of the merged remote branch via GitHub API (safe inside linked git worktrees)."""
+    deleted = run.step(f"delete remote branch {branch}", [gh, "api", f"repos/{{owner}}/{{repo}}/git/refs/heads/{quote(branch, safe='/')}", "--method", "DELETE"])
+    if deleted.returncode != 0 and "Reference does not exist" not in ((deleted.stdout or "") + (deleted.stderr or "")):
+        run.say(f"ship: warning: could not delete remote branch `{branch}` ({(deleted.stderr or '').strip()[:200]})")
+
+
 def push_and_merge(
-    run: Run,
-    branch: str,
-    head: str,
-    method: str,
-    *,
-    gh: str = "gh",
+    run: Run, branch: str, head: str, method: str, *, gh: str = "gh",
     push_env_fn: Callable[[], dict[str, str]],
     merge_pr_fn: Callable[[Run, str, str, str, str], subprocess.CompletedProcess[str]],
     post: Callable[[str], None] | None = None,
 ) -> int:
-    """Push `head`, open PR if needed, post status, merge pinned to `head`, and verify MERGED."""
-    if run.step("push", ["git", "push", "-u", "origin", branch], env=push_env_fn()).returncode != 0:
-        return run.fail("push failed")
+    """Push `head`, open PR if needed, post status, merge pinned to `head`, verify MERGED, and delete remote branch."""
+    if run.step("push", ["git", "push", "-u", "origin", branch], env=push_env_fn()).returncode != 0: return run.fail("push failed")
     view = run.step("find open pull request", [gh, "pr", "list", "--head", branch, "--state", "open", "--json", "number", "-q", ".[0].number"])
     number = view.stdout.strip() if view.returncode == 0 else ""
     if not number:
         created = run.step("open pull request", [gh, "pr", "create", "--fill", "--head", branch])
-        if created.returncode != 0:
-            return run.fail("could not open the pull request")
+        if created.returncode != 0: return run.fail("could not open the pull request")
         number = created.stdout.strip().rsplit("/", 1)[-1]
-    if post:
-        post(head)
-    if merge_pr_fn(run, number, method, head, gh).returncode != 0:
-        return run.fail(f"gh pr merge #{number} failed")
+    if post: post(head)
+    if merge_pr_fn(run, number, method, head, gh).returncode != 0: return run.fail(f"gh pr merge #{number} failed")
     state = run.step(f"read back #{number}", [gh, "pr", "view", number, "--json", "state,mergeCommit"])
     data = json.loads(state.stdout or "{}") if state.returncode == 0 else {}
-    if data.get("state") != "MERGED":
-        return run.fail(f"#{number} reads back as {data.get('state', 'unknown')}, not MERGED")
+    if data.get("state") != "MERGED": return run.fail(f"#{number} reads back as {data.get('state', 'unknown')}, not MERGED")
+    _delete_remote_branch(run, branch, gh=gh)
     run.say(f"ship: merged #{number} as {(data.get('mergeCommit') or {}).get('oid', '?')}; exit status 0")
     return 0

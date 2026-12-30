@@ -6,7 +6,7 @@ logged and does not stop the merge. `ship-ruleset --repo OWNER/NAME [--dry-run] 
 repository ruleset named `ship` on the default branch requiring that status (aes-direction.md open question 1;
 Brian, 2026-12-10).
 
-Status: Active in ship; requires `gh` CLI auth to post commit statuses and read branch rulesets.
+Status: Active in ship; requires `gh` CLI auth to post commit statuses, read/update branch rulesets, and enable `delete_branch_on_merge`.
 
 Implements: ship-status/a-command-sets-the-ship-ruleset-on-a-repository
 Implements: ship-status/ship-posts-a-commit-status-on-the-checked-commit
@@ -70,8 +70,15 @@ def ruleset_main(argv: list[str] | None = None) -> int:
     if seen.returncode != 0:
         print(f"ship-ruleset: cannot read {args.repo}: {seen.stderr.strip()}")
         return 1
-    print(f"ship-ruleset: {args.repo} is {json.loads(seen.stdout or '{}').get('visibility', 'unknown')} "
-          "(rulesets on a private personal repository need a paid plan)")
+    repo_info = json.loads(seen.stdout or "{}")
+    repo_info = repo_info if isinstance(repo_info, dict) else {}
+    print(f"ship-ruleset: {args.repo} is {repo_info.get('visibility', 'unknown')} (rulesets on a private personal repository need a paid plan)")
+    if not args.remove and repo_info.get("delete_branch_on_merge") is not True:
+        p_call, p_body = ["api", repo, "--method", "PATCH", "--input", "-"], json.dumps({"delete_branch_on_merge": True})
+        print(f"ship-ruleset: {'would send' if args.dry_run else 'sending'} gh {' '.join(p_call)}\n{p_body}")
+        if not args.dry_run and (patched := _gh(p_call, p_body)).returncode != 0:
+            print(f"ship-ruleset: cannot enable delete_branch_on_merge on {args.repo}: {patched.stderr.strip()}")
+            return 1
     listed = _gh(["api", f"{repo}/rulesets"])
     if listed.returncode != 0:
         print(f"ship-ruleset: cannot list rulesets of {args.repo}: {listed.stderr.strip()}")

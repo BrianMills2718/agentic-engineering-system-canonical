@@ -9,7 +9,7 @@ Coordinates full worktree cleanup sweeps across repositories while keeping activ
 ### Requirement: Remove finished lanes and report the rest
 
 `aes-worktree-cleanup` (`src/aes_addons/worktree_cleanup/`) SHALL, for every linked worktree of each repository it is given (default: every
-repository directly under `--root`, default `~/code2`), remove the worktree and delete its local branch only when all hold: the tree
+repository directly under `--root`, default `~/code2` or `C:\code` on native Windows when `~/code2` does not exist and `C:\code` does), remove the worktree and delete its local branch only when all hold: the tree
 has no uncommitted changes (ignored files do not count); its content is on the remote default branch,
 meaning the branch tip is an ancestor of it, or every file the branch changed has the same content there, or a merged pull request's head on GitHub is exactly the branch tip;
 no running process outside the sweep's own ancestors and session (the command that launched it) uses the worktree, meaning its working directory, a command-line argument, an open or mapped file, a code search path in its environment (`PYTHONPATH`, `VIRTUAL_ENV` and similar) or an absolute path in a `.pth` file of the Python environment it runs from is inside the worktree;

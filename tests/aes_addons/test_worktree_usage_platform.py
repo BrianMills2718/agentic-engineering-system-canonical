@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from aes_addons.worktree_cleanup import worktree_usage
+from aes_addons.worktree_cleanup import worktree_sweep, worktree_usage
 
 
 @pytest.mark.req("worktree-usage/posix-without-proc-keeps-the-lane")
@@ -17,3 +17,14 @@ def test_busy_fails_closed_on_posix_without_proc(tmp_path: Path, monkeypatch: py
     monkeypatch.setattr(Path, "is_dir", lambda self: False if str(self).replace("\\", "/") == "/proc" else orig_is_dir(self))
     reason = worktree_usage.busy(tmp_path, set())
     assert isinstance(reason, str) and "no /proc" in reason
+
+
+def test_default_root_picks_c_code_on_windows_when_code2_missing(tmp_path: Path) -> None:
+    home = tmp_path / "home"
+    win_code = tmp_path / "code"
+    home.mkdir()
+    win_code.mkdir()
+    assert worktree_sweep._default_root(home=home, platform="win32", win_code=win_code) == win_code
+    assert worktree_sweep._default_root(home=home, platform="linux", win_code=win_code) == home / "code2"
+    (home / "code2").mkdir()
+    assert worktree_sweep._default_root(home=home, platform="win32", win_code=win_code) == home / "code2"

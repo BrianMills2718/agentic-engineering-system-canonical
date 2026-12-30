@@ -12,10 +12,13 @@ Runs all pre-merge checks, rebases onto main, opens and merges the GitHub pull r
 tree, and push and merge only when it exits 0. The merge SHALL be pinned to the checked commit
 (`gh pr merge --match-head-commit`), the pull request merged SHALL be one that is open for the
 branch (a merged one is never reused), and the run SHALL succeed only when the pull request reads back
-as MERGED. Every step prints its exit status and time, and the whole run is appended to one log file
-per day.
+as MERGED. Once MERGED is verified, `ship` SHALL delete the merged remote head branch via GitHub's
+refs API (`gh api repos/{owner}/{repo}/git/refs/heads/<branch> --method DELETE`, ignoring already-deleted
+`Reference does not exist` responses and logging any other delete error as a non-fatal warning so a
+completed merge is never failed and linked worktrees are never broken). Every step prints its exit
+status and time, and the whole run is appended to one log file per day.
 
-Source: Brian, 2026-10-24, "i approve" (the proposal named one ship command that runs the check and merges only if it passes, after PR #548 merged with a failing test)
+Source: Brian, 2026-10-24, "i approve" (the proposal named one ship command that runs the check and merges only if it passes, after PR #548 merged with a failing test); updated Brian, 2026-12-30 ("yes": delete merged remote head branches automatically after MERGED without breaking linked worktrees).
 
 #### Scenario: A failing check pushes nothing
 

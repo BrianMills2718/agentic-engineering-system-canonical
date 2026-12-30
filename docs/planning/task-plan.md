@@ -2,24 +2,26 @@
 
 ## Verbatim request
 
-"if you agree i would say 1-3" (PR 1: zero-core-line add-on hardening + `concept.yaml` referential integrity + fail-closed `boundary_guard` + `plan_workflow` parity + refresh ordering & error surfacing)
+"i feel liek this shoudl be part of aes 'Prevent future buildup: Enable deleteBranchOnMerge on BrianMills2718/brent-chatgpt and set git config --global fetch.prune true.'? ... yes" (add branch-hygiene diagnostics and cleanup defaults across `lockstep doctor`, `ship-ruleset`, `ship`, and `aes-worktree-cleanup`)
 
 ## Deliverables
 
-- Add `check_concept_integrity()` and `stamp_authority_evidence()` in `src/aes_addons/semantic_spectrum/semantic_spectrum.py` wired into `concept_page.py` (blocking broken zone links, workflow lanes, `boundary_ref` IDs, and missing `test:` paths; stamping `evidence_status: verified_ref | illustrative`), and fix the two broken test paths in canonical's `docs/model/concept.yaml`.
-- Harden `src/aes_addons/semantic_spectrum/boundary_guard.py` (reject unknown rule keys, empty or `..`/absolute roots, add `.jsx`/`.tsx`/`.mts`, fail closed on unreadable files).
-- Fix `src/aes_addons/semantic_spectrum/plan_workflow.py` (evaluate offline `require_plan_lines` when `mode: off`, return `(rewritten, errors)` from `refresh_addon_projections`, emit valid JSON on `--json` errors) and run add-on refresh before wiki/catalog staging in `refresh_cli.py` and `checks_cli.py` with net `<= 0` core line growth.
-- Add unit + negative-control tests, pass `pre-push`, `gitleaks`, independent `publish-checker`, and merge via `ship`.
+- Add offline `git-hygiene` (`fetch.prune`) and `--online` `branch-delete` (`deleteBranchOnMerge`) diagnostics to `src/lockstep/guard_domain/repo_doctor.py` and `openspec/specs/repo-doctor/spec.md`, with regression tests in `tests/guard/test_repo_doctor.py`.
+- Update `ship-ruleset` (`src/lockstep/ship_domain/ship_status.py`, `openspec/specs/ship-status/spec.md`, `tests/ship/test_ship_status.py`) to enable `delete_branch_on_merge: true` via GitHub API `PATCH` when not already enabled (idempotent and dry-run safe).
+- Update `push_and_merge` (`src/lockstep/plumbing/ship_io.py`, `openspec/specs/ship-merge/spec.md`, `tests/ship/test_ship_merge.py`) to delete the merged remote head branch via GitHub's refs API after `MERGED` is confirmed (safe inside linked git worktrees; ignores already-deleted 422 responses and never fails a completed merge).
+- Update `aes-worktree-cleanup` (`src/aes_addons/worktree_cleanup/worktree_sweep.py`, `openspec/specs/worktree-sweep/spec.md`, `tests/aes_addons/test_worktree_usage_platform.py`) to default `--root` to `C:/code` on native Windows when `~/code2` does not exist and `C:/code` does.
+- Stay strictly within `maintainability.max_prod_lines: 13750` (`0` maintainability findings), pass `lockstep pre-push`, full `verify`, `gitleaks`, independent `publish-checker`, and merge via `ship`.
 
 ## Shortcuts / Left Out
 
-- Core surgical bugfixes (`ship.doc_check` deletion, cached `ship_budget` validation, JS `contract_lock`, `privacy_gate` regex, `edit_guard` malformed-YAML fix, `worktree_settings` YAML plumbing) land in PR 2 immediately after PR 1 merges.
+- Installing `ship` and `aes-worktree-cleanup` onto Windows `PATH` or registering a Windows Task Scheduler job stays a host-level machine setup step rather than a committed canonical code change.
 
 ## Failure modes & controls
 
-- Concept theater (free-text `test:` paths or boundary claims drifting from reality): controlled by `check_concept_integrity()` failing closed in `lockstep concept check` and verified by `test_concept_integrity_blocks_broken_refs_and_stamps_evidence_status`.
-- Core line budget (`13,748 / 13,750`) exceeded: controlled by placing integrity logic in `src/aes_addons/` and keeping `refresh_cli.py`/`checks_cli.py` net `<= 0` lines (verified by `lockstep check maintainability`).
+- `gh pr merge --delete-branch` failing inside linked git worktrees because `main` is checked out in the primary worktree: controlled by deleting only the remote branch via `gh api repos/{owner}/{repo}/git/refs/heads/<branch> --method DELETE` after `MERGED`, leaving local worktree/branch removal to `sweep_lanes`.
+- Duplicate delete errors when GitHub's `deleteBranchOnMerge` already deleted the branch: controlled by ignoring `Reference does not exist` responses and logging any unexpected delete error as a non-fatal warning after `MERGED`.
+- Exceeding core's blocking `13,750`-line cap: controlled by factoring shared `gh api` JSON helper in `repo_doctor.py` and verifying `lockstep check maintainability` exits `0`.
 
 ## Decision
 
-- Source: Brian, 2026-12-30: "if you agree i would say 1-3" (recorded in `docs/decisions/DECISIONS.md`).
+- Source: Brian, 2026-12-30: approved adding `fetch.prune`, `deleteBranchOnMerge`, post-merge remote branch deletion, and Windows `C:/code` worktree-cleanup default to AES.
