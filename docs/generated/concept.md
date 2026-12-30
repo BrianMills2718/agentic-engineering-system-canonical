@@ -122,6 +122,7 @@ flowchart LR
 ## 5. Accepted Decisions & Open Questions
 
 **Recent accepted decisions (`docs/decisions/DECISIONS.md`):**
+- 2026-12-30 — Core surgical bugfixes, cached budget enforcement, `worktree_cleanup` YAML ban, and faster default `verify` workers
 - 2026-12-30 — Concept referential integrity, fail-closed add-on refresh/boundaries, and `planning check` parity (ChatGPT + Muse Ember sweep)
 - 2026-12-30 — Hooks and `ship` auto-regenerate add-on projections (`concept-page` and `plan-review`)
 - 2026-12-30 — Four-tab human-first Concept & Architecture views (`docs/model/concept.yaml` -> `concept.json`)
@@ -131,7 +132,6 @@ flowchart LR
 - 2026-12-27 — Lean zero-daemon local feedback triage (`lockstep feedback` add-on & `agent-feedback.v1`)
 - 2026-12-27 — Tier 1 developer-experience suite (`doctor`/`upgrade`, offline `plan-contract` thresholds & failure modes, and once-per-session `file_brief`)
 - 2026-12-27 — Native `.githooks/` without `lefthook` and `uvx`-safe `ship` regeneration
-- 2026-12-26 — Strict 1-behavior decomposition, fine-grained `model.c4`, enforced shared plumbing, offline `ship`, and Option C core slimming
 
 **Agent housekeeping questions (1):**
 - **`Q25`** *(owner: agent)*: Fresh-user default session hook loading and sync parity

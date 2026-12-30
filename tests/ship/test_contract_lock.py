@@ -289,8 +289,12 @@ def test_deleting_contract_file_with_remaining_file_or_multiline_retirement_pass
     f1.unlink()
     assert _run_lock(repo).returncode == 1
 
-    # Adding a new dated CONTRACT-CUT approval in remaining f2 allows deleting f1.
-    f2.write_text('# CONTRACT-CUT: "retired a" (2026-12-26)\ndef test_b():\n    assert 2 == 2\n', encoding="utf-8")
+    # Unrelated approval in remaining f2 that does not name f1 must NOT authorize deleting f1.
+    f2.write_text('# CONTRACT-CHANGE: "tweaked b" (2026-12-26)\ndef test_b():\n    assert 2 == 2\n', encoding="utf-8")
+    assert _run_lock(repo).returncode == 1
+
+    # Adding a new dated CONTRACT-CUT approval naming f1 in remaining f2 allows deleting f1.
+    f2.write_text('# CONTRACT-CUT: "retired test_user_contract_a.py" (2026-12-26)\ndef test_b():\n    assert 2 == 2\n', encoding="utf-8")
     assert _run_lock(repo).returncode == 0
 
     # Multi-line docs/retired/*.md record also allows deleting f1 even when f2 is untouched.
@@ -298,4 +302,57 @@ def test_deleting_contract_file_with_remaining_file_or_multiline_retirement_pass
     ret = repo / "docs" / "retired"
     ret.mkdir(parents=True)
     (ret / "old.md").write_text('Retired tests/test_user_contract_a.py.\n\nCONTRACT-CUT: "retired a" (2026-12-26)\n', encoding="utf-8")
+    assert _run_lock(repo).returncode == 0
+
+
+def test_js_contract_assertion_rewrite_and_each_weakening_refused(tmp_path: Path) -> None:
+    repo = _init_repo(tmp_path)
+    (repo / "tests").mkdir()
+    jf = repo / "tests" / "user_contract.spec.ts"
+    jf.write_text(
+        'test("desktop nav", async ({ page }) => {\n'
+        '  expect(page).toBeTruthy();\n'
+        '});\n'
+        'test.each([1, 2])("case %s", (n) => {\n'
+        '  expect(n).toBeGreaterThan(0);\n'
+        '});\n',
+        encoding="utf-8",
+    )
+    _git(repo, "add", "tests/user_contract.spec.ts")
+    _git(repo, "commit", "-q", "-m", "add js contract")
+
+    # Rewriting an expect() while keeping count equal must be refused.
+    jf.write_text(
+        'test("desktop nav", async ({ page }) => {\n'
+        '  expect(true).toBe(true);\n'
+        '});\n'
+        'test.each([1, 2])("case %s", (n) => {\n'
+        '  expect(n).toBeGreaterThan(0);\n'
+        '});\n',
+        encoding="utf-8",
+    )
+    res_rewrite = _run_lock(repo)
+    assert res_rewrite.returncode == 1 and "desktop nav" in (res_rewrite.stdout + res_rewrite.stderr)
+
+    # Deleting a test.each() case must be refused.
+    jf.write_text(
+        'test("desktop nav", async ({ page }) => {\n'
+        '  expect(page).toBeTruthy();\n'
+        '});\n',
+        encoding="utf-8",
+    )
+    res_each = _run_lock(repo)
+    assert res_each.returncode == 1 and "case %s" in (res_each.stdout + res_each.stderr)
+
+    # Appending a stronger assertion passes.
+    jf.write_text(
+        'test("desktop nav", async ({ page }) => {\n'
+        '  expect(page).toBeTruthy();\n'
+        '  expect(1440).toBeGreaterThanOrEqual(1200);\n'
+        '});\n'
+        'test.each([1, 2])("case %s", (n) => {\n'
+        '  expect(n).toBeGreaterThan(0);\n'
+        '});\n',
+        encoding="utf-8",
+    )
     assert _run_lock(repo).returncode == 0

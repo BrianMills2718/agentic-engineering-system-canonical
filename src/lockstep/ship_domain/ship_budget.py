@@ -1,6 +1,6 @@
 """Time budget for the merge check `ship` runs: stream the check with timestamps, report an overrun, name the slow steps.
 
-Status: Active in ship (`report` mode in canonical); flags slow steps over the 120 s target.
+Status: Active in ship (`report` mode in canonical); validates branch and default-branch budgets even on cached passes and flags slow steps over the 120 s target.
 
 Implements: ship-budget/a-lockstep-yaml-only-change-may-repair-a-malformed-default-branch-check-budget
 Implements: ship-budget/refuse-a-malformed-check-budget-at-the-merge-that-adds-it
@@ -22,8 +22,6 @@ DEFAULT_MODE = "report"
 MODES = ("off", "report", "block")
 TOP_GAPS = 3
 MIN_GAP = 5.0  # seconds of silence below which a gap is not worth naming
-
-
 
 
 def parse_budget(data: Any) -> tuple[float, str]:
@@ -52,8 +50,6 @@ def budget_setting(repo: Path) -> tuple[float, str]:
     return parse_budget(load_default_branch_yaml(repo))
 
 
-
-
 def slow_steps(stamps: list[tuple[float, str]], elapsed: float, top: int = TOP_GAPS) -> list[tuple[float, str]]:
     """The `top` longest silent gaps over MIN_GAP seconds as `(seconds, the line before the gap)`, longest first.
 
@@ -72,31 +68,45 @@ def _only_lockstep_yaml_changed(repo: Path) -> bool:
     return diff.returncode == 0 and diff.stdout.split() == [SIDE_FILE]
 
 
-def report_budget(run: Any, repo: Path) -> str | None:
-    """Report an overrun of the check's budget; return the refusal when the mode is `block` and the check passed.
-
-    A failed check is reported the same way but refused for failing, not for its time. A bad setting refuses.
-    """
+def resolve_budget(run: Any, repo: Path) -> tuple[float, str, str | None]:
+    """Validate branch + default-branch `ship.check_budget`; return `(seconds, mode, refusal_or_none)`."""
     try:  # the branch's own value must be well formed too, so a malformed one is refused at the merge that adds it
         branch_data = load_lockstep_yaml(repo)
-        if branch_data is not None:
-            parse_budget(branch_data)
+        if branch_data is not None: parse_budget(branch_data)
     except ConfigError as exc:
-        return f"this branch's {exc}; nothing was pushed"
+        return DEFAULT_SECONDS, DEFAULT_MODE, f"this branch's {exc}; nothing was pushed"
     except OSError:
         branch_data = None  # a repository with no lockstep.yaml has no budget to validate
-    timed: TimedCheck | None = getattr(run, "last_timed", None)
-    if timed is None:  # no timed check this run (a cached pass, or a fake run)
-        return None
     try:
         seconds, mode = budget_setting(repo)
     except ConfigError as exc:
         if not _only_lockstep_yaml_changed(repo):
-            return f"{exc}; nothing was pushed"
+            return DEFAULT_SECONDS, DEFAULT_MODE, f"{exc}; nothing was pushed"
         run.say(f"ship: repair: the default branch's ship.check_budget is malformed ({exc}); this change touches only {SIDE_FILE} "
                 "and its own value is valid, so that value is enforced for this merge")
         seconds, mode = parse_budget(branch_data or {})
-    if mode == "off" or timed.elapsed <= seconds:
+    return seconds, mode, None
+
+
+def validate_cached_pass(run: Any, repo: Path, passed: dict[str, Any] | None) -> tuple[dict[str, Any] | None, str | None]:
+    """Validate budget for a cached pass; return `(usable_pass_or_none, refusal_or_none)`."""
+    if not passed:
+        return None, None
+    seconds, mode, err = resolve_budget(run, repo)
+    if err:
+        return None, err
+    elapsed = passed.get("elapsed")
+    ok = mode != "block" or (isinstance(elapsed, (int, float)) and not isinstance(elapsed, bool) and float(elapsed) <= seconds)
+    return (passed if ok else None), None
+
+
+def report_budget(run: Any, repo: Path) -> str | None:
+    """Report an overrun of the check's budget; return the refusal when the mode is `block` and the check passed."""
+    seconds, mode, err = resolve_budget(run, repo)
+    if err:
+        return err
+    timed: TimedCheck | None = getattr(run, "last_timed", None)
+    if timed is None or mode == "off" or timed.elapsed <= seconds:
         return None
     steps = "; ".join(f'{gap:.0f} s after "{line[:100]}"' for gap, line in slow_steps(timed.stamps, timed.elapsed))
     run.say(f"ship: check budget exceeded: {timed.elapsed:.0f} s against {seconds:.0f} s (lockstep.yaml ship.check_budget, "

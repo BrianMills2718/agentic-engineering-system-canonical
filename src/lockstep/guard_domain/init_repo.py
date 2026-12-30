@@ -6,7 +6,7 @@ Writes, each only when absent (nothing is overwritten; what was written and what
 Fixes tracked `.githooks/pre-push` to git mode `100755` (`+x`) or prints a Windows staging hint, sets
 `core.hooksPath .githooks` when safe, and prints a worktree `core.hooksPath` note.
 
-Status: Active on Windows and Linux; resolves editable-repo HEAD (fallback `1e184660`), installs `profile: lean`, editor hooks, native `.githooks/pre-push`, `.gitattributes` LF rule, `+x` (`100755`) git-index fix/hint, and worktree `core.hooksPath` note.
+Status: Active on Windows and Linux; resolves editable-repo HEAD (fallback `1e184660`), validates existing hook JSON shapes, installs `profile: lean`, editor hooks, native `.githooks/pre-push`, `.gitattributes` LF rule, `+x` (`100755`) git-index fix/hint, and worktree `core.hooksPath` note.
 
 Implements: init-repo/fresh-and-initialized-repositories-start-with-a-default-max-prod-lines-budget
 Implements: init-repo/fresh-template-agents-md-seeds-core-model-and-auto-synced-openspec-index
@@ -143,12 +143,17 @@ def _upgrade_old_guard(hooks: list, source: str, client: str, upgrade: bool) -> 
 def _merge_hooks(path: Path, entry: dict, event: str = "PreToolUse",
                  upgrade: tuple[str, str, bool] | None = None) -> str:
     data = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
-    pre = data.setdefault("hooks", {}).setdefault(event, [])
+    if not isinstance(data, dict): raise ValueError(f"{path}: expected a JSON object")
+    hooks_obj = data.setdefault("hooks", {})
+    if not isinstance(hooks_obj, dict): raise ValueError(f"{path}: expected object under 'hooks'")
+    pre = hooks_obj.setdefault(event, [])
+    if not isinstance(pre, list) or any(not isinstance(e, dict) or not isinstance(e.get("hooks", []), list)
+                                        or any(not isinstance(h, dict) for h in e.get("hooks", [])) for e in pre):
+        raise ValueError(f"{path}: expected list of hook objects under 'hooks.{event}'")
     names = ("lockstep refresh",) if event == "PostToolUse" else ("lockstep session-start",) if event == "SessionStart" else HOOK_NAMES
-    if any(name in h.get("command", "") for e in pre for h in e.get("hooks", []) for name in names):
+    if any(name in str(h.get("command", "")) for e in pre for h in e.get("hooks", []) for name in names):
         status = _upgrade_old_guard(pre, *upgrade) if upgrade else None
-        if status != "wrote":
-            return status or "skipped"
+        if status != "wrote": return status or "skipped"
     else:
         pre.append(entry)
     path.parent.mkdir(parents=True, exist_ok=True)

@@ -1114,3 +1114,20 @@ def test_opt_in_spec_first_guard_blocks_new_governed_behavior_until_approved_spe
     other = tmp_path / "src" / "pkg" / "unplanned_new.py"
     d_off = decide({"tool_name": "Write", "cwd": str(tmp_path), "tool_input": {"file_path": str(other), "content": "X = 1\n"}})
     assert d_off is None or d_off["hookSpecificOutput"]["permissionDecision"] != "deny"
+
+
+def test_malformed_lockstep_yaml_in_shell_spec_first_and_gitignored_index_refuse_cleanly(tmp_path):
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    (tmp_path / "docs").mkdir()
+    idx = tmp_path / "docs" / "INDEX.md"
+    idx.write_text("# Index\n", encoding="utf-8")
+    (tmp_path / ".gitignore").write_text("docs/INDEX.md\n", encoding="utf-8")
+    (tmp_path / "lockstep.yaml").write_text("schema: lockstep.side.v1\nguard:\n  derived_targets: block\n", encoding="utf-8")
+    d_idx = decide({"tool_name": "Edit", "cwd": str(tmp_path), "tool_input": {"file_path": str(idx), "old_string": "Index", "new_string": "Hacked"}})
+    assert d_idx is not None and d_idx["hookSpecificOutput"]["permissionDecision"] == "deny"
+
+    # Malformed lockstep.yaml in shell spec-first path denies cleanly instead of raising ConfigError.
+    (tmp_path / "lockstep.yaml").write_text("schema: [broken\n", encoding="utf-8")
+    d_bad = decide({"tool_name": "Bash", "cwd": str(tmp_path), "tool_input": {"command": "echo 'X=1' > src/pkg/new_mod.py"}})
+    assert d_bad is not None and d_bad["hookSpecificOutput"]["permissionDecision"] == "deny"
+    assert "lockstep.yaml" in d_bad["hookSpecificOutput"]["permissionDecisionReason"]

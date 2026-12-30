@@ -2,7 +2,7 @@
 
 Guard mode order: `guard.<feature>`, then `guard.mode` in `lockstep.yaml` (no env-var overrides), then defaults (`derived_targets` blocks, `spec_first` defaults `off`, others warn unless matched by `fixed:`). Logs outside the checkout (`log_dir()`); `--would-block [--days 14]` summarizes counts.
 
-Status: Active in PreToolUse hooks (Claude, Codex, Antigravity); blocks direct-edit writes to derived targets (including gitignored `docs/generated/*` and `.importlinter`), enforces opt-in `guard.spec_first` on new governed behaviors, warns on direct-edit misplaced docs and layout, skips noisy shell guesses for `document_homes`/`derived_targets` (2026-12-29 Q71 cut), and delegates opt-in briefs to `file_brief`.
+Status: Active in PreToolUse hooks (Claude, Codex, Antigravity); blocks direct-edit writes to derived targets (including `docs/INDEX.md`, gitignored `docs/generated/*`, and `.importlinter`), fails closed on malformed `lockstep.yaml` in `guard.spec_first`, warns on direct-edit misplaced docs and layout, skips noisy shell guesses for `document_homes`/`derived_targets` (2026-12-29 Q71 cut), and delegates opt-in briefs to `file_brief`.
 
 Implements: edit-guard/a-refusal-lists-the-files-the-plan-allows
 Implements: edit-guard/antigravity-cli-hooks-run-lockstep-guard-refresh-and-session-start
@@ -174,7 +174,7 @@ def _derived_target_reason(root: Path, rel: str, call: dict, path: Path | None =
     raw_projs = raw.get("projections")
     projs = raw_projs if isinstance(raw_projs, list) else []
     rows = [r for r in projs if isinstance(r, dict) and str(r.get("target") or "").strip("/") == rel]
-    if is_generated_doc_path(rel) and (rel.startswith("docs/generated/") or not _ignored(root, rel)):
+    if is_generated_doc_path(rel) and (rel == "docs/INDEX.md" or rel.startswith("docs/generated/") or not _ignored(root, rel)):
         if rows:
             sources = ", ".join(dict.fromkeys(str(r.get("source")) for r in rows if r.get("source")))
             return (f"{rel} is generated from {sources}. Edit the owning source file instead, then run "
@@ -223,7 +223,10 @@ def _first_deny(steps) -> dict | None:
 def _spec_first_reason(root: Path, rel: str, path: Path) -> str | None:
     if path.is_file() or not rel.endswith(".py") or Path(rel).name in ("__init__.py", "__main__.py"):
         return None
-    raw = load_lockstep_yaml(root) or {}
+    try:
+        raw = load_lockstep_yaml(root) or {}
+    except ValueError as exc:
+        return f"lockstep.yaml is invalid ({exc}); fix it before creating governed files."
     governed = [str(g).rstrip("/") + "/" for g in (raw.get("governed") or []) if isinstance(g, str)]
     if not any(rel.startswith(g) for g in governed):
         return None

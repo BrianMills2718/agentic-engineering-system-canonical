@@ -8,7 +8,7 @@ Steps (printed and appended to `$SHIP_LOG_DIR/<date>.log`): clean non-default br
 sprawl, and public privacy gates; prepare fresh worktree env and run check (`make check`, cached by tree hash
 unless `--recheck`); verify clean tree/HEAD; push, open/merge PR pinned to HEAD, read back MERGED, and sweep lanes.
 
-Status: Active on Windows and Linux; runs committed checks, privacy/intent/sprawl/contract-lock gates, uvx-aware regeneration fallback, repo-scoped cache, and PR merges.
+Status: Active on Windows and Linux; runs committed checks (validating check_budget even on cached passes), privacy/intent/sprawl/contract-lock gates, uvx-aware regeneration fallback, repo-scoped cache, and PR merges.
 
 Implements: ship-merge/do-not-delete-the-caller-s-live-working-directory
 Implements: ship-merge/install-ship-as-a-command-from-the-public-repository
@@ -223,7 +223,8 @@ def _run_tree_check(run: Run, repo: Path, head: str, check_cmd: str, recheck: bo
     """Run (or reuse cached pass for) `check_cmd` on `head`'s tree; return failure message or None."""
     check_cmd, fast_lane = resolve_doc_fast_check(run, repo, check_cmd, committed)
     tree = git(repo, "rev-parse", "HEAD^{tree}")
-    passed = None if recheck else already_passed(tree, check_cmd, repo=repo)
+    passed, budget_err = ship_budget.validate_cached_pass(run, repo, None if recheck else already_passed(tree, check_cmd, repo=repo))
+    if budget_err: return budget_err
     if passed:
         run.say(f"ship: check skipped: tree {tree[:12]} already passed `{check_cmd}` at {passed.get('time')} "
                 f"(head {str(passed.get('head'))[:8]})")
@@ -242,7 +243,9 @@ def _run_tree_check(run: Run, repo: Path, head: str, check_cmd: str, recheck: bo
         if check.returncode != 0 or over: return "the check failed; nothing was pushed" if check.returncode != 0 else over
     if git(repo, "status", "--porcelain") or git(repo, "rev-parse", "HEAD") != head:
         return "the check changed the tree or HEAD; commit what it wrote and ship again"
-    if not passed: record_pass(repo, tree, check_cmd, head)
+    if not passed:
+        timed = getattr(run, "last_timed", None)
+        record_pass(repo, tree, check_cmd, head, elapsed=timed.elapsed if timed is not None else None)
     return None
 
 

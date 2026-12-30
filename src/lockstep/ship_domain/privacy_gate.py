@@ -5,7 +5,7 @@ rebase does not undo it while a changed message or added line does. Records are 
 $SHIP_STATE_DIR/privacy.jsonl (default ~/.local/state/ship), scoped to the origin URL. A record is the
 caller's statement that a check ran; it does not prove one did.
 
-Status: Active in ship; blocks public-repo pushes until a `publish-checker` receipt matches HEAD.
+Status: Active in ship; blocks public-repo pushes until a `publish-checker` receipt matches HEAD, with expanded commit-message secret detection on pure-deletion fast paths.
 
 Implements: privacy-gate/publish-only-commits-a-privacy-check-read
 Implements: privacy-gate/route-gh-by-repository-owner
@@ -189,10 +189,7 @@ def _github_accounts() -> dict[str, str]:
 
 
 def gh_for_repo(repo: Path, slug: str | None = None) -> str:
-    """Select the gh executable for `repo` by its origin owner.
-
-
-    """
+    """Select the gh executable for `repo` by its origin owner."""
     if named := os.environ.get("SHIP_GH"):
         return named
     if os.environ.get("GH_CONFIG_DIR"):
@@ -238,7 +235,11 @@ def _visibility(repo: Path) -> str:
     return seen
 
 
-_MSG_SECRET_RE = re.compile(rb"(?:sk-[A-Za-z0-9_-]{12,}|gh[po]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16})")
+_MSG_SECRET_RE = re.compile(
+    rb"(?:sk-[A-Za-z0-9_-]{12,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|"
+    rb"glpat-[A-Za-z0-9_-]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16}|"
+    rb"-----BEGIN [A-Z ]*PRIVATE KEY-----|eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})"
+)
 
 
 def _has_no_additions(repo: Path, commit: str) -> bool:

@@ -405,9 +405,38 @@ def test_doc_only_branch_uses_committed_ship_doc_check(tmp_path: Path) -> None:
     (repo / "docs/g.md").write_text("# G\nUpdated.\n", encoding="utf-8")
     _git(repo, "add", "-A"); _git(repo, "commit", "-m", "docs")
     assert resolve_doc_fast_check(_FakeRun(), repo, "bash tests/run.sh", committed=True) == ("lockstep check docs", True)
+    # Working-tree / branch override of ship.doc_check cannot replace origin/main's committed value.
+    (repo / "lockstep.yaml").write_text('ship:\n  check: "bash tests/run.sh"\n  doc_check: "true"\n', encoding="utf-8")
+    assert resolve_doc_fast_check(_FakeRun(), repo, "bash tests/run.sh", committed=True) == ("lockstep check docs", True)
     (repo / "app.py").write_text("x=2\n", encoding="utf-8")
     _git(repo, "add", "-A"); _git(repo, "commit", "-m", "code")
     assert resolve_doc_fast_check(_FakeRun(), repo, "bash tests/run.sh", committed=True) == ("bash tests/run.sh", False)
+
+
+def test_privacy_message_secret_regex_and_default_branch_master_probe(tmp_path: Path) -> None:
+    from lockstep.plumbing.git_io import default_branch
+    from lockstep.ship_domain.privacy_gate import _MSG_SECRET_RE
+
+    for secret in (
+        b"ghs_" + b"A" * 24,
+        b"ghu_" + b"B" * 24,
+        b"ghr_" + b"C" * 24,
+        b"glpat-" + b"D" * 22,
+        b"xox" + b"b-1234567890-abcdef",
+        b"-----BEGIN " + b"RSA PRIVATE KEY-----",
+        b"eyJ" + b"hbGciOiJIUzI1NiJ9." + b"eyJzdWIiOiIxMjM0NTY3ODkwIn0." + b"abcDEF123456",
+    ):
+        assert _MSG_SECRET_RE.search(b"delete old file " + secret), secret
+    assert not _MSG_SECRET_RE.search(b"chore: remove unused fixture file")
+
+    repo = tmp_path / "master-only"
+    repo.mkdir()
+    _git(repo, "init", "-b", "master")
+    _git(repo, "config", "user.email", "t@e.com"); _git(repo, "config", "user.name", "T")
+    (repo / "a.txt").write_text("a\n", encoding="utf-8")
+    _git(repo, "add", "-A"); _git(repo, "commit", "-m", "init")
+    _git(repo, "update-ref", "refs/remotes/origin/master", "HEAD")
+    assert default_branch(repo) == "origin/master"
 
 
 def test_windows_git_bash_env_prepends_git_bin(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -221,6 +221,10 @@ def _run_streamed(repo: Path, args: list[str]) -> int:
     return subprocess.run([sys.executable, *args], cwd=repo, env=_env_with_src(repo), check=False).returncode
 
 
+def _pytest_workers() -> str:
+    return os.environ.get("PYTEST_XDIST_AUTO_NUM_WORKERS") or str(min(8, max(2, (os.cpu_count() or 2) // 2)))
+
+
 def _run_tests_and_status(repo: Path, base_ref: str, scope: str) -> int:
     if _is_docs_only(repo, base_ref):
         print("Skipping mypy (docs/archive-only diff).")
@@ -242,7 +246,7 @@ def _run_tests_and_status(repo: Path, base_ref: str, scope: str) -> int:
         print(f"Running targeted tests (CHECK_TEST_SCOPE=changed; set FORCE_FULL_CHECK=1 for full suite): {' '.join(targets)}")
         status = _run_streamed(repo, ["-m", "pytest", *targets, "-q", "--tb=short", "-m", "not slow", "--junitxml=.code2check/junit.xml"])
     else:
-        workers = os.environ.get("PYTEST_XDIST_AUTO_NUM_WORKERS", "2")
+        workers = _pytest_workers()
         print(f"Running full test suite (scope={eff_scope})...")
         status = _run_streamed(repo, ["-m", "pytest", "tests/", "-q", "--tb=short", "-n", workers, "-m", "not slow", "--junitxml=.code2check/junit.xml"])
     results_path = repo / generated_paths(repo).results_page
@@ -274,8 +278,7 @@ def _run_full(repo: Path, base_ref: str, accepted: Path, now_path: Path, trace_r
     os.environ["FORCE_FULL_CHECK"] = "1"
     if _run_all(repo, base_ref, "full", accepted, now_path, trace_repo) != 0:
         return 1
-    workers = os.environ.get("PYTEST_XDIST_AUTO_NUM_WORKERS", "2")
-    return _run_streamed(repo, ["-m", "pytest", "tests/", "-q", "--tb=short", "-n", workers, "-m", "slow"])
+    return _run_streamed(repo, ["-m", "pytest", "tests/", "-q", "--tb=short", "-n", _pytest_workers(), "-m", "slow"])
 
 
 def main(argv: list[str] | None = None) -> int:
