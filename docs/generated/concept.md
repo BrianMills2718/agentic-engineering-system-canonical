@@ -88,7 +88,6 @@ flowchart LR
 - **`init-repo`**: Sets up Lockstep (`lockstep.yaml`, git hooks, and editor hooks) in an existing repository without overwriting your files.
 - **`intent-gate`**: Checks that non-trivial proposals record the user's exact request, shortcuts left out, and a cold-read review receipt.
 - **`plan-contract`**: Offline upfront task-plan contract (`docs/planning/task-plan.md` or changed OpenSpec `proposal.md`): strict `addons.plan-fidelity` config validation via cent...
-- **`plan-fidelity`**: Provides the opt-in stdlib HTTP diff-vs-ask fidelity verifier (`addons.plan-fidelity` in `lockstep.yaml`) paired with offline `plan-contract` validation to c...
 - **`plan-review`**: Optional proportional Human-Attention Review Packet (`docs/generated/plan-review.md`) and two-tier upfront planning gate (`addons.plan-review` / `lockstep pl...
 - **`plan-workflow`**: Single deterministic AES planning entrypoint (`lockstep planning status|check`) that surfaces missing normative planning artifacts and next steps across `sem...
 - **`prior-art`**: Checks that proposals adding new requirements checked existing off-the-shelf tools first before building custom code.
@@ -122,6 +121,7 @@ flowchart LR
 ## 5. Accepted Decisions & Open Questions
 
 **Recent accepted decisions (`docs/decisions/DECISIONS.md`):**
+- 2026-12-30 — Phase 1 subtraction: retire dead LLM `plan-fidelity` verifier and unify `lockstep planning check`
 - 2026-12-30 — Core surgical bugfixes, cached budget enforcement, `worktree_cleanup` YAML ban, and faster default `verify` workers
 - 2026-12-30 — Concept referential integrity, fail-closed add-on refresh/boundaries, and `planning check` parity (ChatGPT + Muse Ember sweep)
 - 2026-12-30 — Hooks and `ship` auto-regenerate add-on projections (`concept-page` and `plan-review`)
@@ -131,7 +131,6 @@ flowchart LR
 - 2026-12-28 — Enforced upfront planning, human-attention review packet (`plan-review`), and Semantic Spectrum glossary rung (`semantic-spectrum`)
 - 2026-12-27 — Lean zero-daemon local feedback triage (`lockstep feedback` add-on & `agent-feedback.v1`)
 - 2026-12-27 — Tier 1 developer-experience suite (`doctor`/`upgrade`, offline `plan-contract` thresholds & failure modes, and once-per-session `file_brief`)
-- 2026-12-27 — Native `.githooks/` without `lefthook` and `uvx`-safe `ship` regeneration
 
 **Agent housekeeping questions (1):**
 - **`Q25`** *(owner: agent)*: Fresh-user default session hook loading and sync parity
