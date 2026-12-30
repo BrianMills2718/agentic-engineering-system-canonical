@@ -2,24 +2,19 @@
 
 ## Verbatim request
 
-"make sure to document all the decisions and any open questions and do any other documentation updating then proceed" — implement Stage 1 (`concept-page`: whole-repo plain-English Concept & Architecture page) and Stage 2 (`boundary-guard`: declarative conceptual boundary allowlists in `lockstep.yaml`) as opt-in add-ons under `src/aes_addons/semantic_spectrum/` while keeping core production lines `<= 13,750`.
+"i approve your recommendation ... i only want 1 personal key and i want all my personal stuff to be forced to go through llm_client" — enforce a configurable `ship` merge gate (`maintainability.direct_openrouter_mode` + `maintainability.direct_openrouter_allow`) that refuses newly added direct OpenRouter HTTP calls or raw `OPENROUTER_API_KEY` reads outside `llm_client`.
 
 ## Deliverables
 
-- Record the 2026-12-30 decision in `docs/decisions/DECISIONS.md` and open question `Q72` in `docs/planning/open-questions.json`.
-- Add OpenSpec specs `openspec/specs/concept-page/spec.md` and `openspec/specs/boundary-guard/spec.md` (`Source: Brian, 2026-12-30`).
-- Implement `src/aes_addons/semantic_spectrum/concept_page.py` (`lockstep concept render|check`) and `src/aes_addons/semantic_spectrum/boundary_guard.py` (`lockstep boundaries check`), wire both into `src/lockstep/cli.py` and `src/lockstep/checks_cli.py` (`pre-push`), and dogfood `addons.concept-page: {mode: block}` on AES Canonical (`docs/generated/concept.md` marked `regenerable`).
-- Add positive and negative-control unit tests (`tests/addons/test_concept_page.py`, `tests/addons/test_boundary_guard.py`), pass full `verify`, `gitleaks`, independent `publish-checker` (`Verdict: publish`), and merge via `ship`.
+- Add configurable `maintainability.direct_openrouter_mode` (`block` default, `report`, `off`) and `maintainability.direct_openrouter_allow` in `src/lockstep/plumbing/checks_config.py`.
+- Enforce the merge gate in `src/lockstep/ship_domain/ship_sprawl.py` while staying within `max_prod_lines: 13750`.
+- Add negative-control and configurability tests in `tests/ship/test_ship_sprawl.py`.
 
 ## Shortcuts / Left Out
 
-- Stage 3 real-output review (`Inspect Output` + `Request fix`) lives in `personal-vps` `hive-dashboard` / `pipeline_runner` first until `Q72` settles whether to promote an `output_proof` contract into AES Canonical defaults.
-
-## Failure modes & controls
-
-- Core production line budget (`<= 13,750`) breached by wiring two new subcommands: keep all implementation under `src/aes_addons/semantic_spectrum/` (separate `2,500`-line add-on budget) and keep core wiring in `cli.py` / `checks_cli.py` to `<= 8` lines total.
-- Stale `docs/generated/concept.md` or invalid boundary regex silently passing: both fail closed (`exit 1` for stale/violations in `block` mode, `exit 2` for invalid config/regex), covered by negative-control tests.
+- Existing legacy calls on the base branch are not retroactively blocked; only newly added direct OpenRouter calls or raw `OPENROUTER_API_KEY` reads on a branch are refused so unrelated merges are not disrupted.
 
 ## Decision
 
-- Source: Brian, 2026-12-30: "make sure to document all the decisions and any open questions and do any other documentation updating then proceed" (recorded in `docs/decisions/DECISIONS.md` and `Q72`).
+- Source: Brian, 2026-12-30: "i approve your recommendation ... i only want 1 personal key and i want all my personal stuff to be forced to go through llm_client"
+- Agent call: confidence: high, reversible: true, reason: configurable `maintainability.direct_openrouter_mode` (default `block`, overridable via committed `lockstep.yaml`) enforces Brian's approved `llm_client`-only policy at merge time.
