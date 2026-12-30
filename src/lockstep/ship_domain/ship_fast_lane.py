@@ -1,6 +1,6 @@
 """Stdlib-only speed and resilience helpers for ship: doc-only fast lane, merge retry, push dedup, and sweep PYTHONPATH.
 
-Status: Active in ship; skips full test suite on doc-only branches (honoring committed ship.doc_check), waits on pending required GitHub checks, and retries transient merge races.
+Status: Active in ship; skips full test suite on doc-only branches (honoring default-branch ship.doc_check), waits on pending required GitHub checks, and retries transient merge races.
 
 Implements: ship-fast-lane/gate-ship-checks-on-memory-admission-and-cap-pytest-xdist-auto-workers
 Implements: ship-fast-lane/rebase-and-recheck-when-the-default-branch-moves-during-the-check
@@ -19,6 +19,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from lockstep.contracts import ConfigError
+from lockstep.plumbing.config_io import load_default_branch_yaml
 from lockstep.plumbing.git_io import default_branch
 from lockstep.plumbing.ship_io import DEFAULT_CHECK, merge_base
 
@@ -70,21 +72,14 @@ def _is_doc_only_path(rel_path: str) -> bool:
     return rel_path.endswith(_DOC_ONLY_SUFFIXES) and not rel_path.startswith(_EXCLUDED_DOC_PREFIXES)
 
 
-_DOC_CHECK_RE = re.compile(r"^[ \t]+doc_check:[ \t]*['\"]?([^'\"\r\n#]+?)['\"]?[ \t]*(?:#.*)?$", re.M)
-
-
 def _committed_doc_check(repo: Path) -> str | None:
-    """Return committed `ship.doc_check` from `lockstep.yaml` when configured."""
-    cfg = repo / "lockstep.yaml"
-    if not cfg.is_file():
-        return None
+    """Return committed `ship.doc_check` from `origin`'s default branch `lockstep.yaml` when configured."""
     try:
-        text = cfg.read_text(encoding="utf-8")
-    except OSError:
+        ship_cfg = load_default_branch_yaml(repo).get("ship")
+    except (ConfigError, OSError):
         return None
-    sec = re.search(r"^ship:[ \t]*\r?\n((?:(?:[ \t]+.*|[ \t]*)\r?\n?)*)", text, re.M)
-    m = _DOC_CHECK_RE.search(sec.group(1)) if sec else None
-    return m.group(1).strip() if m and m.group(1).strip() else None
+    val = ship_cfg.get("doc_check") if isinstance(ship_cfg, dict) else None
+    return val.strip() if isinstance(val, str) and val.strip() else None
 
 
 def resolve_doc_fast_check(run: Any, repo: Path, check_cmd: str, committed: bool = False) -> tuple[str, bool]:
@@ -228,35 +223,24 @@ def is_ancestor(repo: Path, ancestor: str, descendant: str = "HEAD") -> bool:
     ).returncode == 0
 
 
-def post_check_default_status(
-    repo: Path, head: str, checked_tip: str | None, fetch_ok: bool
-) -> tuple[str, str, str]:
+def post_check_default_status(repo: Path, head: str, checked_tip: str | None, fetch_ok: bool) -> tuple[str, str, str]:
     """Probe `origin`'s default branch after a check: return `(status, default_ref, detail)`."""
     default, remote_ref = default_branch_ref(repo)
     remote_sha = remote_ref_sha(repo, remote_ref)
     if remote_sha is None:
-        if not fetch_ok:
-            return "offline", default, "origin is unreachable (initial fetch also failed)"
-        return "error", default, f"could not verify whether {default} moved after the check (`git ls-remote` failed)"
+        return (("offline", default, "origin is unreachable (initial fetch also failed)") if not fetch_ok
+                else ("error", default, f"could not verify whether {default} moved after the check (`git ls-remote` failed)"))
     if not remote_sha:
-        if checked_tip is None:
-            return "fresh", default, ""
-        return "error", default, f"{default} ({remote_ref}) is no longer present on origin after the check"
+        return (("fresh", default, "") if checked_tip is None
+                else ("error", default, f"{default} ({remote_ref}) is no longer present on origin after the check"))
     if remote_sha == checked_tip or is_ancestor(repo, remote_sha, head):
         return "fresh", default, remote_sha
     return "moved", default, remote_sha
 
 
 def _apply_post_check_rebase(
-    run: Any,
-    repo: Path,
-    branch: str,
-    default: str,
-    moved_sha: str,
-    *,
-    catch_up_fn: Callable[[], str | None],
-    recheck_gates: Callable[[str], str | None],
-    head_fn: Callable[[], str],
+    run: Any, repo: Path, branch: str, default: str, moved_sha: str, *,
+    catch_up_fn: Callable[[], str | None], recheck_gates: Callable[[str], str | None], head_fn: Callable[[], str],
 ) -> tuple[str, str | None]:
     """Rebase onto the moved default branch, verify ancestry, and re-run pre-check gates."""
     prev_tip = run.default_tip
@@ -264,30 +248,18 @@ def _apply_post_check_rebase(
     if behind := catch_up_fn():
         return "", f"{behind}; nothing was pushed"
     head = head_fn()
-    not_caught_up = (
-        not run.fetch_ok
-        or not run.default_tip
-        or not is_ancestor(repo, run.default_tip, head)
-        or (run.default_tip == prev_tip and not is_ancestor(repo, moved_sha, head))
-    )
+    not_caught_up = (not run.fetch_ok or not run.default_tip or not is_ancestor(repo, run.default_tip, head)
+                     or (run.default_tip == prev_tip and not is_ancestor(repo, moved_sha, head)))
     if not_caught_up:
-        return head, (
-            f"{default} moved to {moved_sha[:12]} during the check, and {branch} could not be rebased "
-            f"(already on the remote or fetch failed); update {branch} and re-run ship; nothing was pushed"
-        )
+        return head, (f"{default} moved to {moved_sha[:12]} during the check, and {branch} could not be rebased "
+                      f"(already on the remote or fetch failed); update {branch} and re-run ship; nothing was pushed")
     return head, recheck_gates(head)
 
 
 def verify_post_check_freshness(
-    run: Any,
-    repo: Path,
-    branch: str,
-    head: str,
-    *,
-    run_check: Callable[[str, bool], str | None],
-    catch_up_fn: Callable[[], str | None],
-    recheck_gates: Callable[[str], str | None],
-    head_fn: Callable[[], str],
+    run: Any, repo: Path, branch: str, head: str, *,
+    run_check: Callable[[str, bool], str | None], catch_up_fn: Callable[[], str | None],
+    recheck_gates: Callable[[str], str | None], head_fn: Callable[[], str],
 ) -> tuple[str, str | None]:
     """Run the tree check and retry at most once if `origin`'s default branch advances during the check."""
     for attempt in range(MAX_POST_CHECK_REBASE + 1):
@@ -295,8 +267,7 @@ def verify_post_check_freshness(
             return head, check_err
         status, default, detail = post_check_default_status(repo, head, run.default_tip, run.fetch_ok)
         if status == "fresh":
-            suffix = f" at {detail[:12]}" if detail else ""
-            run.write(f"ship: post-check freshness: {default} unchanged{suffix}")
+            run.write(f"ship: post-check freshness: {default} unchanged" + (f" at {detail[:12]}" if detail else ""))
             return head, None
         if status == "offline":
             run.say(f"ship: post-check freshness skipped: {detail}")
@@ -304,10 +275,8 @@ def verify_post_check_freshness(
         if status == "error":
             return head, f"{detail}; nothing was pushed"
         if attempt >= MAX_POST_CHECK_REBASE:
-            return head, (
-                f"{default} moved again during the re-check (now {detail[:12]}); "
-                f"refusing stale merge after {MAX_POST_CHECK_REBASE} post-check rebase — re-run ship; nothing was pushed"
-            )
+            return head, (f"{default} moved again during the re-check (now {detail[:12]}); refusing stale merge after "
+                          f"{MAX_POST_CHECK_REBASE} post-check rebase — re-run ship; nothing was pushed")
         head, err = _apply_post_check_rebase(
             run, repo, branch, default, detail,
             catch_up_fn=catch_up_fn, recheck_gates=recheck_gates, head_fn=head_fn,

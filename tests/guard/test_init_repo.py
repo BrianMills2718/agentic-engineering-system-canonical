@@ -462,3 +462,13 @@ def test_init_gitattributes_preserves_rules_ignores_comments_and_fixes_tracked_h
     assert init_repo(wt, owner="Acme") == 0
     wt_out = capsys.readouterr().out
     assert "linked worktree:" in wt_out and "core.hooksPath=.githooks" in wt_out
+
+
+def test_init_malformed_hooks_json_returns_clean_exit_2(tmp_path, capsys):
+    from lockstep.guard_domain.init_repo import init_cli
+
+    root = _git_repo(tmp_path / "bad-hooks")
+    (root / ".claude").mkdir()
+    (root / ".claude" / "settings.json").write_text('{"hooks": "not-an-object"}\n', encoding="utf-8")
+    assert init_cli(["--repo", str(root), "--owner", "Acme"]) == 2
+    assert "expected object under 'hooks'" in capsys.readouterr().err

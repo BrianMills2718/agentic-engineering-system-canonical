@@ -79,14 +79,16 @@ def already_passed(tree: str, check: str, repo: Path | None = None) -> dict | No
     return found
 
 
-def record_pass(repo: Path, tree: str, check: str, head: str) -> None:
+def record_pass(repo: Path, tree: str, check: str, head: str, *, elapsed: float | None = None) -> None:
     """Append that `tree` passed `check` to `passed.jsonl`."""
     record = _passed_record()
     record.parent.mkdir(parents=True, exist_ok=True)
-    entry = {
+    entry: dict[str, object] = {
         "tree": tree, "check": check, "repo": str(repo), "head": head,
         "time": datetime.datetime.now().isoformat(timespec="seconds"),
     }
+    if elapsed is not None:
+        entry["elapsed"] = round(elapsed, 3)
     with record.open("a", encoding="utf-8") as fh:
         fh.write(json.dumps(entry) + "\n")
 

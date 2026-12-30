@@ -76,6 +76,7 @@ maintainability:
     - src/aes_addons/plan_fidelity
     - src/aes_addons/feedback_triage
     - src/aes_addons/semantic_spectrum
+    - src/aes_addons/worktree_cleanup
     modules:
     - yaml
     allow: []

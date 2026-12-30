@@ -2019,6 +2019,7 @@
   ],
   "boundaries": [],
   "decisions": [
+    "2026-12-30 — Core surgical bugfixes, cached budget enforcement, `worktree_cleanup` YAML ban, and faster default `verify` workers",
     "2026-12-30 — Concept referential integrity, fail-closed add-on refresh/boundaries, and `planning check` parity (ChatGPT + Muse Ember sweep)",
     "2026-12-30 — Hooks and `ship` auto-regenerate add-on projections (`concept-page` and `plan-review`)",
     "2026-12-30 — Four-tab human-first Concept & Architecture views (`docs/model/concept.yaml` -> `concept.json`)",
@@ -2027,8 +2028,7 @@
     "2026-12-28 — Enforced upfront planning, human-attention review packet (`plan-review`), and Semantic Spectrum glossary rung (`semantic-spectrum`)",
     "2026-12-27 — Lean zero-daemon local feedback triage (`lockstep feedback` add-on & `agent-feedback.v1`)",
     "2026-12-27 — Tier 1 developer-experience suite (`doctor`/`upgrade`, offline `plan-contract` thresholds & failure modes, and once-per-session `file_brief`)",
-    "2026-12-27 — Native `.githooks/` without `lefthook` and `uvx`-safe `ship` regeneration",
-    "2026-12-26 — Strict 1-behavior decomposition, fine-grained `model.c4`, enforced shared plumbing, offline `ship`, and Option C core slimming"
+    "2026-12-27 — Native `.githooks/` without `lefthook` and `uvx`-safe `ship` regeneration"
   ],
   "your_calls": [],
   "agent_questions": [

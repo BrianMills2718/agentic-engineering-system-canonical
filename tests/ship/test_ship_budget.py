@@ -150,3 +150,27 @@ def test_another_change_stays_refused_while_the_default_branch_budget_is_malform
     head = _git(repo, "rev-parse", "HEAD")
     err = ship._run_tree_check(ship.Run(repo), repo, head, "true", recheck=True)
     assert err is not None and "ship.check_budget" in err and "off, report or block" in err
+
+
+def test_cached_pass_validates_budget_and_rechecks_when_default_tightens_to_block(tmp_path: Path) -> None:
+    # 1. Slow check passes under report mode and caches elapsed time.
+    repo, head = _repo(tmp_path / "tighten", "ship:\n  check_budget: {seconds: 1, mode: report}\n")
+    assert ship._run_tree_check(ship.Run(repo), repo, head, "sleep 1.2", recheck=False) is None
+    # 2. Default branch tightens to mode: block; same tree must NOT bypass budget via cache.
+    _git(repo, "checkout", "-q", "-b", "tmp-main", "origin/main")
+    (repo / "lockstep.yaml").write_text("ship:\n  check_budget: {seconds: 1, mode: block}\n", encoding="utf-8")
+    _git(repo, "commit", "-qam", "tighten")
+    _git(repo, "push", "-q", "origin", "HEAD:main")
+    _git(repo, "fetch", "-q", "origin")
+    _git(repo, "checkout", "-q", "main")
+    err = ship._run_tree_check(ship.Run(repo), repo, head, "sleep 1.2", recheck=False)
+    assert err is not None and "over its 1 s budget" in err
+
+    # 3. Malformed branch budget on a cached tree is still refused without bypassing validation.
+    repo2, _ = _repo(tmp_path / "badcache", "ship:\n  check_budget: {seconds: 60, mode: report}\n")
+    (repo2 / "lockstep.yaml").write_text(BAD, encoding="utf-8")
+    _git(repo2, "commit", "-qam", "bad")
+    bad_head = _git(repo2, "rev-parse", "HEAD")
+    ship.record_pass(repo2, _git(repo2, "rev-parse", "HEAD^{tree}"), "true", bad_head)
+    err2 = ship._run_tree_check(ship.Run(repo2), repo2, bad_head, "true", recheck=False)
+    assert err2 is not None and "ship.check_budget" in err2 and "nothing was pushed" in err2

@@ -22,7 +22,7 @@ Usage: lockstep contract-lock [--repo DIR] [--base REF]
 Exit 0 pass, 1 refuse, 2 cannot run (a named --base that is not a commit). Writes nothing.
 Moved from code2-workspace scripts/ on 2026-12-08 so ship can run it at merge time without a private checkout.
 
-Status: Active in ship and pre-push; protects locked `tests/*contract*.py` files unless approved in-file, in a remaining contract file, or in `docs/retired/`.
+Status: Active in ship and pre-push; protects locked Python and JS/TS user-contract test files (including assertion text, `.each` tests, and target-named file retirement approvals).
 
 Implements: contract-lock/deleting-or-weakening-a-contract-test-requires-dated-approval
 Implements: contract-lock/lock-applies-only-when-contract-tests-exist
@@ -32,27 +32,16 @@ Implements: contract-lock/ship-runs-the-deletion-guards-against-the-merge-base
 
 from __future__ import annotations
 
-import argparse
-import ast
-import contextlib
-import io
-import datetime
+import argparse, ast, contextlib, datetime, io, re, sys
 from collections.abc import Callable
 from pathlib import Path
-import re
-import sys
 
 from lockstep.plumbing.git_io import git_read as git
 
-CONTRACT_PATH_RE = re.compile(
-    r"(?:^|/)tests/(?:test_user_contract(?:_[A-Za-z0-9_]+)?\.py|user_contract\.spec\.(?:js|mjs|ts))$"
-)
-APPROVAL_RE = re.compile(
-    r'(?:(?:#|//)\s*|\b)CONTRACT-(?:CUT|CHANGE):\s*"([^"]+)"\s*\((\d{4}-\d{2}-\d{2})\)'
-)
-JS_TEST_START_RE = re.compile(
-    r"""(?m)^[ \t]*(test|it)(\.(?:skip|fixme|only))?\s*\(\s*(['"`])(.+?)\3\s*,"""
-)
+CONTRACT_PATH_RE = re.compile(r"(?:^|/)tests/(?:test_user_contract(?:_[A-Za-z0-9_]+)?\.py|user_contract\.spec\.(?:js|mjs|ts))$")
+APPROVAL_RE = re.compile(r'(?:(?:#|//)\s*|\b)CONTRACT-(?:CUT|CHANGE):\s*"([^"]+)"\s*\((\d{4}-\d{2}-\d{2})\)')
+JS_TEST_START_RE = re.compile(r"""(?m)^[ \t]*(test|it)(\.(?:skip|fixme|only))?(?:\.each\s*\([^)]*\))?\s*\(\s*(['"`])(.+?)\3\s*,""")
+_JS_EXPECT_LINE_RE = re.compile(r"(?m)^[ \t]*(?:await[ \t]+)?expect\s*\([^\n]*$")
 
 
 def is_contract_path(rel: str) -> bool:
@@ -98,12 +87,7 @@ def _stmt_is_skip_call(stmt: ast.stmt) -> bool:
 
 def _strip_docstring(body: list[ast.stmt]) -> list[ast.stmt]:
     """Drop a leading string-literal docstring statement from a function body for stable AST checks."""
-    if (
-        body
-        and isinstance(body[0], ast.Expr)
-        and isinstance(body[0].value, ast.Constant)
-        and isinstance(body[0].value.value, str)
-    ):
+    if body and isinstance(body[0], ast.Expr) and isinstance(body[0].value, ast.Constant) and isinstance(body[0].value.value, str):
         return body[1:]
     return body
 
@@ -181,19 +165,14 @@ def check_python_file(rel: str, base_text: str, curr_text: str) -> list[str]:
     return problems
 
 
-def parse_js_tests(source: str) -> dict[str, tuple[bool, int]]:
-    """Parse JS/TS contract spec into `{test_title: (is_skipped, expect_count)}`."""
+def parse_js_tests(source: str) -> dict[str, tuple[bool, list[str]]]:
+    """Parse JS/TS contract spec into `{test_title: (is_skipped, [normalized_expect_lines])}`."""
     matches = list(JS_TEST_START_RE.finditer(source))
-    out: dict[str, tuple[bool, int]] = {}
+    out: dict[str, tuple[bool, list[str]]] = {}
     for idx, m in enumerate(matches):
-        mod = m.group(2) or ""
-        title = m.group(4)
-        start = m.end()
-        end = matches[idx + 1].start() if idx + 1 < len(matches) else len(source)
-        block = source[start:end]
-        skipped = mod in (".skip", ".fixme")
-        expect_n = len(re.findall(r"\bexpect\s*\(", block))
-        out[title] = (skipped, expect_n)
+        block = source[m.end():(matches[idx + 1].start() if idx + 1 < len(matches) else len(source))]
+        expects = [re.sub(r"\s+", " ", line.strip()) for line in _JS_EXPECT_LINE_RE.findall(block)]
+        out[m.group(4)] = ((m.group(2) or "") in (".skip", ".fixme"), expects)
     return out
 
 
@@ -201,9 +180,7 @@ def check_js_file(rel: str, base_text: str, curr_text: str) -> list[str]:
     """Compare one JS/TS contract spec against base and return violation messages."""
     if has_new_approval(base_text, curr_text):
         return []
-    base_tests = parse_js_tests(base_text)
-    curr_tests = parse_js_tests(curr_text)
-    problems: list[str] = []
+    base_tests, curr_tests, problems = parse_js_tests(base_text), parse_js_tests(curr_text), []
     for title, (base_skip, base_exp) in sorted(base_tests.items()):
         if title not in curr_tests:
             problems.append(f"{rel}::{title}: JS contract test deleted or renamed without CONTRACT-CUT/CONTRACT-CHANGE approval")
@@ -211,11 +188,8 @@ def check_js_file(rel: str, base_text: str, curr_text: str) -> list[str]:
         curr_skip, curr_exp = curr_tests[title]
         if curr_skip and not base_skip:
             problems.append(f"{rel}::{title}: JS contract test marked skip/fixme without CONTRACT-CHANGE approval")
-            continue
-        if curr_exp < base_exp:
-            problems.append(
-                f"{rel}::{title}: JS contract expect() count dropped ({base_exp} -> {curr_exp}) without CONTRACT-CHANGE approval"
-            )
+        elif not _is_append_only_stronger(base_exp, curr_exp):
+            problems.append(f"{rel}::{title}: JS contract expect() assertions modified or removed without CONTRACT-CHANGE approval")
     return problems
 
 
@@ -224,21 +198,19 @@ def has_retirement_record(repo: Path, rel: str) -> bool:
     retired_dir = repo / "docs" / "retired"
     if not retired_dir.is_dir():
         return False
-    for md in sorted(retired_dir.glob("*.md")):
-        txt = md.read_text(encoding="utf-8", errors="replace")
-        if rel in txt and valid_approvals(txt):
-            return True
-    return False
+    return any(rel in (txt := md.read_text(encoding="utf-8", errors="replace")) and valid_approvals(txt)
+               for md in sorted(retired_dir.glob("*.md")))
 
 
 def _has_remaining_file_approval(repo: Path, base_ref: str, base_files: list[str], deleted_rel: str) -> bool:
-    """Return True when another remaining contract file adds a new dated approval referencing `deleted_rel` (or general cut)."""
+    """Return True when another remaining contract file adds a new dated approval naming `deleted_rel` (or its basename)."""
+    name = Path(deleted_rel).name
     for other in base_files:
         if other == deleted_rel or not (repo / other).is_file():
             continue
         other_base = git(repo, "show", f"{base_ref}:{other}") or ""
         other_curr = (repo / other).read_text(encoding="utf-8", errors="replace")
-        if has_new_approval(other_base, other_curr):
+        if (deleted_rel in other_curr or name in other_curr) and has_new_approval(other_base, other_curr):
             return True
     return False
 

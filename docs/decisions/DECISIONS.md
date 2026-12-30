@@ -13,6 +13,18 @@ are explicitly listed under `docs.decisions_allow_extra` in `lockstep.yaml`.
 
 ## Accepted Decisions
 
+### 2026-12-30 — Core surgical bugfixes, cached budget enforcement, `worktree_cleanup` YAML ban, and faster default `verify` workers
+
+- Status: accepted
+- Governs: src/lockstep/ship_domain/ship_fast_lane.py, src/lockstep/ship_domain/ship_merge.py, src/lockstep/ship_domain/ship_budget.py, src/lockstep/plumbing/ship_io.py, src/lockstep/ship_domain/privacy_gate.py, src/lockstep/ship_domain/contract_lock.py, src/lockstep/guard_domain/edit_guard.py, src/lockstep/guard_domain/init_repo.py, src/lockstep/plumbing/git_io.py, src/lockstep/verify.py, src/aes_addons/worktree_cleanup/worktree_settings.py, lockstep.yaml, template/.agents/hooks.json
+- Source: Brian, 2026-12-30: "if you agree i would say 1-3" (Priority 2–3 core hardening and `verify` profiling follow-up)
+
+Close the remaining falsification-confirmed core bugs while reducing net core lines below the `13,750` ceiling:
+1. **Tamper-resistant `ship.doc_check` and cached `ship.check_budget`:** Read `ship.doc_check` from `origin`'s default branch (`load_default_branch_yaml`), validate branch and default-branch `check_budget` unconditionally on cached passes, and require a recorded in-budget `elapsed` time when the default branch runs `mode: block`.
+2. **Contract-lock and privacy-gate hardening:** Compare normalized JS/TS `expect(...)` lines (matching `test.each`/`it.each`), require cross-file contract deletion approvals to name the deleted file, and expand `privacy_gate._MSG_SECRET_RE` to cover `gh[pousr]_`, `glpat-`, `xox[baprs]-`, PEM private keys, and JWTs.
+3. **Fail-closed guard/init/git defaults & YAML ban parity:** Protect `docs/INDEX.md` even when gitignored, catch malformed `lockstep.yaml` cleanly in `edit_guard._spec_first_reason`, validate hook JSON shapes in `init_repo._merge_hooks`, probe verified `origin/HEAD -> origin/main -> origin/master` in `git_io.default_branch`, add `wiki/index.md` to `template/.agents/hooks.json`, and route `worktree_settings.py` through `lockstep.plumbing.config_io` under `maintainability.banned_imports`.
+4. **Faster interactive `verify` runs:** Default `PYTEST_XDIST_AUTO_NUM_WORKERS` in `lockstep.verify` to `min(8, max(2, cpu_count // 2))` when unset (cutting local suite runtime from ~12m54s to ~4m28s while keeping `ship`'s 2-worker default cap intact).
+
 ### 2026-12-30 — Concept referential integrity, fail-closed add-on refresh/boundaries, and `planning check` parity (ChatGPT + Muse Ember sweep)
 
 - Status: accepted

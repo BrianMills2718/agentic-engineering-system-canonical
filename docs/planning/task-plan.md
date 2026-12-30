@@ -1,27 +1,28 @@
-# Task Plan
+﻿# Task Plan
 
 ## Verbatim request
 
-"i feel liek this shoudl be part of aes 'Prevent future buildup: Enable deleteBranchOnMerge on BrianMills2718/brent-chatgpt and set git config --global fetch.prune true.'? ... yes" (add branch-hygiene diagnostics and cleanup defaults across `lockstep doctor`, `ship-ruleset`, `ship`, and `aes-worktree-cleanup`)
+"if you agree i would say 1-3" (PR 2: core surgical bugfixes, headroom cleanup, `worktree_cleanup` YAML plumbing ban, and faster default `verify` workers)
 
 ## Deliverables
 
-- Add offline `git-hygiene` (`fetch.prune`) and `--online` `branch-delete` (`deleteBranchOnMerge`) diagnostics to `src/lockstep/guard_domain/repo_doctor.py` and `openspec/specs/repo-doctor/spec.md`, with regression tests in `tests/guard/test_repo_doctor.py`.
-- Update `ship-ruleset` (`src/lockstep/ship_domain/ship_status.py`, `openspec/specs/ship-status/spec.md`, `tests/ship/test_ship_status.py`) to enable `delete_branch_on_merge: true` via GitHub API `PATCH` when not already enabled (idempotent and dry-run safe).
-- Update `push_and_merge` (`src/lockstep/plumbing/ship_io.py`, `openspec/specs/ship-merge/spec.md`, `tests/ship/test_ship_merge.py`) to delete the merged remote head branch via GitHub's refs API after `MERGED` is confirmed (safe inside linked git worktrees; ignores already-deleted 422 responses and never fails a completed merge).
-- Update `aes-worktree-cleanup` (`src/aes_addons/worktree_cleanup/worktree_sweep.py`, `openspec/specs/worktree-sweep/spec.md`, `tests/aes_addons/test_worktree_usage_platform.py`) to default `--root` to `C:/code` on native Windows when `~/code2` does not exist and `C:/code` does.
-- Stay strictly within `maintainability.max_prod_lines: 13750` (`0` maintainability findings), pass `lockstep pre-push`, full `verify`, `gitleaks`, independent `publish-checker`, and merge via `ship`.
+- Read `ship.doc_check` from `origin`'s default branch via `load_default_branch_yaml(repo)` in `src/lockstep/ship_domain/ship_fast_lane.py` (removing working-tree regex read and reclaiming core headroom).
+- Validate `ship.check_budget` unconditionally on cached passes (`ship_merge.py`, `ship_budget.py`, `ship_io.py`) and invalidate cached passes when the default branch tightens to `mode: block` without a recorded in-budget elapsed time.
+- Harden `contract_lock.py` (compare normalized JS `expect(...)` lines, match `test.each`/`it.each`, require target file name in cross-file deletion approvals) and expand `privacy_gate.py` `_MSG_SECRET_RE` (`gh[pousr]_`, `glpat-`, `xox[baprs]-`, PEM private keys, JWTs).
+- Harden `edit_guard.py` (always protect `docs/INDEX.md` even when gitignored; fail closed cleanly on malformed `lockstep.yaml` in `_spec_first_reason`), `init_repo.py` (`_merge_hooks` JSON shape validation), `git_io.py` (`default_branch` verified `origin/HEAD -> origin/main -> origin/master` probe), `template/.agents/hooks.json` (`wiki/index.md` fallback), and `verify.py` (default `PYTEST_XDIST_AUTO_NUM_WORKERS` up to 8 workers).
+- Route `src/aes_addons/worktree_cleanup/worktree_settings.py` through `lockstep.plumbing.config_io.parse_yaml_mapping` and add `src/aes_addons/worktree_cleanup` to `lockstep.yaml` `maintainability.banned_imports`.
+- Add unit + negative-control tests, confirm net core lines drop below `13,750`, pass `verify`, `gitleaks`, independent `publish-checker`, and merge via `ship`.
 
 ## Shortcuts / Left Out
 
-- Installing `ship` and `aes-worktree-cleanup` onto Windows `PATH` or registering a Windows Task Scheduler job stays a host-level machine setup step rather than a committed canonical code change.
+- Spec-bound compatibility shims (`verify.py`, `docs/links.json`, `pytest11`, `one_page_plans`) were intentionally preserved after falsification confirmed active tests/specs pin them.
+- Reducing per-test subprocess setup overhead in `tests/ship/test_ship_merge.py` (22 of the 25 slowest tests) is deferred as a separate optional test-refactoring task.
 
 ## Failure modes & controls
 
-- `gh pr merge --delete-branch` failing inside linked git worktrees because `main` is checked out in the primary worktree: controlled by deleting only the remote branch via `gh api repos/{owner}/{repo}/git/refs/heads/<branch> --method DELETE` after `MERGED`, leaving local worktree/branch removal to `sweep_lanes`.
-- Duplicate delete errors when GitHub's `deleteBranchOnMerge` already deleted the branch: controlled by ignoring `Reference does not exist` responses and logging any unexpected delete error as a non-fatal warning after `MERGED`.
-- Exceeding core's blocking `13,750`-line cap: controlled by factoring shared `gh api` JSON helper in `repo_doctor.py` and verifying `lockstep check maintainability` exits `0`.
+- Core line ceiling (`13,750`) exceeded: controlled by reclaiming ~29 net core lines during cleanup and verifying via `lockstep check maintainability`.
+- Cached `ship` pass bypassing tightened `mode: block` or malformed branch `check_budget`: controlled by `resolve_budget` + `cached_pass_valid` and negative-control test `test_cached_pass_validates_budget_and_rechecks_when_default_tightens_to_block`.
 
 ## Decision
 
-- Source: Brian, 2026-12-30: approved adding `fetch.prune`, `deleteBranchOnMerge`, post-merge remote branch deletion, and Windows `C:/code` worktree-cleanup default to AES.
+- Source: Brian, 2026-12-30: "if you agree i would say 1-3" (recorded in `docs/decisions/DECISIONS.md`).

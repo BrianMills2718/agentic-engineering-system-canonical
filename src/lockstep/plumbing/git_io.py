@@ -41,10 +41,14 @@ def git_bytes_or_none(repo: Path, *args: str) -> bytes | None:
 
 
 def default_branch(repo: Path) -> str:
-    """Return origin's default branch as a short ref (e.g. `origin/main`), or `origin/main` when origin/HEAD is unset."""
+    """Return origin's verified default branch (`origin/HEAD`, `origin/main`, or `origin/master`), defaulting to `origin/main`."""
     done = subprocess.run(["git", "-C", str(repo), "symbolic-ref", "-q", "--short", "refs/remotes/origin/HEAD"],
                           capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
-    return (done.stdout.strip() if done.returncode == 0 else "") or "origin/main"
+    named = done.stdout.strip() if done.returncode == 0 else ""
+    for ref in dict.fromkeys(r for r in (named, "origin/main", "origin/master") if r):
+        if git_bytes_or_none(repo, "rev-parse", "-q", "--verify", ref) is not None:
+            return ref
+    return named or "origin/main"
 
 
 def default_merge_base(repo: Path, head: str) -> str | None:

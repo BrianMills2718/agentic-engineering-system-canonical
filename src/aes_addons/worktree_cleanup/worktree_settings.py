@@ -5,7 +5,7 @@ The add-on's own switches come from `addons.worktree-cleanup` in the YAML file t
 Account wrappers, the owner and the canonical-lock tool stay in `graph-config.yaml` beside the project graph.
 Everything is read when needed, never at import.
 
-Status: Active; reads user safety switches and repo cleanup config with safe defaults.
+Status: Active; reads user safety switches and repo cleanup config with safe defaults via `lockstep.plumbing.config_io`.
 
 Implements: worktree-settings/settings-come-from-config
 Implements: worktree-settings/switch-and-tune-the-add-on-from-the-aes-settings-file
@@ -18,7 +18,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-import yaml
+from lockstep.plumbing.config_io import parse_yaml_mapping
 
 ADDON = "worktree-cleanup"
 DEFAULT_MACHINE_CONFIG = "~/.config/aes/config.yaml"
@@ -58,15 +58,7 @@ def _yaml_mapping(path: Path) -> dict:
         return {}
     except OSError as exc:
         raise SettingsError(f"{path}: cannot be read: {exc}") from exc
-    try:
-        data = yaml.safe_load(text)
-    except yaml.YAMLError as exc:
-        raise SettingsError(f"{path}: not valid YAML: {exc}") from exc
-    if data is None:
-        return {}
-    if not isinstance(data, dict):
-        raise SettingsError(f"{path}: must be a YAML mapping")
-    return data
+    return parse_yaml_mapping(text, str(path), error_cls=SettingsError)
 
 
 def _number(path: Path, key: str, value: object) -> float:
@@ -146,8 +138,8 @@ def regenerable_globs(text: str | None) -> tuple[str, ...]:
     if not text:
         return ()
     try:
-        data = yaml.safe_load(text)
-    except yaml.YAMLError:
+        data = parse_yaml_mapping(text, "lockstep.yaml", error_cls=SettingsError)
+    except SettingsError:
         return ()
     addons = data.get("addons") if isinstance(data, dict) else None
     section = addons.get(ADDON) if isinstance(addons, dict) else None
