@@ -2,26 +2,23 @@
 
 ## Verbatim request
 
-"do the optional suff first hen i will reivew" (speed up `tests/ship/test_ship_merge.py` & `tests/ship/test_intent_gate.py` plus eliminate redundant `git` subprocesses in `git_io.default_branch` and `privacy_gate.refusal`)
+"i am fine with this ... Subtract first (retire dead plan-fidelity LLM code, collapse redundant planning commands, stop maintaining duplicate per-change planning files) so complexity drops immediately."
 
 ## Deliverables
 
-- Add a fast loose-ref filesystem lookup in `src/lockstep/plumbing/git_io.py:default_branch` (falling back to `git symbolic-ref`/`rev-parse` for packed refs) to eliminate ~24 redundant `git` subprocess spawns per `ship` run.
-- Avoid computing `_key(repo, c)` twice per commit (or at all when no prior privacy receipts exist) in `src/lockstep/ship_domain/privacy_gate.py:refusal`.
-- Cache per-worker throwaway template git repos (`shutil.copytree`) in `tests/ship/test_ship_merge.py` and `tests/ship/test_intent_gate.py` and run real `worktree_cleanup` only on the 5 lane-sweep tests (`sweep_repo` fixture), cutting slowest `test_ship_merge.py` test durations by ~2.6x while keeping 100% real `ship` and `gh` execution.
-- Cap interactive `verify.py` default workers at `6` (`min(6, max(2, cpu_count // 2))`) to avoid Windows xdist memory spikes under concurrent sessions.
-- Keep core production lines `<= 13,750`, pass full `verify`, `gitleaks`, independent `publish-checker`, and merge via `ship`.
+- Delete dead LLM HTTP verifier (`src/aes_addons/plan_fidelity/plan_fidelity.py`, `openspec/specs/plan-fidelity/spec.md`, `tests/aes_addons/test_plan_fidelity.py`) while keeping offline `plan_contract.py` (`init`, `check-plan`, `check`, `pre-push`, `require_plan_lines`) 100% compatible with existing consumer `lockstep.yaml` files.
+- Remove unused LLM transport settings (`model`, `api_base`, `api_key_env`, `timeout_seconds`, `max_diff_chars`) from `plan_contract.py` and reject them cleanly as unknown keys.
+- Unify `verify.py` (`_check_format`) to run `lockstep planning check` once instead of invoking `spectrum check` and `plan-review check` separately.
+- Add an optional `## Output & Scale Check` placeholder to `plan_contract.cmd_init`.
 
 ## Shortcuts / Left Out
 
-- Kept real fake-`gh` subprocesses and real `git push` in `test_ship_merge.py` and `test_intent_gate.py` so end-to-end merge tests stay authentic without mocking `ship`.
+- Locked spec-example table + Before/After output-proof loop (`spec_examples`, `check_trace`, `plan_review`) lands immediately in Phase 2 (PR 2) right after this subtraction PR merges.
 
 ## Failure modes & controls
 
-- Stale cached git refs across tests or in-process commits: controlled by reading live `.git/refs/remotes/` loose files directly (never caching ref contents in memory) and falling back to `git` when packed.
-- Windows `.git/config` remote URL mismatch on copied templates: controlled by escaping backslashes cleanly and verified by `test_privacy_override` and all 134 tests in `test_ship_merge.py` + `test_intent_gate.py`.
+- Breaking consumer repos whose `lockstep.yaml` declares `addons.plan-fidelity: {mode: off, require_plan_lines: 60}`: controlled by retaining the `addons.plan-fidelity` key and offline `plan_contract.py` entrypoint, verified by `test_plan_contract.py` and `test_plan_workflow.py`.
 
 ## Decision
 
-- Source: Brian, 2026-12-30: "do the optional suff first hen i will reivew".
-- Agent call: confidence=high, reversible=true, reason="Optimize ship loose-ref lookup, privacy_gate key hashing, and ship test template caching with zero behavior or API change."
+- Source: Brian, 2026-12-30: "i am fine with this ... Subtract first (retire dead plan-fidelity LLM code, collapse redundant planning commands)" (recorded in `docs/decisions/DECISIONS.md`).

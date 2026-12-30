@@ -13,6 +13,16 @@ are explicitly listed under `docs.decisions_allow_extra` in `lockstep.yaml`.
 
 ## Accepted Decisions
 
+### 2026-12-30 — Phase 1 subtraction: retire dead LLM `plan-fidelity` verifier and unify `lockstep planning check`
+
+- Status: accepted
+- Governs: src/aes_addons/plan_fidelity/plan_contract.py, src/lockstep/cli.py, src/lockstep/checks_cli.py, src/lockstep/verify.py, openspec/specs/plan-contract/spec.md
+- Source: Brian, 2026-12-30: "i am fine with this ... Subtract first (retire dead plan-fidelity LLM code, collapse redundant planning commands)" (following the 3-model simplicity brainstorm across Claude Code, Codex, and Repomix/Muse Ember)
+
+1. **Retire the dead LLM HTTP verifier (`plan_fidelity.py` + `openspec/specs/plan-fidelity/spec.md`):** 7-day dogfood telemetry (`Q71`) measured `0` catches across `92` warns and `20` infra errors; remove all `urllib`/LLM verifier code and transport config keys (`model`, `api_base`, `api_key_env`, `timeout_seconds`, `max_diff_chars`) while keeping the offline `plan_contract.py` (`init`, `check-plan`, `pre-push`, `require_plan_lines`) intact under `addons.plan-fidelity` for zero consumer breakage.
+2. **Unify planning verification in `verify.py`:** Replace separate `spectrum check` and `plan-review check` subprocesses in `verify._check_format` with one unified `lockstep planning check --repo . --base <base>` gate.
+3. **Scaffold optional `## Output & Scale Check`:** Add an optional `## Output & Scale Check` slot to `plan_contract.cmd_init` so agents record their at-scale output inspection summary alongside deliverables before human review.
+
 ### 2026-12-30 — Core surgical bugfixes, cached budget enforcement, `worktree_cleanup` YAML ban, and faster default `verify` workers
 
 - Status: accepted

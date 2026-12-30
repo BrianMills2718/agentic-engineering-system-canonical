@@ -8,9 +8,9 @@ Offline upfront task-plan contract (`docs/planning/task-plan.md` or changed Open
 
 ### Requirement: Plan-contract settings are validated strictly from lockstep.yaml
 
-`aes_addons.plan_fidelity.plan_contract` SHALL read `addons.plan-fidelity` from `lockstep.yaml` via `lockstep.plumbing.config_io.load_lockstep_yaml`, defaulting to `mode: off`, `require_plan: false`, `require_plan_lines: 0`, and `require_failure_modes: false` when absent. It SHALL normalize PyYAML's unquoted `off` (`False`) to `"off"`, reject unknown keys, invalid modes, non-boolean `require_plan`/`require_failure_modes`, negative or boolean `require_plan_lines`, non-positive `timeout_seconds`/`max_diff_chars`, escaping `plan_file` paths, unreadable files, and the underscore typo `addons.plan_fidelity` with exit code `2` without failing open.
+`aes_addons.plan_fidelity.plan_contract` SHALL read `addons.plan-fidelity` from `lockstep.yaml` via `lockstep.plumbing.config_io.load_lockstep_yaml`, defaulting to `mode: off`, `require_plan: false`, `require_plan_lines: 0`, and `require_failure_modes: false` when absent. It SHALL normalize PyYAML's unquoted `off` (`False`) to `"off"`, reject unknown keys (including retired LLM transport keys), invalid modes, non-boolean `require_plan`/`require_failure_modes`, negative or boolean `require_plan_lines`, escaping `plan_file` paths, unreadable files, and the underscore typo `addons.plan_fidelity` with exit code `2` without failing open.
 
-Source: Brian, 2026-12-27: "ok lets do tier 1" (Tier 1B: `require_plan_lines` + `require_failure_modes`, split into 1-behavior `plan_contract.py`); earlier Brian, 2026-12-25.
+Source: Brian, 2026-12-30: "i am fine with this ... Subtract first (retire dead plan-fidelity LLM code, collapse redundant planning commands)" (removing retired LLM HTTP verifier while keeping offline `plan-contract`); earlier Brian, 2026-12-27 & 2026-12-25.
 
 #### Scenario: Missing config defaults to off and invalid or typo keys fail closed
 

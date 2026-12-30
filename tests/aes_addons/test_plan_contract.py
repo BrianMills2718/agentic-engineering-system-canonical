@@ -7,7 +7,7 @@ import subprocess
 
 import pytest
 
-from aes_addons.plan_fidelity.plan_fidelity import main, pre_push_check
+from aes_addons.plan_fidelity.plan_contract import main, pre_push_check
 
 
 def _git(repo: Path, *args: str) -> str:
@@ -55,11 +55,13 @@ def test_missing_config_defaults_to_off_and_invalid_or_typo_keys_fail_closed(tmp
     assert pre_push_check(repo, "main") == 2
     assert "unknown key" in capsys.readouterr().err
 
-    # Negative or boolean require_plan_lines and non-boolean require_failure_modes fail closed with exit 2
+    # Negative or boolean require_plan_lines, non-boolean require_failure_modes, and retired LLM keys fail closed with exit 2
     for bad in (
         "require_plan_lines: -1",
         "require_plan_lines: true",
         "require_failure_modes: yes_please",
+        "model: meta/muse-ember-1.1",
+        "api_base: https://example.invalid/v1",
     ):
         (repo / "lockstep.yaml").write_text(f"schema: lockstep.side.v1\naddons:\n  plan-fidelity:\n    mode: off\n    {bad}\n", encoding="utf-8")
         assert pre_push_check(repo, "main") == 2, bad

@@ -184,7 +184,7 @@ flowchart TD
 | `src/aes_addons/full_checks/` | Opt-in `profile: full` checks (`changed`, `test-first`, `suppressions`, `docmeta`, `instructions`, `core-model`) | Separate 2,500-line add-on budget; governed 1-to-1 by convention |
 | `src/aes_addons/seams/` | Opt-in Python component seam boundary checker (`lockstep check seams`) | Separate 2,500-line add-on budget; governed 1-to-1 by convention |
 | `src/aes_addons/worktree_cleanup/` | 1-behavior worktree-cleanup add-on modules | Separate 2,500-line add-on budget; governed 1-to-1 by convention |
-| `src/aes_addons/plan_fidelity/` | Optional offline `plan-contract` and diff-fidelity verifier (`lockstep plan-fidelity`) | Separate 2,500-line add-on budget; governed 1-to-1 by convention |
+| `src/aes_addons/plan_fidelity/` | Optional offline `plan-contract` task-plan validator and `require_plan_lines` threshold (`lockstep plan-fidelity`, LLM verifier retired 2026-12-30) | Separate 2,500-line add-on budget; governed 1-to-1 by convention |
 | `src/aes_addons/feedback_triage/` | Optional offline telemetry catch/false-alarm triage and local `agent-feedback.v1` queue (`lockstep feedback`) | Separate 2,500-line add-on budget; governed 1-to-1 by convention |
 | `src/aes_addons/semantic_spectrum/` | Optional Semantic Spectrum rung/glossary checker (`lockstep spectrum`) and proportional Human-Attention Review Packet (`lockstep plan-review`) | Separate 2,500-line add-on budget; governed 1-to-1 by convention |
 

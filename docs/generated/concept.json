@@ -1897,10 +1897,6 @@
       "summary": "Offline upfront task-plan contract (`docs/planning/task-plan.md` or changed OpenSpec `proposal.md`): strict `addons.plan-fidelity` config validation via cent..."
     },
     {
-      "name": "plan-fidelity",
-      "summary": "Provides the opt-in stdlib HTTP diff-vs-ask fidelity verifier (`addons.plan-fidelity` in `lockstep.yaml`) paired with offline `plan-contract` validation to c..."
-    },
-    {
       "name": "plan-review",
       "summary": "Optional proportional Human-Attention Review Packet (`docs/generated/plan-review.md`) and two-tier upfront planning gate (`addons.plan-review` / `lockstep pl..."
     },
@@ -2019,6 +2015,7 @@
   ],
   "boundaries": [],
   "decisions": [
+    "2026-12-30 — Phase 1 subtraction: retire dead LLM `plan-fidelity` verifier and unify `lockstep planning check`",
     "2026-12-30 — Core surgical bugfixes, cached budget enforcement, `worktree_cleanup` YAML ban, and faster default `verify` workers",
     "2026-12-30 — Concept referential integrity, fail-closed add-on refresh/boundaries, and `planning check` parity (ChatGPT + Muse Ember sweep)",
     "2026-12-30 — Hooks and `ship` auto-regenerate add-on projections (`concept-page` and `plan-review`)",
@@ -2027,8 +2024,7 @@
     "2026-12-29 — Close Q71 7-day telemetry evaluation: drop noisy `Bash` guard heuristics and default `plan-fidelity` to `off`",
     "2026-12-28 — Enforced upfront planning, human-attention review packet (`plan-review`), and Semantic Spectrum glossary rung (`semantic-spectrum`)",
     "2026-12-27 — Lean zero-daemon local feedback triage (`lockstep feedback` add-on & `agent-feedback.v1`)",
-    "2026-12-27 — Tier 1 developer-experience suite (`doctor`/`upgrade`, offline `plan-contract` thresholds & failure modes, and once-per-session `file_brief`)",
-    "2026-12-27 — Native `.githooks/` without `lefthook` and `uvx`-safe `ship` regeneration"
+    "2026-12-27 — Tier 1 developer-experience suite (`doctor`/`upgrade`, offline `plan-contract` thresholds & failure modes, and once-per-session `file_brief`)"
   ],
   "your_calls": [],
   "agent_questions": [

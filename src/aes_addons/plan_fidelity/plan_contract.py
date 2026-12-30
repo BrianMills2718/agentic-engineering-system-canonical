@@ -1,6 +1,6 @@
-"""Offline upfront task-plan contract: strict config, scaffolding, failure-modes validation, and changed-line thresholding.
+"""Offline upfront task-plan contract: strict config, scaffolding, failure-modes/output-check validation, and changed-line thresholding.
 
-Status: Active (opt-in under `addons.plan-fidelity`); loads config via centralized `config_io`, scaffolds `docs/planning/task-plan.md` with optional `## Failure modes & controls`, validates plans offline, and enforces `require_plan_lines` across authored diffs.
+Status: Active (opt-in offline contract under `addons.plan-fidelity`, LLM HTTP verifier retired 2026-12-30); loads config via centralized `config_io`, scaffolds `docs/planning/task-plan.md` (with optional `## Failure modes & controls` and `## Output & Scale Check`), validates active branch plans offline, and enforces `require_plan_lines` with zero network calls.
 
 Implements: plan-contract/plan-contract-settings-are-validated-strictly-from-lockstep-yaml
 Implements: plan-contract/lightweight-upfront-task-plan-scaffolds-failure-modes-and-validates-active-branch-plans-offline
@@ -9,50 +9,47 @@ Implements: plan-contract/offline-line-threshold-requires-an-active-branch-plan-
 
 from __future__ import annotations
 
+import argparse
 from dataclasses import dataclass
 import fnmatch
 from pathlib import Path
 import re
 import sys
+import time
 from typing import Any
 
 from lockstep.plumbing.config_io import load_lockstep_yaml
 from lockstep.plumbing.git_io import default_merge_base, git_read
+from lockstep.plumbing.hook_io import log_check_run
 
 ADDON_KEY = "plan-fidelity"
 _ALLOWED_KEYS = frozenset({
     "mode", "require_plan", "require_plan_lines", "require_failure_modes",
-    "plan_file", "model", "api_base", "api_key_env",
-    "timeout_seconds", "max_diff_chars", "exclude_globs",
+    "plan_file", "exclude_globs",
 })
 _MODES = frozenset({"off", "warn", "block"})
 _PLACEHOLDER_DELIVERABLES = "<list 1-6 concrete, verifiable outcomes>"
 _PLACEHOLDER_SHORTCUTS = "<list anything deferred or out of scope, or write None>"
 _PLACEHOLDER_FAILURE_MODES = "<optional: list concrete failure modes and controls, or write None>"
+_PLACEHOLDER_OUTPUT_CHECK = "<optional: agent at-scale output check — items checked, anomalies fixed, 2-3 sample outputs or screenshot links>"
 _PLACEHOLDER_WHOLE = frozenset({"tbd", "todo", "tba", "...", "n/a", "<tbd>", "<todo>"})
 _HEADING_RE = re.compile(r"^##[ \t]+(.+?)[ \t]*$")
 _FENCE_RE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
-_ENV_NAME_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
 
 class FidelityError(ValueError):
-    """Configuration or transport/response error that fails closed with exit code 2."""
+    """Configuration error that fails closed with exit code 2."""
 
 
 @dataclass(frozen=True)
 class PlanFidelityConfig:
-    """Validated `addons.plan-fidelity` settings from `lockstep.yaml`."""
+    """Validated offline `addons.plan-fidelity` settings from `lockstep.yaml`."""
 
     mode: str = "off"
     require_plan: bool = False
     require_plan_lines: int = 0
     require_failure_modes: bool = False
     plan_file: str = "docs/planning/task-plan.md"
-    model: str = "meta/muse-ember-1.1"
-    api_base: str = "https://openrouter.ai/api/v1/chat/completions"
-    api_key_env: str = "OPENROUTER_API_KEY"
-    timeout_seconds: int = 60
-    max_diff_chars: int = 75000
     exclude_globs: tuple[str, ...] = ("docs/INDEX.md", "docs/generated/*", "uv.lock")
 
 
@@ -87,29 +84,15 @@ def _parse_section(section: dict[str, Any]) -> PlanFidelityConfig:
     if mode not in _MODES:
         raise FidelityError(f"addons.{ADDON_KEY}.mode must be off, warn, or block; got {raw_mode!r}")
     defaults = PlanFidelityConfig()
-    api_base = str(section.get("api_base", defaults.api_base)).strip()
-    if not api_base.startswith(("https://", "http://")):
-        raise FidelityError(f"addons.{ADDON_KEY}.api_base must start with http:// or https://")
-    api_key_env = str(section.get("api_key_env", defaults.api_key_env)).strip()
-    if not _ENV_NAME_RE.fullmatch(api_key_env):
-        raise FidelityError(f"addons.{ADDON_KEY}.api_key_env must be an environment variable name, got {api_key_env!r}")
     globs_raw = section.get("exclude_globs", list(defaults.exclude_globs))
     if not isinstance(globs_raw, list) or not all(isinstance(g, str) and g.strip() for g in globs_raw):
         raise FidelityError(f"addons.{ADDON_KEY}.exclude_globs must be a list of non-empty glob patterns")
-    model = str(section.get("model", defaults.model)).strip()
-    if not model:
-        raise FidelityError(f"addons.{ADDON_KEY}.model must be non-empty")
     return PlanFidelityConfig(
         mode=mode,
         require_plan=_bool_setting(section.get("require_plan", False), "require_plan"),
         require_plan_lines=_int_setting(section.get("require_plan_lines", 0), "require_plan_lines", minimum=0),
         require_failure_modes=_bool_setting(section.get("require_failure_modes", False), "require_failure_modes"),
         plan_file=_validate_rel_path(section.get("plan_file", defaults.plan_file), "plan_file"),
-        model=model,
-        api_base=api_base,
-        api_key_env=api_key_env,
-        timeout_seconds=_int_setting(section.get("timeout_seconds", defaults.timeout_seconds), "timeout_seconds"),
-        max_diff_chars=_int_setting(section.get("max_diff_chars", defaults.max_diff_chars), "max_diff_chars"),
         exclude_globs=tuple(g.strip() for g in globs_raw),
     )
 
@@ -166,7 +149,7 @@ def _has_meaningful_body(body: str) -> bool:
     cleaned = body.strip()
     if not cleaned:
         return False
-    if any(p in cleaned for p in (_PLACEHOLDER_DELIVERABLES, _PLACEHOLDER_SHORTCUTS, _PLACEHOLDER_FAILURE_MODES)):
+    if any(p in cleaned for p in (_PLACEHOLDER_DELIVERABLES, _PLACEHOLDER_SHORTCUTS, _PLACEHOLDER_FAILURE_MODES, _PLACEHOLDER_OUTPUT_CHECK)):
         return False
     stripped = re.sub(r"^[-*]\s*", "", cleaned).strip().lower()
     return bool(stripped) and stripped not in _PLACEHOLDER_WHOLE
@@ -270,11 +253,98 @@ def cmd_init(root: Path, cfg: PlanFidelityConfig, ask: str, force: bool, base: s
         f"# Task Plan\n\n## Verbatim request\n\n{ask.strip()}\n\n"
         f"## Deliverables\n\n- {_PLACEHOLDER_DELIVERABLES}\n\n"
         f"## Shortcuts / Left Out\n\n- {_PLACEHOLDER_SHORTCUTS}\n\n"
-        f"## Failure modes & controls\n\n- {_PLACEHOLDER_FAILURE_MODES}\n",
+        f"## Failure modes & controls\n\n- {_PLACEHOLDER_FAILURE_MODES}\n\n"
+        f"## Output & Scale Check\n\n- {_PLACEHOLDER_OUTPUT_CHECK}\n",
         encoding="utf-8",
     )
     print(f"wrote {cfg.plan_file}; fill `## Deliverables` and `## Shortcuts / Left Out` before pushing")
     return 0
+
+
+def _apply_mode(root: Path, cfg: PlanFidelityConfig, raw_rc: int, started: float, label: str) -> int:
+    eff = 0 if (cfg.mode == "warn" and raw_rc != 0) else raw_rc
+    log_check_run(root, ADDON_KEY, cfg.mode, raw_rc, eff, round((time.monotonic() - started) * 1000))
+    if cfg.mode == "warn" and raw_rc != 0:
+        print(f"warning: plan-fidelity {label} (mode warn in lockstep.yaml); not blocking")
+    return eff
+
+
+def _run_offline_gate(root: Path, cfg: PlanFidelityConfig, base: str | None) -> int:
+    started = time.monotonic()
+    merge_base = resolve_merge_base(root, base)
+    changed = branch_changed_files(root, merge_base)
+    active = find_active_plans(root, changed, cfg)
+    authored = [p for p in changed if not is_excluded(p, cfg.exclude_globs + tuple(active))]
+    if not authored:
+        print("RESULT plan-fidelity skipped=no-authored-diff exit=0")
+        return 0
+    if not active:
+        added = authored_added_lines(root, merge_base, authored) if cfg.require_plan_lines > 0 else 0
+        over = cfg.require_plan_lines > 0 and added >= cfg.require_plan_lines
+        if cfg.require_plan or over:
+            detail = f" ({added} added lines >= require_plan_lines={cfg.require_plan_lines})" if over and not cfg.require_plan else ""
+            print(f"missing-plan  no active branch plan ({cfg.plan_file}){detail}; run `lockstep plan-fidelity init --ask \"...\"`")
+            return _apply_mode(root, cfg, 1, started, "missing active branch plan")
+        print("RESULT plan-fidelity skipped=no-active-plan exit=0")
+        return 0
+    errors = [
+        e for rel in active
+        for e in validate_plan_text(rel, (root / rel).read_text(encoding="utf-8", errors="replace"), require_failure_modes=cfg.require_failure_modes)
+    ]
+    if errors:
+        for err in errors:
+            print(f"invalid-plan  {err}")
+        return _apply_mode(root, cfg, 1, started, "invalid task plan")
+    print(f"RESULT plan-fidelity check-plan plan={','.join(active)} findings=0 exit=0")
+    return 0
+
+
+def pre_push_check(root: Path, base: str | None = None) -> int:
+    """Optional `lockstep pre-push` hook: 0ms offline no-op unless `require_plan` or `require_plan_lines` is active."""
+    try:
+        cfg = load_config(root)
+        if cfg.mode == "off" and not cfg.require_plan and cfg.require_plan_lines == 0:
+            return 0
+        return _run_offline_gate(root, cfg, base)
+    except FidelityError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+
+
+def main(argv: list[str] | None = None) -> int:
+    """CLI entrypoint for offline `lockstep plan-fidelity <init|check-plan|check|pre-push>`."""
+    ap = argparse.ArgumentParser(prog="lockstep plan-fidelity", description="offline upfront task-plan contract check")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    p_init = sub.add_parser("init", help="scaffold a lightweight branch task plan")
+    p_init.add_argument("--repo", type=Path, default=Path.cwd())
+    p_init.add_argument("--ask", required=True, help="verbatim user request")
+    p_init.add_argument("--base", default=None)
+    p_init.add_argument("--force", action="store_true", help="overwrite an existing branch-modified plan file")
+    for name, desc in (("check-plan", "validate the active branch task plan offline"),
+                       ("check", "offline task-plan check (LLM verifier retired)"),
+                       ("pre-push", "run opt-in offline pre-push task-plan check")):
+        sp = sub.add_parser(name, help=desc)
+        sp.add_argument("--repo", type=Path, default=Path.cwd())
+        sp.add_argument("--base", default=None)
+    try:
+        args = ap.parse_args(argv)
+    except SystemExit as exc:
+        return int(exc.code or 0) if isinstance(exc.code, int) else 2
+    try:
+        cfg = load_config(args.repo)
+        if args.cmd == "init":
+            return cmd_init(args.repo, cfg, args.ask, args.force, args.base)
+        if args.cmd == "check-plan":
+            return cmd_check_plan(args.repo, cfg, args.base)
+        if args.cmd == "pre-push":
+            return pre_push_check(args.repo, args.base)
+        if cfg.mode == "off" and not cfg.require_plan and cfg.require_plan_lines == 0:
+            print("plan-fidelity: skipped (off)")
+            return 0
+        return _run_offline_gate(args.repo, cfg, args.base)
+    except FidelityError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
 
 
 def cmd_check_plan(root: Path, cfg: PlanFidelityConfig, base: str | None) -> int:
