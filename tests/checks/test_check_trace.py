@@ -220,3 +220,31 @@ def test_per_spec_trace_overrides(tmp_path, capsys):
     # Negative control: malformed trace.specs mode fails closed with exit 2
     write(r, "lockstep.yaml", "schema: lockstep.side.v1\nchecks:\n  trace: warn\ntrace:\n  specs:\n    alpha: bogus\n")
     assert check_run(["trace", "--repo", str(r)]) == 2
+
+
+@pytest.mark.req("check-trace/trace-refuses-an-unexecuted-scenario-example-table-and-passes-when-spec-examples-loads-it")
+def test_trace_refuses_unexecuted_scenario_example_table_and_passes_when_loaded(tmp_path):
+    from lockstep.checks.plugin import spec_examples
+
+    # Dogfood canonical's own Example Table in openspec/specs/check-trace/spec.md!
+    own_rows = spec_examples("check-trace/trace-refuses-an-unexecuted-scenario-example-table-and-passes-when-spec-examples-loads-it")
+    assert len(own_rows) == 2
+
+    r = tmp_path / "exrepo"
+    write(r, "openspec/specs/demo/spec.md", (
+        "# Demo\n\n### Requirement: Parse text\nParses text.\n\n"
+        "#### Scenario: Handles edge cases\n\n"
+        "| Case | Input | Expected |\n| --- | --- | --- |\n"
+        "| Empty | `` | `[]` |\n| Unicode minus | `-.5` | `['-.5']` |\n"
+    ))
+    write(r, "src/demo.py", '"""Demo.\n\nImplements: demo/parse-text\n"""\n')
+    write(r, "tests/test_demo.py", 'import pytest\n@pytest.mark.req("demo/handles-edge-cases")\ndef test_empty(): assert True\n')
+    bad = check(r)
+    assert [f.kind for f in bad] == ["unexecuted-example"] and bad[0].id == "demo/handles-edge-cases"
+
+    write(r, "tests/test_demo.py", (
+        'import pytest\nfrom lockstep.checks.plugin import spec_examples\n'
+        '@pytest.mark.req("demo/handles-edge-cases")\n'
+        'def test_loaded(): assert spec_examples("demo/handles-edge-cases")\n'
+    ))
+    assert check(r) == []

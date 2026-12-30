@@ -17,6 +17,7 @@ __all__ = [
     "GeneratedPaths",
     "LIKEC4",
     "SIDE_FILE",
+    "SpecExample",
     "TimedCheck",
     "first_sentence",
     "outside_fences",
@@ -59,6 +60,14 @@ class TimedCheck(NamedTuple):
     result: subprocess.CompletedProcess[str]
     elapsed: float
     stamps: list[tuple[float, str]]
+
+
+class SpecExample(NamedTuple):
+    """One literal example row inside an OpenSpec scenario table (`| Case | Input | Expected |`)."""
+
+    case: str
+    input: str
+    expected: str
 
 
 def outside_fences(text: str) -> str:

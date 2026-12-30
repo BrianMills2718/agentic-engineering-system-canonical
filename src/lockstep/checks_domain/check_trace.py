@@ -1,6 +1,6 @@
 """Trace check: every requirement has an implementer, every scenario a test, and no ID is unknown.
 
-Status: Active in verify and pre-push; flags missing configured/default source folders, supports per-spec `trace.specs` overrides, and configurable `untraced_modules`.
+Status: Active in verify and pre-push; flags missing source folders, unexecuted scenario example tables (`unexecuted-example`), per-spec `trace.specs` overrides, and configurable `untraced_modules`.
 
 Implements: check-trace/trace-a-marked-quote-matches-its-requirement
 Implements: check-trace/trace-can-flag-untraced-public-source-modules
@@ -9,21 +9,20 @@ Implements: check-trace/trace-every-requirement-has-an-implementer
 Implements: check-trace/trace-every-scenario-has-a-test
 Implements: check-trace/trace-flags-missing-source-folders-when-python-packages-or-configured-paths-exist
 Implements: check-trace/trace-ids-from-changes-in-progress-are-known
+Implements: check-trace/trace-scenario-example-tables-are-executed-by-marked-tests
 Implements: check-trace/trace-source-folders-are-configurable
 Implements: check-trace/trace-supports-per-spec-mode-overrides-in-lockstep-yaml
 Implements: check-trace/trace-test-folders-are-configurable
 Implements: check-trace/trace-unknown-ids-fail
 """
 
-import ast
+import ast, re, subprocess
 from dataclasses import dataclass
 from fnmatch import fnmatch
 from pathlib import Path
-import re
-import subprocess
 
 from lockstep.plumbing.openspec_io import (
-    Plan, _param_req_markers, implementers, implements, missing_source_dirs, normal, read_plan, req_markers, source_dirs,
+    Plan, _param_req_markers, implementers, implements, missing_source_dirs, normal, read_plan, req_markers, scenario_examples, source_dirs,
 )
 
 # A quote's state, other than current, and the finding it gives.
@@ -39,25 +38,34 @@ class Finding:
     where: str
 
 
+def _unexecuted_example_findings(root: Path, plan: Plan, tests: list[tuple[str, str, str]]) -> list[Finding]:
+    """Flag any tested scenario with an Example Table whose marked test files neither call `spec_examples` nor assert its values."""
+    by_scen = scenario_examples(root)
+    if not by_scen: return []
+    files_by_scen: dict[str, set[str]] = {}
+    for ident, where, _ in tests:
+        files_by_scen.setdefault(ident, set()).add(where.rsplit(":", 1)[0])
+    out: list[Finding] = []
+    for sid, rows in sorted(by_scen.items()):
+        tfiles = files_by_scen.get(sid)
+        if not tfiles: continue
+        text = "\n".join((root / rel).read_text(encoding="utf-8", errors="replace") for rel in sorted(tfiles) if (root / rel).is_file())
+        uses_loader = "spec_examples" in text and sid in text
+        has_literals = all(ex.expected and ex.expected in text for ex in rows)
+        if not (uses_loader or has_literals):
+            out.append(Finding("unexecuted-example", sid, plan.scenarios.get(sid, sid)))
+    return out
+
+
 def check(root: Path) -> list[Finding]:
-    """Compare the specs with source docstrings and test markers.
-
-    Args:
-        root: Repository root.
-
-    Returns:
-        Findings, unimplemented first, then untested, then unknown, then the marked quotes in
-        Markdown documents (`stale-quote`, `unknown`, `unclosed-quote`, each at `<path>:<line>`);
-        empty when everything traces.
-    """
+    """Compare specs with source docstrings, test markers, scenario example tables, and marked quotes."""
     plan = read_plan(root)
     pending = read_plan(root, changes=True)
     known_requirements = plan.requirements.keys() | pending.requirements.keys()
     known_scenarios = plan.scenarios.keys() | pending.scenarios.keys()
     impl = implements(root)
     tests = req_markers(root)
-    implemented = {i for i, _ in impl}
-    tested = {i for i, _, _ in tests}
+    implemented, tested = {i for i, _ in impl}, {i for i, _, _ in tests}
     findings = []
     if plan.requirements:
         missing, cands = missing_source_dirs(root)
@@ -66,11 +74,11 @@ def check(root: Path) -> list[Finding]:
             findings.append(Finding("missing-source-dir", ",".join(missing), hint))
     findings += [Finding("unimplemented", r, w) for r, w in plan.requirements.items() if r not in implemented]
     findings += [Finding("untested", s, w) for s, w in plan.scenarios.items() if s not in tested]
+    findings += _unexecuted_example_findings(root, plan, tests)
     findings += [Finding("unknown", i, w) for i, w in impl if i not in known_requirements]
     findings += [Finding("unknown", i, w) for i, w, _ in tests if i not in known_scenarios]
     findings += [Finding("param-req-marker", i, w) for i, w in _param_req_markers(root)]
-    findings += [Finding(QUOTE_FINDINGS[q.state], q.id, f"{q.path}:{q.line}")
-                 for q in check_quotes(root, [plan, pending]) if q.state != "current"]
+    findings += [Finding(QUOTE_FINDINGS[q.state], q.id, f"{q.path}:{q.line}") for q in check_quotes(root, [plan, pending]) if q.state != "current"]
     return findings
 
 
@@ -130,21 +138,10 @@ class Quote:
 
 
 def markdown_files(root: Path) -> list[Path]:
-    """Return the Markdown files whose quotes are read, outside `openspec/`.
-
-    Args:
-        root: Repository root.
-
-    Returns:
-        The `*.md` files git tracks under root; in a folder that is not a git repository, every
-        `*.md` file outside folders whose name starts with a dot. Sorted; `openspec/` left out.
-    """
+    """Return tracked `*.md` files under `root` outside `openspec/` (falling back to walk outside git)."""
     listed = subprocess.run(["git", "-C", str(root), "ls-files", "-z", "--", "*.md"], capture_output=True)
-    if listed.returncode == 0:
-        rels = [Path(p) for p in listed.stdout.decode().split("\0") if p]
-    else:
-        rels = [p.relative_to(root) for p in root.rglob("*.md")
-                if not any(part.startswith(".") for part in p.relative_to(root).parts[:-1])]
+    rels = ([Path(p) for p in listed.stdout.decode().split("\0") if p] if listed.returncode == 0
+            else [p.relative_to(root) for p in root.rglob("*.md") if not any(part.startswith(".") for part in p.relative_to(root).parts[:-1])])
     return sorted(root / r for r in rels if r.parts[0] != "openspec" and (root / r).is_file())
 
 
@@ -177,16 +174,7 @@ def _blank_code(text: str) -> str:
 
 
 def check_quotes(root: Path, plans: list[Plan] | None = None) -> list[Quote]:
-    """Find every marked quote in the Markdown files and compare it with its requirement.
-
-
-    Args:
-        root: Repository root.
-        plans: The plans whose text counts; default `openspec/specs/` and the active change deltas.
-
-    Returns:
-        Each quote in file order, then by position in its file.
-    """
+    """Find every marked quote in tracked Markdown files and compare it with its requirement."""
     root = Path(root)
     if plans is None:
         plans = [read_plan(root), read_plan(root, changes=True)]

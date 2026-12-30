@@ -13,6 +13,17 @@ are explicitly listed under `docs.decisions_allow_extra` in `lockstep.yaml`.
 
 ## Accepted Decisions
 
+### 2026-12-30 — Phase 2: Locked Spec-Example Table, executable pytest loader, and Output & Scale review section
+
+- Status: accepted
+- Governs: src/lockstep/contracts.py, src/lockstep/plumbing/openspec_io.py, src/lockstep/checks_domain/check_trace.py, src/lockstep/checks_domain/pytest_plugin.py, src/aes_addons/semantic_spectrum/plan_workflow.py, src/aes_addons/semantic_spectrum/plan_review.py, openspec/specs/check-trace/spec.md, openspec/specs/pytest-plugin/spec.md, openspec/specs/plan-review/spec.md
+- Source: Brian, 2026-12-30: "i am fine with this ... Design and build the single locked Example Table loop (spec format + pytest loader/enforcer + Before/After plan-review.md table + Dagu test-first locked stage) as one cohesive, enforced design" + "agent should review the actual output at scale, then provide compendiously enough context for the human to doublecheck while focusing more on quality"
+
+Connect all three AES pillars through one literal artifact inside existing OpenSpec scenarios (zero new normative file types):
+1. **Upfront Spec Example Table (`| Case | Input | Expected |`):** Optional Markdown table inside any `#### Scenario:` parsed by `openspec_io.parse_scenario_examples` / `spec_examples()`, giving humans and agents literal input → expected output contracts before coding.
+2. **Mechanical test execution & Tier 1 locking:** `check_trace` blocks any scenario Example Table not exercised by its `@pytest.mark.req` test (`unexecuted-example`), `pytest_plugin` exports `spec_examples()` + tree-bound `record_example_result()`, and `plan_review` elevates any modified or deleted existing Example Table row to Tier 1 human approval.
+3. **Human review packet (`plan-review.md`):** Surfaces changed/added/removed Example Table rows (collapsing unchanged scenarios to a single count) plus the agent's `## Output & Scale Check` inspection summary directly under `## What to check`.
+
 ### 2026-12-30 — Phase 1 subtraction: retire dead LLM `plan-fidelity` verifier and unify `lockstep planning check`
 
 - Status: accepted
