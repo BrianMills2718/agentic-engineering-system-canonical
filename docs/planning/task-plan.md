@@ -2,23 +2,24 @@
 
 ## Verbatim request
 
-"and it seems to say that an agent is handling projections rather than hooks? ... ys" (wire `concept-page` and `plan-review` projections into `PostToolUse` `lockstep refresh` and `ship` `lockstep check project` auto-regeneration, and move projection regeneration into the Hooks lane on `docs/model/concept.yaml`)
+"if you agree i would say 1-3" (PR 1: zero-core-line add-on hardening + `concept.yaml` referential integrity + fail-closed `boundary_guard` + `plan_workflow` parity + refresh ordering & error surfacing)
 
 ## Deliverables
 
-- Add `addon_projections_enabled()` and `refresh_addon_projections()` in `src/aes_addons/semantic_spectrum/plan_workflow.py` (idempotent, LF-safe, zero overhead when add-ons are `off`, safe when `origin/main` is absent in unit-test fixtures).
-- Call `refresh_addon_projections()` from `src/lockstep/refresh_cli.py` (`PostToolUse` `lockstep refresh`) and `src/lockstep/checks_cli.py` (`lockstep check project`, invoked by `ship` auto-regen), staying strictly within `maintainability.max_prod_lines: 13750`.
-- Update `docs/model/concept.yaml` (move projection regeneration into the Hooks lane), record the 2026-12-30 decision in `docs/decisions/DECISIONS.md`, update `openspec/specs/concept-page/spec.md`, add regression tests in `tests/addons/test_concept_page.py`, pass full `verify`, `gitleaks`, independent `publish-checker` (`Verdict: publish`), merge via `ship`, and refresh `aes-canonical/concept` live.
+- Add `check_concept_integrity()` and `stamp_authority_evidence()` in `src/aes_addons/semantic_spectrum/semantic_spectrum.py` wired into `concept_page.py` (blocking broken zone links, workflow lanes, `boundary_ref` IDs, and missing `test:` paths; stamping `evidence_status: verified_ref | illustrative`), and fix the two broken test paths in canonical's `docs/model/concept.yaml`.
+- Harden `src/aes_addons/semantic_spectrum/boundary_guard.py` (reject unknown rule keys, empty or `..`/absolute roots, add `.jsx`/`.tsx`/`.mts`, fail closed on unreadable files).
+- Fix `src/aes_addons/semantic_spectrum/plan_workflow.py` (evaluate offline `require_plan_lines` when `mode: off`, return `(rewritten, errors)` from `refresh_addon_projections`, emit valid JSON on `--json` errors) and run add-on refresh before wiki/catalog staging in `refresh_cli.py` and `checks_cli.py` with net `<= 0` core line growth.
+- Add unit + negative-control tests, pass `pre-push`, `gitleaks`, independent `publish-checker`, and merge via `ship`.
 
 ## Shortcuts / Left Out
 
-- Consumer repos pick up automatic hook/`ship` add-on projection refresh automatically on their next canonical pin bump.
+- Core surgical bugfixes (`ship.doc_check` deletion, cached `ship_budget` validation, JS `contract_lock`, `privacy_gate` regex, `edit_guard` malformed-YAML fix, `worktree_settings` YAML plumbing) land in PR 2 immediately after PR 1 merges.
 
 ## Failure modes & controls
 
-- `PostToolUse` `lockstep refresh` failing in repos without `origin/main` or halfway through editing `docs/model/concept.yaml`: controlled by catching `OSError`/`ValueError` inside `refresh_addon_projections()` while keeping `lockstep concept check` and `lockstep pre-push` strictly fail-closed.
-- Exceeding core's blocking `13,750`-line cap: controlled by placing add-on refresh logic inside `src/aes_addons/semantic_spectrum/plan_workflow.py` and verifying with `lockstep check maintainability`.
+- Concept theater (free-text `test:` paths or boundary claims drifting from reality): controlled by `check_concept_integrity()` failing closed in `lockstep concept check` and verified by `test_concept_integrity_blocks_broken_refs_and_stamps_evidence_status`.
+- Core line budget (`13,748 / 13,750`) exceeded: controlled by placing integrity logic in `src/aes_addons/` and keeping `refresh_cli.py`/`checks_cli.py` net `<= 0` lines (verified by `lockstep check maintainability`).
 
 ## Decision
 
-- Source: Brian, 2026-12-30: "and it seems to say that an agent is handling projections rather than hooks?" / "ys" (recorded in `docs/decisions/DECISIONS.md`).
+- Source: Brian, 2026-12-30: "if you agree i would say 1-3" (recorded in `docs/decisions/DECISIONS.md`).

@@ -50,3 +50,23 @@ def test_warn_and_off_modes(tmp_path: Path, capsys: pytest.CaptureFixture[str]) 
     _write_cfg(tmp_path, "off")
     assert main(["check", "--repo", str(tmp_path)]) == 0
     assert "skipped (off)" in capsys.readouterr().out
+
+
+def test_boundary_guard_rejects_malformed_rule_keys_empty_or_escape_roots_and_scans_tsx(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    for bad_rule, needle in (
+        ("      - id: r1\n        pattern: foo\n        bogus: 1\n", "unknown keys"),
+        ("      - id: r1\n        pattern: foo\n        roots: []\n", "non-empty"),
+        ("      - id: r1\n        pattern: foo\n        roots: [../outside]\n", "repo-relative"),
+    ):
+        (tmp_path / "lockstep.yaml").write_text(
+            "schema: lockstep.side.v1\naddons:\n  boundaries:\n    mode: block\n    rules:\n" + bad_rule,
+            encoding="utf-8",
+        )
+        assert main(["check", "--repo", str(tmp_path)]) == 2
+        assert needle in capsys.readouterr().err
+
+    _write_cfg(tmp_path, "block")
+    (tmp_path / "apps").mkdir(exist_ok=True)
+    (tmp_path / "apps" / "view.tsx").write_text("fetch('https://api.telegram.org/botX/sendMessage')\n", encoding="utf-8")
+    assert main(["check", "--repo", str(tmp_path)]) == 1
+    assert "apps/view.tsx" in capsys.readouterr().out

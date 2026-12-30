@@ -13,6 +13,17 @@ are explicitly listed under `docs.decisions_allow_extra` in `lockstep.yaml`.
 
 ## Accepted Decisions
 
+### 2026-12-30 — Concept referential integrity, fail-closed add-on refresh/boundaries, and `planning check` parity (ChatGPT + Muse Ember sweep)
+
+- Status: accepted
+- Governs: src/aes_addons/semantic_spectrum/semantic_spectrum.py, src/aes_addons/semantic_spectrum/concept_page.py, src/aes_addons/semantic_spectrum/boundary_guard.py, src/aes_addons/semantic_spectrum/plan_workflow.py, src/lockstep/refresh_cli.py, src/lockstep/checks_cli.py, docs/model/concept.yaml
+- Source: Brian, 2026-12-30: "if you agree i would say 1-3" (approving Priority 1–3 fixes from the reconciled ChatGPT + Repomix/Muse Ember review)
+
+Harden the opt-in add-on stack with zero net core line growth:
+1. **Referential integrity & provenance on `docs/model/concept.yaml`:** `check_concept_integrity()` verifies zone cross-links, workflow lane IDs, authority matrix column counts/levels, active `boundary_ref` IDs, and repo-relative `test:` paths, stamping `evidence_status` (`verified_ref` vs `illustrative`) into `concept.json` and refusing broken references (immediately caught two real stale test paths in canonical's own `concept.yaml`).
+2. **Fail-closed `addons.boundaries`:** Reject unknown rule keys, empty `roots: []`, and absolute/`..` roots; scan `.jsx`/`.tsx`/`.mts`; and fail closed on unreadable files.
+3. **Refresh ordering, error surfacing, and `planning check` parity:** Run `refresh_addon_projections()` before wiki/catalog generation so newly created `concept.{md,json}` enter `files.md` immediately; surface add-on refresh errors without stamping the worktree clean; evaluate offline `require_plan_lines` in `lockstep planning check` even when LLM `plan-fidelity` is `off`; and emit clean JSON on `--json` error exits.
+
 ### 2026-12-30 — Hooks and `ship` auto-regenerate add-on projections (`concept-page` and `plan-review`)
 
 - Status: accepted

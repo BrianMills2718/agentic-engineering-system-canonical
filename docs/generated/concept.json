@@ -1583,31 +1583,36 @@
             "level": "allowed",
             "label": "Allowed",
             "rule": "Agents can edit existing governed modules inside an isolated worktree when tests and layer rules pass.",
-            "test": "lockstep check arch + pytest"
+            "test": "lockstep check arch + pytest",
+            "evidence_status": "illustrative"
           },
           {
             "level": "conditional",
             "label": "Spec Required First",
             "rule": "guard.spec_first blocks creating a new governed behavior module until an OpenSpec capability exists.",
-            "test": "tests/test_edit_guard.py"
+            "test": "tests/guard/test_edit_guard.py",
+            "evidence_status": "verified_ref"
           },
           {
             "level": "blocked",
             "label": "Blocked",
             "rule": "guard.derived_targets blocks direct edits to docs/INDEX.md, docs/generated/*, and .importlinter; agents must regenerate via lockstep commands.",
-            "test": "tests/test_edit_guard.py"
+            "test": "tests/guard/test_edit_guard.py",
+            "evidence_status": "verified_ref"
           },
           {
             "level": "needs_brian",
             "label": "Needs Owner Approval",
             "rule": "Structural changes to GOAL.md, model.c4 boundaries, or weakening lockstep.yaml checks require an explicit human Source/decision in DECISIONS.md.",
-            "test": "addons.plan-review (Tier 1 provenance)"
+            "test": "addons.plan-review (Tier 1 provenance)",
+            "evidence_status": "illustrative"
           },
           {
             "level": "blocked",
             "label": "Must Use ship",
             "rule": "Direct merges to main are blocked; merges go through ship with full offline verify and privacy check.",
-            "test": "ship_merge.py + privacy_gate.py"
+            "test": "ship_merge.py + privacy_gate.py",
+            "evidence_status": "illustrative"
           }
         ]
       },
@@ -1619,31 +1624,36 @@
             "level": "blocked",
             "label": "Read-Only Validator",
             "rule": "Hooks inspect diffs and block invalid states; they never silently rewrite normative source code.",
-            "test": "src/lockstep/guard_domain/edit_guard.py"
+            "test": "src/lockstep/guard_domain/edit_guard.py",
+            "evidence_status": "verified_ref"
           },
           {
             "level": "blocked",
             "label": "Enforces Spec-First",
             "rule": "Refuses unspec'd behavior files rather than auto-generating fake specs.",
-            "test": "tests/test_edit_guard.py"
+            "test": "tests/guard/test_edit_guard.py",
+            "evidence_status": "verified_ref"
           },
           {
             "level": "allowed",
             "label": "Refreshes Projections",
             "rule": "PostToolUse lockstep refresh keeps docs/INDEX.md and docs/generated/files.md in sync with normative sources.",
-            "test": "src/lockstep/refresh_cli.py"
+            "test": "src/lockstep/refresh_cli.py",
+            "evidence_status": "verified_ref"
           },
           {
             "level": "blocked",
             "label": "Refuses Unbacked Drift",
             "rule": "Blocks pushes when model.c4, .importlinter, concept.json, or plan-review provenance are stale or missing.",
-            "test": "tests/addons/test_concept_page.py"
+            "test": "tests/addons/test_concept_page.py",
+            "evidence_status": "verified_ref"
           },
           {
             "level": "blocked",
             "label": "Never Merges",
             "rule": "Hooks validate locally; only ship merges after full verification.",
-            "test": "template/.githooks/pre-push"
+            "test": "template/.githooks/pre-push",
+            "evidence_status": "verified_ref"
           }
         ]
       },
@@ -1655,31 +1665,36 @@
             "level": "blocked",
             "label": "No Feature Edits",
             "rule": "ship only runs auto-regeneration for declared derived projections; it does not author feature logic.",
-            "test": "src/lockstep/ship_domain/ship_regen.py"
+            "test": "src/lockstep/ship_domain/ship_regen.py",
+            "evidence_status": "verified_ref"
           },
           {
             "level": "blocked",
             "label": "Blocked",
             "rule": "ship refuses branches with unspec'd files, sprawl violations (>500 lines/file or >13,750 core lines), or failing tests.",
-            "test": "src/lockstep/ship_domain/ship_sprawl.py"
+            "test": "src/lockstep/ship_domain/ship_sprawl.py",
+            "evidence_status": "verified_ref"
           },
           {
             "level": "allowed",
             "label": "Auto-Regenerates Only",
             "rule": "Runs committed doc regeneration when configured and verifies zero stale projections before merge.",
-            "test": "src/lockstep/ship_domain/ship_regen.py"
+            "test": "src/lockstep/ship_domain/ship_regen.py",
+            "evidence_status": "verified_ref"
           },
           {
             "level": "conditional",
             "label": "Verified Provenance Only",
             "rule": "Accepts structural changes only when plan-review provenance, tests, and architecture contracts all pass.",
-            "test": "tests/addons/test_plan_review.py"
+            "test": "tests/aes_addons/test_plan_review.py",
+            "evidence_status": "verified_ref"
           },
           {
             "level": "conditional",
             "label": "After Verify + Privacy",
             "rule": "Public canonical merges require full offline verify, gitleaks, and an independent publish-checker receipt (--record-privacy-check).",
-            "test": "src/lockstep/ship_domain/privacy_gate.py"
+            "test": "src/lockstep/ship_domain/privacy_gate.py",
+            "evidence_status": "verified_ref"
           }
         ]
       }
@@ -2004,6 +2019,7 @@
   ],
   "boundaries": [],
   "decisions": [
+    "2026-12-30 — Concept referential integrity, fail-closed add-on refresh/boundaries, and `planning check` parity (ChatGPT + Muse Ember sweep)",
     "2026-12-30 — Hooks and `ship` auto-regenerate add-on projections (`concept-page` and `plan-review`)",
     "2026-12-30 — Four-tab human-first Concept & Architecture views (`docs/model/concept.yaml` -> `concept.json`)",
     "2026-12-30 — Three-stage Human Oversight add-ons: whole-repo Concept & Architecture page (`concept-page`) and declarative boundary allowlists (`boundary-guard`)",
@@ -2012,8 +2028,7 @@
     "2026-12-27 — Lean zero-daemon local feedback triage (`lockstep feedback` add-on & `agent-feedback.v1`)",
     "2026-12-27 — Tier 1 developer-experience suite (`doctor`/`upgrade`, offline `plan-contract` thresholds & failure modes, and once-per-session `file_brief`)",
     "2026-12-27 — Native `.githooks/` without `lefthook` and `uvx`-safe `ship` regeneration",
-    "2026-12-26 — Strict 1-behavior decomposition, fine-grained `model.c4`, enforced shared plumbing, offline `ship`, and Option C core slimming",
-    "2026-12-23 — Configurable `profile: lean | full`, live Projection Flow Map, ablation of redundant subsystems, and blocking core line cap"
+    "2026-12-26 — Strict 1-behavior decomposition, fine-grained `model.c4`, enforced shared plumbing, offline `ship`, and Option C core slimming"
   ],
   "your_calls": [],
   "agent_questions": [

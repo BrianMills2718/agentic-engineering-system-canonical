@@ -149,8 +149,18 @@ def test_planning_check_render_warn_vs_block_and_fail_closed_base(tmp_path, caps
     assert planning_main(["check", "--repo", str(r2), "--base", "main"]) == 1
     assert "redefines-shared" in capsys.readouterr().out
 
-    # 4. Invalid --base fails closed with exit 2 even when plan-review is off.
+    # 4. Invalid --base fails closed with exit 2 even when plan-review is off, and --json emits valid JSON.
     r_off = _init_repo(tmp_path, "off_base", "schema: lockstep.side.v1\n")
     assert planning_main(["check", "--repo", str(r_off), "--base", "nonexistent-ref"]) == 2
     assert planning_main(["status", "--repo", str(r_off), "--base", "nonexistent-ref"]) == 2
     capsys.readouterr()
+    assert planning_main(["check", "--repo", str(r_off), "--base", "nonexistent-ref", "--json"]) == 2
+    err_json = json.loads(capsys.readouterr().out)
+    assert err_json["exit"] == 2 and "error" in err_json
+
+    # 5. Offline plan-fidelity require_plan_lines threshold still blocks in planning check when mode is off.
+    off_thresh = "schema: lockstep.side.v1\naddons:\n  plan-fidelity:\n    mode: off\n    require_plan_lines: 10\n"
+    r_thr = _init_repo(tmp_path, "off_thresh", off_thresh)
+    (r_thr / "src" / "pkg" / "core.py").write_text("\n".join(f"L{i} = {i}" for i in range(15)) + "\n", encoding="utf-8")
+    assert planning_main(["check", "--repo", str(r_thr), "--base", "main"]) == 1
+    assert "missing-plan" in capsys.readouterr().out
