@@ -45,6 +45,21 @@ flowchart LR
   ls_cli -->|"dispatches optional add-on commands"| ls_addons
 ```
 
+## 3. Key Domain Terms
+
+| Term | Meaning |
+|---|---|
+| `lockstep` | The deterministic governance, traceability, check, hook, and projection toolkit in src/lockstep/. |
+| `ship` | Local cross-platform merge runner that executes committed checks, sprawl budgets, privacy checks, deletion guards, and GitHub PR merge with zero LLM calls. |
+| `side file` | Committed repository configuration file lockstep.yaml declaring profile, check modes, guard modes, add-ons, governed folders, and projections. |
+| `derived target` | Generated file or marked block (such as docs/INDEX.md, docs/generated/files.md, .importlinter, or docs/generated/plan-review.md) rebuilt from editable source... |
+| `check mode` | Committed enforcement level (block, warn, or off) assigned to an individual Lockstep check or add-on in lockstep.yaml. |
+| `add-on` | Switchable optional behavior package under src/aes_addons/ governed by convention with its own 2,500-line budget so core Lockstep stays lean. |
+| `file brief` | Opt-in once-per-session PreToolUse context handover (<=600 UTF-8 bytes) listing active governing DECISIONS.md titles and Implements requirement titles on all... |
+| `contract lock` | Pre-push and ship guard refusing PRs that delete or weaken locked user-visible contract tests without explicit approval. |
+| `feedback triage` | Offline add-on (lockstep feedback) labeling non-pass Lockstep and ship firings as true_catch, paperwork, or false_alarm against GOAL.md cut thresholds alongs... |
+| `plan review` | Auto-generated human-attention Markdown and Mermaid review packet (docs/generated/plan-review.md) projecting changed architecture diagrams, glossary diffs, a... |
+
 ## 4. Capabilities & Hard Boundaries
 
 **Governed capabilities (`openspec/specs/`):**
@@ -118,6 +133,8 @@ flowchart LR
 - 2026-12-23 — Enforce standard `docs/` structure with `checks.docs: block` and move generated docs to `docs/INDEX.md` + `docs/generated/`
 - 2026-12-21 — Settled AES core loop, greenfield 1-behavior-per-file layout, and single routing front door
 
-**Open questions (2):**
+**Open calls for you (1):**
+- **`Q72`**: Concept & Architecture page density and standardized output-proof contract across repos
+
+**Agent housekeeping questions (1):**
 - **`Q25`** *(owner: agent)*: Fresh-user default session hook loading and sync parity
-- **`Q72`** *(owner: brian)*: Concept & Architecture page density and standardized output-proof contract across repos

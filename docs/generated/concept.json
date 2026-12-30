@@ -1,0 +1,1707 @@
+{
+  "schema": "lockstep.concept.v1",
+  "repo": "agentic-engineering-system-canonical",
+  "purpose": "**North star:** autonomous, effective coding agents.",
+  "non_goals": [
+    "**Parked for later (zero rework when unparked):** moving shared agent-harness add-ons into `src/aes_addons/`, auto-generated API contract pages, and retrofitting existing multi-file consumer repositories to 1-behavior-per-file.",
+    "**Not hosted here today:** machine-wide agent rules, background workstation timers, and workstation ops scripts (owned by `code2-workspace` and `agent-skills`), the retired 2026 prototype engine (preserved at git tag `v0.1.0`), and the retired Company Planning gates (removed December 2026).",
+    "**Shared documentation methodology:** stays owned by [wiki_methodology@0cddc6b1](https://github.com/BrianMills2718/wiki_methodology/tree/0cddc6b1d75a9dbc39019cfa2ce6183aac790cbe).",
+    "**Dated current-state observations:** live in .project-brain/now.md and REVIEW_BRIEF.md, not here."
+  ],
+  "views": [
+    {
+      "id": "lockstep_packages",
+      "title": "Which Lockstep packages may import which (acyclic DAG)",
+      "graph": {
+        "schema": "typed-graph/v1",
+        "kinds": {
+          "package": {
+            "label": "Package / Layer",
+            "color": "#2f6fb5",
+            "explain": "Enforced architectural code layer or package."
+          }
+        },
+        "layout": {
+          "direction": "DOWN",
+          "algorithm": "layered"
+        },
+        "nodes": [
+          {
+            "id": "ls_cli",
+            "label": "Lockstep CLI & shims",
+            "kind": "package",
+            "explain": "Top-level CLI dispatchers, refresh orchestrator, verify runner, and compatibility shims",
+            "parent": ""
+          },
+          {
+            "id": "ls_contracts",
+            "label": "Contracts",
+            "kind": "package",
+            "explain": "Shared stdlib-only data contracts, constants, and pure validators (lockstep.contracts)",
+            "parent": ""
+          },
+          {
+            "id": "ls_plumbing",
+            "label": "Plumbing",
+            "kind": "package",
+            "explain": "Pure shared IO, config, OpenSpec, layout, git, AST, symbol, sprawl, markdown, receipt, and hook helpers (zero domain imports)",
+            "parent": ""
+          },
+          {
+            "id": "ls_checks",
+            "label": "Checks domain",
+            "kind": "package",
+            "explain": "Core 1-behavior commit checks, acyclic projections, routing index, and status reporting (lockstep.checks_domain)",
+            "parent": ""
+          },
+          {
+            "id": "ls_guard",
+            "label": "Guard domain",
+            "kind": "package",
+            "explain": "1-behavior PreToolUse edit guard, shell target parser, session start, init, and telemetry (lockstep.guard_domain)",
+            "parent": ""
+          },
+          {
+            "id": "ls_ship",
+            "label": "Ship domain",
+            "kind": "package",
+            "explain": "1-behavior merge runner, gates, sprawl/budget checks, and regen (lockstep.ship_domain)",
+            "parent": ""
+          },
+          {
+            "id": "ls_addons",
+            "label": "Optional add-ons",
+            "kind": "package",
+            "explain": "Switchable add-ons: worktree_cleanup, plan_fidelity, full_checks, seams, feedback_triage, and semantic_spectrum (aes_addons)",
+            "parent": ""
+          }
+        ],
+        "edges": [
+          {
+            "id": "e1-ls_plumbing--ls_contracts",
+            "source": "ls_plumbing",
+            "target": "ls_contracts",
+            "label": "imports shared contracts and constants",
+            "explain": "Plumbing → Contracts: imports shared contracts and constants"
+          },
+          {
+            "id": "e2-ls_checks--ls_contracts",
+            "source": "ls_checks",
+            "target": "ls_contracts",
+            "label": "imports",
+            "explain": "Checks domain → Contracts: imports"
+          },
+          {
+            "id": "e3-ls_checks--ls_plumbing",
+            "source": "ls_checks",
+            "target": "ls_plumbing",
+            "label": "imports",
+            "explain": "Checks domain → Plumbing: imports"
+          },
+          {
+            "id": "e4-ls_guard--ls_contracts",
+            "source": "ls_guard",
+            "target": "ls_contracts",
+            "label": "imports",
+            "explain": "Guard domain → Contracts: imports"
+          },
+          {
+            "id": "e5-ls_guard--ls_plumbing",
+            "source": "ls_guard",
+            "target": "ls_plumbing",
+            "label": "imports",
+            "explain": "Guard domain → Plumbing: imports"
+          },
+          {
+            "id": "e6-ls_guard--ls_checks",
+            "source": "ls_guard",
+            "target": "ls_checks",
+            "label": "runs layout and wiki checks",
+            "explain": "Guard domain → Checks domain: runs layout and wiki checks"
+          },
+          {
+            "id": "e7-ls_ship--ls_contracts",
+            "source": "ls_ship",
+            "target": "ls_contracts",
+            "label": "imports",
+            "explain": "Ship domain → Contracts: imports"
+          },
+          {
+            "id": "e8-ls_ship--ls_plumbing",
+            "source": "ls_ship",
+            "target": "ls_plumbing",
+            "label": "imports",
+            "explain": "Ship domain → Plumbing: imports"
+          },
+          {
+            "id": "e9-ls_ship--ls_checks",
+            "source": "ls_ship",
+            "target": "ls_checks",
+            "label": "runs docstring sync checks",
+            "explain": "Ship domain → Checks domain: runs docstring sync checks"
+          },
+          {
+            "id": "e10-ls_addons--ls_contracts",
+            "source": "ls_addons",
+            "target": "ls_contracts",
+            "label": "imports shared contracts",
+            "explain": "Optional add-ons → Contracts: imports shared contracts"
+          },
+          {
+            "id": "e11-ls_addons--ls_plumbing",
+            "source": "ls_addons",
+            "target": "ls_plumbing",
+            "label": "uses shared plumbing helpers",
+            "explain": "Optional add-ons → Plumbing: uses shared plumbing helpers"
+          },
+          {
+            "id": "e12-ls_addons--ls_checks",
+            "source": "ls_addons",
+            "target": "ls_checks",
+            "label": "reads trace & status reports",
+            "explain": "Optional add-ons → Checks domain: reads trace & status reports"
+          },
+          {
+            "id": "e13-ls_cli--ls_contracts",
+            "source": "ls_cli",
+            "target": "ls_contracts",
+            "label": "imports",
+            "explain": "Lockstep CLI & shims → Contracts: imports"
+          },
+          {
+            "id": "e14-ls_cli--ls_plumbing",
+            "source": "ls_cli",
+            "target": "ls_plumbing",
+            "label": "imports",
+            "explain": "Lockstep CLI & shims → Plumbing: imports"
+          },
+          {
+            "id": "e15-ls_cli--ls_checks",
+            "source": "ls_cli",
+            "target": "ls_checks",
+            "label": "imports",
+            "explain": "Lockstep CLI & shims → Checks domain: imports"
+          },
+          {
+            "id": "e16-ls_cli--ls_guard",
+            "source": "ls_cli",
+            "target": "ls_guard",
+            "label": "imports",
+            "explain": "Lockstep CLI & shims → Guard domain: imports"
+          },
+          {
+            "id": "e17-ls_cli--ls_ship",
+            "source": "ls_cli",
+            "target": "ls_ship",
+            "label": "imports",
+            "explain": "Lockstep CLI & shims → Ship domain: imports"
+          },
+          {
+            "id": "e18-ls_cli--ls_addons",
+            "source": "ls_cli",
+            "target": "ls_addons",
+            "label": "dispatches optional add-on commands",
+            "explain": "Lockstep CLI & shims → Optional add-ons: dispatches optional add-on commands"
+          }
+        ]
+      }
+    },
+    {
+      "id": "checks_projections",
+      "title": "Core checks domain acyclic projection pipeline (lockstep.checks_domain)",
+      "graph": {
+        "schema": "typed-graph/v1",
+        "kinds": {
+          "behavior": {
+            "label": "Behavior Module",
+            "color": "#1d7a8a",
+            "explain": "Single-behavior governed module nested inside a domain layer."
+          }
+        },
+        "layout": {
+          "direction": "DOWN",
+          "algorithm": "layered"
+        },
+        "nodes": [
+          {
+            "id": "ls_checks.project_docstrings",
+            "label": "Project docstrings",
+            "kind": "behavior",
+            "explain": "Project docstrings",
+            "parent": "ls_checks"
+          },
+          {
+            "id": "ls_checks.project_facts",
+            "label": "Project facts",
+            "kind": "behavior",
+            "explain": "Project facts",
+            "parent": "ls_checks"
+          },
+          {
+            "id": "ls_checks.project_wiki",
+            "label": "Project wiki & catalog",
+            "kind": "behavior",
+            "explain": "Project wiki & catalog",
+            "parent": "ls_checks"
+          },
+          {
+            "id": "ls_checks.routing_index",
+            "label": "Routing index",
+            "kind": "behavior",
+            "explain": "Routing index",
+            "parent": "ls_checks"
+          },
+          {
+            "id": "ls_checks.status_report",
+            "label": "Status report",
+            "kind": "behavior",
+            "explain": "Status report",
+            "parent": "ls_checks"
+          },
+          {
+            "id": "ls_checks.check_arch",
+            "label": "Arch check",
+            "kind": "behavior",
+            "explain": "Arch check",
+            "parent": "ls_checks"
+          },
+          {
+            "id": "ls_checks.check_docs",
+            "label": "Docs check",
+            "kind": "behavior",
+            "explain": "Docs check",
+            "parent": "ls_checks"
+          },
+          {
+            "id": "ls_checks.check_trace",
+            "label": "Trace check",
+            "kind": "behavior",
+            "explain": "Trace check",
+            "parent": "ls_checks"
+          },
+          {
+            "id": "ls_checks.check_sources",
+            "label": "Sources check",
+            "kind": "behavior",
+            "explain": "Sources check",
+            "parent": "ls_checks"
+          }
+        ],
+        "edges": [
+          {
+            "id": "e1-ls_checks.status_report--ls_checks.check_trace",
+            "source": "ls_checks.status_report",
+            "target": "ls_checks.check_trace",
+            "label": "computes requirement coverage",
+            "explain": "Status report → Trace check: computes requirement coverage"
+          },
+          {
+            "id": "e2-ls_checks.status_report--ls_checks.check_sources",
+            "source": "ls_checks.status_report",
+            "target": "ls_checks.check_sources",
+            "label": "reads decision sources",
+            "explain": "Status report → Sources check: reads decision sources"
+          },
+          {
+            "id": "e3-ls_checks.project_wiki--ls_checks.check_arch",
+            "source": "ls_checks.project_wiki",
+            "target": "ls_checks.check_arch",
+            "label": "checks arc42 diagram markers",
+            "explain": "Project wiki & catalog → Arch check: checks arc42 diagram markers"
+          },
+          {
+            "id": "e4-ls_checks.project_wiki--ls_checks.status_report",
+            "source": "ls_checks.project_wiki",
+            "target": "ls_checks.status_report",
+            "label": "formats checkout results page",
+            "explain": "Project wiki & catalog → Status report: formats checkout results page"
+          },
+          {
+            "id": "e5-ls_checks.routing_index--ls_checks.project_wiki",
+            "source": "ls_checks.routing_index",
+            "target": "ls_checks.project_wiki",
+            "label": "renders flow map & file metadata",
+            "explain": "Routing index → Project wiki & catalog: renders flow map & file metadata"
+          },
+          {
+            "id": "e6-ls_checks.routing_index--ls_checks.status_report",
+            "source": "ls_checks.routing_index",
+            "target": "ls_checks.status_report",
+            "label": "computes capability coverage",
+            "explain": "Routing index → Status report: computes capability coverage"
+          },
+          {
+            "id": "e7-ls_checks.check_docs--ls_checks.routing_index",
+            "source": "ls_checks.check_docs",
+            "target": "ls_checks.routing_index",
+            "label": "validates docstring Status: lines",
+            "explain": "Docs check → Routing index: validates docstring Status: lines"
+          },
+          {
+            "id": "e8-ls_checks.project_docstrings--ls_checks.project_facts",
+            "source": "ls_checks.project_docstrings",
+            "target": "ls_checks.project_facts",
+            "label": "renders declared fact blocks",
+            "explain": "Project docstrings → Project facts: renders declared fact blocks"
+          },
+          {
+            "id": "e9-ls_checks.project_docstrings--ls_checks.project_wiki",
+            "source": "ls_checks.project_docstrings",
+            "target": "ls_checks.project_wiki",
+            "label": "renders file catalog & results",
+            "explain": "Project docstrings → Project wiki & catalog: renders file catalog & results"
+          },
+          {
+            "id": "e10-ls_checks.project_docstrings--ls_checks.routing_index",
+            "source": "ls_checks.project_docstrings",
+            "target": "ls_checks.routing_index",
+            "label": "renders docs/INDEX.md",
+            "explain": "Project docstrings → Routing index: renders docs/INDEX.md"
+          },
+          {
+            "id": "e11-ls_checks.project_docstrings--ls_checks.status_report",
+            "source": "ls_checks.project_docstrings",
+            "target": "ls_checks.status_report",
+            "label": "renders plan coverage blocks",
+            "explain": "Project docstrings → Status report: renders plan coverage blocks"
+          }
+        ]
+      }
+    },
+    {
+      "id": "guard_behaviors",
+      "title": "Guard domain behavior dependencies (lockstep.guard_domain)",
+      "graph": {
+        "schema": "typed-graph/v1",
+        "kinds": {
+          "behavior": {
+            "label": "Behavior Module",
+            "color": "#1d7a8a",
+            "explain": "Single-behavior governed module nested inside a domain layer."
+          }
+        },
+        "layout": {
+          "direction": "DOWN",
+          "algorithm": "layered"
+        },
+        "nodes": [
+          {
+            "id": "ls_guard.edit_guard",
+            "label": "Edit guard",
+            "kind": "behavior",
+            "explain": "Edit guard",
+            "parent": "ls_guard"
+          },
+          {
+            "id": "ls_guard.shell_targets",
+            "label": "Shell targets",
+            "kind": "behavior",
+            "explain": "Shell targets",
+            "parent": "ls_guard"
+          },
+          {
+            "id": "ls_guard.init_repo",
+            "label": "Init repo",
+            "kind": "behavior",
+            "explain": "Init repo",
+            "parent": "ls_guard"
+          },
+          {
+            "id": "ls_guard.session_start",
+            "label": "Session start",
+            "kind": "behavior",
+            "explain": "Session start",
+            "parent": "ls_guard"
+          },
+          {
+            "id": "ls_guard.hook_telemetry",
+            "label": "Hook telemetry",
+            "kind": "behavior",
+            "explain": "Hook telemetry",
+            "parent": "ls_guard"
+          },
+          {
+            "id": "ls_guard.repo_doctor",
+            "label": "Repo doctor & upgrade",
+            "kind": "behavior",
+            "explain": "Repo doctor & upgrade",
+            "parent": "ls_guard"
+          },
+          {
+            "id": "ls_guard.file_brief",
+            "label": "File brief handover",
+            "kind": "behavior",
+            "explain": "File brief handover",
+            "parent": "ls_guard"
+          }
+        ],
+        "edges": [
+          {
+            "id": "e1-ls_guard.edit_guard--ls_guard.shell_targets",
+            "source": "ls_guard.edit_guard",
+            "target": "ls_guard.shell_targets",
+            "label": "parses shell write paths",
+            "explain": "Edit guard → Shell targets: parses shell write paths"
+          },
+          {
+            "id": "e2-ls_guard.edit_guard--ls_guard.hook_telemetry",
+            "source": "ls_guard.edit_guard",
+            "target": "ls_guard.hook_telemetry",
+            "label": "records hook decisions",
+            "explain": "Edit guard → Hook telemetry: records hook decisions"
+          },
+          {
+            "id": "e3-ls_guard.edit_guard--ls_guard.file_brief",
+            "source": "ls_guard.edit_guard",
+            "target": "ls_guard.file_brief",
+            "label": "emits once-per-session file brief",
+            "explain": "Edit guard → File brief handover: emits once-per-session file brief"
+          },
+          {
+            "id": "e4-ls_guard.file_brief--ls_guard.hook_telemetry",
+            "source": "ls_guard.file_brief",
+            "target": "ls_guard.hook_telemetry",
+            "label": "stores per-session dedupe state",
+            "explain": "File brief handover → Hook telemetry: stores per-session dedupe state"
+          },
+          {
+            "id": "e5-ls_guard.session_start--ls_guard.hook_telemetry",
+            "source": "ls_guard.session_start",
+            "target": "ls_guard.hook_telemetry",
+            "label": "records session starts",
+            "explain": "Session start → Hook telemetry: records session starts"
+          },
+          {
+            "id": "e6-ls_guard.repo_doctor--ls_guard.init_repo",
+            "source": "ls_guard.repo_doctor",
+            "target": "ls_guard.init_repo",
+            "label": "reuses canonical source URL & default pin",
+            "explain": "Repo doctor & upgrade → Init repo: reuses canonical source URL & default pin"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ship_behaviors",
+      "title": "Ship domain behavior dependencies (lockstep.ship_domain)",
+      "graph": {
+        "schema": "typed-graph/v1",
+        "kinds": {
+          "behavior": {
+            "label": "Behavior Module",
+            "color": "#1d7a8a",
+            "explain": "Single-behavior governed module nested inside a domain layer."
+          }
+        },
+        "layout": {
+          "direction": "DOWN",
+          "algorithm": "layered"
+        },
+        "nodes": [
+          {
+            "id": "ls_ship.ship_merge",
+            "label": "Ship merge",
+            "kind": "behavior",
+            "explain": "Ship merge",
+            "parent": "ls_ship"
+          },
+          {
+            "id": "ls_ship.ship_fast_lane",
+            "label": "Fast lane",
+            "kind": "behavior",
+            "explain": "Fast lane",
+            "parent": "ls_ship"
+          },
+          {
+            "id": "ls_ship.ship_check_choice",
+            "label": "Check choice",
+            "kind": "behavior",
+            "explain": "Check choice",
+            "parent": "ls_ship"
+          },
+          {
+            "id": "ls_ship.ship_budget",
+            "label": "Check budget",
+            "kind": "behavior",
+            "explain": "Check budget",
+            "parent": "ls_ship"
+          },
+          {
+            "id": "ls_ship.ship_regen",
+            "label": "Auto regen",
+            "kind": "behavior",
+            "explain": "Auto regen",
+            "parent": "ls_ship"
+          },
+          {
+            "id": "ls_ship.ship_status",
+            "label": "Commit status",
+            "kind": "behavior",
+            "explain": "Commit status",
+            "parent": "ls_ship"
+          },
+          {
+            "id": "ls_ship.ship_sprawl",
+            "label": "Sprawl gate",
+            "kind": "behavior",
+            "explain": "Sprawl gate",
+            "parent": "ls_ship"
+          },
+          {
+            "id": "ls_ship.contract_lock",
+            "label": "Contract lock",
+            "kind": "behavior",
+            "explain": "Contract lock",
+            "parent": "ls_ship"
+          },
+          {
+            "id": "ls_ship.criteria_coverage",
+            "label": "Criteria coverage",
+            "kind": "behavior",
+            "explain": "Criteria coverage",
+            "parent": "ls_ship"
+          },
+          {
+            "id": "ls_ship.privacy_gate",
+            "label": "Privacy gate",
+            "kind": "behavior",
+            "explain": "Privacy gate",
+            "parent": "ls_ship"
+          },
+          {
+            "id": "ls_ship.intent_gate",
+            "label": "Intent gate",
+            "kind": "behavior",
+            "explain": "Intent gate",
+            "parent": "ls_ship"
+          },
+          {
+            "id": "ls_ship.prior_art",
+            "label": "Prior art",
+            "kind": "behavior",
+            "explain": "Prior art",
+            "parent": "ls_ship"
+          }
+        ],
+        "edges": [
+          {
+            "id": "e1-ls_ship.ship_merge--ls_ship.ship_fast_lane",
+            "source": "ls_ship.ship_merge",
+            "target": "ls_ship.ship_fast_lane",
+            "label": "uses doc fast-lane & PR retry",
+            "explain": "Ship merge → Fast lane: uses doc fast-lane & PR retry"
+          },
+          {
+            "id": "e2-ls_ship.ship_merge--ls_ship.ship_check_choice",
+            "source": "ls_ship.ship_merge",
+            "target": "ls_ship.ship_check_choice",
+            "label": "chooses committed check",
+            "explain": "Ship merge → Check choice: chooses committed check"
+          },
+          {
+            "id": "e3-ls_ship.ship_merge--ls_ship.ship_budget",
+            "source": "ls_ship.ship_merge",
+            "target": "ls_ship.ship_budget",
+            "label": "reports check timing budget",
+            "explain": "Ship merge → Check budget: reports check timing budget"
+          },
+          {
+            "id": "e4-ls_ship.ship_merge--ls_ship.ship_regen",
+            "source": "ls_ship.ship_merge",
+            "target": "ls_ship.ship_regen",
+            "label": "auto-regenerates stale docs",
+            "explain": "Ship merge → Auto regen: auto-regenerates stale docs"
+          },
+          {
+            "id": "e5-ls_ship.ship_merge--ls_ship.ship_status",
+            "source": "ls_ship.ship_merge",
+            "target": "ls_ship.ship_status",
+            "label": "posts commit status",
+            "explain": "Ship merge → Commit status: posts commit status"
+          },
+          {
+            "id": "e6-ls_ship.ship_merge--ls_ship.ship_sprawl",
+            "source": "ls_ship.ship_merge",
+            "target": "ls_ship.ship_sprawl",
+            "label": "enforces line & unused caps",
+            "explain": "Ship merge → Sprawl gate: enforces line & unused caps"
+          },
+          {
+            "id": "e7-ls_ship.ship_merge--ls_ship.contract_lock",
+            "source": "ls_ship.ship_merge",
+            "target": "ls_ship.contract_lock",
+            "label": "enforces deletion guards",
+            "explain": "Ship merge → Contract lock: enforces deletion guards"
+          },
+          {
+            "id": "e8-ls_ship.ship_merge--ls_ship.privacy_gate",
+            "source": "ls_ship.ship_merge",
+            "target": "ls_ship.privacy_gate",
+            "label": "enforces public privacy read",
+            "explain": "Ship merge → Privacy gate: enforces public privacy read"
+          },
+          {
+            "id": "e9-ls_ship.ship_merge--ls_ship.intent_gate",
+            "source": "ls_ship.ship_merge",
+            "target": "ls_ship.intent_gate",
+            "label": "enforces intent alignment",
+            "explain": "Ship merge → Intent gate: enforces intent alignment"
+          },
+          {
+            "id": "e10-ls_ship.ship_merge--ls_ship.prior_art",
+            "source": "ls_ship.ship_merge",
+            "target": "ls_ship.prior_art",
+            "label": "enforces OpenSpec prior art",
+            "explain": "Ship merge → Prior art: enforces OpenSpec prior art"
+          },
+          {
+            "id": "e11-ls_ship.contract_lock--ls_ship.criteria_coverage",
+            "source": "ls_ship.contract_lock",
+            "target": "ls_ship.criteria_coverage",
+            "label": "runs criteria coverage guard",
+            "explain": "Contract lock → Criteria coverage: runs criteria coverage guard"
+          },
+          {
+            "id": "e12-ls_ship.ship_check_choice--ls_ship.ship_status",
+            "source": "ls_ship.ship_check_choice",
+            "target": "ls_ship.ship_status",
+            "label": "checks branch ruleset status",
+            "explain": "Check choice → Commit status: checks branch ruleset status"
+          }
+        ]
+      }
+    },
+    {
+      "id": "all_components",
+      "title": "All Components (Full Detail)",
+      "graph": {
+        "schema": "typed-graph/v1",
+        "kinds": {
+          "behavior": {
+            "label": "Behavior Module",
+            "color": "#1d7a8a",
+            "explain": "Single-behavior governed module nested inside a domain layer."
+          },
+          "package": {
+            "label": "Package / Layer",
+            "color": "#2f6fb5",
+            "explain": "Enforced architectural code layer or package."
+          }
+        },
+        "layout": {
+          "direction": "RIGHT",
+          "algorithm": "layered"
+        },
+        "nodes": [
+          {
+            "id": "ls_cli",
+            "label": "Lockstep CLI & shims",
+            "kind": "package",
+            "explain": "Top-level CLI dispatchers, refresh orchestrator, verify runner, and compatibility shims",
+            "parent": ""
+          },
+          {
+            "id": "ls_cli.cli_entry",
+            "label": "CLI entrypoint",
+            "kind": "behavior",
+            "explain": "CLI entrypoint",
+            "parent": "ls_cli"
+          },
+          {
+            "id": "ls_cli.checks_cli",
+            "label": "Checks CLI dispatcher",
+            "kind": "behavior",
+            "explain": "Checks CLI dispatcher",
+            "parent": "ls_cli"
+          },
+          {
+            "id": "ls_cli.refresh_cli",
+            "label": "Refresh CLI orchestrator",
+            "kind": "behavior",
+            "explain": "Refresh CLI orchestrator",
+            "parent": "ls_cli"
+          },
+          {
+            "id": "ls_cli.verify_cli",
+            "label": "Verify runner",
+            "kind": "behavior",
+            "explain": "Verify runner",
+            "parent": "ls_cli"
+          },
+          {
+            "id": "ls_contracts",
+            "label": "Contracts",
+            "kind": "package",
+            "explain": "Shared stdlib-only data contracts, constants, and pure validators (lockstep.contracts)",
+            "parent": ""
+          },
+          {
+            "id": "ls_plumbing",
+            "label": "Plumbing",
+            "kind": "package",
+            "explain": "Pure shared IO, config, OpenSpec, layout, git, AST, symbol, sprawl, markdown, receipt, and hook helpers (zero domain imports)",
+            "parent": ""
+          },
+          {
+            "id": "ls_checks",
+            "label": "Checks domain",
+            "kind": "package",
+            "explain": "Core 1-behavior commit checks, acyclic projections, routing index, and status reporting (lockstep.checks_domain)",
+            "parent": ""
+          },
+          {
+            "id": "ls_checks.check_arch",
+            "label": "Arch check",
+            "kind": "behavior",
+            "explain": "Arch check",
+            "parent": "ls_checks"
+          },
+          {
+            "id": "ls_checks.check_docs",
+            "label": "Docs check",
+            "kind": "behavior",
+            "explain": "Docs check",
+            "parent": "ls_checks"
+          },
+          {
+            "id": "ls_checks.check_layout",
+            "label": "Layout check",
+            "kind": "behavior",
+            "explain": "Layout check",
+            "parent": "ls_checks"
+          },
+          {
+            "id": "ls_checks.check_maintainability",
+            "label": "Maintainability check",
+            "kind": "behavior",
+            "explain": "Maintainability check",
+            "parent": "ls_checks"
+          },
+          {
+            "id": "ls_checks.check_show",
+            "label": "Show & parts",
+            "kind": "behavior",
+            "explain": "Show & parts",
+            "parent": "ls_checks"
+          },
+          {
+            "id": "ls_checks.check_sources",
+            "label": "Sources check",
+            "kind": "behavior",
+            "explain": "Sources check",
+            "parent": "ls_checks"
+          },
+          {
+            "id": "ls_checks.check_trace",
+            "label": "Trace check",
+            "kind": "behavior",
+            "explain": "Trace check",
+            "parent": "ls_checks"
+          },
+          {
+            "id": "ls_checks.project_docstrings",
+            "label": "Project docstrings",
+            "kind": "behavior",
+            "explain": "Project docstrings",
+            "parent": "ls_checks"
+          },
+          {
+            "id": "ls_checks.project_facts",
+            "label": "Project facts",
+            "kind": "behavior",
+            "explain": "Project facts",
+            "parent": "ls_checks"
+          },
+          {
+            "id": "ls_checks.project_wiki",
+            "label": "Project wiki & catalog",
+            "kind": "behavior",
+            "explain": "Project wiki & catalog",
+            "parent": "ls_checks"
+          },
+          {
+            "id": "ls_checks.pytest_plugin",
+            "label": "Pytest plugin",
+            "kind": "behavior",
+            "explain": "Pytest plugin",
+            "parent": "ls_checks"
+          },
+          {
+            "id": "ls_checks.routing_index",
+            "label": "Routing index",
+            "kind": "behavior",
+            "explain": "Routing index",
+            "parent": "ls_checks"
+          },
+          {
+            "id": "ls_checks.status_report",
+            "label": "Status report",
+            "kind": "behavior",
+            "explain": "Status report",
+            "parent": "ls_checks"
+          },
+          {
+            "id": "ls_guard",
+            "label": "Guard domain",
+            "kind": "package",
+            "explain": "1-behavior PreToolUse edit guard, shell target parser, session start, init, and telemetry (lockstep.guard_domain)",
+            "parent": ""
+          },
+          {
+            "id": "ls_guard.edit_guard",
+            "label": "Edit guard",
+            "kind": "behavior",
+            "explain": "Edit guard",
+            "parent": "ls_guard"
+          },
+          {
+            "id": "ls_guard.shell_targets",
+            "label": "Shell targets",
+            "kind": "behavior",
+            "explain": "Shell targets",
+            "parent": "ls_guard"
+          },
+          {
+            "id": "ls_guard.init_repo",
+            "label": "Init repo",
+            "kind": "behavior",
+            "explain": "Init repo",
+            "parent": "ls_guard"
+          },
+          {
+            "id": "ls_guard.session_start",
+            "label": "Session start",
+            "kind": "behavior",
+            "explain": "Session start",
+            "parent": "ls_guard"
+          },
+          {
+            "id": "ls_guard.hook_telemetry",
+            "label": "Hook telemetry",
+            "kind": "behavior",
+            "explain": "Hook telemetry",
+            "parent": "ls_guard"
+          },
+          {
+            "id": "ls_guard.repo_doctor",
+            "label": "Repo doctor & upgrade",
+            "kind": "behavior",
+            "explain": "Repo doctor & upgrade",
+            "parent": "ls_guard"
+          },
+          {
+            "id": "ls_guard.file_brief",
+            "label": "File brief handover",
+            "kind": "behavior",
+            "explain": "File brief handover",
+            "parent": "ls_guard"
+          },
+          {
+            "id": "ls_ship",
+            "label": "Ship domain",
+            "kind": "package",
+            "explain": "1-behavior merge runner, gates, sprawl/budget checks, and regen (lockstep.ship_domain)",
+            "parent": ""
+          },
+          {
+            "id": "ls_ship.ship_merge",
+            "label": "Ship merge",
+            "kind": "behavior",
+            "explain": "Ship merge",
+            "parent": "ls_ship"
+          },
+          {
+            "id": "ls_ship.ship_fast_lane",
+            "label": "Fast lane",
+            "kind": "behavior",
+            "explain": "Fast lane",
+            "parent": "ls_ship"
+          },
+          {
+            "id": "ls_ship.ship_check_choice",
+            "label": "Check choice",
+            "kind": "behavior",
+            "explain": "Check choice",
+            "parent": "ls_ship"
+          },
+          {
+            "id": "ls_ship.ship_budget",
+            "label": "Check budget",
+            "kind": "behavior",
+            "explain": "Check budget",
+            "parent": "ls_ship"
+          },
+          {
+            "id": "ls_ship.ship_regen",
+            "label": "Auto regen",
+            "kind": "behavior",
+            "explain": "Auto regen",
+            "parent": "ls_ship"
+          },
+          {
+            "id": "ls_ship.ship_status",
+            "label": "Commit status",
+            "kind": "behavior",
+            "explain": "Commit status",
+            "parent": "ls_ship"
+          },
+          {
+            "id": "ls_ship.ship_sprawl",
+            "label": "Sprawl gate",
+            "kind": "behavior",
+            "explain": "Sprawl gate",
+            "parent": "ls_ship"
+          },
+          {
+            "id": "ls_ship.contract_lock",
+            "label": "Contract lock",
+            "kind": "behavior",
+            "explain": "Contract lock",
+            "parent": "ls_ship"
+          },
+          {
+            "id": "ls_ship.criteria_coverage",
+            "label": "Criteria coverage",
+            "kind": "behavior",
+            "explain": "Criteria coverage",
+            "parent": "ls_ship"
+          },
+          {
+            "id": "ls_ship.privacy_gate",
+            "label": "Privacy gate",
+            "kind": "behavior",
+            "explain": "Privacy gate",
+            "parent": "ls_ship"
+          },
+          {
+            "id": "ls_ship.intent_gate",
+            "label": "Intent gate",
+            "kind": "behavior",
+            "explain": "Intent gate",
+            "parent": "ls_ship"
+          },
+          {
+            "id": "ls_ship.prior_art",
+            "label": "Prior art",
+            "kind": "behavior",
+            "explain": "Prior art",
+            "parent": "ls_ship"
+          },
+          {
+            "id": "ls_addons",
+            "label": "Optional add-ons",
+            "kind": "package",
+            "explain": "Switchable add-ons: worktree_cleanup, plan_fidelity, full_checks, seams, feedback_triage, and semantic_spectrum (aes_addons)",
+            "parent": ""
+          }
+        ],
+        "edges": [
+          {
+            "id": "e1-ls_plumbing--ls_contracts",
+            "source": "ls_plumbing",
+            "target": "ls_contracts",
+            "label": "imports shared contracts and constants",
+            "explain": "Plumbing → Contracts: imports shared contracts and constants"
+          },
+          {
+            "id": "e2-ls_checks--ls_contracts",
+            "source": "ls_checks",
+            "target": "ls_contracts",
+            "label": "imports",
+            "explain": "Checks domain → Contracts: imports"
+          },
+          {
+            "id": "e3-ls_checks--ls_plumbing",
+            "source": "ls_checks",
+            "target": "ls_plumbing",
+            "label": "imports",
+            "explain": "Checks domain → Plumbing: imports"
+          },
+          {
+            "id": "e4-ls_guard--ls_contracts",
+            "source": "ls_guard",
+            "target": "ls_contracts",
+            "label": "imports",
+            "explain": "Guard domain → Contracts: imports"
+          },
+          {
+            "id": "e5-ls_guard--ls_plumbing",
+            "source": "ls_guard",
+            "target": "ls_plumbing",
+            "label": "imports",
+            "explain": "Guard domain → Plumbing: imports"
+          },
+          {
+            "id": "e6-ls_guard--ls_checks",
+            "source": "ls_guard",
+            "target": "ls_checks",
+            "label": "runs layout and wiki checks",
+            "explain": "Guard domain → Checks domain: runs layout and wiki checks"
+          },
+          {
+            "id": "e7-ls_ship--ls_contracts",
+            "source": "ls_ship",
+            "target": "ls_contracts",
+            "label": "imports",
+            "explain": "Ship domain → Contracts: imports"
+          },
+          {
+            "id": "e8-ls_ship--ls_plumbing",
+            "source": "ls_ship",
+            "target": "ls_plumbing",
+            "label": "imports",
+            "explain": "Ship domain → Plumbing: imports"
+          },
+          {
+            "id": "e9-ls_ship--ls_checks",
+            "source": "ls_ship",
+            "target": "ls_checks",
+            "label": "runs docstring sync checks",
+            "explain": "Ship domain → Checks domain: runs docstring sync checks"
+          },
+          {
+            "id": "e10-ls_addons--ls_contracts",
+            "source": "ls_addons",
+            "target": "ls_contracts",
+            "label": "imports shared contracts",
+            "explain": "Optional add-ons → Contracts: imports shared contracts"
+          },
+          {
+            "id": "e11-ls_addons--ls_plumbing",
+            "source": "ls_addons",
+            "target": "ls_plumbing",
+            "label": "uses shared plumbing helpers",
+            "explain": "Optional add-ons → Plumbing: uses shared plumbing helpers"
+          },
+          {
+            "id": "e12-ls_addons--ls_checks",
+            "source": "ls_addons",
+            "target": "ls_checks",
+            "label": "reads trace & status reports",
+            "explain": "Optional add-ons → Checks domain: reads trace & status reports"
+          },
+          {
+            "id": "e13-ls_cli--ls_contracts",
+            "source": "ls_cli",
+            "target": "ls_contracts",
+            "label": "imports",
+            "explain": "Lockstep CLI & shims → Contracts: imports"
+          },
+          {
+            "id": "e14-ls_cli--ls_plumbing",
+            "source": "ls_cli",
+            "target": "ls_plumbing",
+            "label": "imports",
+            "explain": "Lockstep CLI & shims → Plumbing: imports"
+          },
+          {
+            "id": "e15-ls_cli--ls_checks",
+            "source": "ls_cli",
+            "target": "ls_checks",
+            "label": "imports",
+            "explain": "Lockstep CLI & shims → Checks domain: imports"
+          },
+          {
+            "id": "e16-ls_cli--ls_guard",
+            "source": "ls_cli",
+            "target": "ls_guard",
+            "label": "imports",
+            "explain": "Lockstep CLI & shims → Guard domain: imports"
+          },
+          {
+            "id": "e17-ls_cli--ls_ship",
+            "source": "ls_cli",
+            "target": "ls_ship",
+            "label": "imports",
+            "explain": "Lockstep CLI & shims → Ship domain: imports"
+          },
+          {
+            "id": "e18-ls_cli--ls_addons",
+            "source": "ls_cli",
+            "target": "ls_addons",
+            "label": "dispatches optional add-on commands",
+            "explain": "Lockstep CLI & shims → Optional add-ons: dispatches optional add-on commands"
+          },
+          {
+            "id": "e19-ls_cli.cli_entry--ls_cli.checks_cli",
+            "source": "ls_cli.cli_entry",
+            "target": "ls_cli.checks_cli",
+            "label": "dispatches check subcommands",
+            "explain": "CLI entrypoint → Checks CLI dispatcher: dispatches check subcommands"
+          },
+          {
+            "id": "e20-ls_cli.cli_entry--ls_cli.refresh_cli",
+            "source": "ls_cli.cli_entry",
+            "target": "ls_cli.refresh_cli",
+            "label": "dispatches refresh subcommand",
+            "explain": "CLI entrypoint → Refresh CLI orchestrator: dispatches refresh subcommand"
+          },
+          {
+            "id": "e21-ls_checks.status_report--ls_checks.check_trace",
+            "source": "ls_checks.status_report",
+            "target": "ls_checks.check_trace",
+            "label": "computes requirement coverage",
+            "explain": "Status report → Trace check: computes requirement coverage"
+          },
+          {
+            "id": "e22-ls_checks.status_report--ls_checks.check_sources",
+            "source": "ls_checks.status_report",
+            "target": "ls_checks.check_sources",
+            "label": "reads decision sources",
+            "explain": "Status report → Sources check: reads decision sources"
+          },
+          {
+            "id": "e23-ls_checks.check_show--ls_checks.status_report",
+            "source": "ls_checks.check_show",
+            "target": "ls_checks.status_report",
+            "label": "renders requirement status",
+            "explain": "Show & parts → Status report: renders requirement status"
+          },
+          {
+            "id": "e24-ls_checks.project_wiki--ls_checks.check_arch",
+            "source": "ls_checks.project_wiki",
+            "target": "ls_checks.check_arch",
+            "label": "checks arc42 diagram markers",
+            "explain": "Project wiki & catalog → Arch check: checks arc42 diagram markers"
+          },
+          {
+            "id": "e25-ls_checks.project_wiki--ls_checks.status_report",
+            "source": "ls_checks.project_wiki",
+            "target": "ls_checks.status_report",
+            "label": "formats checkout results page",
+            "explain": "Project wiki & catalog → Status report: formats checkout results page"
+          },
+          {
+            "id": "e26-ls_checks.routing_index--ls_checks.project_wiki",
+            "source": "ls_checks.routing_index",
+            "target": "ls_checks.project_wiki",
+            "label": "renders flow map & file metadata",
+            "explain": "Routing index → Project wiki & catalog: renders flow map & file metadata"
+          },
+          {
+            "id": "e27-ls_checks.routing_index--ls_checks.status_report",
+            "source": "ls_checks.routing_index",
+            "target": "ls_checks.status_report",
+            "label": "computes capability coverage",
+            "explain": "Routing index → Status report: computes capability coverage"
+          },
+          {
+            "id": "e28-ls_checks.check_docs--ls_checks.routing_index",
+            "source": "ls_checks.check_docs",
+            "target": "ls_checks.routing_index",
+            "label": "validates docstring Status: lines",
+            "explain": "Docs check → Routing index: validates docstring Status: lines"
+          },
+          {
+            "id": "e29-ls_checks.project_docstrings--ls_checks.project_facts",
+            "source": "ls_checks.project_docstrings",
+            "target": "ls_checks.project_facts",
+            "label": "renders declared fact blocks",
+            "explain": "Project docstrings → Project facts: renders declared fact blocks"
+          },
+          {
+            "id": "e30-ls_checks.project_docstrings--ls_checks.project_wiki",
+            "source": "ls_checks.project_docstrings",
+            "target": "ls_checks.project_wiki",
+            "label": "renders file catalog & results",
+            "explain": "Project docstrings → Project wiki & catalog: renders file catalog & results"
+          },
+          {
+            "id": "e31-ls_checks.project_docstrings--ls_checks.routing_index",
+            "source": "ls_checks.project_docstrings",
+            "target": "ls_checks.routing_index",
+            "label": "renders docs/INDEX.md",
+            "explain": "Project docstrings → Routing index: renders docs/INDEX.md"
+          },
+          {
+            "id": "e32-ls_checks.project_docstrings--ls_checks.status_report",
+            "source": "ls_checks.project_docstrings",
+            "target": "ls_checks.status_report",
+            "label": "renders plan coverage blocks",
+            "explain": "Project docstrings → Status report: renders plan coverage blocks"
+          },
+          {
+            "id": "e33-ls_guard.edit_guard--ls_guard.shell_targets",
+            "source": "ls_guard.edit_guard",
+            "target": "ls_guard.shell_targets",
+            "label": "parses shell write paths",
+            "explain": "Edit guard → Shell targets: parses shell write paths"
+          },
+          {
+            "id": "e34-ls_guard.edit_guard--ls_guard.hook_telemetry",
+            "source": "ls_guard.edit_guard",
+            "target": "ls_guard.hook_telemetry",
+            "label": "records hook decisions",
+            "explain": "Edit guard → Hook telemetry: records hook decisions"
+          },
+          {
+            "id": "e35-ls_guard.edit_guard--ls_guard.file_brief",
+            "source": "ls_guard.edit_guard",
+            "target": "ls_guard.file_brief",
+            "label": "emits once-per-session file brief",
+            "explain": "Edit guard → File brief handover: emits once-per-session file brief"
+          },
+          {
+            "id": "e36-ls_guard.file_brief--ls_guard.hook_telemetry",
+            "source": "ls_guard.file_brief",
+            "target": "ls_guard.hook_telemetry",
+            "label": "stores per-session dedupe state",
+            "explain": "File brief handover → Hook telemetry: stores per-session dedupe state"
+          },
+          {
+            "id": "e37-ls_guard.session_start--ls_guard.hook_telemetry",
+            "source": "ls_guard.session_start",
+            "target": "ls_guard.hook_telemetry",
+            "label": "records session starts",
+            "explain": "Session start → Hook telemetry: records session starts"
+          },
+          {
+            "id": "e38-ls_guard.repo_doctor--ls_guard.init_repo",
+            "source": "ls_guard.repo_doctor",
+            "target": "ls_guard.init_repo",
+            "label": "reuses canonical source URL & default pin",
+            "explain": "Repo doctor & upgrade → Init repo: reuses canonical source URL & default pin"
+          },
+          {
+            "id": "e39-ls_ship.ship_merge--ls_ship.ship_fast_lane",
+            "source": "ls_ship.ship_merge",
+            "target": "ls_ship.ship_fast_lane",
+            "label": "uses doc fast-lane & PR retry",
+            "explain": "Ship merge → Fast lane: uses doc fast-lane & PR retry"
+          },
+          {
+            "id": "e40-ls_ship.ship_merge--ls_ship.ship_check_choice",
+            "source": "ls_ship.ship_merge",
+            "target": "ls_ship.ship_check_choice",
+            "label": "chooses committed check",
+            "explain": "Ship merge → Check choice: chooses committed check"
+          },
+          {
+            "id": "e41-ls_ship.ship_merge--ls_ship.ship_budget",
+            "source": "ls_ship.ship_merge",
+            "target": "ls_ship.ship_budget",
+            "label": "reports check timing budget",
+            "explain": "Ship merge → Check budget: reports check timing budget"
+          },
+          {
+            "id": "e42-ls_ship.ship_merge--ls_ship.ship_regen",
+            "source": "ls_ship.ship_merge",
+            "target": "ls_ship.ship_regen",
+            "label": "auto-regenerates stale docs",
+            "explain": "Ship merge → Auto regen: auto-regenerates stale docs"
+          },
+          {
+            "id": "e43-ls_ship.ship_merge--ls_ship.ship_status",
+            "source": "ls_ship.ship_merge",
+            "target": "ls_ship.ship_status",
+            "label": "posts commit status",
+            "explain": "Ship merge → Commit status: posts commit status"
+          },
+          {
+            "id": "e44-ls_ship.ship_merge--ls_ship.ship_sprawl",
+            "source": "ls_ship.ship_merge",
+            "target": "ls_ship.ship_sprawl",
+            "label": "enforces line & unused caps",
+            "explain": "Ship merge → Sprawl gate: enforces line & unused caps"
+          },
+          {
+            "id": "e45-ls_ship.ship_merge--ls_ship.contract_lock",
+            "source": "ls_ship.ship_merge",
+            "target": "ls_ship.contract_lock",
+            "label": "enforces deletion guards",
+            "explain": "Ship merge → Contract lock: enforces deletion guards"
+          },
+          {
+            "id": "e46-ls_ship.ship_merge--ls_ship.privacy_gate",
+            "source": "ls_ship.ship_merge",
+            "target": "ls_ship.privacy_gate",
+            "label": "enforces public privacy read",
+            "explain": "Ship merge → Privacy gate: enforces public privacy read"
+          },
+          {
+            "id": "e47-ls_ship.ship_merge--ls_ship.intent_gate",
+            "source": "ls_ship.ship_merge",
+            "target": "ls_ship.intent_gate",
+            "label": "enforces intent alignment",
+            "explain": "Ship merge → Intent gate: enforces intent alignment"
+          },
+          {
+            "id": "e48-ls_ship.ship_merge--ls_ship.prior_art",
+            "source": "ls_ship.ship_merge",
+            "target": "ls_ship.prior_art",
+            "label": "enforces OpenSpec prior art",
+            "explain": "Ship merge → Prior art: enforces OpenSpec prior art"
+          },
+          {
+            "id": "e49-ls_ship.contract_lock--ls_ship.criteria_coverage",
+            "source": "ls_ship.contract_lock",
+            "target": "ls_ship.criteria_coverage",
+            "label": "runs criteria coverage guard",
+            "explain": "Contract lock → Criteria coverage: runs criteria coverage guard"
+          },
+          {
+            "id": "e50-ls_ship.ship_check_choice--ls_ship.ship_status",
+            "source": "ls_ship.ship_check_choice",
+            "target": "ls_ship.ship_status",
+            "label": "checks branch ruleset status",
+            "explain": "Check choice → Commit status: checks branch ruleset status"
+          }
+        ]
+      }
+    }
+  ],
+  "glossary": [
+    {
+      "term": "lockstep",
+      "kind": "mechanism",
+      "definition": "The deterministic governance, traceability, check, hook, and projection toolkit in src/lockstep/.",
+      "links": [
+        "projection",
+        "spec",
+        "enforced"
+      ]
+    },
+    {
+      "term": "ship",
+      "kind": "mechanism",
+      "definition": "Local cross-platform merge runner that executes committed checks, sprawl budgets, privacy checks, deletion guards, and GitHub PR merge with zero LLM calls.",
+      "links": [
+        "enforced",
+        "contract lock"
+      ]
+    },
+    {
+      "term": "side file",
+      "kind": "artifact",
+      "definition": "Committed repository configuration file lockstep.yaml declaring profile, check modes, guard modes, add-ons, governed folders, and projections.",
+      "links": [
+        "check mode",
+        "add-on"
+      ]
+    },
+    {
+      "term": "derived target",
+      "kind": "artifact",
+      "definition": "Generated file or marked block (such as docs/INDEX.md, docs/generated/files.md, .importlinter, or docs/generated/plan-review.md) rebuilt from editable source...",
+      "links": [
+        "projection",
+        "lockstep"
+      ]
+    },
+    {
+      "term": "check mode",
+      "kind": "concept",
+      "definition": "Committed enforcement level (block, warn, or off) assigned to an individual Lockstep check or add-on in lockstep.yaml.",
+      "links": [
+        "side file",
+        "enforced"
+      ]
+    },
+    {
+      "term": "add-on",
+      "kind": "mechanism",
+      "definition": "Switchable optional behavior package under src/aes_addons/ governed by convention with its own 2,500-line budget so core Lockstep stays lean.",
+      "links": [
+        "lockstep",
+        "behavior"
+      ]
+    },
+    {
+      "term": "file brief",
+      "kind": "mechanism",
+      "definition": "Opt-in once-per-session PreToolUse context handover (<=600 UTF-8 bytes) listing active governing DECISIONS.md titles and Implements requirement titles on all...",
+      "links": [
+        "decision",
+        "requirement"
+      ]
+    },
+    {
+      "term": "contract lock",
+      "kind": "mechanism",
+      "definition": "Pre-push and ship guard refusing PRs that delete or weaken locked user-visible contract tests without explicit approval.",
+      "links": [
+        "ship",
+        "scenario",
+        "enforced"
+      ]
+    },
+    {
+      "term": "feedback triage",
+      "kind": "mechanism",
+      "definition": "Offline add-on (lockstep feedback) labeling non-pass Lockstep and ship firings as true_catch, paperwork, or false_alarm against GOAL.md cut thresholds alongs...",
+      "links": [
+        "add-on",
+        "ship"
+      ]
+    },
+    {
+      "term": "plan review",
+      "kind": "artifact",
+      "definition": "Auto-generated human-attention Markdown and Mermaid review packet (docs/generated/plan-review.md) projecting changed architecture diagrams, glossary diffs, a...",
+      "links": [
+        "derived target",
+        "agent call",
+        "semantic spectrum"
+      ]
+    }
+  ],
+  "capabilities": [
+    {
+      "name": "boundary-guard",
+      "summary": "Mechanically enforces declarative conceptual boundary allowlists declared in `lockstep.yaml` (such as single external notification or API gateways) across Py..."
+    },
+    {
+      "name": "check-arch",
+      "summary": "Turns the component diagram (`model.c4`) into import rules and blocks code that imports across forbidden boundaries."
+    },
+    {
+      "name": "check-changed",
+      "summary": "Lists which requirements changed on a branch and checks that their scenarios and plan notes were updated to match."
+    },
+    {
+      "name": "check-core-model",
+      "summary": "Makes sure `AGENTS.md` keeps a short Core Model summary whenever specs change."
+    },
+    {
+      "name": "check-docmeta",
+      "summary": "Checks front-matter dates, types, and link reachability on research wikis (`wiki/`)."
+    },
+    {
+      "name": "check-docs",
+      "summary": "Checks required `docs/` files, clean `architecture/` and `decisions/` folders, software-repo `wiki/` bans, relative links, and `Status:` lines."
+    },
+    {
+      "name": "check-instructions",
+      "summary": "Keeps `AGENTS.md` instruction files short, non-duplicated, and properly linked to `CLAUDE.md`."
+    },
+    {
+      "name": "check-layout",
+      "summary": "Checks that `lockstep.yaml` is valid, Markdown files sit in their declared folders, and governed code folders match their specs."
+    },
+    {
+      "name": "check-maintainability",
+      "summary": "Blocks new code bloat, duplicated blocks, overly complex functions, files over 500 lines, and repo line-budget overruns."
+    },
+    {
+      "name": "check-seams",
+      "summary": "Checks that declared shared modules list their public exports explicitly, type-annotate them, and hide internal helpers."
+    },
+    {
+      "name": "check-show",
+      "summary": "Shows which requirements a single file must obey (`lockstep show`) and lists every check's on/warn/off mode (`lockstep status --parts`)."
+    },
+    {
+      "name": "check-sources",
+      "summary": "Checks that every requirement and decision names who asked for it (human quote or agent inference) after the statement."
+    },
+    {
+      "name": "check-suppressions",
+      "summary": "Requires a plain-English reason beside any newly added linter or type-check ignore comment."
+    },
+    {
+      "name": "check-test-first",
+      "summary": "Checks that tests for new or changed requirements actually fail on the base branch before the new code is added."
+    },
+    {
+      "name": "check-trace",
+      "summary": "Checks that every requirement is linked to code, every scenario has a test, and quoted requirements in docs still match."
+    },
+    {
+      "name": "concept-page",
+      "summary": "Projects a single plain-English whole-repository Concept & Architecture page (`docs/generated/concept.md`) from existing normative files so a human can revie..."
+    },
+    {
+      "name": "contract-lock",
+      "summary": "Blocks merges that delete or weaken locked user-contract tests without explicit approval."
+    },
+    {
+      "name": "criteria-coverage",
+      "summary": "Checks that every item in a project's `criteria-list.json` is tied to a requirement or explicitly cut."
+    },
+    {
+      "name": "edit-guard",
+      "summary": "Stops agents from hand-editing generated files, misplaced docs, or unplanned code files before the edit happens."
+    },
+    {
+      "name": "feedback-triage",
+      "summary": "Lean zero-daemon local feedback loop (`lockstep feedback review|label|log|close|digest`) that triages non-pass Lockstep and `ship` firings as true catches, p..."
+    },
+    {
+      "name": "file-brief",
+      "summary": "Optional once-per-session per-file context handover (`guard.file_brief: on | off`, default `off`) that attaches a compact (`<= 600` UTF-8 bytes) reminder of..."
+    },
+    {
+      "name": "hook-telemetry",
+      "summary": "Logs every agent hook decision and timing outside the repo so you can review how often rules fire."
+    },
+    {
+      "name": "init-repo",
+      "summary": "Sets up Lockstep (`lockstep.yaml`, git hooks, and editor hooks) in an existing repository without overwriting your files."
+    },
+    {
+      "name": "intent-gate",
+      "summary": "Checks that non-trivial proposals record the user's exact request, shortcuts left out, and a cold-read review receipt."
+    },
+    {
+      "name": "plan-contract",
+      "summary": "Offline upfront task-plan contract (`docs/planning/task-plan.md` or changed OpenSpec `proposal.md`): strict `addons.plan-fidelity` config validation via cent..."
+    },
+    {
+      "name": "plan-fidelity",
+      "summary": "Provides the opt-in stdlib HTTP diff-vs-ask fidelity verifier (`addons.plan-fidelity` in `lockstep.yaml`) paired with offline `plan-contract` validation to c..."
+    },
+    {
+      "name": "plan-review",
+      "summary": "Optional proportional Human-Attention Review Packet (`docs/generated/plan-review.md`) and two-tier upfront planning gate (`addons.plan-review` / `lockstep pl..."
+    },
+    {
+      "name": "plan-workflow",
+      "summary": "Single deterministic AES planning entrypoint (`lockstep planning status|check`) that surfaces missing normative planning artifacts and next steps across `sem..."
+    },
+    {
+      "name": "prior-art",
+      "summary": "Checks that proposals adding new requirements checked existing off-the-shelf tools first before building custom code."
+    },
+    {
+      "name": "privacy-gate",
+      "summary": "Blocks pushing unread commits to public GitHub repos until a privacy check has been recorded for the exact commit."
+    },
+    {
+      "name": "project-docstrings",
+      "summary": "Copies short requirement summaries from specs into code docstrings and updates plan progress blocks."
+    },
+    {
+      "name": "project-facts",
+      "summary": "Copies structured facts from code, YAML, or JSON into Markdown tables and refreshes generated docs after edits."
+    },
+    {
+      "name": "project-wiki",
+      "summary": "Generates the tracked file catalog (`docs/generated/files.md`), optional git-ignored `results.md`, and the Projection Flow Map in `docs/INDEX.md`."
+    },
+    {
+      "name": "pytest-plugin",
+      "summary": "Connects pytest to Lockstep markers (`@pytest.mark.req`) and fails any test that skips without a stated reason."
+    },
+    {
+      "name": "repo-doctor",
+      "summary": "Offline repository health diagnostic (`lockstep doctor`) and deterministic canonical pin updater (`lockstep upgrade`) so consumer repositories never silently..."
+    },
+    {
+      "name": "routing-index",
+      "summary": "Generates `docs/INDEX.md` as the plain-English front door showing goal, architecture links, open questions, and grouped behaviors."
+    },
+    {
+      "name": "semantic-spectrum",
+      "summary": "Optional offline Semantic Spectrum and two-layer glossary checker (`addons.semantic-spectrum` / `lockstep spectrum check|terms`, default `off`) that validate..."
+    },
+    {
+      "name": "session-start",
+      "summary": "Hands the agent the project index, stale-branch warnings, and unfinished goals automatically when a session starts."
+    },
+    {
+      "name": "shell-targets",
+      "summary": "Reads shell commands to tell which files a command writes to and which commands are safe read-only checks."
+    },
+    {
+      "name": "ship-budget",
+      "summary": "Times verification runs during `ship` and highlights the slowest steps when checks exceed their time budget."
+    },
+    {
+      "name": "ship-check-choice",
+      "summary": "Reads the merge verification command from the main branch so a feature branch cannot weaken its own merge check."
+    },
+    {
+      "name": "ship-fast-lane",
+      "summary": "Speeds up doc-only merges, retries transient GitHub merge races, and waits safely when system memory is tight."
+    },
+    {
+      "name": "ship-merge",
+      "summary": "Runs all pre-merge checks, rebases onto main, opens and merges the GitHub pull request, and cleans up the branch."
+    },
+    {
+      "name": "ship-regen",
+      "summary": "Rebuilds and commits stale generated files before merging, refusing if anything hand-written changed."
+    },
+    {
+      "name": "ship-sprawl",
+      "summary": "Enforces file size caps, unused-code blocks, and total production line budgets before merging."
+    },
+    {
+      "name": "ship-status",
+      "summary": "Posts the `ship` pass/fail commit status to GitHub and configures the branch protection ruleset."
+    },
+    {
+      "name": "starter-template",
+      "summary": "Copier starter template that creates a new Python repository pre-wired with 1-behavior layout, `docs/`, and Lockstep checks."
+    },
+    {
+      "name": "status-report",
+      "summary": "Reports which requirements are implemented, tested, and passing at the current commit, and writes `docs/status.md`."
+    },
+    {
+      "name": "worktree-gitlane",
+      "summary": "Checks whether a git worktree's branch is already merged and safely deletes finished local branches with a restore log."
+    },
+    {
+      "name": "worktree-leftovers",
+      "summary": "Finds and cleans up broken leftover folders, stale git locks, and junk-only worktrees under individual safety switches."
+    },
+    {
+      "name": "worktree-removal",
+      "summary": "Archives unmerged worktrees safely to git bundles before deleting them and separates regenerable caches from real work."
+    },
+    {
+      "name": "worktree-rescue",
+      "summary": "Saves uncommitted work in idle private-repo worktrees onto secret-scanned backup branches before cleanup."
+    },
+    {
+      "name": "worktree-settings",
+      "summary": "Loads user preferences and safety switches for the worktree-cleanup add-on with safe built-in defaults."
+    },
+    {
+      "name": "worktree-sweep",
+      "summary": "Coordinates full worktree cleanup sweeps across repositories while keeping active or locked worktrees untouched."
+    },
+    {
+      "name": "worktree-usage",
+      "summary": "Detects running processes or background services still using a worktree so active workspaces are never deleted."
+    }
+  ],
+  "boundaries": [],
+  "decisions": [
+    "2026-12-30 — Three-stage Human Oversight add-ons: whole-repo Concept & Architecture page (`concept-page`) and declarative boundary allowlists (`boundary-guard`)",
+    "2026-12-29 — Close Q71 7-day telemetry evaluation: drop noisy `Bash` guard heuristics and default `plan-fidelity` to `off`",
+    "2026-12-28 — Enforced upfront planning, human-attention review packet (`plan-review`), and Semantic Spectrum glossary rung (`semantic-spectrum`)",
+    "2026-12-27 — Lean zero-daemon local feedback triage (`lockstep feedback` add-on & `agent-feedback.v1`)",
+    "2026-12-27 — Tier 1 developer-experience suite (`doctor`/`upgrade`, offline `plan-contract` thresholds & failure modes, and once-per-session `file_brief`)",
+    "2026-12-27 — Native `.githooks/` without `lefthook` and `uvx`-safe `ship` regeneration",
+    "2026-12-26 — Strict 1-behavior decomposition, fine-grained `model.c4`, enforced shared plumbing, offline `ship`, and Option C core slimming",
+    "2026-12-23 — Configurable `profile: lean | full`, live Projection Flow Map, ablation of redundant subsystems, and blocking core line cap",
+    "2026-12-23 — Enforce standard `docs/` structure with `checks.docs: block` and move generated docs to `docs/INDEX.md` + `docs/generated/`",
+    "2026-12-21 — Settled AES core loop, greenfield 1-behavior-per-file layout, and single routing front door"
+  ],
+  "your_calls": [
+    {
+      "id": "Q72",
+      "owner": "brian",
+      "short": "Concept & Architecture page density and standardized output-proof contract across repos",
+      "question": "After dogfooding `docs/generated/concept.md` (`lockstep concept render`) and `/inbox` real-output review (`Inspect Output`) on live personal repositories, does the 5-section Concept page show the right level of conceptual clarity (without code-module noise) and should a repo-level `output_proof` contract be promoted into `lockstep.yaml` defaults?",
+      "recommendation": "Keep `addons.concept-page` and `addons.boundaries` opt-in (`block` on canonical and dogfooded consumer repos) until Brian evaluates the first live rendered Concept page and `/inbox` output proof.",
+      "default": "Keep `addons.concept-page` and `addons.boundaries` opt-in (`mode: off` by default for new consumers) and keep Stage 3 output proofs repo-configured.",
+      "blocks": "promoting `addons.concept-page` into `profile: lean` defaults and standardizing a cross-repo `output_proof` manifest in AES Canonical",
+      "touches": []
+    }
+  ],
+  "agent_questions": [
+    {
+      "id": "Q25",
+      "owner": "agent",
+      "short": "Fresh-user default session hook loading and sync parity",
+      "question": "Does a fresh default user session in a newly created template repository automatically load Lockstep hooks and sync generated docs without manual trust flags across Claude Code, Codex, and Antigravity CLI?",
+      "recommendation": "Keep open until a fresh default user session in a new template copy is observed loading hooks and syncing without manual trust flags.",
+      "default": "",
+      "blocks": "A broader claim about zero-setup automatic AES operation on fresh machines.",
+      "touches": []
+    }
+  ]
+}
