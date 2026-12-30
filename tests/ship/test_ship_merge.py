@@ -52,6 +52,11 @@ elif args[:2] == ["repo", "view"]:
                       "defaultBranchRef": {"name": "main"}}))
 elif args[:1] == ["api"] and "/statuses/" in args[1]:
     sys.exit(1 if os.environ.get("FAKE_GH_STATUS_FAIL") else 0)
+elif args[:1] == ["api"] and "/git/refs/heads/" in args[1]:
+    fail = os.environ.get("FAKE_GH_DELETE_BRANCH_FAIL", "")
+    if fail:
+        sys.stderr.write(fail + "\\n")
+        sys.exit(1)
 elif args[:1] == ["api"] and args[1].endswith("/branches/main/protection"):
     if os.environ.get("FAKE_GH_LINEAR") == "protection":
         print(json.dumps({"required_linear_history": {"enabled": True}}))
@@ -1858,3 +1863,22 @@ def test_a_malformed_post_status_refuses_naming_it(repo, capsys):
     advance_main(work, "lockstep.yaml", "ship:\n  post_status: maybe\n")
     assert ship.main(["--repo", str(work), "--check", "true"]) == 1
     assert "ship.post_status" in capsys.readouterr().out and not on_remote(remote, "feature")
+
+
+def test_ship_deletes_remote_branch_after_merge_and_ignores_already_deleted(repo, monkeypatch, capsys):
+    work, remote, gh_log = repo
+    assert ship.main(["--repo", str(work), "--check", "true"]) == 0
+    calls = gh_calls(gh_log)
+    [del_idx] = [i for i, c in enumerate(calls) if "/git/refs/heads/feature" in c and "--method DELETE" in c]
+    assert del_idx > next(i for i, c in enumerate(calls) if c.startswith("pr view") and "state,mergeCommit" in c)
+    assert "could not delete remote branch" not in capsys.readouterr().out
+
+    # Already deleted by GitHub's deleteBranchOnMerge (422 Reference does not exist) stays silent.
+    monkeypatch.setenv("FAKE_GH_DELETE_BRANCH_FAIL", "gh: Reference does not exist (HTTP 422)")
+    assert ship.main(["--repo", str(work), "--check", "true", "--recheck"]) == 0
+    assert "could not delete remote branch" not in capsys.readouterr().out
+
+    # Unexpected delete error logs a warning without failing the merged PR.
+    monkeypatch.setenv("FAKE_GH_DELETE_BRANCH_FAIL", "HTTP 500 server error")
+    assert ship.main(["--repo", str(work), "--check", "true", "--recheck"]) == 0
+    assert "could not delete remote branch" in capsys.readouterr().out

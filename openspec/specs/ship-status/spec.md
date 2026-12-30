@@ -32,9 +32,9 @@ Source: Brian, 2026-12-09, open question 1 ("on b yes": a GitHub ruleset on `mai
 
 ### Requirement: A command sets the ship ruleset on a repository
 
-`ship-ruleset --repo OWNER/NAME` SHALL create, or update when one named `ship` exists, a repository ruleset named `ship` on the default branch (`~DEFAULT_BRANCH`) requiring the status check `ship`, active, with no bypass actors and no up-to-date requirement. It SHALL be idempotent, `--dry-run` SHALL print the repository's visibility and the request it would send without sending it, and `--remove` SHALL delete the `ship` ruleset (the recovery path when the rule blocks a needed merge).
+`ship-ruleset --repo OWNER/NAME` SHALL create, or update when one named `ship` exists, a repository ruleset named `ship` on the default branch (`~DEFAULT_BRANCH`) requiring the status check `ship`, active, with no bypass actors and no up-to-date requirement, and SHALL enable GitHub's `delete_branch_on_merge` repository setting (`PATCH repos/OWNER/NAME`) when it is not already `true`. It SHALL be idempotent, `--dry-run` SHALL print the repository's visibility and the requests it would send without sending them, and `--remove` SHALL delete only the `ship` ruleset (the recovery path when the rule blocks a needed merge).
 
-Source: Brian, 2026-12-09, open question 1 ("on b yes"); Brian, 2026-12-10 ("i want all fo thee done"); applied only to this repository at first, inferred by agent.
+Source: Brian, 2026-12-09, open question 1 ("on b yes"); Brian, 2026-12-10 ("i want all fo thee done"); Brian, 2026-12-30 ("yes": also enable `delete_branch_on_merge` on repositories configured via `ship-ruleset`).
 
 #### Scenario: A repository without the ruleset gets one
 

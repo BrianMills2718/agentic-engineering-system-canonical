@@ -1,6 +1,6 @@
 """`lockstep doctor` and `lockstep upgrade`: diagnose Lockstep health and update pinned canonical refs safely.
 
-Status: Active on Windows and Linux; diagnoses config, active git hooks (including linked worktrees), editor hooks, canonical pin alignment (`rev`/`tag`), host tools, silent `trace: off` and missing-source-dir guards, and optional `--online` GitHub ruleset status, and rewrites pinned canonical refs atomically while preserving EOLs (forcing LF on `.githooks/pre-push`).
+Status: Active on Windows and Linux; diagnoses config, active git hooks (including linked worktrees), editor hooks, canonical pin alignment (`rev`/`tag`), host tools, silent `trace: off` and missing-source-dir guards, offline `fetch.prune` git-hygiene, and optional `--online` GitHub ruleset and `deleteBranchOnMerge` status, and rewrites pinned canonical refs atomically while preserving EOLs (forcing LF on `.githooks/pre-push`).
 
 Implements: repo-doctor/doctor-checks-repo-lockstep-health-offline-with-actionable-fix-commands
 Implements: repo-doctor/upgrade-rewrites-pinned-canonical-refs-atomically-and-safely-across-repo-files
@@ -99,50 +99,27 @@ def _check_git_hooks(root: Path) -> CheckResult:
 
 
 def _hook_commands(data: dict, rel: str, event: str) -> list[str]:
-    if rel == ".agents/hooks.json":
-        sec = data.get("lockstep")
-        groups = sec.get(event) if isinstance(sec, dict) else None
-        if not isinstance(groups, list):
-            return []
-        if event == "SessionStart":
-            return [str(h.get("command", "")) for h in groups if isinstance(h, dict)]
-        return [str(h.get("command", "")) for g in groups if isinstance(g, dict) for h in (g.get("hooks") or []) if isinstance(h, dict)]
-    hooks = data.get("hooks")
-    groups = hooks.get(event) if isinstance(hooks, dict) else None
-    if not isinstance(groups, list):
-        return []
+    groups = (data.get("lockstep") if rel == ".agents/hooks.json" else data.get("hooks"))
+    groups = groups.get(event) if isinstance(groups, dict) else None
+    if not isinstance(groups, list): return []
+    if rel == ".agents/hooks.json" and event == "SessionStart":
+        return [str(h.get("command", "")) for h in groups if isinstance(h, dict)]
     return [str(h.get("command", "")) for g in groups if isinstance(g, dict) for h in (g.get("hooks") or []) if isinstance(h, dict)]
 
 
 def _check_editor_hooks(root: Path) -> CheckResult:
-    required = (
-        ("PreToolUse", ("lockstep-hook", "lockstep.hook")),
-        ("PostToolUse", ("lockstep refresh", "lockstep.cli refresh")),
-        ("SessionStart", ("lockstep session-start", "lockstep.cli session-start")),
-    )
-    missing_files: list[str] = []
-    broken: list[str] = []
+    required = (("PreToolUse", ("lockstep-hook", "lockstep.hook")), ("PostToolUse", ("lockstep refresh", "lockstep.cli refresh")),
+                ("SessionStart", ("lockstep session-start", "lockstep.cli session-start")))
+    missing_files, broken = [], []
     for rel in (".claude/settings.json", ".codex/hooks.json", ".agents/hooks.json"):
         path = root / rel
-        if not path.is_file():
-            missing_files.append(rel)
-            continue
-        try:
-            data = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, ValueError) as exc:
-            broken.append(f"{rel} (invalid JSON: {exc})")
-            continue
-        if not isinstance(data, dict):
-            broken.append(f"{rel} (root is not a JSON object)")
-            continue
-        for event, toks in required:
-            cmds = _hook_commands(data, rel, event)
-            if not any(tok in cmd for cmd in cmds for tok in toks):
-                broken.append(f"{rel} missing {event}")
-    if broken:
-        return CheckResult("editor-hooks", "FAIL", "; ".join(broken[:4]), "uv run lockstep init")
-    if missing_files:
-        return CheckResult("editor-hooks", "WARN", f"missing editor hook file(s): {', '.join(missing_files)}", "uv run lockstep init")
+        if not path.is_file(): missing_files.append(rel); continue
+        try: data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc: broken.append(f"{rel} (invalid JSON: {exc})"); continue
+        if not isinstance(data, dict): broken.append(f"{rel} (root is not a JSON object)"); continue
+        broken.extend(f"{rel} missing {ev}" for ev, toks in required if not any(t in cmd for cmd in _hook_commands(data, rel, ev) for t in toks))
+    if broken: return CheckResult("editor-hooks", "FAIL", "; ".join(broken[:4]), "uv run lockstep init")
+    if missing_files: return CheckResult("editor-hooks", "WARN", f"missing editor hook file(s): {', '.join(missing_files)}", "uv run lockstep init")
     return CheckResult("editor-hooks", "PASS", "Claude Code, Codex, and Antigravity hooks configured")
 
 
@@ -151,25 +128,20 @@ def _extract_pins(root: Path) -> tuple[dict[str, set[str]], list[str]]:
     floating: list[str] = []
     for rel in _PIN_FILES:
         path = root / rel
-        if not path.is_file():
-            continue
+        if not path.is_file(): continue
         text = path.read_text(encoding="utf-8", errors="replace")
         for m in _CANON_URL_RE.finditer(text):
             ref = m.group("ref")
             if not ref:
                 if rel != "pyproject.toml" or not re.search(r"\b(?:rev|tag)\s*=", text[m.end():m.end() + 80]):
                     floating.append(f"{rel} (unpinned canonical URL)")
-            elif not _VALID_REF_RE.fullmatch(ref):
-                floating.append(f"{rel} (@{ref})")
-            else:
-                pins.setdefault(rel, set()).add(ref)
+            elif not _VALID_REF_RE.fullmatch(ref): floating.append(f"{rel} (@{ref})")
+            else: pins.setdefault(rel, set()).add(ref)
         if rel == "pyproject.toml":
             for m in _PYPROJECT_SRC_RE.finditer(text):
                 kind, val = m.group(2), m.group(4)
-                if kind == "branch" or not _VALID_REF_RE.fullmatch(val):
-                    floating.append(f"pyproject.toml ({kind} = {val!r})")
-                else:
-                    pins.setdefault(rel, set()).add(val)
+                if kind == "branch" or not _VALID_REF_RE.fullmatch(val): floating.append(f"pyproject.toml ({kind} = {val!r})")
+                else: pins.setdefault(rel, set()).add(val)
     return pins, floating
 
 
@@ -201,20 +173,40 @@ def _check_host_tools() -> CheckResult:
     return CheckResult("host-tools", "PASS", "git, uv, and gitleaks available")
 
 
-def _check_ruleset_online(root: Path) -> CheckResult:
-    if not shutil.which("gh"): return CheckResult("ruleset", "WARN", "gh CLI not installed; cannot inspect GitHub rulesets", "install gh and run `gh auth login`")
+def _check_git_hygiene(root: Path) -> CheckResult:
+    if not (root / ".git").exists(): return CheckResult("git-hygiene", "WARN", "not a git repository", "git init")
+    rc, val = _git(root, "config", "--get", "--bool", "fetch.prune")
+    if rc == 0 and val.lower() == "true": return CheckResult("git-hygiene", "PASS", "git fetch.prune is enabled")
+    return CheckResult("git-hygiene", "WARN", "git fetch.prune is not enabled (deleted remote branches stay stale locally)", "git config --global fetch.prune true")
+
+
+def _gh_api_json(root: Path, name: str, suffix: str, fix_tpl: str) -> tuple[str | None, object | None, CheckResult | None]:
+    if not shutil.which("gh"): return None, None, CheckResult(name, "WARN", f"gh CLI not installed; cannot inspect {name}", "install gh and run `gh auth login`")
     rc, url = _git(root, "remote", "get-url", "origin")
     found = ORIGIN_NAME.search(url) if rc == 0 else None
-    if not found: return CheckResult("ruleset", "WARN", "no GitHub origin remote detected", "configure origin remote")
+    if not found: return None, None, CheckResult(name, "WARN", "no GitHub origin remote detected", "configure origin remote")
     slug = f"{found.group(1)}/{found.group(2)}"
-    try: done = subprocess.run(["gh", "api", f"repos/{slug}/rulesets"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=20)
-    except (OSError, subprocess.SubprocessError) as exc: return CheckResult("ruleset", "WARN", f"gh api failed ({exc})", f"ship-ruleset --repo {slug}")
-    if done.returncode != 0: return CheckResult("ruleset", "WARN", f"could not query rulesets for {slug}", f"ship-ruleset --repo {slug}")
-    try: rulesets = json.loads(done.stdout or "[]")
-    except ValueError: rulesets = []
+    try: done = subprocess.run(["gh", "api", f"repos/{slug}{suffix}"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=20)
+    except (OSError, subprocess.SubprocessError) as exc: return None, None, CheckResult(name, "WARN", f"gh api failed ({exc})", fix_tpl.format(slug=slug))
+    if done.returncode != 0: return None, None, CheckResult(name, "WARN", f"could not query {name} for {slug}", fix_tpl.format(slug=slug))
+    try: return slug, json.loads(done.stdout or "null"), None
+    except ValueError: return slug, None, None
+
+
+def _check_ruleset_online(root: Path) -> CheckResult:
+    slug, rulesets, err = _gh_api_json(root, "ruleset", "/rulesets", "ship-ruleset --repo {slug}")
+    if err: return err
     if isinstance(rulesets, list) and any(isinstance(r, dict) and (r.get("name") == "ship" or "ship" in json.dumps(r)) for r in rulesets):
         return CheckResult("ruleset", "PASS", f"`ship` GitHub ruleset active on {slug}")
     return CheckResult("ruleset", "WARN", f"no `ship` GitHub ruleset active on {slug}", f"ship-ruleset --repo {slug}")
+
+
+def _check_branch_delete_online(root: Path) -> CheckResult:
+    slug, info, err = _gh_api_json(root, "branch-delete", "", "gh repo edit {slug} --delete-branch-on-merge")
+    if err: return err
+    if isinstance(info, dict) and info.get("delete_branch_on_merge") is True:
+        return CheckResult("branch-delete", "PASS", f"deleteBranchOnMerge enabled on {slug}")
+    return CheckResult("branch-delete", "WARN", f"deleteBranchOnMerge is disabled on {slug}", f"gh repo edit {slug} --delete-branch-on-merge")
 
 
 def _check_trace_guard(root: Path) -> CheckResult:
@@ -236,8 +228,8 @@ def _check_trace_guard(root: Path) -> CheckResult:
 def diagnose(root: Path, *, online: bool = False) -> list[CheckResult]:
     """Run all read-only Lockstep health checks against `root`."""
     root = root.resolve()
-    results = [_check_config(root), _check_git_hooks(root), _check_editor_hooks(root), _check_pins(root), _check_host_tools(), _check_trace_guard(root)]
-    if online: results.append(_check_ruleset_online(root))
+    results = [_check_config(root), _check_git_hooks(root), _check_editor_hooks(root), _check_pins(root), _check_host_tools(), _check_trace_guard(root), _check_git_hygiene(root)]
+    if online: results.extend((_check_ruleset_online(root), _check_branch_delete_online(root)))
     return results
 
 

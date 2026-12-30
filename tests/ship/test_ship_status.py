@@ -16,8 +16,8 @@ args = sys.argv[1:]
 body = sys.stdin.read() if "--input" in args else ""
 with open(os.environ["FAKE_GH_LOG"], "a") as log:
     log.write(json.dumps({"args": args, "body": body}) + "\\n")
-if args[:2] == ["api", "repos/o/r"]:
-    print(json.dumps({"visibility": "private"}))
+if args[:2] == ["api", "repos/o/r"] and "--method" not in args:
+    print(json.dumps({"visibility": "private", "delete_branch_on_merge": os.environ.get("FAKE_DELETE_ON_MERGE") == "1"}))
 elif args[:2] == ["api", "repos/o/r/rulesets"] and "--method" not in args:
     print(os.environ.get("FAKE_RULESETS", "[]"))
 """
@@ -49,9 +49,11 @@ def writes(log: Path) -> list[dict]:
 @pytest.mark.req("ship-status/a-repository-without-the-ruleset-gets-one", existing=True)
 def test_a_repository_without_the_ruleset_gets_one(gh):
     assert ship_status.ruleset_main(["--repo", "o/r"]) == 0
-    [call] = writes(gh)
-    assert call["args"][:4] == ["api", "repos/o/r/rulesets", "--method", "POST"]
-    body = json.loads(call["body"])
+    patch_call, rule_call = writes(gh)
+    assert patch_call["args"][:4] == ["api", "repos/o/r", "--method", "PATCH"]
+    assert json.loads(patch_call["body"]) == {"delete_branch_on_merge": True}
+    assert rule_call["args"][:4] == ["api", "repos/o/r/rulesets", "--method", "POST"]
+    body = json.loads(rule_call["body"])
     assert body["name"] == "ship" and body["enforcement"] == "active" and body["bypass_actors"] == []
     assert body["conditions"]["ref_name"]["include"] == ["~DEFAULT_BRANCH"]
     [rule] = body["rules"]
@@ -62,6 +64,7 @@ def test_a_repository_without_the_ruleset_gets_one(gh):
 @pytest.mark.req("ship-status/running-it-again-updates-rather-than-duplicates", existing=True)
 def test_running_it_again_updates_the_existing_ruleset(gh, monkeypatch):
     monkeypatch.setenv("FAKE_RULESETS", json.dumps([{"id": 9, "name": "other"}, {"id": 42, "name": "ship"}]))
+    monkeypatch.setenv("FAKE_DELETE_ON_MERGE", "1")
     assert ship_status.ruleset_main(["--repo", "o/r"]) == 0
     [call] = writes(gh)
     assert call["args"][:4] == ["api", "repos/o/r/rulesets/42", "--method", "PUT"]
@@ -71,7 +74,7 @@ def test_running_it_again_updates_the_existing_ruleset(gh, monkeypatch):
 def test_dry_run_prints_visibility_and_request_and_sends_nothing(gh, capsys):
     assert ship_status.ruleset_main(["--repo", "o/r", "--dry-run"]) == 0
     out = capsys.readouterr().out
-    assert "private" in out and "required_status_checks" in out and "POST" in out
+    assert "private" in out and "delete_branch_on_merge" in out and "required_status_checks" in out and "POST" in out
     assert writes(gh) == []
 
 
