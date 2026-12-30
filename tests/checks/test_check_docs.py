@@ -286,3 +286,72 @@ def test_silent_trace_off_blocks_when_specs_exist(tmp_path, capsys):
         "schema: lockstep.side.v1\nprofile: lean\nchecks:\n  docs: block\ndocs:\n  check_spec_trace_active: maybe\n",
     )
     assert run(["docs", "--repo", str(repo)]) == 2
+
+
+@pytest.mark.req("check-docs/uncovered-architecture-module-blocks-until-documented-excluded-or-disabled")
+def test_glossary_coverage_blocks_uncovered_architecture_module(tmp_path, capsys):
+    repo = _make_clean_repo(tmp_path)
+    _write(
+        repo,
+        "docs/architecture/model.c4",
+        "model {\n"
+        "  a = component 'Existing' { metadata { python 'pkg.existing_mod' } }\n"
+        "  b = component 'New pipeline' { metadata { python 'pkg.new_pipeline' } }\n"
+        "}\n",
+    )
+    _write(repo, "docs/reference/glossary.md", "# Glossary\n\n| Existing | Owning: `src/pkg/existing_mod.py` |\n")
+
+    # Negative control: uncovered architecture module blocks with undocumented_glossary_module.
+    assert run(["docs", "--repo", str(repo)]) == 1
+    out = capsys.readouterr().out
+    assert "undocumented_glossary_module" in out and "pkg.new_pipeline" in out and "existing_mod" not in out
+
+    # Excluding via committed docs.glossary_exclude passes cleanly.
+    _write(
+        repo,
+        "lockstep.yaml",
+        "schema: lockstep.side.v1\nchecks:\n  docs: block\ndocs:\n  glossary_exclude: [pkg.new_pipeline]\n",
+    )
+    assert run(["docs", "--repo", str(repo)]) == 0
+    capsys.readouterr()
+
+    # Documenting the module in docs/reference/glossary.md passes without exclude.
+    _write(repo, "lockstep.yaml", "schema: lockstep.side.v1\nchecks:\n  docs: block\n")
+    _write(
+        repo,
+        "docs/reference/glossary.md",
+        "# Glossary\n\n| Existing | `src/pkg/existing_mod.py` |\n| New | `src/pkg/new_pipeline.py` |\n",
+    )
+    assert run(["docs", "--repo", str(repo)]) == 0
+    capsys.readouterr()
+
+    # Missing explicit docs.glossary_path fails closed with missing_glossary.
+    _write(
+        repo,
+        "lockstep.yaml",
+        "schema: lockstep.side.v1\nchecks:\n  docs: block\ndocs:\n  glossary_path: docs/model/missing.yaml\n",
+    )
+    assert run(["docs", "--repo", str(repo)]) == 1
+    assert "missing_glossary" in capsys.readouterr().out
+
+    # Disabling via docs.check_glossary_coverage: false passes; invalid config exits 2.
+    _write(
+        repo,
+        "lockstep.yaml",
+        "schema: lockstep.side.v1\nchecks:\n  docs: block\ndocs:\n  check_glossary_coverage: false\n",
+    )
+    assert run(["docs", "--repo", str(repo)]) == 0
+    capsys.readouterr()
+    _write(
+        repo,
+        "lockstep.yaml",
+        "schema: lockstep.side.v1\nchecks:\n  docs: block\ndocs:\n  check_glossary_coverage: maybe\n",
+    )
+    assert run(["docs", "--repo", str(repo)]) == 2
+    capsys.readouterr()
+    _write(
+        repo,
+        "lockstep.yaml",
+        "schema: lockstep.side.v1\nchecks:\n  docs: block\ndocs:\n  glossary_path: ../outside.md\n",
+    )
+    assert run(["docs", "--repo", str(repo)]) == 2
