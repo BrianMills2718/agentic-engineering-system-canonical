@@ -1,7 +1,7 @@
 """Anti-sprawl merge gates for ship: line budgets (report by default), one-read file size, unused functions,
 size estimates and no-eval-in-src.
 
-Status: Active in ship; blocks newly unused code, file-cap growth, and total line budget (`total_mode: block` in canonical).
+Status: Active in ship; blocks newly unused code, file-cap growth, total line budget (`total_mode: block`), and newly added direct OpenRouter calls outside `llm_client` (`direct_openrouter_mode: block`).
 
 Implements: ship-sprawl/enforce-max-prod-lines-repository-budget-before-running-the-check
 Implements: ship-sprawl/refuse-a-production-file-too-big-for-one-read
@@ -36,6 +36,7 @@ from lockstep.plumbing.sprawl_io import (
 
 
 _BANNED_SRC_STEM = re.compile(r"(?:^|_)(evaluation|benchmark|experiment)(?:_|$)")
+_DIRECT_OR = re.compile(r"openrouter\.ai/api|os\.(?:environ(?:\.get)?|getenv)\s*[\(\[]\s*['\"]OPENROUTER_API_KEY['\"]")
 
 
 def _default_branch_and_base(repo: Path) -> tuple[str, str] | None:
@@ -203,6 +204,12 @@ def sprawl_refusal(run: Any, repo: Path) -> str | None:
     reports = [line for line in over if line not in refused]
     problems += refused
     blocking, found = _size_findings(s, head, before, hprod, bprod)
+    if (or_mode := s.get("direct_openrouter_mode", "block")) != "off":
+        allow = s.get("direct_openrouter_allow") or ()
+        or_hits = [f"direct OpenRouter call or OPENROUTER_API_KEY read added in {p}; route through llm_client instead"
+                   for p in sorted(hprod) if not p.startswith("llm_client/") and not any(p == a or p.startswith(a.rstrip("/") + "/") for a in allow)
+                   and len(_DIRECT_OR.findall(head[p].decode("utf-8", "replace"))) > len(_DIRECT_OR.findall(before.get(p, b"").decode("utf-8", "replace")))]
+        (blocking if or_mode == "block" else found).extend(or_hits)
     try:
         estimated, over_estimate = _estimate_findings(repo, base, s, hl)
     except ConfigError as exc:

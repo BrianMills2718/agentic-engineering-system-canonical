@@ -217,16 +217,19 @@ def _max_prod_lines(data: dict) -> int | None:
 
 
 def _size_settings(data: dict) -> dict:
-    """`maintainability` total_mode, addons.mode, file_mode, unused_mode, max_file_bytes, estimate_ratio; ConfigError if invalid."""
+    """`maintainability` modes, direct_openrouter_mode/allow, max_file_bytes, estimate_ratio; ConfigError if invalid."""
     sec = data.get("maintainability") or {}
-    raw_addons = sec.get("addons")
-    addons: dict = raw_addons if isinstance(raw_addons, dict) else {}
+    addons: dict = sec["addons"] if isinstance(sec.get("addons"), dict) else {}
+    raw_or, raw_allow = sec.get("direct_openrouter_mode", "block"), sec.get("direct_openrouter_allow", [])
+    if not isinstance(raw_allow, list) or not all(isinstance(p, str) and p.strip() for p in raw_allow):
+        raise ConfigError(f"{SIDE_FILE}: maintainability.direct_openrouter_allow must be a list of path prefixes")
     out = {"total_mode": sec.get("total_mode", "block"), "addons_mode": addons.get("mode", "block"),
-           "file_mode": sec.get("file_mode", "block"),
-           "unused_mode": sec.get("unused_mode", "report"), "max_file_bytes": sec.get("max_file_bytes"),
-           "estimate_ratio": sec.get("estimate_ratio", 1.5)}
+           "file_mode": sec.get("file_mode", "block"), "unused_mode": sec.get("unused_mode", "report"),
+           "direct_openrouter_mode": "off" if raw_or is False else ("block" if raw_or is True else raw_or),
+           "direct_openrouter_allow": tuple(p.strip().lstrip("./") for p in raw_allow),
+           "max_file_bytes": sec.get("max_file_bytes"), "estimate_ratio": sec.get("estimate_ratio", 1.5)}
     for key, allowed in (("total_mode", ("report", "block")), ("addons_mode", ("report", "block")),
-                         ("file_mode", _SIZE_MODES), ("unused_mode", _SIZE_MODES)):
+                         ("file_mode", _SIZE_MODES), ("unused_mode", _SIZE_MODES), ("direct_openrouter_mode", _SIZE_MODES)):
         if out[key] not in allowed:
             label = "addons.mode" if key == "addons_mode" else key
             raise ConfigError(f"{SIDE_FILE}: maintainability.{label} must be one of {allowed}, got {out[key]!r}")

@@ -535,3 +535,53 @@ def test_estimate_too_big_for_one_read_is_reported_as_plan_a_split(tmp_path: Pat
     run = _FakeRun()
     assert sprawl_refusal(run, repo) is None
     assert any("src/pkg/app.py" in line and "plan a split" in line for line in run.lines), run.lines
+
+
+def test_direct_openrouter_bypass_is_refused_and_configurable(tmp_path: Path) -> None:
+    """Known-bad direct OpenRouter HTTP calls or raw OPENROUTER_API_KEY reads are blocked unless configured."""
+    # 1. Default block mode refuses a known-bad direct OpenRouter caller
+    bad_repo = _init_repo(
+        tmp_path / "block",
+        {"lockstep.yaml": _side(max_prod_lines=100), "src/pkg/app.py": "a = 1\n"},
+    )
+    _commit(
+        bad_repo,
+        {
+            "src/pkg/client.py": (
+                'import os, urllib.request\n'
+                'def call():\n'
+                '    k = os.environ.get("OPENROUTER_API_KEY")\n'
+                '    return urllib.request.Request("https://openrouter.ai/api/v1/chat/completions", headers={"Authorization": f"Bearer {k}"})\n'
+            )
+        },
+    )
+    refused = sprawl_refusal(_FakeRun(), bad_repo) or ""
+    assert "direct OpenRouter call or OPENROUTER_API_KEY read added in src/pkg/client.py" in refused
+
+    # 2. Committed lockstep.yaml direct_openrouter_allow permits declared transport paths
+    allow_repo = _init_repo(
+        tmp_path / "allow",
+        {
+            "lockstep.yaml": (
+                "schema: lockstep.side.v1\nchecks:\n  maintainability: block\n"
+                "maintainability:\n  max_prod_lines: 100\n  direct_openrouter_allow:\n    - src/pkg/transport.py\n"
+            ),
+            "src/pkg/app.py": "a = 1\n",
+        },
+    )
+    _commit(allow_repo, {"src/pkg/transport.py": 'URL = "https://openrouter.ai/api/v1/batches"\n'})
+    assert sprawl_refusal(_FakeRun(), allow_repo) is None
+
+    # 3. Committed lockstep.yaml direct_openrouter_mode: off disables the gate cleanly
+    off_repo = _init_repo(
+        tmp_path / "off",
+        {
+            "lockstep.yaml": (
+                "schema: lockstep.side.v1\nchecks:\n  maintainability: block\n"
+                "maintainability:\n  max_prod_lines: 100\n  direct_openrouter_mode: off\n"
+            ),
+            "src/pkg/app.py": "a = 1\n",
+        },
+    )
+    _commit(off_repo, {"src/pkg/raw.py": 'URL = "https://openrouter.ai/api/v1/chat/completions"\n'})
+    assert sprawl_refusal(_FakeRun(), off_repo) is None
