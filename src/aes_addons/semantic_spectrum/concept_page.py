@@ -21,7 +21,7 @@ from lockstep.plumbing.config_io import load_lockstep_yaml
 from lockstep.plumbing.git_io import git_read
 from lockstep.plumbing.markdown_io import extract_purpose
 
-_ELEM_RE = re.compile(r"^\s*([A-Za-z_]\w*)\s*=\s*(system|container|component|package|element)\s+['\"]([^'\"]+)['\"]")
+_ELEM_RE = re.compile(r"^\s*([A-Za-z_]\w*)\s*=\s*([A-Za-z_]\w*)\s+['\"]([^'\"]+)['\"]")
 _DESC_RE = re.compile(r"^\s*description\s+['\"]([^'\"]+)['\"]")
 _REL_RE = re.compile(r"^\s*([A-Za-z_][\w.]*)\s*->\s*([A-Za-z_][\w.]*)(?:\s+['\"]([^'\"]*)['\"])?")
 _VIEW_RE = re.compile(r"^\s*view\s+([A-Za-z_]\w*)\s*\{")
@@ -34,6 +34,7 @@ _C4_KINDS: dict[str, dict[str, Any]] = {
     "system": {"label": "External / Human", "color": "#b35c00", "dashed": True, "explain": "External system or human actor outside this repository."},
     "container": {"label": "Service / Container", "color": "#2f6fb5", "explain": "Deployable service or host subsystem owned by this repository."},
     "component": {"label": "Internal Component", "color": "#1d7a8a", "explain": "Internal component or runner nested inside a container."},
+    "behavior": {"label": "Behavior Module", "color": "#1d7a8a", "explain": "Single-behavior governed module nested inside a domain layer."},
     "package": {"label": "Package / Layer", "color": "#2f6fb5", "explain": "Enforced architectural code layer or package."},
     "element": {"label": "Element", "color": "#5d6876", "explain": "Architecture element declared in model.c4."},
 }
@@ -131,7 +132,7 @@ def _update_view_from_line(view: dict[str, Any], clean: str) -> None:
     if m := _TITLE_RE.match(clean):
         view["title"] = m.group(1).strip()
     elif m := _INCLUDE_RE.match(clean):
-        view["includes"].extend(tok.strip() for tok in m.group(1).split(",") if tok.strip() not in ("", "*"))
+        view["includes"].extend(tok.strip() for tok in m.group(1).split(",") if tok.strip())
     elif m := _LAYOUT_RE.match(clean):
         view["direction"] = "DOWN" if m.group(1).lower() == "topbottom" else "RIGHT"
 
@@ -172,6 +173,28 @@ def _resolve_node_in_view(nid: str, included: set[str]) -> str | None:
     return None
 
 
+def _expand_view_includes(includes: list[str], all_nodes: dict[str, dict[str, str]]) -> list[str]:
+    top_ids = [nid for nid, nd in all_nodes.items() if not nd["parent"]]
+    if not includes:
+        return top_ids
+    out: list[str] = []
+    for tok in includes:
+        if tok == "*":
+            out.extend(top_ids)
+        elif tok.endswith(".*"):
+            prefix = tok[:-2]
+            out.extend(nid for nid, nd in all_nodes.items() if nd["parent"] == prefix)
+        elif tok in all_nodes:
+            out.append(tok)
+    return list(dict.fromkeys(out))
+
+
+def _kind_style(kind: str) -> dict[str, Any]:
+    if kind in _C4_KINDS:
+        return _C4_KINDS[kind]
+    return {"label": kind.replace("_", " ").title(), "color": "#5d6876", "explain": f"Architecture {kind} declared in model.c4."}
+
+
 def _build_single_typed_view(
     vid: str,
     title: str,
@@ -180,7 +203,7 @@ def _build_single_typed_view(
     all_nodes: dict[str, dict[str, str]],
     raw_edges: list[tuple[str, str, str]],
 ) -> dict[str, Any]:
-    inc_list = [nid for nid in dict.fromkeys(node_ids) if nid in all_nodes]
+    inc_list = _expand_view_includes(node_ids, all_nodes)
     inc_set = set(inc_list)
     v_nodes = [
         {"id": nid, "label": all_nodes[nid]["label"], "kind": all_nodes[nid]["kind"],
@@ -199,11 +222,11 @@ def _build_single_typed_view(
             "id": f"e{len(v_edges) + 1}-{eff_src}--{eff_dst}", "source": eff_src, "target": eff_dst, "label": label,
             "explain": f"{s_lbl} → {d_lbl}: {label}" if label else f"{s_lbl} connects to {d_lbl}.",
         })
-    used_kinds = {n["kind"] for n in v_nodes}
+    used_kinds = sorted({n["kind"] for n in v_nodes})
     return {
         "id": vid, "title": title,
         "graph": {
-            "schema": "typed-graph/v1", "kinds": {k: v for k, v in _C4_KINDS.items() if k in used_kinds},
+            "schema": "typed-graph/v1", "kinds": {k: _kind_style(k) for k in used_kinds},
             "layout": {"direction": direction, "algorithm": "layered"}, "nodes": v_nodes, "edges": v_edges,
         },
     }

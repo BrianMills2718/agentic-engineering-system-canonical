@@ -50,7 +50,7 @@ def _seed_repo(tmp_path: Path) -> Path:
         "  }\n"
         "  worker = container 'Worker' {\n"
         "    description 'Runs background jobs'\n"
-        "    runner = component 'Stage Runner' {\n"
+        "    runner = behavior 'Stage Runner' {\n"
         "      description 'Executes deterministic checks'\n"
         "    }\n"
         "  }\n"
@@ -64,7 +64,7 @@ def _seed_repo(tmp_path: Path) -> Path:
         "  }\n"
         "  view pipeline_detail {\n"
         "    title 'Pipeline Detail'\n"
-        "    include gateway, worker.runner\n"
+        "    include gateway, worker.*\n"
         "    autoLayout LeftRight\n"
         "  }\n"
         "}\n",
@@ -114,6 +114,8 @@ def test_concept_render_and_fresh_check(tmp_path: Path) -> None:
     assert any(e["source"] == "worker" and e["target"] == "gateway" and e["label"] == "queues alerts" for e in overview_edges)
     detail_nodes = {n["id"]: n for n in payload["views"][1]["graph"]["nodes"]}
     assert detail_nodes["worker.runner"]["explain"] == "Executes deterministic checks"
+    assert detail_nodes["worker.runner"]["kind"] == "behavior"
+    assert "all_components" in view_ids
     assert [q["id"] for q in payload["your_calls"]] == ["Q1"]
     assert [q["id"] for q in payload["agent_questions"]] == ["Q2"]
     assert main(["check", "--repo", str(repo)]) == 0
