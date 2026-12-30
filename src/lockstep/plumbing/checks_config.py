@@ -219,7 +219,7 @@ def _max_prod_lines(data: dict) -> int | None:
 def _size_settings(data: dict) -> dict:
     """`maintainability` modes, direct_openrouter_mode/allow, max_file_bytes, estimate_ratio; ConfigError if invalid."""
     sec = data.get("maintainability") or {}
-    addons: dict = sec.get("addons") if isinstance(sec.get("addons"), dict) else {}
+    addons: dict = sec["addons"] if isinstance(sec.get("addons"), dict) else {}
     raw_or, raw_allow = sec.get("direct_openrouter_mode", "block"), sec.get("direct_openrouter_allow", [])
     if not isinstance(raw_allow, list) or not all(isinstance(p, str) and p.strip() for p in raw_allow):
         raise ConfigError(f"{SIDE_FILE}: maintainability.direct_openrouter_allow must be a list of path prefixes")
