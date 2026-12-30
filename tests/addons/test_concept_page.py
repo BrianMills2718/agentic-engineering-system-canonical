@@ -26,6 +26,7 @@ def _seed_repo(tmp_path: Path) -> Path:
         encoding="utf-8",
     )
     (tmp_path / "docs" / "architecture").mkdir(parents=True)
+    (tmp_path / "docs" / "model").mkdir(parents=True)
     (tmp_path / "docs" / "decisions").mkdir(parents=True)
     (tmp_path / "docs" / "planning").mkdir(parents=True)
     (tmp_path / "openspec" / "specs" / "sample").mkdir(parents=True)
@@ -33,11 +34,39 @@ def _seed_repo(tmp_path: Path) -> Path:
         "# Goal\n\n## Purpose\n\nDeliver reliable notifications.\n\n## Non-Goals\n\n- Mobile layouts.\n",
         encoding="utf-8",
     )
+    (tmp_path / "docs" / "model" / "glossary.yaml").write_text(
+        "schema: lockstep.glossary.v1\n"
+        "terms:\n"
+        "  gateway:\n"
+        "    kind: mechanism\n"
+        "    definition: Single outbound channel for human alerts.\n"
+        "    links: [worker]\n",
+        encoding="utf-8",
+    )
     (tmp_path / "docs" / "architecture" / "model.c4").write_text(
         "model {\n"
-        "  gateway = package 'Gateway' {}\n"
-        "  worker = package 'Worker' {}\n"
-        "  worker -> gateway 'queues alerts'\n"
+        "  gateway = system 'Gateway' {\n"
+        "    description 'Delivers approved human alerts'\n"
+        "  }\n"
+        "  worker = container 'Worker' {\n"
+        "    description 'Runs background jobs'\n"
+        "    runner = component 'Stage Runner' {\n"
+        "      description 'Executes deterministic checks'\n"
+        "    }\n"
+        "  }\n"
+        "  worker.runner -> gateway 'queues alerts'\n"
+        "}\n"
+        "views {\n"
+        "  view system_overview {\n"
+        "    title 'Whole System'\n"
+        "    include gateway, worker\n"
+        "    autoLayout LeftRight\n"
+        "  }\n"
+        "  view pipeline_detail {\n"
+        "    title 'Pipeline Detail'\n"
+        "    include gateway, worker.runner\n"
+        "    autoLayout LeftRight\n"
+        "  }\n"
         "}\n",
         encoding="utf-8",
     )
@@ -50,7 +79,14 @@ def _seed_repo(tmp_path: Path) -> Path:
         encoding="utf-8",
     )
     (tmp_path / "docs" / "planning" / "open-questions.json").write_text(
-        json.dumps({"questions": [{"id": "Q1", "owner": "brian", "status": "open", "short": "Approve layout"}]}),
+        json.dumps(
+            {
+                "questions": [
+                    {"id": "Q1", "owner": "brian", "status": "open", "short": "Approve layout"},
+                    {"id": "Q2", "owner": "agent", "status": "open", "short": "Check disk"},
+                ]
+            }
+        ),
         encoding="utf-8",
     )
     return tmp_path
@@ -64,9 +100,22 @@ def test_concept_render_and_fresh_check(tmp_path: Path) -> None:
     assert "Deliver reliable notifications." in out
     assert "Mobile layouts." in out
     assert "flowchart LR" in out and 'worker -->|"queues alerts"| gateway' in out
+    assert "## 3. Key Domain Terms" in out and "`gateway`" in out
     assert "`sample`" in out and "single-telegram-gateway" in out
     assert "2026-12-30 — Keep one gateway" in out
-    assert "`Q1`" in out
+    assert "Open calls for you (1)" in out and "`Q1`" in out
+    assert "Agent housekeeping questions (1)" in out and "`Q2`" in out
+
+    payload = json.loads((repo / "docs" / "generated" / "concept.json").read_text(encoding="utf-8"))
+    assert payload["schema"] == "lockstep.concept.v1"
+    view_ids = [v["id"] for v in payload["views"]]
+    assert "system_overview" in view_ids and "pipeline_detail" in view_ids
+    overview_edges = payload["views"][0]["graph"]["edges"]
+    assert any(e["source"] == "worker" and e["target"] == "gateway" and e["label"] == "queues alerts" for e in overview_edges)
+    detail_nodes = {n["id"]: n for n in payload["views"][1]["graph"]["nodes"]}
+    assert detail_nodes["worker.runner"]["explain"] == "Executes deterministic checks"
+    assert [q["id"] for q in payload["your_calls"]] == ["Q1"]
+    assert [q["id"] for q in payload["agent_questions"]] == ["Q2"]
     assert main(["check", "--repo", str(repo)]) == 0
 
 
@@ -79,3 +128,7 @@ def test_concept_check_blocks_missing_and_stale(tmp_path: Path, capsys: pytest.C
     (repo / "docs" / "GOAL.md").write_text("# Goal\n\n## Purpose\n\nChanged purpose.\n", encoding="utf-8")
     assert main(["check", "--repo", str(repo)]) == 1
     assert "stale-concept-page" in capsys.readouterr().out
+    assert main(["render", "--repo", str(repo)]) == 0
+    (repo / "docs" / "generated" / "concept.json").unlink()
+    assert main(["check", "--repo", str(repo)]) == 1
+    assert "missing-concept-page" in capsys.readouterr().out
