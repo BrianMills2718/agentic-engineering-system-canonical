@@ -2,23 +2,23 @@
 
 ## Verbatim request
 
-"yeah this seems helpful... what do you recommend? ... yes" (approving the 4-tab Zones + Workflow/Pipeline + trimmed active-actor Authority Matrix + secondary GraphViewer architecture in AES Canonical and consumer repos)
+"and it seems to say that an agent is handling projections rather than hooks? ... ys" (wire `concept-page` and `plan-review` projections into `PostToolUse` `lockstep refresh` and `ship` `lockstep check project` auto-regeneration, and move projection regeneration into the Hooks lane on `docs/model/concept.yaml`)
 
 ## Deliverables
 
-- Upgrade `src/aes_addons/semantic_spectrum/concept_page.py` (keeping it strictly `< 500` lines and zero direct `yaml` imports) to load optional `docs/model/concept.yaml` (`zones`, `workflow`, `pipeline`, `authority_matrix`) via `lockstep.plumbing.config_io.parse_yaml_mapping`, synthesize automatic `zones` from `model.c4` when omitted, fail closed on unknown keys or invalid YAML shapes, and emit all four views into `docs/generated/concept.json`.
-- Author AES Canonical's own `docs/model/concept.yaml` (Zones, Swimlane Workflow, trimmed active-actor Authority Matrix), record the 2026-12-30 decision in `docs/decisions/DECISIONS.md`, close `Q72` in `docs/planning/open-questions.json`, and update `openspec/specs/concept-page/spec.md`.
-- Add unit + negative-control tests in `tests/addons/test_concept_page.py` (covering `docs/model/concept.yaml` loading, auto-zone fallback, and malformed YAML rejection), pass full `verify`, `gitleaks`, independent `publish-checker` (`Verdict: publish`), and merge via `ship`.
+- Add `addon_projections_enabled()` and `refresh_addon_projections()` in `src/aes_addons/semantic_spectrum/plan_workflow.py` (idempotent, LF-safe, zero overhead when add-ons are `off`, safe when `origin/main` is absent in unit-test fixtures).
+- Call `refresh_addon_projections()` from `src/lockstep/refresh_cli.py` (`PostToolUse` `lockstep refresh`) and `src/lockstep/checks_cli.py` (`lockstep check project`, invoked by `ship` auto-regen), staying strictly within `maintainability.max_prod_lines: 13750`.
+- Update `docs/model/concept.yaml` (move projection regeneration into the Hooks lane), record the 2026-12-30 decision in `docs/decisions/DECISIONS.md`, update `openspec/specs/concept-page/spec.md`, add regression tests in `tests/addons/test_concept_page.py`, pass full `verify`, `gitleaks`, independent `publish-checker` (`Verdict: publish`), merge via `ship`, and refresh `aes-canonical/concept` live.
 
 ## Shortcuts / Left Out
 
-- The 4-tab interactive web renderer in `personal-vps` `apps/hive-dashboard/server.py`, narrowed Tier 1 / safe-deploy authority rules, and rollout to `thesis` and `claim-extraction` land immediately after this canonical PR merges.
+- Consumer repos pick up automatic hook/`ship` add-on projection refresh automatically on their next canonical pin bump.
 
 ## Failure modes & controls
 
-- `concept_page.py` breaching the 500-line `file-growth` cap or importing `yaml` directly: controlled by reusing `parse_yaml_mapping` from `lockstep.plumbing.config_io` and keeping the module under 495 lines (verified by `lockstep check maintainability`).
-- Malformed or unknown keys in `docs/model/concept.yaml` silently producing blank tabs: controlled by `_load_concept_views()` raising `ValueError` (exit `2`) and verified by a dedicated negative-control test.
+- `PostToolUse` `lockstep refresh` failing in repos without `origin/main` or halfway through editing `docs/model/concept.yaml`: controlled by catching `OSError`/`ValueError` inside `refresh_addon_projections()` while keeping `lockstep concept check` and `lockstep pre-push` strictly fail-closed.
+- Exceeding core's blocking `13,750`-line cap: controlled by placing add-on refresh logic inside `src/aes_addons/semantic_spectrum/plan_workflow.py` and verifying with `lockstep check maintainability`.
 
 ## Decision
 
-- Source: Brian, 2026-12-30: "yeah this seems helpful... what do you recommend? ... yes" (recorded in `docs/decisions/DECISIONS.md`).
+- Source: Brian, 2026-12-30: "and it seems to say that an agent is handling projections rather than hooks?" / "ys" (recorded in `docs/decisions/DECISIONS.md`).

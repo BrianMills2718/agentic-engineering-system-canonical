@@ -1,6 +1,6 @@
 """Unified AES planning entrypoint (`lockstep planning status|check`) across spectrum, plan-fidelity, and plan-review.
 
-Status: Active opt-in add-on CLI (`lockstep planning status|check`); surfaces missing normative homes and ordered planning next steps and runs active `semantic-spectrum`, offline `plan-fidelity`, and `plan-review` gates in one deterministic command.
+Status: Active opt-in add-on CLI (`lockstep planning status|check`) and automatic add-on projection refresher (`refresh_addon_projections` called by `PostToolUse` `lockstep refresh` and `ship` `lockstep check project` to keep `concept.{md,json}` and `plan-review.md` fresh); surfaces missing normative homes and runs active `semantic-spectrum`, offline `plan-fidelity`, and `plan-review` gates offline.
 
 Implements: plan-workflow/unified-planning-entrypoint-reports-ordered-next-steps-and-runs-active-planning-gates-offline
 """
@@ -21,6 +21,12 @@ from aes_addons.plan_fidelity.plan_contract import (
     is_excluded,
     load_config as load_fidelity_config,
     validate_plan_text,
+)
+from aes_addons.semantic_spectrum.concept_page import (
+    _json_output_rel,
+    load_config as load_concept_config,
+    render_concept_data,
+    render_markdown_from_data,
 )
 from aes_addons.semantic_spectrum.plan_review import (
     _evaluate as eval_plan_review,
@@ -197,6 +203,51 @@ def _cmd_check(root: Path, base_ref: str, *, render: bool, as_json: bool) -> int
         print(f"WARN  [{item['gate']}] {item['rule']:22s} {item['target']}  ({item['reason']})")
     print(f"RESULT planning-check tier={ev['tier']} blocking={len(ev['blocking'])} warnings={len(ev['warnings'])} rendered={int(ev['rendered'])} exit={rc}")
     return rc
+
+
+def addon_projections_enabled(root: Path) -> bool:
+    """True when `addons.concept-page` or `addons.plan-review` is enabled (`warn` or `block`) in `lockstep.yaml`."""
+    for loader in (load_concept_config, load_review_config):
+        try:
+            if loader(root).mode != "off":
+                return True
+        except (OSError, ValueError):
+            continue
+    return False
+
+
+def refresh_addon_projections(root: Path) -> list[str]:
+    """Regenerate enabled `concept-page` and `plan-review` projections when stale; return rewritten relative paths."""
+    rewritten: list[str] = []
+    try:
+        c_cfg = load_concept_config(root)
+        if c_cfg.mode != "off":
+            data = render_concept_data(root)
+            targets = [
+                (c_cfg.output, render_markdown_from_data(data)),
+                (_json_output_rel(c_cfg.output), json.dumps(data, indent=2, ensure_ascii=False) + "\n"),
+            ]
+            for rel, expected in targets:
+                out = root / rel
+                cur = out.read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n") if out.is_file() else None
+                if cur != expected:
+                    out.parent.mkdir(parents=True, exist_ok=True)
+                    out.write_text(expected, encoding="utf-8", newline="\n")
+                    rewritten.append(rel)
+    except (OSError, ValueError):
+        pass
+    try:
+        rv_cfg = load_review_config(root)
+        if rv_cfg.mode != "off":
+            ev = eval_plan_review(root, "origin/main")
+            if ev.get("triggered") and ev.get("stale") and ev.get("packet"):
+                out = root / ev["output"]
+                out.parent.mkdir(parents=True, exist_ok=True)
+                out.write_text(ev["packet"], encoding="utf-8", newline="\n")
+                rewritten.append(str(ev["output"]))
+    except (OSError, ValueError):
+        pass
+    return rewritten
 
 
 def main(argv: list[str] | None = None) -> int:
