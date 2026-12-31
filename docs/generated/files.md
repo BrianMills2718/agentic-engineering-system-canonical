@@ -324,7 +324,7 @@ Tracked files grouped by area, with one-line summaries (and top-level Python exp
 | [.gitattributes](../../.gitattributes) | Keep template git hook scripts LF on Windows checkouts so Git Bash /bin/sh never sees CRLF. |
 | [.gitignore](../../.gitignore) | Repository file |
 | [.importlinter](../../.importlinter) | Generated from docs/architecture/*.c4 by `lockstep check arch gen`. |
-| [.project-brain/now.md](../../.project-brain/now.md) | AES canonical — Windows-native hooks, 11-rung Semantic Spectrum projections, and live dogfooding (updated 2026-12-30) |
+| [.project-brain/now.md](../../.project-brain/now.md) | AES canonical — Windows-native hooks, 11-rung Semantic Spectrum projections, and post-sweep hardening (updated 2026-12-31) |
 | [Makefile](../../Makefile) | AES canonical checks (delegates to cross-platform `python -m lockstep.plumbing.verify`). |
 | [copier.yml](../../copier.yml) | Copier template for a code2 repository. |
 | [lefthook.yml](../../lefthook.yml) | YAML configuration |
