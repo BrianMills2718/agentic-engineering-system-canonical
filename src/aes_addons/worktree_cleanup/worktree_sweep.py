@@ -14,7 +14,6 @@ from __future__ import annotations
 import argparse
 import os
 import re
-import sys
 import threading
 import time
 from collections import Counter
@@ -24,6 +23,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from lockstep.plumbing.os_lock import try_lock_exclusive
+from lockstep.plumbing.ship_io import workspace_root as _default_root
 
 from aes_addons.worktree_cleanup.worktree_gitlane import (
     Lane,
@@ -280,16 +280,6 @@ def sweep_repo(run: Run, repo: Path) -> tuple[list[str], Counter]:
     ff_lines, ff_tally = fast_forward_primary(repo, base, found, run.apply, run.ignore, run.log)
     br_lines, br_tally = sweep_merged_branches(repo, base, found, run.apply, run.log)
     return lines + ff_lines + br_lines, tally + ff_tally + br_tally
-
-
-def _default_root(*, home: Path | None = None, platform: str | None = None, win_code: Path = Path("C:/code")) -> Path:
-    """Default workspace root: ~/code2 when present, else C:/code on native Windows if present, else ~/code2."""
-    code2 = (home or Path.home()) / "code2"
-    if code2.is_dir():
-        return code2
-    if (platform or sys.platform) == "win32" and win_code.is_dir():
-        return win_code
-    return code2
 
 
 def _parser() -> argparse.ArgumentParser:

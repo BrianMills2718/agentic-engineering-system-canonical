@@ -28,3 +28,17 @@ def test_default_root_picks_c_code_on_windows_when_code2_missing(tmp_path: Path)
     assert worktree_sweep._default_root(home=home, platform="linux", win_code=win_code) == home / "code2"
     (home / "code2").mkdir()
     assert worktree_sweep._default_root(home=home, platform="win32", win_code=win_code) == home / "code2"
+
+
+def test_graph_config_found_under_c_code_on_windows(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    # Regression: the graph-config default was hard-coded to ~/code2/aes-config, so on native Windows (C:/code)
+    # the gh-wrapper and github_accounts settings were silently never read.
+    from lockstep.plumbing import ship_io
+
+    win_code = tmp_path / "code"
+    (win_code / "aes-config").mkdir(parents=True)
+    monkeypatch.delenv("PROJECT_GRAPH", raising=False)
+    monkeypatch.setattr(ship_io, "workspace_root", lambda: ship_io.Path(win_code))
+    assert ship_io.default_graph_config() == win_code / "aes-config" / "graph-config.yaml"
+    monkeypatch.setenv("PROJECT_GRAPH", str(tmp_path / "elsewhere" / "PROJECT_GRAPH.json"))
+    assert ship_io.default_graph_config() == tmp_path / "elsewhere" / "graph-config.yaml"

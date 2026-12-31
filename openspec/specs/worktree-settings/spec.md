@@ -10,7 +10,7 @@ Loads user preferences and safety switches for the worktree-cleanup add-on with 
 
 The gh command that asks GitHub for a merged pull request SHALL be `$LANE_SWEEP_GH` when set, else the
 wrapper `github_accounts:` in `graph-config.yaml` (beside `$PROJECT_GRAPH`, default
-`~/code2/aes-config/PROJECT_GRAPH.json`) names for the repository's owner, else the one it names for the
+`aes-config/PROJECT_GRAPH.json` under `~/code2`, or under `C:\code` on native Windows when `~/code2` is absent) names for the repository's owner, else the one it names for the
 top-level `owner:`, else `gh`. The canonical-lock tool SHALL be `$LANE_SWEEP_CANONICAL_LOCK`, else the
 `canonical_lock:` key; when neither names one, a primary checkout moves with `git merge --ff-only`.
 Settings SHALL be read when needed, never at import, so a machine without the file still sweeps.

@@ -5,7 +5,7 @@ The add-on's own switches come from `addons.worktree-cleanup` in the YAML file t
 Account wrappers, the owner and the canonical-lock tool stay in `graph-config.yaml` beside the project graph.
 Everything is read when needed, never at import.
 
-Status: Active; reads user safety switches and repo cleanup config with safe defaults via `lockstep.plumbing.config_io`.
+Status: Active; reads user safety switches and repo cleanup config with safe defaults via `lockstep.plumbing.config_io`, finding `graph-config.yaml` under `C:/code` on native Windows.
 
 Implements: worktree-settings/settings-come-from-config
 Implements: worktree-settings/switch-and-tune-the-add-on-from-the-aes-settings-file
@@ -19,10 +19,10 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from lockstep.plumbing.config_io import parse_yaml_mapping
+from lockstep.plumbing.ship_io import default_graph_config, default_log_dir as default_log_dir
 
 ADDON = "worktree-cleanup"
 DEFAULT_MACHINE_CONFIG = "~/.config/aes/config.yaml"
-CONFIG = Path(os.environ.get("PROJECT_GRAPH") or Path.home() / "code2/aes-config/PROJECT_GRAPH.json").parent / "graph-config.yaml"
 
 
 class SettingsError(Exception):
@@ -149,19 +149,10 @@ def regenerable_globs(text: str | None) -> tuple[str, ...]:
     return tuple(g.strip().rstrip("/") for g in globs)
 
 
-def default_log_dir(name: str) -> Path:
-    """~/code2/.<name>-logs where the ~/code2 workspace exists (its scripts read it), else
-    ${XDG_STATE_HOME:-~/.local/state}/<name>/logs, so another machine gets no ~/code2 folder."""
-    workspace = Path.home() / "code2"
-    if workspace.is_dir():
-        return workspace / f".{name}-logs"
-    return Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local" / "state") / name / "logs"
-
-
 def config_text() -> str:
     """The text of graph-config.yaml beside the project graph, or "" when there is none."""
     try:
-        return CONFIG.read_text(encoding="utf-8")
+        return default_graph_config().read_text(encoding="utf-8")
     except OSError:
         return ""
 
