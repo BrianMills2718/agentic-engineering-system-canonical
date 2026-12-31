@@ -15,12 +15,9 @@ from typing import Any
 
 from aes_addons.plan_fidelity.plan_contract import (
     FidelityError,
-    authored_added_lines,
-    branch_changed_files,
-    find_active_plans,
-    is_excluded,
+    branch_plan_scope,
     load_config as load_fidelity_config,
-    validate_plan_text,
+    plan_file_errors,
 )
 from aes_addons.semantic_spectrum.concept_page import (
     _json_output_rel,
@@ -74,14 +71,10 @@ def _eval_fidelity(root: Path, resolved_base: str) -> dict[str, Any]:
     cfg = load_fidelity_config(root)
     if cfg.mode == "off" and not cfg.require_plan and cfg.require_plan_lines <= 0:
         return {"mode": "off", "triggered": False, "findings": []}
-    changed = branch_changed_files(root, resolved_base)
-    authored = [p for p in changed if not is_excluded(p, cfg.exclude_globs)]
-    added = authored_added_lines(root, resolved_base, authored)
-    triggered = cfg.require_plan or (cfg.require_plan_lines > 0 and added >= cfg.require_plan_lines)
-    if not triggered:
+    active, added, skip = branch_plan_scope(root, resolved_base, cfg)
+    if skip:
         return {"mode": cfg.mode, "triggered": False, "added_lines": added, "findings": []}
     eff_mode = "block" if cfg.mode == "off" else cfg.mode
-    active = find_active_plans(root, changed, cfg)
     findings: list[dict[str, str]] = []
     if not active:
         findings.append({
@@ -90,7 +83,7 @@ def _eval_fidelity(root: Path, resolved_base: str) -> dict[str, Any]:
         })
     else:
         for rel in active:
-            for err in validate_plan_text(rel, (root / rel).read_text(encoding="utf-8", errors="replace"), require_failure_modes=cfg.require_failure_modes):
+            for err in plan_file_errors(root, rel, cfg):
                 findings.append({"gate": "plan-fidelity", "mode": eff_mode, "rule": "invalid-plan", "target": rel, "reason": err})
     return {"mode": eff_mode, "triggered": True, "added_lines": added, "findings": findings}
 

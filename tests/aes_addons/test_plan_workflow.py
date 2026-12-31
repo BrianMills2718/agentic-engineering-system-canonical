@@ -171,3 +171,27 @@ def test_planning_check_render_warn_vs_block_and_fail_closed_base(tmp_path, caps
     r_local = _init_repo(tmp_path, "local_only", "schema: lockstep.side.v1\naddons:\n  plan-review:\n    mode: block\n")
     rewritten, errors = refresh_addon_projections(r_local)
     assert errors == [] and rewritten == []
+
+
+@pytest.mark.req("plan-workflow/planning-check-renders-packets-respects-warn-vs-block-across-add-ons-and-fails-closed-on-invalid-base")
+@pytest.mark.parametrize("settings, section", [
+    ("mode: off\n    require_plan_lines: 60", "Deliverables"),
+    ("mode: block\n    require_plan: true\n    require_code_vs_agent: true", "Code vs. Agent Boundaries"),
+])
+def test_active_plan_matches_pre_push(tmp_path: Path, settings: str, section: str) -> None:
+    from aes_addons.plan_fidelity.plan_contract import pre_push_check
+
+    repo = _init_repo(tmp_path, "parity", f"schema: lockstep.side.v1\naddons:\n  plan-fidelity:\n    {settings}\n")
+    plan = repo / "docs/planning/task-plan.md"
+    plan.parent.mkdir()
+    body = "## Verbatim request\nChange X\n## Shortcuts / Left Out\nNone\n"
+    if section != "Deliverables":
+        body += "## Deliverables\nSet X to two\n"
+    plan.write_text(body, encoding="utf-8")
+    _git(repo, "add", ".")
+    args = ["check", "--repo", str(repo), "--base", "main"]
+    assert planning_main(args) == pre_push_check(repo, "main") == 0
+    (repo / "src/pkg/core.py").write_text("X = 2\n", encoding="utf-8")
+    assert planning_main(args) == pre_push_check(repo, "main") == 1
+    plan.write_text(body + f"## {section}\nSet X in code\n", encoding="utf-8")
+    assert planning_main(args) == pre_push_check(repo, "main") == 0

@@ -277,31 +277,37 @@ def _apply_mode(root: Path, cfg: PlanFidelityConfig, raw_rc: int, started: float
     return eff
 
 
-def _run_offline_gate(root: Path, cfg: PlanFidelityConfig, base: str | None) -> int:
-    started = time.monotonic()
-    merge_base = resolve_merge_base(root, base)
+def branch_plan_scope(root: Path, merge_base: str, cfg: PlanFidelityConfig) -> tuple[list[str], int, str]:
+    """Return active plans, authored additions and the skip reason (empty when checking)."""
     changed = branch_changed_files(root, merge_base)
     active = find_active_plans(root, changed, cfg)
     authored = [p for p in changed if not is_excluded(p, cfg.exclude_globs + tuple(active))]
     if not authored:
-        print("RESULT plan-fidelity skipped=no-authored-diff exit=0")
+        return active, 0, "no-authored-diff"
+    added = authored_added_lines(root, merge_base, authored)
+    if not active and not cfg.require_plan and not (0 < cfg.require_plan_lines <= added):
+        return active, added, "no-active-plan"
+    return active, added, ""
+
+
+def plan_file_errors(root: Path, rel: str, cfg: PlanFidelityConfig) -> list[str]:
+    return validate_plan_text(
+        rel, (root / rel).read_text(encoding="utf-8", errors="replace"),
+        require_failure_modes=cfg.require_failure_modes, require_code_vs_agent=cfg.require_code_vs_agent,
+    )
+
+
+def _run_offline_gate(root: Path, cfg: PlanFidelityConfig, base: str | None) -> int:
+    started = time.monotonic()
+    active, added, skip = branch_plan_scope(root, resolve_merge_base(root, base), cfg)
+    if skip:
+        print(f"RESULT plan-fidelity skipped={skip} exit=0")
         return 0
     if not active:
-        added = authored_added_lines(root, merge_base, authored) if cfg.require_plan_lines > 0 else 0
-        over = cfg.require_plan_lines > 0 and added >= cfg.require_plan_lines
-        if cfg.require_plan or over:
-            detail = f" ({added} added lines >= require_plan_lines={cfg.require_plan_lines})" if over and not cfg.require_plan else ""
-            print(f"missing-plan  no active branch plan ({cfg.plan_file}){detail}; run `lockstep plan-fidelity init --ask \"...\"`")
-            return _apply_mode(root, cfg, 1, started, "missing active branch plan")
-        print("RESULT plan-fidelity skipped=no-active-plan exit=0")
-        return 0
-    errors = [
-        e for rel in active
-        for e in validate_plan_text(
-            rel, (root / rel).read_text(encoding="utf-8", errors="replace"),
-            require_failure_modes=cfg.require_failure_modes, require_code_vs_agent=cfg.require_code_vs_agent,
-        )
-    ]
+        detail = "" if cfg.require_plan else f" ({added} added lines >= require_plan_lines={cfg.require_plan_lines})"
+        print(f"missing-plan  no active branch plan ({cfg.plan_file}){detail}; run `lockstep plan-fidelity init --ask \"...\"`")
+        return _apply_mode(root, cfg, 1, started, "missing active branch plan")
+    errors = [e for rel in active for e in plan_file_errors(root, rel, cfg)]
     if errors:
         for err in errors:
             print(f"invalid-plan  {err}")
