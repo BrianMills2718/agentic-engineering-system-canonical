@@ -15,12 +15,8 @@ from typing import Any
 
 from aes_addons.plan_fidelity.plan_contract import (
     FidelityError,
-    authored_added_lines,
-    branch_changed_files,
-    find_active_plans,
-    is_excluded,
+    evaluate_branch_plan,
     load_config as load_fidelity_config,
-    validate_plan_text,
 )
 from aes_addons.semantic_spectrum.concept_page import (
     _json_output_rel,
@@ -72,27 +68,13 @@ def _eval_spectrum(root: Path) -> dict[str, Any]:
 
 def _eval_fidelity(root: Path, resolved_base: str) -> dict[str, Any]:
     cfg = load_fidelity_config(root)
-    if cfg.mode == "off" and not cfg.require_plan and cfg.require_plan_lines <= 0:
-        return {"mode": "off", "triggered": False, "findings": []}
-    changed = branch_changed_files(root, resolved_base)
-    authored = [p for p in changed if not is_excluded(p, cfg.exclude_globs)]
-    added = authored_added_lines(root, resolved_base, authored)
-    triggered = cfg.require_plan or (cfg.require_plan_lines > 0 and added >= cfg.require_plan_lines)
-    if not triggered:
-        return {"mode": cfg.mode, "triggered": False, "added_lines": added, "findings": []}
-    eff_mode = "block" if cfg.mode == "off" else cfg.mode
-    active = find_active_plans(root, changed, cfg)
-    findings: list[dict[str, str]] = []
-    if not active:
-        findings.append({
-            "gate": "plan-fidelity", "mode": eff_mode, "rule": "missing-plan", "target": cfg.plan_file,
-            "reason": f"no active branch plan ({cfg.plan_file} or openspec/changes/*/proposal.md); run `uv run lockstep plan-fidelity init --ask \"...\"`",
-        })
-    else:
-        for rel in active:
-            for err in validate_plan_text(rel, (root / rel).read_text(encoding="utf-8", errors="replace"), require_failure_modes=cfg.require_failure_modes):
-                findings.append({"gate": "plan-fidelity", "mode": eff_mode, "rule": "invalid-plan", "target": rel, "reason": err})
-    return {"mode": eff_mode, "triggered": True, "added_lines": added, "findings": findings}
+    ev = evaluate_branch_plan(root, cfg, resolved_base)
+    return {
+        "mode": ev["mode"],
+        "triggered": ev["triggered"],
+        "added_lines": ev["added_lines"],
+        "findings": ev["findings"],
+    }
 
 
 def _build_next_steps(
