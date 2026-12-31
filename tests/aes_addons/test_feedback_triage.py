@@ -166,7 +166,7 @@ def test_mixed_block_reasons_in_same_cluster_are_flagged_in_digest(tmp_path, cap
         {"event": "check_run", "check": "maintainability", "outcome": "block", "detail": "unused function foo"},
         {"event": "check_run", "check": "maintainability", "outcome": "block", "detail": "line budget overrun"},
     ]
-    (log_dir / f"hook-events-{today}.jsonl").write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
+    (log_dir / f"hook-{today}.jsonl").write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
     common = ["--state-dir", str(state_dir), "--ship-log-dir", str(ship_dir),
               "--verdicts-file", str(verdicts), "--events-file", str(events)]
     assert feedback_main(["digest", "--days", "7", "--json", *common]) == 0
