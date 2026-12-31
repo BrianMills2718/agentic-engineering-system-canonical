@@ -6,7 +6,7 @@ Closes: system-graph/each-tracked-path-and-typed-fact-has-one-address, file-purp
 
 - `system-graph/each-tracked-path-and-typed-fact-has-one-address`: implemented by `aes_addons.system_map.system_graph`; tests `tests/addons/test_system_map.py::test_a_shared_name_keeps_both_facts`
 - `file-purpose/new-files-need-a-purpose-and-a-consumer`: implemented by `aes_addons.system_map.file_purpose`; tests `tests/addons/test_file_purpose.py::test_an_unclaimed_json_addition_is_reported`, `tests/addons/test_file_purpose.py::test_configured_runner_selects_only_real_test_modules`
-- `system-map/one-lookup-shows-current-context-and-change-impact`: implemented by `aes_addons.system_map.system_map`; tests `tests/addons/test_map_view.py::test_public_views_are_current`, `tests/addons/test_map_view.py::test_pilot_warns_then_blocks`, `tests/addons/test_map_view.py::test_projected_plan_change`
+- `system-map/one-lookup-shows-current-context-and-change-impact`: implemented by `aes_addons.system_map.system_map`; tests `tests/addons/test_map_view.py::test_public_views_are_current`, `tests/addons/test_map_view.py::test_pilot_warns_then_blocks`, `tests/addons/test_map_view.py::test_projected_plan_change`, `tests/addons/test_map_view.py::test_feedback_preserves_each_finding`, `tests/addons/test_map_view.py::test_trial_only_blocks_additions_until_expiry`
 
 <!-- /lockstep status -->
 
@@ -19,6 +19,7 @@ Closes: system-graph/each-tracked-path-and-typed-fact-has-one-address, file-purp
 - Generate one typed inventory from the existing file catalog, declarations and observed relationships. Preserve earlier clients.
 - Link readers back to the relevant facts and examples from both directions. Recompute context when a source changes.
 - Explain why an addition belongs in the project. Pilot the check in warning mode on full changes independently of the editor.
+- Preserve individual reasons in the existing offline check log. Exercise a reversible, named, date-limited blocking trial on a warning baseline. Leave it disabled by default.
 
 ## Shortcuts / Left Out
 

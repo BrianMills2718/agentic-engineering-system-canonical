@@ -111,6 +111,10 @@ project:
 
 Existing consumers default to off. Warning mode reports evidence gaps. Blocking mode refuses them. Review legitimate additions and known bad changes in warning mode before enabling block. Run the check against the merge base of the submitted change in automation too. A missing comparison base cannot pass a blocking check.
 
+For a reversible pilot, keep `mode: warn` and add `trial: {id: file-purpose-1, until: 2027-02-01}` alongside it under `addons.system-map`. Use your own trial ID and end date. Only unexplained additions block during the trial. A file losing its last reader still warns. At midnight UTC on the end date additions return to warnings automatically. A candidate cannot turn off the target branch's active trial or permanent block. To end a trial early, remove its declaration in a separate change.
+
+Every enabled comparison writes one local `check_run` event with a run ID, the checked-out revision, the comparison commit and each affected path, reason and action. Set `LOCKSTEP_TASK_ID` to a stable work item ID to connect retries. The trial ID, end date and active flag remain visible after expiry while configured. An unavailable comparison records an error. Review individual findings against their actual uses before changing enforcement.
+
 For formats that cannot explain themselves, use an exact exception. This illustration requires a real runbook section that uses the named file. One declaration supplies its catalog description and review evidence.
 
 ```yaml

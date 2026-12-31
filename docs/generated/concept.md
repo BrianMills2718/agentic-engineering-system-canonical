@@ -159,7 +159,7 @@ flowchart LR
 | **Architecture** (`architecture`) | Active | `docs/architecture/model.c4` | 7 top component(s), 50 edge(s) |
 | **Behavior Models** (`behavior_models`) | Off | — | Off: Lockstep CLI and hook commands are single-pass runs without multi-step persisted lifecycles |
 | **Interface Contracts** (`interface_contracts`) | Active | `src/lockstep/contracts.py`, `pyproject.toml` | 6 interface contract(s) |
-| **Executable Specs** (`executable_specs`) | Active | `openspec/specs/` | 58 spec(s), 209 req(s), 594 scenario(s), 6 example(s), 210 link(s) |
+| **Executable Specs** (`executable_specs`) | Active | `openspec/specs/` | 58 spec(s), 209 req(s), 596 scenario(s), 6 example(s), 210 link(s) |
 | **Simulation / Evals** (`simulation`) | Off | — | Off: Lockstep verifies software repositories directly rather than simulating an external system |
 
 **Kinds** (`kinds`):

@@ -1,6 +1,7 @@
 """Exercise the map through the public command, authoring path and independent final check."""
 
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -140,3 +141,89 @@ def test_export_overview_uses_the_outcome_and_distinguishes_git(tmp_path: Path, 
     data = json.loads(capsys.readouterr().out)
     assert data["inventory"] == "export"
     assert next(n for n in data["nodes"] if n["id"] == "docs/GOAL.md")["tracked"] is None
+
+
+def _logs(repo: Path) -> list[dict]:
+    return [json.loads(line) for path in (repo / ".logs").glob("hook-*.jsonl") for line in path.read_text().splitlines()]
+
+
+@pytest.mark.req("system-map/feedback-preserves-each-independent-finding")
+def test_feedback_preserves_each_finding(repo: Path, monkeypatch) -> None:
+    from aes_addons.system_map.system_map import gate
+
+    setup(repo)
+    monkeypatch.setenv("LOCKSTEP_LOG_DIR", str(repo / ".logs"))
+    monkeypatch.setenv("LOCKSTEP_TASK_ID", "  issue-17  ")
+    files = ["operations/a test.json", "operations/b.json"]
+    if os.name != "nt":
+        files.append("operations/c: report.json")
+    for target in files:
+        write(repo, target, '{"private":"do not log my data"}')
+    git(repo, "add", "operations")
+    assert gate(repo, "HEAD") == gate(repo, "HEAD") == 0
+    monkeypatch.delenv("LOCKSTEP_TASK_ID")
+    assert gate(repo, "missing") == 2
+    a, b, error = _logs(repo)
+    assert a["repository"] == str(repo.resolve())
+    assert a["event"] == b["event"] == error["event"] == "check_run"
+    assert a["findings"] == b["findings"]
+    assert sorted(f["target"] for f in a["findings"]) == files
+    assert {f["code"] for f in a["findings"]} == {"missing-purpose-consumer"}
+    assert a["outcome"] == "warn" and a["effective_exit"] == 0 and a["exit_code"] == 1
+    assert len({x["run_id"] for x in (a, b, error)}) == 3
+    assert a["task_id"] == b["task_id"] == "issue-17" and not error.get("task_id")
+    assert a["revision"] == a["base"] == git(repo, "rev-parse", "HEAD").strip()
+    assert "do not log" not in json.dumps(a)
+    assert error["outcome"] == "error" and error["effective_exit"] == 2 and not error["findings"]
+
+
+@pytest.mark.req("system-map/an-experiment-ends-without-weakening-baseline-protections")
+def test_trial_only_blocks_additions_until_expiry(repo: Path, monkeypatch) -> None:
+    from aes_addons.system_map.system_map import gate
+
+    setup(repo)
+    monkeypatch.setenv("LOCKSTEP_LOG_DIR", str(repo / ".logs"))
+    config = "addons:\n  system-map:\n    mode: warn\n    trial: {id: pilot-7, until: 2999-01-01}\n"
+    write(repo, "lockstep.yaml", config)
+    write(repo, "docs/steps.md", "# Steps\n[Input](input.json)")
+    write(repo, "docs/input.json", "{}")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", "start trial")
+    write(repo, "docs/steps.md", "# No inputs")
+    assert gate(repo, "HEAD") == 0
+    write(repo, "operations/x.json", "{}")
+    git(repo, "add", "operations")
+    assert gate(repo, "HEAD") == 1
+    write(repo, "lockstep.yaml", "addons:\n  system-map: {mode: off}\n")
+    assert gate(repo, "HEAD") == 1
+    write(repo, "lockstep.yaml", config.replace("2999", "2000"))
+    git(repo, "commit", "-qm", "expired trial", "--", "lockstep.yaml")
+    assert gate(repo, "HEAD") == 0
+    warn, block, protected, expired = _logs(repo)
+    assert warn["outcome"] == "warn" and block["outcome"] == protected["outcome"] == "block"
+    assert block["trial_active"] and block["trial_id"] == protected["trial_id"] == expired["trial_id"] == "pilot-7"
+    assert {f["target"]: f["outcome"] for f in block["findings"]} == {
+        "operations/x.json": "block", "docs/input.json": "warn"}
+    assert not expired["trial_active"] and expired["outcome"] == "warn"
+    assert [(f["target"], f["code"]) for f in block["findings"]] == [
+        (f["target"], f["code"]) for f in expired["findings"]]
+    for invalid in ("until: never", "extra: true", "until: 29991231"):
+        write(repo, "lockstep.yaml", config.replace("until: 2999-01-01", invalid))
+        assert gate(repo, "HEAD") == 2
+    assert all(row["outcome"] == "error" for row in _logs(repo)[-3:])
+
+
+def test_missing_comparison_is_an_error_even_when_nonblocking(repo: Path, monkeypatch) -> None:
+    from aes_addons.system_map.system_map import gate
+
+    setup(repo)
+    monkeypatch.setenv("LOCKSTEP_LOG_DIR", str(repo / ".logs"))
+    assert gate(repo, None) == 0
+    write(repo, "lockstep.yaml", "addons:\n  system-map: {mode: warn, trial: {id: pilot, until: 2999-01-01}}\n")
+    assert gate(repo, None) == 2
+    warn, trial = _logs(repo)
+    assert warn["outcome"] == trial["outcome"] == "error"
+    assert warn["exit_code"] == trial["exit_code"] == 2
+    assert warn["effective_exit"] == 0 and trial["effective_exit"] == 2
+    assert warn["base"] is None and trial["base"] is None
+    assert not warn["findings"] and not trial["findings"]

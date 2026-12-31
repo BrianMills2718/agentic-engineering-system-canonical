@@ -9,32 +9,67 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter, defaultdict
+from dataclasses import asdict, dataclass
+from datetime import date, datetime, timezone
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
 import time
+from uuid import uuid4
 
 from aes_addons.system_map import file_purpose, system_graph
 from lockstep.checks_domain.routing_index import _active_open_questions, _goal_summary
 from lockstep.checks_domain.status_report import Report, links, report
 from lockstep.plumbing.config_io import load_lockstep_yaml
 from lockstep.plumbing.git_io import default_merge_base, git_read
-from lockstep.plumbing.hook_io import log_check_run
+from lockstep.plumbing.hook_io import append_event
 from lockstep.plumbing.openspec_io import Plan, add_spec_text, effective_plan, implementers, read_plan, req_markers
 
 
-def mode(root: Path, ref: str | None = None) -> str:
+@dataclass(frozen=True)
+class _Policy:
+    mode: str
+    trial_id: str = ""
+    until: str = ""
+    active: bool = False
+
+
+def _trial(settings: dict) -> _Policy:
+    if not isinstance(settings, dict) or set(settings) != {"id", "until"}:
+        raise ValueError("addons.system-map.trial requires only id and until (YYYY-MM-DD)")
+    name, end = settings["id"], str(settings["until"])
+    if not isinstance(name, str) or not name.strip() or len(name.splitlines()) != 1:
+        raise ValueError("addons.system-map.trial.id must be a nonempty name")
+    try:
+        expires = date.fromisoformat(end)
+        if expires.isoformat() != end:
+            raise ValueError
+    except ValueError as exc:
+        raise ValueError("addons.system-map.trial.until requires a UTC date (YYYY-MM-DD)") from exc
+    return _Policy("warn", name.strip(), end, datetime.now(timezone.utc).date() < expires)
+
+
+def _policy(root: Path, ref: str | None = None) -> _Policy:
     addons = (load_lockstep_yaml(root, ref=ref) or {}).get("addons", {})
     settings = addons.get("system-map", {}) if isinstance(addons, dict) else None
-    if not isinstance(settings, dict) or set(settings) - {"mode"}:
-        raise ValueError("lockstep.yaml addons.system-map accepts only mode: off, warn or block")
+    if not isinstance(settings, dict) or set(settings) - {"mode", "trial"}:
+        raise ValueError("lockstep.yaml addons.system-map accepts only mode and optional trial")
     value = settings.get("mode", "off")
     if value is False:  # unquoted YAML off
-        return "off"
+        value = "off"
     if value not in ("off", "warn", "block"):
         raise ValueError("set addons.system-map.mode to off, warn or block in lockstep.yaml")
-    return str(value)
+    if "trial" not in settings:
+        return _Policy(str(value))
+    if value != "warn":
+        raise ValueError("addons.system-map.trial requires mode: warn")
+    return _trial(settings["trial"])
+
+
+def mode(root: Path, ref: str | None = None) -> str:
+    return _policy(root, ref).mode
 
 
 def export(result: Report, root: Path) -> dict:
@@ -59,32 +94,73 @@ def _base(root: Path, requested: str | None) -> str:
     raise ValueError("cannot establish a base. Fetch the target branch or pass --base <commit> to lockstep map")
 
 
+def _record(root: Path, start: float, policy: _Policy, base: str | None, findings: list[dict],
+            status: int, error: str = "") -> int:
+    outcome = "error" if error else ("block" if status else "warn" if findings else "pass")
+    try:
+        revision = (git_read(root, "rev-parse", "--verify", "--quiet", "HEAD") or "").strip()
+    except (OSError, subprocess.SubprocessError):
+        revision = ""  # A Git failure must still leave an error event.
+    record: dict = {
+        "event": "check_run", "client": "cli", "check": "system-map", "mode": policy.mode,
+        "run_id": uuid4().hex, "base": base, "revision": revision or None, "findings": findings,
+        "outcome": outcome, "exit_code": 2 if error else int(bool(findings)), "effective_exit": status,
+        "elapsed_ms": round(1000 * (time.monotonic() - start)),
+    }
+    if task := os.environ.get("LOCKSTEP_TASK_ID", "").strip():
+        record["task_id"] = task
+    if policy.trial_id:
+        record.update(trial_id=policy.trial_id, trial_until=policy.until, trial_active=policy.active)
+    if error or findings:
+        record["detail"] = error or f"{len(findings)} file-purpose finding(s)"
+    append_event(root, record, stderr_prefix="lockstep map")
+    return status
+
+
+def _effective(root: Path, commit: str, current: _Policy) -> _Policy:
+    """A candidate cannot relax the target branch's active protections."""
+    if current.mode == "block":
+        return current
+    previous = _policy(root, commit)
+    return previous if previous.mode == "block" or previous.active else current
+
+
 def gate(root: Path, base: str | None) -> int:
     """Use one policy for the CLI, pre-push and independent verification."""
     start = time.monotonic()
+    policy, commit = _Policy("unknown"), None
+    step = "invalid configuration"
     try:
-        level = mode(root)
-        if base and level != "block" and not base.startswith("-") and mode(root, base) == "block":
-            level = "block"  # An addition cannot turn off its own base policy.
-        if level == "off":
+        policy = _policy(root)
+        if not base and policy.mode == "warn" and not policy.active:
+            print("warning: system-map has no merge base. Fetch the target branch to check additions.")
+            return _record(root, start, policy, None, [], 0, "missing comparison base")
+        if base or policy.mode != "off":
+            step = "unresolved comparison base"
+            commit = _base(root, base)
+            step = "invalid baseline configuration"
+            policy = _effective(root, commit, policy)
+        if policy.mode == "off" or commit is None:
             print("system-map: skipped (off)")
             return 0
-        if not base and level == "warn":
-            print("warning: system-map has no merge base. Fetch the target branch to check additions.")
-            return 0
-        findings = file_purpose.check(root, _base(root, base), snapshot(root))
+        step = "could not compare file purposes"
+        issues, added = file_purpose.inspect_change(root, commit, snapshot(root))
     except (OSError, ValueError, SyntaxError, subprocess.SubprocessError) as exc:
         print(f"system-map: {exc}", file=sys.stderr)
-        return 2
-    status = int(bool(findings) and level == "block")
-    for finding in findings:
-        print(f"{level}: {finding}")
+        return _record(root, start, policy, commit, [], 2, step)
+    if policy.trial_id:
+        state = "blocking unexplained additions" if policy.active else "expired, warnings only"
+        print(f"system-map trial {policy.trial_id} until {policy.until} UTC: {state}")
+    findings = []
+    for issue in issues:
+        action = "block" if policy.mode == "block" or (policy.active and issue.target in added) else "warn"
+        print(f"{action}: {issue}")
+        findings.append({**asdict(issue), "outcome": action})
+    status = int(any(item["outcome"] == "block" for item in findings))
     if findings:
         print("Inspect with lockstep map <file>. Link the owning source and consumer, or keep scratch outside Git.")
-    print(f"RESULT system-map mode={level} findings={len(findings)} exit={status}")
-    log_check_run(root, "system-map", level, int(bool(findings)), status,
-                  round(1000 * (time.monotonic() - start)), detail=findings[0] if findings else None)
-    return status
+    print(f"RESULT system-map mode={policy.mode} findings={len(findings)} exit={status}")
+    return _record(root, start, policy, commit, findings, status)
 
 
 class Lookup:

@@ -1,6 +1,6 @@
 """Check newly tracked files and the evidence their consumers supply.
 
-Status: Checks additions, moves, explicit exceptions and removed local references against the comparison commit.
+Status: Checks additions, moves, exceptions and lost readers against the comparison commit and identifies the exact target and cause of each finding.
 
 Implements: file-purpose/new-files-need-a-purpose-and-a-consumer
 """
@@ -32,6 +32,18 @@ def _regular(root: Path, rel: str) -> bool:
 
 def _catalog(path: str) -> bool:
     return is_generated_doc_path(path) or path in {"docs/status.md", "docs/links.json"}
+
+
+@dataclass(frozen=True)
+class Finding:
+    """Preserve the exact target, even for paths containing colons or spaces."""
+
+    target: str
+    code: str
+    detail: str
+
+    def __str__(self) -> str:
+        return f"{self.target}: {self.detail}"
 
 
 @dataclass
@@ -98,56 +110,56 @@ def _used(root: Path, path: str, ref: str, evidence: _Evidence) -> bool:
     return any(re.search(r"(?<![\w./-])" + re.escape(name) + r"(?![\w./-])", text) for name in names)
 
 
-def _invalid(row: dict, evidence: _Evidence) -> str:
+def _invalid(row: dict, evidence: _Evidence) -> tuple[str, str]:
     fields = ("purpose", "used_by", "separate_because")
     if any(not isinstance(row.get(name), str) or not row[name].strip() for name in fields):
-        return "supply purpose, used_by and separate_because"
+        return "incomplete-exception", "supply purpose, used_by and separate_because"
     if row.get("lifetime") not in ("lasting", "record", "generated", "temporary"):
-        return "choose lifetime lasting, record, generated or temporary"
+        return "invalid-lifetime", "choose lifetime lasting, record, generated or temporary"
     if row["lifetime"] == "generated" and row["path"] not in evidence.produced:
-        return "declare the generator and inputs"
+        return "unverified-generator", "declare the generator and inputs"
     if row["lifetime"] == "temporary":
         try:
             end = date.fromisoformat(str(row.get("end_condition")))
         except ValueError:
-            return "supply a temporary end_condition date (YYYY-MM-DD)"
+            return "missing-end-date", "supply a temporary end_condition date (YYYY-MM-DD)"
         if end <= datetime.now(timezone.utc).date():
-            return "temporary end_condition reached; review for retirement or promotion"
-    return ""
+            return "expired", "temporary end_condition reached; review for retirement or promotion"
+    return "", ""
 
 
-def _check_rows(root: Path, rows: list, evidence: _Evidence, changed: set[str]) -> tuple[set[str], list[str]]:
-    findings: list[str] = []
+def _check_rows(root: Path, rows: list, evidence: _Evidence, changed: set[str]) -> tuple[set[str], list[Finding]]:
+    findings: list[Finding] = []
     declared: set[str] = set()
     for row in rows:
         path = row.get("path") if isinstance(row, dict) else None
-        if not isinstance(path, str) or not path:
-            findings.append("file_exceptions needs an exact path per entry")
+        if not isinstance(path, str) or not path or Path(path).is_absolute() or ".." in Path(path).parts:
+            findings.append(Finding("lockstep.yaml", "missing-exception-path", "file_exceptions needs an exact path per entry"))
             continue
         if path in declared:
-            findings.append(f"{path}: remove the duplicate file_exceptions entry")
+            findings.append(Finding(path, "duplicate-exception", "remove the duplicate file_exceptions entry"))
             continue
         declared.add(path)
         if not changed.intersection({path, str(row.get("used_by")).split("#")[0], "lockstep.yaml"}):
             continue
-        reason = _invalid(row, evidence)
+        code, reason = _invalid(row, evidence)
         if path not in evidence.known or not _regular(root, path):
-            reason = "select an exact tracked regular file or retire the exception"
+            code, reason = "invalid-path", "select an exact tracked regular file or retire the exception"
         elif not reason and not _used(root, path, row["used_by"], evidence):
-            reason = "point used_by to a tracked consumer or section referencing this file"
+            code, reason = "unresolved-reader", "point used_by to a tracked consumer or section referencing this file"
         if reason:
-            findings.append(f"{path}: file_exceptions: {reason}")
+            findings.append(Finding(path, code, f"file_exceptions: {reason}"))
         else:
             evidence.readers[path].add(row["used_by"].partition("#")[0])
     return declared, findings
 
 
-def _removed_links(root: Path, commit: str, changes: dict[str, str], evidence: _Evidence) -> list[str]:
+def _removed_links(root: Path, commit: str, changes: dict[str, str], evidence: _Evidence) -> list[Finding]:
     """Use the same import and Markdown resolver for both sides, including deleted targets."""
     removed = {p for p, mode in changes.items() if mode == "D"}
     before = removed | {p for p in evidence.known if changes.get(p) != "A"}
     modules = module_paths(root, before)
-    findings: list[str] = []
+    findings: list[Finding] = []
     lost: set[str] = set()
     for path in sorted(before | evidence.known):
         if not path.endswith((".md", ".py")) or _catalog(path):
@@ -155,16 +167,16 @@ def _removed_links(root: Path, commit: str, changes: dict[str, str], evidence: _
         if path in before and path in changes:
             old = git_read(root, "show", f"{commit}:{path}")
             if old is None:
-                findings.append(f"{path}: cannot read base consumer; restore access to {commit}")
+                raise ValueError(f"cannot read base consumer {path}; restore access to {commit}")
             else:
                 lost.update(references(path, old, before, modules))
         if removed and path in evidence.known and _regular(root, path):
             text = (root / path).read_text(encoding="utf-8", errors="replace")
             for target in sorted(removed & references(path, text, before, modules)):
-                findings.append(f"{target}: update remaining reference in {path} or restore the file")
+                findings.append(Finding(target, "dangling-reader", f"update remaining reference in {path} or restore the file"))
     for path in sorted(lost & evidence.known):
         if not evidence.readers[path]:
-            findings.append(f"{path}: last known consumer lost; check continued use or restore the reference")
+            findings.append(Finding(path, "lost-consumer", "last known consumer lost; check continued use or restore the reference"))
     return findings
 
 
@@ -186,16 +198,25 @@ def _delta(raw: str) -> tuple[dict[str, str], dict[str, str]]:
     return changes, copies
 
 
-def _new_path(path: str, evidence: _Evidence) -> str:
+def _new_path(path: str, evidence: _Evidence) -> Finding | None:
     missing = []
     if path not in evidence.explained and path not in evidence.produced:
         missing.append("purpose")
     if not evidence.readers[path]:
         missing.append("consumer")
-    return f"{path}: document {' and '.join(missing)} or add an exact lockstep.yaml file_exceptions entry" if missing else ""
+    if not missing:
+        return None
+    return Finding(path, "missing-" + "-".join(missing),
+                   f"document {' and '.join(missing)} or add an exact lockstep.yaml file_exceptions entry")
 
 
 def check(root: Path, base: str, graph: dict) -> list[str]:
+    """Retain the original public messages and change-review JSON shape."""
+    issues, _ = inspect_change(root, base, graph)
+    return [str(issue) for issue in issues]
+
+
+def inspect_change(root: Path, base: str, graph: dict) -> tuple[list[Finding], set[str]]:
     """Compare the tracked working tree with base, independent of commit structure and rename detection."""
     root = root.resolve()
     commit = (git_read(root, "rev-parse", "--verify", "--end-of-options", f"{base}^{{commit}}") or "").strip()
@@ -207,10 +228,11 @@ def check(root: Path, base: str, graph: dict) -> list[str]:
     changes, copies = _delta(raw)
     evidence = _evidence(graph, changes)
     rows = (load_lockstep_yaml(root) or {}).get("file_exceptions", [])
+    declared, findings = _check_rows(root, rows if isinstance(rows, list) else [], evidence, set(changes))
     if not isinstance(rows, list):
-        return ["lockstep.yaml file_exceptions must be a list of exact file declarations"]
-    declared, findings = _check_rows(root, rows, evidence, set(changes))
-    additions = {path for path, status in changes.items() if status in ("A", "T")}
+        findings.append(Finding("lockstep.yaml", "invalid-exceptions", "file_exceptions must be a list of exact file declarations"))
+    new_paths = {path for path, status in changes.items() if status == "A"}
+    additions = new_paths | {path for path, status in changes.items() if status == "T"}
     if "lockstep.yaml" in changes:
         old_rows = (load_lockstep_yaml(root, ref=commit) or {}).get("file_exceptions", [])
         if isinstance(old_rows, list):
@@ -218,7 +240,7 @@ def check(root: Path, base: str, graph: dict) -> list[str]:
                              and r["path"] in evidence.known)
     for path in sorted(additions - declared):
         if path in copies:
-            findings.append(f"{path}: copy of {copies[path]}; reuse it or justify the separate copy in file_exceptions")
+            findings.append(Finding(path, "copy", f"copy of {copies[path]}; reuse it or justify the separate copy in file_exceptions"))
         elif problem := _new_path(path, evidence):
             findings.append(problem)
-    return findings + _removed_links(root, commit, changes, evidence)
+    return findings + _removed_links(root, commit, changes, evidence), new_paths
