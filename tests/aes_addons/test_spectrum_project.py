@@ -36,8 +36,12 @@ def _seed_full_spectrum_repo(root: Path) -> Path:
         "    rungs:\n"
         "      glossary: on\n"
         "      kinds: on\n"
-        "      domain_model: on\n"
-        "      schema: on\n"
+        "      domain_model:\n"
+        "        enabled: true\n"
+        "        sources: [src/app/contracts.py, src/app/schema.py]\n"
+        "      schema:\n"
+        "        enabled: true\n"
+        "        sources: [config/settings.toml, src/app/schema.py]\n"
         "      rules: on\n"
         "      instances: on\n"
         "      architecture: on\n"
@@ -64,6 +68,7 @@ def _seed_full_spectrum_repo(root: Path) -> Path:
     _w(root, "src/app/mailer.py", "# Implements: outbox/send-mail\ndef send_mail() -> None:\n    pass\n")
     _w(root, "tests/test_mailer.py", "def test_send() -> None:\n    assert True\n")
     _w(root, "evals/replay.proto", "syntax = 'proto3';\nmessage ReplayEvent { string id = 1; }\n")
+    _w(root, "Dockerfile", "FROM python:3.12-slim\nUSER nonroot\n")
     _w(root, "docs/GOAL.md", "# Goal\n\n## Purpose\n\nAutomate records safely.\n")
     _w(root, "docs/decisions/DECISIONS.md", "# Decisions\n\n## 2026-12-30 — Keep mailer isolated\n\nAccepted.\n")
     _w(root, "docs/planning/open-questions.json", '{"questions": []}\n')
@@ -123,7 +128,7 @@ def _seed_full_spectrum_repo(root: Path) -> Path:
         "          spec_ref: outbox/send-mail\n"
         "          node: mailer\n"
         "authority_matrix:\n"
-        "  actions: [Send SMTP, Approve Human Mail]\n"
+        "  actions: [Send SMTP, Approve Human Mail, Isolate Container]\n"
         "  actors:\n"
         "    - name: Core Engine\n"
         "      cells:\n"
@@ -135,7 +140,11 @@ def _seed_full_spectrum_repo(root: Path) -> Path:
         "        - level: needs_brian\n"
         "          label: Needs Owner\n"
         "          rule: Human approval required for non-FOIA mail\n"
-        "          spec_ref: outbox/send-mail\n",
+        "          spec_ref: outbox/send-mail\n"
+        "        - level: blocked\n"
+        "          label: Non-Root Only\n"
+        "          rule: Runs under nonroot user in container\n"
+        "          test: Dockerfile\n",
     )
     return root
 
@@ -196,6 +205,7 @@ def test_grounded_authority_and_c4_linked_zones(tmp_path: Path, capsys: pytest.C
     cells = cj["authority_matrix"]["actors"][0]["cells"]
     assert cells[0]["evidence_status"] == "verified_ref"
     assert cells[1]["evidence_status"] == "policy_ref"
+    assert cells[2]["evidence_status"] == "verified_ref"
     assert concept_main(["check", "--repo", str(repo)]) == 0
 
     # Negative controls: illustrative cell, blocked cell citing policy doc only, broken spec_ref, broken TOML anchor, unknown node, uncovered owned C4 node.
