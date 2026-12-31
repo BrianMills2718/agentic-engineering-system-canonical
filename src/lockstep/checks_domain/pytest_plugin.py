@@ -1,6 +1,6 @@
 """pytest plugin: registers `req`/`skip_ok`, blocks unreasoned skips, and exposes `spec_examples` + `record_example_result`.
 
-Status: Active; registers Lockstep pytest markers, blocks unreasoned skips, loads literal spec example tables (`spec_examples`), and records tree-bound outcomes (`record_example_result`).
+Status: Active; registers Lockstep pytest markers, blocks unreasoned skips, loads literal spec example tables (`spec_examples`), and records working-tree-bound outcomes (`record_example_result`).
 
 Implements: pytest-plugin/a-skipped-test-fails-unless-it-says-why-skipping-is-right
 Implements: pytest-plugin/spec-examples-loader-and-tree-bound-result-recorder
@@ -14,7 +14,7 @@ from typing import Any
 
 import pytest
 
-from lockstep.plumbing.git_io import git_or_empty
+from lockstep.plumbing.git_io import git_or_empty, tested_tree
 from lockstep.plumbing.openspec_io import spec_examples as spec_examples
 
 _HOW = ("a skipped test proves nothing, so it is not a pass; install what it needs, or mark it "
@@ -29,7 +29,7 @@ def record_example_result(
     root = (repo or Path.cwd()).resolve()
     out = root / ".code2check" / "example-results.json"
     out.parent.mkdir(parents=True, exist_ok=True)
-    rec = {"tree": git_or_empty(root, "rev-parse", "HEAD^{tree}"), "scenario": scenario_id, "case": case,
+    rec = {"tree": tested_tree(root) or git_or_empty(root, "rev-parse", "HEAD^{tree}"), "scenario": scenario_id, "case": case,
            "expected": str(expected) if expected is not None else "", "actual": str(actual), "passed": bool(passed)}
     with out.open("a", encoding="utf-8") as fh:
         fh.write(json.dumps(rec) + "\n")

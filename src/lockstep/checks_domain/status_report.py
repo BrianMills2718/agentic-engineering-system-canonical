@@ -1,6 +1,6 @@
 """Status report: each requirement's implementers, each scenario's tests and whether they passed at this revision, and the IDs each plan has still to close.
 
-Status: Active; reports live requirement/test status at the current commit and writes `docs/status.md`.
+Status: Active; reports live requirement/test status at the current commit, ignores fenced `Closes:` examples, and writes `docs/status.md`.
 
 Implements: status-report/a-plan-closes-requirement-ids-only-when-they-pass
 Implements: status-report/links-show-planned-files-and-exports
@@ -16,14 +16,12 @@ import json
 import os
 from pathlib import Path
 import re
-import shutil
-import subprocess
-import tempfile
 import xml.etree.ElementTree as ET
 
 from lockstep.plumbing.openspec_io import implementers, req_markers
 from lockstep.plumbing.openspec_io import Plan, normal, read_plan
-from lockstep.plumbing.git_io import git_or_empty as _git
+from lockstep.plumbing.git_io import git_or_empty as _git, tested_tree as _tested_tree
+from lockstep.plumbing.markdown_io import outside_fences
 
 STATUS_PAGE = Path("docs/status.md")
 LINKS_FILE = Path("docs/links.json")
@@ -87,30 +85,6 @@ class Report:
             "plans": [asdict(p) for p in self.plans],
             "counts": self.counts(),
         }
-
-
-def _tested_tree(root: Path) -> str:
-    """Return the git tree of the working files as they are on disk: tracked, and untracked files git does not ignore.
-
-    Builds the tree in a copy of the index, so the repository's own index and staged changes are not touched.
-
-    Args:
-        root: Repository root.
-
-    Returns:
-        The tree hash, or an empty string when git fails.
-    """
-    index = _git(root, "rev-parse", "--path-format=absolute", "--git-path", "index")
-    with tempfile.TemporaryDirectory() as tmp:
-        scratch = Path(tmp) / "index"
-        if index and Path(index).exists():
-            shutil.copyfile(index, scratch)
-        env = {**os.environ, "GIT_INDEX_FILE": str(scratch)}
-        for args in (["add", "-A"], ["write-tree"]):
-            done = subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, encoding="utf-8", errors="replace", env=env)
-            if done.returncode:
-                return ""
-        return done.stdout.strip()
 
 
 def record_tree_cli(argv: list[str]) -> int:
@@ -216,7 +190,7 @@ def plan_files(root: Path) -> list[tuple[str, list[str]]]:
     files += sorted(f for f in (root / "openspec" / "changes").glob("*/proposal.md") if f.parts[-3] != "archive")
     found = []
     for path in files:
-        m = CLOSES.search(path.read_text(encoding="utf-8"))
+        m = CLOSES.search(outside_fences(path.read_text(encoding="utf-8")))
         if m:
             ids = [i.strip() for i in m.group(1).replace("\n", " ").split(",") if i.strip()]
             found.append((path.relative_to(root).as_posix(), ids))
@@ -427,7 +401,7 @@ def _layout_nodes(root: Path, node: Callable[..., dict], link: Callable[[dict, s
 def _archived_plan_closes(root: Path) -> list[tuple[str, list[str], str]]:
     found: list[tuple[str, list[str], str]] = []
     for path in sorted((root / "openspec" / "changes" / "archive").glob("*/proposal.md")):
-        m = CLOSES.search(path.read_text(encoding="utf-8"))
+        m = CLOSES.search(outside_fences(path.read_text(encoding="utf-8")))
         if m:
             ids = [i.strip() for i in m.group(1).replace("\n", " ").split(",") if i.strip()]
             found.append((path.relative_to(root).as_posix(), ids, "archived"))

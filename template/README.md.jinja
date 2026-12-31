@@ -18,7 +18,8 @@ Start with the [routing index](docs/INDEX.md), [file catalog](docs/generated/fil
 - Merge cleanly with `uv run ship` from any feature worktree. `ship` runs `ship.check`, checks privacy and deletion guards, and merges via GitHub PR.
 
 Needs on the machine: `git`, [uv](https://docs.astral.sh/uv/), [gitleaks](https://github.com/gitleaks/gitleaks),
-[GitHub CLI](https://cli.github.com/) (`gh`, logged in, for `ship`), and a git user name and email (global, or answered when the repository was made). Git hooks run natively from tracked `.githooks/` with zero `lefthook` dependency. Optional: [Node.js](https://nodejs.org/) (`npx`) if you validate `.c4` diagrams with LikeC4 CLI instead of Lockstep's built-in parser.
+[Node.js](https://nodejs.org/) (`npx`, required for `lockstep check arch` LikeC4 validation of `docs/architecture/*.c4`),
+[GitHub CLI](https://cli.github.com/) (`gh`, logged in, for `ship`), and a git user name and email (global, or answered when the repository was made). Git hooks run natively from tracked `.githooks/` with zero `lefthook` dependency.
 
 Moved the folder? Run `uv sync --reinstall` once: the Python environment in `.venv` records its folder, so the
 commit check cannot start `lockstep` until it is rebuilt. The git hooks themselves move with the folder.

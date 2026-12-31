@@ -1,7 +1,7 @@
 """Anti-sprawl merge gates for ship: line budgets (report by default), one-read file size, unused functions,
 size estimates and no-eval-in-src.
 
-Status: Active in ship; blocks newly unused code, file-cap growth, total line budget (`total_mode: block`), direct OpenRouter calls outside `llm_client` (`direct_openrouter_mode: block`), and configurable `maintainability.subsystems` sprawl contracts & simplification checkpoints (`subsystem_mode: block`).
+Status: Active in ship; blocks newly unused code, file-cap growth, total line budget (`total_mode: block`), direct OpenRouter calls outside `llm_client` (flat or `src/`), and AST-checked `maintainability.subsystems` sprawl contracts & simplification checkpoints (`subsystem_mode: block`).
 
 Implements: ship-sprawl/enforce-max-prod-lines-repository-budget-before-running-the-check
 Implements: ship-sprawl/refuse-a-production-file-too-big-for-one-read
@@ -39,7 +39,16 @@ from lockstep.plumbing.sprawl_io import (
 _BANNED_SRC_STEM = re.compile(r"(?:^|_)(evaluation|benchmark|experiment)(?:_|$)")
 _DIRECT_OR = re.compile(r"openrouter\.ai/api|os\.(?:environ(?:\.get)?|getenv)\s*[\(\[]\s*['\"]OPENROUTER_API_KEY['\"]")
 _SCHEDULER_SUFFIXES, _STORE_SUFFIXES = (".service", ".timer", ".plist"), (".json", ".jsonl", ".db", ".sqlite", ".sqlite3")
-_BRAIN_RE = re.compile(r"\b(?:llm_client|FastMCP|anthropic|openai|openrouter)\b")
+_BRAIN_MODS = frozenset({"llm_client", "anthropic", "openai", "openrouter", "fastmcp"})
+
+
+def _imports_brain(source: str) -> bool:
+    try: tree = ast.parse(source)
+    except SyntaxError: return False
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Import) and any(a.name.split(".", 1)[0].lower() in _BRAIN_MODS for a in n.names): return True
+        if isinstance(n, ast.ImportFrom) and (((n.module or "").split(".", 1)[0].lower() in _BRAIN_MODS) or any(a.name == "FastMCP" for a in n.names)): return True
+    return False
 
 
 def _matches_declared(rel_path: str, sub_path: str, declared: list[str]) -> bool:
@@ -64,7 +73,7 @@ def _check_one_subsystem(repo: Path, base: str, sub: Any) -> list[str]:
             out.append(f"undeclared-scheduler {path}: declare in {sub.contract} sender and retire superseded timers")
         elif path.endswith(_STORE_SUFFIXES) and not _matches_declared(path, sub.path, contract["store"]):
             out.append(f"undeclared-store {path}: consolidate into {sub.contract} store or update contract")
-        elif path.endswith(".py") and not _matches_declared(path, sub.path, contract["brain"]) and _BRAIN_RE.search(subprocess.run(["git", "-C", str(repo), "show", f"HEAD:{path}"], capture_output=True, text=True, encoding="utf-8", errors="replace").stdout):
+        elif path.endswith(".py") and not _matches_declared(path, sub.path, contract["brain"]) and _imports_brain(subprocess.run(["git", "-C", str(repo), "show", f"HEAD:{path}"], capture_output=True, text=True, encoding="utf-8", errors="replace").stdout):
             out.append(f"undeclared-brain {path}: expand existing brain in {sub.contract} or update contract")
     return out + _checkpoint_finding(repo, base, sub, str(contract.get("last_simplification_sha") or "").strip())
 
@@ -252,7 +261,7 @@ def sprawl_refusal(run: Any, repo: Path) -> str | None:
     if (or_mode := s.get("direct_openrouter_mode", "block")) != "off":
         allow = s.get("direct_openrouter_allow") or ()
         or_hits = [f"direct OpenRouter call or OPENROUTER_API_KEY read added in {p}; route through llm_client instead"
-                   for p in sorted(hprod) if not p.startswith("llm_client/") and not any(p == a or p.startswith(a.rstrip("/") + "/") for a in allow)
+                   for p in sorted(hprod) if not (p in ("llm_client.py", "src/llm_client.py") or p.startswith(("llm_client/", "src/llm_client/"))) and not any(p == a or p.startswith(a.rstrip("/") + "/") for a in allow)
                    and len(_DIRECT_OR.findall(head[p].decode("utf-8", "replace"))) > len(_DIRECT_OR.findall(before.get(p, b"").decode("utf-8", "replace")))]
         (blocking if or_mode == "block" else found).extend(or_hits)
     (blocking if s.get("subsystem_mode", "block") == "block" else found).extend(_subsystem_findings(repo, base, s))

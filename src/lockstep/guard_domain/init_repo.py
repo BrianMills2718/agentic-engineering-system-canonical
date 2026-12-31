@@ -6,7 +6,7 @@ Writes, each only when absent (nothing is overwritten; what was written and what
 Fixes tracked `.githooks/pre-push` to git mode `100755` (`+x`) or prints a Windows staging hint, sets
 `core.hooksPath .githooks` when safe, and prints a worktree `core.hooksPath` note.
 
-Status: Active on Windows and Linux; resolves editable-repo HEAD (fallback `1e184660`), validates existing hook JSON shapes, installs `profile: lean`, editor hooks, native `.githooks/pre-push`, `.gitattributes` LF rule, `+x` (`100755`) git-index fix/hint, and worktree `core.hooksPath` note.
+Status: Active on Windows and Linux; resolves editable-repo HEAD (fallback `1e184660`), upgrades pinned/unpinned legacy `PCW_MODE` hooks, validates existing hook JSON shapes, installs `profile: lean`, editor hooks, native `.githooks/pre-push`, `.gitattributes` LF rule, `+x` (`100755`) git-index fix/hint, and worktree `core.hooksPath` note.
 
 Implements: init-repo/fresh-and-initialized-repositories-start-with-a-default-max-prod-lines-budget
 Implements: init-repo/fresh-template-agents-md-seeds-core-model-and-auto-synced-openspec-index
@@ -127,10 +127,12 @@ def _hook_entry(source: str, client: str) -> dict:
     return {"matcher": matcher, "hooks": [{"type": "command", "command": _guard_command(source, client), "timeout": 30}]}
 
 
+_OLD_GUARD_RE = re.compile(r'^(?:cd\s+"\$CLAUDE_PROJECT_DIR"\s+&&\s+)?PCW_MODE=block\s+uvx\s+--from\s+\S+\s+lockstep-hook(?:\s+--client\s+codex)?$')
+
+
 def _upgrade_old_guard(hooks: list, source: str, client: str, upgrade: bool) -> str | None:
-    olds = {_guard_command(source, client, "PCW_MODE=block "), _guard_command(SOURCE, client, "PCW_MODE=block ")}
     new = _guard_command(source, client)
-    found = [h for e in hooks for h in e.get("hooks", []) if h.get("command") in olds]
+    found = [h for e in hooks for h in e.get("hooks", []) if _OLD_GUARD_RE.fullmatch(str(h.get("command") or "").strip())]
     if not found:
         return None
     if not upgrade:

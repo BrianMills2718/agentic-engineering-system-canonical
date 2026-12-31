@@ -356,3 +356,31 @@ def test_js_contract_assertion_rewrite_and_each_weakening_refused(tmp_path: Path
         encoding="utf-8",
     )
     assert _run_lock(repo).returncode == 0
+
+
+def test_js_multiline_expect_weakening_is_refused(tmp_path: Path) -> None:
+    repo = _init_repo(tmp_path)
+    (repo / "tests").mkdir()
+    jf = repo / "tests" / "user_contract.spec.ts"
+    jf.write_text(
+        'test("multi", async ({ page }) => {\n'
+        '  await expect(\n'
+        '    page.getByRole("heading")\n'
+        '  ).toHaveText("Inbox");\n'
+        '});\n',
+        encoding="utf-8",
+    )
+    _git(repo, "add", "tests/user_contract.spec.ts")
+    _git(repo, "commit", "-q", "-m", "add multiline js contract")
+
+    jf.write_text(
+        'test("multi", async ({ page }) => {\n'
+        '  await expect(\n'
+        '    page.getByRole("heading")\n'
+        '  ).toBeDefined();\n'
+        '});\n',
+        encoding="utf-8",
+    )
+    res = _run_lock(repo)
+    assert res.returncode == 1 and "multi" in (res.stdout + res.stderr)
+

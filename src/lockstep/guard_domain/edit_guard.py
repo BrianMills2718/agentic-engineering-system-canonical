@@ -2,7 +2,7 @@
 
 Guard mode order: `guard.<feature>`, then `guard.mode` in `lockstep.yaml` (no env-var overrides), then defaults (`derived_targets` blocks, `spec_first` defaults `off`, others warn unless matched by `fixed:`). Logs outside the checkout (`log_dir()`); `--would-block [--days 14]` summarizes counts.
 
-Status: Active in PreToolUse hooks (Claude, Codex, Antigravity); blocks direct-edit writes to derived targets (including `docs/INDEX.md`, gitignored `docs/generated/*`, and `.importlinter`), fails closed on malformed `lockstep.yaml` in `guard.spec_first`, warns on direct-edit misplaced docs and layout, skips noisy shell guesses for `document_homes`/`derived_targets` (2026-12-29 Q71 cut), and delegates opt-in briefs to `file_brief`.
+Status: Active in PreToolUse hooks (Claude, Codex, Antigravity); blocks direct-edit writes to derived targets (failing closed on `apply_patch` for derived blocks), uses glob-aware governed matching in `guard.spec_first`, fails closed on malformed `lockstep.yaml`, warns on direct-edit misplaced docs and layout, skips noisy shell guesses for `document_homes`/`derived_targets`, and delegates opt-in briefs to `file_brief`.
 
 Implements: edit-guard/a-refusal-lists-the-files-the-plan-allows
 Implements: edit-guard/antigravity-cli-hooks-run-lockstep-guard-refresh-and-session-start
@@ -132,12 +132,15 @@ def _fact_block(text: str, ident: str) -> str | None:
 
 def _markdown_marker_reason(rel: str, call: dict, path: Path | None) -> str | None:
     if path is None or not path.is_file() or not rel.lower().endswith(".md"): return None
-    after = text_after(call, path)
-    return derived_marker_reason(rel, path.read_text(encoding="utf-8", errors="replace"), after) if after is not None else None
+    before, after = path.read_text(encoding="utf-8", errors="replace"), text_after(call, path)
+    if after is not None: return derived_marker_reason(rel, before, after)
+    if call.get("tool_name") == "apply_patch" and ("<!-- lockstep arch-diagram -->" in before or "<!-- lockstep:specs:start -->" in before):
+        return f"{rel} holds an auto-generated Lockstep marker block; edit its owning source and run `uv run lockstep check project` instead of `apply_patch`."
+    return None
 
 
 def _projected_block_reason(rel: str, rows: list[dict], call: dict, path: Path | None) -> str | None:
-    if path is None or shell_command(call) is not None:
+    if path is None or shell_command(call) is not None or (call.get("tool_name") == "apply_patch" and text_after(call, path) is None):
         sources = ", ".join(dict.fromkeys(str(r.get("source")) for r in rows if r.get("source")))
         return (f"{rel} holds projected fact block(s) owned by {sources}. Edit the owning source file instead "
                 "and run `uv run lockstep refresh`.")
@@ -227,8 +230,9 @@ def _spec_first_reason(root: Path, rel: str, path: Path) -> str | None:
         raw = load_lockstep_yaml(root) or {}
     except ValueError as exc:
         return f"lockstep.yaml is invalid ({exc}); fix it before creating governed files."
-    governed = [str(g).rstrip("/") + "/" for g in (raw.get("governed") or []) if isinstance(g, str)]
-    if not any(rel.startswith(g) for g in governed):
+    from lockstep.plumbing.layout_io import under_governed
+    governed = [g for g in (raw.get("governed") or []) if isinstance(g, str)]
+    if not any(under_governed(rel, g) for g in governed):
         return None
     kebab = Path(rel).stem.replace("_", "-")
     spec_path = root / "openspec" / "specs" / kebab / "spec.md"

@@ -1,6 +1,6 @@
 """`lockstep doctor` and `lockstep upgrade`: diagnose Lockstep health and update pinned canonical refs safely.
 
-Status: Active on Windows and Linux; diagnoses config, active git hooks (including linked worktrees), editor hooks, canonical pin alignment (`rev`/`tag`), host tools, silent `trace: off` and missing-source-dir guards, offline `fetch.prune` git-hygiene, `remote-backup` (local-only repos), `gate-drift` (off `spec_first`/`docs`/`untraced_modules`), and optional `--online` GitHub ruleset and `deleteBranchOnMerge` status, and rewrites pinned canonical refs atomically while preserving EOLs (forcing LF on `.githooks/pre-push`).
+Status: Active on Windows and Linux; diagnoses config, active git hooks (including linked worktrees), editor hooks, canonical pin alignment (`rev`/`tag`), host tools, silent `trace: off` and missing-source-dir guards (warning on missing optional secondary source folders), offline `fetch.prune` git-hygiene, `remote-backup` (local-only repos), `gate-drift` (off `spec_first`/`docs`), and optional `--online` GitHub ruleset and `deleteBranchOnMerge` status, and rewrites pinned canonical refs atomically while preserving EOLs (forcing LF on `.githooks/pre-push`).
 
 Implements: repo-doctor/doctor-checks-repo-lockstep-health-offline-with-actionable-fix-commands
 Implements: repo-doctor/upgrade-rewrites-pinned-canonical-refs-atomically-and-safely-across-repo-files
@@ -22,7 +22,7 @@ from lockstep.contracts import ConfigError, SIDE_FILE
 from lockstep.guard_domain.init_repo import _default_source
 from lockstep.plumbing.checks_config import load as load_checks_config, silent_trace_off_issue
 from lockstep.plumbing.gate_records import ORIGIN_NAME
-from lockstep.plumbing.openspec_io import missing_source_dirs
+from lockstep.plumbing.openspec_io import missing_source_dirs, source_dirs
 from lockstep.plumbing.side_file import guard_feature_mode, load_side_file, side_file_problems
 
 _VALID_REF_RE = re.compile(r"^(?:[0-9a-f]{40}|v[0-9]+\.[0-9]+\.[0-9][0-9A-Za-z._-]*)$")
@@ -178,8 +178,8 @@ def _check_gate_drift(root: Path) -> CheckResult:
         return CheckResult("gate-drift", "PASS", "no src/ or openspec/specs/ yet")
     try: cfg, side = load_checks_config(root), load_side_file(root)
     except (ConfigError, ValueError): return CheckResult("gate-drift", "WARN", f"{SIDE_FILE} invalid; gate drift not evaluated", f"fix {SIDE_FILE}")
-    off = [n for n, on in (("guard.spec_first", guard_feature_mode(side, "spec_first") != "off"), ("checks.docs", cfg.mode("docs") != "off"), ("trace.untraced_modules", cfg.trace_untraced_modules != "off")) if not on]
-    return CheckResult("gate-drift", "WARN", f"recommended lean gate(s) off: {', '.join(off)}", f"enable guard.spec_first: block, checks.docs: block|warn, and trace.untraced_modules: warn|block in {SIDE_FILE}") if off else CheckResult("gate-drift", "PASS", "recommended lean gates active (guard.spec_first, checks.docs, trace.untraced_modules)")
+    off = [n for n, on in (("guard.spec_first", guard_feature_mode(side, "spec_first") != "off"), ("checks.docs", cfg.mode("docs") != "off")) if not on]
+    return CheckResult("gate-drift", "WARN", f"recommended lean gate(s) off: {', '.join(off)}", f"enable guard.spec_first: block and checks.docs: block|warn in {SIDE_FILE}") if off else CheckResult("gate-drift", "PASS", "recommended lean gates active (guard.spec_first, checks.docs)")
 
 
 def _gh_api_json(root: Path, name: str, suffix: str, fix_tpl: str) -> tuple[str | None, object | None, CheckResult | None]:
@@ -221,6 +221,10 @@ def _check_trace_guard(root: Path) -> CheckResult:
     if missing:
         fix = f"set [tool.lockstep] source = {cands!r} in pyproject.toml" if cands else "fix [tool.lockstep] source in pyproject.toml"
         return CheckResult("trace-guard", "FAIL", f"source folder(s) missing: {', '.join(missing)}", fix)
+    dirs = source_dirs(root)
+    partial = [d.relative_to(root).as_posix() for d in dirs if not d.is_dir()] if any(d.is_dir() for d in dirs) else []
+    if partial:
+        return CheckResult("trace-guard", "WARN", f"optional secondary source folder(s) missing: {', '.join(partial)}", "create the folder or remove it from [tool.lockstep] source in pyproject.toml")
     try: cfg = load_checks_config(root)
     except ConfigError: return CheckResult("trace-guard", "WARN", f"{SIDE_FILE} invalid; trace check not evaluated", f"fix {SIDE_FILE}")
     if cfg.mode("trace") == "block": return CheckResult("trace-guard", "PASS", f"spec traceability active ({n} spec(s), checks.trace: block)")

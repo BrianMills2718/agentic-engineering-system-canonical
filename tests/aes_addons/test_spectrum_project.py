@@ -295,3 +295,36 @@ def test_grounded_authority_and_c4_linked_zones(tmp_path: Path, capsys: pytest.C
     )
     assert concept_main(["render", "--repo", str(bad)]) == 0
     assert concept_main(["check", "--repo", str(bad)]) == 0
+
+
+def test_spectrum_project_drops_permissive_fallback_and_ignores_sql_in_docstrings(tmp_path: Path) -> None:
+    from aes_addons.semantic_spectrum.spectrum_project import extract_spectrum
+
+    _w(tmp_path, "docs/architecture/model.c4", "// empty model with no elements\n")
+    _w(
+        tmp_path,
+        "src/db.py",
+        '"""Example docstring: CREATE TABLE fake_doc_table (id int)."""\n'
+        'SCHEMA = "CREATE TABLE IF NOT EXISTS real_events (id int)"\n',
+    )
+    _w(
+        tmp_path,
+        "lockstep.yaml",
+        "schema: lockstep.side.v1\naddons:\n  semantic-spectrum:\n    mode: block\n    rungs:\n"
+        "      kinds:\n        mode: on\n        sources: [docs/architecture/model.c4]\n"
+        "      domain_model:\n        mode: on\n        sources: [src/db.py]\n",
+    )
+    spec, findings = extract_spectrum(
+        tmp_path,
+        "block",
+        "docs/model/glossary.yaml",
+        {
+            "kinds": (True, "", ("docs/architecture/model.c4",)),
+            "domain_model": (True, "", ("src/db.py",)),
+        },
+    )
+    by_rung = {r["id"]: r for r in spec["rungs"]}
+    assert by_rung["kinds"]["items"] == []
+    assert any(rule == "rung-empty-artifact" and tgt == "kinds" for rule, tgt, _ in findings)
+    assert [i["name"] for i in by_rung["domain_model"]["items"]] == ["real_events"]
+

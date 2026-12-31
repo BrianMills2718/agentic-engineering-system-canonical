@@ -230,3 +230,16 @@ def test_powershell_and_external_python_writes_do_not_false_alarm(tmp_path):
     assert [p.resolve() for p in written_paths(cmd_ps_ext, repo)] == [(ext / "LICENSE.md").resolve()]
     cmd_ps_in = "@'\nfrom pathlib import Path\nPath('docs/INDEX.md').write_text('x')\n'@ | python -"
     assert (repo / "docs/INDEX.md") in [p.resolve() for p in written_paths(cmd_ps_in, repo)]
+
+
+def test_shell_targets_and_readonly_catch_awk_find_sed_git_diff_and_heredocs(tmp_path):
+    from lockstep.plumbing.hook_io import is_readonly_shell
+
+    assert not is_readonly_shell("git diff --output=docs/INDEX.md")
+    assert not is_readonly_shell("awk -i inplace '{print}' docs/INDEX.md")
+    assert not is_readonly_shell("find . -fprint docs/INDEX.md")
+    assert not is_readonly_shell("sed -n 'w docs/INDEX.md' README.md")
+    assert (tmp_path / "docs/INDEX.md") in [p.resolve() for p in written_paths("find . -fprint docs/INDEX.md", tmp_path)]
+    assert (tmp_path / "docs/INDEX.md") in [p.resolve() for p in written_paths("sed -n 'w docs/INDEX.md' README.md", tmp_path)]
+    assert (tmp_path / "docs/INDEX.md") in [p.resolve() for p in written_paths("python3 <<'PY'\nopen('docs/INDEX.md','w').write('x')\nPY", tmp_path)]
+

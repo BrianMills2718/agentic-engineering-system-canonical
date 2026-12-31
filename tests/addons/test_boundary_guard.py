@@ -70,3 +70,15 @@ def test_boundary_guard_rejects_malformed_rule_keys_empty_or_escape_roots_and_sc
     (tmp_path / "apps" / "view.tsx").write_text("fetch('https://api.telegram.org/botX/sendMessage')\n", encoding="utf-8")
     assert main(["check", "--repo", str(tmp_path)]) == 1
     assert "apps/view.tsx" in capsys.readouterr().out
+
+
+def test_boundary_guard_rejects_duplicate_rule_ids(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    (tmp_path / "lockstep.yaml").write_text(
+        "schema: lockstep.side.v1\naddons:\n  boundaries:\n    mode: block\n    rules:\n"
+        "      - id: dup-rule\n        pattern: foo\n        roots: [apps]\n"
+        "      - id: dup-rule\n        pattern: bar\n        roots: [apps]\n",
+        encoding="utf-8",
+    )
+    assert main(["check", "--repo", str(tmp_path)]) == 2
+    assert "duplicate rule id" in capsys.readouterr().err
+

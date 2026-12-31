@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import hashlib, io, os, subprocess, tarfile
+import hashlib, io, os, shutil, subprocess, tarfile, tempfile
 from pathlib import Path
 
 _HOOK_GIT_VARS = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_PREFIX", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY")
@@ -98,6 +98,19 @@ def _git_dir(repo: Path) -> Path | None:
 
 
 _V2_FIELD = {"1 ": 8, "2 ": 9, "u ": 10}
+
+
+def tested_tree(root: Path) -> str:
+    """Compute the git tree hash for `root`'s working tree using a scratch index, or '' on failure."""
+    index = git_or_empty(root, "rev-parse", "--path-format=absolute", "--git-path", "index")
+    with tempfile.TemporaryDirectory() as tmp:
+        scratch = Path(tmp) / "index"
+        if index and Path(index).exists(): shutil.copyfile(index, scratch)
+        env = {**os.environ, "GIT_INDEX_FILE": str(scratch)}
+        for args in (["add", "-A"], ["write-tree"]):
+            done = subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, encoding="utf-8", errors="replace", env=env)
+            if done.returncode: return ""
+        return done.stdout.strip()
 
 
 def worktree_stamp(repo: Path) -> tuple[Path, str] | None:

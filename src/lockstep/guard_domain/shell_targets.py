@@ -3,7 +3,7 @@
 Judges redirects, tee targets, write/copy commands, `cd`/`Set-Location`, and inline Python (`-c`,
 heredocs, PowerShell `@'...'@` here-strings) while failing closed on repo-internal dynamic writes.
 
-Status: Active inside PreToolUse/PostToolUse hooks; resolves inline Python (`-c`, heredocs, PowerShell `@'...'@`), fails closed on repo-internal dynamic writes, tracks PowerShell vars/`Set-Location`/`with_name`/`TemporaryDirectory`, and skips refresh on read-only commands.
+Status: Active inside PreToolUse/PostToolUse hooks; resolves inline Python (`-c`, heredocs, PowerShell `@'...'@`), catches `find -fprint*` and `sed w/W` writes, fails closed on repo-internal dynamic writes, tracks PowerShell vars/`Set-Location`/`with_name`/`TemporaryDirectory`, and skips refresh on read-only commands.
 
 Implements: shell-targets/shell-commands-are-judged-by-the-paths-they-write
 """
@@ -223,19 +223,19 @@ def command_writes(head: str) -> list[str]:
 
 
 def _sed_writes(args: list[str]) -> list[str]:
-    """File arguments written by `sed -i`, dropping the inline script argument when `-e`/`-f` is not used."""
-    if not any(re.fullmatch(r"-[a-zA-Z]*i.*", a) or a.startswith("--in-place") for a in args):
-        return []
+    """File arguments written by `sed -i` or `sed` `w`/`W` write commands."""
+    scripts = [args[k + 1] for k, a in enumerate(args[:-1]) if a in ("-e", "--expression")] + [a.split("=", 1)[1] for a in args if a.startswith("--expression=")]
+    inline_w = [m.group(1) for sc in scripts for m in re.finditer(r"(?:^|[;\n])\s*(?:[0-9$,/][^wW;\n]*)?[wW]\s+(\S+)", sc)]
+    has_i = any(re.fullmatch(r"-[a-zA-Z]*i.*", a) or a.startswith("--in-place") for a in args)
     files, skip = [], False
-    has_script = any(a in ("-e", "-f", "--expression", "--file") or a.startswith(("-e", "-f", "--expression=", "--file=")) for a in args)
+    has_script = bool(scripts) or any(a in ("-f", "--file") or a.startswith(("-e", "-f", "--file=")) for a in args)
     for a in args:
-        if skip:
-            skip = False
-        elif a in ("-e", "-f", "--expression", "--file"):
-            skip = True
-        elif not a.startswith("-"):
-            files.append(a)
-    return files if has_script else files[1:]
+        if skip: skip = False
+        elif a in ("-e", "-f", "--expression", "--file"): skip = True
+        elif not a.startswith("-"): files.append(a)
+    if not has_script and files:
+        inline_w.extend(m.group(1) for m in re.finditer(r"(?:^|[;\n])\s*(?:[0-9$,/][^wW;\n]*)?[wW]\s+(\S+)", files[0]))
+    return (files if has_script else files[1:]) + inline_w if has_i else inline_w
 
 
 def _unwrap_words(words: list[str]) -> list[str]:
@@ -250,7 +250,9 @@ def _unwrap_words(words: list[str]) -> list[str]:
 def _find_writes(args: list[str]) -> list[str]:
     hits: list[str] = []
     for k, a in enumerate(args):
-        if a in ("-exec", "-execdir", "-ok", "-okdir"):
+        if a in ("-fprint", "-fprint0", "-fprintf") and k + 1 < len(args):
+            hits.append(args[k + 1])
+        elif a in ("-exec", "-execdir", "-ok", "-okdir"):
             end = next((j for j in range(k + 1, len(args)) if args[j] in (";", "+")), len(args))
             hits += _named_writes(args[k + 1:end])
     return hits
@@ -365,9 +367,8 @@ def _extract_python_code(head: str, segment: str, env_vars: dict[str, str] | Non
             rest = words[idx + 1:]
             for j, a in enumerate(rest):
                 if a == "-c" and j + 1 < len(rest): return _expand_env_word(rest[j + 1], env_vars or {})
-                if a == "-" and "\n" in segment:
-                    ls = segment.split("\n")[1:]
-                    return "\n".join(ls[:-1] if ls and ls[-1].strip() in ("EOF", "'EOF'", '"EOF"') else ls)
+                if a == "-" and "\n" in segment: return segment.split("\n", 1)[1]
+            if "\n" in segment and _unquoted_heredocs(head): return segment.split("\n", 1)[1]
             return None
     return None
 

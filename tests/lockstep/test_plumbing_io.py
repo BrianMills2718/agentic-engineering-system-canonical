@@ -77,3 +77,13 @@ def test_check_specs_registry_is_unique_and_consistent():
     assert DEFAULT_OFF == tuple(s.name for s in CHECK_SPECS if s.full_default == "off")
     assert DEFAULT_WARN == tuple(s.name for s in CHECK_SPECS if s.full_default == "warn")
     assert PRE_PUSH_CHECKS == tuple(s.name for s in CHECK_SPECS if s.pre_push)
+
+
+def test_markdown_front_matter_strips_utf8_bom() -> None:
+    from lockstep.plumbing.markdown_io import parse_front_matter, strip_front_matter
+
+    raw = "\ufeff---\ndescription: BOM doc\nstatus: current\n---\n\n# Heading\n"
+    meta = parse_front_matter(raw)
+    assert meta == {"description": "BOM doc", "status": "current"}
+    assert strip_front_matter(raw).strip() == "# Heading"
+

@@ -222,3 +222,14 @@ def test_require_code_vs_agent_opt_in_validation(tmp_path: Path, capsys) -> None
         encoding="utf-8",
     )
     assert main(["check-plan", "--repo", str(repo), "--base", "main"]) == 2
+
+
+def test_plan_fidelity_module_entrypoint_and_fenced_sections() -> None:
+    import sys
+    from aes_addons.plan_fidelity.plan_contract import _extract_sections
+
+    res = subprocess.run([sys.executable, "-m", "aes_addons.plan_fidelity", "--help"], capture_output=True, text=True, check=False)
+    assert res.returncode == 0 and "check-plan" in res.stdout
+    secs = _extract_sections("# Task Plan\n\n## Deliverables\n```md\n## Fake\n```still-inside\n```\n- Real item\n")
+    assert "fake" not in secs and "- Real item" in secs["deliverables"]
+

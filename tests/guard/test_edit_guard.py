@@ -1131,3 +1131,25 @@ def test_malformed_lockstep_yaml_in_shell_spec_first_and_gitignored_index_refuse
     d_bad = decide({"tool_name": "Bash", "cwd": str(tmp_path), "tool_input": {"command": "echo 'X=1' > src/pkg/new_mod.py"}})
     assert d_bad is not None and d_bad["hookSpecificOutput"]["permissionDecision"] == "deny"
     assert "lockstep.yaml" in d_bad["hookSpecificOutput"]["permissionDecisionReason"]
+
+
+def test_apply_patch_fails_closed_on_derived_blocks_and_spec_first_supports_dot_and_exact_governed(tmp_path):
+    (tmp_path / "src" / "pkg").mkdir(parents=True)
+    (tmp_path / "docs").mkdir()
+    mod = tmp_path / "src" / "pkg" / "mod.py"
+    mod.write_text('"""Mod.\n\nImplements: core/a\n\nRequirement text (generated):\n    core/a: Spec.\n"""\n', encoding="utf-8")
+    page = tmp_path / "docs" / "page.md"
+    page.write_text("# Doc\n<!-- lockstep arch-diagram -->\nold\n<!-- /lockstep arch-diagram -->\n", encoding="utf-8")
+    (tmp_path / "lockstep.yaml").write_text(
+        "schema: lockstep.side.v1\ngoverned: ['.']\nguard:\n  derived_targets: block\n  spec_first: block\n",
+        encoding="utf-8",
+    )
+    patch_mod = "*** Begin Patch\n*** Update File: src/pkg/mod.py\n@@\n-    core/a: Spec.\n+    core/a: Hacked.\n*** End Patch\n"
+    d_mod = decide({"tool_name": "apply_patch", "cwd": str(tmp_path), "tool_input": {"input": patch_mod}})
+    assert d_mod is not None and d_mod["hookSpecificOutput"]["permissionDecision"] == "deny"
+    patch_md = "*** Begin Patch\n*** Update File: docs/page.md\n@@\n-old\n+hacked\n*** End Patch\n"
+    d_md = decide({"tool_name": "apply_patch", "cwd": str(tmp_path), "tool_input": {"input": patch_md}})
+    assert d_md is not None and d_md["hookSpecificOutput"]["permissionDecision"] == "deny"
+    d_dot = decide({"tool_name": "Write", "cwd": str(tmp_path), "tool_input": {"file_path": str(tmp_path / "src/pkg/new_beh.py"), "content": "x=1\n"}})
+    assert d_dot is not None and d_dot["hookSpecificOutput"]["permissionDecision"] == "deny"
+

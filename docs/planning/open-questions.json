@@ -36,7 +36,7 @@
       "sources": [
         "docs/GOAL.md",
         "docs/architecture/arc42.md",
-        "src/aes_addons/plan_fidelity/plan_fidelity.py"
+        "src/aes_addons/plan_fidelity/plan_contract.py"
       ]
     },
     {
