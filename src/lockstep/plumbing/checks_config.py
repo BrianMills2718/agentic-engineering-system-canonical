@@ -72,6 +72,12 @@ class BannedImportRule:
 
 
 @dataclass(frozen=True)
+class SubsystemSpec:
+    """One configurable `maintainability.subsystems` anti-sprawl contract and simplification checkpoint."""
+    path: str; contract: str; max_commits: int = 15; max_net_lines: int = 1500
+
+
+@dataclass(frozen=True)
 class DocsConfig:
     """Configurable rules for `lockstep check docs` from the `docs:` section of `lockstep.yaml`."""
 
@@ -227,13 +233,17 @@ def _size_settings(data: dict) -> dict:
     raw_or, raw_allow = sec.get("direct_openrouter_mode", "block"), sec.get("direct_openrouter_allow", [])
     if not isinstance(raw_allow, list) or not all(isinstance(p, str) and p.strip() for p in raw_allow):
         raise ConfigError(f"{SIDE_FILE}: maintainability.direct_openrouter_allow must be a list of path prefixes")
+    raw_sub_mode = sec.get("subsystem_mode", "block")
     out = {"total_mode": sec.get("total_mode", "block"), "addons_mode": addons.get("mode", "block"),
            "file_mode": sec.get("file_mode", "block"), "unused_mode": sec.get("unused_mode", "report"),
            "direct_openrouter_mode": "off" if raw_or is False else ("block" if raw_or is True else raw_or),
            "direct_openrouter_allow": tuple(p.strip().lstrip("./") for p in raw_allow),
+           "subsystem_mode": "off" if raw_sub_mode is False else ("block" if raw_sub_mode is True else raw_sub_mode),
+           "subsystems": _subsystem_specs(sec),
            "max_file_bytes": sec.get("max_file_bytes"), "estimate_ratio": sec.get("estimate_ratio", 1.5)}
     for key, allowed in (("total_mode", ("report", "block")), ("addons_mode", ("report", "block")),
-                         ("file_mode", _SIZE_MODES), ("unused_mode", _SIZE_MODES), ("direct_openrouter_mode", _SIZE_MODES)):
+                         ("file_mode", _SIZE_MODES), ("unused_mode", _SIZE_MODES), ("direct_openrouter_mode", _SIZE_MODES),
+                         ("subsystem_mode", _SIZE_MODES)):
         if out[key] not in allowed:
             label = "addons.mode" if key == "addons_mode" else key
             raise ConfigError(f"{SIDE_FILE}: maintainability.{label} must be one of {allowed}, got {out[key]!r}")
@@ -243,6 +253,27 @@ def _size_settings(data: dict) -> dict:
     if isinstance(ratio, bool) or not isinstance(ratio, (int, float)) or ratio <= 0:
         raise ConfigError(f"{SIDE_FILE}: maintainability.estimate_ratio must be a positive number")
     return out
+
+
+_SUBSYSTEM_KEYS = frozenset({"path", "contract", "max_commits_since_simplification", "max_net_lines_since_simplification"})
+
+
+def _subsystem_specs(sec: dict) -> tuple[SubsystemSpec, ...]:
+    """Parse optional `maintainability.subsystems` anti-sprawl contract entries; raises ConfigError if invalid."""
+    raw = sec.get("subsystems")
+    if raw is None: return ()
+    if not isinstance(raw, list): raise ConfigError(f"{SIDE_FILE}: maintainability.subsystems must be a list")
+    specs: list[SubsystemSpec] = []
+    for idx, e in enumerate(raw):
+        lbl = f"maintainability.subsystems[{idx}]"
+        if not isinstance(e, dict) or (unknown := sorted(str(k) for k in set(e) - _SUBSYSTEM_KEYS)):
+            raise ConfigError(f"{SIDE_FILE}: {lbl} invalid mapping or unknown key {unknown[0] if isinstance(e, dict) else e!r}")
+        path, contract = str(e.get("path") or "").strip().strip("/"), str(e.get("contract") or f"{str(e.get('path') or '').strip().strip('/')}/SYSTEM.yaml").strip().lstrip("./")
+        mc, ml = e.get("max_commits_since_simplification", 15), e.get("max_net_lines_since_simplification", 1500)
+        if not path or any(Path(p).is_absolute() or ".." in Path(p).parts for p in (path, contract)) or any(isinstance(v, bool) or not isinstance(v, int) or v <= 0 for v in (mc, ml)):
+            raise ConfigError(f"{SIDE_FILE}: {lbl} requires relative path/contract and positive int checkpoint limits")
+        specs.append(SubsystemSpec(path=path, contract=contract, max_commits=mc, max_net_lines=ml))
+    return tuple(specs)
 
 
 def _addon_budget(data: dict) -> tuple[str, int, dict] | None:

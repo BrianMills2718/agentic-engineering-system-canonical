@@ -585,3 +585,115 @@ def test_direct_openrouter_bypass_is_refused_and_configurable(tmp_path: Path) ->
     )
     _commit(off_repo, {"src/pkg/raw.py": 'URL = "https://openrouter.ai/api/v1/chat/completions"\n'})
     assert sprawl_refusal(_FakeRun(), off_repo) is None
+
+
+def _sub_side(mode: str = "block", max_commits: int = 15, max_net_lines: int = 1500) -> str:
+    return (
+        "schema: lockstep.side.v1\nchecks:\n  maintainability: block\n"
+        f"maintainability:\n  subsystem_mode: {mode}\n  subsystems:\n"
+        f"    - path: tools/foia\n      contract: tools/foia/SYSTEM.yaml\n"
+        f"      max_commits_since_simplification: {max_commits}\n"
+        f"      max_net_lines_since_simplification: {max_net_lines}\n"
+    )
+
+
+def _sub_contract(sha: str = "") -> str:
+    extra = f"last_simplification_sha: {sha}\n" if sha else ""
+    return (
+        "store:\n  - foia.db\n"
+        "brain:\n  - agent/hermes.py\n"
+        "sender:\n  - send.py\n  - systemd/foia.timer\n"
+        + extra
+    )
+
+
+@pytest.mark.req("ship-sprawl/an-undeclared-new-scheduler-state-file-or-llm-brain-under-a-contracted-subsystem-is-refused", existing=True)
+def test_undeclared_subsystem_scheduler_store_and_brain_are_refused(tmp_path: Path) -> None:
+    repo = _init_repo(
+        tmp_path,
+        {
+            "lockstep.yaml": _sub_side("block"),
+            "tools/foia/SYSTEM.yaml": _sub_contract(),
+            "tools/foia/send.py": "def send():\n    return True\n",
+        },
+    )
+    _commit(
+        repo,
+        {
+            "tools/foia/systemd/extra.timer": "[Timer]\nOnCalendar=hourly\n",
+            "tools/foia/rogue_state.json": "{}\n",
+            "tools/foia/second_brain.py": "import llm_client\ndef judge():\n    return llm_client\n",
+        },
+    )
+    refused = sprawl_refusal(_FakeRun(), repo) or ""
+    assert "undeclared-scheduler tools/foia/systemd/extra.timer" in refused
+    assert "undeclared-store tools/foia/rogue_state.json" in refused
+    assert "undeclared-brain tools/foia/second_brain.py" in refused
+
+
+@pytest.mark.req("ship-sprawl/exceeding-the-simplification-checkpoint-commits-or-net-lines-refuses-growing-branches", existing=True)
+def test_simplification_checkpoint_refuses_growing_and_allows_shrinking(tmp_path: Path) -> None:
+    repo = _init_repo(
+        tmp_path,
+        {
+            "lockstep.yaml": _sub_side("block", max_commits=2, max_net_lines=100),
+            "tools/foia/SYSTEM.yaml": _sub_contract(),
+            "tools/foia/send.py": "a = 1\nb = 2\nc = 3\n",
+        },
+    )
+    base_sha = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
+    _commit(repo, {"tools/foia/SYSTEM.yaml": _sub_contract(base_sha), "tools/foia/send.py": "a = 1\nb = 2\nc = 3\nd = 4\n"})
+    _commit(repo, {"tools/foia/send.py": "a = 1\nb = 2\nc = 3\nd = 4\ne = 5\n"})
+    _commit(repo, {"tools/foia/send.py": "a = 1\nb = 2\nc = 3\nd = 4\ne = 5\nf = 6\n"})
+    refused = sprawl_refusal(_FakeRun(), repo) or ""
+    assert "simplification-checkpoint tools/foia" in refused
+
+    # A branch that shrinks net lines under the subsystem is NOT blocked by the simplification checkpoint
+    _commit(repo, {"tools/foia/send.py": "a = 1\n"})
+    assert sprawl_refusal(_FakeRun(), repo) is None
+
+
+@pytest.mark.req("ship-sprawl/declared-subsystem-changes-and-report-or-off-modes-pass", existing=True)
+def test_declared_subsystem_and_report_or_off_modes_pass(tmp_path: Path) -> None:
+    # 1. Updating SYSTEM.yaml alongside a new file passes
+    repo = _init_repo(
+        tmp_path / "declared",
+        {
+            "lockstep.yaml": _sub_side("block"),
+            "tools/foia/SYSTEM.yaml": _sub_contract(),
+            "tools/foia/send.py": "def send():\n    return True\n",
+        },
+    )
+    _commit(
+        repo,
+        {
+            "tools/foia/SYSTEM.yaml": _sub_contract() + "  - systemd/sync.timer\n",
+            "tools/foia/systemd/sync.timer": "[Timer]\nOnCalendar=daily\n",
+        },
+    )
+    assert sprawl_refusal(_FakeRun(), repo) is None
+
+    # 2. subsystem_mode: report reports without refusing
+    rep_repo = _init_repo(
+        tmp_path / "report",
+        {
+            "lockstep.yaml": _sub_side("report"),
+            "tools/foia/SYSTEM.yaml": _sub_contract(),
+            "tools/foia/send.py": "a = 1\n",
+        },
+    )
+    _commit(rep_repo, {"tools/foia/extra.json": "{}\n"})
+    run = _FakeRun()
+    assert sprawl_refusal(run, rep_repo) is None
+    assert any("undeclared-store tools/foia/extra.json" in line for line in run.lines)
+
+    # 3. subsystem_mode: off skips cleanly
+    off_repo = _init_repo(
+        tmp_path / "off",
+        {
+            "lockstep.yaml": _sub_side("off"),
+            "tools/foia/send.py": "a = 1\n",
+        },
+    )
+    _commit(off_repo, {"tools/foia/extra.json": "{}\n"})
+    assert sprawl_refusal(_FakeRun(), off_repo) is None
