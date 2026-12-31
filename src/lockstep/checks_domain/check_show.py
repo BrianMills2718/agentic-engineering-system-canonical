@@ -56,6 +56,7 @@ from pathlib import Path
 from lockstep.plumbing import checks_config as config
 from lockstep.plumbing.config_io import load_lockstep_yaml
 from lockstep.plumbing.gate_records import ORIGIN_NAME
+from lockstep.plumbing.ship_io import default_log_dir
 
 # Record `gate` names as ship writes them (ship.py, record_gate_verdict callers) -> the lockstep.yaml key.
 GATES = {"planning gate": "planning.gate", "one-page plans": "planning.one_page_plans",
@@ -74,17 +75,8 @@ class Part:
 
 
 def verdicts_dir() -> Path:
-    """ship's planning-verdicts folder: $SHIP_LOG_DIR, else ~/code2/.ship-logs where ~/code2 exists, else XDG state.
-
-    The same rule as ship_run.default_log_dir (re-exported by lockstep.ship, which lockstep.checks may not import;
-    .importlinter).
-    """
-    if os.environ.get("SHIP_LOG_DIR"):
-        return Path(os.environ["SHIP_LOG_DIR"]) / "planning-verdicts"
-    workspace = Path.home() / "code2"
-    if workspace.is_dir():
-        return workspace / ".ship-logs" / "planning-verdicts"
-    return Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local" / "state") / "ship" / "logs" / "planning-verdicts"
+    """ship's planning-verdicts folder: $SHIP_LOG_DIR, else the shared `default_log_dir("ship")` rule."""
+    return Path(os.environ.get("SHIP_LOG_DIR") or default_log_dir("ship")) / "planning-verdicts"
 
 
 def _repo_name(repo: Path) -> str:

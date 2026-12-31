@@ -211,7 +211,7 @@ def main(argv: list[str] | None = None) -> int:
               file=sys.stderr)
         print("\n".join(f"  {p}" for p in problems), file=sys.stderr)
         print("Each row needs `covered_by` naming a requirement (<capability>/<heading-as-slug>) or `cut` with their "
-              "quoted words and date. Rule: ~/code2/workspace/agents/topics/criteria-and-status.md", file=sys.stderr)
+              "quoted words and date. Rule: workspace agents/topics/criteria-and-status.md", file=sys.stderr)
         return 1
     print(f"criteria-coverage: {len(rows)} row(s) in {len(groups)} list(s): {len(rows) - cut} covered, {cut} cut")
     return 0

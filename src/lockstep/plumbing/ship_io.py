@@ -43,6 +43,22 @@ class _Unavailable(str):
     """A planning-gate refusal that is not a plan verdict (no validator to run); `warn` still refuses it."""
 
 
+def workspace_root(*, home: Path | None = None, platform: str | None = None, win_code: Path = Path("C:/code")) -> Path:
+    """Brian-style workspace folder: ~/code2 when present, else C:/code on native Windows if present, else ~/code2."""
+    code2 = (home or Path.home()) / "code2"
+    if code2.is_dir():
+        return code2
+    if (platform or sys.platform) == "win32" and win_code.is_dir():
+        return win_code
+    return code2
+
+
+def default_graph_config() -> Path:
+    """graph-config.yaml beside `$PROJECT_GRAPH`, else `<workspace_root()>/aes-config/graph-config.yaml`."""
+    graph = os.environ.get("PROJECT_GRAPH")
+    return (Path(graph).parent if graph else workspace_root() / "aes-config") / "graph-config.yaml"
+
+
 def default_log_dir(name: str) -> Path:
     """`~/code2/.<name>-logs` when `~/code2` exists, else `${XDG_STATE_HOME:-~/.local/state}/<name>/logs`."""
     workspace = Path.home() / "code2"

@@ -5,7 +5,7 @@ rebase does not undo it while a changed message or added line does. Records are 
 $SHIP_STATE_DIR/privacy.jsonl (default ~/.local/state/ship), scoped to the origin URL. A record is the
 caller's statement that a check ran; it does not prove one did.
 
-Status: Active in ship; blocks public-repo pushes until a `publish-checker` receipt matches HEAD, avoids redundant `_key()` hashing on private/unread commits, and scans commit messages for secrets on pure-deletion fast paths.
+Status: Active in ship; blocks public-repo pushes until a `publish-checker` receipt matches HEAD, avoids redundant `_key()` hashing on private/unread commits, and scans commit messages for secrets on pure-deletion fast paths; reads `github_accounts:` from `C:/code/aes-config` on native Windows.
 
 Implements: privacy-gate/publish-only-commits-a-privacy-check-read
 Implements: privacy-gate/route-gh-by-repository-owner
@@ -24,6 +24,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from lockstep.plumbing.receipt_io import append_receipt, read_receipts, repo_origin
+from lockstep.plumbing.ship_io import default_graph_config
 
 _RECEIPTS = "privacy.jsonl"
 
@@ -173,15 +174,10 @@ def _owner_from_remote(url: str) -> str | None:
     return m.group(1) if m else None
 
 
-DEFAULT_GRAPH_CONFIG = Path.home() / "code2" / "aes-config" / "graph-config.yaml"
-
-
 def _github_accounts() -> dict[str, str]:
-    """Read `github_accounts:` from graph-config.yaml beside PROJECT_GRAPH (or DEFAULT_GRAPH_CONFIG)."""
-    env = os.environ.get("PROJECT_GRAPH")
-    path = Path(env).parent / "graph-config.yaml" if env else DEFAULT_GRAPH_CONFIG
+    """Read `github_accounts:` from graph-config.yaml beside PROJECT_GRAPH (or the workspace `aes-config/`)."""
     try:
-        text = path.read_text(encoding="utf-8")
+        text = default_graph_config().read_text(encoding="utf-8")
     except OSError:
         return {}
     block = re.search(r"^github_accounts:[^\n]*\n((?:[ \t]+[^\n]*\n?)*)", text, re.M)
