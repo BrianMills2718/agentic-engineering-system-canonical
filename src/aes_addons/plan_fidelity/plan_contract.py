@@ -1,6 +1,6 @@
 """Offline upfront task-plan contract: strict config, scaffolding, failure-modes/output-check validation, and changed-line thresholding.
 
-Status: Active (opt-in offline contract under `addons.plan-fidelity`, LLM HTTP verifier retired 2026-12-30); loads config via centralized `config_io`, scaffolds `docs/planning/task-plan.md` (with optional `## Failure modes & controls` and `## Output & Scale Check`), validates active branch plans offline, and enforces `require_plan_lines` with zero network calls.
+Status: Active (opt-in offline contract under `addons.plan-fidelity`, LLM HTTP verifier retired 2026-12-30); loads config via centralized `config_io`, scaffolds `docs/planning/task-plan.md` (with optional `## Failure modes & controls`, `## Code vs. Agent Boundaries`, and `## Output & Scale Check`), validates active branch plans offline, and enforces `require_plan_lines` with zero network calls.
 
 Implements: plan-contract/plan-contract-settings-are-validated-strictly-from-lockstep-yaml
 Implements: plan-contract/lightweight-upfront-task-plan-scaffolds-failure-modes-and-validates-active-branch-plans-offline
@@ -25,12 +25,13 @@ from lockstep.plumbing.hook_io import log_check_run
 ADDON_KEY = "plan-fidelity"
 _ALLOWED_KEYS = frozenset({
     "mode", "require_plan", "require_plan_lines", "require_failure_modes",
-    "plan_file", "exclude_globs",
+    "require_code_vs_agent", "plan_file", "exclude_globs",
 })
 _MODES = frozenset({"off", "warn", "block"})
 _PLACEHOLDER_DELIVERABLES = "<list 1-6 concrete, verifiable outcomes>"
 _PLACEHOLDER_SHORTCUTS = "<list anything deferred or out of scope, or write None>"
 _PLACEHOLDER_FAILURE_MODES = "<optional: list concrete failure modes and controls, or write None>"
+_PLACEHOLDER_CODE_VS_AGENT = "<optional: list programmatic guardrails, agentic steps, hybrid caches, or deletions, or write None>"
 _PLACEHOLDER_OUTPUT_CHECK = "<optional: agent at-scale output check — items checked, anomalies fixed, 2-3 sample outputs or screenshot links>"
 _PLACEHOLDER_WHOLE = frozenset({"tbd", "todo", "tba", "...", "n/a", "<tbd>", "<todo>"})
 _HEADING_RE = re.compile(r"^##[ \t]+(.+?)[ \t]*$")
@@ -49,6 +50,7 @@ class PlanFidelityConfig:
     require_plan: bool = False
     require_plan_lines: int = 0
     require_failure_modes: bool = False
+    require_code_vs_agent: bool = False
     plan_file: str = "docs/planning/task-plan.md"
     exclude_globs: tuple[str, ...] = ("docs/INDEX.md", "docs/generated/*", "uv.lock")
 
@@ -92,6 +94,7 @@ def _parse_section(section: dict[str, Any]) -> PlanFidelityConfig:
         require_plan=_bool_setting(section.get("require_plan", False), "require_plan"),
         require_plan_lines=_int_setting(section.get("require_plan_lines", 0), "require_plan_lines", minimum=0),
         require_failure_modes=_bool_setting(section.get("require_failure_modes", False), "require_failure_modes"),
+        require_code_vs_agent=_bool_setting(section.get("require_code_vs_agent", False), "require_code_vs_agent"),
         plan_file=_validate_rel_path(section.get("plan_file", defaults.plan_file), "plan_file"),
         exclude_globs=tuple(g.strip() for g in globs_raw),
     )
@@ -149,13 +152,13 @@ def _has_meaningful_body(body: str) -> bool:
     cleaned = body.strip()
     if not cleaned:
         return False
-    if any(p in cleaned for p in (_PLACEHOLDER_DELIVERABLES, _PLACEHOLDER_SHORTCUTS, _PLACEHOLDER_FAILURE_MODES, _PLACEHOLDER_OUTPUT_CHECK)):
+    if any(p in cleaned for p in (_PLACEHOLDER_DELIVERABLES, _PLACEHOLDER_SHORTCUTS, _PLACEHOLDER_FAILURE_MODES, _PLACEHOLDER_CODE_VS_AGENT, _PLACEHOLDER_OUTPUT_CHECK)):
         return False
     stripped = re.sub(r"^[-*]\s*", "", cleaned).strip().lower()
     return bool(stripped) and stripped not in _PLACEHOLDER_WHOLE
 
 
-def validate_plan_text(rel: str, text: str, *, require_failure_modes: bool = False) -> list[str]:
+def validate_plan_text(rel: str, text: str, *, require_failure_modes: bool = False, require_code_vs_agent: bool = False) -> list[str]:
     """Validate required sections of a task plan or OpenSpec proposal outside fenced code blocks."""
     secs = _extract_sections(text)
     errors: list[str] = []
@@ -172,6 +175,10 @@ def validate_plan_text(rel: str, text: str, *, require_failure_modes: bool = Fal
         fm = secs.get("failure modes & controls") or secs.get("failure modes and controls") or ""
         if not _has_meaningful_body(fm):
             errors.append(f"{rel}: missing or unfilled `## Failure modes & controls` section")
+    if require_code_vs_agent:
+        cva = secs.get("code vs. agent boundaries") or secs.get("code vs agent boundaries") or secs.get("code vs. agent") or ""
+        if not _has_meaningful_body(cva):
+            errors.append(f"{rel}: missing or unfilled `## Code vs. Agent Boundaries` section")
     return errors
 
 
@@ -254,6 +261,7 @@ def cmd_init(root: Path, cfg: PlanFidelityConfig, ask: str, force: bool, base: s
         f"## Deliverables\n\n- {_PLACEHOLDER_DELIVERABLES}\n\n"
         f"## Shortcuts / Left Out\n\n- {_PLACEHOLDER_SHORTCUTS}\n\n"
         f"## Failure modes & controls\n\n- {_PLACEHOLDER_FAILURE_MODES}\n\n"
+        f"## Code vs. Agent Boundaries\n\n- {_PLACEHOLDER_CODE_VS_AGENT}\n\n"
         f"## Output & Scale Check\n\n- {_PLACEHOLDER_OUTPUT_CHECK}\n",
         encoding="utf-8",
     )
@@ -289,7 +297,10 @@ def _run_offline_gate(root: Path, cfg: PlanFidelityConfig, base: str | None) -> 
         return 0
     errors = [
         e for rel in active
-        for e in validate_plan_text(rel, (root / rel).read_text(encoding="utf-8", errors="replace"), require_failure_modes=cfg.require_failure_modes)
+        for e in validate_plan_text(
+            rel, (root / rel).read_text(encoding="utf-8", errors="replace"),
+            require_failure_modes=cfg.require_failure_modes, require_code_vs_agent=cfg.require_code_vs_agent,
+        )
     ]
     if errors:
         for err in errors:
@@ -360,7 +371,10 @@ def cmd_check_plan(root: Path, cfg: PlanFidelityConfig, base: str | None) -> int
         return 1
     errors = [
         e for rel in active
-        for e in validate_plan_text(rel, (root / rel).read_text(encoding="utf-8"), require_failure_modes=cfg.require_failure_modes)
+        for e in validate_plan_text(
+            rel, (root / rel).read_text(encoding="utf-8"),
+            require_failure_modes=cfg.require_failure_modes, require_code_vs_agent=cfg.require_code_vs_agent,
+        )
     ]
     for err in errors:
         print(f"invalid-plan  {err}")

@@ -184,3 +184,41 @@ def test_require_plan_lines_threshold_offline_and_binary_safe(tmp_path: Path, ca
     )
     assert pre_push_check(repo, "main") == 0
     assert "check-plan" in capsys.readouterr().out
+
+
+def test_require_code_vs_agent_opt_in_validation(tmp_path: Path, capsys) -> None:
+    repo = _make_repo(tmp_path)
+    (repo / "lockstep.yaml").write_text(
+        "schema: lockstep.side.v1\naddons:\n  plan-fidelity:\n    mode: block\n    require_plan: true\n    require_code_vs_agent: true\n",
+        encoding="utf-8",
+    )
+    _git(repo, "checkout", "-B", "main")
+    _git(repo, "commit", "-am", "enable require_code_vs_agent")
+    _git(repo, "checkout", "-b", "feat/cva")
+    (repo / "src" / "app.py").write_text("def greet():\n    return 'cva'\n", encoding="utf-8")
+
+    # Scaffold includes ## Code vs. Agent Boundaries; unfilled placeholder fails when require_code_vs_agent: true.
+    assert main(["init", "--repo", str(repo), "--ask", "Add boundary check"]) == 0
+    plan = (repo / "docs" / "planning" / "task-plan.md").read_text(encoding="utf-8")
+    assert "## Code vs. Agent Boundaries" in plan
+    (repo / "docs" / "planning" / "task-plan.md").write_text(
+        "# Task Plan\n\n## Verbatim request\nAdd boundary check.\n\n## Deliverables\n- Add check.\n\n## Shortcuts / Left Out\n- None.\n",
+        encoding="utf-8",
+    )
+    assert main(["check-plan", "--repo", str(repo), "--base", "main"]) == 1
+    assert "Code vs. Agent Boundaries" in capsys.readouterr().out
+
+    # Filling ## Code vs. Agent Boundaries passes cleanly.
+    (repo / "docs" / "planning" / "task-plan.md").write_text(
+        "# Task Plan\n\n## Verbatim request\nAdd boundary check.\n\n## Deliverables\n- Add check.\n\n"
+        "## Shortcuts / Left Out\n- None.\n\n## Code vs. Agent Boundaries\n- Programmatic: config validation.\n",
+        encoding="utf-8",
+    )
+    assert main(["check-plan", "--repo", str(repo), "--base", "main"]) == 0
+
+    # Non-boolean require_code_vs_agent fails closed with exit 2.
+    (repo / "lockstep.yaml").write_text(
+        "schema: lockstep.side.v1\naddons:\n  plan-fidelity:\n    mode: block\n    require_code_vs_agent: maybe\n",
+        encoding="utf-8",
+    )
+    assert main(["check-plan", "--repo", str(repo), "--base", "main"]) == 2
