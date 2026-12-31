@@ -1,6 +1,6 @@
 """Fail only on maintainability findings this branch adds (plus configurable banned_imports and repo line budgets).
 
-Status: Active in verify and ship; blocks 500-line file growth, enforces repo line-ceiling growth (`grow=1`, `total_mode: block`), and enforces configurable `banned_imports`.
+Status: Active in verify and ship; blocks 500-line file growth, enforces repo line-ceiling growth (`grow=1`, `total_mode: block`), records individual findings, and enforces configurable `banned_imports`.
 
 Implements: check-maintainability/maintainability-defaults-to-block-with-500-line-file-cap-and-honors-warn-or-off
 Implements: check-maintainability/maintainability-enforces-an-opt-in-max-prod-lines-repository-budget
@@ -256,7 +256,7 @@ def _total(found: dict) -> int:
 def run(root: Path, base_rev: str = "origin/main", folders: tuple[str, ...] = ("src", "scripts"),
         max_lines: int = 500, max_prod_lines: int | None = None, addons: tuple | None = None,
         total_mode: str = "block", addons_mode: str = "block",
-        banned_imports: tuple[BannedImportRule, ...] = ()) -> int:
+        banned_imports: tuple[BannedImportRule, ...] = (), *, findings: list[dict] | None = None) -> int:
     """Print the new findings and the RESULT line; return 0 (nothing new or no base), 1 (new) or 2 (a tool failed)."""
     root = root.resolve()
     kept = [f for f in folders if f]
@@ -268,6 +268,8 @@ def run(root: Path, base_rev: str = "origin/main", folders: tuple[str, ...] = ("
     untracked = [p for p in _git(root, "ls-files", "-z", "--others", "--exclude-standard", "--", *kept).split("\0") if p.endswith(".py")]
     if not changed and not untracked:
         if banned := _banned_import_findings(root, banned_imports):
+            if findings is not None:
+                findings.extend({"target": line, "code": "banned-import", "detail": line} for line in banned)
             for line in banned:
                 print(line)
             print(f"RESULT maintainability new={len(banned)} base_findings=0 head_findings={len(banned)} exit=1")
@@ -284,6 +286,8 @@ def run(root: Path, base_rev: str = "origin/main", folders: tuple[str, ...] = ("
     for line in new:
         print(line)
     new = [line for line in new if not line.startswith("report: ")]
+    if findings is not None:
+        findings.extend({"target": line, "code": "maintainability", "detail": line} for line in new)
     code = 1 if new else 0
     print(f"RESULT maintainability new={len(new)} base_findings={base_total} head_findings={head_total} exit={code}")
     return code
