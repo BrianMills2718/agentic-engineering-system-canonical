@@ -1,6 +1,6 @@
 """Unified AES planning entrypoint (`lockstep planning status|check`) across spectrum, plan-fidelity, and plan-review.
 
-Status: Active opt-in add-on CLI (`lockstep planning status|check`, emitting clean JSON on `--json` errors) and automatic add-on projection refresher (`refresh_addon_projections` resolving `default_merge_base` cleanly instead of hardcoding `origin/main` so local-only repos never emit `PostToolUse` errors); evaluates offline `require_plan_lines` even when LLM `plan-fidelity` is `off`.
+Status: Active opt-in add-on CLI (`lockstep planning status|check`, emitting clean JSON on `--json` errors) and automatic add-on projection refresher (`refresh_addon_projections` resolving `default_merge_base` cleanly); delegates branch task-plan evaluation directly to `plan_contract.evaluate_branch_plan` so early planning and pre-push checks always agree.
 
 Implements: plan-workflow/unified-planning-entrypoint-reports-ordered-next-steps-and-runs-active-planning-gates-offline
 """
@@ -15,9 +15,8 @@ from typing import Any
 
 from aes_addons.plan_fidelity.plan_contract import (
     FidelityError,
-    branch_plan_scope,
+    evaluate_branch_plan,
     load_config as load_fidelity_config,
-    plan_file_errors,
 )
 from aes_addons.semantic_spectrum.concept_page import (
     _json_output_rel,
@@ -69,23 +68,13 @@ def _eval_spectrum(root: Path) -> dict[str, Any]:
 
 def _eval_fidelity(root: Path, resolved_base: str) -> dict[str, Any]:
     cfg = load_fidelity_config(root)
-    if cfg.mode == "off" and not cfg.require_plan and cfg.require_plan_lines <= 0:
-        return {"mode": "off", "triggered": False, "findings": []}
-    active, added, skip = branch_plan_scope(root, resolved_base, cfg)
-    if skip:
-        return {"mode": cfg.mode, "triggered": False, "added_lines": added, "findings": []}
-    eff_mode = "block" if cfg.mode == "off" else cfg.mode
-    findings: list[dict[str, str]] = []
-    if not active:
-        findings.append({
-            "gate": "plan-fidelity", "mode": eff_mode, "rule": "missing-plan", "target": cfg.plan_file,
-            "reason": f"no active branch plan ({cfg.plan_file} or openspec/changes/*/proposal.md); run `uv run lockstep plan-fidelity init --ask \"...\"`",
-        })
-    else:
-        for rel in active:
-            for err in plan_file_errors(root, rel, cfg):
-                findings.append({"gate": "plan-fidelity", "mode": eff_mode, "rule": "invalid-plan", "target": rel, "reason": err})
-    return {"mode": eff_mode, "triggered": True, "added_lines": added, "findings": findings}
+    ev = evaluate_branch_plan(root, cfg, resolved_base)
+    return {
+        "mode": ev["mode"],
+        "triggered": ev["triggered"],
+        "added_lines": ev["added_lines"],
+        "findings": ev["findings"],
+    }
 
 
 def _build_next_steps(

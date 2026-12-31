@@ -150,3 +150,27 @@ def test_default_ship_dir_honors_ship_log_dir_env(tmp_path, monkeypatch):
     custom = tmp_path / "custom-ship-logs"
     monkeypatch.setenv("SHIP_LOG_DIR", str(custom))
     assert _default_ship_dir() == custom
+
+
+def test_mixed_block_reasons_in_same_cluster_are_flagged_in_digest(tmp_path, capsys):
+    import datetime as dt
+
+    state_dir = tmp_path / "lockstep"
+    ship_dir = tmp_path / "ship"
+    verdicts = tmp_path / "verdicts.jsonl"
+    events = tmp_path / "events.jsonl"
+    today = dt.date.today().isoformat()
+    log_dir = state_dir / "demo-repo"
+    log_dir.mkdir(parents=True)
+    rows = [
+        {"event": "check_run", "check": "maintainability", "outcome": "block", "detail": "unused function foo"},
+        {"event": "check_run", "check": "maintainability", "outcome": "block", "detail": "line budget overrun"},
+    ]
+    (log_dir / f"hook-{today}.jsonl").write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
+    common = ["--state-dir", str(state_dir), "--ship-log-dir", str(ship_dir),
+              "--verdicts-file", str(verdicts), "--events-file", str(events)]
+    assert feedback_main(["digest", "--days", "7", "--json", *common]) == 0
+    dig = json.loads(capsys.readouterr().out)
+    row = next(r for r in dig["rules"] if r["rule"] == "check:maintainability")
+    assert row["firings"] == 2 and row["groups"] == 1 and row["mixed_reason_groups"] == 1
+    assert len(dig["unlabeled_groups"][0]["distinct_samples"]) == 2

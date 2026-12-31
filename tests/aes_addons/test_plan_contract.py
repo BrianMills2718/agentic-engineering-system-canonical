@@ -233,3 +233,51 @@ def test_plan_fidelity_module_entrypoint_and_fenced_sections() -> None:
     secs = _extract_sections("# Task Plan\n\n## Deliverables\n```md\n## Fake\n```still-inside\n```\n- Real item\n")
     assert "fake" not in secs and "- Real item" in secs["deliverables"]
 
+
+def test_early_planning_and_pre_push_agree_on_small_incomplete_and_code_vs_agent_plans(tmp_path: Path) -> None:
+    from aes_addons.semantic_spectrum.plan_workflow import _eval_fidelity, main as planning_main
+
+    repo = _make_repo(tmp_path)
+    (repo / "lockstep.yaml").write_text(
+        "schema: lockstep.side.v1\naddons:\n  plan-fidelity:\n    mode: off\n    require_plan_lines: 60\n    require_code_vs_agent: true\n",
+        encoding="utf-8",
+    )
+    _git(repo, "checkout", "-B", "main")
+    _git(repo, "commit", "-am", "configure threshold and code_vs_agent")
+    _git(repo, "checkout", "-b", "feat/parity")
+    args = ["check", "--repo", str(repo), "--base", "main"]
+
+    # A draft with no authored changes must not block either entry point.
+    (repo / "docs" / "planning").mkdir(parents=True, exist_ok=True)
+    (repo / "docs" / "planning" / "task-plan.md").write_text(
+        "# Task Plan\n\n## Verbatim request\nSmall change.\n",
+        encoding="utf-8",
+    )
+    _git(repo, "add", "docs/planning/task-plan.md")
+    assert planning_main(args) == pre_push_check(repo, "main") == 0
+
+    # 1. One added line plus the same draft must fail both checks.
+    (repo / "src" / "app.py").write_text("def greet():\n    return 'one line'\n", encoding="utf-8")
+    ev1 = _eval_fidelity(repo, "main")
+    assert ev1["triggered"] is True and ev1["findings"]
+    assert planning_main(args) == pre_push_check(repo, "main") == 1
+
+    # 2. Missing Code vs. Agent Boundaries: BOTH early planning and pre-push reject it.
+    (repo / "docs" / "planning" / "task-plan.md").write_text(
+        "# Task Plan\n\n## Verbatim request\nSmall change.\n\n## Deliverables\n- Change greet.\n\n## Shortcuts / Left Out\n- None.\n",
+        encoding="utf-8",
+    )
+    ev2 = _eval_fidelity(repo, "main")
+    assert any("Code vs. Agent Boundaries" in f["reason"] for f in ev2["findings"])
+    assert planning_main(args) == pre_push_check(repo, "main") == 1
+
+    # 3. Complete plan with Code vs. Agent Boundaries: BOTH accept it.
+    (repo / "docs" / "planning" / "task-plan.md").write_text(
+        "# Task Plan\n\n## Verbatim request\nSmall change.\n\n## Deliverables\n- Change greet.\n\n"
+        "## Shortcuts / Left Out\n- None.\n\n## Code vs. Agent Boundaries\n- Programmatic: unit test.\n",
+        encoding="utf-8",
+    )
+    ev3 = _eval_fidelity(repo, "main")
+    assert ev3["triggered"] is True and ev3["findings"] == []
+    assert planning_main(args) == pre_push_check(repo, "main") == 0
+

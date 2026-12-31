@@ -1,18 +1,11 @@
 # Agentic Engineering System — Canonical governance
 
-Use [docs/INDEX.md](docs/INDEX.md) to locate the affected contract. Check [docs/GOAL.md](docs/GOAL.md) for scope.
+Start with [.project-brain/now.md](.project-brain/now.md) when resuming work, or [docs/INDEX.md](docs/INDEX.md) when answering a question; open only the governing spec, architecture, or decision document the current task actually needs (do not load all six reference docs for a narrow change).
 The goal is **autonomous, effective coding agents**; code/documentation alignment supports it.
 Lockstep links OpenSpec specifications, code (`Implements:` pointers with optional downward
 `Requirement text (generated):` blocks and 1-to-1 upward `Status:` lines), tests (`@pytest.mark.req`),
 LikeC4 → `import-linter` layer contracts, docs-standard enforcement (`lockstep check docs`), auto-generated
-`docs/INDEX.md` (including the live Projection Flow Map) + `docs/generated/files.md` (`PostToolUse` `lockstep refresh`),
-and narrow `PreToolUse` derived-target guards.
-Consult [architecture](docs/architecture/arc42.md) for boundaries, [decisions](docs/decisions/DECISIONS.md)
-for rationale and the [review brief](docs/REVIEW_BRIEF.md) for review scope.
-
-**Project brain:** read [.project-brain/now.md](.project-brain/now.md) first (layout: agent-skills
-`contracts/client-config/agents/project-brain.md`). When a change moves where the project stands, update
-`now.md` in the same pull request.
+`docs/INDEX.md` + `docs/generated/files.md`, and narrow `PreToolUse` derived-target guards. When a change moves where the project stands, update `.project-brain/now.md` in the same pull request.
 
 ### Current state
 
@@ -37,10 +30,6 @@ uv run --all-extras python -m lockstep.plumbing.verify --step full # verify plus
 - Existing systems remain capability authorities until an accepted disposition selects reuse, extend, adapt, supersede, salvage, historical, not-applicable, or unresolved.
 
 ## Workflow
-
-Match effort to the decision. Reuse a proven path for routine work. Specify costly or shared
-commitments early. Where behavior is uncertain, try a small representative case before
-committing to a design. Keep all applicable planning, approval and verification steps.
 
 - **Upfront AES planning (`lockstep planning`):** Before starting substantive or structural work (new behavior/spec, `model.c4` boundary change, `GOAL.md` change, glossary edit, or large diff), run `uv run lockstep planning status` to see the required steps, align open design calls with Brian, update the owning normative files (`docs/GOAL.md`, `docs/model/glossary.yaml`, `docs/architecture/model.c4`, `openspec/specs/`, `docs/decisions/DECISIONS.md`), and run `uv run lockstep planning check --render` to produce `docs/generated/plan-review.md` before coding (`guard.spec_first: block` refuses creating a new governed behavior module without an approved spec).
 - Apply AES-CAP-001 through AES-CAP-005 ([arc42.md](docs/architecture/arc42.md#2-constraints)) and [Modular product design through AES](docs/decisions/DECISIONS.md#2026-09-22--modular-product-design-through-aes-instead-of-a-parallel-platform) during normal product design: adopt a sufficient existing product/framework first, use its native modules and extension points, and record the disposition in the proposal.

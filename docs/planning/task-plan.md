@@ -2,31 +2,32 @@
 
 ## Verbatim request
 
-> the one thing i might say is that how much first prinicples thingking abnd priospeicifcation vs experimentation is i think dpedent on the proecjt and we should decide wisely based on gaols and heuristics over rules in my opinion.
-
-> i want you to actually update my repo(s) on github
+Fix the reproduced AES assessment bugs as part of all four harness-review workstreams (Brian, 2026-12-31: "yes do this ... all four workstreams"): unify branch task-plan evaluation across early planning and pre-push checks, qualify mixed-reason clusters in feedback triage, prune closed items from open-questions.json, and slim AGENTS.md startup instructions.
 
 ## Deliverables
 
-- Explain how project risk and uncertainty guide the depth of planning in AES.
-- Align the early planning check with the existing offline push check. A small change with an active plan should surface missing sections early.
-- Exercise both entry points on plan-only edits, incomplete plans and corrected plans.
+- Add `evaluate_branch_plan` in `src/aes_addons/plan_fidelity/plan_contract.py` and call it from both `_run_offline_gate` and `src/aes_addons/semantic_spectrum/plan_workflow.py` so early planning and pre-push agree on small incomplete plans and opt-in `require_code_vs_agent` checks.
+- Track `distinct_samples`, `groups`, and `mixed_reason_groups` in `src/aes_addons/feedback_triage/feedback_triage.py` so mixed failure reasons are never overstated as homogeneous catches.
+- Prune already-closed items (`Q59`, `Q71`, `Q72`) from `docs/planning/open-questions.json` (preserving still-open `Q25` and parked `Q73`) and slim `AGENTS.md` startup guidance to start with `.project-brain/now.md` or `docs/INDEX.md`.
+- Add offline regression tests covering early-planning/pre-push parity and mixed-reason triage clusters.
 
 ## Shortcuts / Left Out
 
-- Preserve existing thresholds, authorization, approvals and release policy.
-- Workspace instructions and reusable workflows live in independent repositories.
+- None; cross-repo workspace `md_file_cap.py` and global rules/skills/hooks are handled in their owning repositories (`code2-workspace` and `agent-skills`).
 
 ## Failure modes & controls
 
-- Counting the plan itself could trigger a requirement when only planning text changed. Exclude active plans from authored files in both checks.
-- A required code versus agent section could disappear from early validation. Exercise that option explicitly.
+- Divergence between early planning and pre-push callers -> prevented by single shared `evaluate_branch_plan` + parity regression test across 3 cases.
+- Accidental deletion of open questions -> prevented by keeping `Q25` and parked `Q73` and refreshing projected `docs/INDEX.md` and `docs/REVIEW_BRIEF.md`.
 
 ## Code vs. Agent Boundaries
 
-Agents choose how to investigate the decision. Code applies the configured requirements consistently.
+- Programmatic (Hard Boundary): offline branch-plan evaluation and feedback cluster counting stay deterministic in `plan_contract.py` and `feedback_triage.py`.
+- Agentic: choosing which governing docs to read on demand in `AGENTS.md`.
 
-Agent call: Reuse the offline check's scope and section validation in planning.
+## Authority
+
+Agent call:
 - confidence: high
 - reversible: true
-- reason: Both checks read the same branch and configuration. Reverting the shared helpers restores the previous behavior without migrating data.
+- reason: Surgical internal deduplication and bug fixes explicitly authorized by Brian (2026-12-31) with full offline test coverage.
