@@ -116,12 +116,15 @@ def test_shell_exec_posixify_win_paths_is_python311_compatible() -> None:
     assert _posixify_win_paths(r"C:\code\repo\.venv\Scripts\python.exe -m lockstep.cli") == "C:/code/repo/.venv/Scripts/python.exe -m lockstep.cli"
 
 
-def test_verify_convention_test_targets_includes_addon_module_stem_tests() -> None:
-    """`verify._convention_test_targets` selects both folder and module-stem tests for multi-module add-ons."""
-    from lockstep.verify import _convention_test_targets
+def test_verify_reverse_dep_test_targets_includes_addon_and_downstream_tests() -> None:
+    """`verify._reverse_dep_tests` selects direct and transitive downstream tests for add-on modules."""
+    from lockstep.verify import _reverse_dep_tests
 
     root = Path(__file__).resolve().parents[2]
-    assert "tests/aes_addons/test_plan_review.py" in _convention_test_targets(root, "src/aes_addons/semantic_spectrum/plan_review.py")
-    assert "tests/aes_addons/test_plan_contract.py" in _convention_test_targets(root, "src/aes_addons/plan_fidelity/plan_contract.py")
-    assert "tests/aes_addons/test_worktree_usage_platform.py" in _convention_test_targets(root, "src/aes_addons/worktree_cleanup/worktree_usage.py")
+    assert "tests/aes_addons/test_plan_review.py" in (_reverse_dep_tests(root, ["src/aes_addons/semantic_spectrum/plan_review.py"], {}) or set())
+    assert "tests/aes_addons/test_plan_contract.py" in (_reverse_dep_tests(root, ["src/aes_addons/plan_fidelity/plan_contract.py"], {}) or set())
+    assert "tests/aes_addons/test_worktree_usage_platform.py" in (_reverse_dep_tests(root, ["src/aes_addons/worktree_cleanup/worktree_usage.py"], {}) or set())
+    # Transitive consumer proof: changing leaf spectrum_project.py selects downstream test_concept_page.py and test_plan_review.py.
+    sp_hits = _reverse_dep_tests(root, ["src/aes_addons/semantic_spectrum/spectrum_project.py"], {}) or set()
+    assert {"tests/addons/test_concept_page.py", "tests/aes_addons/test_plan_review.py", "tests/aes_addons/test_spectrum_project.py"} <= sp_hits
 
