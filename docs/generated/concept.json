@@ -2017,7 +2017,7 @@
     },
     {
       "name": "plan-workflow",
-      "summary": "Single deterministic AES planning entrypoint (`lockstep planning status|check`) that surfaces missing normative planning artifacts and next steps across `sem..."
+      "summary": "Report the planning checks configured for the current branch, their findings and the locations of project decisions."
     },
     {
       "name": "prior-art",
@@ -2586,7 +2586,7 @@
           "openspec/specs/"
         ],
         "count": 55,
-        "summary": "55 spec(s), 206 req(s), 590 scenario(s), 6 example(s), 207 link(s)",
+        "summary": "55 spec(s), 206 req(s), 591 scenario(s), 6 example(s), 207 link(s)",
         "items": [
           {
             "name": "boundary-guard",

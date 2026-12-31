@@ -1,6 +1,6 @@
 """Proportional Human-Attention Review Packet (`docs/generated/plan-review.md`) and two-tier committed provenance gate.
 
-Status: Reviews decision changes and worked examples, distinguishes attribution from current confirmation and surfaces explicit risks even in small edits.
+Status: Reviews decision changes and worked examples, distinguishes attribution from current confirmation and shows unresolved choices at the configured severity even in small edits.
 
 Implements: plan-review/proportional-plan-review-renders-colorblind-safe-diff-diagrams-and-enforces-two-tier-committed-provenance
 """
@@ -302,7 +302,7 @@ def _confirmation(added: list[tuple[str, str]], human_pat: str, key: str) -> tup
 
 def _audit_authority(
     root: Path, statuses: dict[str, str], tier: int, added: list[tuple[str, str]], key: str,
-    linked: list[tuple[str, str]], calls: list[dict[str, str]],
+    linked: list[tuple[str, str]], calls: list[dict[str, str]], mode: str,
 ) -> tuple[list[Finding], str]:
     human_pat = str(((load_lockstep_yaml(root) or {}).get("sources") or {}).get("human_pattern") or DEFAULT_HUMAN_PATTERN)
     findings = _check_new_spec_sources(root, statuses, human_pat)
@@ -318,7 +318,9 @@ def _audit_authority(
     else:
         findings.append(Finding("missing-human-approval", "Tier 1",
             "Show the changed outcome and example to the owner. After approval, record consecutive Source:, Worked example: and Confirmed review: lines in a changed spec or decision. The agent obtains review_key from plan-review check --json."))
-    return findings, f"Tier {tier} — BLOCKED. Confirm the current example with the owner ({evidence or 'no human source'})"
+    severity = "BLOCKED" if mode == "block" else "WARNING"
+    missing = "Confirmation missing" if tier == 1 else "Confirmation or reversible proposal missing"
+    return findings, f"Tier {tier} — {severity}. {missing} ({evidence or 'no human source'})"
 
 
 def _specs_bullet(root: Path, statuses: dict[str, str]) -> str:
@@ -352,7 +354,7 @@ def _what_to_check(
     if weak: bullets.append(f"- **Governance weakened:** {', '.join(weak[:3])} — confirm lowering these gates is intentional.")
     if g_diff: bullets.append(f"- **Glossary terms:** {', '.join(f'{ch.lower()} `{t}`' for ch, t, _ in g_diff[:4])}{f' (+{len(g_diff) - 4} more)' if len(g_diff) > 4 else ''}.")
     if linked_oq: bullets.append("- **Open questions blocking:** " + ", ".join(f"{q} ({s})" for q, s in linked_oq[:3]) + ".")
-    if len(bullets) == 1: bullets.append(f"- **Scope:** substantive code change (+{added_lines} added lines) with no goal, spec, architecture-boundary, or decision changes.")
+    if len(bullets) == 1: bullets.append(f"- **Scope:** {added_lines} added lines. Check whether the expected outcome changes.")
     return ["## What to check (~60-second review)", "", *bullets, ""]
 
 
@@ -415,7 +417,7 @@ def _evaluate(root: Path, base_ref: str) -> dict[str, Any]:
         tier = 1
     if not triggers:
         return {"mode": cfg.mode, "skipped": False, "triggered": False, "tier": 0, "stale": False, "findings": [], "packet": "", "output": cfg.output}
-    findings, auth_summary = _audit_authority(root, statuses, tier, added, key, linked_oq, calls)
+    findings, auth_summary = _audit_authority(root, statuses, tier, added, key, linked_oq, calls, cfg.mode)
     c4_section, c4_bullet = _c4_diff_section(root, base)
     ex_lines, ex_bullet = render_examples_and_output_sections(root, statuses, ex_rows, ex_unchanged)
     packet = _render_packet(root, base, triggers, auth_summary, c4_section, c4_bullet,

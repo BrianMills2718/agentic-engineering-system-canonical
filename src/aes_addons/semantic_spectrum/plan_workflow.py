@@ -1,6 +1,6 @@
 """Unified AES planning entrypoint (`lockstep planning status|check`) across spectrum, plan-fidelity, and plan-review.
 
-Status: Reports ordered next steps for planning, including how to record confirmation. Uses the shared offline branch-plan checks and refreshes enabled review and concept pages.
+Status: Separates the file inventory from ordered findings of configured planning checks. Reports confirmation steps and refreshes enabled review and concept pages.
 
 Implements: plan-workflow/unified-planning-entrypoint-reports-ordered-next-steps-and-runs-active-planning-gates-offline
 """
@@ -78,32 +78,22 @@ def _eval_fidelity(root: Path, resolved_base: str) -> dict[str, Any]:
 
 
 def _build_next_steps(
-    norm: dict[str, dict[str, Any]], active_gates: list[str], blocking: list[dict[str, str]],
-    warnings: list[dict[str, str]], review_ev: dict[str, Any],
+    blocking: list[dict[str, str]], warnings: list[dict[str, str]], review_ev: dict[str, Any],
 ) -> list[str]:
+    """Only findings can require action. The document inventory is independent."""
     steps: list[str] = []
-    if not active_gates:
-        steps.append("Enable planning gates in lockstep.yaml (`addons.semantic-spectrum: {mode: block}`, `addons.plan-review: {mode: block}`).")
-    for key in ("goal", "glossary", "architecture", "decisions", "specs"):
-        info = norm[key]
-        if not info["present"]:
-            note = f" (found legacy {info['legacy']})" if info["legacy"] else ""
-            steps.append(f"Add missing normative home `{info['path']}`{note}.")
-    seen_rules: set[str] = set()
     for item in (*blocking, *warnings):
         rule = item["rule"]
-        if rule in seen_rules:
-            continue
-        seen_rules.add(rule)
         if rule == "stale-review-packet":
-            steps.append(f"Refresh `{review_ev.get('output', 'docs/generated/plan-review.md')}` via `uv run lockstep planning check --render`.")
+            action = f"Refresh `{review_ev['output']}` via `uv run lockstep planning check --render`."
         elif rule == "missing-human-approval":
-            steps.append(item["reason"])
+            action = item["reason"]
         elif rule == "missing-agent-call":
-            steps.append("Record a reversible `Agent call:` (`confidence`, `reversible: true`, `reason`) in `docs/planning/task-plan.md` or `docs/decisions/DECISIONS.md`.")
+            action = "Record a reversible `Agent call:` (`confidence`, `reversible: true`, `reason`) in `docs/planning/task-plan.md` or `docs/decisions/DECISIONS.md`, or confirm the example."
         else:
-            steps.append(f"[{item['gate']}/{item['mode']}] Fix `{rule}` on `{item['target']}`: {item['reason']}")
-    return steps
+            action = f"`{rule}` on `{item['target']}`: {item['reason']}"
+        steps.append(f"[{item['gate']}/{item['mode']}] {action}")
+    return list(dict.fromkeys(steps))
 
 
 def evaluate_planning(root: Path, base_ref: str, *, render: bool = False) -> dict[str, Any]:
@@ -139,13 +129,13 @@ def evaluate_planning(root: Path, base_ref: str, *, render: bool = False) -> dic
         ) if mode != "off"
     ]
     norm = _inspect_normative(root, sp_ev["glossary"])
-    next_steps = _build_next_steps(norm, active_gates, blocking, warnings, rv_ev)
+    next_steps = _build_next_steps(blocking, warnings, rv_ev)
     return {
         "base": base_ref,
         "resolved_base": resolved_base,
         "tier": int(rv_ev.get("tier", 0)),
         "triggered": bool(rv_ev.get("triggered", False)),
-        "authority": rv_ev.get("authority", "Tier 0 — no review required"),
+        "authority": rv_ev.get("authority", "Plan review disabled" if rv_ev["skipped"] else "No plan review trigger matched"),
         "rendered": rendered,
         "output": rv_ev.get("output", rv_cfg.output),
         "active_gates": active_gates,
@@ -163,12 +153,20 @@ def _cmd_status(root: Path, base_ref: str, *, as_json: bool) -> int:
         return 0
     gates_str = ", ".join(ev["active_gates"]) if ev["active_gates"] else "none"
     print(f"AES planning status (tier={ev['tier']}; authority: {ev['authority']}; active gates: {gates_str})")
+    for info in ev["normative"].values():
+        if not info["present"]:
+            note = f" (legacy {info['legacy']})" if info["legacy"] else ""
+            print(f"Inventory: {info['path']} absent{note}.")
+    if "guard.spec_first" in ev["active_gates"]:
+        print("guard.spec_first applies at edit time.")
     if ev["next_steps"]:
         print("Next steps:")
         for idx, step in enumerate(ev["next_steps"], 1):
             print(f"  {idx}. {step}")
+    elif set(ev["active_gates"]) - {"guard.spec_first"}:
+        print("Configured planning checks passed.")
     else:
-        print("Ready to code: Tier 0 small change or all active planning gates satisfied.")
+        print("No planning checks enabled.")
     print(f"RESULT planning-status tier={ev['tier']} active_gates={len(ev['active_gates'])} next_steps={len(ev['next_steps'])} exit=0")
     return 0
 
@@ -237,7 +235,7 @@ def refresh_addon_projections(root: Path) -> tuple[list[str], list[str]]:
 
 def main(argv: list[str] | None = None) -> int:
     """CLI entrypoint for `lockstep planning <status|check>`."""
-    ap = argparse.ArgumentParser(prog="lockstep planning", description="Inspect AES planning readiness and run active planning gates.")
+    ap = argparse.ArgumentParser(prog="lockstep planning", description="Inspect project files and run configured planning checks.")
     sub = ap.add_subparsers(dest="cmd", required=True)
     p_st = sub.add_parser("status", help="Show active planning gates, missing normative homes, and ordered next steps")
     p_st.add_argument("--repo", type=Path, default=Path.cwd())

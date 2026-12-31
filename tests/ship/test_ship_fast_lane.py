@@ -445,6 +445,10 @@ def test_windows_git_bash_env_prepends_git_bin(tmp_path: Path, monkeypatch: pyte
     (tmp_path / "Git" / "bin").mkdir(parents=True)
     (tmp_path / "Git" / "bin" / "bash.exe").write_text("", encoding="utf-8")
     monkeypatch.setattr("shutil.which", lambda n: str(tmp_path / "Git" / "cmd" / "git.exe") if n == "git" else None)
-    assert _windows_git_bash_env({"Path": r"C:\Windows\System32"}, platform="win32")["PATH"].split(";")[0].replace("\\", "/").lower().endswith("/git/bin")
+    # A real machine-wide Git installation must not mask the fixture's Git executable.
+    is_file = Path.is_file
+    monkeypatch.setattr(Path, "is_file", lambda p: p.is_relative_to(tmp_path.resolve()) and is_file(p))
+    path = _windows_git_bash_env({"Path": r"C:\Windows\System32"}, platform="win32")["PATH"]
+    assert path.split(";") == [str((tmp_path / "Git" / "bin").resolve()), r"C:\Windows\System32"]
     assert "Path" not in _windows_git_bash_env({"Path": r"C:\Windows\System32"}, platform="win32")
     assert _windows_git_bash_env({"PATH": "/usr/bin"}, platform="linux") == {"PATH": "/usr/bin"}

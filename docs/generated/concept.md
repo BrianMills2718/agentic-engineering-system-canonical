@@ -89,7 +89,7 @@ flowchart LR
 - **`intent-gate`**: Checks that non-trivial proposals record the user's exact request, shortcuts left out, and a cold-read review receipt.
 - **`plan-contract`**: Offline upfront task-plan contract (`docs/planning/task-plan.md` or changed OpenSpec `proposal.md`): strict `addons.plan-fidelity` config validation via cent...
 - **`plan-review`**: Optional proportional Human-Attention Review Packet (`docs/generated/plan-review.md`) and two-tier upfront planning gate (`addons.plan-review` / `lockstep pl...
-- **`plan-workflow`**: Single deterministic AES planning entrypoint (`lockstep planning status|check`) that surfaces missing normative planning artifacts and next steps across `sem...
+- **`plan-workflow`**: Report the planning checks configured for the current branch, their findings and the locations of project decisions.
 - **`prior-art`**: Checks that proposals adding new requirements checked existing off-the-shelf tools first before building custom code.
 - **`privacy-gate`**: Blocks pushing unread commits to public GitHub repos until a privacy check has been recorded for the exact commit.
 - **`project-docstrings`**: Copies short requirement summaries from specs into code docstrings and updates plan progress blocks.
@@ -156,7 +156,7 @@ flowchart LR
 | **Architecture** (`architecture`) | Active | `docs/architecture/model.c4` | 7 top component(s), 50 edge(s) |
 | **Behavior Models** (`behavior_models`) | Off | — | Off: Lockstep CLI and hook commands are single-pass runs without multi-step persisted lifecycles |
 | **Interface Contracts** (`interface_contracts`) | Active | `src/lockstep/contracts.py`, `pyproject.toml` | 6 interface contract(s) |
-| **Executable Specs** (`executable_specs`) | Active | `openspec/specs/` | 55 spec(s), 206 req(s), 590 scenario(s), 6 example(s), 207 link(s) |
+| **Executable Specs** (`executable_specs`) | Active | `openspec/specs/` | 55 spec(s), 206 req(s), 591 scenario(s), 6 example(s), 207 link(s) |
 | **Simulation / Evals** (`simulation`) | Off | — | Off: Lockstep verifies software repositories directly rather than simulating an external system |
 
 **Kinds** (`kinds`):

@@ -16,13 +16,14 @@ are explicitly listed under `docs.decisions_allow_extra` in `lockstep.yaml`.
 ### 2026-12-31 — Confirm the worked example and check the delivered result
 
 - Status: accepted
-- Governs: src/aes_addons/semantic_spectrum/plan_review.py, src/lockstep/checks_domain/status_report.py, src/lockstep/checks_domain/pytest_plugin.py, src/lockstep/checks_domain/check_docs.py
+- Governs: src/aes_addons/semantic_spectrum/plan_workflow.py, src/aes_addons/semantic_spectrum/plan_review.py, src/lockstep/checks_domain/status_report.py, src/lockstep/checks_domain/pytest_plugin.py, src/lockstep/checks_domain/check_docs.py
 - Source: Brian, 2026-12-31: "ok i approve all your recommendations. go ahead and implement them in my github repos and fix the earlier PR too"
-- Worked example: An export promises all three matches. A green test that ignores the missing third row leaves delivery unverified. Changing the promise to two visible rows reopens review.
-- Confirmed review: 4413460a8bafdca0674aab764cfa1eb05f6579e6b1b7a76e6bbaae2b3cb51d84
+- Source: Brian, 2026-12-31: "ok i approve all your recommendations" following the strategy review, including the example below.
+- Worked example: An export promises all three matches. Planning can pass a one-line edit that drops a record. A green test that ignores the missing third row leaves delivery unverified. Changing the promise to two visible rows reopens review.
+- Confirmed review: a8c429af02c4e57207367c87789c52640f92449f444c868134d244beedd4707a
 - Consequence: A test that reads the example without checking the output can no longer close the plan.
 
-Confirm the outcome and strategy where a choice matters. Preserve safe exploration and settled decisions. Compare recorded results with the agreed example and review the current code and documentation together. A source citation alone cannot establish current agreement. A recorded confirmation identifies the reviewed content and cannot authenticate the person.
+Planning checks report configured findings. Change size informs review scope. Choose a strategy from the outcome, uncertainty and consequences of error. Confirm the outcome and strategy where a choice matters. Preserve safe exploration and settled decisions. Compare recorded results with the agreed example and review the current code and documentation together. A source citation alone cannot establish current agreement. A recorded confirmation identifies the reviewed content and cannot authenticate the person.
 
 ### 2026-12-31 — Whole-repo sweep Wave 2: strict AST Example-Table enforcement, unified quote-aware C4 parser, and AST reverse-dependency test selection
 
