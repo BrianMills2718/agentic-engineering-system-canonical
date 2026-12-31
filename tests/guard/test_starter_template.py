@@ -156,7 +156,7 @@ def test_default_and_workspace_copies_omit_lockstep_fast_from_pre_commit_and_kee
         post = (out / ".githooks/post-commit").read_text(encoding="utf-8")
         assert "lockstep check project" in post, label
         push = (out / ".githooks/pre-push").read_text(encoding="utf-8")
-        assert "uv run lockstep pre-push" in push and "lockstep check project --check" in push and "ruff check src tests" in push, label
+        assert "uv run python -m lockstep.cli pre-push" in push and "lockstep.cli check project --check" in push and "python -m ruff check src tests" in push, label
         assert "LEFTHOOK_EXCLUDE" in push, label
         agents = (out / "AGENTS.md").read_text(encoding="utf-8")
         assert "runs on commit" not in agents and "lockstep pre-push" in agents and "run on push" in agents, label
@@ -260,7 +260,7 @@ def test_a_fresh_copy_refuses_an_unplanned_source_file(tmp_path):
         post = json.loads((out / settings).read_text())["hooks"]["PostToolUse"]
         assert any("lockstep refresh" in h["command"] for row in post for h in row["hooks"]), settings
     assert "uv run lockstep pre-push" in (out / "Makefile").read_text()
-    assert "maintainability" not in plan and "ship" in plan and "lockstep pre-push" in plan["ship"]["check"]
+    assert "maintainability" not in plan and "ship" in plan and "lockstep.cli pre-push" in plan["ship"]["check"]
 
 
 @pytest.mark.slow
@@ -548,8 +548,8 @@ def test_fresh_copy_ships_lean_cross_platform_verification_stack(tmp_path):
 
     lockstep_cfg = yaml.safe_load((out / "lockstep.yaml").read_text(encoding="utf-8"))
     assert "maintainability" not in lockstep_cfg
-    assert "uv run pytest -q" in lockstep_cfg["ship"]["check"]
-    assert "uv run lockstep pre-push" in lockstep_cfg["ship"]["check"]
+    assert "uv run python -m pytest -q" in lockstep_cfg["ship"]["check"]
+    assert "uv run python -m lockstep.cli pre-push" in lockstep_cfg["ship"]["check"]
 
     copier_text = (ROOT / "copier.yml").read_text(encoding="utf-8")
     assert "make docs-specs" not in copier_text and "openspec init" not in copier_text
