@@ -165,7 +165,7 @@
 
 | Module | What it owns (from docstring) | Key exports |
 | --- | --- | --- |
-| [`checks_config.py`](../src/lockstep/plumbing/checks_config.py) | Read the commit checks' settings from `lockstep.yaml` at the repository root (`yaml.safe_load`; nothing executed). | `CheckSpec`, `BannedImportRule`, `DocsConfig`, `Config`, `planning_modes`, `check_modes` (+6) |
+| [`checks_config.py`](../src/lockstep/plumbing/checks_config.py) | Read the commit checks' settings from `lockstep.yaml` at the repository root (`yaml.safe_load`; nothing executed). | `CheckSpec`, `BannedImportRule`, `SubsystemSpec`, `DocsConfig`, `Config`, `planning_modes` (+7) |
 | [`config_io.py`](../src/lockstep/plumbing/config_io.py) | Single-owner cached YAML loader for `lockstep.yaml` (working tree, git refs, and origin default branch). | `parse_profile`, `wiki_enabled`, `file_index_enabled`, `docstring_text_enabled`, `parse_yaml_mapping`, `read_lockstep_text` (+3) |
 | [`external_repo.py`](../src/lockstep/plumbing/external_repo.py) | Generic, shareable sibling-repository resolution and read-only committed-ref reading for projections. | `validate_repo_slug`, `validate_rel_source`, `validate_ref`, `resolve_repo`, `default_ref`, `read_external_source` |
 | [`gate_records.py`](../src/lockstep/plumbing/gate_records.py) | One JSON line per run of ship's planning gates, beside ship's day log, for a later review of whether each helped. | `record_gate_verdict` |

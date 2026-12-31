@@ -8,6 +8,7 @@ Implements: ship-sprawl/refuse-a-production-file-too-big-for-one-read
 Implements: ship-sprawl/refuse-functions-nothing-uses
 Implements: ship-sprawl/refuse-newly-added-evaluation-or-benchmark-harnesses-under-src
 Implements: ship-sprawl/report-files-over-their-size-estimate
+Implements: ship-sprawl/enforce-subsystem-sprawl-contract-and-simplification-checkpoints
 """
 from __future__ import annotations
 
@@ -37,6 +38,51 @@ from lockstep.plumbing.sprawl_io import (
 
 _BANNED_SRC_STEM = re.compile(r"(?:^|_)(evaluation|benchmark|experiment)(?:_|$)")
 _DIRECT_OR = re.compile(r"openrouter\.ai/api|os\.(?:environ(?:\.get)?|getenv)\s*[\(\[]\s*['\"]OPENROUTER_API_KEY['\"]")
+_SCHEDULER_SUFFIXES, _STORE_SUFFIXES = (".service", ".timer", ".plist"), (".json", ".jsonl", ".db", ".sqlite", ".sqlite3")
+_BRAIN_RE = re.compile(r"\b(?:llm_client|FastMCP|anthropic|openai|openrouter)\b")
+
+
+def _matches_declared(rel_path: str, sub_path: str, declared: list[str]) -> bool:
+    sub_rel = rel_path[len(sub_path) + 1:] if rel_path.startswith(sub_path + "/") else rel_path
+    return any(c == e or c.startswith(e + "/") for raw in declared if (e := str(raw).strip().lstrip("./").rstrip("/")) for c in (rel_path, sub_rel))
+
+
+def _net_line_delta(repo: Path, rev_a: str, rev_b: str, sub_path: str) -> int:
+    return sum(int(p[0]) - int(p[1]) for ln in _git(repo, "diff", "--numstat", rev_a, rev_b, "--", sub_path).splitlines() if len(p := ln.split("\t")) >= 2 and p[0].isdigit() and p[1].isdigit())
+
+
+def _subsystem_findings(repo: Path, base: str, s: dict[str, Any]) -> list[str]:
+    """Check configured `maintainability.subsystems` contracts (store/brain/sender + simplification checkpoints)."""
+    subsystems = s.get("subsystems") or ()
+    if not subsystems or s.get("subsystem_mode", "block") == "off":
+        return []
+    changed = [p for p in _git(repo, "diff", "--name-only", "-z", base, "HEAD").split("\0") if p]
+    findings: list[str] = []
+    for sub in subsystems:
+        if not any(p == sub.path or p.startswith(sub.path + "/") or p == sub.contract for p in changed):
+            continue
+        res = subprocess.run(["git", "-C", str(repo), "show", f"HEAD:{sub.contract}"], capture_output=True, text=True, encoding="utf-8", errors="replace")
+        if res.returncode != 0:
+            findings.append(f"subsystem-contract missing {sub.contract} for {sub.path}"); continue
+        try:
+            contract = _load_yaml_mapping(res.stdout, sub.contract)
+        except ConfigError as exc:
+            findings.append(f"subsystem-contract invalid {exc}"); continue
+        if not isinstance(contract, dict) or any(not isinstance(contract.get(k), list) for k in ("store", "brain", "sender")):
+            findings.append(f"subsystem-contract {sub.contract} must declare list keys: store, brain, sender"); continue
+        for path in sorted(p for p in _git(repo, "diff", "--no-renames", "--diff-filter=A", "--name-only", "-z", base, "HEAD", "--", sub.path).split("\0") if p and p != sub.contract):
+            if path.endswith(_SCHEDULER_SUFFIXES) and not _matches_declared(path, sub.path, contract["sender"]):
+                findings.append(f"undeclared-scheduler {path}: declare in {sub.contract} sender and retire superseded timers")
+            elif path.endswith(_STORE_SUFFIXES) and not _matches_declared(path, sub.path, contract["store"]):
+                findings.append(f"undeclared-store {path}: consolidate into {sub.contract} store or update contract")
+            elif path.endswith(".py") and not _matches_declared(path, sub.path, contract["brain"]) and _BRAIN_RE.search(subprocess.run(["git", "-C", str(repo), "show", f"HEAD:{path}"], capture_output=True, text=True, encoding="utf-8", errors="replace").stdout):
+                findings.append(f"undeclared-brain {path}: expand existing brain in {sub.contract} or update contract")
+        sha = str(contract.get("last_simplification_sha") or "").strip()
+        if sha and subprocess.run(["git", "-C", str(repo), "merge-base", "--is-ancestor", sha, "HEAD"], capture_output=True).returncode == 0 and _net_line_delta(repo, base, "HEAD", sub.path) > 0:
+            commits, net = int((_git(repo, "rev-list", "--count", f"{sha}..HEAD", "--", sub.path) or "0").strip()), _net_line_delta(repo, sha, "HEAD", sub.path)
+            if commits > sub.max_commits or net > sub.max_net_lines:
+                findings.append(f"simplification-checkpoint {sub.path}: {commits} commits (max {sub.max_commits}), {net:+d} net lines (max {sub.max_net_lines}) since {sha[:8]}; run /code-vs-agent and update last_simplification_sha in {sub.contract}")
+    return findings
 
 
 def _default_branch_and_base(repo: Path) -> tuple[str, str] | None:
@@ -210,6 +256,9 @@ def sprawl_refusal(run: Any, repo: Path) -> str | None:
                    for p in sorted(hprod) if not p.startswith("llm_client/") and not any(p == a or p.startswith(a.rstrip("/") + "/") for a in allow)
                    and len(_DIRECT_OR.findall(head[p].decode("utf-8", "replace"))) > len(_DIRECT_OR.findall(before.get(p, b"").decode("utf-8", "replace")))]
         (blocking if or_mode == "block" else found).extend(or_hits)
+    sub_hits = _subsystem_findings(repo, base, s)
+    if sub_hits:
+        (blocking if s.get("subsystem_mode", "block") == "block" else found).extend(sub_hits)
     try:
         estimated, over_estimate = _estimate_findings(repo, base, s, hl)
     except ConfigError as exc:

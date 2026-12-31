@@ -185,3 +185,27 @@ Source: Brian, 2026-12-10: "estimating up front for each file/behavior how many 
 - **GIVEN** `maintainability.max_file_bytes: 600` and a layout row with `size_estimate: 20` for a file the branch changed
 - **WHEN** ship runs
 - **THEN** it reports the row with "plan a split" and does not refuse
+
+### Requirement: Enforce subsystem sprawl contract and simplification checkpoints
+
+When `lockstep.yaml` configures `maintainability.subsystems` (a list of entries `{path, contract, max_commits_since_simplification, max_net_lines_since_simplification}`, read from the remote default branch's `maintainability` section when present, else `HEAD`'s) and `checks.maintainability` on the default branch is not `off`, `ship` SHALL inspect each configured subsystem touched by the branch (unless `maintainability.subsystem_mode` is `off`; values `block`, `report`, `off`, default `block`). Each subsystem's `contract` YAML file (for example `SYSTEM.yaml`) SHALL declare `store`, `brain`, and `sender` path-prefix lists (and optional `last_simplification_sha`). On any branch touching files under `path`, `ship` SHALL flag: (1) a missing or malformed contract file; (2) any newly added scheduler/daemon file (`.service`, `.timer`, `.plist`) under `path` not declared in `sender`; (3) any newly added state store file (`.json`, `.jsonl`, `.db`, `.sqlite`, `.sqlite3`) under `path` not declared in `store`; (4) any newly added Python module under `path` importing or invoking an LLM/agent framework (`llm_client`, `FastMCP`, `openai`, `anthropic`, `openrouter`) outside `brain`; and (5) a simplification checkpoint breach when `last_simplification_sha` is a valid ancestor commit, the branch adds net lines under `path`, and either `commits > max_commits_since_simplification` or `net_lines > max_net_lines_since_simplification` since `last_simplification_sha`. Findings SHALL refuse the merge when `subsystem_mode` is `block` (downgraded to a warning when `checks.maintainability` is `warn`) and SHALL report without refusing when `subsystem_mode` is `report`. A branch that reduces or does not increase net lines under `path` SHALL NOT be blocked by the simplification checkpoint.
+
+Source: Brian, 2026-12-30 ("if we could figure out the root problem and how to prevent it (presumably through aes) it would be the most valuable thing we could do", approving the 15-line One Store / One Brain / One Sender subsystem contract and simplification checkpoint trigger in `ship`).
+
+#### Scenario: An undeclared new scheduler, state file, or LLM brain under a contracted subsystem is refused
+
+- **GIVEN** `maintainability.subsystems` covering `tools/foia` with `tools/foia/SYSTEM.yaml` declaring `store`, `brain`, and `sender`, and a branch that adds an undeclared `.timer`, an undeclared `.json` store, or an undeclared `.py` module importing `llm_client` under `tools/foia`
+- **WHEN** ship runs
+- **THEN** it refuses naming the undeclared scheduler, store, and brain paths, pushes nothing, and exits 1
+
+#### Scenario: Exceeding the simplification checkpoint commits or net lines refuses growing branches
+
+- **GIVEN** a contracted subsystem with `max_commits_since_simplification: 2` and `last_simplification_sha` pointing to an earlier commit, and a branch that makes a third commit adding lines under `path`
+- **WHEN** ship runs
+- **THEN** it refuses with `simplification-checkpoint` instructing a `/code-vs-agent` pass and `last_simplification_sha` update; a branch that shrinks lines under `path` passes
+
+#### Scenario: Declared subsystem changes and report or off modes pass
+
+- **GIVEN** a branch that updates `SYSTEM.yaml` alongside a new component or sets `maintainability.subsystem_mode: report` (or `off`) on the default branch
+- **WHEN** ship runs
+- **THEN** it does not refuse the merge
