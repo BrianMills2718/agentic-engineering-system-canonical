@@ -1,6 +1,6 @@
 """Upward Semantic Spectrum extractor/verifier and Concept grounding/C4-zone projector (strict leaf module).
 
-Status: Active opt-in add-on leaf (`src/aes_addons/semantic_spectrum/spectrum_project.py`); extracts and verifies all 11 Semantic Spectrum rungs from formal Lockstep artifacts plus explicit repo-declared `sources:` (zero brittle filename/extension allowlists or raw TOML value exposure), renders the Concept Semantic Spectrum ladder, auto-projects `model.c4`-linked zones, and verifies typed authority grounding.
+Status: Active opt-in add-on leaf (`src/aes_addons/semantic_spectrum/spectrum_project.py`); extracts and verifies all 11 Semantic Spectrum rungs from formal Lockstep artifacts plus explicit repo-declared `sources:` (zero brittle filename/extension allowlists or raw TOML value exposure), renders the Concept Semantic Spectrum ladder, auto-projects `model.c4`-linked zones, enforces `not_applicable` justifications for empty structural Concept sections, and verifies typed authority grounding.
 
 Implements: spectrum-project/extract-and-verify-all-eleven-semantic-spectrum-rungs-from-authoritative-sources
 Implements: spectrum-project/ground-concept-authority-matrix-cells-and-project-model-c4-linked-zones-without-drift
@@ -429,12 +429,29 @@ def _check_flow_refs(sec_key: str, sec: Any, nodes: dict[str, dict[str, str]], v
     return findings
 
 
+_CONCEPT_STRUCTURAL_SECTIONS = ("non_goals", "glossary", "capabilities", "boundaries", "decisions")
+
+
+def _check_empty_sections(data: dict[str, Any]) -> list[str]:
+    raw_na = data.get("not_applicable")
+    na: dict[str, Any] = raw_na if isinstance(raw_na, dict) else {}
+    findings: list[str] = []
+    for key in _CONCEPT_STRUCTURAL_SECTIONS:
+        has_items = bool(data.get(key))
+        reason = str(na.get(key) or "").strip()
+        if not has_items and not reason:
+            findings.append(f"empty-concept-section    {key}  (populate `{key}` or justify in docs/model/concept.yaml `not_applicable.{key}`)")
+        elif has_items and reason:
+            findings.append(f"stale-not-applicable     {key}  (section now has items; remove `not_applicable.{key}` from docs/model/concept.yaml)")
+    return findings
+
+
 def check_concept_integrity(
     root: Path, data: dict[str, Any], all_nodes: dict[str, dict[str, str]] | None = None,
     *, require_grounded_authority: bool = False, require_c4_zone_coverage: bool = False,
     zone_exclude_kinds: tuple[str, ...] = ("system",), has_custom_zones: bool = False,
 ) -> list[str]:
-    """Verify zone cross-links, C4 coverage, workflow/pipeline refs, and typed authority grounding."""
+    """Verify zone cross-links, C4 coverage, workflow/pipeline refs, empty-section justifications, and authority grounding."""
     nodes, zones = all_nodes or {}, data.get("zones") or []
     z_ids = {str(z.get("id") or "") for z in zones if isinstance(z, dict) and z.get("id")}
     findings = [f"broken-concept-ref       zone:{z.get('id')}->{tgt}  (unknown target zone id)"
@@ -443,5 +460,6 @@ def check_concept_integrity(
     plan = read_plan(root)
     valid_specs = set(plan.requirements) | set(plan.scenarios)
     findings.extend(_check_flow_refs("workflow", data.get("workflow"), nodes, valid_specs) + _check_flow_refs("pipeline", data.get("pipeline"), nodes, valid_specs))
+    findings.extend(_check_empty_sections(data))
     active_bnds = {str(b.get("id") or "") for b in (data.get("boundaries") or []) if isinstance(b, dict) and b.get("id")}
     return findings + stamp_authority_evidence(root, data.get("authority_matrix"), active_bnds, require_grounded=require_grounded_authority)

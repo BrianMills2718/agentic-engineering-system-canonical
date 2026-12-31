@@ -119,9 +119,13 @@ flowchart LR
 - **`worktree-sweep`**: Coordinates full worktree cleanup sweeps across repositories while keeping active or locked worktrees untouched.
 - **`worktree-usage`**: Detects running processes or background services still using a worktree so active workspaces are never deleted.
 
+**Enforced conceptual boundaries (`addons.boundaries`):**
+- **`zero-outbound-http`**: Lockstep is strictly offline and deterministic; no module under src/ may make direct outbound HTTP or LLM API calls (allowed only in: none)
+
 ## 5. Accepted Decisions & Open Questions
 
 **Recent accepted decisions (`docs/decisions/DECISIONS.md`):**
+- 2026-12-30 — Enforce empty-section justifications (`not_applicable`) on Concept pages and support simultaneous Workflow + Pipeline views
 - 2026-12-30 — `/code-vs-agent` subtraction pass: remove brittle file-guessing & extension lists from `spectrum_project` and fix `post_refresh` `origin/main` errors
 - 2026-12-30 — Single-repo anti-drift enforcement and upward 11-rung Semantic Spectrum projection (`spectrum_project`)
 - 2026-12-30 — Phase 2: Locked Spec-Example Table, executable pytest loader, and Output & Scale review section
@@ -131,7 +135,6 @@ flowchart LR
 - 2026-12-30 — Hooks and `ship` auto-regenerate add-on projections (`concept-page` and `plan-review`)
 - 2026-12-30 — Four-tab human-first Concept & Architecture views (`docs/model/concept.yaml` -> `concept.json`)
 - 2026-12-30 — Three-stage Human Oversight add-ons: whole-repo Concept & Architecture page (`concept-page`) and declarative boundary allowlists (`boundary-guard`)
-- 2026-12-29 — Close Q71 7-day telemetry evaluation: drop noisy `Bash` guard heuristics and default `plan-fidelity` to `off`
 
 **Open calls for you (1):**
 - **`Q73`**: Cross-repo drift and shared ecosystem service registry (parked)
@@ -148,12 +151,12 @@ flowchart LR
 | **Kinds** (`kinds`) | Active | `docs/architecture/model.c4`, `docs/model/glossary.yaml` | 5 kind(s) |
 | **Domain Model** (`domain_model`) | Off | — | Off: Lockstep analyzes repository files statically without a persistent multi-entity database |
 | **Schema** (`schema`) | Active | `src/lockstep/prior-art.schema.json`, `lockstep.yaml`, `docs/planning/open-questions.json` | 3 schema artifact(s) |
-| **Rules & Policies** (`rules`) | Active | `lockstep.yaml` | 9 enforced rule(s) |
+| **Rules & Policies** (`rules`) | Active | `lockstep.yaml` | 10 enforced rule(s) |
 | **Concrete Instances** (`instances`) | Active | `openspec/specs/check-trace/spec.md`, `openspec/specs/spectrum-project/spec.md` | 6 concrete example(s) |
 | **Architecture** (`architecture`) | Active | `docs/architecture/model.c4` | 7 top component(s), 50 edge(s) |
 | **Behavior Models** (`behavior_models`) | Off | — | Off: Lockstep CLI and hook commands are single-pass runs without multi-step persisted lifecycles |
 | **Interface Contracts** (`interface_contracts`) | Active | `src/lockstep/contracts.py`, `pyproject.toml` | 6 interface contract(s) |
-| **Executable Specs** (`executable_specs`) | Active | `openspec/specs/` | 55 spec(s), 206 req(s), 585 scenario(s), 6 example(s), 207 link(s) |
+| **Executable Specs** (`executable_specs`) | Active | `openspec/specs/` | 55 spec(s), 206 req(s), 586 scenario(s), 6 example(s), 207 link(s) |
 | **Simulation / Evals** (`simulation`) | Off | — | Off: Lockstep verifies software repositories directly rather than simulating an external system |
 
 **Kinds** (`kinds`):
@@ -169,6 +172,7 @@ flowchart LR
 - `open-questions.json` — 1.0 *(`docs/planning/open-questions.json`)*
 
 **Rules & Policies** (`rules`):
+- `zero-outbound-http` — Lockstep is strictly offline and deterministic; no module under src/ may make direct outbound HTTP or LLM API calls *(`lockstep.yaml`)*
 - `checks.docs` — block *(`lockstep.yaml`)*
 - `checks.layout` — block *(`lockstep.yaml`)*
 - `checks.maintainability` — block *(`lockstep.yaml`)*

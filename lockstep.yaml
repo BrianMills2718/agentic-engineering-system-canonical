@@ -60,6 +60,14 @@ addons:
   concept-page:
     mode: block
     output: docs/generated/concept.md
+  boundaries:
+    mode: block
+    rules:
+      - id: zero-outbound-http
+        description: Lockstep is strictly offline and deterministic; no module under src/ may make direct outbound HTTP or LLM API calls
+        pattern: "(?:urllib\\.request|http\\.client|\\brequests\\.|\\bhttpx\\.)"
+        roots: [src]
+        allowed: []
 maintainability:
   max_prod_lines: 13750
   total_mode: block

@@ -69,7 +69,7 @@ def _seed_full_spectrum_repo(root: Path) -> Path:
     _w(root, "tests/test_mailer.py", "def test_send() -> None:\n    assert True\n")
     _w(root, "evals/replay.proto", "syntax = 'proto3';\nmessage ReplayEvent { string id = 1; }\n")
     _w(root, "Dockerfile", "FROM python:3.12-slim\nUSER nonroot\n")
-    _w(root, "docs/GOAL.md", "# Goal\n\n## Purpose\n\nAutomate records safely.\n")
+    _w(root, "docs/GOAL.md", "# Goal\n\n## Purpose\n\nAutomate records safely.\n\n## Non-Goals\n\n- Unapproved external sends.\n")
     _w(root, "docs/decisions/DECISIONS.md", "# Decisions\n\n## 2026-12-30 — Keep mailer isolated\n\nAccepted.\n")
     _w(root, "docs/planning/open-questions.json", '{"questions": []}\n')
     _w(
@@ -262,6 +262,8 @@ def test_grounded_authority_and_c4_linked_zones(tmp_path: Path, capsys: pytest.C
         bad,
         "docs/model/concept.yaml",
         "schema: lockstep.concept-views.v1\n"
+        "not_applicable:\n"
+        "  boundaries: Opt-out fixture with no external boundaries.\n"
         "zones:\n"
         "  - id: engine\n"
         "    title: Core Only\n"
