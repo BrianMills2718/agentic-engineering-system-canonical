@@ -54,6 +54,26 @@ GREET_TEST = '''
 
 
 @pytest.mark.req("check-test-first/test-first-test-that-already-passed-is-reported")
+def test_class_method_with_junit_properties_already_passed(repo):
+    make_base(repo)
+    write(repo, "openspec/specs/core/spec.md", NEW_SPEC)
+    write(repo, "tests/test_greet.py", """
+        import pytest
+        from pkg.core import greet
+
+        class TestGreeting:
+            @pytest.mark.req("core/it-also-greets")
+            def test_greets(self, request):
+                request.node.user_properties.append(("example", "greeting"))
+                assert greet() == "hello"
+    """)
+    commit_all(repo, "add class-based test")
+    result = check(repo, base="HEAD~1")
+    assert result.passed_before == ["tests/test_greet.py::TestGreeting::test_greets"]
+    assert not result.ok
+
+
+@pytest.mark.req("check-test-first/test-first-test-that-already-passed-is-reported")
 def test_test_that_already_passed_is_reported(repo):
     make_base(repo)
     write(repo, "openspec/specs/core/spec.md", NEW_SPEC)

@@ -386,6 +386,12 @@ def _scan_tests(root: Path, existing: bool | None = None, tables: set[str] | Non
     return found, invalid, linked
 
 
+def junit_key(node: str) -> tuple[str, str]:
+    """Map a pytest node ID to its JUnit classname and unparameterized test name."""
+    path, *classes, name = node.split("::")
+    return ".".join([path.removesuffix(".py").replace("/", "."), *classes]), name
+
+
 def req_markers(root: Path, existing: bool | None = None) -> list[tuple[str, str, str]]:
     """List (scenario ID, file:line, test node ID) for each test's requirement marker."""
     return _scan_tests(root, existing)[0]

@@ -1,6 +1,6 @@
 """Status report: each requirement's implementers, each scenario's tests and whether they passed at this revision, and the IDs each plan has still to close.
 
-Status: Reports current test results and open work, including active task plans. Missing scenarios or incomplete example evidence keep a requirement open.
+Status: Reports current results for functions and class methods alongside active plans. Missing scenarios or incomplete example evidence keep a requirement open.
 
 Implements: status-report/a-plan-closes-requirement-ids-only-when-they-pass
 Implements: status-report/links-show-planned-files-and-exports
@@ -19,7 +19,7 @@ import re
 import xml.etree.ElementTree as ET
 
 from lockstep.plumbing.openspec_io import implementers, req_markers, example_outcomes, scenario_examples
-from lockstep.plumbing.openspec_io import Plan, normal, read_plan
+from lockstep.plumbing.openspec_io import Plan, junit_key, normal, read_plan
 from lockstep.plumbing.git_io import git_or_empty as _git, tested_tree as _tested_tree
 from lockstep.plumbing.git_io import active_plan_paths, branch_changed_files, review_base_ref
 from lockstep.plumbing.config_io import load_lockstep_yaml, task_plan_file
@@ -155,9 +155,7 @@ def _results(root: Path) -> tuple[dict[tuple[str, str], str] | None, str]:
 
 def _test_state(node: str, outcomes: dict[tuple[str, str], str]) -> str:
     """Return the outcome of a test node ID such as `tests/test_mod.py::test_works`."""
-    path, *classes, name = node.split("::")
-    classname = ".".join([path.removesuffix(".py").replace("/", "."), *classes])
-    return outcomes.get((classname, name), NOT_RUN)
+    return outcomes.get(junit_key(node), NOT_RUN)
 
 
 def _task_plan(root: Path) -> tuple[Path, bool]:
