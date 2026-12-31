@@ -216,13 +216,13 @@ def test_post_tool_refresh_and_project_auto_regenerate_concept(tmp_path: Path) -
 
     repo = _seed_repo(tmp_path)
     assert main(["render", "--repo", str(repo)]) == 0
-    (repo / "docs" / "GOAL.md").write_text("# Goal\n\n## Purpose\n\nAuto-refreshed by hooks.\n", encoding="utf-8")
+    (repo / "docs" / "GOAL.md").write_text("# Goal\n\n## Purpose\n\nAuto-refreshed by hooks.\n\n## Non-Goals\n\n- Mobile layouts.\n", encoding="utf-8")
     assert main(["check", "--repo", str(repo)]) == 1
     assert refresh_cli(["--repo", str(repo)]) == 0
     assert "Auto-refreshed by hooks." in (repo / "docs" / "generated" / "concept.md").read_text(encoding="utf-8")
     assert main(["check", "--repo", str(repo)]) == 0
 
-    (repo / "docs" / "GOAL.md").write_text("# Goal\n\n## Purpose\n\nAuto-refreshed by ship project.\n", encoding="utf-8")
+    (repo / "docs" / "GOAL.md").write_text("# Goal\n\n## Purpose\n\nAuto-refreshed by ship project.\n\n## Non-Goals\n\n- Mobile layouts.\n", encoding="utf-8")
     assert main(["check", "--repo", str(repo)]) == 1
     assert checks_run(["project", "--repo", str(repo)]) == 0
     assert "Auto-refreshed by ship project." in (repo / "docs" / "generated" / "concept.md").read_text(encoding="utf-8")
@@ -279,3 +279,64 @@ def test_concept_integrity_blocks_broken_refs_and_stamps_evidence_status(tmp_pat
     assert "zone:core->ghost_zone" in out
     assert "workflow:m1:ghost_lane" in out
     assert "tests/missing_test.py" in out
+
+
+@pytest.mark.req("concept-page/silent-empty-concept-sections-are-blocked-until-populated-or-justified")
+def test_concept_empty_sections_require_justification_and_allow_workflow_plus_pipeline(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str],
+) -> None:
+    repo = _seed_repo(tmp_path)
+    (repo / "docs" / "model" / "glossary.yaml").unlink()
+    assert main(["render", "--repo", str(repo)]) == 0
+    assert main(["check", "--repo", str(repo)]) == 1
+    assert "empty-concept-section" in capsys.readouterr().out
+
+    (repo / "docs" / "model" / "concept.yaml").write_text(
+        "schema: lockstep.concept-views.v1\n"
+        "not_applicable:\n"
+        "  glossary: Single-purpose tool with no domain jargon beyond shared AES terms.\n"
+        "workflow:\n"
+        "  title: Flow\n"
+        "  lanes:\n"
+        "    - id: human\n"
+        "      title: Human\n"
+        "  modes:\n"
+        "    - id: main\n"
+        "      label: Main\n"
+        "      steps:\n"
+        "        - lane: human\n"
+        "          title: Review\n"
+        "pipeline:\n"
+        "  title: Concrete Pipeline\n"
+        "  stages:\n"
+        "    - id: s1\n"
+        "      title: Parse\n"
+        "      summary: Parses input\n",
+        encoding="utf-8",
+    )
+    assert main(["render", "--repo", str(repo)]) == 0
+    assert main(["check", "--repo", str(repo)]) == 0
+    payload = json.loads((repo / "docs" / "generated" / "concept.json").read_text(encoding="utf-8"))
+    assert payload["workflow"]["title"] == "Flow" and payload["pipeline"]["title"] == "Concrete Pipeline"
+    assert "Single-purpose tool" in payload["not_applicable"]["glossary"]
+    assert "Glossary not applicable: Single-purpose tool" in (repo / "docs" / "generated" / "concept.md").read_text(encoding="utf-8")
+
+    # Stale not_applicable on a populated section is refused.
+    (repo / "docs" / "model" / "concept.yaml").write_text(
+        "schema: lockstep.concept-views.v1\n"
+        "not_applicable:\n"
+        "  glossary: Still no glossary.\n"
+        "  decisions: Claimed empty despite DECISIONS.md.\n",
+        encoding="utf-8",
+    )
+    assert main(["render", "--repo", str(repo)]) == 0
+    assert main(["check", "--repo", str(repo)]) == 1
+    assert "stale-not-applicable" in capsys.readouterr().out
+
+    # Unknown not_applicable section key fails closed.
+    (repo / "docs" / "model" / "concept.yaml").write_text(
+        "schema: lockstep.concept-views.v1\nnot_applicable:\n  your_calls: Cannot excuse open calls.\n",
+        encoding="utf-8",
+    )
+    assert main(["check", "--repo", str(repo)]) == 2
+    assert "unknown not_applicable section" in capsys.readouterr().err

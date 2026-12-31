@@ -2,30 +2,27 @@
 
 ## Verbatim request
 
-"well i want ot pln allt his out using aes and more improtnly improve aes in th same way that i focus on these compounding capabilties aes is i think the most improtant core of thi tht i am alwya more itnreed inimrpvoing th eproces thn any one proejct ... i aprpvoe" (3 compounding AES Canonical improvements: `lockstep doctor` `remote-backup` & `gate-drift`, Windows `python -m` template hooks, and opt-in `require_code_vs_agent` in `plan-contract`.)
+"i approve" — Enforce committed justifications (`not_applicable`) for empty structural Concept page sections in `lockstep concept check`, allow simultaneous `workflow` and `pipeline` views, and dogfood concrete `pipeline:` + `addons.boundaries` (`zero-outbound-http`) on `agentic-engineering-system-canonical`.
 
 ## Deliverables
 
-- Add offline `remote-backup` (flags local-only repos missing `origin`) and `gate-drift` (flags `guard.spec_first`, `checks.docs`, or `trace.untraced_modules` left `off` when `src/` or `openspec/specs/` exists) checks to `src/lockstep/guard_domain/repo_doctor.py` and `openspec/specs/repo-doctor/spec.md`.
-- Switch `template/.githooks/pre-push` and `template/lockstep.yaml.jinja` `ship.check` to `uv run python -m ...` so Windows Smart App Control (`os error 4551`) does not block `.venv/Scripts/*.exe` shims on fresh worktrees.
-- Add opt-in `require_code_vs_agent: bool` and `## Code vs. Agent Boundaries` scaffolding/validation to `src/aes_addons/plan_fidelity/plan_contract.py` and `openspec/specs/plan-contract/spec.md`.
-- Add positive and negative-control tests in `tests/guard/test_repo_doctor.py` and `tests/aes_addons/test_plan_contract.py`, verify with `lockstep.plumbing.verify`, run `publish-checker`, and ship to `main`.
+- Validate and project optional `not_applicable` justifications (`non_goals`, `glossary`, `capabilities`, `boundaries`, `decisions`) in `concept_page.py` and `spectrum_project.py`, blocking silently empty structural sections (`empty-concept-section`) and stale excuses (`stale-not-applicable`).
+- Update `openspec/specs/concept-page/spec.md`, `docs/decisions/DECISIONS.md`, `docs/model/concept.yaml` (add concrete 4-stage `pipeline:` alongside `workflow:`), and `lockstep.yaml` (enable `addons.boundaries` `zero-outbound-http`).
+- Add positive and negative-control tests in `tests/addons/test_concept_page.py`, pass full `verify`, `gitleaks`, independent `publish-checker`, and merge via `ship`.
 
 ## Shortcuts / Left Out
 
-- `remote-backup` and `gate-drift` emit `WARN` (not `FAIL`) so fresh offline `git init` repos and existing doctor tests stay non-blocking while surfacing actionable recovery commands.
-- Upgrading consumer repos to adopt the new pin and planning `claim-extraction` Slices 1–3 follow in the next step after this PR merges.
+- Consumer repository updates (multi-tab Concept viewer rendering and populating missing sections or `not_applicable` justifications) follow immediately once this canonical PR merges.
+
+## Output & Scale Check
+
+- Run full `uv run --all-extras python -m lockstep.plumbing.verify`, confirm `docs/generated/concept.json` includes both `workflow`, `pipeline`, `spectrum`, `boundaries` (`1`), and `not_applicable` (`{}`), and verify `core <= 13,750` lines and `addons <= 2,500` lines.
 
 ## Failure modes & controls
 
-- Core line cap (`13,750`) exceeded: controlled by keeping `repo_doctor.py` additions compact (~21 lines) and putting `require_code_vs_agent` in `src/aes_addons/plan_fidelity/`.
-- Existing doctor tests breaking on temp repos without an `origin` remote: controlled by reporting `WARN` (exit `0`) for `remote-backup` and `gate-drift`, verified by `test_repo_doctor.py`.
-
-## Code vs. Agent Boundaries
-
-- **Programmatic (Hard Boundary):** Git remote lookup (`remote-backup`), `lockstep.yaml` gate inspection (`gate-drift`), `python -m` hook invocation, and offline Markdown section validation (`require_code_vs_agent`) — zero LLM calls.
-- **Agentic:** Authoring the substantive `## Code vs. Agent Boundaries` placement analysis for each project's task plan.
+- Breaking minimal fixtures with empty sections: verified across all existing tests in `tests/addons/test_concept_page.py` and `tests/aes_addons/test_spectrum_project.py`.
+- Exceeding per-file 500-line cap in `concept_page.py` or `spectrum_project.py`: kept under 500 lines and checked via `lockstep check maintainability`.
 
 ## Decision
 
-- Source: Brian, 2026-12-30: "i aprpvoe".
+- Source: Brian, 2026-12-30: "i approve".

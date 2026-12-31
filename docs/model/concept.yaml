@@ -131,6 +131,55 @@ workflow:
           detail: Auto-commits any stale generated pages, passes full offline verification, and merges without interrupting the human upfront.
           tag: Fast path
 
+pipeline:
+  title: Concrete Lockstep Verification Pipeline (Input to Output)
+  subtitle: Click any stage to inspect a real sample input, produced artifact, enforced rule, and failure mode.
+  stages:
+    - id: spec_examples
+      title: 1. Normative Spec & Example Table
+      summary: Author plain-English requirements and concrete Input/Expected example rows in openspec/specs/ and docs/model/.
+      node: ls_addons
+      sample_in: "openspec/specs/check-trace/spec.md -> Case: Empty test body ignoring table -> Expected: unexecuted-example"
+      sample_out: "docs/generated/plan-review.md (## Approved Spec Examples + Tier 1 lock if existing rows change)"
+      rules:
+        - "Every new governed behavior module requires a matching OpenSpec spec first (guard.spec_first)."
+        - "Modifying or removing approved Example Table rows automatically requires Tier 1 owner approval."
+      failure_modes:
+        - "Creating a behavior module without a spec is refused by PreToolUse before the file is written."
+    - id: hook_projections
+      title: 2. Automatic Projections & Layer Contracts
+      summary: PostToolUse and lockstep check project regenerate all derived indexes, docstrings, concept pages, and .importlinter rules.
+      node: ls_checks
+      sample_in: "docs/architecture/model.c4 + openspec/specs/*/spec.md + docs/model/concept.yaml"
+      sample_out: "docs/INDEX.md, docs/generated/files.md, docs/generated/concept.json, .importlinter"
+      rules:
+        - "Agents never hand-edit derived files (guard.derived_targets: block)."
+        - "Every model.c4 node must be covered by a zone and have zero isolated leaf boxes."
+      failure_modes:
+        - "Stale projections or unjustified empty Concept sections fail lockstep pre-push."
+    - id: deterministic_checks
+      title: 3. Pytest Trace, Boundary & Sprawl Checks
+      summary: Verify every requirement and spec Example Table row runs in pytest, layers hold, and zero secrets or HTTP calls sneak into src/.
+      node: ls_checks
+      sample_in: "@pytest.mark.req tests + lockstep.yaml boundaries + maintainability caps"
+      sample_out: "828+ passed, mypy 0 errors, import-linter 0 broken contracts, core <= 13,750 lines"
+      rules:
+        - "Unexecuted spec example rows fail lockstep check trace (unexecuted-example)."
+        - "Core files stay under 500 lines, C901 <= 10, and src/ makes zero outbound HTTP calls."
+      failure_modes:
+        - "Missing @pytest.mark.req coverage, oversized files, or boundary violations exit 1 before push."
+    - id: offline_ship
+      title: 4. Offline Ship & Privacy Gate
+      summary: Run committed verify locally, enforce independent publish-checker receipt on public repos, and merge the PR cleanly.
+      node: ls_ship
+      sample_in: "Tested commit SHA + publish-checker receipt (--record-privacy-check)"
+      sample_out: "Merged PR on main with verified ship commit status and clean worktree sweep"
+      rules:
+        - "Public canonical merges refuse unreviewed commits without an independent publish-checker receipt."
+        - "Never skips tests or weakens lockstep.yaml gates without explicit owner approval."
+      failure_modes:
+        - "Unverified privacy read, failing tests, or dirty worktree halts ship with zero merge."
+
 authority_matrix:
   title: Authority & Boundary Matrix (agentic-engineering-system-canonical)
   subtitle: Active actors on the left, sensitive actions across the top. Click any cell to inspect the enforcing gate.

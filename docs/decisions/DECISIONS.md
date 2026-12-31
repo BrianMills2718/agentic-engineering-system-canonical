@@ -13,6 +13,15 @@ are explicitly listed under `docs.decisions_allow_extra` in `lockstep.yaml`.
 
 ## Accepted Decisions
 
+### 2026-12-30 — Enforce empty-section justifications (`not_applicable`) on Concept pages and support simultaneous Workflow + Pipeline views
+
+- Status: accepted
+- Governs: src/aes_addons/semantic_spectrum/concept_page.py, src/aes_addons/semantic_spectrum/spectrum_project.py, openspec/specs/concept-page/spec.md, docs/model/concept.yaml, lockstep.yaml, tests/addons/test_concept_page.py
+- Source: Brian, 2026-12-30: "re this 'Some sections hide or go empty when a repo has 0 items in its source files:' do we require justifications for these to be empty? i feel like we should? why not both re this 'Tab 2 is currently either/or (workflow OR pipeline)' ... i approve"
+
+1. **Require explicit justifications for empty structural Concept sections:** In `lockstep concept check`, every structural normative section (`non_goals`, `glossary`, `capabilities`, `boundaries`, `decisions`) must either have items or carry a non-empty `not_applicable.<section>` justification in `docs/model/concept.yaml` (blocking silent empties with `empty-concept-section` and blocking stale `not_applicable` entries once items exist with `stale-not-applicable`). `your_calls` stays allowed-empty without a reason because zero open human calls is the healthy target state.
+2. **Allow simultaneous `workflow` and `pipeline` views and dogfood real guardrails on canonical:** Emit both `workflow` and `pipeline` in `docs/generated/concept.json` (`lockstep.concept.v1`) when declared together in `docs/model/concept.yaml`, add canonical's concrete 4-stage `pipeline:` (sample input -> output) alongside `workflow:`, and enable `addons.boundaries` (`zero-outbound-http`) on canonical so `aes-canonical` has zero empty Concept sections.
+
 ### 2026-12-30 — `/code-vs-agent` subtraction pass: remove brittle file-guessing & extension lists from `spectrum_project` and fix `post_refresh` `origin/main` errors
 
 - Status: accepted

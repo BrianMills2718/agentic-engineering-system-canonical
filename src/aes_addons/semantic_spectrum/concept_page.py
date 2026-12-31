@@ -1,6 +1,6 @@
 """Whole-repository plain-English Concept & Architecture page (`docs/generated/concept.md` + `concept.json`).
 
-Status: Active opt-in add-on (`addons.concept-page`, default `off`, `block` on canonical); projects a single plain-English Concept & Architecture page plus `lockstep.concept.v1` JSON (including additive 11-rung `spectrum`, `model.c4`-projected `zones`, workflow/pipeline, typed grounded `authority_matrix`, and `typed-graph/v1` views) and blocks stale, missing, malformed, isolated-node, uncovered-C4, or ungrounded outputs in `pre-push`.
+Status: Active opt-in add-on (`addons.concept-page`, default `off`, `block` on canonical); projects a single plain-English Concept & Architecture page plus `lockstep.concept.v1` JSON (including additive 11-rung `spectrum`, `model.c4`-projected `zones`, simultaneous workflow/pipeline views, `not_applicable` justifications for empty sections, typed grounded `authority_matrix`, and `typed-graph/v1` views) and blocks stale, missing, malformed, isolated-node, uncovered-C4, unjustified-empty-section, or ungrounded outputs in `pre-push`.
 
 Implements: concept-page/render-a-plain-english-whole-repo-concept-and-architecture-page
 """
@@ -32,7 +32,8 @@ _TITLE_RE = re.compile(r"^\s*title\s+['\"]([^'\"]+)['\"]")
 _INCLUDE_RE = re.compile(r"^\s*include\s+(.+?)\s*$")
 _LAYOUT_RE = re.compile(r"^\s*autoLayout\s+([A-Za-z]+)")
 _DECISION_HEAD_RE = re.compile(r"^#{2,3}\s+(20\d{2}-\d{2}-\d{2}\s+—\s+.+?)\s*$")
-_CONCEPT_YAML_KEYS = {"schema", "zones", "workflow", "pipeline", "authority_matrix"}
+_CONCEPT_YAML_KEYS = {"schema", "zones", "workflow", "pipeline", "authority_matrix", "not_applicable"}
+_NOT_APPLICABLE_KEYS = frozenset({"non_goals", "glossary", "capabilities", "boundaries", "decisions"})
 _C4_KINDS: dict[str, dict[str, Any]] = {
     "system": {"label": "External / Human", "color": "#b35c00", "dashed": True, "explain": "External system or human actor outside this repository."},
     "container": {"label": "Service / Container", "color": "#2f6fb5", "explain": "Deployable service or host subsystem owned by this repository."},
@@ -221,9 +222,16 @@ def _load_concept_views(root: Path) -> dict[str, Any]:
         raise ValueError(f"docs/model/concept.yaml has unknown keys: {', '.join(unknown)}")
     if "zones" in raw and not isinstance(raw["zones"], list):
         raise ValueError("docs/model/concept.yaml: zones must be a list")
-    for key in ("workflow", "pipeline", "authority_matrix"):
+    for key in ("workflow", "pipeline", "authority_matrix", "not_applicable"):
         if key in raw and raw[key] is not None and not isinstance(raw[key], dict):
             raise ValueError(f"docs/model/concept.yaml: {key} must be a mapping")
+    if isinstance(raw.get("not_applicable"), dict):
+        bad_na = sorted(set(raw["not_applicable"]) - _NOT_APPLICABLE_KEYS)
+        if bad_na:
+            raise ValueError(f"docs/model/concept.yaml: unknown not_applicable section(s): {', '.join(bad_na)}")
+        for k, v in raw["not_applicable"].items():
+            if not isinstance(v, str) or not v.strip():
+                raise ValueError(f"docs/model/concept.yaml: not_applicable.{k} must be a non-empty string")
     return raw
 
 
@@ -347,11 +355,13 @@ def _build_concept_bundle(root: Path) -> tuple[dict[str, Any], dict[str, dict[st
     zone_findings = project_zones_from_c4(zones, all_nodes) if has_custom_zones else []
     mat = extra.get("authority_matrix")
     stamp_authority_evidence(root, mat, {str(b["id"]) for b in boundaries if b.get("id")})
+    na = {str(k): str(v).strip() for k, v in (extra.get("not_applicable") or {}).items()} if isinstance(extra.get("not_applicable"), dict) else {}
     data = {
         "schema": "lockstep.concept.v1", "repo": _repo_display_name(root), "purpose": purpose, "non_goals": non_goals,
         "views": views, "zones": zones, "workflow": extra.get("workflow"), "pipeline": extra.get("pipeline"),
         "authority_matrix": mat, "glossary": _extract_glossary_items(root), "capabilities": _extract_capabilities(root),
         "boundaries": boundaries, "decisions": decisions, "your_calls": your_calls, "agent_questions": agent_qs,
+        "not_applicable": na,
     }
     if spec_payload := _extract_spectrum_payload(root): data["spectrum"] = spec_payload
     return data, all_nodes, zone_findings, has_custom_zones
@@ -362,19 +372,21 @@ def render_concept_data(root: Path) -> dict[str, Any]:
     return _build_concept_bundle(root)[0]
 
 
-def _format_capabilities_section(caps: list[dict[str, str]], boundaries: list[dict[str, Any]]) -> list[str]:
+def _format_capabilities_section(caps: list[dict[str, str]], boundaries: list[dict[str, Any]], na: dict[str, str]) -> list[str]:
     lines = ["", "## 4. Capabilities & Hard Boundaries", ""]
-    lines += ["**Governed capabilities (`openspec/specs/`):**", *[f"- **`{c['name']}`**: {c['summary']}" for c in caps]] if caps else ["_No `openspec/specs/*/spec.md` capabilities declared yet._"]
+    lines += ["**Governed capabilities (`openspec/specs/`):**", *[f"- **`{c['name']}`**: {c['summary']}" for c in caps]] if caps else [f"_Capabilities not applicable: {na['capabilities']}_" if na.get("capabilities") else "_No `openspec/specs/*/spec.md` capabilities declared yet._"]
     if boundaries:
         lines += ["", "**Enforced conceptual boundaries (`addons.boundaries`):**", *[
             f"- **`{b['id']}`**: {b['description']} (allowed only in: {', '.join(f'`{a}`' for a in b['allowed']) or 'none'})" for b in boundaries
         ]]
+    elif na.get("boundaries"):
+        lines += ["", f"_Conceptual boundaries not applicable: {na['boundaries']}_"]
     return lines
 
 
-def _format_decisions_section(decisions: list[str], your_calls: list[dict[str, Any]], agent_qs: list[dict[str, Any]]) -> list[str]:
+def _format_decisions_section(decisions: list[str], your_calls: list[dict[str, Any]], agent_qs: list[dict[str, Any]], na: dict[str, str]) -> list[str]:
     lines = ["", "## 5. Accepted Decisions & Open Questions", ""]
-    lines += ["**Recent accepted decisions (`docs/decisions/DECISIONS.md`):**", *[f"- {d}" for d in decisions]] if decisions else ["_No dated decisions recorded in `docs/decisions/DECISIONS.md` yet._"]
+    lines += ["**Recent accepted decisions (`docs/decisions/DECISIONS.md`):**", *[f"- {d}" for d in decisions]] if decisions else [f"_Decisions not applicable: {na['decisions']}_" if na.get("decisions") else "_No dated decisions recorded in `docs/decisions/DECISIONS.md` yet._"]
     lines.append("")
     if your_calls:
         lines += [f"**Open calls for you ({len(your_calls)}):**", *[f"- **`{q['id']}`**: {q['short']}" for q in your_calls], ""]
@@ -387,17 +399,21 @@ def _format_decisions_section(decisions: list[str], your_calls: list[dict[str, A
 
 def render_markdown_from_data(data: dict[str, Any]) -> str:
     """Render deterministic Markdown from a structured concept payload."""
+    raw_na = data.get("not_applicable")
+    na: dict[str, str] = {str(k): str(v) for k, v in raw_na.items()} if isinstance(raw_na, dict) else {}
+    ng_lines = ["", "**Explicit non-goals / out of scope:**", *[f"- {item}" for item in data["non_goals"]]] if data["non_goals"] else ([f"\n_Non-goals not applicable: {na['non_goals']}_"] if na.get("non_goals") else [])
     lines = [
         f"# Concept & Architecture — {data['repo']}", "", "<!-- generated by `lockstep concept render`; do not edit by hand -->", "",
         "A whole-repository conceptual view projected from normative files so you can review what this system is, what boundaries it enforces, and what decisions remain open in ~3 minutes.", "",
-        "## 1. Purpose & Non-Goals", "", data["purpose"] or "_No `docs/GOAL.md` purpose recorded yet._",
-        *(["", "**Explicit non-goals / out of scope:**", *[f"- {item}" for item in data["non_goals"]]] if data["non_goals"] else []),
+        "## 1. Purpose & Non-Goals", "", data["purpose"] or "_No `docs/GOAL.md` purpose recorded yet._", *ng_lines,
         "", "## 2. Conceptual Architecture", "", *(_render_mermaid_from_views(data["views"]) or ["_No `docs/architecture/model.c4` conceptual nodes found._"]),
     ]
     if data["glossary"]:
         lines += ["", "## 3. Key Domain Terms", "", "| Term | Meaning |", "|---|---|", *[f"| `{g['term']}` | {g['definition'].replace('|', '/')} |" for g in data["glossary"][:20]]]
-    lines += _format_capabilities_section(data["capabilities"], data["boundaries"])
-    lines += _format_decisions_section(data["decisions"], data["your_calls"], data["agent_questions"])
+    elif na.get("glossary"):
+        lines += ["", "## 3. Key Domain Terms", "", f"_Glossary not applicable: {na['glossary']}_"]
+    lines += _format_capabilities_section(data["capabilities"], data["boundaries"], na)
+    lines += _format_decisions_section(data["decisions"], data["your_calls"], data["agent_questions"], na)
     if data.get("spectrum"):
         lines += render_spectrum_markdown(data["spectrum"])
     return "\n".join(lines)
