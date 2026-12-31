@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import ast
 import difflib
 import json
 import os
@@ -158,59 +159,69 @@ def _check_format(repo: Path, base_ref: str) -> int:
 
 
 def _is_docs_only(repo: Path, base_ref: str) -> bool:
-    if os.environ.get("FORCE_FULL_CHECK"):
-        return False
-    base = _merge_base(repo, base_ref)
-    if not base:
-        return False
-    diff = _git(repo, "diff", "--name-only", base).stdout.splitlines()
-    untracked = _git(repo, "ls-files", "--others", "--exclude-standard").stdout.splitlines()
-    changed = sorted({p for p in [*diff, *untracked] if p})
+    if os.environ.get("FORCE_FULL_CHECK") or not (base := _merge_base(repo, base_ref)): return False
+    changed = sorted({p for p in [*_git(repo, "diff", "--name-only", base).stdout.splitlines(), *_git(repo, "ls-files", "--others", "--exclude-standard").stdout.splitlines()] if p})
     return bool(changed) and all(DOCS_ONLY_RE.search(p) for p in changed)
 
 
-def _convention_test_targets(repo: Path, path: str) -> list[str]:
-    """Map `src/lockstep/<domain>_domain/<behavior>.py` or `src/aes_addons/<addon>/*.py` to matching tests."""
-    parts = Path(path).parts
-    if len(parts) == 4 and parts[0] == "src" and parts[1] == "aes_addons" and path.endswith(".py") and (tdir := repo / "tests" / "aes_addons").is_dir():
-        pats = (f"test_{parts[2]}*.py", *(() if Path(path).stem == "__init__" else (f"test_{Path(path).stem}*.py",)))
-        return sorted({p.relative_to(repo).as_posix() for pat in pats for p in tdir.glob(pat)})
-    if len(parts) == 4 and parts[0] == "src" and parts[1] == "lockstep" and parts[2].endswith("_domain") and path.endswith(".py"):
-        domain = parts[2].removesuffix("_domain")
-        stem = Path(path).stem
-        if stem == "__init__":
-            return []
-        tdir = repo / "tests" / domain
-        if tdir.is_dir():
-            return sorted(p.relative_to(repo).as_posix() for p in tdir.glob(f"test_{stem}*.py"))
-    return []
+def _py_mod_name(rel: str) -> str:
+    parts = list(Path(rel).with_suffix("").parts[1:])
+    return ".".join(parts[:-1] if parts and parts[-1] == "__init__" else parts)
 
 
-def _classify_changed_path(repo: Path, path: str, rows: dict[str, list[str]], selected: set[str]) -> bool:
-    if path.startswith("tests/") and Path(path).name.startswith("test_") and path.endswith(".py"):
-        selected.add(path)
-        return True
-    if path in rows and rows[path]:
-        selected.update(rows[path])
-        return True
-    if conv := _convention_test_targets(repo, path):
-        selected.update(conv)
-        return True
-    return path.endswith((".md", ".yaml", ".yml", ".txt", ".json")) or path.startswith(("openspec/", "generated/", "docs/", "wiki/"))
+def _file_imports(path: Path, mod: str = "") -> set[str]:
+    try: tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"))
+    except (OSError, SyntaxError): return set()
+    pkg = mod.split(".") if path.name == "__init__.py" else mod.split(".")[:-1]
+    out: set[str] = set()
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Import): out.update(a.name for a in n.names)
+        elif isinstance(n, ast.ImportFrom):
+            base = ".".join(pkg[: len(pkg) - (n.level - 1)]) if n.level else ""
+            full = f"{base}.{n.module}" if base and n.module else (n.module or base)
+            if full: out.add(full); out.update(f"{full}.{a.name}" for a in n.names if a.name != "*")
+    return out
+
+
+def _reverse_dep_tests(repo: Path, changed_src: list[str], rows: dict[str, list[str]]) -> set[str] | None:
+    """BFS reverse import closure from changed `src/**/*.py` files to downstream `tests/**/test_*.py`; None if any file has no targets."""
+    src_dir, tests_dir = repo / "src", repo / "tests"
+    if not src_dir.is_dir() or not tests_dir.is_dir(): return None
+    rev: dict[str, set[str]] = {}
+    for fp in src_dir.rglob("*.py"):
+        mod = _py_mod_name(fp.relative_to(repo).as_posix())
+        for imp in _file_imports(fp, mod): rev.setdefault(imp, set()).add(mod)
+    test_imps = {tf.relative_to(repo).as_posix(): _file_imports(tf) for tf in tests_dir.rglob("test_*.py")}
+    found: set[str] = set()
+    for p in changed_src:
+        aff = {_py_mod_name(p)}
+        q = list(aff)
+        while q:
+            for dep in rev.get(q.pop(), ()):
+                if dep not in aff: aff.add(dep); q.append(dep)
+        hits = {t for t, imps in test_imps.items() if imps & aff}
+        if not hits and not rows.get(p): return None
+        found.update(hits)
+    return found
 
 
 def _changed_test_targets(repo: Path, base_ref: str) -> list[str]:
     base = _merge_base(repo, base_ref)
-    if not base:
-        return []
+    if not base: return []
     changed = [f for f in _git(repo, "diff", "--name-only", base).stdout.splitlines() if f]
-    if not changed:
-        return []
-    raw = load_lockstep_yaml(repo) or {}
-    rows = {r["path"]: r.get("tests", []) for r in raw.get("layout", []) if isinstance(r, dict) and "path" in r}
+    if not changed: return []
+    rows = {r["path"]: r.get("tests", []) for r in (load_lockstep_yaml(repo) or {}).get("layout", []) if isinstance(r, dict) and "path" in r}
     selected = {"tests/lockstep/test_aes_plans_every_file.py", "tests/test_check_trace_gate.py"}
-    if not all(_classify_changed_path(repo, path, rows, selected) for path in changed):
-        return []
+    src_changed: list[str] = []
+    for path in changed:
+        if path.startswith("tests/") and Path(path).name.startswith("test_") and path.endswith(".py"): selected.add(path)
+        elif path.startswith("src/") and path.endswith(".py"): src_changed.append(path); selected.update(rows.get(path, ()))
+        elif path in rows and rows[path]: selected.update(rows[path])
+        elif not (path.endswith((".md", ".yaml", ".yml", ".txt", ".json")) or path.startswith(("openspec/", "generated/", "docs/", "wiki/"))): return []
+    if src_changed:
+        dep_tests = _reverse_dep_tests(repo, src_changed, rows)
+        if dep_tests is None: return []
+        selected.update(dep_tests)
     return sorted(t for t in selected if (repo / t).exists())
 
 
@@ -224,34 +235,25 @@ def _pytest_workers() -> str:
 
 def _run_tests_and_status(repo: Path, base_ref: str, scope: str) -> int:
     if _is_docs_only(repo, base_ref):
-        print("Skipping mypy (docs/archive-only diff).")
-        print(f"\nRunning fast doc-invariant tests (docs/archive-only diff since {base_ref}; set FORCE_FULL_CHECK=1 for full suite)...")
+        print(f"Skipping mypy (docs/archive-only diff).\n\nRunning fast doc-invariant tests (docs/archive-only diff since {base_ref}; set FORCE_FULL_CHECK=1 for full suite)...")
         return _run_streamed(repo, ["-m", "pytest", "tests/lockstep/test_aes_plans_every_file.py", "tests/test_check_trace_gate.py", "-q", "--tb=short"])
     print("\nRunning mypy...")
-    if _run_streamed(repo, ["-m", "mypy", "src/", "--ignore-missing-imports"]) != 0:
-        return 1
+    if _run_streamed(repo, ["-m", "mypy", "src/", "--ignore-missing-imports"]) != 0: return 1
     eff_scope = "full" if os.environ.get("FORCE_FULL_CHECK") else scope
     targets = _changed_test_targets(repo, base_ref) if eff_scope == "changed" else []
-    check_dir = repo / ".code2check"
-    check_dir.mkdir(exist_ok=True)
-    (check_dir / "junit.xml").unlink(missing_ok=True)
-    head = _git(repo, "rev-parse", "HEAD").stdout.strip()
-    clean = not bool(_git(repo, "status", "--porcelain").stdout.strip())
+    check_dir = repo / ".code2check"; check_dir.mkdir(exist_ok=True); (check_dir / "junit.xml").unlink(missing_ok=True)
+    head, clean = _git(repo, "rev-parse", "HEAD").stdout.strip(), not bool(_git(repo, "status", "--porcelain").stdout.strip())
     (check_dir / "run.json").write_text(json.dumps({"commit": head, "clean": clean}) + "\n", encoding="utf-8")
     print()
     if targets:
         print(f"Running targeted tests (CHECK_TEST_SCOPE=changed; set FORCE_FULL_CHECK=1 for full suite): {' '.join(targets)}")
         status = _run_streamed(repo, ["-m", "pytest", *targets, "-q", "--tb=short", "-m", "not slow", "--junitxml=.code2check/junit.xml"])
     else:
-        workers = _pytest_workers()
         print(f"Running full test suite (scope={eff_scope})...")
-        status = _run_streamed(repo, ["-m", "pytest", "tests/", "-q", "--tb=short", "-n", workers, "-m", "not slow", "--junitxml=.code2check/junit.xml"])
-    results_path = repo / generated_paths(repo).results_page
-    results_path.parent.mkdir(parents=True, exist_ok=True)
+        status = _run_streamed(repo, ["-m", "pytest", "tests/", "-q", "--tb=short", "-n", _pytest_workers(), "-m", "not slow", "--junitxml=.code2check/junit.xml"])
+    results_path = repo / generated_paths(repo).results_page; results_path.parent.mkdir(parents=True, exist_ok=True)
     results_path.write_text(results_page(report(repo)), encoding="utf-8")
-    if record_tree_cli(["--repo", str(repo)]) != 0:
-        return 1
-    return status
+    return 1 if record_tree_cli(["--repo", str(repo)]) != 0 else status
 
 
 def _run_all(repo: Path, base_ref: str, scope: str, accepted: Path, now_path: Path, trace_repo: Path) -> int:

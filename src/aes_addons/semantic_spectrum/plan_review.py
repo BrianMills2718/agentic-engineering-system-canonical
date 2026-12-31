@@ -1,6 +1,6 @@
 """Proportional Human-Attention Review Packet (`docs/generated/plan-review.md`) and two-tier committed provenance gate.
 
-Status: Active opt-in add-on (`addons.plan-review`, default `off`, `block` on canonical); opens `docs/generated/plan-review.md` with a plain-English `What to check` executive summary, `Approved Spec Examples`, `Output & Scale Check`, active Semantic Spectrum rungs (with optional `sources:`), and focused zoomed `model.c4` view (>8 nodes), locks modified/removed spec Example Table rows as Tier 1, uses glob-aware governed matching, stays silent on tiny fixes, and fails closed on invalid `--base` (including missing `origin/main`) or missing provenance.
+Status: Active opt-in add-on (`addons.plan-review`, default `off`, `block` on canonical); opens `docs/generated/plan-review.md` with a plain-English `What to check` executive summary, `Approved Spec Examples`, `Output & Scale Check`, active Semantic Spectrum rungs (with optional `sources:`), and focused zoomed `model.c4` view (>8 nodes) parsed via the unified quote-aware C4 parser, locks modified/removed spec Example Table rows as Tier 1, stays silent on tiny fixes, and fails closed on invalid `--base` or missing provenance.
 
 Implements: plan-review/proportional-plan-review-renders-colorblind-safe-diff-diagrams-and-enforces-two-tier-committed-provenance
 """
@@ -19,6 +19,7 @@ from aes_addons.semantic_spectrum.semantic_spectrum import (
     load_addon_section, load_config as load_spectrum_config, load_glossary_raw,
     render_examples_and_output_sections, spec_example_diff,
 )
+from aes_addons.semantic_spectrum.spectrum_project import parse_c4
 from lockstep.checks_domain.check_sources import DEFAULT_HUMAN_PATTERN, classify
 from lockstep.contracts import first_sentence
 from lockstep.plumbing.config_io import load_lockstep_yaml, parse_yaml_mapping
@@ -27,8 +28,6 @@ from lockstep.plumbing.markdown_io import extract_purpose
 
 _EXCLUDED_PREFIXES = ("docs/generated/", ".code2check/", ".lockstep/")
 _EXCLUDED_EXACT = frozenset({"docs/INDEX.md", ".trace-now.txt", "docs/status.md", "docs/links.json"})
-_C4_ELEM_RE = re.compile(r"^\s*([A-Za-z_]\w*)\s*=\s*(?:package|behavior|component|container|system|element)\s+['\"]([^'\"]+)['\"]")
-_C4_REL_RE = re.compile(r"^\s*([A-Za-z_][\w.]*)\s*->\s*([A-Za-z_][\w.]*)(?:\s+['\"]([^'\"]*)['\"])?")
 _SRC_LINE_RE = re.compile(r"^\s*(?:[-*]\s+)?(?:\*\*)?(?:Source|Decider)(?:\*\*)?:\s*(.+?)\s*$")
 _REQ_RE = re.compile(r"^###\s+Requirement:\s*(.+?)\s*$")
 _AGENT_CALL_RE = re.compile(r"^\s*(?:[-*]\s+)?(?:\*\*)?Agent call(?:\*\*)?:\s*(.*)$", re.IGNORECASE)
@@ -156,31 +155,8 @@ def _detect_triggers(
 
 
 def _parse_c4(text: str) -> tuple[dict[str, str], set[tuple[str, str, str]]]:
-    nodes: dict[str, str] = {}
-    edges: set[tuple[str, str, str]] = set()
-    scope: list[str] = []
-    depth, in_model, model_depth = 0, False, -1
-    for line in text.splitlines():
-        clean = line.split("//", 1)[0]
-        if not in_model:
-            if re.match(r"^\s*model\s*\{", clean):
-                in_model, model_depth = True, depth
-            depth += clean.count("{") - clean.count("}")
-            continue
-        if em := _C4_ELEM_RE.match(clean):
-            nodes[".".join([*scope, em.group(1)])] = em.group(2)
-            if "{" in clean and "}" not in clean:
-                scope.append(em.group(1))
-        elif rm := _C4_REL_RE.match(clean):
-            edges.add((rm.group(1), rm.group(2), rm.group(3) or ""))
-        opens, closes = clean.count("{"), clean.count("}")
-        depth += opens - closes
-        for _ in range(max(0, closes - opens)):
-            if scope and depth <= model_depth + len(scope):
-                scope.pop()
-        if depth <= model_depth:
-            in_model = False
-    return nodes, edges
+    nodes, edges, _, _ = parse_c4(text)
+    return {k: v["label"] for k, v in nodes.items()}, set(edges)
 
 
 def _c4_summary_bullet(

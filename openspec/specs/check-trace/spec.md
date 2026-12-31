@@ -225,9 +225,9 @@ Source: Brian, 2026-12-30: "do this first (b) ship the highest-leverage aes-cano
 
 ### Requirement: Trace: Scenario example tables are executed by marked tests
 
-When an OpenSpec scenario contains a Markdown example table (`| Case | Input | Expected |` or `| Input | Expected |`, outside fenced code blocks), `lockstep check trace` SHALL verify that at least one test decorated with `@pytest.mark.req("<capability>/<scenario-slug>")` either loads the table via `spec_examples("<capability>/<scenario-slug>")` or asserts every row's literal `Expected` value in its test file, and SHALL emit an `unexecuted-example` finding naming the scenario and spec file when no marked test exercises the table.
+When an OpenSpec scenario (in `openspec/specs/` or active `openspec/changes/`) contains a Markdown example table (`| Case | Input | Expected |` or `| Input | Expected |`, outside fenced code blocks), `lockstep check trace` SHALL verify via AST inspection of the `@pytest.mark.req("<capability>/<scenario-slug>")`-marked test function(s) (including decorators such as `@pytest.mark.parametrize`) that `spec_examples("<capability>/<scenario-slug>")` is invoked, OR that current working-tree `.code2check/example-results.json` records every table case as `passed: true`, and SHALL emit an `unexecuted-example` finding naming the scenario and spec file when no marked test genuinely executes the table (never accepting commented-out calls or accidental string matches).
 
-Source: Brian, 2026-12-30: "i am fine with this ... Design and build the single locked Example Table loop (spec format + pytest loader/enforcer + Before/After plan-review.md table + Dagu test-first locked stage) as one cohesive, enforced design"
+Source: Brian, 2026-12-30: "i am fine with this ... Design and build the single locked Example Table loop (spec format + pytest loader/enforcer + Before/After plan-review.md table + Dagu test-first locked stage) as one cohesive, enforced design"; amended Brian, 2026-12-31: "i approve your recs" (require strict AST call or tree-bound recorded outcome verification and scan active OpenSpec deltas).
 
 #### Scenario: Trace refuses an unexecuted scenario example table and passes when spec_examples loads it
 

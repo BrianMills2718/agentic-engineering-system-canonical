@@ -1,6 +1,6 @@
 """Upward Semantic Spectrum extractor/verifier and Concept grounding/C4-zone projector (strict leaf module).
 
-Status: Active opt-in add-on leaf (`src/aes_addons/semantic_spectrum/spectrum_project.py`); extracts and verifies all 11 Semantic Spectrum rungs from formal Lockstep artifacts plus explicit repo-declared `sources:` (failing closed on empty explicit sources, scanning SQL only in non-docstring Python literals, with zero brittle filename/extension allowlists), renders the Concept Semantic Spectrum ladder, auto-projects `model.c4`-linked zones, enforces `not_applicable` justifications for empty structural Concept sections, and verifies typed authority grounding.
+Status: Active opt-in add-on leaf (`src/aes_addons/semantic_spectrum/spectrum_project.py`); provides the unified quote- and brace-aware LikeC4 parser (`parse_c4`), extracts and verifies all 11 Semantic Spectrum rungs from formal Lockstep artifacts plus explicit repo-declared `sources:` (failing closed on empty explicit sources, scanning SQL only in non-docstring Python literals), renders the Concept Semantic Spectrum ladder, auto-projects `model.c4`-linked zones, enforces `not_applicable` justifications for empty structural Concept sections, and verifies typed authority grounding.
 
 Implements: spectrum-project/extract-and-verify-all-eleven-semantic-spectrum-rungs-from-authoritative-sources
 Implements: spectrum-project/ground-concept-authority-matrix-cells-and-project-model-c4-linked-zones-without-drift
@@ -25,53 +25,93 @@ RUNG_TITLES: dict[str, str] = {
     "executable_specs": "Executable Specs", "simulation": "Simulation / Evals",
 }
 _SKIP_DIRS = frozenset({".git", ".venv", "venv", "node_modules", "__pycache__", ".pytest_cache", "dist", "build", "worktrees"})
-_ELEM_RE = re.compile(r"^\s*([A-Za-z_]\w*)\s*=\s*([A-Za-z_]\w*)\s+['\"]([^'\"]+)['\"]")
-_SPEC_ELEM_RE = re.compile(r"^\s*element\s+([A-Za-z_]\w*)\b")
-_DESC_RE = re.compile(r"^\s*description\s+['\"]([^'\"]+)['\"]")
-_REL_RE = re.compile(r"^\s*([A-Za-z_][\w.]*)\s*->\s*([A-Za-z_][\w.]*)(?:\s+['\"]([^'\"]*)['\"])?")
+_ELEM_RE = re.compile(r"^\s*([A-Za-z_]\w*)\s*=\s*([A-Za-z_]\w*)\s+(['\"])(.*?)\3")
+_SPEC_ELEM_RE = re.compile(r"\belement\s+([A-Za-z_]\w*)\b")
+_DESC_RE = re.compile(r"^\s*description\s+(['\"])(.*?)\1")
+_REL_RE = re.compile(r"^\s*([A-Za-z_][\w.]*)\s*->\s*([A-Za-z_][\w.]*)(?:\s+(['\"])(.*?)\3)?")
+_VIEW_RE = re.compile(r"^\s*view\s+([A-Za-z_]\w*)\b")
+_TITLE_RE = re.compile(r"\btitle\s+(['\"])(.*?)\1")
+_INCLUDE_RE = re.compile(r"\binclude\s+(.+?)(?=\s+(?:title|autoLayout|style|description)\b|$)")
+_LAYOUT_RE = re.compile(r"\bautoLayout\s+([A-Za-z]+)")
 _SQL_TABLE_RE = re.compile(r"(?i)\bCREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?[`\"']?([A-Za-z_][\w.]*)[`\"']?")
 _SQL_TRIGGER_RE = re.compile(r"(?i)\bCREATE\s+TRIGGER\s+(?:IF\s+NOT\s+EXISTS\s+)?[`\"']?([A-Za-z_][\w.]*)[`\"']?")
 _MMD_BEHAVIOR_RE = re.compile(r"(?im)^\s*(stateDiagram(?:-v2)?|sequenceDiagram)\b")
 _AUTH_LEVELS = frozenset({"allowed", "conditional", "needs_brian", "blocked"})
 
 
-def _c4_step_model(clean: str, opens: int, closes: int, depth: int, stack: list[tuple[str, int]],
+def _normalize_c4(text: str) -> list[str]:
+    """Strip `//` and `/* ... */` comments outside quotes and split `{`/`}` onto clean statement boundaries."""
+    out: list[str] = []
+    i, n, q = 0, len(text), ""
+    while i < n:
+        ch, nxt = text[i], text[i : i + 2]
+        if q:
+            if ch == "\\" and i + 1 < n: out.append(text[i : i + 2]); i += 2; continue
+            if ch == q: q = ""
+            out.append(ch); i += 1; continue
+        if ch in "'\"": q = ch; out.append(ch); i += 1
+        elif nxt == "//": i = text.find("\n", i); i = n if i < 0 else i
+        elif nxt == "/*": end = text.find("*/", i + 2); i = n if end < 0 else end + 2
+        elif ch == "{": out.append(" {\n"); i += 1
+        elif ch == "}": out.append("\n}\n"); i += 1
+        else: out.append(ch); i += 1
+    return [ln.strip() for ln in "".join(out).splitlines() if ln.strip()]
+
+
+def _c4_step_model(ln: str, opens: int, depth: int, stack: list[tuple[str, int]],
                    nodes: dict[str, dict[str, str]], edges: list[tuple[str, str, str]]) -> None:
-    if m := _ELEM_RE.match(clean):
+    if m := _ELEM_RE.match(ln):
         parent = stack[-1][0] if stack else ""
         qid = f"{parent}.{m.group(1)}" if parent else m.group(1)
-        nodes[qid] = {"id": qid, "label": m.group(3).strip(), "kind": m.group(2), "explain": "", "parent": parent}
-        if opens > closes: stack.append((qid, depth + opens - closes))
-    elif (m := _DESC_RE.match(clean)) and stack: nodes[stack[-1][0]]["explain"] = m.group(1).strip()
-    elif m := _REL_RE.match(clean): edges.append((m.group(1), m.group(2), (m.group(3) or "").strip()))
+        nodes[qid] = {"id": qid, "label": m.group(4).strip(), "kind": m.group(2), "explain": "", "parent": parent}
+        if opens: stack.append((qid, depth + opens))
+    elif (m := _DESC_RE.match(ln)) and stack: nodes[stack[-1][0]]["explain"] = m.group(2).strip()
+    elif m := _REL_RE.match(ln): edges.append((m.group(1), m.group(2), (m.group(4) or "").strip()))
 
-def _c4_start_block(clean: str, opens: int, closes: int, spec_kinds: list[str]) -> tuple[str, int]:
-    st = clean.strip()
-    if st.startswith("specification") and "{" in clean:
-        spec_kinds.extend(k for k in re.findall(r"\belement\s+([A-Za-z_]\w*)\b", clean) if k not in spec_kinds)
-        return ("spec", opens - closes) if opens > closes else ("", 0)
-    return ("model", opens - closes) if (st.startswith("model") and "{" in clean and opens > closes) else ("", 0)
+
+def _c4_step_views(ln: str, opens: int, depth: int, cur: dict[str, Any] | None, cur_depth: int,
+                   views: list[dict[str, Any]]) -> tuple[dict[str, Any] | None, int]:
+    if cur is None and (m := _VIEW_RE.match(ln)):
+        return {"id": m.group(1), "title": m.group(1).replace("_", " ").title(), "includes": [], "direction": "RIGHT"}, depth + opens
+    if cur is not None:
+        if m := _TITLE_RE.search(ln): cur["title"] = m.group(2).strip()
+        if m := _INCLUDE_RE.search(ln): cur["includes"].extend(tok.strip() for tok in m.group(1).split(",") if tok.strip())
+        if m := _LAYOUT_RE.search(ln): cur["direction"] = "DOWN" if m.group(1).lower() == "topbottom" else "RIGHT"
+    return cur, cur_depth
+
+
+def _c4_step_block(mode: str, ln: str, opens: int, depth: int, stack: list[tuple[str, int]],
+                   nodes: dict[str, dict[str, str]], edges: list[tuple[str, str, str]], spec_kinds: list[str],
+                   cur_view: dict[str, Any] | None, cur_vdepth: int, views: list[dict[str, Any]]) -> tuple[dict[str, Any] | None, int]:
+    if mode == "specification":
+        spec_kinds.extend(k for k in _SPEC_ELEM_RE.findall(ln) if k not in spec_kinds)
+    elif mode == "model": _c4_step_model(ln, opens, depth, stack, nodes, edges)
+    elif mode == "views": return _c4_step_views(ln, opens, depth, cur_view, cur_vdepth, views)
+    return cur_view, cur_vdepth
+
+
+def parse_c4(text: str) -> tuple[dict[str, dict[str, str]], list[tuple[str, str, str]], list[str], list[dict[str, Any]]]:
+    """Unified quote- and brace-aware LikeC4 parser returning `(nodes, edges, spec_kinds, views)`."""
+    nodes: dict[str, dict[str, str]] = {}; edges: list[tuple[str, str, str]] = []; spec_kinds: list[str] = []
+    views: list[dict[str, Any]] = []; stack: list[tuple[str, int]] = []
+    mode, depth, cur_view, cur_vdepth = "", 0, None, 0
+    for ln in _normalize_c4(text):
+        opens, closes = int(ln.endswith("{")), int(ln == "}")
+        if not mode:
+            head = ln[:-1].strip() if opens else ln
+            if opens and head in ("specification", "model", "views"): mode, depth = head, 1
+            continue
+        cur_view, cur_vdepth = _c4_step_block(mode, ln, opens, depth, stack, nodes, edges, spec_kinds, cur_view, cur_vdepth, views)
+        depth += opens - closes
+        while stack and depth < stack[-1][1]: stack.pop()
+        if cur_view is not None and depth < cur_vdepth: views.append(cur_view); cur_view = None
+        if depth <= 0: mode, stack, cur_view = "", [], None
+    return nodes, edges, spec_kinds, views
+
 
 def parse_c4_model(lines: list[str]) -> tuple[dict[str, dict[str, str]], list[tuple[str, str, str]], list[str]]:
     """Parse LikeC4 `specification { element ... }` kinds plus nested `model {}` nodes and edges."""
-    nodes: dict[str, dict[str, str]] = {}
-    edges: list[tuple[str, str, str]] = []
-    spec_kinds: list[str] = []
-    stack: list[tuple[str, int]] = []
-    mode, depth = "", 0
-    for raw in lines:
-        clean = raw.split("//", 1)[0]
-        opens, closes = clean.count("{"), clean.count("}")
-        if not mode:
-            mode, depth = _c4_start_block(clean, opens, closes, spec_kinds)
-            continue
-        if mode == "spec":
-            if (m := _SPEC_ELEM_RE.match(clean)) and m.group(1) not in spec_kinds: spec_kinds.append(m.group(1))
-        else: _c4_step_model(clean, opens, closes, depth, stack, nodes, edges)
-        depth += opens - closes
-        while stack and depth < stack[-1][1]: stack.pop()
-        if depth <= 0: mode, stack = "", []
-    return nodes, edges, spec_kinds
+    return parse_c4("\n".join(lines))[:3]
 
 def _iter_files(root: Path, globs: tuple[str, ...]) -> list[Path]:
     seen, out = set(), []
@@ -81,7 +121,6 @@ def _iter_files(root: Path, globs: tuple[str, ...]) -> list[Path]:
             rel = p.relative_to(root).as_posix()
             if rel not in seen and not _SKIP_DIRS.intersection(p.relative_to(root).parts[:-1]): seen.add(rel); out.append(p)
     return out
-
 def _resolve_explicit_sources(root: Path, patterns: tuple[str, ...]) -> tuple[list[Path], list[str]]:
     found, missing, seen = [], [], set()
     for pat in patterns:
@@ -92,24 +131,16 @@ def _resolve_explicit_sources(root: Path, patterns: tuple[str, ...]) -> tuple[li
             rel = fp.relative_to(root).as_posix()
             if rel not in seen: seen.add(rel); found.append(fp)
     return found, missing
-
 def _parse_py_ast(path: Path) -> ast.Module | None:
     try: return ast.parse(path.read_text(encoding="utf-8", errors="replace"))
     except (OSError, SyntaxError): return None
-
 def _node_name(expr: ast.expr) -> str:
     return _node_name(expr.func) if isinstance(expr, ast.Call) else (expr.id if isinstance(expr, ast.Name) else (expr.attr if isinstance(expr, ast.Attribute) else ""))
-
 def _model_kind(node: ast.ClassDef) -> str | None:
     return "dataclass" if any(_node_name(d) == "dataclass" for d in node.decorator_list) else next((b for b in (_node_name(x) for x in node.bases) if b in {"TypedDict", "NamedTuple", "BaseModel"}), None)
-
 def _toml_key_paths(data: dict[str, Any], prefix: str = "") -> list[str]:
     """Return section/key paths only (NEVER raw values, preventing secret leaks into committed docs)."""
-    keys: list[str] = []
-    for k, v in sorted(data.items()):
-        full = f"{prefix}.{k}" if prefix else str(k)
-        keys.extend(_toml_key_paths(v, full) if isinstance(v, dict) and v else [full])
-    return keys
+    return [k for key, v in sorted(data.items()) for k in (_toml_key_paths(v, f"{prefix}.{key}" if prefix else str(key)) if isinstance(v, dict) and v else [f"{prefix}.{key}" if prefix else str(key)])]
 
 def _extract_glossary(root: Path, glossary_rel: str, explicit: list[Path]) -> tuple[list[str], list[dict[str, Any]], str]:
     items: list[dict[str, Any]] = []

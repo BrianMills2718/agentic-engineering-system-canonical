@@ -70,27 +70,29 @@ def scenario_examples_from_text(capability: str, text: str) -> dict[str, list[Sp
     return {sid: rows for sid, lns in blocks.items() if (rows := parse_scenario_examples(lns))}
 
 
-def scenario_examples(root: Path) -> dict[str, list[SpecExample]]:
-    """Return `{scenario_id: [SpecExample, ...]}` across all `openspec/specs/*/spec.md` under `root`."""
+def scenario_examples(root: Path, include_changes: bool = False) -> dict[str, list[SpecExample]]:
+    """Return `{scenario_id: [SpecExample, ...]}` across `openspec/specs/*/spec.md` (plus active deltas when `include_changes=True`)."""
     found: dict[str, list[SpecExample]] = {}
     for spec in sorted((root / "openspec" / "specs").glob("*/spec.md")):
         found.update(scenario_examples_from_text(spec.parent.name, spec.read_text(encoding="utf-8", errors="replace")))
+    if include_changes:
+        for spec in sorted(p for p in (root / "openspec" / "changes").glob("*/specs/*/spec.md") if p.parts[-4] != "archive"):
+            found.update(scenario_examples_from_text(spec.parent.name, spec.read_text(encoding="utf-8", errors="replace")))
     return found
 
 
 def spec_examples(scenario_id: str, repo: Path | None = None) -> list[SpecExample]:
-    """Load typed `SpecExample` rows for `<capability>/<scenario-slug>` directly from `openspec/specs/`; fail closed."""
+    """Load typed `SpecExample` rows for `<capability>/<scenario-slug>` from `openspec/specs/` or active deltas; fail closed."""
     if "/" not in scenario_id:
         raise ValueError(f"spec_examples expects '<capability>/<scenario-slug>', got {scenario_id!r}")
     cap = scenario_id.split("/", 1)[0]
     start = (repo or Path.cwd()).resolve()
-    root = next((c for c in (start, *start.parents) if (c / "openspec" / "specs" / cap / "spec.md").is_file()), None)
+    root = next((c for c in (start, *start.parents) if (c / "openspec" / "specs" / cap / "spec.md").is_file() or any(p.parts[-4] != "archive" for p in (c / "openspec" / "changes").glob(f"*/specs/{cap}/spec.md"))), None)
     if root is None:
         raise ValueError(f"spec_examples: spec `openspec/specs/{cap}/spec.md` not found from {start}")
-    spec = root / "openspec" / "specs" / cap / "spec.md"
-    rows = scenario_examples_from_text(cap, spec.read_text(encoding="utf-8", errors="replace")).get(scenario_id)
+    rows = scenario_examples(root, include_changes=True).get(scenario_id)
     if not rows:
-        raise ValueError(f"spec_examples: no example table found for `{scenario_id}` in {spec}")
+        raise ValueError(f"spec_examples: no example table found for `{scenario_id}` under {root / 'openspec'}")
     return rows
 
 
