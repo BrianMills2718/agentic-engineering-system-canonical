@@ -6,6 +6,8 @@ import pytest
 
 from aes_addons.system_map.system_graph import build
 from aes_addons.system_map.file_purpose import check
+from aes_addons.system_map.system_map import Lookup, snapshot
+from lockstep.checks_domain.project_wiki import _file_index_page
 from lockstep.checks_domain.status_report import links, report
 from lockstep.plumbing.git_io import git
 from lockstep_checks_support import repo, write  # noqa: F401
@@ -53,6 +55,7 @@ def test_an_unclaimed_json_addition_is_reported(project: Path) -> None:
     write(project, "docs/generated/files.md", "[JSON data](../../operations/sample.json)")
     write(project, "operations/valid.json", '{"description": "Example for a confirmed incident"}')
     write(project, DRILL, "[Recovery example](valid.json)")
+    write(project, "src/main.py", 'from pkg import helper\nwith open("operations/valid.json") as f: print(f.read())')
     git(project, "add", "-A")
     for base in ("HEAD", "HEAD~1"):
         if base != "HEAD":
@@ -67,7 +70,18 @@ def test_file_contains_metadata_but_has_no_reader(project: Path) -> None:
     git(project, "add", SAMPLE)
     assert "consumer" in _check(project)[0]
     write(project, DRILL, "[Start from this queue](sample.json)")
+    assert "consumer" in _check(project)[0]
+    write(project, "src/main.py", 'from pkg import helper\nfrom pathlib import Path\nPath("operations/sample.json").read_bytes()')
     assert not _check(project)
+
+
+def test_a_runbook_link_is_a_navigation_consumer(project: Path) -> None:
+    write(project, "operations/restore.md", "# Restore from backup")
+    write(project, DRILL, "[Restore steps](restore.md)")
+    git(project, "add", "-A")
+    assert not _check(project)
+    write(project, DRILL, "# Recovery")
+    assert "operations/restore.md" in _check(project)[0]
 
 
 def test_helper_and_marked_test_need_no_exception(project: Path) -> None:
@@ -102,8 +116,11 @@ def test_last_reference_lost_in_unstaged_change(project: Path) -> None:
     write(project, "src/main.py", "pass")
     assert "src/pkg/helper.py" in _check(project)[0]
     write(project, DRILL, "[Code](../src/pkg/helper.py)")
+    assert "src/pkg/helper.py" in _check(project)[0]
+    write(project, "src/main.py", "from pkg import helper")
     assert not _check(project)
     _commit(project)
+    write(project, "src/main.py", "pass")
     (project / DRILL).unlink()
     assert "src/pkg/helper.py" in _check(project)[0]
 
@@ -125,6 +142,58 @@ def test_exception_names_an_actual_consumer_and_section(project: Path) -> None:
     assert SAMPLE in _check(project)[0]
     (project / DRILL).unlink()
     assert SAMPLE in _check(project)[0]
+
+
+@pytest.mark.req("file-purpose/an-exception-inherits-the-owning-purpose")
+@pytest.mark.parametrize("source", ["layout", "description"])
+def test_exception_inherits_the_owning_purpose(project: Path, source: str) -> None:
+    purpose = "Recovery defaults for production"
+    layout = f"layout:\n  - path: {SAMPLE}\n    purpose: {purpose}\n" if source == "layout" else ""
+    _exception(project, layout + EXCEPTION)
+    if source == "description":
+        write(project, SAMPLE, '{"description":"Recovery defaults for production"}')
+    assert "remove the exception purpose" in _check(project)[0]
+    for config in (EXCEPTION, EXCEPTION.replace("    purpose: Exercise empty-queue recovery safely\n", ""),
+                   EXCEPTION.replace("Exercise empty-queue recovery safely", purpose)):
+        write(project, "lockstep.yaml", layout + config)
+        assert bool(_check(project)) == (config == EXCEPTION)
+        assert next(n for n in snapshot(project)["nodes"] if n["id"] == SAMPLE)["purpose"] == purpose
+        assert purpose in next(line for line in _file_index_page(project).splitlines() if SAMPLE in line)
+
+
+@pytest.mark.req("file-purpose/a-mention-is-distinct-from-a-data-reader")
+def test_a_mention_is_distinct_from_a_data_reader(project: Path) -> None:
+    def change_view() -> dict:
+        result = report(project, use_results=False)
+        review = Lookup(project, snapshot(project, result), result).changes("HEAD")
+        return next(change for change in review["changes"] if change["path"] == SAMPLE)
+
+    write(project, SAMPLE, '{"description": "Recovery defaults"}')
+    write(project, DRILL, "The legacy [defaults](sample.json) are unused.")
+    stale = 'from pkg import helper\n# No longer load operations/sample.json\n'
+    write(project, "src/main.py", stale)
+    git(project, "add", "-A")
+    assert "Linked but no reader" in _check(project)[0]
+    assert change_view()["references"] == [DRILL]
+    declaration = EXCEPTION.replace("Exercise empty-queue recovery safely", "Recovery defaults")
+    write(project, "lockstep.yaml", declaration.replace(DRILL + "#empty-queue", "src/main.py"))
+    assert "point used_by" in _check(project)[0]
+    assert change_view()["consumers"] == []
+    write(project, "lockstep.yaml", "profile: lean")
+    for expression in ('"operations/sample.json"', 'open("operations/sample.json", "w")',
+                       'Path("operations/sample.json").write_text("{}")'):
+        write(project, "src/main.py", stale + expression)
+        assert "consumer" in _check(project)[0]
+    write(project, "src/main.py", 'from pkg import helper\nfrom pathlib import Path\nPath("operations/sample.json").read_text()')
+    assert not _check(project)
+    assert change_view()["consumers"] == ["src/main.py"]
+    _commit(project)
+    write(project, "src/main.py", stale)
+    assert "last known consumer lost" in _check(project)[0]
+    write(project, "src/main.py", stale + 'open("operations/sample.json", "rb")')
+    assert not _check(project)
+    git(project, "rm", "-q", SAMPLE)
+    assert any(SAMPLE in item and "src/main.py" in item for item in _check(project))
 
 
 @pytest.mark.parametrize("old,new", [

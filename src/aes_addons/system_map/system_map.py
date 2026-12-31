@@ -226,17 +226,17 @@ class Lookup:
         paths = git_read(self.root, "diff", "--name-only", "-z", "--no-renames", base, "--")
         if paths is None:
             raise ValueError("unable to enumerate the tracked change")
+        findings, _, evidence = file_purpose.review(self.root, base, self.data)
         changes = []
         for path in sorted(filter(None, paths.split("\0"))):
             keys = [k for k in self.by_id.get(path, []) if self.nodes[k]["type"] == "file"]
             ids = sorted({rid for k in keys for rid in self._rules(k)})
-            consumers = sorted({self.nodes[t]["file"] for k in keys for label, t in self.back[k]
-                                if label in {"imports", "references", "invokes", "registers", "targets-test", "generated-from", "includes", "declared-consumer"}})
             tests = sorted({t for sc in self.result.scenarios.values() if sc.requirement in ids for t in sc.links})
             why = self.nodes[keys[0]].get("purpose") if keys else None
             changes.append({"path": path, "purpose": why or ("unknown" if keys else "removed"),
-                            "requirements": ids, "consumers": consumers, "tests": tests})
-        return {"base": base, "changes": changes, "findings": file_purpose.check(self.root, base, self.data)}
+                            "requirements": ids, "consumers": sorted(evidence.readers[path]),
+                            "references": sorted(evidence.mentions[path] - evidence.readers[path]), "tests": tests})
+        return {"base": base, "changes": changes, "findings": [str(f) for f in findings]}
 
 
 def _rule_changes(before: Plan, after: Plan, shown: set[str]) -> list[tuple[str, str, str, str, str]]:
@@ -327,7 +327,7 @@ def _show(reader: Lookup, args: argparse.Namespace) -> None:
         else:
             for change in review["changes"]:
                 print(f"{change['path']}  {change['purpose']}")
-                for field in ("requirements", "consumers", "tests"):
+            for field in ("requirements", "consumers", "references", "tests"):
                     if change[field]:
                         print(f"  {field}: {', '.join(change[field])}")
             print(f"{len(review['changes'])} changed paths. {len(review['findings'])} findings.")

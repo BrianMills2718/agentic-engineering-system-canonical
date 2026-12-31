@@ -57,7 +57,8 @@ def _is_pre_code_contract(rel: str) -> bool:
 
 def _pre_code_contracts(root: Path) -> list[tuple[str, str]]:
     """Return sorted `(relpath, one_line_summary)` pairs for tracked pre-code contracts and research synthesis."""
-    return [(rel, _file_summary(root, rel, {})) for rel in _tracked_files(root) if _is_pre_code_contract(rel)]
+    purposes = declared_purposes(_data(root))
+    return [(rel, _file_summary(root, rel, purposes)) for rel in _tracked_files(root) if _is_pre_code_contract(rel)]
 
 
 enabled = wiki_enabled
@@ -92,19 +93,13 @@ def _py_summary(text: str) -> str:
         doc = ast.get_docstring(ast.parse(text))
     except SyntaxError:
         return ""
-    if not doc:
-        return ""
-    return _first_sentence(doc.splitlines()[0], limit=160)
+    return _first_sentence(doc.splitlines()[0]) if doc else ""
 
 
 def _md_summary(text: str) -> str:
     if (meta := parse_front_matter(text)) and isinstance(meta.get("description"), str) and meta["description"].strip():
-        return _first_sentence(meta["description"], limit=160)
-    if body := extract_purpose(text):
-        return _first_sentence(body, limit=160)
-    if heading := first_heading(text):
-        return _first_sentence(heading, limit=160)
-    return ""
+        return _first_sentence(meta["description"])
+    return _first_sentence(extract_purpose(text) or first_heading(text) or "")
 
 
 def _json_summary(text: str) -> str:
@@ -133,6 +128,13 @@ def _other_summary(path: Path, text: str) -> str:
     return ""
 
 
+def declared_purposes(config: dict) -> dict[str, str]:
+    """Shared fallback for files without a local summary. Layout owns an existing purpose."""
+    return {r["path"]: _first_sentence(r["purpose"]) for name in ("file_exceptions", "layout")
+            if isinstance(config.get(name), list) for r in config[name] if isinstance(r, dict)
+            and isinstance(r.get("path"), str) and isinstance(r.get("purpose"), str) and r["purpose"].strip()}
+
+
 def _file_summary(root: Path, rel: str, purposes: dict[str, str]) -> str:
     path = root / rel
     try:
@@ -140,7 +142,7 @@ def _file_summary(root: Path, rel: str, purposes: dict[str, str]) -> str:
     except OSError:
         raw = ""
     summary = _py_summary(raw) if rel.endswith(".py") else (_md_summary(raw[:65536]) if rel.endswith(".md") else _other_summary(path, raw[:65536]))
-    summary = summary or _first_sentence(purposes.get(rel, ""), limit=160) or _EXT_LABELS.get(path.suffix.lower(), "Repository file")
+    summary = summary or purposes.get(rel) or _EXT_LABELS.get(path.suffix.lower(), "Repository file")
     return summary.replace("|", "\\|")
 
 
@@ -169,10 +171,7 @@ def _file_index_page(root: Path) -> str:
     """Render folder-grouped `<generated_dir>/files.md` from each tracked file's docstring, front matter, or heading."""
     paths = generated_paths(root)
     files_dir, index_rel, wiki_rel, files_rel = paths.files_page.parent, paths.index_page.as_posix(), paths.wiki_dir.as_posix(), paths.files_page.as_posix()
-    config = _data(root)
-    purposes = {r["path"]: r["purpose"] for name in ("layout", "file_exceptions")
-                for r in (config.get(name) or []) if isinstance(r, dict) and isinstance(r.get("path"), str)
-                and isinstance(r.get("purpose"), str)}
+    purposes = declared_purposes(_data(root))
     nav = [f"[{p}]({_rel_from(root, files_dir, p)})" for ok, p in ((enabled(root), index_rel), ((root / "wiki/index.md").is_file(), "wiki/index.md")) if ok]
     lines = [
         "# Every file in this repository", "", MARKER, "",

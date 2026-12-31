@@ -18,11 +18,11 @@ import tomllib
 from urllib.parse import quote, unquote
 
 from lockstep.checks_domain.project_facts import declarations
-from lockstep.checks_domain.project_wiki import _first_sentence, _md_summary, _other_summary
+from lockstep.checks_domain.project_wiki import _first_sentence, _md_summary, _other_summary, declared_purposes
 from lockstep.checks_domain.status_report import Report, _place
 from lockstep.plumbing.config_io import load_lockstep_yaml, parse_yaml_mapping
 from lockstep.plumbing.git_io import git_read
-from lockstep.plumbing.layout_io import is_generated_doc_path, layout_rows
+from lockstep.plumbing.layout_io import is_generated_doc_path
 from lockstep.plumbing.markdown_io import outside_fences
 from lockstep.plumbing.openspec_io import source_dirs
 
@@ -109,31 +109,55 @@ def _pytest_target(path: str, tree: ast.Module, roots: tuple[str, ...]) -> bool:
                for n in tree.body)
 
 
+def _read_argument(call: ast.Call) -> ast.expr | None:
+    """Resolve direct read syntax only. A string constant alone is never a reader."""
+    match call.func:
+        case ast.Name(id="open"):
+            keywords = {arg.arg: arg.value for arg in call.keywords}
+            mode = call.args[1] if len(call.args) > 1 else keywords.get("mode")
+            if mode is not None and not (isinstance(mode, ast.Constant) and mode.value in ("r", "rt", "rb")):
+                return None
+            return call.args[0] if call.args else keywords.get("file")
+        case ast.Attribute(attr="read_text" | "read_bytes", value=ast.Call(func=constructor, args=[path])):
+            match constructor:
+                case ast.Name(id="Path") | ast.Attribute(value=ast.Name(id="pathlib"), attr="Path"):
+                    return path
+    return None
+
+
+def _reads(tree: ast.Module, known: set[str]) -> set[str]:
+    """Assume execution from the project root and leave computed paths unresolved."""
+    paths = {posixpath.normpath(arg.value) for call in ast.walk(tree) if isinstance(call, ast.Call)
+             and isinstance(arg := _read_argument(call), ast.Constant) and isinstance(arg.value, str)}
+    return paths & known
+
+
 def _facts(path: str, text: str, known: set[str], modules: dict[str, str],
-           tests: tuple[str, ...] = ()) -> tuple[str, set[str], bool]:
+           tests: tuple[str, ...] = ()) -> tuple[str, dict[str, set[str]], bool]:
     """Read local responsibility and direct dependencies from the same parse."""
     if path.endswith(".py"):
         try:
             tree = ast.parse(text)
         except SyntaxError:
-            return "", set(), False
+            return "", {}, False
         doc = ast.get_docstring(tree)
-        return _first_sentence(doc.splitlines()[0]) if doc else "", _imports(tree, path, modules) - {path}, _pytest_target(path, tree, tests)
+        links = {"imports": _imports(tree, path, modules) - {path}, "reads": _reads(tree, known) - {path}}
+        return _first_sentence(doc.splitlines()[0]) if doc else "", links, _pytest_target(path, tree, tests)
     if not path.endswith(".md"):
-        return _other_summary(Path(path), text[:65536]), set(), False
+        return _other_summary(Path(path), text[:65536]), {}, False
     purpose = _md_summary(text[:65536])
     if is_generated_doc_path(path) or path == "docs/status.md":
-        return purpose, set(), False
+        return purpose, {}, False
     refs = re.findall(r"\]\(([^()\s]+)\)", outside_fences(text))
     targets = (unquote(ref.partition("#")[0]) for ref in refs)
     paths = {posixpath.normpath(posixpath.join(posixpath.dirname(path), t)) for t in targets
              if t and not t.startswith("/") and ":" not in t}
-    return purpose, (paths & known) - {path}, False
+    return purpose, {"references": (paths & known) - {path}}, False
 
 
 def references(path: str, text: str, known: set[str], modules: dict[str, str]) -> set[str]:
     """Resolve the same local dependencies for historical text as for a new map."""
-    return _facts(path, text, known, modules)[1]
+    return set().union(*_facts(path, text, known, modules)[1].values())
 
 
 class _Graph:
@@ -282,21 +306,22 @@ def _files(g: _Graph, root: Path, known: set[str], manifest: dict) -> None:
     modules = module_paths(root, known)
     commands = _entrypoints(manifest.get("project", {}), modules)
     tests = _test_paths(manifest)
-    purposes = {row["path"]: row["purpose"] for row in layout_rows(root)}
-    rows = (load_lockstep_yaml(root) or {}).get("file_exceptions", [])
+    config = load_lockstep_yaml(root) or {}
+    purposes = declared_purposes(config)
+    rows = config.get("file_exceptions", [])
     declared = {r["path"]: r for r in rows if isinstance(r, dict) and isinstance(r.get("path"), str)} if isinstance(rows, list) else {}
     for path in sorted(known):
         text = _read(root, path)
         summary, refs, selected = _facts(path, text, known, modules, tests)
         row = declared.get(path, {})
-        why = row.get("purpose", "")
-        purpose = summary or purposes.get(path, "") or (why if isinstance(why, str) else "")
+        purpose = summary or purposes.get(path, "")
         key = g.node("file", path, path, title=purpose or path, purpose=purpose, tracked=True)
         if selected:
             g.link(g.file("pyproject.toml"), "targets-test", key)
         _declaration(g, key, row, known)
-        for target in refs:
-            g.link(key, "imports" if path.endswith(".py") else "references", g.file(target))
+        for relation, targets in refs.items():
+            for target in targets:
+                g.link(key, relation, g.file(target))
         _runtime_links(g, key, path, text, known, commands, modules)
     for target in commands.values():
         g.link(g.file("pyproject.toml"), "registers", g.file(target))

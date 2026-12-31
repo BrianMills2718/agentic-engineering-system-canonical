@@ -115,7 +115,9 @@ For a reversible pilot, keep `mode: warn` and add `trial: {id: file-purpose-1, u
 
 Every enabled comparison writes one local `check_run` event with a run ID, the checked-out revision, the comparison commit and each affected path, reason and action. Set `LOCKSTEP_TASK_ID` to a stable work item ID to connect retries. The trial ID, end date and active flag remain visible after expiry while configured. An unavailable comparison records an error. Review individual findings against their actual uses before changing enforcement.
 
-For formats that cannot explain themselves, use an exact exception. This illustration requires a real runbook section that uses the named file. One declaration supplies its catalog description and review evidence.
+Links to Markdown, reStructuredText and plain text count as navigation. A link to a data file appears under `references` in `--changes`. Direct Python reads such as `Path("operations/sample.json").read_text()` and `open("operations/sample.json", "rb")` identify a consumer when the literal path resolves from the project root. These are static clues. Verify actual use separately.
+
+For a manual procedure, name the runbook or section that references the input. A comment in source code is insufficient. Omit `purpose` when the file description or layout already supplies it. Both the map and catalog inherit that summary and the check flags a conflicting exception. The following example supplies the purpose for an otherwise undescribed file.
 
 ```yaml
 file_exceptions:
