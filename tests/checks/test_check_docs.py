@@ -39,24 +39,40 @@ def test_missing_required_doc_and_extra_architecture_file_block(tmp_path, capsys
     (repo / "docs/REVIEW_BRIEF.md").unlink()
     _write(repo, "docs/architecture/EXTRA.md", "# Ad-hoc doc\n")
     _write(repo, "docs/decisions/0001-old.md", "# Legacy ADR\n")
+    _write(repo, "docs/planning/open-questions.json", '{"questions": []}\n')
+    _write(repo, "docs/planning/shadow-plan.md", "# Shadow plan\n")
+    _write(repo, "docs/model/glossary.yaml", "schema: lockstep.glossary.v1\nterms: {}\n")
+    _write(repo, "docs/model/essay.md", "# Duplicate prose essay\n")
+    _write(
+        repo,
+        "lockstep.yaml",
+        "schema: lockstep.side.v1\nchecks:\n  docs: block\ndocs:\n  clean_folders:\n"
+        "    docs/planning: [open-questions.json]\n    docs/model: ['*.yaml', '*.json']\n",
+    )
     assert run(["docs", "--repo", str(repo)]) == 1
     out = capsys.readouterr().out
     assert "missing_required_doc" in out and "docs/REVIEW_BRIEF.md" in out
     assert "extra_architecture_doc" in out and "docs/architecture/EXTRA.md" in out
     assert "extra_decision_doc" in out and "docs/decisions/0001-old.md" in out
+    assert "extra_folder_doc" in out and "docs/planning/shadow-plan.md" in out and "docs/model/essay.md" in out
 
-    # Explicit opt-in via docs.architecture_allow_extra + docs.decisions_allow_extra + restoring REVIEW_BRIEF passes.
+    # Explicit opt-in via docs.architecture_allow_extra + docs.decisions_allow_extra + clean_folders + restoring REVIEW_BRIEF passes.
     _write(repo, "docs/REVIEW_BRIEF.md", "# Review Brief\n")
+    (repo / "docs/planning/shadow-plan.md").unlink()
+    (repo / "docs/model/essay.md").unlink()
     _write(
         repo,
         "lockstep.yaml",
-        "schema: lockstep.side.v1\nchecks:\n  docs: block\ndocs:\n  architecture_allow_extra: [EXTRA.md]\n  decisions_allow_extra: [0001-old.md]\n",
+        "schema: lockstep.side.v1\nchecks:\n  docs: block\ndocs:\n  architecture_allow_extra: [EXTRA.md]\n"
+        "  decisions_allow_extra: [0001-old.md]\n  clean_folders:\n    docs/planning: [open-questions.json]\n    docs/model: ['*.yaml', '*.json']\n",
     )
     assert run(["docs", "--repo", str(repo)]) == 0
     assert "RESULT docs findings=0 exit=0" in capsys.readouterr().out
 
     # Invalid docs config exits 2.
     _write(repo, "lockstep.yaml", "schema: lockstep.side.v1\nchecks:\n  docs: block\ndocs:\n  repo_kind: hybrid\n")
+    assert run(["docs", "--repo", str(repo)]) == 2
+    _write(repo, "lockstep.yaml", "schema: lockstep.side.v1\nchecks:\n  docs: block\ndocs:\n  clean_folders: [not-a-dict]\n")
     assert run(["docs", "--repo", str(repo)]) == 2
 
 

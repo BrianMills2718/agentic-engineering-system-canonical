@@ -150,7 +150,8 @@ def test_concept_yaml_views_and_invalid_schema_refusal(tmp_path: Path, capsys: p
         "      cells:\n"
         "        - level: blocked\n"
         "          label: Blocked\n"
-        "          rule: Must route through gateway\n",
+        "          rule: Must route through gateway\n"
+        "          boundary_ref: single-telegram-gateway\n",
         encoding="utf-8",
     )
     assert main(["render", "--repo", str(repo)]) == 0

@@ -3,9 +3,10 @@ schema: lockstep.concept-views.v1
 
 zones:
   - id: core_checks
-    title: Core Checks & Projections
+    title: Core Checks, CLI & Projections
     summary: Enforces OpenSpec traceability, architecture layers, docs standards, and maintainability while auto-generating docs/INDEX.md and file catalogs.
     tone: blue
+    nodes: [ls_cli, ls_checks]
     parts:
       - name: Architecture & Layer Check (check_arch)
         role: Projects model.c4 arrows into .importlinter forbidden-import contracts and blocks layer violations.
@@ -25,6 +26,7 @@ zones:
     title: Guard & Session Hooks
     summary: Runs on every agent file edit and session start to prevent direct edits to generated files, enforce spec-first creation, and diagnose consumer repo health.
     tone: blue
+    nodes: [ls_guard]
     parts:
       - name: Pre-Edit Guard (edit_guard, shell_targets)
         role: Blocks direct edits to generated files and refuses new behavior modules without an approved spec.
@@ -42,6 +44,7 @@ zones:
     title: Offline Merge Gate (ship)
     summary: Runs the repository's committed check suite, sprawl caps, privacy gate, and automatic doc regeneration before merging any pull request.
     tone: orange
+    nodes: [ls_ship]
     parts:
       - name: Ship Merge Runner (ship_merge, ship_fast_lane)
         role: Runs committed checks locally, creates/updates the PR, and merges only when every blocking gate passes.
@@ -57,11 +60,12 @@ zones:
 
   - id: addons_plumbing
     title: Optional Add-ons & Shared Plumbing
-    summary: Switchable opt-in capabilities (Concept page, Plan Review, Boundary Guard, Feedback Triage, Worktree Cleanup) backed by zero-domain shared IO plumbing.
+    summary: Switchable opt-in capabilities (Concept page, Plan Review, Semantic Spectrum, Boundary Guard, Feedback Triage, Worktree Cleanup) backed by zero-domain shared IO plumbing.
     tone: slate
+    nodes: [ls_addons, ls_plumbing, ls_contracts]
     parts:
-      - name: Human Oversight Add-ons (concept_page, plan_review, boundary_guard)
-        role: Generates whole-repo Concept pages, branch plan-review packets, and declarative boundary allowlists.
+      - name: Human Oversight Add-ons (concept_page, plan_review, boundary_guard, spectrum_project)
+        role: Generates whole-repo Concept pages with 11-rung Semantic Spectrum projections, branch plan-review packets, and declarative boundary allowlists.
       - name: Feedback & Cleanup Add-ons (feedback_triage, worktree_cleanup)
         role: Labels real catches vs. false alarms from local telemetry and prunes stale worktrees safely.
       - name: Shared Plumbing & Contracts (plumbing/, contracts.py)
@@ -143,7 +147,7 @@ authority_matrix:
         - level: allowed
           label: Allowed
           rule: Agents can edit existing governed modules inside an isolated worktree when tests and layer rules pass.
-          test: lockstep check arch + pytest
+          test: src/lockstep/checks_domain/check_arch.py + .importlinter
         - level: conditional
           label: Spec Required First
           rule: guard.spec_first blocks creating a new governed behavior module until an OpenSpec capability exists.
@@ -155,11 +159,11 @@ authority_matrix:
         - level: needs_brian
           label: Needs Owner Approval
           rule: Structural changes to GOAL.md, model.c4 boundaries, or weakening lockstep.yaml checks require an explicit human Source/decision in DECISIONS.md.
-          test: addons.plan-review (Tier 1 provenance)
+          test: src/aes_addons/semantic_spectrum/plan_review.py + tests/aes_addons/test_plan_review.py
         - level: blocked
           label: Must Use ship
           rule: Direct merges to main are blocked; merges go through ship with full offline verify and privacy check.
-          test: ship_merge.py + privacy_gate.py
+          test: src/lockstep/ship_domain/ship_merge.py + src/lockstep/ship_domain/privacy_gate.py
     - name: Pre-Push & Edit Hooks
       summary: Deterministic local hooks running on edits and git pushes.
       cells:

@@ -13,6 +13,17 @@ are explicitly listed under `docs.decisions_allow_extra` in `lockstep.yaml`.
 
 ## Accepted Decisions
 
+### 2026-12-30 — Single-repo anti-drift enforcement and upward 11-rung Semantic Spectrum projection (`spectrum_project`)
+
+- Status: accepted
+- Governs: src/aes_addons/semantic_spectrum/spectrum_project.py, src/aes_addons/semantic_spectrum/semantic_spectrum.py, src/aes_addons/semantic_spectrum/concept_page.py, src/lockstep/checks_domain/check_docs.py, src/lockstep/plumbing/checks_config.py, openspec/specs/spectrum-project/spec.md, openspec/specs/semantic-spectrum/spec.md, openspec/specs/concept-page/spec.md, openspec/specs/check-docs/spec.md, lockstep.yaml, docs/model/concept.yaml
+- Source: Brian, 2026-12-30: "am noticing that all these concept pages seem to have the glossary but not the other aspects of the semantic spectrum. is there a reason for that?" / "files must be justified in their existence (i.e. they can't just proliferate)" / "i want to do this '(1) fix single-repo AES anti-drift and Semantic Spectrum upward projections'"
+
+Close the three verified single-repo drift gaps while staying strictly within canonical's blocking `13,750`-line core ceiling (`<= 0` net core lines) and `2,500`-line add-on ceiling:
+1. **Strict leaf `spectrum_project.py` verifying and projecting all 11 Semantic Spectrum rungs:** Move shared C4 parsing (`specification { element ... }` + `model {}`) and Concept integrity helpers into a zero-sibling-import leaf module `src/aes_addons/semantic_spectrum/spectrum_project.py` (acyclic DAG, zero duplicate code). Support optional explicit `sources: [...]` on any rung for language-agnostic brownfield/non-Python repos, auto-discover distinct non-overlapping sources across all 11 rungs (projecting TOML section/key names only, never raw values), fail closed on empty `on` rungs (`rung-empty-artifact`) or missing `sources:` (`rung-missing-source`), and project the full ladder upward into `docs/generated/concept.json` (additive `"spectrum"` key, 100% compatible with `lockstep.concept.v1`) and `docs/generated/concept.md` (`## 6. Semantic Spectrum (Source-Projected)`).
+2. **Grounded `authority_matrix` and `model.c4`-projected `zones` in `docs/model/concept.yaml`:** Replace hardcoded folder regexes with typed `boundary_ref`, `spec_ref`, and repo-relative `test`/`evidence` verification (with optional `#symbol`/`#section.key` anchors), distinguish `verified_ref` (enforcing artifacts) from `policy_ref` (policy docs/specs) and `illustrative`, block ungrounded cells (`ungrounded-authority-cell`) and unenforced `blocked` claims (`unenforced-block-claim`) under configurable `require_grounded_authority: true`, auto-project zone parts from `model.c4` via `zones[].nodes` / `parts[].node`, and block uncovered owned `model.c4` nodes under configurable `require_c4_zone_coverage: true` (excluding `system` external nodes by default via `zone_exclude_kinds`).
+3. **General opt-in `docs.clean_folders` anti-proliferation gate in `lockstep check docs`:** Generalize `check_docs.py`'s clean-folder helper to accept configurable `docs.clean_folders: {folder: [filename-or-*.ext, ...]}` (default `{}` for zero brownfield breakage; enabled on canonical for `docs/planning` and `docs/model`) while keeping `docs/architecture/` and `docs/decisions/` single-owner defaults intact and leaving `template/lockstep.yaml.jinja` untouched.
+
 ### 2026-12-30 — Phase 2: Locked Spec-Example Table, executable pytest loader, and Output & Scale review section
 
 - Status: accepted

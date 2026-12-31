@@ -28,7 +28,8 @@ Tracked files grouped by area, with one-line summaries (and top-level Python exp
 | [src/aes_addons/semantic_spectrum/concept_page.py](../../src/aes_addons/semantic_spectrum/concept_page.py) | Whole-repository plain-English Concept & Architecture page (`docs/generated/concept.md` + `concept.json`). · Exports: `ConceptConfig`, `load_config`, `render_concept_data`, `render_markdown_from_data`, `write_concept_page`, `check_concept_page` (+1) |
 | [src/aes_addons/semantic_spectrum/plan_review.py](../../src/aes_addons/semantic_spectrum/plan_review.py) | Proportional Human-Attention Review Packet (`docs/generated/plan-review.md`) and two-tier committed provenance gate. · Exports: `ReviewConfig`, `Finding`, `load_config`, `pre_push_check` |
 | [src/aes_addons/semantic_spectrum/plan_workflow.py](../../src/aes_addons/semantic_spectrum/plan_workflow.py) | Unified AES planning entrypoint (`lockstep planning status\|check`) across spectrum, plan-fidelity, and plan-review. · Exports: `evaluate_planning`, `addon_projections_enabled`, `refresh_addon_projections` |
-| [src/aes_addons/semantic_spectrum/semantic_spectrum.py](../../src/aes_addons/semantic_spectrum/semantic_spectrum.py) | Semantic Spectrum rung and two-layer glossary checker (`lockstep spectrum check\|terms`). · Exports: `SpectrumConfig`, `Finding`, `load_addon_section`, `load_config`, `load_glossary_raw`, `pre_push_check` (+4) |
+| [src/aes_addons/semantic_spectrum/semantic_spectrum.py](../../src/aes_addons/semantic_spectrum/semantic_spectrum.py) | Semantic Spectrum rung and two-layer glossary checker (`lockstep spectrum check\|terms`). · Exports: `SpectrumConfig`, `Finding`, `load_addon_section`, `load_config`, `load_glossary_raw`, `pre_push_check` (+2) |
+| [src/aes_addons/semantic_spectrum/spectrum_project.py](../../src/aes_addons/semantic_spectrum/spectrum_project.py) | Upward Semantic Spectrum extractor/verifier and Concept grounding/C4-zone projector (strict leaf module). · Exports: `parse_c4_model`, `extract_spectrum`, `render_spectrum_markdown`, `project_zones_from_c4`, `stamp_authority_evidence`, `check_concept_integrity` |
 | [src/aes_addons/worktree_cleanup/__init__.py](../../src/aes_addons/worktree_cleanup/__init__.py) | Cleaning up git worktrees (optional add-on). |
 | [src/aes_addons/worktree_cleanup/__main__.py](../../src/aes_addons/worktree_cleanup/__main__.py) | Run the add-on: `python -m aes_addons.worktree_cleanup`, or this file (`~/.local/bin/aes-worktree-cleanup` links here). |
 | [src/aes_addons/worktree_cleanup/worktree_gitlane.py](../../src/aes_addons/worktree_cleanup/worktree_gitlane.py) | Git facts about a repository and its linked worktrees (lanes), and pruning of merged local branches. · Exports: `Lane`, `git`, `lanes`, `default_branch`, `content_on`, `github_slug` (+6) |
@@ -116,6 +117,7 @@ Tracked files grouped by area, with one-line summaries (and top-level Python exp
 | [tests/aes_addons/test_plan_review.py](../../tests/aes_addons/test_plan_review.py) | Tests for `src/aes_addons/semantic_spectrum/plan_review.py` (`lockstep plan-review`). |
 | [tests/aes_addons/test_plan_workflow.py](../../tests/aes_addons/test_plan_workflow.py) | Tests for `src/aes_addons/semantic_spectrum/plan_workflow.py` (`lockstep planning status\|check`). |
 | [tests/aes_addons/test_semantic_spectrum.py](../../tests/aes_addons/test_semantic_spectrum.py) | Tests for `src/aes_addons/semantic_spectrum/semantic_spectrum.py` (`lockstep spectrum`). |
+| [tests/aes_addons/test_spectrum_project.py](../../tests/aes_addons/test_spectrum_project.py) | Tests for `src/aes_addons/semantic_spectrum/spectrum_project.py` (11-rung upward projection & grounded concept checks). |
 | [tests/aes_addons/test_worktree_cleanup.py](../../tests/aes_addons/test_worktree_cleanup.py) | Tests for the worktree-cleanup add-on against a throwaway repository, a bare remote and linked worktrees. |
 | [tests/aes_addons/test_worktree_usage_platform.py](../../tests/aes_addons/test_worktree_usage_platform.py) | Cross-platform tests for `worktree_usage` (runs on Windows as well as Linux). |
 | [tests/checks/conftest.py](../../tests/checks/conftest.py) | Checks-domain tests: reuse Lockstep shared project fixtures and isolate edit-guard logs. |
@@ -253,6 +255,7 @@ Tracked files grouped by area, with one-line summaries (and top-level Python exp
 | [openspec/specs/ship-regen/spec.md](../../openspec/specs/ship-regen/spec.md) | Rebuilds and commits stale generated files before merging, refusing if anything hand-written changed. |
 | [openspec/specs/ship-sprawl/spec.md](../../openspec/specs/ship-sprawl/spec.md) | Enforces file size caps, unused-code blocks, and total production line budgets before merging. |
 | [openspec/specs/ship-status/spec.md](../../openspec/specs/ship-status/spec.md) | Posts the `ship` pass/fail commit status to GitHub and configures the branch protection ruleset. |
+| [openspec/specs/spectrum-project/spec.md](../../openspec/specs/spectrum-project/spec.md) | Strict leaf module (`src/aes_addons/semantic_spectrum/spectrum_project.py`) that statically extracts and verifies all 11 Semantic Spectrum rungs from... |
 | [openspec/specs/starter-template/spec.md](../../openspec/specs/starter-template/spec.md) | Copier starter template that creates a new Python repository pre-wired with 1-behavior layout, `docs/`, and Lockstep checks. |
 | [openspec/specs/status-report/spec.md](../../openspec/specs/status-report/spec.md) | Reports which requirements are implemented, tested, and passing at the current commit, and writes `docs/status.md`. |
 | [openspec/specs/worktree-gitlane/spec.md](../../openspec/specs/worktree-gitlane/spec.md) | Checks whether a git worktree's branch is already merged and safely deletes finished local branches with a restore log. |
@@ -321,7 +324,7 @@ Tracked files grouped by area, with one-line summaries (and top-level Python exp
 | [.gitattributes](../../.gitattributes) | Keep template git hook scripts LF on Windows checkouts so Git Bash /bin/sh never sees CRLF. |
 | [.gitignore](../../.gitignore) | Repository file |
 | [.importlinter](../../.importlinter) | Generated from docs/architecture/*.c4 by `lockstep check arch gen`. |
-| [.project-brain/now.md](../../.project-brain/now.md) | AES canonical — Windows-native hooks, Semantic Spectrum glossary, and live dogfooding (updated 2026-12-29) |
+| [.project-brain/now.md](../../.project-brain/now.md) | AES canonical — Windows-native hooks, 11-rung Semantic Spectrum projections, and live dogfooding (updated 2026-12-30) |
 | [Makefile](../../Makefile) | AES canonical checks (delegates to cross-platform `python -m lockstep.plumbing.verify`). |
 | [copier.yml](../../copier.yml) | Copier template for a code2 repository. |
 | [lefthook.yml](../../lefthook.yml) | YAML configuration |

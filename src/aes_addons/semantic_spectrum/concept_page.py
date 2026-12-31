@@ -1,6 +1,6 @@
 """Whole-repository plain-English Concept & Architecture page (`docs/generated/concept.md` + `concept.json`).
 
-Status: Active opt-in add-on (`addons.concept-page`, default `off`, `block` on canonical); projects a single plain-English Concept & Architecture page plus interactive `lockstep.concept.v1` JSON (grouped zones, workflow/pipeline, authority matrix with `evidence_status` provenance, and `typed-graph/v1` views) from `GOAL.md`, nested `model.c4`, optional `docs/model/concept.yaml`, `glossary.yaml`, `openspec/specs/`, `addons.boundaries`, `DECISIONS.md`, and `open-questions.json`, blocking stale, missing, malformed, isolated-node, or broken-reference outputs in `pre-push`.
+Status: Active opt-in add-on (`addons.concept-page`, default `off`, `block` on canonical); projects a single plain-English Concept & Architecture page plus `lockstep.concept.v1` JSON (including additive 11-rung `spectrum`, `model.c4`-projected `zones`, workflow/pipeline, typed grounded `authority_matrix`, and `typed-graph/v1` views) and blocks stale, missing, malformed, isolated-node, uncovered-C4, or ungrounded outputs in `pre-push`.
 
 Implements: concept-page/render-a-plain-english-whole-repo-concept-and-architecture-page
 """
@@ -16,16 +16,17 @@ import sys
 from typing import Any
 
 from aes_addons.semantic_spectrum.semantic_spectrum import (
-    check_concept_integrity, load_addon_section, load_glossary_raw, stamp_authority_evidence,
+    load_addon_section, load_config as load_spectrum_config, load_glossary_raw,
+)
+from aes_addons.semantic_spectrum.spectrum_project import (
+    check_concept_integrity, extract_spectrum, parse_c4_model, project_zones_from_c4,
+    render_spectrum_markdown, stamp_authority_evidence,
 )
 from lockstep.contracts import first_sentence
 from lockstep.plumbing.config_io import load_lockstep_yaml, parse_yaml_mapping
 from lockstep.plumbing.git_io import git_read
 from lockstep.plumbing.markdown_io import extract_purpose
 
-_ELEM_RE = re.compile(r"^\s*([A-Za-z_]\w*)\s*=\s*([A-Za-z_]\w*)\s+['\"]([^'\"]+)['\"]")
-_DESC_RE = re.compile(r"^\s*description\s+['\"]([^'\"]+)['\"]")
-_REL_RE = re.compile(r"^\s*([A-Za-z_][\w.]*)\s*->\s*([A-Za-z_][\w.]*)(?:\s+['\"]([^'\"]*)['\"])?")
 _VIEW_RE = re.compile(r"^\s*view\s+([A-Za-z_]\w*)\s*\{")
 _TITLE_RE = re.compile(r"^\s*title\s+['\"]([^'\"]+)['\"]")
 _INCLUDE_RE = re.compile(r"^\s*include\s+(.+?)\s*$")
@@ -46,17 +47,28 @@ _C4_KINDS: dict[str, dict[str, Any]] = {
 class ConceptConfig:
     mode: str
     output: str
+    require_grounded_authority: bool = True
+    require_c4_zone_coverage: bool = True
+    zone_exclude_kinds: tuple[str, ...] = ("system",)
 
 
 def load_config(root: Path) -> ConceptConfig:
     """Load and validate `addons.concept-page` from `lockstep.yaml` (default `mode: off`)."""
-    mode, sec = load_addon_section(root, "concept-page", "concept_page", {"mode", "output"})
+    allowed = {"mode", "output", "require_grounded_authority", "require_c4_zone_coverage", "zone_exclude_kinds"}
+    mode, sec = load_addon_section(root, "concept-page", "concept_page", allowed)
     if not sec:
         return ConceptConfig("off", "docs/generated/concept.md")
     out = str(sec.get("output") or "docs/generated/concept.md").strip()
     if not out:
         raise ValueError("addons.concept-page.output must be non-empty")
-    return ConceptConfig(mode, out)
+    req_auth = sec.get("require_grounded_authority", True)
+    req_cov = sec.get("require_c4_zone_coverage", True)
+    if not isinstance(req_auth, bool) or not isinstance(req_cov, bool):
+        raise ValueError("addons.concept-page.require_grounded_authority and require_c4_zone_coverage must be booleans")
+    raw_excl = sec.get("zone_exclude_kinds", ["system"])
+    if not isinstance(raw_excl, list) or not all(isinstance(k, str) and k.strip() for k in raw_excl):
+        raise ValueError("addons.concept-page.zone_exclude_kinds must be a list of strings")
+    return ConceptConfig(mode, out, req_auth, req_cov, tuple(k.strip() for k in raw_excl))
 
 
 def _json_output_rel(output_rel: str) -> str:
@@ -83,37 +95,6 @@ def _extract_goal_sections(root: Path) -> tuple[str, list[str]]:
         elif in_ng and line.startswith(("- ", "* ")):
             non_goals.append(_plain_inline(line[2:].strip()))
     return _plain_inline(purpose), non_goals[:8]
-
-
-def _parse_c4_model_block(lines: list[str]) -> tuple[dict[str, dict[str, str]], list[tuple[str, str, str]]]:
-    nodes: dict[str, dict[str, str]] = {}
-    edges: list[tuple[str, str, str]] = []
-    in_model, depth = False, 0
-    elem_stack: list[tuple[str, int]] = []
-    for raw in lines:
-        clean = raw.split("//", 1)[0]
-        if not in_model:
-            if clean.strip().startswith("model") and "{" in clean:
-                in_model, depth = True, clean.count("{") - clean.count("}")
-            continue
-        opens, closes = clean.count("{"), clean.count("}")
-        if m := _ELEM_RE.match(clean):
-            parent = elem_stack[-1][0] if elem_stack else ""
-            qid = f"{parent}.{m.group(1)}" if parent else m.group(1)
-            nodes[qid] = {"id": qid, "label": m.group(3).strip(), "kind": m.group(2), "explain": "", "parent": parent}
-            if opens > closes:
-                elem_stack.append((qid, depth + opens - closes))
-        elif (m := _DESC_RE.match(clean)) and elem_stack:
-            nodes[elem_stack[-1][0]]["explain"] = m.group(1).strip()
-        elif m := _REL_RE.match(clean):
-            edges.append((m.group(1), m.group(2), (m.group(3) or "").strip()))
-        depth += opens - closes
-        while elem_stack and depth < elem_stack[-1][1]:
-            elem_stack.pop()
-        if depth <= 0:
-            in_model = False
-            elem_stack.clear()
-    return nodes, edges
 
 
 def _update_view_from_line(view: dict[str, Any], clean: str) -> None:
@@ -212,14 +193,14 @@ def _build_single_typed_view(
     }
 
 
-def _extract_c4_views(root: Path) -> list[dict[str, Any]]:
+def _extract_c4_views_and_nodes(root: Path) -> tuple[list[dict[str, Any]], dict[str, dict[str, str]]]:
     c4_path = root / "docs" / "architecture" / "model.c4"
     if not c4_path.is_file():
-        return []
+        return [], {}
     lines = c4_path.read_text(encoding="utf-8", errors="replace").splitlines()
-    all_nodes, raw_edges = _parse_c4_model_block(lines)
+    all_nodes, raw_edges, _ = parse_c4_model(lines)
     if not all_nodes:
-        return []
+        return [], {}
     top_ids = [nid for nid, nd in all_nodes.items() if not nd["parent"]]
     built = [
         _build_single_typed_view(vw["id"], vw["title"], vw["direction"], vw["includes"] or top_ids, all_nodes, raw_edges)
@@ -227,7 +208,7 @@ def _extract_c4_views(root: Path) -> list[dict[str, Any]]:
     ] or [_build_single_typed_view("overview", "System Overview", "RIGHT", top_ids, all_nodes, raw_edges)]
     if any(nd["parent"] for nd in all_nodes.values()) and not any(v["id"] == "all_components" for v in built):
         built.append(_build_single_typed_view("all_components", "All Components (Full Detail)", "RIGHT", list(all_nodes), all_nodes, raw_edges))
-    return built
+    return built, all_nodes
 
 
 def _load_concept_views(root: Path) -> dict[str, Any]:
@@ -350,20 +331,35 @@ def _repo_display_name(root: Path) -> str:
     return root.resolve().name
 
 
-def render_concept_data(root: Path) -> dict[str, Any]:
-    """Build the complete structured Concept & Architecture payload (4-tab views + `typed-graph/v1`)."""
+def _extract_spectrum_payload(root: Path) -> dict[str, Any]:
+    try: sp_cfg = load_spectrum_config(root)
+    except ValueError: return {}
+    return extract_spectrum(root, sp_cfg.mode, sp_cfg.glossary_path, sp_cfg.rungs)[0] if sp_cfg.rungs else {}
+
+
+def _build_concept_bundle(root: Path) -> tuple[dict[str, Any], dict[str, dict[str, str]], list[str], bool]:
     purpose, non_goals = _extract_goal_sections(root)
     decisions, your_calls, agent_qs = _extract_decisions_and_questions(root)
-    views, extra, boundaries = _extract_c4_views(root), _load_concept_views(root), _extract_boundaries(root)
+    views, all_nodes = _extract_c4_views_and_nodes(root)
+    extra, boundaries = _load_concept_views(root), _extract_boundaries(root)
+    has_custom_zones = bool(extra.get("zones"))
+    zones = extra.get("zones") or _default_zones(views)
+    zone_findings = project_zones_from_c4(zones, all_nodes) if has_custom_zones else []
     mat = extra.get("authority_matrix")
     stamp_authority_evidence(root, mat, {str(b["id"]) for b in boundaries if b.get("id")})
-    return {
+    data = {
         "schema": "lockstep.concept.v1", "repo": _repo_display_name(root), "purpose": purpose, "non_goals": non_goals,
-        "views": views, "zones": extra.get("zones") or _default_zones(views),
-        "workflow": extra.get("workflow"), "pipeline": extra.get("pipeline"), "authority_matrix": mat,
-        "glossary": _extract_glossary_items(root), "capabilities": _extract_capabilities(root),
+        "views": views, "zones": zones, "workflow": extra.get("workflow"), "pipeline": extra.get("pipeline"),
+        "authority_matrix": mat, "glossary": _extract_glossary_items(root), "capabilities": _extract_capabilities(root),
         "boundaries": boundaries, "decisions": decisions, "your_calls": your_calls, "agent_questions": agent_qs,
     }
+    if spec_payload := _extract_spectrum_payload(root): data["spectrum"] = spec_payload
+    return data, all_nodes, zone_findings, has_custom_zones
+
+
+def render_concept_data(root: Path) -> dict[str, Any]:
+    """Build the complete structured Concept & Architecture payload (4-tab views, `spectrum`, and `typed-graph/v1`)."""
+    return _build_concept_bundle(root)[0]
 
 
 def _format_capabilities_section(caps: list[dict[str, str]], boundaries: list[dict[str, Any]]) -> list[str]:
@@ -402,6 +398,8 @@ def render_markdown_from_data(data: dict[str, Any]) -> str:
         lines += ["", "## 3. Key Domain Terms", "", "| Term | Meaning |", "|---|---|", *[f"| `{g['term']}` | {g['definition'].replace('|', '/')} |" for g in data["glossary"][:20]]]
     lines += _format_capabilities_section(data["capabilities"], data["boundaries"])
     lines += _format_decisions_section(data["decisions"], data["your_calls"], data["agent_questions"])
+    if data.get("spectrum"):
+        lines += render_spectrum_markdown(data["spectrum"])
     return "\n".join(lines)
 
 
@@ -417,43 +415,41 @@ def write_concept_page(root: Path, output_rel: str) -> Path:
 
 def _isolated_node_findings(data: dict[str, Any]) -> list[str]:
     findings: list[str] = []
-    for view in data.get("views") or []:
-        if not isinstance(view, dict):
-            continue
+    for view in (v for v in (data.get("views") or []) if isinstance(v, dict)):
         graph = view.get("graph") or {}
         nodes, edges = graph.get("nodes") or [], graph.get("edges") or []
-        if len(nodes) <= 1:
-            continue
+        if len(nodes) <= 1: continue
         parents = {n.get("parent") for n in nodes if n.get("parent")}
         connected = {str(e.get(k) or "") for e in edges for k in ("source", "target")}
         vid = str(view.get("id") or view.get("title") or "view")
-        for n in nodes:
-            nid, parent = str(n.get("id") or ""), str(n.get("parent") or "")
-            if nid and nid not in connected and nid not in parents and (not parent or parent not in connected):
-                findings.append(f"isolated-concept-node    {vid}:{nid}  (0 connections in view; connect in docs/architecture/model.c4 or remove from view)")
+        findings.extend(
+            f"isolated-concept-node    {vid}:{nid}  (0 connections in view; connect in docs/architecture/model.c4 or remove from view)"
+            for n in nodes if (nid := str(n.get("id") or "")) and nid not in connected and nid not in parents
+            and (not (parent := str(n.get("parent") or "")) or parent not in connected)
+        )
     return findings
 
 
-def check_concept_page(root: Path, output_rel: str) -> list[str]:
-    """Return findings if `concept.md` or companion `concept.json` is missing, stale, or has isolated nodes."""
-    data = render_concept_data(root)
-    targets = [(output_rel, render_markdown_from_data(data)), (_json_output_rel(output_rel), json.dumps(data, indent=2, ensure_ascii=False) + "\n")]
+def check_concept_page(root: Path, output_rel: str, cfg: ConceptConfig | None = None) -> list[str]:
+    """Return findings if `concept.md` or `concept.json` is missing, stale, isolated, uncovered, or ungrounded."""
+    active = cfg or load_config(root)
+    data, all_nodes, zone_findings, has_custom_zones = _build_concept_bundle(root)
     findings: list[str] = []
-    for rel, expected in targets:
-        out = root / rel
-        if not out.is_file():
-            findings.append(f"missing-concept-page     {rel}  (run `lockstep concept render`)")
+    for rel, expected in ((output_rel, render_markdown_from_data(data)), (_json_output_rel(output_rel), json.dumps(data, indent=2, ensure_ascii=False) + "\n")):
+        if not (out := root / rel).is_file(): findings.append(f"missing-concept-page     {rel}  (run `lockstep concept render`)")
         elif out.read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n") != expected:
             findings.append(f"stale-concept-page       {rel}  (out of date with normative sources; run `lockstep concept render`)")
-    findings.extend(_isolated_node_findings(data))
-    findings.extend(check_concept_integrity(root, data))
+    findings.extend(_isolated_node_findings(data) + zone_findings + check_concept_integrity(
+        root, data, all_nodes, require_grounded_authority=active.require_grounded_authority,
+        require_c4_zone_coverage=active.require_c4_zone_coverage, zone_exclude_kinds=active.zone_exclude_kinds,
+        has_custom_zones=has_custom_zones,
+    ))
     return findings
 
 
 def _run_concept_check(root: Path, cfg: ConceptConfig) -> int:
-    findings = check_concept_page(root, cfg.output)
-    for line in findings:
-        print(line)
+    findings = check_concept_page(root, cfg.output, cfg)
+    for line in findings: print(line)
     rc = 1 if (findings and cfg.mode == "block") else 0
     print(f"RESULT concept findings={len(findings)} exit={rc}")
     return rc
@@ -461,12 +457,8 @@ def _run_concept_check(root: Path, cfg: ConceptConfig) -> int:
 
 def pre_push_check(root: Path) -> int:
     """Run `addons.concept-page` freshness check during `lockstep pre-push`."""
-    try:
-        cfg = load_config(root)
-        return 0 if cfg.mode == "off" else _run_concept_check(root, cfg)
-    except ValueError as err:
-        print(f"error: {err}", file=sys.stderr)
-        return 2
+    try: cfg = load_config(root); return 0 if cfg.mode == "off" else _run_concept_check(root, cfg)
+    except ValueError as err: print(f"error: {err}", file=sys.stderr); return 2
 
 
 def main(argv: list[str]) -> int:
@@ -481,12 +473,7 @@ def main(argv: list[str]) -> int:
             write_concept_page(ns.repo, cfg.output)
             print(f"wrote {cfg.output} and {_json_output_rel(cfg.output)}\nRESULT concept-render output={cfg.output} exit=0")
             return 0
-        if cfg.mode == "off":
-            print("concept: skipped (off)")
-            return 0
+        if cfg.mode == "off": print("concept: skipped (off)"); return 0
         return _run_concept_check(ns.repo, cfg)
-    except SystemExit as exc:
-        return int(exc.code or 0) if isinstance(exc.code, int) else 2
-    except ValueError as err:
-        print(f"error: {err}", file=sys.stderr)
-        return 2
+    except SystemExit as exc: return int(exc.code or 0) if isinstance(exc.code, int) else 2
+    except ValueError as err: print(f"error: {err}", file=sys.stderr); return 2
