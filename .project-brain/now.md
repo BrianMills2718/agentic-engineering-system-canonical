@@ -45,6 +45,7 @@
 
 ## Boundaries & parked work
 
+- **Cross-repo drift & shared ecosystem service registry (`Q73`, parked 2026-12-30):** Single-repo AES enforces contracts within one repository and cannot by itself detect when a new repository plans to duplicate live services already owned by sibling repositories (observed 2026-12-30 during live multi-repo dogfooding). Explicitly parked by Brian until single-repo greenfield and brownfield AES works cleanly; tracked in [docs/planning/open-questions.json](../docs/planning/open-questions.json).
 - **Machine-wide agent rules, ops scripts & background timers:** Moved to `code2-workspace` (December 2026).
 - **Retired 2026 prototype engine (`.aes/`, `cog`, `pcw`):** Preserved at git tag `v0.1.0` (`df14b9e04`, December 2026).
 - **Pre-2026-12-10 chronological history:** Preserved in git (`git show 559e8d376:.project-brain/now.md`).
@@ -52,4 +53,4 @@
 ## Next
 
 - Upgrade consumer repos (`personal-vps`, `thesis`, `claim-extraction`, plus `competence-sandbox` and `linguistic-core` once their active worktrees are clean) to the new post-`Q71` canonical pin with `addons.plan-fidelity.mode: off`.
-- Remaining active open question in `docs/planning/open-questions.json`: fresh-user default session hook loading (`Q25`).
+- Remaining active open questions in `docs/planning/open-questions.json`: fresh-user default session hook loading (`Q25`) and parked cross-repo drift / shared ecosystem service registry (`Q73`).

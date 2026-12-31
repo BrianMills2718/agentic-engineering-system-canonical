@@ -132,5 +132,8 @@ flowchart LR
 - 2026-12-28 — Enforced upfront planning, human-attention review packet (`plan-review`), and Semantic Spectrum glossary rung (`semantic-spectrum`)
 - 2026-12-27 — Lean zero-daemon local feedback triage (`lockstep feedback` add-on & `agent-feedback.v1`)
 
+**Open calls for you (1):**
+- **`Q73`**: Cross-repo drift and shared ecosystem service registry (parked)
+
 **Agent housekeeping questions (1):**
 - **`Q25`** *(owner: agent)*: Fresh-user default session hook loading and sync parity
