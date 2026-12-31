@@ -19,9 +19,11 @@ def _make_repo(tmp_path: Path, name: str, side_yaml: str, glossary_yaml: str | N
         (root / "docs" / "model" / "glossary.yaml").write_text(glossary_yaml, encoding="utf-8")
     if with_arch:
         (root / "docs" / "architecture").mkdir(parents=True, exist_ok=True)
-        (root / "docs" / "architecture" / "model.c4").write_text("model {}\n", encoding="utf-8")
+        (root / "docs" / "architecture" / "model.c4").write_text("specification { element container }\nmodel {\n  app = container 'App'\n}\n", encoding="utf-8")
     if with_specs:
-        (root / "openspec" / "specs" / "core").mkdir(parents=True, exist_ok=True)
+        spec_dir = root / "openspec" / "specs" / "core"
+        spec_dir.mkdir(parents=True, exist_ok=True)
+        (spec_dir / "spec.md").write_text("# core\n\n## Requirements\n\n### Requirement: Core works\n\n#### Scenario: Works\n", encoding="utf-8")
     return root
 
 
@@ -125,7 +127,7 @@ addons:
         "redefines-shared", "missing-definition", "invalid-kind", "missing-source",
         "near-duplicate", "alias-collision", "broken-link",
         "ambiguous-underdefined", "ambiguous-unknown-term",
-        "rung-no-reason", "rung-missing-artifact",
+        "rung-no-reason", "rung-empty-artifact",
     }.issubset(rules)
 
     # Warn mode reports findings but exits 0.

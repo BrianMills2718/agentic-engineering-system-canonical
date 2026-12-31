@@ -2,30 +2,34 @@
 
 ## Verbatim request
 
-"i am fine with this ... Design and build the single locked Example Table loop (spec format + pytest loader/enforcer + Before/After plan-review.md table + Dagu test-first locked stage) as one cohesive, enforced design" + "agent should review the actual output at scale, then provide compendiously enough context for the human to doublecheck while focusing more on quality."
+"am noticing that all these concept pages seem to have the glossary but not the other aspects of the semantic spectrum. is there a reason for that?" / "files must be justified in their existence (i.e. they can't just proliferate)" / "i want to do this '(1) fix single-repo AES anti-drift and Semantic Spectrum upward projections'"
 
 ## Deliverables
 
-- Add typed `SpecExample` contract in `src/lockstep/contracts.py` and Markdown scenario example-table parser + `spec_examples()` loader in `src/lockstep/plumbing/openspec_io.py` (strictly keeping core `<= 13,750` lines).
-- Enforce `unexecuted-example` in `src/lockstep/checks_domain/check_trace.py` so every scenario declaring an Example Table must be exercised by its `@pytest.mark.req` test.
-- Export `spec_examples` and tree-bound `record_example_result()` from `src/lockstep/checks_domain/pytest_plugin.py`.
-- Lock edits/deletions to existing spec Example Table rows as Tier 1 in `plan_review.py` and render `## Approved Spec Examples` + `## Output & Scale Check` in `docs/generated/plan-review.md` via `plan_workflow.py`.
-- Dogfood a real Example Table in `openspec/specs/check-trace/spec.md` with positive and negative-control tests.
+- Add strict leaf 1-behavior module `src/aes_addons/semantic_spectrum/spectrum_project.py` (`openspec/specs/spectrum-project/spec.md`) statically extracting and fail-closed verifying all 11 Semantic Spectrum rungs (with optional explicit `sources:` for language-agnostic repos and secret-safe TOML key-name-only schema extraction).
+- Wire `semantic_spectrum.py` to delegate rung verification to `spectrum_project.verify_rungs` and support optional `source`/`sources` on rung configs.
+- Wire `concept_page.py` to emit additive `"spectrum"` in `docs/generated/concept.json` (`lockstep.concept.v1`), render `## 6. Semantic Spectrum (Source-Projected)` in `docs/generated/concept.md`, auto-project `model.c4`-linked `zones[].nodes`, and enforce configurable `require_grounded_authority` (blocking `illustrative` cells and `policy_ref`-only `blocked` claims) and `require_c4_zone_coverage` (excluding external `system` nodes by default).
+- Generalize `check_docs.py` clean-folder checking with opt-in `docs.clean_folders` in `lockstep.yaml` (zero brownfield breakage, net `<= 0` core lines staying `<= 13,750`).
+- Dogfood on canonical (`lockstep.yaml` `docs.clean_folders`, grounded `docs/model/concept.yaml` with `model.c4` `nodes:`), add positive and negative-control tests (including Spec Example Table execution), and dry-verify read-only against live consumer repositories.
 
 ## Shortcuts / Left Out
 
-- Dagu locked acceptance-test stage on `personal-vps` (`coding-feature.yaml` + `pipeline_runner.py`) lands immediately after this canonical PR merges as Phase 2b.
+- `template/lockstep.yaml.jinja` `document_homes` trimming is left out of this PR to keep scope focused on Semantic Spectrum/Concept anti-drift and avoid breaking unrelated locked `starter-template` contracts.
+- `check_docs._check_glossary_coverage` intentionally keeps `docs/reference/glossary.md` auto-detection rather than mixing code-module filenames into domain `docs/model/glossary.yaml`.
+- Cross-repo service registry / cross-repo drift stays parked under `Q73`.
 
 ## Failure modes & controls
 
-- Agent marks `@pytest.mark.req` on an empty test while ignoring the spec's Example Table: refused mechanically by `check_trace` (`unexecuted-example`), verified by negative-control test.
-- Agent silently weakens an approved Example Table row: elevated to Tier 1 human approval by `plan_review.py`, verified by negative-control test.
-- Core line ceiling (`13,750`) exceeded: controlled by keeping review rendering in `src/aes_addons/semantic_spectrum/` and trimming verbose docstrings in touched core files.
+- Circular import or duplicate code between `concept_page.py`, `semantic_spectrum.py`, and `spectrum_project.py`: controlled by making `spectrum_project.py` a strict leaf module owning `parse_c4_model`, `stamp_authority_evidence`, and `check_concept_integrity`.
+- Secret leakage from `config/*.toml` into committed `concept.md`/`concept.json`: controlled by projecting TOML section and key names ONLY, never values, verified by negative-control test.
+- Unenforced `blocked` claims laundered via `docs/GOAL.md` or prose-only `illustrative` cells: refused by `unenforced-block-claim` and `ungrounded-authority-cell`, verified by negative-control tests.
+- Core line ceiling (`13,750`) or 500-line per-file cap exceeded: controlled by loop-compacting `checks_config.py`/`check_docs.py` (net `<= 0` core lines) and keeping every file `< 460` lines.
 
 ## Output & Scale Check
 
-- Checked all 579+ existing scenarios across `openspec/specs/` to verify zero false-positive table parses on existing prose specs, and verified the new dogfooded `check-trace` Example Table executes end-to-end via `spec_examples()` and renders cleanly inside `docs/generated/plan-review.md`.
+- Verified on canonical: all 11 Semantic Spectrum rungs render cleanly into `docs/generated/concept.md` (`## 6. Semantic Spectrum (Source-Projected)`) and `docs/generated/concept.json` (`8` active rungs, `3` skipped with reasons, `55` specs / `205` requirements / `582` scenarios / `6` locked examples / `206` links), canonical's own `docs/model/concept.yaml` grounded all `authority_matrix` cells and linked all `7` `model.c4` packages via `nodes:`, and `maintainability` passed with `0` findings (`<= 13,750` core lines and `< 2,500` add-on lines).
+- Dry-ran read-only against two live consumer repositories: caught `1` empty active `instances` rung plus `4` uncovered `model.c4` packages, `6` ungrounded authority cells, and `1` unenforced `blocked` claim on a greenfield consumer while cleanly excluding external `system` nodes, and produced `0` false positives (`RESULT docs findings=0 exit=0`) on an existing brownfield consumer.
 
 ## Decision
 
-- Source: Brian, 2026-12-30: "i am fine with this ... Design and build the single locked Example Table loop" (recorded in `docs/decisions/DECISIONS.md`).
+- Source: Brian, 2026-12-30: "i want to do this '(1) fix single-repo AES anti-drift and Semantic Spectrum upward projections'" (recorded in `docs/decisions/DECISIONS.md`).

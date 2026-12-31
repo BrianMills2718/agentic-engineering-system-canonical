@@ -1353,9 +1353,13 @@
   "zones": [
     {
       "id": "core_checks",
-      "title": "Core Checks & Projections",
+      "title": "Core Checks, CLI & Projections",
       "summary": "Enforces OpenSpec traceability, architecture layers, docs standards, and maintainability while auto-generating docs/INDEX.md and file catalogs.",
       "tone": "blue",
+      "nodes": [
+        "ls_cli",
+        "ls_checks"
+      ],
       "parts": [
         {
           "name": "Architecture & Layer Check (check_arch)",
@@ -1372,6 +1376,16 @@
         {
           "name": "Projections & Routing Index (project_docstrings, routing_index)",
           "role": "Generates docs/INDEX.md, docs/generated/files.md, and verified doc fact blocks from normative files."
+        },
+        {
+          "node": "ls_cli",
+          "name": "Lockstep CLI & shims",
+          "role": "Top-level CLI dispatchers, refresh orchestrator, verify runner, and compatibility shims"
+        },
+        {
+          "node": "ls_checks",
+          "name": "Checks domain",
+          "role": "Core 1-behavior commit checks, acyclic projections, routing index, and status reporting (lockstep.checks_domain)"
         }
       ],
       "links": [
@@ -1390,6 +1404,9 @@
       "title": "Guard & Session Hooks",
       "summary": "Runs on every agent file edit and session start to prevent direct edits to generated files, enforce spec-first creation, and diagnose consumer repo health.",
       "tone": "blue",
+      "nodes": [
+        "ls_guard"
+      ],
       "parts": [
         {
           "name": "Pre-Edit Guard (edit_guard, shell_targets)",
@@ -1402,6 +1419,11 @@
         {
           "name": "Consumer Setup & Health (init_repo, repo_doctor)",
           "role": "Installs native .githooks/, checks consumer pin alignment, and upgrades pinned canonical SHAs."
+        },
+        {
+          "node": "ls_guard",
+          "name": "Guard domain",
+          "role": "1-behavior PreToolUse edit guard, shell target parser, session start, init, and telemetry (lockstep.guard_domain)"
         }
       ],
       "links": [
@@ -1420,6 +1442,9 @@
       "title": "Offline Merge Gate (ship)",
       "summary": "Runs the repository's committed check suite, sprawl caps, privacy gate, and automatic doc regeneration before merging any pull request.",
       "tone": "orange",
+      "nodes": [
+        "ls_ship"
+      ],
       "parts": [
         {
           "name": "Ship Merge Runner (ship_merge, ship_fast_lane)",
@@ -1432,6 +1457,11 @@
         {
           "name": "Privacy & Contract Gates (privacy_gate, contract_lock, criteria_coverage)",
           "role": "Requires privacy check on public repos and verifies declared contracts and scenarios before merge."
+        },
+        {
+          "node": "ls_ship",
+          "name": "Ship domain",
+          "role": "1-behavior merge runner, gates, sprawl/budget checks, and regen (lockstep.ship_domain)"
         }
       ],
       "links": [
@@ -1448,12 +1478,17 @@
     {
       "id": "addons_plumbing",
       "title": "Optional Add-ons & Shared Plumbing",
-      "summary": "Switchable opt-in capabilities (Concept page, Plan Review, Boundary Guard, Feedback Triage, Worktree Cleanup) backed by zero-domain shared IO plumbing.",
+      "summary": "Switchable opt-in capabilities (Concept page, Plan Review, Semantic Spectrum, Boundary Guard, Feedback Triage, Worktree Cleanup) backed by zero-domain shared IO plumbing.",
       "tone": "slate",
+      "nodes": [
+        "ls_addons",
+        "ls_plumbing",
+        "ls_contracts"
+      ],
       "parts": [
         {
-          "name": "Human Oversight Add-ons (concept_page, plan_review, boundary_guard)",
-          "role": "Generates whole-repo Concept pages, branch plan-review packets, and declarative boundary allowlists."
+          "name": "Human Oversight Add-ons (concept_page, plan_review, boundary_guard, spectrum_project)",
+          "role": "Generates whole-repo Concept pages with 11-rung Semantic Spectrum projections, branch plan-review packets, and declarative boundary allowlists."
         },
         {
           "name": "Feedback & Cleanup Add-ons (feedback_triage, worktree_cleanup)",
@@ -1462,6 +1497,21 @@
         {
           "name": "Shared Plumbing & Contracts (plumbing/, contracts.py)",
           "role": "Single-owner YAML, git, AST, markdown, and receipt helpers with zero imports from domain layers."
+        },
+        {
+          "node": "ls_addons",
+          "name": "Optional add-ons",
+          "role": "Switchable add-ons: worktree_cleanup, plan_fidelity, full_checks, seams, feedback_triage, and semantic_spectrum (aes_addons)"
+        },
+        {
+          "node": "ls_plumbing",
+          "name": "Plumbing",
+          "role": "Pure shared IO, config, OpenSpec, layout, git, AST, symbol, sprawl, markdown, receipt, and hook helpers (zero domain imports)"
+        },
+        {
+          "node": "ls_contracts",
+          "name": "Contracts",
+          "role": "Shared stdlib-only data contracts, constants, and pure validators (lockstep.contracts)"
         }
       ],
       "links": [
@@ -1583,8 +1633,8 @@
             "level": "allowed",
             "label": "Allowed",
             "rule": "Agents can edit existing governed modules inside an isolated worktree when tests and layer rules pass.",
-            "test": "lockstep check arch + pytest",
-            "evidence_status": "illustrative"
+            "test": "src/lockstep/checks_domain/check_arch.py + .importlinter",
+            "evidence_status": "verified_ref"
           },
           {
             "level": "conditional",
@@ -1604,15 +1654,15 @@
             "level": "needs_brian",
             "label": "Needs Owner Approval",
             "rule": "Structural changes to GOAL.md, model.c4 boundaries, or weakening lockstep.yaml checks require an explicit human Source/decision in DECISIONS.md.",
-            "test": "addons.plan-review (Tier 1 provenance)",
-            "evidence_status": "illustrative"
+            "test": "src/aes_addons/semantic_spectrum/plan_review.py + tests/aes_addons/test_plan_review.py",
+            "evidence_status": "verified_ref"
           },
           {
             "level": "blocked",
             "label": "Must Use ship",
             "rule": "Direct merges to main are blocked; merges go through ship with full offline verify and privacy check.",
-            "test": "ship_merge.py + privacy_gate.py",
-            "evidence_status": "illustrative"
+            "test": "src/lockstep/ship_domain/ship_merge.py + src/lockstep/ship_domain/privacy_gate.py",
+            "evidence_status": "verified_ref"
           }
         ]
       },
@@ -1977,6 +2027,10 @@
       "summary": "Posts the `ship` pass/fail commit status to GitHub and configures the branch protection ruleset."
     },
     {
+      "name": "spectrum-project",
+      "summary": "Strict leaf module (`src/aes_addons/semantic_spectrum/spectrum_project.py`) that statically extracts and verifies all 11 Semantic Spectrum rungs from authori..."
+    },
+    {
       "name": "starter-template",
       "summary": "Copier starter template that creates a new Python repository pre-wired with 1-behavior layout, `docs/`, and Lockstep checks."
     },
@@ -2015,6 +2069,7 @@
   ],
   "boundaries": [],
   "decisions": [
+    "2026-12-30 — Single-repo anti-drift enforcement and upward 11-rung Semantic Spectrum projection (`spectrum_project`)",
     "2026-12-30 — Phase 2: Locked Spec-Example Table, executable pytest loader, and Output & Scale review section",
     "2026-12-30 — Phase 1 subtraction: retire dead LLM `plan-fidelity` verifier and unify `lockstep planning check`",
     "2026-12-30 — Core surgical bugfixes, cached budget enforcement, `worktree_cleanup` YAML ban, and faster default `verify` workers",
@@ -2023,8 +2078,7 @@
     "2026-12-30 — Four-tab human-first Concept & Architecture views (`docs/model/concept.yaml` -> `concept.json`)",
     "2026-12-30 — Three-stage Human Oversight add-ons: whole-repo Concept & Architecture page (`concept-page`) and declarative boundary allowlists (`boundary-guard`)",
     "2026-12-29 — Close Q71 7-day telemetry evaluation: drop noisy `Bash` guard heuristics and default `plan-fidelity` to `off`",
-    "2026-12-28 — Enforced upfront planning, human-attention review packet (`plan-review`), and Semantic Spectrum glossary rung (`semantic-spectrum`)",
-    "2026-12-27 — Lean zero-daemon local feedback triage (`lockstep feedback` add-on & `agent-feedback.v1`)"
+    "2026-12-28 — Enforced upfront planning, human-attention review packet (`plan-review`), and Semantic Spectrum glossary rung (`semantic-spectrum`)"
   ],
   "your_calls": [
     {
@@ -2052,5 +2106,542 @@
       "owner": "agent",
       "touches": []
     }
-  ]
+  ],
+  "spectrum": {
+    "mode": "block",
+    "active_count": 8,
+    "skipped_count": 3,
+    "rungs": [
+      {
+        "id": "glossary",
+        "title": "Glossary",
+        "enabled": true,
+        "reason": "",
+        "sources": [
+          "docs/model/glossary.yaml"
+        ],
+        "count": 10,
+        "summary": "10 project term(s)",
+        "items": [
+          {
+            "name": "lockstep",
+            "kind": "mechanism",
+            "detail": "The deterministic governance, traceability, check, hook, and projection toolkit in src/lockstep/.",
+            "source": "docs/model/glossary.yaml"
+          },
+          {
+            "name": "ship",
+            "kind": "mechanism",
+            "detail": "Local cross-platform merge runner that executes committed checks, sprawl budgets, privacy checks, deletion guards, and GitHub PR merge with zero LLM calls.",
+            "source": "docs/model/glossary.yaml"
+          },
+          {
+            "name": "side file",
+            "kind": "artifact",
+            "detail": "Committed repository configuration file lockstep.yaml declaring profile, check modes, guard modes, add-ons, governed folders, and projections.",
+            "source": "docs/model/glossary.yaml"
+          },
+          {
+            "name": "derived target",
+            "kind": "artifact",
+            "detail": "Generated file or marked block (such as docs/INDEX.md, docs/generated/files.md, .importlinter, or docs/generated/plan-review.md) rebuilt from editable source...",
+            "source": "docs/model/glossary.yaml"
+          },
+          {
+            "name": "check mode",
+            "kind": "concept",
+            "detail": "Committed enforcement level (block, warn, or off) assigned to an individual Lockstep check or add-on in lockstep.yaml.",
+            "source": "docs/model/glossary.yaml"
+          },
+          {
+            "name": "add-on",
+            "kind": "mechanism",
+            "detail": "Switchable optional behavior package under src/aes_addons/ governed by convention with its own 2,500-line budget so core Lockstep stays lean.",
+            "source": "docs/model/glossary.yaml"
+          },
+          {
+            "name": "file brief",
+            "kind": "mechanism",
+            "detail": "Opt-in once-per-session PreToolUse context handover (<=600 UTF-8 bytes) listing active governing DECISIONS.md titles and Implements requirement titles on all...",
+            "source": "docs/model/glossary.yaml"
+          },
+          {
+            "name": "contract lock",
+            "kind": "mechanism",
+            "detail": "Pre-push and ship guard refusing PRs that delete or weaken locked user-visible contract tests without explicit approval.",
+            "source": "docs/model/glossary.yaml"
+          },
+          {
+            "name": "feedback triage",
+            "kind": "mechanism",
+            "detail": "Offline add-on (lockstep feedback) labeling non-pass Lockstep and ship firings as true_catch, paperwork, or false_alarm against GOAL.md cut thresholds alongs...",
+            "source": "docs/model/glossary.yaml"
+          },
+          {
+            "name": "plan review",
+            "kind": "artifact",
+            "detail": "Auto-generated human-attention Markdown and Mermaid review packet (docs/generated/plan-review.md) projecting changed architecture diagrams, glossary diffs, a...",
+            "source": "docs/model/glossary.yaml"
+          }
+        ]
+      },
+      {
+        "id": "kinds",
+        "title": "Kinds",
+        "enabled": true,
+        "reason": "",
+        "sources": [
+          "docs/architecture/model.c4",
+          "docs/model/glossary.yaml"
+        ],
+        "count": 5,
+        "summary": "5 kind(s)",
+        "items": [
+          {
+            "name": "package",
+            "kind": "c4_element",
+            "source": "docs/architecture/model.c4"
+          },
+          {
+            "name": "behavior",
+            "kind": "c4_element",
+            "source": "docs/architecture/model.c4"
+          },
+          {
+            "name": "artifact",
+            "kind": "glossary_kind",
+            "source": "docs/model/glossary.yaml"
+          },
+          {
+            "name": "concept",
+            "kind": "glossary_kind",
+            "source": "docs/model/glossary.yaml"
+          },
+          {
+            "name": "mechanism",
+            "kind": "glossary_kind",
+            "source": "docs/model/glossary.yaml"
+          }
+        ]
+      },
+      {
+        "id": "domain_model",
+        "title": "Domain Model",
+        "enabled": false,
+        "reason": "Lockstep analyzes repository files statically without a persistent multi-entity database",
+        "sources": [],
+        "count": 0,
+        "summary": "Off: Lockstep analyzes repository files statically without a persistent multi-entity database",
+        "items": []
+      },
+      {
+        "id": "schema",
+        "title": "Schema",
+        "enabled": true,
+        "reason": "",
+        "sources": [
+          "src/lockstep/prior-art.schema.json",
+          "lockstep.yaml",
+          "docs/planning/open-questions.json"
+        ],
+        "count": 3,
+        "summary": "3 schema artifact(s)",
+        "items": [
+          {
+            "name": "prior-art.schema.json",
+            "kind": "json_schema",
+            "detail": "JSON Schema",
+            "source": "src/lockstep/prior-art.schema.json"
+          },
+          {
+            "name": "lockstep.yaml",
+            "kind": "schema",
+            "detail": "lockstep.side.v1",
+            "source": "lockstep.yaml"
+          },
+          {
+            "name": "open-questions.json",
+            "kind": "schema_version",
+            "detail": "1.0",
+            "source": "docs/planning/open-questions.json"
+          }
+        ]
+      },
+      {
+        "id": "rules",
+        "title": "Rules & Policies",
+        "enabled": true,
+        "reason": "",
+        "sources": [
+          "lockstep.yaml"
+        ],
+        "count": 9,
+        "summary": "9 enforced rule(s)",
+        "items": [
+          {
+            "name": "checks.docs",
+            "kind": "blocking_gate",
+            "detail": "block",
+            "source": "lockstep.yaml"
+          },
+          {
+            "name": "checks.layout",
+            "kind": "blocking_gate",
+            "detail": "block",
+            "source": "lockstep.yaml"
+          },
+          {
+            "name": "checks.maintainability",
+            "kind": "blocking_gate",
+            "detail": "block",
+            "source": "lockstep.yaml"
+          },
+          {
+            "name": "checks.seams",
+            "kind": "blocking_gate",
+            "detail": "block",
+            "source": "lockstep.yaml"
+          },
+          {
+            "name": "checks.trace",
+            "kind": "blocking_gate",
+            "detail": "block",
+            "source": "lockstep.yaml"
+          },
+          {
+            "name": "guard.derived_targets",
+            "kind": "blocking_gate",
+            "detail": "block",
+            "source": "lockstep.yaml"
+          },
+          {
+            "name": "guard.file_brief",
+            "kind": "blocking_gate",
+            "detail": "block",
+            "source": "lockstep.yaml"
+          },
+          {
+            "name": "guard.spec_first",
+            "kind": "blocking_gate",
+            "detail": "block",
+            "source": "lockstep.yaml"
+          },
+          {
+            "name": "maintainability.max_prod_lines",
+            "kind": "budget",
+            "detail": "13750",
+            "source": "lockstep.yaml"
+          }
+        ]
+      },
+      {
+        "id": "instances",
+        "title": "Concrete Instances",
+        "enabled": true,
+        "reason": "",
+        "sources": [
+          "openspec/specs/check-trace/spec.md",
+          "openspec/specs/spectrum-project/spec.md"
+        ],
+        "count": 6,
+        "summary": "6 concrete example(s)",
+        "items": [
+          {
+            "name": "check-trace/trace-refuses-an-unexecuted-scenario-example-table-and-passes-when-spec-examples-loads-it:Empty test body ignoring table",
+            "kind": "spec_example",
+            "detail": "unexecuted -> unexecuted-example",
+            "source": "openspec/specs/check-trace/spec.md"
+          },
+          {
+            "name": "check-trace/trace-refuses-an-unexecuted-scenario-example-table-and-passes-when-spec-examples-loads-it:Test loading table via spec_examples",
+            "kind": "spec_example",
+            "detail": "executed -> 0",
+            "source": "openspec/specs/check-trace/spec.md"
+          },
+          {
+            "name": "spectrum-project/active-rungs-extract-real-artifacts-and-fail-closed-when-empty-or-missing-sources:valid-spectrum",
+            "kind": "spec_example",
+            "detail": "all active rungs backed by real artifacts -> findings=0",
+            "source": "openspec/specs/spectrum-project/spec.md"
+          },
+          {
+            "name": "spectrum-project/active-rungs-extract-real-artifacts-and-fail-closed-when-empty-or-missing-sources:empty-c4-architecture",
+            "kind": "spec_example",
+            "detail": "architecture=on with empty model {} -> rung-empty-artifact:architecture",
+            "source": "openspec/specs/spectrum-project/spec.md"
+          },
+          {
+            "name": "spectrum-project/active-rungs-extract-real-artifacts-and-fail-closed-when-empty-or-missing-sources:missing-explicit-source",
+            "kind": "spec_example",
+            "detail": "simulation sources=[evals/missing.py] -> rung-missing-source:simulation",
+            "source": "openspec/specs/spectrum-project/spec.md"
+          },
+          {
+            "name": "spectrum-project/active-rungs-extract-real-artifacts-and-fail-closed-when-empty-or-missing-sources:empty-instances",
+            "kind": "spec_example",
+            "detail": "instances=on with 0 examples and 0 fixtures -> rung-empty-artifact:instances",
+            "source": "openspec/specs/spectrum-project/spec.md"
+          }
+        ]
+      },
+      {
+        "id": "architecture",
+        "title": "Architecture",
+        "enabled": true,
+        "reason": "",
+        "sources": [
+          "docs/architecture/model.c4"
+        ],
+        "count": 7,
+        "summary": "7 top component(s), 50 edge(s)",
+        "items": [
+          {
+            "name": "Lockstep CLI & shims",
+            "kind": "package",
+            "detail": "Top-level CLI dispatchers, refresh orchestrator, verify runner, and compatibility shims",
+            "source": "docs/architecture/model.c4"
+          },
+          {
+            "name": "Contracts",
+            "kind": "package",
+            "detail": "Shared stdlib-only data contracts, constants, and pure validators (lockstep.contracts)",
+            "source": "docs/architecture/model.c4"
+          },
+          {
+            "name": "Plumbing",
+            "kind": "package",
+            "detail": "Pure shared IO, config, OpenSpec, layout, git, AST, symbol, sprawl, markdown, receipt, and hook helpers (zero domain imports)",
+            "source": "docs/architecture/model.c4"
+          },
+          {
+            "name": "Checks domain",
+            "kind": "package",
+            "detail": "Core 1-behavior commit checks, acyclic projections, routing index, and status reporting (lockstep.checks_domain)",
+            "source": "docs/architecture/model.c4"
+          },
+          {
+            "name": "Guard domain",
+            "kind": "package",
+            "detail": "1-behavior PreToolUse edit guard, shell target parser, session start, init, and telemetry (lockstep.guard_domain)",
+            "source": "docs/architecture/model.c4"
+          },
+          {
+            "name": "Ship domain",
+            "kind": "package",
+            "detail": "1-behavior merge runner, gates, sprawl/budget checks, and regen (lockstep.ship_domain)",
+            "source": "docs/architecture/model.c4"
+          },
+          {
+            "name": "Optional add-ons",
+            "kind": "package",
+            "detail": "Switchable add-ons: worktree_cleanup, plan_fidelity, full_checks, seams, feedback_triage, and semantic_spectrum (aes_addons)",
+            "source": "docs/architecture/model.c4"
+          }
+        ]
+      },
+      {
+        "id": "behavior_models",
+        "title": "Behavior Models",
+        "enabled": false,
+        "reason": "Lockstep CLI and hook commands are single-pass runs without multi-step persisted lifecycles",
+        "sources": [],
+        "count": 0,
+        "summary": "Off: Lockstep CLI and hook commands are single-pass runs without multi-step persisted lifecycles",
+        "items": []
+      },
+      {
+        "id": "interface_contracts",
+        "title": "Interface Contracts",
+        "enabled": true,
+        "reason": "",
+        "sources": [
+          "src/lockstep/contracts.py",
+          "pyproject.toml"
+        ],
+        "count": 6,
+        "summary": "6 interface contract(s)",
+        "items": [
+          {
+            "name": "contracts",
+            "kind": "python_seam",
+            "detail": "exports: GeneratedPaths, ConfigError, TimedCheck, SpecExample, outside_fences, first_sentence, parse_check_settings",
+            "source": "src/lockstep/contracts.py"
+          },
+          {
+            "name": "aes-worktree-cleanup",
+            "kind": "cli_script",
+            "detail": "aes_addons.worktree_cleanup.worktree_sweep:main",
+            "source": "pyproject.toml"
+          },
+          {
+            "name": "lockstep",
+            "kind": "cli_script",
+            "detail": "lockstep.cli:cli",
+            "source": "pyproject.toml"
+          },
+          {
+            "name": "lockstep-hook",
+            "kind": "cli_script",
+            "detail": "lockstep.guard_domain.edit_guard:main",
+            "source": "pyproject.toml"
+          },
+          {
+            "name": "ship",
+            "kind": "cli_script",
+            "detail": "lockstep.ship_domain.ship_merge:main",
+            "source": "pyproject.toml"
+          },
+          {
+            "name": "ship-ruleset",
+            "kind": "cli_script",
+            "detail": "lockstep.ship_domain.ship_status:ruleset_main",
+            "source": "pyproject.toml"
+          }
+        ]
+      },
+      {
+        "id": "executable_specs",
+        "title": "Executable Specs",
+        "enabled": true,
+        "reason": "",
+        "sources": [
+          "openspec/specs/"
+        ],
+        "count": 20,
+        "summary": "55 spec(s), 205 req(s), 582 scenario(s), 6 example(s), 206 link(s)",
+        "items": [
+          {
+            "name": "boundary-guard",
+            "kind": "spec",
+            "detail": "openspec/specs/boundary-guard/spec.md",
+            "source": "openspec/specs/boundary-guard/spec.md"
+          },
+          {
+            "name": "check-arch",
+            "kind": "spec",
+            "detail": "openspec/specs/check-arch/spec.md",
+            "source": "openspec/specs/check-arch/spec.md"
+          },
+          {
+            "name": "check-changed",
+            "kind": "spec",
+            "detail": "openspec/specs/check-changed/spec.md",
+            "source": "openspec/specs/check-changed/spec.md"
+          },
+          {
+            "name": "check-core-model",
+            "kind": "spec",
+            "detail": "openspec/specs/check-core-model/spec.md",
+            "source": "openspec/specs/check-core-model/spec.md"
+          },
+          {
+            "name": "check-docmeta",
+            "kind": "spec",
+            "detail": "openspec/specs/check-docmeta/spec.md",
+            "source": "openspec/specs/check-docmeta/spec.md"
+          },
+          {
+            "name": "check-docs",
+            "kind": "spec",
+            "detail": "openspec/specs/check-docs/spec.md",
+            "source": "openspec/specs/check-docs/spec.md"
+          },
+          {
+            "name": "check-instructions",
+            "kind": "spec",
+            "detail": "openspec/specs/check-instructions/spec.md",
+            "source": "openspec/specs/check-instructions/spec.md"
+          },
+          {
+            "name": "check-layout",
+            "kind": "spec",
+            "detail": "openspec/specs/check-layout/spec.md",
+            "source": "openspec/specs/check-layout/spec.md"
+          },
+          {
+            "name": "check-maintainability",
+            "kind": "spec",
+            "detail": "openspec/specs/check-maintainability/spec.md",
+            "source": "openspec/specs/check-maintainability/spec.md"
+          },
+          {
+            "name": "check-seams",
+            "kind": "spec",
+            "detail": "openspec/specs/check-seams/spec.md",
+            "source": "openspec/specs/check-seams/spec.md"
+          },
+          {
+            "name": "check-show",
+            "kind": "spec",
+            "detail": "openspec/specs/check-show/spec.md",
+            "source": "openspec/specs/check-show/spec.md"
+          },
+          {
+            "name": "check-sources",
+            "kind": "spec",
+            "detail": "openspec/specs/check-sources/spec.md",
+            "source": "openspec/specs/check-sources/spec.md"
+          },
+          {
+            "name": "check-suppressions",
+            "kind": "spec",
+            "detail": "openspec/specs/check-suppressions/spec.md",
+            "source": "openspec/specs/check-suppressions/spec.md"
+          },
+          {
+            "name": "check-test-first",
+            "kind": "spec",
+            "detail": "openspec/specs/check-test-first/spec.md",
+            "source": "openspec/specs/check-test-first/spec.md"
+          },
+          {
+            "name": "check-trace",
+            "kind": "spec",
+            "detail": "openspec/specs/check-trace/spec.md",
+            "source": "openspec/specs/check-trace/spec.md"
+          },
+          {
+            "name": "concept-page",
+            "kind": "spec",
+            "detail": "openspec/specs/concept-page/spec.md",
+            "source": "openspec/specs/concept-page/spec.md"
+          },
+          {
+            "name": "contract-lock",
+            "kind": "spec",
+            "detail": "openspec/specs/contract-lock/spec.md",
+            "source": "openspec/specs/contract-lock/spec.md"
+          },
+          {
+            "name": "criteria-coverage",
+            "kind": "spec",
+            "detail": "openspec/specs/criteria-coverage/spec.md",
+            "source": "openspec/specs/criteria-coverage/spec.md"
+          },
+          {
+            "name": "edit-guard",
+            "kind": "spec",
+            "detail": "openspec/specs/edit-guard/spec.md",
+            "source": "openspec/specs/edit-guard/spec.md"
+          },
+          {
+            "name": "feedback-triage",
+            "kind": "spec",
+            "detail": "openspec/specs/feedback-triage/spec.md",
+            "source": "openspec/specs/feedback-triage/spec.md"
+          }
+        ]
+      },
+      {
+        "id": "simulation",
+        "title": "Simulation / Evals",
+        "enabled": false,
+        "reason": "Lockstep verifies software repositories directly rather than simulating an external system",
+        "sources": [],
+        "count": 0,
+        "summary": "Off: Lockstep verifies software repositories directly rather than simulating an external system",
+        "items": []
+      }
+    ]
+  }
 }

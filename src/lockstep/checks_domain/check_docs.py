@@ -1,6 +1,6 @@
 """Documentation standards and relative Markdown link check (`lockstep check docs`).
 
-Status: Active on Windows and Linux; enforces `docs/` structure, links, grounded `Human Follow-Ups` items, silent `trace: off` opt-out guards when `openspec/specs/` exists, glossary coverage of `model.c4` modules, and per-file `Status:` review (including hyphenated paths).
+Status: Active on Windows and Linux; enforces `docs/` structure (including configurable `docs.clean_folders` anti-proliferation rules), links, grounded `Human Follow-Ups` items, silent `trace: off` opt-out guards when `openspec/specs/` exists, glossary coverage of `model.c4` modules, and per-file `Status:` review (including hyphenated paths).
 
 Implements: check-docs/docs-check-enforces-standard-docs-layout-and-clean-architecture-folder
 Implements: check-docs/docs-check-forbids-wiki-folder-in-software-repositories
@@ -85,24 +85,21 @@ def _non_ignored_files(root: Path, *paths: str) -> list[str]:
     return sorted(found)
 
 
+def _check_clean_folder(root: Path, folder: str, allowed_exact: set[str], allowed_exts: set[str], kind: str, hint: str) -> list[Finding]:
+    if not (root / folder).is_dir(): return []
+    prefix = f"{folder}/"
+    return [Finding(kind, rel, f"unexpected file inside `{prefix}` ({hint}); allow `{sub}` in lockstep.yaml or consolidate it")
+            for rel in _non_ignored_files(root, folder) if (sub := rel.removeprefix(prefix)) not in allowed_exact and Path(sub).suffix.lower() not in allowed_exts]
+
+
 def _check_required_and_architecture(root: Path, cfg: DocsConfig) -> list[Finding]:
-    """Check required standard `docs/` files and ensure `docs/architecture/` and `docs/decisions/` stay clean."""
-    findings = [
-        Finding("missing_required_doc", rel, f"required standard document `{rel}` is missing; create it or customize `docs.required_files` in lockstep.yaml")
-        for rel in cfg.required_files if not (root / rel).is_file()
-    ]
-    if (root / "docs" / "architecture").is_dir():
-        allowed_extra = set(cfg.architecture_allow_extra)
-        for rel in _non_ignored_files(root, "docs/architecture"):
-            sub = rel.removeprefix("docs/architecture/")
-            if sub != "arc42.md" and Path(sub).suffix.lower() not in _DIAGRAM_EXTS and sub not in allowed_extra:
-                findings.append(Finding("extra_architecture_doc", rel, f"unexpected file inside `docs/architecture/` (only `arc42.md` and diagrams `*.c4`/`*.mmd`/`*.puml` belong here); consolidate into `docs/architecture/arc42.md` or allow `{sub}` in `docs.architecture_allow_extra` in lockstep.yaml"))
-    if (root / "docs" / "decisions").is_dir():
-        allowed_dec = set(cfg.decisions_allow_extra)
-        for rel in _non_ignored_files(root, "docs/decisions"):
-            sub = rel.removeprefix("docs/decisions/")
-            if sub != "DECISIONS.md" and sub not in allowed_dec:
-                findings.append(Finding("extra_decision_doc", rel, f"unexpected file inside `docs/decisions/` (keep one uniform living `DECISIONS.md`); fold into `docs/decisions/DECISIONS.md` or allow `{sub}` in `docs.decisions_allow_extra` in lockstep.yaml"))
+    """Check required standard `docs/` files, single-owner `architecture/` & `decisions/`, and `docs.clean_folders`."""
+    findings = [Finding("missing_required_doc", rel, f"required standard document `{rel}` is missing; create it or customize `docs.required_files` in lockstep.yaml")
+                for rel in cfg.required_files if not (root / rel).is_file()]
+    findings += _check_clean_folder(root, "docs/architecture", {"arc42.md", *cfg.architecture_allow_extra}, set(_DIAGRAM_EXTS), "extra_architecture_doc", "only `arc42.md` and diagrams belong here; see `docs.architecture_allow_extra`")
+    findings += _check_clean_folder(root, "docs/decisions", {"DECISIONS.md", *cfg.decisions_allow_extra}, set(), "extra_decision_doc", "keep one uniform living `DECISIONS.md`; see `docs.decisions_allow_extra`")
+    for folder, pats in sorted(cfg.clean_folders.items()):
+        findings += _check_clean_folder(root, folder, {p for p in pats if not p.startswith("*.")}, {p[1:].lower() for p in pats if p.startswith("*.")}, "extra_folder_doc", f"governed by `docs.clean_folders[{folder!r}]`")
     return findings
 
 

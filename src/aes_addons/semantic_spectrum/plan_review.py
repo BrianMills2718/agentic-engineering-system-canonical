@@ -1,6 +1,6 @@
 """Proportional Human-Attention Review Packet (`docs/generated/plan-review.md`) and two-tier committed provenance gate.
 
-Status: Active opt-in add-on (`addons.plan-review`, default `off`, `block` on canonical); opens `docs/generated/plan-review.md` with a plain-English `What to check` executive summary, `Approved Spec Examples`, `Output & Scale Check`, and focused zoomed `model.c4` view (>8 nodes), locks modified/removed spec Example Table rows as Tier 1, stays silent on tiny fixes, and fails closed on invalid `--base` or missing provenance.
+Status: Active opt-in add-on (`addons.plan-review`, default `off`, `block` on canonical); opens `docs/generated/plan-review.md` with a plain-English `What to check` executive summary, `Approved Spec Examples`, `Output & Scale Check`, active Semantic Spectrum rungs (with optional `sources:`), and focused zoomed `model.c4` view (>8 nodes), locks modified/removed spec Example Table rows as Tier 1, stays silent on tiny fixes, and fails closed on invalid `--base` or missing provenance.
 
 Implements: plan-review/proportional-plan-review-renders-colorblind-safe-diff-diagrams-and-enforces-two-tier-committed-provenance
 """
@@ -398,7 +398,7 @@ def _render_packet(
     if linked_oq:
         lines += ["## Linked Open Questions", *[f"- **{qid}:** {short}" for qid, short in linked_oq], ""]
     if spec_cfg.rungs:
-        lines += ["## Active Semantic Spectrum Rungs", f"- {', '.join(r for r, (on, _) in sorted(spec_cfg.rungs.items()) if on)}", ""]
+        lines += ["## Active Semantic Spectrum Rungs", f"- {', '.join(r for r, (on, *_) in sorted(spec_cfg.rungs.items()) if on)}", ""]
     return "\n".join(lines)
 
 

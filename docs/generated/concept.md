@@ -108,6 +108,7 @@ flowchart LR
 - **`ship-regen`**: Rebuilds and commits stale generated files before merging, refusing if anything hand-written changed.
 - **`ship-sprawl`**: Enforces file size caps, unused-code blocks, and total production line budgets before merging.
 - **`ship-status`**: Posts the `ship` pass/fail commit status to GitHub and configures the branch protection ruleset.
+- **`spectrum-project`**: Strict leaf module (`src/aes_addons/semantic_spectrum/spectrum_project.py`) that statically extracts and verifies all 11 Semantic Spectrum rungs from authori...
 - **`starter-template`**: Copier starter template that creates a new Python repository pre-wired with 1-behavior layout, `docs/`, and Lockstep checks.
 - **`status-report`**: Reports which requirements are implemented, tested, and passing at the current commit, and writes `docs/status.md`.
 - **`worktree-gitlane`**: Checks whether a git worktree's branch is already merged and safely deletes finished local branches with a restore log.
@@ -121,6 +122,7 @@ flowchart LR
 ## 5. Accepted Decisions & Open Questions
 
 **Recent accepted decisions (`docs/decisions/DECISIONS.md`):**
+- 2026-12-30 — Single-repo anti-drift enforcement and upward 11-rung Semantic Spectrum projection (`spectrum_project`)
 - 2026-12-30 — Phase 2: Locked Spec-Example Table, executable pytest loader, and Output & Scale review section
 - 2026-12-30 — Phase 1 subtraction: retire dead LLM `plan-fidelity` verifier and unify `lockstep planning check`
 - 2026-12-30 — Core surgical bugfixes, cached budget enforcement, `worktree_cleanup` YAML ban, and faster default `verify` workers
@@ -130,10 +132,74 @@ flowchart LR
 - 2026-12-30 — Three-stage Human Oversight add-ons: whole-repo Concept & Architecture page (`concept-page`) and declarative boundary allowlists (`boundary-guard`)
 - 2026-12-29 — Close Q71 7-day telemetry evaluation: drop noisy `Bash` guard heuristics and default `plan-fidelity` to `off`
 - 2026-12-28 — Enforced upfront planning, human-attention review packet (`plan-review`), and Semantic Spectrum glossary rung (`semantic-spectrum`)
-- 2026-12-27 — Lean zero-daemon local feedback triage (`lockstep feedback` add-on & `agent-feedback.v1`)
 
 **Open calls for you (1):**
 - **`Q73`**: Cross-repo drift and shared ecosystem service registry (parked)
 
 **Agent housekeeping questions (1):**
 - **`Q25`** *(owner: agent)*: Fresh-user default session hook loading and sync parity
+
+
+## 6. Semantic Spectrum (Source-Projected)
+
+| Rung | State | Authoritative Sources | Summary |
+| --- | --- | --- | --- |
+| **Glossary** (`glossary`) | Active | `docs/model/glossary.yaml` | 10 project term(s) |
+| **Kinds** (`kinds`) | Active | `docs/architecture/model.c4`, `docs/model/glossary.yaml` | 5 kind(s) |
+| **Domain Model** (`domain_model`) | Off | — | Off: Lockstep analyzes repository files statically without a persistent multi-entity database |
+| **Schema** (`schema`) | Active | `src/lockstep/prior-art.schema.json`, `lockstep.yaml`, `docs/planning/open-questions.json` | 3 schema artifact(s) |
+| **Rules & Policies** (`rules`) | Active | `lockstep.yaml` | 9 enforced rule(s) |
+| **Concrete Instances** (`instances`) | Active | `openspec/specs/check-trace/spec.md`, `openspec/specs/spectrum-project/spec.md` | 6 concrete example(s) |
+| **Architecture** (`architecture`) | Active | `docs/architecture/model.c4` | 7 top component(s), 50 edge(s) |
+| **Behavior Models** (`behavior_models`) | Off | — | Off: Lockstep CLI and hook commands are single-pass runs without multi-step persisted lifecycles |
+| **Interface Contracts** (`interface_contracts`) | Active | `src/lockstep/contracts.py`, `pyproject.toml` | 6 interface contract(s) |
+| **Executable Specs** (`executable_specs`) | Active | `openspec/specs/` | 55 spec(s), 205 req(s), 582 scenario(s), 6 example(s), 206 link(s) |
+| **Simulation / Evals** (`simulation`) | Off | — | Off: Lockstep verifies software repositories directly rather than simulating an external system |
+
+**Kinds** (`kinds`):
+- `package` *(`docs/architecture/model.c4`)*
+- `behavior` *(`docs/architecture/model.c4`)*
+- `artifact` *(`docs/model/glossary.yaml`)*
+- `concept` *(`docs/model/glossary.yaml`)*
+- `mechanism` *(`docs/model/glossary.yaml`)*
+
+**Schema** (`schema`):
+- `prior-art.schema.json` — JSON Schema *(`src/lockstep/prior-art.schema.json`)*
+- `lockstep.yaml` — lockstep.side.v1 *(`lockstep.yaml`)*
+- `open-questions.json` — 1.0 *(`docs/planning/open-questions.json`)*
+
+**Rules & Policies** (`rules`):
+- `checks.docs` — block *(`lockstep.yaml`)*
+- `checks.layout` — block *(`lockstep.yaml`)*
+- `checks.maintainability` — block *(`lockstep.yaml`)*
+- `checks.seams` — block *(`lockstep.yaml`)*
+- `checks.trace` — block *(`lockstep.yaml`)*
+- `guard.derived_targets` — block *(`lockstep.yaml`)*
+- `guard.file_brief` — block *(`lockstep.yaml`)*
+- `guard.spec_first` — block *(`lockstep.yaml`)*
+
+**Concrete Instances** (`instances`):
+- `check-trace/trace-refuses-an-unexecuted-scenario-example-table-and-passes-when-spec-examples-loads-it:Empty test body ignoring table` — unexecuted -> unexecuted-example *(`openspec/specs/check-trace/spec.md`)*
+- `check-trace/trace-refuses-an-unexecuted-scenario-example-table-and-passes-when-spec-examples-loads-it:Test loading table via spec_examples` — executed -> 0 *(`openspec/specs/check-trace/spec.md`)*
+- `spectrum-project/active-rungs-extract-real-artifacts-and-fail-closed-when-empty-or-missing-sources:valid-spectrum` — all active rungs backed by real artifacts -> findings=0 *(`openspec/specs/spectrum-project/spec.md`)*
+- `spectrum-project/active-rungs-extract-real-artifacts-and-fail-closed-when-empty-or-missing-sources:empty-c4-architecture` — architecture=on with empty model {} -> rung-empty-artifact:architecture *(`openspec/specs/spectrum-project/spec.md`)*
+- `spectrum-project/active-rungs-extract-real-artifacts-and-fail-closed-when-empty-or-missing-sources:missing-explicit-source` — simulation sources=[evals/missing.py] -> rung-missing-source:simulation *(`openspec/specs/spectrum-project/spec.md`)*
+- `spectrum-project/active-rungs-extract-real-artifacts-and-fail-closed-when-empty-or-missing-sources:empty-instances` — instances=on with 0 examples and 0 fixtures -> rung-empty-artifact:instances *(`openspec/specs/spectrum-project/spec.md`)*
+
+**Interface Contracts** (`interface_contracts`):
+- `contracts` — exports: GeneratedPaths, ConfigError, TimedCheck, SpecExample, outside_fences, first_sentence, parse_check_settings *(`src/lockstep/contracts.py`)*
+- `aes-worktree-cleanup` — aes_addons.worktree_cleanup.worktree_sweep:main *(`pyproject.toml`)*
+- `lockstep` — lockstep.cli:cli *(`pyproject.toml`)*
+- `lockstep-hook` — lockstep.guard_domain.edit_guard:main *(`pyproject.toml`)*
+- `ship` — lockstep.ship_domain.ship_merge:main *(`pyproject.toml`)*
+- `ship-ruleset` — lockstep.ship_domain.ship_status:ruleset_main *(`pyproject.toml`)*
+
+**Executable Specs** (`executable_specs`):
+- `boundary-guard` — openspec/specs/boundary-guard/spec.md *(`openspec/specs/boundary-guard/spec.md`)*
+- `check-arch` — openspec/specs/check-arch/spec.md *(`openspec/specs/check-arch/spec.md`)*
+- `check-changed` — openspec/specs/check-changed/spec.md *(`openspec/specs/check-changed/spec.md`)*
+- `check-core-model` — openspec/specs/check-core-model/spec.md *(`openspec/specs/check-core-model/spec.md`)*
+- `check-docmeta` — openspec/specs/check-docmeta/spec.md *(`openspec/specs/check-docmeta/spec.md`)*
+- `check-docs` — openspec/specs/check-docs/spec.md *(`openspec/specs/check-docs/spec.md`)*
+- `check-instructions` — openspec/specs/check-instructions/spec.md *(`openspec/specs/check-instructions/spec.md`)*
+- `check-layout` — openspec/specs/check-layout/spec.md *(`openspec/specs/check-layout/spec.md`)*

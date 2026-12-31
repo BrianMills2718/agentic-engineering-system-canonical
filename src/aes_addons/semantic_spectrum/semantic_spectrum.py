@@ -1,6 +1,6 @@
 """Semantic Spectrum rung and two-layer glossary checker (`lockstep spectrum check|terms`).
 
-Status: Active opt-in add-on (`addons.semantic-spectrum`, default `off`, `block` on canonical); validates declared spectrum rungs, shares add-on config loading and spec-example/output-check rendering with `plan_review`, enforces deterministic glossary rules against the shared AES vocabulary, and validates `docs/model/concept.yaml` referential integrity and `evidence_status` provenance.
+Status: Active opt-in add-on (`addons.semantic-spectrum`, default `off`, `block` on canonical); delegates all 11 Semantic Spectrum rung verifications (including optional explicit `sources:`) to `spectrum_project.extract_spectrum`, shares add-on config loading and spec-example/output-check rendering with `plan_review`, and enforces deterministic glossary rules against the shared AES vocabulary.
 
 Implements: semantic-spectrum/semantic-spectrum-validates-declared-project-rungs-and-enforces-two-layer-glossary-integrity
 """
@@ -15,6 +15,7 @@ import re
 import sys
 from typing import Any
 
+from aes_addons.semantic_spectrum.spectrum_project import extract_spectrum
 from lockstep.plumbing.config_io import load_lockstep_yaml, parse_yaml_mapping
 from lockstep.plumbing.git_io import git_read
 from lockstep.plumbing.openspec_io import scenario_examples, scenario_examples_from_text
@@ -49,7 +50,7 @@ _SHARED_BASE: tuple[tuple[str, str, str, tuple[str, ...]], ...] = (
 class SpectrumConfig:
     mode: str
     glossary_path: str
-    rungs: dict[str, tuple[bool, str]]
+    rungs: dict[str, tuple[bool, str, tuple[str, ...]]]
 
 
 @dataclass(frozen=True)
@@ -81,30 +82,49 @@ def _parse_mode(raw: object) -> str:
     raise ValueError(f"addons.semantic-spectrum.mode must be off, warn, or block (got {raw!r})")
 
 
-def _parse_rung_entry(name: str, val: object) -> tuple[bool, str]:
+def _parse_rung_sources(name: str, raw: object) -> tuple[str, ...]:
+    if raw is None:
+        return ()
+    items = [raw] if isinstance(raw, str) else raw
+    if not isinstance(items, list) or not all(isinstance(x, str) and x.strip() for x in items):
+        raise ValueError(f"addons.semantic-spectrum.rungs.{name}.sources must be a non-empty list of repo-relative paths")
+    out: list[str] = []
+    for item in items:
+        clean = item.strip().replace("\\", "/")
+        p = Path(clean)
+        if p.is_absolute() or clean.startswith("/") or ".." in p.parts:
+            raise ValueError(f"addons.semantic-spectrum.rungs.{name}.sources entry {item!r} must be repo-relative without '..'")
+        out.append(clean.rstrip("/"))
+    return tuple(out)
+
+
+def _parse_rung_entry(name: str, val: object) -> tuple[bool, str, tuple[str, ...]]:
     if val is True or (isinstance(val, str) and val.strip().lower() == "on"):
-        return True, ""
+        return True, "", ()
     if val is False or (isinstance(val, str) and val.strip().lower() == "off"):
-        return False, ""
+        return False, "", ()
     if isinstance(val, str):
         low = val.strip().lower()
         if low.startswith("off:"):
-            return False, val.strip()[4:].strip()
+            return False, val.strip()[4:].strip(), ()
         if low.startswith("on:"):
-            return True, val.strip()[3:].strip()
+            return True, val.strip()[3:].strip(), ()
     if isinstance(val, dict):
+        if extra := sorted(set(val) - {"enabled", "reason", "source", "sources"}):
+            raise ValueError(f"addons.semantic-spectrum.rungs.{name} has unknown key(s): {', '.join(extra)}")
         en = val.get("enabled")
         if isinstance(en, bool):
-            return en, str(val.get("reason") or "").strip()
-    raise ValueError(f"addons.semantic-spectrum.rungs.{name} must be on, 'off: <reason>', or {{enabled: bool, reason: str}}")
+            raw_srcs = val.get("sources") if "sources" in val else val.get("source")
+            return en, str(val.get("reason") or "").strip(), _parse_rung_sources(name, raw_srcs)
+    raise ValueError(f"addons.semantic-spectrum.rungs.{name} must be on, 'off: <reason>', or {{enabled: bool, reason?: str, sources?: [str]}}")
 
 
-def _parse_rungs(raw_rungs: Any) -> dict[str, tuple[bool, str]]:
+def _parse_rungs(raw_rungs: Any) -> dict[str, tuple[bool, str, tuple[str, ...]]]:
     if raw_rungs is None:
         return {}
     if not isinstance(raw_rungs, dict):
         raise ValueError("lockstep.yaml: addons.semantic-spectrum.rungs must be a mapping")
-    rungs: dict[str, tuple[bool, str]] = {}
+    rungs: dict[str, tuple[bool, str, tuple[str, ...]]] = {}
     for rname, rval in raw_rungs.items():
         if str(rname) not in SPECTRUM_RUNGS:
             raise ValueError(f"lockstep.yaml: unknown spectrum rung {rname!r}; allowed: {', '.join(SPECTRUM_RUNGS)}")
@@ -144,19 +164,8 @@ def load_config(root: Path) -> SpectrumConfig:
 
 
 def _check_rungs(root: Path, cfg: SpectrumConfig) -> list[Finding]:
-    findings: list[Finding] = []
-    for rname, (enabled, reason) in sorted(cfg.rungs.items()):
-        if not enabled:
-            if not reason:
-                findings.append(Finding("rung-no-reason", rname, "skipped rung must declare a one-line reason"))
-            continue
-        if rname == "glossary" and not (root / cfg.glossary_path).is_file():
-            findings.append(Finding("rung-missing-artifact", rname, f"active glossary rung missing {cfg.glossary_path}"))
-        elif rname == "architecture" and not list((root / "docs" / "architecture").glob("*.c4")):
-            findings.append(Finding("rung-missing-artifact", rname, "active architecture rung missing docs/architecture/*.c4"))
-        elif rname == "executable_specs" and not (root / "openspec" / "specs").is_dir():
-            findings.append(Finding("rung-missing-artifact", rname, "active executable_specs rung missing openspec/specs/"))
-    return findings
+    _, raw_findings = extract_spectrum(root, cfg.mode, cfg.glossary_path, cfg.rungs)
+    return [Finding(rule, target, reason) for rule, target, reason in raw_findings]
 
 
 def load_glossary_raw(path: Path) -> dict[str, Any]:
@@ -331,61 +340,6 @@ def pre_push_check(root: Path) -> int:
     except ValueError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
-
-
-_AUTH_LEVELS = frozenset({"allowed", "conditional", "needs_brian", "blocked"})
-_REPO_PATH_RE = re.compile(r"(?<![A-Za-z0-9_./-])(?:src|tests|apps|host|scripts|template|openspec|docs)/[A-Za-z0-9_./-]+")
-
-
-def stamp_authority_evidence(root: Path, mat: Any, active_bnds: set[str]) -> list[str]:
-    """Validate authority_matrix columns/levels/references and stamp `evidence_status` on each cell."""
-    if not isinstance(mat, dict):
-        return []
-    actions, actors, findings = mat.get("actions") or [], mat.get("actors") or [], []
-    for actor in actors:
-        if not isinstance(actor, dict):
-            continue
-        aname, cells = str(actor.get("name") or "?"), actor.get("cells") or []
-        if len(cells) != len(actions):
-            findings.append(f"broken-concept-ref       authority_matrix:{aname}  ({len(cells)} cells != {len(actions)} actions)")
-        for idx, cell in enumerate(cells):
-            if not isinstance(cell, dict):
-                continue
-            lv = str(cell.get("level") or "")
-            if lv not in _AUTH_LEVELS:
-                findings.append(f"broken-concept-ref       authority_matrix:{aname}[{idx}]  (invalid level {lv!r})")
-            bref = str(cell.get("boundary_ref") or "").strip()
-            refs = _REPO_PATH_RE.findall(str(cell.get("test") or ""))
-            missing = [p for p in refs if not (root / p.rstrip(".,;:)")).exists()]
-            if bref and bref not in active_bnds:
-                findings.append(f"broken-concept-ref       authority_matrix:{aname}[{idx}]  (boundary_ref {bref!r} not in lockstep.yaml addons.boundaries)")
-            for p in missing:
-                findings.append(f"broken-concept-ref       authority_matrix:{aname}[{idx}]  (referenced path {p!r} does not exist)")
-            cell["evidence_status"] = "verified_ref" if ((refs or bref) and not missing and (not bref or bref in active_bnds)) else "illustrative"
-    return findings
-
-
-def check_concept_integrity(root: Path, data: dict[str, Any]) -> list[str]:
-    """Verify referential integrity of `docs/model/concept.yaml` links, workflow lanes, and authority references."""
-    findings: list[str] = []
-    z_ids = {str(z.get("id") or "") for z in (data.get("zones") or []) if isinstance(z, dict) and z.get("id")}
-    for z in data.get("zones") or []:
-        if isinstance(z, dict):
-            for lk in z.get("links") or []:
-                tgt = str(lk.get("to") or "") if isinstance(lk, dict) else ""
-                if tgt and z_ids and tgt not in z_ids:
-                    findings.append(f"broken-concept-ref       zone:{z.get('id')}->{tgt}  (unknown target zone id)")
-    wf = data.get("workflow")
-    if isinstance(wf, dict):
-        l_ids = {str(ln.get("id") or "") for ln in (wf.get("lanes") or []) if isinstance(ln, dict) and ln.get("id")}
-        for mode in wf.get("modes") or []:
-            for st in (mode.get("steps") or []) if isinstance(mode, dict) else []:
-                lane = str(st.get("lane") or "") if isinstance(st, dict) else ""
-                if lane and l_ids and lane not in l_ids:
-                    findings.append(f"broken-concept-ref       workflow:{mode.get('id')}:{lane}  (unknown lane id)")
-    active_bnds = {str(b.get("id") or "") for b in (data.get("boundaries") or []) if isinstance(b, dict) and b.get("id")}
-    findings.extend(stamp_authority_evidence(root, data.get("authority_matrix"), active_bnds))
-    return findings
 
 
 def spec_example_diff(root: Path, base: str, statuses: dict[str, str]) -> tuple[list[dict[str, str]], int, bool]:

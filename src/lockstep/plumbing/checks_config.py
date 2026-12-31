@@ -88,6 +88,7 @@ class DocsConfig:
     check_glossary_coverage: bool = True
     glossary_path: str = ""
     glossary_exclude: tuple[str, ...] = ()
+    clean_folders: dict[str, tuple[str, ...]] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -321,7 +322,7 @@ def _docmeta_settings(data: dict) -> tuple[tuple[str, ...], tuple[str, ...]]:
     return folders, exclude
 
 
-_DOCS_KEYS = frozenset({"repo_kind", "required_files", "architecture_allow_extra", "decisions_allow_extra", "check_links", "link_roots", "require_status", "require_status_review", "check_human_followups", "check_spec_trace_active", "check_glossary_coverage", "glossary_path", "glossary_exclude"})
+_DOCS_KEYS = frozenset({"repo_kind", "required_files", "architecture_allow_extra", "decisions_allow_extra", "clean_folders", "check_links", "link_roots", "require_status", "require_status_review", "check_human_followups", "check_spec_trace_active", "check_glossary_coverage", "glossary_path", "glossary_exclude"})
 _REPO_KINDS = ("software", "research")
 
 
@@ -330,23 +331,21 @@ def parse_docs_settings(data: dict) -> DocsConfig:
     sec = data.get("docs")
     if sec is None: return DocsConfig()
     if not isinstance(sec, dict): raise ConfigError(f"{SIDE_FILE}: docs must be a mapping")
-    if unk := sorted(str(k) for k in set(sec) - _DOCS_KEYS):
-        raise ConfigError(f"{SIDE_FILE}: docs has unknown key {unk[0]!r}; known: {', '.join(sorted(_DOCS_KEYS))}")
+    if unk := sorted(str(k) for k in set(sec) - _DOCS_KEYS): raise ConfigError(f"{SIDE_FILE}: docs has unknown key {unk[0]!r}; known: {', '.join(sorted(_DOCS_KEYS))}")
     kind = sec.get("repo_kind", "software")
-    if not isinstance(kind, str) or kind not in _REPO_KINDS:
-        raise ConfigError(f"{SIDE_FILE}: docs.repo_kind must be one of {', '.join(_REPO_KINDS)}, got {kind!r}")
-    req = _rel_str_list(sec["required_files"], "docs.required_files", allow_empty=True) if "required_files" in sec else DEFAULT_DOCS_REQUIRED_FILES
-    ext = _rel_str_list(sec["architecture_allow_extra"], "docs.architecture_allow_extra", allow_empty=True) if "architecture_allow_extra" in sec else ()
-    dec = _rel_str_list(sec["decisions_allow_extra"], "docs.decisions_allow_extra", allow_empty=True) if "decisions_allow_extra" in sec else ()
-    roots = _rel_str_list(sec["link_roots"], "docs.link_roots", allow_empty=True) if "link_roots" in sec else DEFAULT_DOCS_LINK_ROOTS
+    if not isinstance(kind, str) or kind not in _REPO_KINDS: raise ConfigError(f"{SIDE_FILE}: docs.repo_kind must be one of {', '.join(_REPO_KINDS)}, got {kind!r}")
+    lists = {k: (_rel_str_list(sec[k], f"docs.{k}", allow_empty=True) if k in sec else d) for k, d in (("required_files", DEFAULT_DOCS_REQUIRED_FILES), ("architecture_allow_extra", ()), ("decisions_allow_extra", ()), ("link_roots", DEFAULT_DOCS_LINK_ROOTS), ("glossary_exclude", ()))}
     flags = {k: sec.get(k, d) for k, d in (("check_links", True), ("require_status", True), ("require_status_review", False), ("check_human_followups", True), ("check_spec_trace_active", True), ("check_glossary_coverage", True))}
     for k, v in flags.items():
         if not isinstance(v, bool): raise ConfigError(f"{SIDE_FILE}: docs.{k} must be true or false, got {v!r}")
     gpath = sec.get("glossary_path", "")
-    if not isinstance(gpath, str) or (gpath.strip() and (Path(gpath).is_absolute() or ".." in Path(gpath).parts)):
-        raise ConfigError(f"{SIDE_FILE}: docs.glossary_path must be a repository-relative path, got {gpath!r}")
-    gexcl = _rel_str_list(sec["glossary_exclude"], "docs.glossary_exclude", allow_empty=True) if "glossary_exclude" in sec else ()
-    return DocsConfig(kind, req, ext, dec, flags["check_links"], roots, flags["require_status"], flags["require_status_review"], flags["check_human_followups"], flags["check_spec_trace_active"], flags["check_glossary_coverage"], gpath.strip().rstrip("/"), gexcl)
+    if not isinstance(gpath, str) or (gpath.strip() and (Path(gpath).is_absolute() or ".." in Path(gpath).parts)): raise ConfigError(f"{SIDE_FILE}: docs.glossary_path must be a repository-relative path, got {gpath!r}")
+    raw_cf, clean_folders = sec.get("clean_folders", {}), {}
+    if not isinstance(raw_cf, dict): raise ConfigError(f"{SIDE_FILE}: docs.clean_folders must be a mapping of folder -> allowed patterns")
+    for folder, pats in raw_cf.items():
+        f_key = _rel_str_list([folder], "docs.clean_folders")[0]
+        clean_folders[f_key] = _rel_str_list(pats, f"docs.clean_folders[{folder!r}]", allow_empty=True)
+    return DocsConfig(kind, lists["required_files"], lists["architecture_allow_extra"], lists["decisions_allow_extra"], flags["check_links"], lists["link_roots"], flags["require_status"], flags["require_status_review"], flags["check_human_followups"], flags["check_spec_trace_active"], flags["check_glossary_coverage"], gpath.strip().rstrip("/"), lists["glossary_exclude"], clean_folders)
 
 
 def validate_generated_dir(data: dict) -> str | None:
