@@ -1,7 +1,7 @@
 """Anti-sprawl merge gates for ship: line budgets (report by default), one-read file size, unused functions,
 size estimates and no-eval-in-src.
 
-Status: Active in ship; blocks newly unused code, file-cap growth, total line budget (`total_mode: block`), direct OpenRouter calls outside `llm_client` (flat or `src/`), and AST-checked `maintainability.subsystems` sprawl contracts & simplification checkpoints (`subsystem_mode: block`).
+Status: Active in ship; blocks newly unused code, file-cap growth, total line budget (`total_mode: block`), direct OpenRouter calls outside `llm_client` (flat or `src/`), and AST-checked `maintainability.subsystems` sprawl contracts & simplification checkpoints (`subsystem_mode: block`; checkpoint line counts exclude store data files such as `.json`/`.jsonl`/`.db`).
 
 Implements: ship-sprawl/enforce-max-prod-lines-repository-budget-before-running-the-check
 Implements: ship-sprawl/refuse-a-production-file-too-big-for-one-read
@@ -57,7 +57,7 @@ def _matches_declared(rel_path: str, sub_path: str, declared: list[str]) -> bool
 
 
 def _net_line_delta(repo: Path, rev_a: str, rev_b: str, sub_path: str) -> int:
-    return sum(int(p[0]) - int(p[1]) for ln in _git(repo, "diff", "--numstat", rev_a, rev_b, "--", sub_path).splitlines() if len(p := ln.split("\t")) >= 2 and p[0].isdigit() and p[1].isdigit())
+    return sum(int(p[0]) - int(p[1]) for ln in _git(repo, "diff", "--numstat", rev_a, rev_b, "--", sub_path).splitlines() if len(p := ln.split("\t")) >= 3 and p[0].isdigit() and p[1].isdigit() and not p[2].endswith(_STORE_SUFFIXES))
 
 
 def _check_one_subsystem(repo: Path, base: str, sub: Any) -> list[str]:
