@@ -93,7 +93,7 @@
 
 | Behavior | What it does (from spec) | Status (from code) | Coverage (computed) | Source links |
 | --- | --- | --- | --- | --- |
-| [feedback-triage](../openspec/specs/feedback-triage/spec.md) | Lean zero-daemon local feedback loop (`lockstep feedback review\|label\|log\|close\|digest`) that triages non-pass Lockstep and `ship` firings as t... | Active opt-in CLI add-on (`lockstep feedback`); labels non-pass Lockstep/ship firings (honoring `$SHIP_LOG_DIR`) against `docs/GOAL.md` cut thresholds and ma... | implemented and tested | [spec](../openspec/specs/feedback-triage/spec.md) · [`feedback_triage.py`](../src/aes_addons/feedback_triage/feedback_triage.py) · [`test_feedback_triage.py`](../tests/aes_addons/test_feedback_triage.py) |
+| [feedback-triage](../openspec/specs/feedback-triage/spec.md) | Lean zero-daemon local feedback loop (`lockstep feedback review\|label\|log\|close\|digest`) that triages non-pass Lockstep and `ship` firings as t... | Active opt-in CLI add-on (`lockstep feedback`); labels non-pass Lockstep/ship firings (honoring `$SHIP_LOG_DIR`) against `docs/GOAL.md` cut thresholds, disti... | implemented and tested | [spec](../openspec/specs/feedback-triage/spec.md) · [`feedback_triage.py`](../src/aes_addons/feedback_triage/feedback_triage.py) · [`test_feedback_triage.py`](../tests/aes_addons/test_feedback_triage.py) |
 
 ### Opt-in profile:full checks (`changed`, `test-first`, `suppressions`, `docmeta`, `instructions`, `core-model`)
 
@@ -114,7 +114,7 @@
 
 | Behavior | What it does (from spec) | Status (from code) | Coverage (computed) | Source links |
 | --- | --- | --- | --- | --- |
-| [plan-contract](../openspec/specs/plan-contract/spec.md) | Offline upfront task-plan contract (`docs/planning/task-plan.md` or changed OpenSpec `proposal.md`): strict `addons.plan-fidelity` config validatio... | Active (opt-in offline contract under `addons.plan-fidelity`, runnable via `python -m aes_addons.plan_fidelity`, LLM HTTP verifier retired 2026-12-30); loads... | implemented and tested | [spec](../openspec/specs/plan-contract/spec.md) · [`plan_contract.py`](../src/aes_addons/plan_fidelity/plan_contract.py) · [`test_plan_contract.py`](../tests/aes_addons/test_plan_contract.py) |
+| [plan-contract](../openspec/specs/plan-contract/spec.md) | Offline upfront task-plan contract (`docs/planning/task-plan.md` or changed OpenSpec `proposal.md`): strict `addons.plan-fidelity` config validatio... | Active (opt-in offline contract under `addons.plan-fidelity`, runnable via `python -m aes_addons.plan_fidelity`, LLM HTTP verifier retired 2026-12-30); owns... | implemented and tested | [spec](../openspec/specs/plan-contract/spec.md) · [`plan_contract.py`](../src/aes_addons/plan_fidelity/plan_contract.py) · [`test_plan_contract.py`](../tests/aes_addons/test_plan_contract.py) |
 
 ### Opt-in Python component seam boundary checker (`lockstep check seams`)
 
