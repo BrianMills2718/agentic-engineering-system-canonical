@@ -26,12 +26,8 @@ from lockstep.plumbing.openspec_io import missing_source_dirs
 from lockstep.plumbing.side_file import guard_feature_mode, load_side_file, side_file_problems
 
 _VALID_REF_RE = re.compile(r"^(?:[0-9a-f]{40}|v[0-9]+\.[0-9]+\.[0-9][0-9A-Za-z._-]*)$")
-_CANON_URL_RE = re.compile(
-    r"(?P<prefix>(?:git\+)?https?://github\.com/BrianMills2718/agentic-engineering-system-canonical(?:\.git)?)(?:@(?P<ref>[^\s\"'`,;)]+))?"
-)
-_PYPROJECT_SRC_RE = re.compile(
-    r'(?m)^([ \t]*agentic-engineering-system[ \t]*=[ \t]*\{[^\n]*?)(rev|tag|branch)([ \t]*=[ \t]*")([^"]+)(")'
-)
+_CANON_URL_RE = re.compile(r"(?P<prefix>(?:git\+)?https?://github\.com/BrianMills2718/agentic-engineering-system-canonical(?:\.git)?)(?:@(?P<ref>[^\s\"'`,;)]+))?")
+_PYPROJECT_SRC_RE = re.compile(r'(?m)^([ \t]*agentic-engineering-system[ \t]*=[ \t]*\{[^\n]*?)(rev|tag|branch)([ \t]*=[ \t]*")([^"]+)(")')
 _PIN_FILES = (".claude/settings.json", ".codex/hooks.json", ".agents/hooks.json", ".githooks/pre-push", SIDE_FILE, "pyproject.toml")
 _PRE_PUSH_TOKENS = ("lockstep pre-push", "lockstep.cli pre-push")
 
@@ -50,13 +46,11 @@ def _git(root: Path, *args: str) -> tuple[int, str]:
     try:
         done = subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=15)
         return done.returncode, done.stdout.strip()
-    except (OSError, subprocess.SubprocessError):
-        return 1, ""
+    except (OSError, subprocess.SubprocessError): return 1, ""
 
 
 def _check_config(root: Path) -> CheckResult:
-    if not (root / SIDE_FILE).is_file():
-        return CheckResult("config", "FAIL", f"{SIDE_FILE} is missing", "uv run lockstep init")
+    if not (root / SIDE_FILE).is_file(): return CheckResult("config", "FAIL", f"{SIDE_FILE} is missing", "uv run lockstep init")
     problems = side_file_problems(root, {})
     try: load_checks_config(root)
     except ConfigError as exc: problems.append(str(exc))
@@ -64,37 +58,29 @@ def _check_config(root: Path) -> CheckResult:
 
 
 def _check_git_hooks(root: Path) -> CheckResult:
-    if not (root / ".git").exists():
-        return CheckResult("git-hooks", "WARN", "not a git repository", "git init")
+    if not (root / ".git").exists(): return CheckResult("git-hooks", "WARN", "not a git repository", "git init")
     rc, raw_hp = _git(root, "config", "--get", "core.hooksPath")
     hp = raw_hp.strip().rstrip("/\\") if rc == 0 else ""
-    if hp:
-        hooks_dir = Path(hp) if Path(hp).is_absolute() else (root / hp)
-        hook_path = hooks_dir / "pre-push"
+    if hp: hook_path = (Path(hp) if Path(hp).is_absolute() else (root / hp)) / "pre-push"
     else:
         prc, rel_hook = _git(root, "rev-parse", "--git-path", "hooks/pre-push")
         hook_path = (Path(rel_hook) if Path(rel_hook).is_absolute() else root / rel_hook) if prc == 0 and rel_hook else (root / ".git/hooks/pre-push")
     if not hook_path.is_file():
         extra = " (stale lefthook.yml found with no active pre-push hook)" if (root / "lefthook.yml").is_file() else ""
         if (root / ".githooks/pre-push").is_file():
-            return CheckResult("git-hooks", "FAIL", f"no active pre-push hook at {hook_path.name}{extra}; .githooks/pre-push exists but core.hooksPath is unset",
-                               "git config --local core.hooksPath .githooks")
+            return CheckResult("git-hooks", "FAIL", f"no active pre-push hook at {hook_path.name}{extra}; .githooks/pre-push exists but core.hooksPath is unset", "git config --local core.hooksPath .githooks")
         return CheckResult("git-hooks", "FAIL", f"no active git pre-push hook{extra}", "uv run lockstep init")
     raw = hook_path.read_bytes()
-    text = raw.decode("utf-8", errors="replace")
-    if not any(tok in text for tok in _PRE_PUSH_TOKENS):
-        return CheckResult("git-hooks", "FAIL", f"active pre-push hook ({hook_path}) does not run `lockstep pre-push`",
-                           "add `lockstep pre-push` to the active pre-push hook or run `lockstep init`")
+    if not any(tok in raw.decode("utf-8", errors="replace") for tok in _PRE_PUSH_TOKENS):
+        return CheckResult("git-hooks", "FAIL", f"active pre-push hook ({hook_path}) does not run `lockstep pre-push`", "add `lockstep pre-push` to the active pre-push hook or run `lockstep init`")
     if b"\r\n" in raw:
-        return CheckResult("git-hooks", "FAIL", f"active pre-push hook ({hook_path}) has CRLF line endings (breaks /bin/sh)",
-                           "convert .githooks/pre-push to LF and add `.githooks/* text eol=lf` in .gitattributes")
+        return CheckResult("git-hooks", "FAIL", f"active pre-push hook ({hook_path}) has CRLF line endings (breaks /bin/sh)", "convert .githooks/pre-push to LF and add `.githooks/* text eol=lf` in .gitattributes")
     if sys.platform != "win32" and not os.access(hook_path, os.X_OK):
         return CheckResult("git-hooks", "FAIL", f"active pre-push hook ({hook_path}) is not executable", f"chmod +x {hook_path}")
     if hp and hook_path.resolve() == (root / ".githooks/pre-push").resolve():
         mrc, mode_out = _git(root, "ls-files", "-s", ".githooks/pre-push")
         if mrc == 0 and mode_out and not mode_out.startswith("100755 "):
-            return CheckResult("git-hooks", "WARN", ".githooks/pre-push is tracked as 100644 (works on Windows; POSIX needs 100755)",
-                               "git update-index --chmod=+x .githooks/pre-push")
+            return CheckResult("git-hooks", "WARN", ".githooks/pre-push is tracked as 100644 (works on Windows; POSIX needs 100755)", "git update-index --chmod=+x .githooks/pre-push")
     return CheckResult("git-hooks", "PASS", f"active pre-push hook verified ({hook_path.relative_to(root).as_posix() if hook_path.resolve().is_relative_to(root.resolve()) else hook_path})")
 
 
@@ -188,17 +174,12 @@ def _check_remote_backup(root: Path) -> CheckResult:
 
 
 def _check_gate_drift(root: Path) -> CheckResult:
-    if not (root / SIDE_FILE).is_file() or not ((root / "src").is_dir() or (root / "openspec" / "specs").is_dir()):
+    if not (root / SIDE_FILE).is_file() or not ((root / "src").is_dir() or (root / "openspec/specs").is_dir()):
         return CheckResult("gate-drift", "PASS", "no src/ or openspec/specs/ yet")
     try: cfg, side = load_checks_config(root), load_side_file(root)
     except (ConfigError, ValueError): return CheckResult("gate-drift", "WARN", f"{SIDE_FILE} invalid; gate drift not evaluated", f"fix {SIDE_FILE}")
-    off = [name for name, active in (
-        ("guard.spec_first", guard_feature_mode(side, "spec_first") != "off"),
-        ("checks.docs", cfg.mode("docs") != "off"),
-        ("trace.untraced_modules", cfg.trace_untraced_modules != "off"),
-    ) if not active]
-    if off: return CheckResult("gate-drift", "WARN", f"recommended lean gate(s) off: {', '.join(off)}", f"enable guard.spec_first: block, checks.docs: block|warn, and trace.untraced_modules: warn|block in {SIDE_FILE}")
-    return CheckResult("gate-drift", "PASS", "recommended lean gates active (guard.spec_first, checks.docs, trace.untraced_modules)")
+    off = [n for n, on in (("guard.spec_first", guard_feature_mode(side, "spec_first") != "off"), ("checks.docs", cfg.mode("docs") != "off"), ("trace.untraced_modules", cfg.trace_untraced_modules != "off")) if not on]
+    return CheckResult("gate-drift", "WARN", f"recommended lean gate(s) off: {', '.join(off)}", f"enable guard.spec_first: block, checks.docs: block|warn, and trace.untraced_modules: warn|block in {SIDE_FILE}") if off else CheckResult("gate-drift", "PASS", "recommended lean gates active (guard.spec_first, checks.docs, trace.untraced_modules)")
 
 
 def _gh_api_json(root: Path, name: str, suffix: str, fix_tpl: str) -> tuple[str | None, object | None, CheckResult | None]:
