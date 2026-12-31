@@ -1,6 +1,6 @@
 """Offline feedback triage (`lockstep feedback review|label|log|close|digest`) for telemetry and local feedback items.
 
-Status: Active opt-in CLI add-on (`lockstep feedback`); labels non-pass Lockstep/ship firings (honoring `$SHIP_LOG_DIR`) against `docs/GOAL.md` cut thresholds and manages the local `agent-feedback.v1` provenanced friction/correction queue.
+Status: Active opt-in CLI add-on (`lockstep feedback`); labels non-pass Lockstep/ship firings (honoring `$SHIP_LOG_DIR`) against `docs/GOAL.md` cut thresholds, distinguishes reviewed groups and mixed-reason clusters from raw firing counts, and manages the local `agent-feedback.v1` provenanced friction/correction queue.
 
 Implements: feedback-triage/local-feedback-triage-labels-telemetry-firings-enforces-provenanced-items-and-renders-a-cut-threshold-digest
 """
@@ -154,9 +154,12 @@ def _record_cluster(
         clusters[key] = {
             "key": key, "repo": repo, "category": cat, "rule": rule,
             "target": target, "count": 1, "latest_day": day, "sample": detail,
+            "distinct_samples": [detail] if detail else [],
         }
     else:
         entry["count"] += 1
+        if detail and detail not in entry["distinct_samples"]:
+            entry["distinct_samples"].append(detail)
         if day >= entry["latest_day"]:
             entry["latest_day"] = day
             if detail:
@@ -348,7 +351,10 @@ def _build_digest(state_dir: Path, ship_dir: Path, verdicts_file: Path, events_f
     scan = _scan_firings(state_dir, ship_dir, days)
     verdicts, bad_v = _load_verdicts(verdicts_file)
     events, bad_e = _load_events(events_file)
-    rules: dict[str, dict[str, int]] = defaultdict(lambda: {"runs": 0, "firings": 0, "true_catch": 0, "paperwork": 0, "false_alarm": 0, "unlabeled": 0})
+    rules: dict[str, dict[str, int]] = defaultdict(lambda: {
+        "runs": 0, "firings": 0, "groups": 0, "mixed_reason_groups": 0,
+        "true_catch": 0, "paperwork": 0, "false_alarm": 0, "unlabeled": 0,
+    })
     infra: list[dict[str, Any]] = []
     unlabeled_groups: list[dict[str, Any]] = []
 
@@ -360,6 +366,9 @@ def _build_digest(state_dir: Path, ship_dir: Path, verdicts_file: Path, events_f
             continue
         st = rules[cl["rule"]]
         st["firings"] += cl["count"]
+        st["groups"] += 1
+        if len(cl.get("distinct_samples") or []) > 1:
+            st["mixed_reason_groups"] += 1
         v = verdicts.get(cl["key"])
         if v:
             st[str(v["label"])] += cl["count"]
@@ -400,7 +409,8 @@ def _print_digest_plain(d: dict[str, Any]) -> None:
         for r in d["rules"]:
             fa = f"{r['false_alarm_rate'] * 100:.0f}%" if r["false_alarm_rate"] is not None else "-"
             flag = f" [{r['status']}]" if r["status"] != "ok" else ""
-            print(f"  {r['rule']:24s} firings={r['firings']:3d} catch={r['true_catch']} paper={r['paperwork']} fa={r['false_alarm']} ({fa}) unlab={r['unlabeled']}{flag}")
+            mixed = f" mixed_groups={r['mixed_reason_groups']}" if r.get("mixed_reason_groups") else ""
+            print(f"  {r['rule']:24s} firings={r['firings']:3d} groups={r.get('groups', 0):2d} catch={r['true_catch']} paper={r['paperwork']} fa={r['false_alarm']} ({fa}) unlab={r['unlabeled']}{mixed}{flag}")
     if d["infra_errors"]:
         print("Runtime errors (separate from governance cuts):")
         for e in d["infra_errors"][:5]:
