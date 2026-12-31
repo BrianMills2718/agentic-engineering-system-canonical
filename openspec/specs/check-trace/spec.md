@@ -201,9 +201,9 @@ Source: Brian, 2026-12-05: "ok but as always this should be configurable and sha
 
 ### Requirement: Trace flags missing source folders when Python packages or configured paths exist
 
-When `openspec/specs/` defines requirements and `[tool.lockstep] source` names a folder that does not exist (or is omitted so default `src` is missing while at least one top-level Python package directory with `__init__.py` exists outside `tests`), `lockstep check trace` SHALL emit a `missing-source-dir` finding naming the missing folder(s) and an actionable `[tool.lockstep] source = [...]` fix in `pyproject.toml`, rather than silently scanning zero files.
+When `openspec/specs/` defines requirements and NONE of the folders listed in `[tool.lockstep] source` exist (or `[tool.lockstep] source` is omitted so default `src` is missing while at least one top-level Python package directory with `__init__.py` exists outside `tests`), `lockstep check trace` SHALL emit a `missing-source-dir` finding naming the missing folder(s) and an actionable `[tool.lockstep] source = [...]` fix in `pyproject.toml`, rather than silently scanning zero files. When at least one configured source folder exists and only secondary folder(s) are absent, `lockstep check trace` SHALL scan the existing source folders without blocking (leaving secondary-folder hints to `lockstep doctor`).
 
-Source: Brian, 2026-12-30: "do this first (b) ship the highest-leverage aes-canonical (lockstep) and loop-harness fixes above first." (observed when a repository keeps its Python package at top level instead of `src/`).
+Source: Brian, 2026-12-30: "do this first (b) ship the highest-leverage aes-canonical (lockstep) and loop-harness fixes above first." (observed when a repository keeps its Python package at top level instead of `src/`); amended Brian, 2026-12-31: "i approve your recs" (make partial missing secondary source folders a doctor warning rather than a hard trace failure when a primary source folder exists).
 
 #### Scenario: Trace reports missing-source-dir for omitted default src or missing configured folder
 

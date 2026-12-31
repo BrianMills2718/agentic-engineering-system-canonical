@@ -21,7 +21,7 @@ def parse_front_matter(text: str, *, strict: bool = False, label: str = "Markdow
 
     When `strict=False`, returns None when absent or malformed. When `strict=True`, raises ValueError.
     """
-    lines = text.splitlines()
+    lines = text.lstrip("\ufeff").splitlines()
     if not lines or lines[0].strip() != "---":
         if strict:
             raise ValueError(f"Markdown source needs YAML front matter: {label}")
@@ -42,7 +42,7 @@ def parse_front_matter(text: str, *, strict: bool = False, label: str = "Markdow
 
 def strip_front_matter(text: str) -> str:
     """Remove leading `--- ... ---` front matter from Markdown text if present."""
-    return _FRONTMATTER.sub("", text, count=1)
+    return _FRONTMATTER.sub("", text.lstrip("\ufeff"), count=1)
 
 
 def extract_purpose(text: str) -> str:

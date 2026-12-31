@@ -340,3 +340,15 @@ def test_concept_empty_sections_require_justification_and_allow_workflow_plus_pi
     )
     assert main(["check", "--repo", str(repo)]) == 2
     assert "unknown not_applicable section" in capsys.readouterr().err
+
+
+def test_concept_page_reads_undated_decisions_fallback(tmp_path: Path) -> None:
+    repo = _seed_repo(tmp_path)
+    (repo / "docs" / "decisions" / "DECISIONS.md").write_text(
+        "# Decisions\n\n### Adopt SQLite for local queue\n\n- Status: accepted\n",
+        encoding="utf-8",
+    )
+    assert main(["render", "--repo", str(repo)]) == 0
+    payload = json.loads((repo / "docs" / "generated" / "concept.json").read_text(encoding="utf-8"))
+    assert any("Adopt SQLite for local queue" in d for d in payload["decisions"])
+

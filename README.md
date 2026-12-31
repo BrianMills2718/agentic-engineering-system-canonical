@@ -30,7 +30,7 @@ This repository holds the starter template ([copier.yml](copier.yml) and [templa
 uvx copier copy --trust gh:BrianMills2718/agentic-engineering-system-canonical <dir>
 ```
 
-It needs `git`, [uv](https://docs.astral.sh/uv/) (Python package runner), [gitleaks](https://github.com/gitleaks/gitleaks) (secret scanner), and for `ship` a logged-in GitHub CLI (`gh`); [Node.js](https://nodejs.org/) (`npx`, for LikeC4 CLI) is optional. Fresh copies ship a lean cross-platform stack (`pytest`, `ruff`, `import-linter`, native `.githooks/` git hooks without `lefthook`, and `lockstep pre-push` / `ship.check` working natively on Windows and Linux without POSIX `Makefile` assumptions).
+It needs `git`, [uv](https://docs.astral.sh/uv/) (Python package runner), [gitleaks](https://github.com/gitleaks/gitleaks) (secret scanner), [Node.js](https://nodejs.org/) (`npx`, required when `checks.arch` validates `docs/architecture/*.c4` via LikeC4 CLI), and for `ship` a logged-in GitHub CLI (`gh`). Fresh copies ship a lean cross-platform stack (`pytest`, `ruff`, `import-linter`, native `.githooks/` git hooks without `lefthook`, and `lockstep pre-push` / `ship.check` working natively on Windows and Linux without POSIX `Makefile` assumptions).
 
 A fresh copy ships:
 - A lean `lockstep.yaml` (`profile: lean`) with `generated_wiki: true`, `file_index: true`, `checks.docs: block`, `checks.maintainability: block`, and standard `document_homes:` (with stricter checks and `profile: full` opt-in).

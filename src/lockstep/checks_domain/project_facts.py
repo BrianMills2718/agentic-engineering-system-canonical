@@ -1,6 +1,6 @@
 """Project declared source-local facts into Markdown; never execute source or repository code.
 
-Status: Active (block); projects declared source-local fact blocks (UTF-8), orchestrated on post-edit by `lockstep.refresh_cli`.
+Status: Active (block); projects declared source-local fact blocks atomically with LF endings (UTF-8), orchestrated on post-edit by `lockstep.refresh_cli`.
 
 Implements: project-facts/declared-record-arrays-project-as-rows
 Implements: project-facts/declared-source-facts-have-one-authority
@@ -270,7 +270,7 @@ def project_facts(root: Path, check: bool = False, rendered: dict[Path, str] | N
             changed.append(path.relative_to(root).as_posix())
             if not check:
                 mode = stat.S_IMODE(path.stat().st_mode) if path.exists() else 0o644
-                with tempfile.NamedTemporaryFile('w', encoding='utf-8', dir=path.parent, prefix='.lockstep-', delete=False) as f:
+                with tempfile.NamedTemporaryFile('w', encoding='utf-8', newline='\n', dir=path.parent, prefix='.lockstep-', delete=False) as f:
                     f.write(text)
                     temporary = f.name
                 os.chmod(temporary, mode)

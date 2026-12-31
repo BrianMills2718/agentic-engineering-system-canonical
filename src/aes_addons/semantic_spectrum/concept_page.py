@@ -1,6 +1,6 @@
 """Whole-repository plain-English Concept & Architecture page (`docs/generated/concept.md` + `concept.json`).
 
-Status: Active opt-in add-on (`addons.concept-page`, default `off`, `block` on canonical); projects a single plain-English Concept & Architecture page plus `lockstep.concept.v1` JSON (including additive 11-rung `spectrum`, `model.c4`-projected `zones`, simultaneous workflow/pipeline views, `not_applicable` justifications for empty sections, typed grounded `authority_matrix`, and `typed-graph/v1` views) and blocks stale, missing, malformed, isolated-node, uncovered-C4, unjustified-empty-section, or ungrounded outputs in `pre-push`.
+Status: Active opt-in add-on (`addons.concept-page`, default `off`, `block` on canonical); projects a single plain-English Concept & Architecture page plus `lockstep.concept.v1` JSON (including additive 11-rung `spectrum`, `model.c4`-projected `zones`, simultaneous workflow/pipeline views, dated and undated `DECISIONS.md` headings, `not_applicable` justifications for empty sections, typed grounded `authority_matrix`, and `typed-graph/v1` views) and blocks stale, missing, malformed, isolated-node, uncovered-C4, unjustified-empty-section, or ungrounded outputs in `pre-push`.
 
 Implements: concept-page/render-a-plain-english-whole-repo-concept-and-architecture-page
 """
@@ -311,7 +311,10 @@ def _extract_boundaries(root: Path) -> list[dict[str, Any]]:
 
 def _extract_decisions_and_questions(root: Path) -> tuple[list[str], list[dict[str, Any]], list[dict[str, Any]]]:
     dpath = root / "docs" / "decisions" / "DECISIONS.md"
-    decisions = [m.group(1).strip() for ln in dpath.read_text(encoding="utf-8", errors="replace").splitlines() if (m := _DECISION_HEAD_RE.match(ln))] if dpath.is_file() else []
+    d_lines = dpath.read_text(encoding="utf-8", errors="replace").splitlines() if dpath.is_file() else []
+    decisions = [m.group(1).strip() for ln in d_lines if (m := _DECISION_HEAD_RE.match(ln))]
+    if not decisions and d_lines:
+        decisions = [ln.lstrip("#").strip() for ln in d_lines if ln.startswith("### ") and ln[4:].strip()]
     your_calls: list[dict[str, Any]] = []
     agent_qs: list[dict[str, Any]] = []
     qpath = root / "docs" / "planning" / "open-questions.json"

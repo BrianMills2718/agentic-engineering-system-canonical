@@ -295,3 +295,10 @@ def test_plan_review_locks_spec_examples_as_tier1_and_renders_output_scale(tmp_p
     assert plan_review_main(["check", "--repo", str(r), "--base", "main", "--json"]) == 1
     ev = json.loads(capsys.readouterr().out)
     assert ev["tier"] == 1 and "missing-human-approval" in {f["rule"] for f in ev["findings"]}
+
+
+def test_plan_review_invalid_origin_main_fails_closed(tmp_path: Path, capsys) -> None:
+    r = _init_repo(tmp_path, "no_origin")
+    assert plan_review_main(["check", "--repo", str(r), "--base", "origin/main", "--json"]) == 2
+    assert "not a valid commit" in capsys.readouterr().err
+

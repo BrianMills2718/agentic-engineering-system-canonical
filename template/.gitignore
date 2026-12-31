@@ -13,3 +13,5 @@ docs/status.md
 docs/links.json
 # Pass or fail at this checkout (`lockstep check project`); stale the moment it is committed.
 docs/generated/wiki/results.md
+# Generated per-PR review packet (`lockstep planning check --render`).
+docs/generated/plan-review.md

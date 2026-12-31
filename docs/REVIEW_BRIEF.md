@@ -28,7 +28,7 @@ status: current
 ## 4. Mechanically Verified Evidence & Audits
 
 - **Automated verification (native Windows, 2026-12-29 at `1a1eb27b`):**
-  - `uv run --all-extras python -m lockstep.plumbing.verify` + `lockstep doctor`: `mypy src/` 0 issues across 94 source files, `arch-check` 0 broken contracts across all nested CLI/domain behavior modules in `model.c4`/`.importlinter` and 4 zoomed `arc42.md` Mermaid views, `seams` 0 findings, `maintainability` 0 new findings under blocking `13,750`-line core cap (`13,738` core lines, `banned_imports` `allow: []` across core domains and five add-ons; all six add-on folders under the `2,500`-line per-add-on cap), `planning check` (`spectrum` + `plan-review` + `guard.spec_first`) 0 blocking findings (23 terms), `check-trace` 0 findings, `lockstep doctor` `5/5` (`warn=0 fail=0`), and full pytest suite passing via `ship`.
+  - `uv run --all-extras python -m lockstep.plumbing.verify` + `lockstep doctor`: `mypy src/` 0 issues across 94 source files, `arch-check` 0 broken contracts across all nested CLI/domain behavior modules in `model.c4`/`.importlinter` and 4 zoomed `arc42.md` Mermaid views, `seams` 0 findings, `maintainability` 0 new findings under blocking `13,750`-line core cap (`13,738` core lines, `banned_imports` `allow: []` across core domains and five add-ons; all six add-on folders under the `2,500`-line per-add-on cap), `planning check` (`spectrum` + `plan-review` + `guard.spec_first`) 0 blocking findings (23 terms), `check-trace` 0 findings, `lockstep doctor` 9 offline + 2 optional `--online` checks (`warn=0 fail=0`), and full pytest suite passing via `ship`.
   - `lockstep check docs` on canonical itself (`checks.docs: block`): 0 findings covering required `docs/` files, clean `docs/architecture/` and `docs/decisions/`, zero `wiki/` files, zero broken relative Markdown links, and 100% `Status:` coverage.
 - **Live 7-day dogfood telemetry verdict (`Q71` closed, 2026-12-23 to 2026-12-29):**
   - Fully labeled all `50` groups (`observed_days=7`, `unlabeled=0`, `corrupt=0`, `11,168` hook events, `343` gate verdicts, hook latency `median=63ms`, `p95=2517ms`).
@@ -42,7 +42,7 @@ status: current
 ## 5. Known Limits & Open Questions for Review
 
 - **Core line budget (now blocking):** After the 2026-12-26 structural refactor, 2026-12-27/28 additions, and 2026-12-29 `Q71` shell-guard cuts, core production code sits comfortably under the blocking `13,750`-line ceiling (`maintainability.total_mode: block`, down from `16,587`).
-- **Consumer repo rollout status:** Three consumer repositories are upgraded and verified at canonical pin (`lockstep doctor` `5/5 PASS`), with `Q71` telemetry cuts landed (`Bash` guard heuristics dropped, `plan-fidelity: off`); two other active local checkouts with in-flight work were left untouched.
+- **Consumer repo rollout status:** Three consumer repositories are upgraded and verified at canonical pin (`lockstep doctor` offline checks `PASS`), with `Q71` telemetry cuts landed (`Bash` guard heuristics dropped, `plan-fidelity: off`); two other active local checkouts with in-flight work were left untouched.
 
 ### Active Open Questions (Projected from `docs/planning/open-questions.json`)
 

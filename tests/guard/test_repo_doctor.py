@@ -127,13 +127,14 @@ def test_doctor_passes_healthy_repo_and_worktree_and_flags_defects(tmp_path: Pat
     _git(repo, "remote", "add", "origin", "https://github.com/Acme/healthy.git")
     assert {r.name: r for r in diagnose(repo)}["remote-backup"].status == "PASS"
 
-    # 8. gate-drift warns when src/ exists and guard.spec_first/checks.docs/trace.untraced_modules are off, and passes when active.
+    # 8. gate-drift warns when src/ exists and guard.spec_first/checks.docs are off, and passes when active.
     (repo / "src").mkdir(exist_ok=True)
     res_drift = {r.name: r for r in diagnose(repo)}
     assert res_drift["gate-drift"].status == "WARN"
-    assert all(k in res_drift["gate-drift"].detail for k in ("guard.spec_first", "checks.docs", "trace.untraced_modules"))
+    assert all(k in res_drift["gate-drift"].detail for k in ("guard.spec_first", "checks.docs"))
+    assert "trace.untraced_modules" not in res_drift["gate-drift"].detail
     (repo / "lockstep.yaml").write_text(
-        "schema: lockstep.side.v1\nprofile: lean\nchecks:\n  docs: block\ntrace:\n  untraced_modules: warn\nguard:\n  mode: warn\n  spec_first: block\n",
+        "schema: lockstep.side.v1\nprofile: lean\nchecks:\n  docs: block\nguard:\n  mode: warn\n  spec_first: block\n",
         encoding="utf-8",
     )
     assert {r.name: r for r in diagnose(repo)}["gate-drift"].status == "PASS"
@@ -233,3 +234,24 @@ def test_upgrade_updates_canonical_pins_safely_and_rejects_branch_refs(tmp_path:
     assert upgrade_cli(["--repo", str(tag_repo), "--ref", NEW_SHA]) == 0
     assert b"\r\n" not in (tag_repo / "lockstep.yaml").read_bytes()
     assert b"\r\n" not in (tag_repo / "pyproject.toml").read_bytes()
+
+
+def test_doctor_partial_missing_source_dir_warns_and_gate_drift_drops_untraced_modules(tmp_path: Path) -> None:
+    repo = _init_git(tmp_path / "partial")
+    assert init_repo(repo, owner="Acme", source=f"git+https://github.com/BrianMills2718/agentic-engineering-system-canonical@{OLD_SHA}") == 0
+    (repo / "src").mkdir()
+    (repo / "openspec" / "specs" / "demo").mkdir(parents=True)
+    (repo / "openspec" / "specs" / "demo" / "spec.md").write_text("# Demo\n\n### Requirement: R\nR.\n", encoding="utf-8")
+    (repo / "pyproject.toml").write_text('[tool.lockstep]\nsource = ["src", "optional_extra"]\n', encoding="utf-8")
+    (repo / "lockstep.yaml").write_text(
+        "schema: lockstep.side.v1\nprofile: lean\nchecks:\n  docs: block\n  trace: block\nguard:\n  spec_first: block\n",
+        encoding="utf-8",
+    )
+    by_name = {r.name: r for r in diagnose(repo)}
+    assert by_name["trace-guard"].status == "WARN" and "optional_extra" in by_name["trace-guard"].detail
+    assert by_name["gate-drift"].status == "PASS"
+
+    # All configured source folders missing still fails closed.
+    (repo / "pyproject.toml").write_text('[tool.lockstep]\nsource = ["missing_a", "missing_b"]\n', encoding="utf-8")
+    assert {r.name: r for r in diagnose(repo)}["trace-guard"].status == "FAIL"
+

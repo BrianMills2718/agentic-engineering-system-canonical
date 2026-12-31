@@ -5,7 +5,7 @@ The add-on's own switches come from `addons.worktree-cleanup` in the YAML file t
 Account wrappers, the owner and the canonical-lock tool stay in `graph-config.yaml` beside the project graph.
 Everything is read when needed, never at import.
 
-Status: Active; reads user safety switches and repo cleanup config with safe defaults via `lockstep.plumbing.config_io`, finding `graph-config.yaml` under `C:/code` on native Windows.
+Status: Active; parses user safety switches and repo cleanup config via `lockstep.plumbing.config_io.parse_yaml_mapping` with safe defaults, finding `graph-config.yaml` under `C:/code` on native Windows.
 
 Implements: worktree-settings/settings-come-from-config
 Implements: worktree-settings/switch-and-tune-the-add-on-from-the-aes-settings-file
@@ -157,20 +157,31 @@ def config_text() -> str:
         return ""
 
 
+def _graph_config_mapping() -> dict:
+    raw = config_text()
+    if not raw.strip():
+        return {}
+    try:
+        return parse_yaml_mapping(raw, "graph-config.yaml", error_cls=SettingsError)
+    except SettingsError:
+        return {}
+
+
 def setting(key: str, env: str) -> str | None:
     """One value from the environment, else top-level `key:` in graph-config.yaml, else None."""
     named = os.environ.get(env)
     if named:
         return named
-    found = re.search(rf"^{re.escape(key)}:[ \t]*([^\s#]+)", config_text(), re.MULTILINE)
-    return found.group(1) if found else None
+    val = _graph_config_mapping().get(key)
+    return str(val).strip() if isinstance(val, (str, int, float)) and not isinstance(val, bool) and str(val).strip() else None
 
 
 def github_accounts() -> dict[str, str]:
     """The `github_accounts:` block of graph-config.yaml: GitHub account to the gh wrapper that can read it."""
-    block = re.search(r"^github_accounts:[^\n]*\n((?:[ \t]+[^\n]*\n?)*)", config_text(), re.MULTILINE)
-    pairs = re.findall(r"^[ \t]+([^\s:#]+):[ \t]*([^\s#]+)", block.group(1), re.MULTILINE) if block else []
-    return dict(pairs)
+    raw = _graph_config_mapping().get("github_accounts")
+    if not isinstance(raw, dict):
+        return {}
+    return {str(k).strip(): str(v).strip() for k, v in raw.items() if str(k).strip() and isinstance(v, str) and v.strip()}
 
 
 def gh_for(slug: str) -> str:

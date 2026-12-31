@@ -697,3 +697,23 @@ def test_declared_subsystem_and_report_or_off_modes_pass(tmp_path: Path) -> None
     )
     _commit(off_repo, {"tools/foia/extra.json": "{}\n"})
     assert sprawl_refusal(_FakeRun(), off_repo) is None
+
+
+def test_ship_sprawl_allows_src_llm_client_and_ast_brain_check_ignores_comments(tmp_path: Path) -> None:
+    repo = _init_repo(
+        tmp_path / "ast_brain",
+        {
+            "lockstep.yaml": _sub_side("block"),
+            "tools/foia/SYSTEM.yaml": _sub_contract(),
+            "tools/foia/send.py": "a = 1\n",
+        },
+    )
+    _commit(
+        repo,
+        {
+            "src/llm_client.py": 'import os\nKEY = os.environ.get("OPENROUTER_API_KEY")\nURL = "https://openrouter.ai/api/v1"\n',
+            "tools/foia/notes.py": '"""Mentions openai and anthropic only in docstring prose."""\n# import openai\ndef ok() -> int:\n    return 1\n',
+        },
+    )
+    assert sprawl_refusal(_FakeRun(), repo) is None
+

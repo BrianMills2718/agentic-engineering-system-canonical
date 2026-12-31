@@ -13,6 +13,16 @@ are explicitly listed under `docs.decisions_allow_extra` in `lockstep.yaml`.
 
 ## Accepted Decisions
 
+### 2026-12-31 — Whole-repo sweep Wave 1: fail-closed guard/parser bugfixes, dead-code removal, and `check-trace` / `repo-doctor` refinements
+
+- Status: accepted
+- Governs: src/lockstep/checks_domain/status_report.py, src/lockstep/checks_domain/project_docstrings.py, src/lockstep/checks_domain/project_facts.py, src/lockstep/checks_domain/pytest_plugin.py, src/lockstep/checks_domain/routing_index.py, src/lockstep/guard_domain/edit_guard.py, src/lockstep/guard_domain/shell_targets.py, src/lockstep/guard_domain/init_repo.py, src/lockstep/guard_domain/repo_doctor.py, src/lockstep/ship_domain/contract_lock.py, src/lockstep/ship_domain/ship_sprawl.py, src/aes_addons/plan_fidelity/plan_contract.py, src/aes_addons/semantic_spectrum/spectrum_project.py, src/aes_addons/semantic_spectrum/boundary_guard.py, src/aes_addons/semantic_spectrum/plan_review.py, src/aes_addons/semantic_spectrum/concept_page.py, openspec/specs/check-trace/spec.md, openspec/specs/repo-doctor/spec.md
+- Source: Brian, 2026-12-31: "/repo-sweep" / "i approve your recs"
+
+Close the falsification-confirmed bugs, silent fallbacks, dead code, and doc/template drift surfaced by the 6-pass whole-repo sweep:
+1. **Fail-closed guards, parsers, and tree bindings:** Fail closed on `apply_patch` edits lacking an `after` snapshot across derived docstrings, marker blocks, and fact blocks; block `git diff --output`, `awk -i`, `find -fprint*`, `sed w/W`, and Python heredoc shell bypasses; strip UTF-8 BOM in Markdown front-matter; bind `record_example_result` to the working tree (`tested_tree`); verify `origin/main^{commit}` before merge-base fallback in `plan_review`; parse multi-line JS `expect(...)` spans in `contract_lock`; reject duplicate `addons.boundaries` rule IDs; drop permissive `kind: "source_file"` fallback in `spectrum_project`; parse `worktree_settings` via `parse_yaml_mapping`; use AST imports for `ship_sprawl` brain checks and allow `src/llm_client.py`; ignore fenced `Closes:` and `Requirement:` examples; and fix `python -m aes_addons.plan_fidelity`.
+2. **Approved spec refinements (`check-trace` and `repo-doctor`):** When multiple `[tool.lockstep] source` folders are configured and at least one exists, `check-trace` scans existing folders while `lockstep doctor` emits a `WARN` for any missing secondary folder (still `FAIL` when all configured source folders are missing). Remove `trace.untraced_modules` from `lockstep doctor` `gate-drift` so lean repositories without `trace.untraced_modules` enabled report clean `PASS`.
+
 ### 2026-12-30 — Enforce empty-section justifications (`not_applicable`) on Concept pages and support simultaneous Workflow + Pipeline views
 
 - Status: accepted

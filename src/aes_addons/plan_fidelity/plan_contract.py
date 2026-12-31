@@ -1,6 +1,6 @@
 """Offline upfront task-plan contract: strict config, scaffolding, failure-modes/output-check validation, and changed-line thresholding.
 
-Status: Active (opt-in offline contract under `addons.plan-fidelity`, LLM HTTP verifier retired 2026-12-30); loads config via centralized `config_io`, scaffolds `docs/planning/task-plan.md` (with optional `## Failure modes & controls`, `## Code vs. Agent Boundaries`, and `## Output & Scale Check`), validates active branch plans offline, and enforces `require_plan_lines` with zero network calls.
+Status: Active (opt-in offline contract under `addons.plan-fidelity`, runnable via `python -m aes_addons.plan_fidelity`, LLM HTTP verifier retired 2026-12-30); loads config via centralized `config_io`, scaffolds `docs/planning/task-plan.md` (with optional `## Failure modes & controls`, `## Code vs. Agent Boundaries`, and `## Output & Scale Check`), validates active branch plans offline with balanced fence handling, and enforces `require_plan_lines` with zero network calls.
 
 Implements: plan-contract/plan-contract-settings-are-validated-strictly-from-lockstep-yaml
 Implements: plan-contract/lightweight-upfront-task-plan-scaffolds-failure-modes-and-validates-active-branch-plans-offline
@@ -134,7 +134,7 @@ def _extract_sections(text: str) -> dict[str, str]:
             marker = m.group(1)
             if not fence_char:
                 fence_char, fence_len = marker[0], len(marker)
-            elif marker[0] == fence_char and len(marker) >= fence_len and line.strip() == marker:
+            elif marker[0] == fence_char and len(marker) >= fence_len and not line.strip().strip(fence_char):
                 fence_char, fence_len = "", 0
             continue
         if fence_char:

@@ -5,7 +5,7 @@ Nothing is stored: "changed" is computed on every run from the two revisions. Th
 `git archive` of `openspec/`, `docs/plans/` and the test files the listed requirements need, into a
 temporary folder; the working tree is not touched and no test is run.
 
-Status: Available (opt-in; off under `profile: lean`); diffs against `origin/main` (skipped when no merge base).
+Status: Available (opt-in; off under `profile: lean`); diffs against `origin/main` (skipped when no merge base) and ignores fenced code examples.
 
 Implements: check-changed/changed-a-changed-statement-needs-a-changed-scenario-or-a-wording-only-declaration
 Implements: check-changed/changed-and-test-first-the-base-is-where-the-branch-started
@@ -129,12 +129,13 @@ def _change(root: Path, folder: Path) -> ChangePlan:
     """Read the IDs an OpenSpec change folder names: its delta headings, `Closes:` and `Wording-only:` lines."""
     plan = ChangePlan(folder.relative_to(root).as_posix())
     for spec in sorted(folder.glob("specs/*/spec.md")):
-        plan.names |= {f"{spec.parent.name}/{slug(m.group(1))}" for m in _REQUIREMENT.finditer(spec.read_text(encoding="utf-8"))}
+        plan.names |= {f"{spec.parent.name}/{slug(m.group(1))}" for m in _REQUIREMENT.finditer(outside_fences(spec.read_text(encoding="utf-8")))}
     proposal = folder / "proposal.md"
     if proposal.is_file():
         text = proposal.read_text(encoding="utf-8")
-        plan.wording_only = _listed(text, WORDING_ONLY)
-        plan.names |= set(_listed(text, CLOSES)) | set(plan.wording_only)
+        plain = outside_fences(text)
+        plan.wording_only = _listed(plain, WORDING_ONLY)
+        plan.names |= set(_listed(plain, CLOSES)) | set(plan.wording_only)
         plan.declared_in = proposal.relative_to(root).as_posix()
         plan.read_size(text)
     else:
@@ -167,9 +168,10 @@ def change_set(root: Path, old: Path, base: str = "") -> list[ChangePlan]:
     for page in sorted((root / "docs" / "plans").glob("*.md")):
         if _differs(page, old / page.relative_to(root)):
             text = page.read_text(encoding="utf-8")
-            wording = _listed(text, WORDING_ONLY)
+            plain = outside_fences(text)
+            wording = _listed(plain, WORDING_ONLY)
             rel = page.relative_to(root).as_posix()
-            plan = ChangePlan(rel, set(_listed(text, CLOSES)) | set(wording), wording, rel)
+            plan = ChangePlan(rel, set(_listed(plain, CLOSES)) | set(wording), wording, rel)
             plan.read_size(text)
             plans.append(plan)
     plans.extend(_commit_plans(root, base))

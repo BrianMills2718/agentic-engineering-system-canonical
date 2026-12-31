@@ -2,27 +2,27 @@
 
 ## Verbatim request
 
-"i approve" — Enforce committed justifications (`not_applicable`) for empty structural Concept page sections in `lockstep concept check`, allow simultaneous `workflow` and `pipeline` views, and dogfood concrete `pipeline:` + `addons.boundaries` (`zero-outbound-http`) on `agentic-engineering-system-canonical`.
+"i approve your recs" — Execute Wave 1 of the 2026-12-31 whole-repo sweep recommendations on `agentic-engineering-system-canonical`: verified surgical bugfixes, dead-code and permissive-fallback removal, the two approved spec refinements (`check-trace` partial missing source folders and `repo-doctor` `gate-drift`), and documentation/starter-template drift fixes.
 
 ## Deliverables
 
-- Validate and project optional `not_applicable` justifications (`non_goals`, `glossary`, `capabilities`, `boundaries`, `decisions`) in `concept_page.py` and `spectrum_project.py`, blocking silently empty structural sections (`empty-concept-section`) and stale excuses (`stale-not-applicable`).
-- Update `openspec/specs/concept-page/spec.md`, `docs/decisions/DECISIONS.md`, `docs/model/concept.yaml` (add concrete 4-stage `pipeline:` alongside `workflow:`), and `lockstep.yaml` (enable `addons.boundaries` `zero-outbound-http`).
-- Add positive and negative-control tests in `tests/addons/test_concept_page.py`, pass full `verify`, `gitleaks`, independent `publish-checker`, and merge via `ship`.
+- Apply all verified Wave 1 fixes across core `src/lockstep/` and add-ons `src/aes_addons/`, deduplicate `tested_tree` into `plumbing/git_io.py`, delete dead `project_docstrings.missing_copies`, and stay within the blocking `13,750`-line core cap.
+- Update `openspec/specs/check-trace/spec.md`, `openspec/specs/repo-doctor/spec.md`, `openspec/specs/project-docstrings/spec.md`, `docs/decisions/DECISIONS.md`, `docs/REVIEW_BRIEF.md`, `docs/planning/open-questions.json`, `README.md`, and `template/` starter docs.
+- Add regression and negative-control unit tests for every Wave 1 behavior change, pass full `verify`, `gitleaks`, independent `publish-checker`, and merge via `ship`.
 
 ## Shortcuts / Left Out
 
-- Consumer repository updates (multi-tab Concept viewer rendering and populating missing sections or `not_applicable` justifications) follow immediately once this canonical PR merges.
+- Wave 2 structural refactors (strict AST-verified Example-Table execution in `check_trace.py`, unified brace- and quote-aware C4 tokenizer in `plumbing/`, and AST reverse-dependency test selection in `verify.py`) ship immediately after Wave 1 in a dedicated follow-up PR.
 
 ## Output & Scale Check
 
-- Run full `uv run --all-extras python -m lockstep.plumbing.verify`, confirm `docs/generated/concept.json` includes both `workflow`, `pipeline`, `spectrum`, `boundaries` (`1`), and `not_applicable` (`{}`), and verify `core <= 13,750` lines and `addons <= 2,500` lines.
+- Run full `uv run --all-extras python -m lockstep.plumbing.verify`, `lockstep check maintainability`, `lockstep check docs`, `lockstep doctor`, `gitleaks`, and independent `publish-checker` against every changed line.
 
 ## Failure modes & controls
 
-- Breaking minimal fixtures with empty sections: verified across all existing tests in `tests/addons/test_concept_page.py` and `tests/aes_addons/test_spectrum_project.py`.
-- Exceeding per-file 500-line cap in `concept_page.py` or `spectrum_project.py`: kept under 500 lines and checked via `lockstep check maintainability`.
+- Core production line budget (`13,750` lines): offset new fix lines by removing duplicate `_tested_tree` in `status_report.py` and dead `missing_copies()` in `project_docstrings.py`, verified by `lockstep check maintainability`.
+- Existing starter-template or doctor tests asserting old `gate-drift` or template wording: run full pytest suite and align tests explicitly to the updated specs.
 
 ## Decision
 
-- Source: Brian, 2026-12-30: "i approve".
+- Source: Brian, 2026-12-31: "i approve your recs".

@@ -285,3 +285,10 @@ def test_a_requirement_reworded_in_an_active_change_is_open_not_passing(linked):
     assert result.requirements["core/do-the-thing"].state == "changed, not archived"
     [plan] = result.plans
     assert plan.open == {"core/do-the-thing": "changed, not archived"}
+
+
+def test_plan_files_ignores_fenced_closes_examples(linked):
+    write(linked, "docs/plans/0003-example.md", "# Example\n\n```md\nCloses: core/do-the-thing\n```\n")
+    commit_all(linked)
+    assert report(linked).plans == []
+

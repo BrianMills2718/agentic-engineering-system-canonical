@@ -210,23 +210,17 @@ def _project(root: Path, args: argparse.Namespace, cfg: Config) -> int:
         print(f"warning: external projection skipped (repo not present locally): {note}")
     for note in agents_specs_warnings(root):
         print(f"warning: {note}")
-    missing = project.missing_copies(root)
-    for path in missing:
-        print(f"no-copy       {path}")
-    if missing:
-        print("a planned file under a fixed: glob has no plan copy; add an `Implements:` docstring pointer"
-              " then run: lockstep check project")
     refusals = [f"generated wiki: {line}" for line in project.wiki_problems(root)]
     for line in refusals:
         print(f"refused: {line}")
     ext_tag = f" skipped_external={len(skipped_ext)}" if skipped_ext else ""
     if args.check:
         _print_stale_hint(changed)
-        failed = bool(changed or missing or refusals)
-        print(f"RESULT project stale={len(changed)} no_copy={len(missing)}{ext_tag} exit={int(failed)}")
+        failed = bool(changed or refusals)
+        print(f"RESULT project stale={len(changed)} no_copy=0{ext_tag} exit={int(failed)}")
         return int(failed)
-    failed = bool(missing or refusals)
-    print(f"RESULT project rewrote={len(changed)} no_copy={len(missing)}{ext_tag} exit={int(failed)}")
+    failed = bool(refusals)
+    print(f"RESULT project rewrote={len(changed)} no_copy=0{ext_tag} exit={int(failed)}")
     return int(failed)
 
 

@@ -1,6 +1,6 @@
 """Render the committed routing front door (`docs/INDEX.md`, or legacy `generated/INDEX.md`) from owning docs, specs, and 1-to-1 docstring Status: lines.
 
-Status: Active; builds source-labeled `docs/INDEX.md` with capability/code-map tables, check modes, Shared Plumbing table, and the Projection Flow Map.
+Status: Active; builds source-labeled `docs/INDEX.md` with word-boundary `Status:` truncation, capability/code-map tables, check modes, Shared Plumbing table, and the Projection Flow Map.
 
 Implements: routing-index/generated-routing-index-surfaces-goal-open-questions-and-1-to-1-upward-docstring-status
 Implements: routing-index/routing-index-surfaces-shared-plumbing-modules-and-exports
@@ -72,7 +72,7 @@ def extract_docstring_status(path: Path) -> str:
             if nxt_stripped.startswith(("Implements:", "Requirement text (generated):")):
                 break
             parts.append(nxt_stripped)
-        return _flat(" ".join(parts), limit=160)
+        return _first_sentence(" ".join(parts), limit=160)
     return ""
 
 

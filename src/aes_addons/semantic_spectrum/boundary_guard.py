@@ -1,6 +1,6 @@
 """Declarative conceptual boundary allowlist guard (`addons.boundaries` in `lockstep.yaml`).
 
-Status: Active opt-in add-on (`addons.boundaries`, default `off`); validates rule keys and repo-relative roots fail-closed, scans configured source roots for declared boundary regex patterns (including `.jsx`/`.tsx`/`.mts`), fails closed on unreadable files, and blocks unauthorized callers during `lockstep boundaries check` and `lockstep pre-push`.
+Status: Active opt-in add-on (`addons.boundaries`, default `off`); validates rule keys, unique rule IDs, and repo-relative roots fail-closed, scans configured source roots for declared boundary regex patterns (including `.jsx`/`.tsx`/`.mts`), fails closed on unreadable files, and blocks unauthorized callers during `lockstep boundaries check` and `lockstep pre-push`.
 
 Implements: boundary-guard/enforce-declarative-conceptual-boundary-allowlists-across-repository-files
 """
@@ -94,7 +94,13 @@ def load_config(root: Path) -> BoundaryConfig:
     raw_rules = sec.get("rules", [])
     if not isinstance(raw_rules, list):
         raise ValueError("addons.boundaries.rules must be a list of rule mappings")
-    return BoundaryConfig(mode, tuple(_parse_rule(idx, item) for idx, item in enumerate(raw_rules)))
+    rules = tuple(_parse_rule(idx, item) for idx, item in enumerate(raw_rules))
+    seen_ids: set[str] = set()
+    for r in rules:
+        if r.id in seen_ids:
+            raise ValueError(f"addons.boundaries.rules has duplicate rule id: {r.id!r}")
+        seen_ids.add(r.id)
+    return BoundaryConfig(mode, rules)
 
 
 def _iter_candidate_files(root: Path, rule: BoundaryRule) -> list[tuple[str, Path]]:

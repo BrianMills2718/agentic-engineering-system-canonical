@@ -1,6 +1,6 @@
 """Upward Semantic Spectrum extractor/verifier and Concept grounding/C4-zone projector (strict leaf module).
 
-Status: Active opt-in add-on leaf (`src/aes_addons/semantic_spectrum/spectrum_project.py`); extracts and verifies all 11 Semantic Spectrum rungs from formal Lockstep artifacts plus explicit repo-declared `sources:` (zero brittle filename/extension allowlists or raw TOML value exposure), renders the Concept Semantic Spectrum ladder, auto-projects `model.c4`-linked zones, enforces `not_applicable` justifications for empty structural Concept sections, and verifies typed authority grounding.
+Status: Active opt-in add-on leaf (`src/aes_addons/semantic_spectrum/spectrum_project.py`); extracts and verifies all 11 Semantic Spectrum rungs from formal Lockstep artifacts plus explicit repo-declared `sources:` (failing closed on empty explicit sources, scanning SQL only in non-docstring Python literals, with zero brittle filename/extension allowlists), renders the Concept Semantic Spectrum ladder, auto-projects `model.c4`-linked zones, enforces `not_applicable` justifications for empty structural Concept sections, and verifies typed authority grounding.
 
 Implements: spectrum-project/extract-and-verify-all-eleven-semantic-spectrum-rungs-from-authoritative-sources
 Implements: spectrum-project/ground-concept-authority-matrix-cells-and-project-model-c4-linked-zones-without-drift
@@ -143,6 +143,16 @@ def _extract_kinds(root: Path, glossary_rel: str, explicit: list[Path]) -> tuple
         if found: srcs.append(rel); items.extend({"name": nm, "kind": "code_enum", "source": rel} for nm in found)
     return list(dict.fromkeys(srcs)), items, f"{len(items)} kind(s)" if items else "no kinds"
 
+def _py_non_doc_text(tree: ast.Module) -> str:
+    doc_nodes = {n.body[0].value for n in ast.walk(tree) if isinstance(n, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)) and n.body and isinstance(n.body[0], ast.Expr) and isinstance(n.body[0].value, ast.Constant) and isinstance(n.body[0].value.value, str)}
+    return "\n".join(n.value for n in ast.walk(tree) if isinstance(n, ast.Constant) and isinstance(n.value, str) and n not in doc_nodes)
+
+
+def _add_sql_tables(text: str, rel: str, seen: set[str], srcs: list[str], items: list[dict[str, Any]]) -> None:
+    for tbl in _SQL_TABLE_RE.findall(text):
+        if tbl not in seen: seen.add(tbl); srcs.append(rel); items.append({"name": tbl, "kind": "table", "fields": [], "source": rel})
+
+
 def _extract_domain_model(root: Path, explicit: list[Path]) -> tuple[list[str], list[dict[str, Any]], str]:
     items: list[dict[str, Any]] = []
     srcs, seen = [], set()
@@ -152,10 +162,9 @@ def _extract_domain_model(root: Path, explicit: list[Path]) -> tuple[list[str], 
         for n in tree.body:
             if isinstance(n, ast.ClassDef) and (mk := _model_kind(n)) and n.name not in seen:
                 seen.add(n.name); srcs.append(rel); items.append({"name": n.name, "kind": mk, "fields": [s.target.id for s in n.body if isinstance(s, ast.AnnAssign) and isinstance(s.target, ast.Name)], "source": rel})
-    for fp in [p for p in explicit if p.suffix in {".sql", ".py"}]:
-        rel = fp.relative_to(root).as_posix()
-        for tbl in _SQL_TABLE_RE.findall(fp.read_text(encoding="utf-8", errors="replace")):
-            if tbl not in seen: seen.add(tbl); srcs.append(rel); items.append({"name": tbl, "kind": "table", "fields": [], "source": rel})
+        _add_sql_tables(_py_non_doc_text(tree), rel, seen, srcs, items)
+    for fp in [p for p in explicit if p.suffix == ".sql"]:
+        _add_sql_tables(fp.read_text(encoding="utf-8", errors="replace"), fp.relative_to(root).as_posix(), seen, srcs, items)
     return list(dict.fromkeys(srcs)), items, f"{len(items)} entity model(s)" if items else "no entities (declare rungs.domain_model.sources)"
 
 def _schema_item_for_file(fp: Path, rel: str) -> dict[str, Any] | None:
@@ -270,13 +279,7 @@ def _extract_one_rung(root: Path, rname: str, glossary_rel: str, explicit: list[
         "interface_contracts": lambda: _extract_interface_contracts(root, explicit), "executable_specs": lambda: _extract_executable_specs(root, explicit),
         "simulation": lambda: _extract_simulation(root, explicit),
     }
-    srcs, items, summary = handlers[rname]()
-    if not items and explicit:
-        for fp in explicit:
-            if text := fp.read_text(encoding="utf-8", errors="replace").strip():
-                rel = fp.relative_to(root).as_posix(); srcs.append(rel); items.append({"name": fp.name, "kind": "source_file", "detail": f"{len(text.splitlines())} non-empty lines", "source": rel})
-        summary = f"{len(items)} verified source file(s)" if items else "empty source file(s)"
-    return srcs, items, summary
+    return handlers[rname]()
 
 
 def extract_spectrum(root: Path, mode: str, glossary_rel: str, rungs_cfg: dict[str, tuple[bool, str, tuple[str, ...]]]) -> tuple[dict[str, Any], list[tuple[str, str, str]]]:

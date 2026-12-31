@@ -81,14 +81,14 @@ If a command is missing, run `uv sync` for a project dependency.
 
 | Command or message | What to fix |
 | --- | --- |
-| `lockstep pre-push` | Runs `layout`, `contract-lock`, `arch check`, and all checks enabled in `lockstep.yaml` (`docs` and `maintainability` under `profile: lean`; additional checks when opted in or under `profile: full`). Fix the reported sub-check and re-run. |
+| `lockstep pre-push` | Runs `layout`, `contract-lock`, `arch check`, and all checks enabled in `lockstep.yaml` (`docs`, `trace`, and `maintainability` in fresh starter copies; additional checks when opted in or under `profile: full`). Fix the reported sub-check and re-run. |
 | `lockstep check project --check` | For `RESULT project stale=<n>`, run `uv run lockstep check project`, review the rewrites, and commit any tracked changes. |
 | `ruff check src tests` | Fix the reported lint finding in Python source or tests (avoid blanket suppressions). |
 | `lockstep check arch check` / `lint-imports` | Move the dependency to an allowed direction. If the intended architecture changed, update `docs/architecture/model.c4` and run `uv run lockstep check arch gen`. |
 | `lockstep check docs` | Fix missing required `docs/` files, misplaced files under `docs/architecture/` or `docs/decisions/`, broken relative Markdown links, or missing `Status:` lines on governed modules. |
 | `lockstep check layout` | Move any misplaced Markdown file into a declared `document_homes:` folder (or declare the home in `lockstep.yaml`). |
 | `lockstep check maintainability` | Address the cited file size, unused symbol, banned import, or optional `max_prod_lines` ceiling. Split cohesive sub-behaviors into new modules and centralize shared plumbing. |
-| `lockstep check trace` *(opt-in / `profile: full`)* | Add `Implements: <capability>/<requirement>` to the implementing docstring and `@pytest.mark.req("<capability>/<scenario>")` to its test; correct unknown IDs. |
+| `lockstep check trace` *(active in starter copies; opt-in via `lockstep init`)* | Add `Implements: <capability>/<requirement>` to the implementing docstring and `@pytest.mark.req("<capability>/<scenario>")` to its test; correct unknown IDs. |
 | `lockstep check sources` *(opt-in / `profile: full`)* | Add a `Source:` line naming the stakeholder decision or basis for an inference. |
 | `lockstep check seams` *(opt-in)* | Fix missing `__all__`, untyped public functions/classes, or cross-seam imports. |
 | `lockstep check core-model` *(opt-in / `profile: full`)* | Keep a `## Core Model` section in `AGENTS.md` (or set `checks.core-model: off`). |

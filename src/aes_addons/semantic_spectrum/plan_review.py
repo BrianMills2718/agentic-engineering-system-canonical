@@ -1,6 +1,6 @@
 """Proportional Human-Attention Review Packet (`docs/generated/plan-review.md`) and two-tier committed provenance gate.
 
-Status: Active opt-in add-on (`addons.plan-review`, default `off`, `block` on canonical); opens `docs/generated/plan-review.md` with a plain-English `What to check` executive summary, `Approved Spec Examples`, `Output & Scale Check`, active Semantic Spectrum rungs (with optional `sources:`), and focused zoomed `model.c4` view (>8 nodes), locks modified/removed spec Example Table rows as Tier 1, stays silent on tiny fixes, and fails closed on invalid `--base` or missing provenance.
+Status: Active opt-in add-on (`addons.plan-review`, default `off`, `block` on canonical); opens `docs/generated/plan-review.md` with a plain-English `What to check` executive summary, `Approved Spec Examples`, `Output & Scale Check`, active Semantic Spectrum rungs (with optional `sources:`), and focused zoomed `model.c4` view (>8 nodes), locks modified/removed spec Example Table rows as Tier 1, uses glob-aware governed matching, stays silent on tiny fixes, and fails closed on invalid `--base` (including missing `origin/main`) or missing provenance.
 
 Implements: plan-review/proportional-plan-review-renders-colorblind-safe-diff-diagrams-and-enforces-two-tier-committed-provenance
 """
@@ -71,8 +71,9 @@ def _is_excluded(rel: str, output_rel: str) -> bool:
 
 
 def _resolve_base(root: Path, base_ref: str) -> str:
-    if base_ref == "origin/main" and (mb := default_merge_base(root, "HEAD")):
-        return mb
+    if base_ref == "origin/main" and (git_read(root, "rev-parse", "-q", "--verify", "origin/main^{commit}") or "").strip():
+        if mb := default_merge_base(root, "HEAD"):
+            return mb
     for args in (("merge-base", "HEAD", base_ref), ("rev-parse", "-q", "--verify", f"{base_ref}^{{commit}}")):
         if rev := (git_read(root, *args) or "").strip():
             return rev
@@ -137,11 +138,12 @@ def _detect_triggers(
     root: Path, base: str, cfg: ReviewConfig, statuses: dict[str, str], added_lines: int, glossary_rel: str,
     ex_tier1: bool = False,
 ) -> tuple[list[str], int, list[str]]:
+    from lockstep.plumbing.layout_io import under_governed
     raw_cfg = load_lockstep_yaml(root) or {}
-    governed = [str(g).rstrip("/") + "/" for g in (raw_cfg.get("governed") or []) if isinstance(g, str)]
+    governed = [g for g in (raw_cfg.get("governed") or []) if isinstance(g, str)]
     triggers, tier1 = [], False
     new_mods = [p for p, st in sorted(statuses.items()) if st == "A" and p.endswith(".py")
-                and Path(p).name not in ("__init__.py", "__main__.py") and any(p.startswith(g) for g in governed)]
+                and Path(p).name not in ("__init__.py", "__main__.py") and any(under_governed(p, g) for g in governed)]
     new_specs = [p for p, st in sorted(statuses.items()) if st == "A" and p.startswith("openspec/specs/") and p.endswith("/spec.md")]
     if new_mods or new_specs: triggers.append(f"new behavior ({', '.join((new_mods + new_specs)[:3])})"); tier1 = True
     if ex_tier1: triggers.append("spec example table modified or removed"); tier1 = True

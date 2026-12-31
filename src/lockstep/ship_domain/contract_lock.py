@@ -22,7 +22,7 @@ Usage: lockstep contract-lock [--repo DIR] [--base REF]
 Exit 0 pass, 1 refuse, 2 cannot run (a named --base that is not a commit). Writes nothing.
 Moved from code2-workspace scripts/ on 2026-12-08 so ship can run it at merge time without a private checkout.
 
-Status: Active in ship and pre-push; protects locked Python and JS/TS user-contract test files (including assertion text, `.each` tests, and target-named file retirement approvals).
+Status: Active in ship and pre-push; protects locked Python and JS/TS user-contract test files (including single- and multi-line JS `expect(...)` spans, `.each` tests, and target-named file retirement approvals).
 
 Implements: contract-lock/deleting-or-weakening-a-contract-test-requires-dated-approval
 Implements: contract-lock/lock-applies-only-when-contract-tests-exist
@@ -41,7 +41,6 @@ from lockstep.plumbing.git_io import git_read as git
 CONTRACT_PATH_RE = re.compile(r"(?:^|/)tests/(?:test_user_contract(?:_[A-Za-z0-9_]+)?\.py|user_contract\.spec\.(?:js|mjs|ts))$")
 APPROVAL_RE = re.compile(r'(?:(?:#|//)\s*|\b)CONTRACT-(?:CUT|CHANGE):\s*"([^"]+)"\s*\((\d{4}-\d{2}-\d{2})\)')
 JS_TEST_START_RE = re.compile(r"""(?m)^[ \t]*(test|it)(\.(?:skip|fixme|only))?(?:\.each\s*\([^)]*\))?\s*\(\s*(['"`])(.+?)\3\s*,""")
-_JS_EXPECT_LINE_RE = re.compile(r"(?m)^[ \t]*(?:await[ \t]+)?expect\s*\([^\n]*$")
 
 
 def is_contract_path(rel: str) -> bool:
@@ -53,13 +52,9 @@ def valid_approvals(text: str) -> set[tuple[str, str]]:
     """Extract all valid `(quote, date)` approval markers with non-empty quotes and valid ISO dates."""
     found: set[tuple[str, str]] = set()
     for quote, day in APPROVAL_RE.findall(text):
-        q = quote.strip()
-        if not q:
-            continue
-        try:
-            datetime.date.fromisoformat(day)
-        except ValueError:
-            continue
+        if not (q := quote.strip()): continue
+        try: datetime.date.fromisoformat(day)
+        except ValueError: continue
         found.add((q, day))
     return found
 
@@ -70,23 +65,14 @@ def has_new_approval(base_text: str, curr_text: str) -> bool:
 
 
 def _decorator_is_skip_or_xfail(dec: ast.expr) -> bool:
-    """Return True when a decorator node represents pytest skip, skipif, or xfail."""
-    dumped = ast.dump(dec)
-    return any(tok in dumped for tok in ("'skip'", "'skipif'", "'xfail'"))
+    return any(tok in ast.dump(dec) for tok in ("'skip'", "'skipif'", "'xfail'"))
 
 
 def _stmt_is_skip_call(stmt: ast.stmt) -> bool:
-    """Return True when a statement calls `pytest.skip(...)` or `pytest.xfail(...)`."""
-    for node in ast.walk(stmt):
-        if isinstance(node, ast.Call):
-            dumped = ast.dump(node.func)
-            if "'skip'" in dumped or "'xfail'" in dumped:
-                return True
-    return False
+    return any(isinstance(n, ast.Call) and ("'skip'" in ast.dump(n.func) or "'xfail'" in ast.dump(n.func)) for n in ast.walk(stmt))
 
 
 def _strip_docstring(body: list[ast.stmt]) -> list[ast.stmt]:
-    """Drop a leading string-literal docstring statement from a function body for stable AST checks."""
     if body and isinstance(body[0], ast.Expr) and isinstance(body[0].value, ast.Constant) and isinstance(body[0].value.value, str):
         return body[1:]
     return body
@@ -121,59 +107,57 @@ def _is_append_only_stronger(base_stmts: list[str], curr_stmts: list[str]) -> bo
     matched: set[int] = set()
     pos = 0
     for b in base_stmts:
-        while pos < len(curr_stmts) and curr_stmts[pos] != b:
-            pos += 1
-        if pos >= len(curr_stmts):
-            return False
-        matched.add(pos)
-        pos += 1
-    if not matched:
-        return True
-    last = max(matched)
-    return not any(
-        i not in matched and curr_stmts[i].startswith(("Return(", "Raise("))
-        for i in range(last)
-    )
+        while pos < len(curr_stmts) and curr_stmts[pos] != b: pos += 1
+        if pos >= len(curr_stmts): return False
+        matched.add(pos); pos += 1
+    return not matched or not any(i not in matched and curr_stmts[i].startswith(("Return(", "Raise(")) for i in range(max(matched)))
 
 
 def check_python_file(rel: str, base_text: str, curr_text: str) -> list[str]:
     """Compare one Python contract test file against base and return violation messages."""
-    if has_new_approval(base_text, curr_text):
-        return []
-    try:
-        base_tests = parse_python_tests(base_text)
-    except SyntaxError as exc:
-        return [f"{rel}: syntax error in base contract test file ({exc})"]
-    try:
-        curr_tests = parse_python_tests(curr_text)
-    except SyntaxError as exc:
-        return [f"{rel}: syntax error in modified contract test file ({exc})"]
-
+    if has_new_approval(base_text, curr_text): return []
+    try: base_tests = parse_python_tests(base_text)
+    except SyntaxError as exc: return [f"{rel}: syntax error in base contract test file ({exc})"]
+    try: curr_tests = parse_python_tests(curr_text)
+    except SyntaxError as exc: return [f"{rel}: syntax error in modified contract test file ({exc})"]
     problems: list[str] = []
     for name, (base_skip, base_stmts) in sorted(base_tests.items()):
-        if name not in curr_tests:
-            problems.append(f"{rel}::{name}: contract test deleted or renamed without CONTRACT-CUT/CONTRACT-CHANGE approval")
-            continue
+        if name not in curr_tests: problems.append(f"{rel}::{name}: contract test deleted or renamed without CONTRACT-CUT/CONTRACT-CHANGE approval"); continue
         curr_skip, curr_stmts = curr_tests[name]
-        if curr_skip and not base_skip:
-            problems.append(f"{rel}::{name}: contract test marked skip/xfail without CONTRACT-CHANGE approval")
-            continue
-        if not _is_append_only_stronger(base_stmts, curr_stmts):
-            problems.append(
-                f"{rel}::{name}: existing contract assertions/statements modified or removed without CONTRACT-CHANGE approval"
-            )
+        if curr_skip and not base_skip: problems.append(f"{rel}::{name}: contract test marked skip/xfail without CONTRACT-CHANGE approval")
+        elif not _is_append_only_stronger(base_stmts, curr_stmts): problems.append(f"{rel}::{name}: existing contract assertions/statements modified or removed without CONTRACT-CHANGE approval")
     return problems
 
 
-def parse_js_tests(source: str) -> dict[str, tuple[bool, list[str]]]:
-    """Parse JS/TS contract spec into `{test_title: (is_skipped, [normalized_expect_lines])}`."""
-    matches = list(JS_TEST_START_RE.finditer(source))
-    out: dict[str, tuple[bool, list[str]]] = {}
-    for idx, m in enumerate(matches):
-        block = source[m.end():(matches[idx + 1].start() if idx + 1 < len(matches) else len(source))]
-        expects = [re.sub(r"\s+", " ", line.strip()) for line in _JS_EXPECT_LINE_RE.findall(block)]
-        out[m.group(4)] = ((m.group(2) or "") in (".skip", ".fixme"), expects)
+_JS_EXPECT_START_RE = re.compile(r"\bexpect\s*\(")
+
+
+def _extract_js_expects(block: str) -> list[str]:
+    out: list[str] = []
+    for m in _JS_EXPECT_START_RE.finditer(block):
+        depth, i, n, q = 1, m.end(), len(block), ""
+        while i < n and (depth > 0 or block[i] not in ";\n"):
+            ch = block[i]
+            if q:
+                if ch == "\\" and i + 1 < n: i += 2; continue
+                if ch == q: q = ""
+            elif ch in "'\"`": q = ch
+            elif ch == "(": depth += 1
+            elif ch == ")":
+                depth = max(0, depth - 1)
+                if depth == 0 and block[i + 1 : i + 2] == ".": i += 1; continue
+            i += 1
+        out.append(re.sub(r"\s+", " ", block[m.start() : i].strip()))
     return out
+
+
+def parse_js_tests(source: str) -> dict[str, tuple[bool, list[str]]]:
+    """Parse JS/TS contract spec into `{test_title: (is_skipped, [normalized_expect_spans])}`."""
+    matches = list(JS_TEST_START_RE.finditer(source))
+    return {
+        m.group(4): ((m.group(2) or "") in (".skip", ".fixme"), _extract_js_expects(source[m.end() : (matches[idx + 1].start() if idx + 1 < len(matches) else len(source))]))
+        for idx, m in enumerate(matches)
+    }
 
 
 def check_js_file(rel: str, base_text: str, curr_text: str) -> list[str]:

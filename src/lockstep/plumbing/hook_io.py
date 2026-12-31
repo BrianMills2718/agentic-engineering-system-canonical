@@ -19,7 +19,7 @@ FILE_EDITOR = "file_editor"
 PATCH_PATH = re.compile(r"^\*\*\* (?:(?:Update|Add|Delete) File|Move to): (.+)$", re.M)
 
 _READONLY_CMDS = frozenset({"cat", "ls", "head", "tail", "grep", "rg", "wc", "pwd", "which", "stat", "file",
-                            "tree", "echo", "printf", "true", "false", "cut", "sort", "uniq", "tr", "awk"})
+                            "tree", "echo", "printf", "true", "false", "cut", "sort", "uniq", "tr"})
 _READONLY_GIT = frozenset({"status", "log", "diff", "show", "rev-parse", "branch", "ls-files", "grep",
                            "describe", "remote", "tag", "blame", "check-ignore"})
 _STDERR_REDIR = re.compile(r"(?:(?<=\s)|^)(?:2>/dev/null|2>&1|1>&2)(?=\s|[;&|]|$)")
@@ -87,6 +87,8 @@ def _is_readonly_git(rest: list[str]) -> bool:
     if sub_idx is None:
         return False
     sub = rest[sub_idx]
+    if sub == "diff" and any(w == "--output" or w.startswith("--output=") for w in rest[sub_idx + 1:]):
+        return False
     if sub in _GIT_MUTATE:
         return not any(w in _GIT_MUTATE[sub] for w in rest[sub_idx + 1:])
     return sub in _READONLY_GIT
@@ -99,14 +101,11 @@ def _is_readonly_words(words: list[str]) -> bool:
     if not words or words[0] == "cd":
         return True
     cmd, rest = words[0], words[1:]
-    if cmd == "sort":
-        return not any(w.startswith(("-o", "--output")) for w in rest)
-    if cmd in _READONLY_CMDS:
-        return True
-    if cmd == "sed":
-        return not any(w.startswith(("-i", "--in-place")) for w in rest)
-    if cmd == "find":
-        return not any(w in {"-delete", "-exec", "-execdir", "-ok", "-okdir"} for w in rest)
+    if cmd == "sort": return not any(w.startswith(("-o", "--output")) for w in rest)
+    if cmd == "awk": return not any(w in {"-i", "--inplace"} or w.startswith(("-i", "--inplace=")) for w in rest)
+    if cmd in _READONLY_CMDS: return True
+    if cmd == "sed": return not any(w.startswith(("-i", "--in-place")) for w in rest) and not re.search(r"(?:^|[;\s])[wW]\s+\S", " ".join(rest))
+    if cmd == "find": return not any(w in {"-delete", "-exec", "-execdir", "-ok", "-okdir", "-fprint", "-fprint0", "-fprintf"} for w in rest)
     return _is_readonly_git(rest) if cmd == "git" else False
 
 
@@ -311,7 +310,8 @@ def derived_docstring_reason(rel: str, call: dict, path: Path | None) -> str | N
         return None
     after = text_after(call, path)
     if after is None:
-        return None
+        return (f"The `{_GEN_REQ_HEADER}` docstring block in {rel} is generated from `openspec/specs/`; "
+                "`apply_patch` cannot be verified safely here — use Edit/Write or edit `openspec/specs/` and run `uv run lockstep check project`.") if call.get("tool_name") == "apply_patch" else None
     before_parsed = _generated_docstring_blocks(before)
     if before_parsed is None or not before_parsed[1]:
         return None

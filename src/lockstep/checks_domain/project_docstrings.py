@@ -1,6 +1,6 @@
 """Projection: write each requirement's text into the docstrings that implement it, and each plan's coverage into the plan.
 
-Status: Active; syncs requirement text into code docstrings and updates plan status blocks.
+Status: Active; syncs requirement text into code docstrings and updates plan status blocks (dead `missing_copies` removed).
 
 Implements: project-docstrings/a-fixed-planned-file-without-a-plan-copy-is-reported
 Implements: project-docstrings/project-syncs-openspec-capability-index-into-agents-md-markers
@@ -284,11 +284,6 @@ def _ignored(root: Path, rel: Path) -> bool:
     except OSError:
         return False
     return done.returncode == 0
-
-
-def missing_copies(root: Path) -> list[str]:
-    """Layout repos keep pointer-only `Implements:` docstrings and do not require cog plan copies."""
-    return []
 
 
 def project(root: Path, check: bool = False, *, skipped_external: list[str] | None = None) -> list[str]:
