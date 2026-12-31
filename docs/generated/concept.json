@@ -2026,7 +2026,21 @@
     "2026-12-28 — Enforced upfront planning, human-attention review packet (`plan-review`), and Semantic Spectrum glossary rung (`semantic-spectrum`)",
     "2026-12-27 — Lean zero-daemon local feedback triage (`lockstep feedback` add-on & `agent-feedback.v1`)"
   ],
-  "your_calls": [],
+  "your_calls": [
+    {
+      "short": "Cross-repo drift and shared ecosystem service registry (parked)",
+      "question": "Single-repo AES enforces code, architecture, and specification contracts inside one repository, but cannot detect when a new repository plans to duplicate live services already owned by sibling repositories in the same multi-repo ecosystem (for example, an approval relay, outbound mail tunnel, scheduled worker, or filing service). Once single-repo greenfield and brownfield AES works cleanly, should AES add an opt-in cross-repo service registry checked during upfront planning?",
+      "recommendation": "Keep parked while hardening single-repo greenfield and brownfield AES; when revisited, keep any cross-repo registry lookup strictly opt-in so standalone AES repositories stay self-contained.",
+      "default": "Single-repo AES scope only; cross-repo service coordination stays external until revisited.",
+      "blocks": "Nothing today (explicitly parked by Brian on 2026-12-30 until single-repo greenfield and brownfield AES works cleanly).",
+      "id": "Q73",
+      "owner": "brian",
+      "touches": [
+        "cross-repo",
+        "planning"
+      ]
+    }
+  ],
   "agent_questions": [
     {
       "short": "Fresh-user default session hook loading and sync parity",
