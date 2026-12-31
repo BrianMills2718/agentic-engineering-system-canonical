@@ -185,6 +185,7 @@ Tracked files grouped by area, with one-line summaries (and top-level Python exp
 | [tests/ship/test_ship_sprawl.py](../../tests/ship/test_ship_sprawl.py) | Tests for ship's stdlib-only anti-sprawl gates (max_prod_lines budget + no eval harnesses in src). |
 | [tests/ship/test_ship_status.py](../../tests/ship/test_ship_status.py) | Tests for `ship-ruleset` (src/lockstep/ship_status.py) against a fake gh that logs each call and its input. |
 | [tests/test_check_trace_gate.py](../../tests/test_check_trace_gate.py) | `make check-trace` fails when the trace findings and the accepted list differ in either direction. |
+| [tests/test_shell_exec_windows.py](../../tests/test_shell_exec_windows.py) | Regression tests for Windows Git Bash routing and pinned-AES regeneration in ship. |
 | [tests/test_ship.py](../../tests/test_ship.py) | Compatibility fixture/helper re-exports for `tests/test_user_contract_ship_regen.py`. |
 | [tests/test_user_contract_ship_regen.py](../../tests/test_user_contract_ship_regen.py) | User contract: what ship does when it regenerates stale generated text (issue #1255 recommendation a). |
 
