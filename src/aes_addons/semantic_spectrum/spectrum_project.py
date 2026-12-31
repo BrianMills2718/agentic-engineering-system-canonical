@@ -1,6 +1,6 @@
 """Upward Semantic Spectrum extractor/verifier and Concept grounding/C4-zone projector (strict leaf module).
 
-Status: Active opt-in add-on leaf (`src/aes_addons/semantic_spectrum/spectrum_project.py`); statically extracts and verifies all 11 Semantic Spectrum rungs (with optional explicit `sources:` and key-name-only TOML schema projection), renders the Concept Semantic Spectrum ladder, auto-projects `model.c4`-linked zones, and blocks ungrounded or unenforced authority claims.
+Status: Active opt-in add-on leaf (`src/aes_addons/semantic_spectrum/spectrum_project.py`); extracts and verifies all 11 Semantic Spectrum rungs from formal Lockstep artifacts plus explicit repo-declared `sources:` (zero brittle filename/extension allowlists or raw TOML value exposure), renders the Concept Semantic Spectrum ladder, auto-projects `model.c4`-linked zones, and verifies typed authority grounding.
 
 Implements: spectrum-project/extract-and-verify-all-eleven-semantic-spectrum-rungs-from-authoritative-sources
 Implements: spectrum-project/ground-concept-authority-matrix-cells-and-project-model-c4-linked-zones-without-drift
@@ -33,10 +33,6 @@ _SQL_TABLE_RE = re.compile(r"(?i)\bCREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?[`\
 _SQL_TRIGGER_RE = re.compile(r"(?i)\bCREATE\s+TRIGGER\s+(?:IF\s+NOT\s+EXISTS\s+)?[`\"']?([A-Za-z_][\w.]*)[`\"']?")
 _MMD_BEHAVIOR_RE = re.compile(r"(?im)^\s*(stateDiagram(?:-v2)?|sequenceDiagram)\b")
 _AUTH_LEVELS = frozenset({"allowed", "conditional", "needs_brian", "blocked"})
-_FILE_EXTS = frozenset({".py", ".sh", ".js", ".jsx", ".ts", ".tsx", ".mjs", ".mts", ".go", ".rs", ".sql", ".toml", ".yaml", ".yml", ".json", ".md", ".c4", ".mmd", ".puml", ".txt", ".proto", ".ini"})
-_ENFORCING_EXTS = frozenset({".py", ".sh", ".js", ".jsx", ".ts", ".tsx", ".mjs", ".mts", ".go", ".rs", ".sql", ".toml", ".ini"})
-_ENFORCING_NAMES = frozenset({".importlinter", "lockstep.yaml", "Makefile", "pyproject.toml"})
-_ENFORCING_PREFIXES = (".githooks/", ".claude/", ".codex/", ".agents/", "src/", "tests/", "scripts/", "apps/", "host/")
 
 
 def _c4_step_model(clean: str, opens: int, closes: int, depth: int, stack: list[tuple[str, int]],
@@ -49,14 +45,12 @@ def _c4_step_model(clean: str, opens: int, closes: int, depth: int, stack: list[
     elif (m := _DESC_RE.match(clean)) and stack: nodes[stack[-1][0]]["explain"] = m.group(1).strip()
     elif m := _REL_RE.match(clean): edges.append((m.group(1), m.group(2), (m.group(3) or "").strip()))
 
-
 def _c4_start_block(clean: str, opens: int, closes: int, spec_kinds: list[str]) -> tuple[str, int]:
     st = clean.strip()
     if st.startswith("specification") and "{" in clean:
         spec_kinds.extend(k for k in re.findall(r"\belement\s+([A-Za-z_]\w*)\b", clean) if k not in spec_kinds)
         return ("spec", opens - closes) if opens > closes else ("", 0)
     return ("model", opens - closes) if (st.startswith("model") and "{" in clean and opens > closes) else ("", 0)
-
 
 def parse_c4_model(lines: list[str]) -> tuple[dict[str, dict[str, str]], list[tuple[str, str, str]], list[str]]:
     """Parse LikeC4 `specification { element ... }` kinds plus nested `model {}` nodes and edges."""
@@ -79,17 +73,14 @@ def parse_c4_model(lines: list[str]) -> tuple[dict[str, dict[str, str]], list[tu
         if depth <= 0: mode, stack = "", []
     return nodes, edges, spec_kinds
 
-
 def _iter_files(root: Path, globs: tuple[str, ...]) -> list[Path]:
     seen, out = set(), []
     for pat in globs:
         for p in sorted(root.glob(pat)):
             if not p.is_file(): continue
             rel = p.relative_to(root).as_posix()
-            if rel not in seen and not _SKIP_DIRS.intersection(p.relative_to(root).parts[:-1]):
-                seen.add(rel); out.append(p)
+            if rel not in seen and not _SKIP_DIRS.intersection(p.relative_to(root).parts[:-1]): seen.add(rel); out.append(p)
     return out
-
 
 def _resolve_explicit_sources(root: Path, patterns: tuple[str, ...]) -> tuple[list[Path], list[str]]:
     found, missing, seen = [], [], set()
@@ -102,23 +93,15 @@ def _resolve_explicit_sources(root: Path, patterns: tuple[str, ...]) -> tuple[li
             if rel not in seen: seen.add(rel); found.append(fp)
     return found, missing
 
-
 def _parse_py_ast(path: Path) -> ast.Module | None:
     try: return ast.parse(path.read_text(encoding="utf-8", errors="replace"))
     except (OSError, SyntaxError): return None
 
-
 def _node_name(expr: ast.expr) -> str:
-    if isinstance(expr, ast.Call): return _node_name(expr.func)
-    if isinstance(expr, ast.Name): return expr.id
-    if isinstance(expr, ast.Attribute): return expr.attr
-    return ""
-
+    return _node_name(expr.func) if isinstance(expr, ast.Call) else (expr.id if isinstance(expr, ast.Name) else (expr.attr if isinstance(expr, ast.Attribute) else ""))
 
 def _model_kind(node: ast.ClassDef) -> str | None:
-    if any(_node_name(d) == "dataclass" for d in node.decorator_list): return "dataclass"
-    return next((b for b in (_node_name(x) for x in node.bases) if b in {"TypedDict", "NamedTuple", "BaseModel"}), None)
-
+    return "dataclass" if any(_node_name(d) == "dataclass" for d in node.decorator_list) else next((b for b in (_node_name(x) for x in node.bases) if b in {"TypedDict", "NamedTuple", "BaseModel"}), None)
 
 def _toml_key_paths(data: dict[str, Any], prefix: str = "") -> list[str]:
     """Return section/key paths only (NEVER raw values, preventing secret leaks into committed docs)."""
@@ -127,7 +110,6 @@ def _toml_key_paths(data: dict[str, Any], prefix: str = "") -> list[str]:
         full = f"{prefix}.{k}" if prefix else str(k)
         keys.extend(_toml_key_paths(v, full) if isinstance(v, dict) and v else [full])
     return keys
-
 
 def _extract_glossary(root: Path, glossary_rel: str, explicit: list[Path]) -> tuple[list[str], list[dict[str, Any]], str]:
     items: list[dict[str, Any]] = []
@@ -138,10 +120,8 @@ def _extract_glossary(root: Path, glossary_rel: str, explicit: list[Path]) -> tu
         except (OSError, ValueError): continue
         if isinstance(terms, dict) and terms:
             srcs.append(rel)
-            items.extend({"name": str(n), "kind": str(m.get("kind") or "concept"), "detail": first_sentence(str(m.get("definition") or "")), "source": rel}
-                         for n, m in list(terms.items())[:20] if isinstance(m, dict))
+            items.extend({"name": str(n), "kind": str(m.get("kind") or "concept"), "detail": first_sentence(str(m.get("definition") or "")), "source": rel} for n, m in terms.items() if isinstance(m, dict))
     return srcs, items, f"{len(items)} project term(s)" if items else "no terms"
-
 
 def _extract_kinds(root: Path, glossary_rel: str, explicit: list[Path]) -> tuple[list[str], list[dict[str, Any]], str]:
     items: list[dict[str, Any]] = []
@@ -156,31 +136,27 @@ def _extract_kinds(root: Path, glossary_rel: str, explicit: list[Path]) -> tuple
             if isinstance(terms, dict) and (gk := sorted({str(m.get("kind")).strip() for m in terms.values() if isinstance(m, dict) and m.get("kind")})):
                 srcs.append(glossary_rel); items.extend({"name": k, "kind": "glossary_kind", "source": glossary_rel} for k in gk)
         except (OSError, ValueError): pass
-    for fp in ([p for p in explicit if p.suffix == ".py"] if explicit else _iter_files(root, ("src/**/contracts.py",))):
+    for fp in [p for p in explicit if p.suffix == ".py"]:
         if (tree := _parse_py_ast(fp)) is None: continue
         rel = fp.relative_to(root).as_posix()
-        found = [n.name for n in tree.body if isinstance(n, ast.ClassDef) and any(_node_name(b) in {"Enum", "StrEnum", "IntEnum"} for b in n.bases)]
-        found += [n.target.id for n in tree.body if isinstance(n, ast.AnnAssign) and isinstance(n.target, ast.Name) and "Literal" in ast.dump(n.annotation)]
-        if found: srcs.append(rel); items.extend({"name": nm, "kind": "code_enum", "source": rel} for nm in found[:12])
-    return list(dict.fromkeys(srcs)), items[:25], f"{len(items)} kind(s)" if items else "no kinds"
-
+        found = [n.name for n in tree.body if isinstance(n, ast.ClassDef) and any(_node_name(b) in {"Enum", "StrEnum", "IntEnum"} for b in n.bases)] + [n.target.id for n in tree.body if isinstance(n, ast.AnnAssign) and isinstance(n.target, ast.Name) and "Literal" in ast.dump(n.annotation)]
+        if found: srcs.append(rel); items.extend({"name": nm, "kind": "code_enum", "source": rel} for nm in found)
+    return list(dict.fromkeys(srcs)), items, f"{len(items)} kind(s)" if items else "no kinds"
 
 def _extract_domain_model(root: Path, explicit: list[Path]) -> tuple[list[str], list[dict[str, Any]], str]:
-    items, srcs, seen = [], [], set()
-    for fp in ([p for p in explicit if p.suffix == ".py"] if explicit else _iter_files(root, ("src/**/contracts.py", "src/**/models.py", "src/**/domain.py"))):
+    items: list[dict[str, Any]] = []
+    srcs, seen = [], set()
+    for fp in [p for p in explicit if p.suffix == ".py"]:
         if (tree := _parse_py_ast(fp)) is None: continue
         rel = fp.relative_to(root).as_posix()
         for n in tree.body:
             if isinstance(n, ast.ClassDef) and (mk := _model_kind(n)) and n.name not in seen:
-                seen.add(n.name); srcs.append(rel)
-                flds = [s.target.id for s in n.body if isinstance(s, ast.AnnAssign) and isinstance(s.target, ast.Name)][:6]
-                items.append({"name": n.name, "kind": mk, "fields": flds, "source": rel})
-    for fp in ([p for p in explicit if p.suffix in {".sql", ".py"}] if explicit else _iter_files(root, ("**/*.sql", "src/**/schema.py"))):
+                seen.add(n.name); srcs.append(rel); items.append({"name": n.name, "kind": mk, "fields": [s.target.id for s in n.body if isinstance(s, ast.AnnAssign) and isinstance(s.target, ast.Name)], "source": rel})
+    for fp in [p for p in explicit if p.suffix in {".sql", ".py"}]:
         rel = fp.relative_to(root).as_posix()
         for tbl in _SQL_TABLE_RE.findall(fp.read_text(encoding="utf-8", errors="replace")):
             if tbl not in seen: seen.add(tbl); srcs.append(rel); items.append({"name": tbl, "kind": "table", "fields": [], "source": rel})
-    return list(dict.fromkeys(srcs)), items[:25], f"{len(items)} entity model(s)" if items else "no entities"
-
+    return list(dict.fromkeys(srcs)), items, f"{len(items)} entity model(s)" if items else "no entities (declare rungs.domain_model.sources)"
 
 def _schema_item_for_file(fp: Path, rel: str) -> dict[str, Any] | None:
     text = fp.read_text(encoding="utf-8", errors="replace")
@@ -188,66 +164,47 @@ def _schema_item_for_file(fp: Path, rel: str) -> dict[str, Any] | None:
     if fp.suffix == ".toml":
         try: keys = _toml_key_paths(tomllib.loads(text))
         except tomllib.TOMLDecodeError: keys = []
-        return {"name": fp.name, "kind": "toml_config", "detail": f"keys: {', '.join(keys[:8])}", "source": rel} if keys else None
-    if fp.suffix in {".sql", ".py"} and (tbls := sorted(set(_SQL_TABLE_RE.findall(text)))):
-        return {"name": fp.name, "kind": "sql_ddl", "detail": f"tables: {', '.join(tbls[:8])}", "source": rel}
-    if fp.suffix in {".yaml", ".yml", ".json"} and (m := re.search(r'"?(schema(?:_version)?)"?\s*:\s*"?([A-Za-z0-9._-]+)"?', text)):
-        return {"name": fp.name, "kind": m.group(1), "detail": m.group(2), "source": rel}
+        return {"name": fp.name, "kind": "toml_config", "detail": f"keys: {', '.join(keys)}", "source": rel} if keys else None
+    if fp.suffix in {".sql", ".py"} and (tbls := sorted(set(_SQL_TABLE_RE.findall(text)))): return {"name": fp.name, "kind": "sql_ddl", "detail": f"tables: {', '.join(tbls)}", "source": rel}
+    if fp.suffix in {".yaml", ".yml", ".json"} and (m := re.search(r'"?(schema(?:_version)?)"?\s*:\s*"?([A-Za-z0-9._-]+)"?', text)): return {"name": fp.name, "kind": m.group(1), "detail": m.group(2), "source": rel}
     return None
 
-
 def _extract_schema(root: Path, explicit: list[Path]) -> tuple[list[str], list[dict[str, Any]], str]:
-    files = explicit or [*_iter_files(root, ("**/*.schema.json", "config/*.toml", "**/*.sql", "src/**/schema.py")),
-                         *[p for p in (root / "lockstep.yaml", root / "docs/planning/open-questions.json") if p.is_file()]]
+    files = explicit or [*_iter_files(root, ("**/*.schema.json",)), *[p for p in (root / "lockstep.yaml", root / "docs/planning/open-questions.json") if p.is_file()]]
     items, srcs = [], []
     for fp in files:
         rel = fp.relative_to(root).as_posix()
         if it := _schema_item_for_file(fp, rel): srcs.append(rel); items.append(it)
-    return list(dict.fromkeys(srcs)), items[:25], f"{len(items)} schema artifact(s)" if items else "no schemas"
-
+    return list(dict.fromkeys(srcs)), items, f"{len(items)} schema artifact(s)" if items else "no schemas"
 
 def _rules_from_lockstep(cfg: dict[str, Any]) -> list[dict[str, Any]]:
     items: list[dict[str, Any]] = []
     b_rules = ((cfg.get("addons") or {}).get("boundaries") or {}).get("rules") if isinstance(cfg.get("addons"), dict) else None
-    if isinstance(b_rules, list):
-        items.extend({"name": str(r["id"]), "kind": "boundary", "detail": str(r.get("description") or ""), "source": "lockstep.yaml"}
-                     for r in b_rules if isinstance(r, dict) and r.get("id"))
+    if isinstance(b_rules, list): items.extend({"name": str(r["id"]), "kind": "boundary", "detail": str(r.get("description") or ""), "source": "lockstep.yaml"} for r in b_rules if isinstance(r, dict) and r.get("id"))
     for sk in ("checks", "guard"):
-        if isinstance(sec := cfg.get(sk), dict):
-            items.extend({"name": f"{sk}.{k}", "kind": "blocking_gate", "detail": "block", "source": "lockstep.yaml"}
-                         for k, v in sorted(sec.items()) if v in ("block", True))
-    if isinstance(maint := cfg.get("maintainability"), dict) and maint.get("max_prod_lines"):
-        items.append({"name": "maintainability.max_prod_lines", "kind": "budget", "detail": str(maint["max_prod_lines"]), "source": "lockstep.yaml"})
-    if not items and str(cfg.get("profile") or "") in ("lean", "full"):
-        items.append({"name": f"profile:{cfg['profile']}", "kind": "blocking_gate", "detail": f"default {cfg['profile']} checks", "source": "lockstep.yaml"})
+        if isinstance(sec := cfg.get(sk), dict): items.extend({"name": f"{sk}.{k}", "kind": "blocking_gate", "detail": "block", "source": "lockstep.yaml"} for k, v in sorted(sec.items()) if v in ("block", True))
+    if isinstance(maint := cfg.get("maintainability"), dict) and maint.get("max_prod_lines"): items.append({"name": "maintainability.max_prod_lines", "kind": "budget", "detail": str(maint["max_prod_lines"]), "source": "lockstep.yaml"})
+    if not items and str(cfg.get("profile") or "") in ("lean", "full"): items.append({"name": f"profile:{cfg['profile']}", "kind": "blocking_gate", "detail": f"default {cfg['profile']} checks", "source": "lockstep.yaml"})
     return items
-
 
 def _extract_rules(root: Path, explicit: list[Path]) -> tuple[list[str], list[dict[str, Any]], str]:
     items, srcs = [], []
-    if not explicit and isinstance(cfg := load_lockstep_yaml(root) or {}, dict) and (ls_items := _rules_from_lockstep(cfg)):
-        srcs.append("lockstep.yaml"); items.extend(ls_items)
-    for fp in ([p for p in explicit if p.suffix in {".sql", ".py"}] if explicit else _iter_files(root, ("**/*.sql", "src/**/schema.py"))):
+    if not explicit and isinstance(cfg := load_lockstep_yaml(root) or {}, dict) and (ls_items := _rules_from_lockstep(cfg)): srcs.append("lockstep.yaml"); items.extend(ls_items)
+    for fp in [p for p in explicit if p.suffix in {".sql", ".py"}]:
         rel = fp.relative_to(root).as_posix()
-        for trig in sorted(set(_SQL_TRIGGER_RE.findall(fp.read_text(encoding="utf-8", errors="replace")))):
-            srcs.append(rel); items.append({"name": trig, "kind": "sql_trigger", "detail": "SQLite/SQL trigger", "source": rel})
-    return list(dict.fromkeys(srcs)), items[:25], f"{len(items)} enforced rule(s)" if items else "no rules"
-
+        for trig in sorted(set(_SQL_TRIGGER_RE.findall(fp.read_text(encoding="utf-8", errors="replace")))): srcs.append(rel); items.append({"name": trig, "kind": "sql_trigger", "detail": "SQL trigger", "source": rel})
+    return list(dict.fromkeys(srcs)), items, f"{len(items)} enforced rule(s)" if items else "no rules"
 
 def _extract_instances(root: Path, explicit: list[Path]) -> tuple[list[str], list[dict[str, Any]], str]:
     items: list[dict[str, Any]] = []
     srcs: list[str] = []
     if not explicit:
         for sid, rows in sorted(scenario_examples(root).items()):
-            rel = f"openspec/specs/{sid.split('/', 1)[0]}/spec.md"
-            srcs.append(rel)
-            items.extend({"name": f"{sid}:{ex.case}", "kind": "spec_example", "detail": f"{ex.input} -> {ex.expected}", "source": rel} for ex in rows[:5])
-    for fp in (explicit or _iter_files(root, ("fixtures/**/*", "datasets/**/*"))):
-        if fp.name.lower() not in {"readme.md", ".gitkeep"} and fp.stat().st_size > 0:
-            rel = fp.relative_to(root).as_posix(); srcs.append(rel)
-            items.append({"name": fp.name, "kind": "fixture", "detail": rel, "source": rel})
-    return list(dict.fromkeys(srcs)), items[:20], f"{len(items)} concrete example(s)" if items else "no instances"
-
+            rel = f"openspec/specs/{sid.split('/', 1)[0]}/spec.md"; srcs.append(rel)
+            items.extend({"name": f"{sid}:{ex.case}", "kind": "spec_example", "detail": f"{ex.input} -> {ex.expected}", "source": rel} for ex in rows)
+    for fp in explicit:
+        if fp.name.lower() not in {"readme.md", ".gitkeep"} and fp.stat().st_size > 0: rel = fp.relative_to(root).as_posix(); srcs.append(rel); items.append({"name": fp.name, "kind": "fixture", "detail": rel, "source": rel})
+    return list(dict.fromkeys(srcs)), items, f"{len(items)} concrete example(s)" if items else "no instances"
 
 def _extract_architecture(root: Path, explicit: list[Path]) -> tuple[list[str], list[dict[str, Any]], str]:
     items: list[dict[str, Any]] = []
@@ -256,74 +213,52 @@ def _extract_architecture(root: Path, explicit: list[Path]) -> tuple[list[str], 
     for fp in ([p for p in explicit if p.suffix == ".c4"] if explicit else _iter_files(root, ("docs/architecture/*.c4",))):
         rel = fp.relative_to(root).as_posix()
         nodes, edges, _ = parse_c4_model(fp.read_text(encoding="utf-8", errors="replace").splitlines())
-        if nodes:
-            srcs.append(rel); edge_n += len(edges)
-            items.extend({"name": nd["label"], "kind": nd["kind"], "detail": nd["explain"] or nd["id"], "source": rel}
-                         for nd in nodes.values() if not nd["parent"])
-    return list(dict.fromkeys(srcs)), items[:20], f"{len(items)} top component(s), {edge_n} edge(s)" if items else "no model nodes"
-
+        if nodes: srcs.append(rel); edge_n += len(edges); items.extend({"name": nd["label"], "kind": nd["kind"], "detail": nd["explain"] or nd["id"], "source": rel} for nd in nodes.values() if not nd["parent"])
+    return list(dict.fromkeys(srcs)), items, f"{len(items)} top component(s), {edge_n} edge(s)" if items else "no model nodes"
 
 def _extract_behavior_models(root: Path, explicit: list[Path]) -> tuple[list[str], list[dict[str, Any]], str]:
-    items, srcs = [], []
+    items: list[dict[str, Any]] = []
+    srcs: list[str] = []
     if not explicit and (cpath := root / "docs/model/concept.yaml").is_file():
         try:
             raw = parse_yaml_mapping(cpath.read_text(encoding="utf-8"), "docs/model/concept.yaml", error_cls=ValueError)
             for key in ("workflow", "pipeline"):
-                if isinstance(sec := raw.get(key), dict) and sec:
-                    srcs.append("docs/model/concept.yaml")
-                    items.append({"name": str(sec.get("title") or key), "kind": key, "detail": str(sec.get("subtitle") or key), "source": "docs/model/concept.yaml"})
+                if isinstance(sec := raw.get(key), dict) and sec: srcs.append("docs/model/concept.yaml"); items.append({"name": str(sec.get("title") or key), "kind": key, "detail": str(sec.get("subtitle") or key), "source": "docs/model/concept.yaml"})
         except (OSError, ValueError): pass
     for fp in ([p for p in explicit if p.suffix == ".mmd"] if explicit else _iter_files(root, ("docs/architecture/*.mmd",))):
-        if m := _MMD_BEHAVIOR_RE.search(fp.read_text(encoding="utf-8", errors="replace")):
-            rel = fp.relative_to(root).as_posix(); srcs.append(rel)
-            items.append({"name": fp.stem, "kind": m.group(1), "detail": rel, "source": rel})
-    return list(dict.fromkeys(srcs)), items[:15], f"{len(items)} behavior model(s)" if items else "no behavior models"
-
+        if m := _MMD_BEHAVIOR_RE.search(fp.read_text(encoding="utf-8", errors="replace")): rel = fp.relative_to(root).as_posix(); srcs.append(rel); items.append({"name": fp.stem, "kind": m.group(1), "detail": rel, "source": rel})
+    return list(dict.fromkeys(srcs)), items, f"{len(items)} behavior model(s)" if items else "no behavior models"
 
 def _seam_py_files(root: Path, cfg: dict[str, Any]) -> tuple[list[Path], list[dict[str, Any]], list[str]]:
     seams, py_files, items, srcs = cfg.get("seams"), [], [], []
-    if isinstance(seams, list):
-        py_files = [mp for m in seams if (mp := root / "src" / Path(*str(m).split(".")).with_suffix(".py")).is_file()]
+    if isinstance(seams, list): py_files = [mp for m in seams if (mp := root / "src" / Path(*str(m).split(".")).with_suffix(".py")).is_file()]
     elif isinstance(seams, str) and seams.strip().lower() == "arch" and (root / "docs/architecture/model.c4").is_file():
-        srcs.append("docs/architecture/model.c4")
-        items.append({"name": "seams: arch", "kind": "arch_seams", "detail": "Enforced via model.c4", "source": "lockstep.yaml"})
-    return py_files or _iter_files(root, ("src/**/contracts.py",)), items, srcs
-
+        srcs.append("docs/architecture/model.c4"); items.append({"name": "seams: arch", "kind": "arch_seams", "detail": "Enforced via model.c4", "source": "lockstep.yaml"})
+    return py_files, items, srcs
 
 def _extract_interface_contracts(root: Path, explicit: list[Path]) -> tuple[list[str], list[dict[str, Any]], str]:
     py_files, items, srcs = ([p for p in explicit if p.suffix == ".py"], [], []) if explicit else _seam_py_files(root, load_lockstep_yaml(root) or {})
     for fp in py_files:
         if (tree := _parse_py_ast(fp)) is None: continue
         if exports := [n.name for n in tree.body if isinstance(n, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)) and not n.name.startswith("_")]:
-            rel = fp.relative_to(root).as_posix(); srcs.append(rel)
-            items.append({"name": fp.stem, "kind": "python_seam", "detail": f"exports: {', '.join(exports[:8])}", "source": rel})
+            rel = fp.relative_to(root).as_posix(); srcs.append(rel); items.append({"name": fp.stem, "kind": "python_seam", "detail": f"exports: {', '.join(exports)}", "source": rel})
     if not explicit and (pyproj := root / "pyproject.toml").is_file():
         try: scripts = (tomllib.loads(pyproj.read_text(encoding="utf-8", errors="replace")).get("project") or {}).get("scripts") or {}
         except (OSError, tomllib.TOMLDecodeError): scripts = {}
-        if isinstance(scripts, dict) and scripts:
-            srcs.append("pyproject.toml")
-            items.extend({"name": str(k), "kind": "cli_script", "detail": str(v), "source": "pyproject.toml"} for k, v in sorted(scripts.items())[:10])
-    return list(dict.fromkeys(srcs)), items[:20], f"{len(items)} interface contract(s)" if items else "no contracts"
-
+        if isinstance(scripts, dict) and scripts: srcs.append("pyproject.toml"); items.extend({"name": str(k), "kind": "cli_script", "detail": str(v), "source": "pyproject.toml"} for k, v in sorted(scripts.items()))
+    return list(dict.fromkeys(srcs)), items, f"{len(items)} interface contract(s)" if items else "no contracts"
 
 def _extract_executable_specs(root: Path, explicit: list[Path]) -> tuple[list[str], list[dict[str, Any]], str]:
     specs = [p for p in explicit if p.suffix == ".md"] if explicit else _iter_files(root, ("openspec/specs/*/spec.md",))
     if not specs: return [], [], "no specs"
     plan = read_plan(root)
-    if not plan.requirements or not plan.scenarios:
-        return [], [], f"{len(plan.requirements)} req(s), {len(plan.scenarios)} scenario(s) (needs >=1 each)"
+    if not plan.requirements or not plan.scenarios: return [], [], f"{len(plan.requirements)} req(s), {len(plan.scenarios)} scenario(s) (needs >=1 each)"
     ex_n, impl_n = sum(len(v) for v in scenario_examples(root).values()), len(implementers(root))
-    items = [{"name": p.parent.name, "kind": "spec", "detail": p.relative_to(root).as_posix(), "source": p.relative_to(root).as_posix()} for p in specs[:20]]
-    return ["openspec/specs/"], items, f"{len(specs)} spec(s), {len(plan.requirements)} req(s), {len(plan.scenarios)} scenario(s), {ex_n} example(s), {impl_n} link(s)"
-
+    return ["openspec/specs/"], [{"name": p.parent.name, "kind": "spec", "detail": p.relative_to(root).as_posix(), "source": p.relative_to(root).as_posix()} for p in specs], f"{len(specs)} spec(s), {len(plan.requirements)} req(s), {len(plan.scenarios)} scenario(s), {ex_n} example(s), {impl_n} link(s)"
 
 def _extract_simulation(root: Path, explicit: list[Path]) -> tuple[list[str], list[dict[str, Any]], str]:
-    items, srcs = [], []
-    for fp in (explicit or _iter_files(root, ("evals/**/*",))):
-        if fp.name.lower() not in {"readme.md", ".gitkeep"} and fp.stat().st_size > 0:
-            rel = fp.relative_to(root).as_posix(); srcs.append(rel)
-            items.append({"name": fp.name, "kind": "eval", "detail": rel, "source": rel})
-    return list(dict.fromkeys(srcs)), items[:15], f"{len(items)} eval/sim file(s)" if items else "no simulation files"
+    items = [{"name": fp.name, "kind": "eval", "detail": fp.relative_to(root).as_posix(), "source": fp.relative_to(root).as_posix()} for fp in explicit if fp.name.lower() not in {"readme.md", ".gitkeep"} and fp.stat().st_size > 0]
+    return list(dict.fromkeys(it["source"] for it in items)), items, f"{len(items)} eval/sim file(s)" if items else "no simulation files (declare rungs.simulation.sources)"
 
 
 def _extract_one_rung(root: Path, rname: str, glossary_rel: str, explicit: list[Path]) -> tuple[list[str], list[dict[str, Any]], str]:
@@ -343,6 +278,7 @@ def _extract_one_rung(root: Path, rname: str, glossary_rel: str, explicit: list[
         summary = f"{len(items)} verified source file(s)" if items else "empty source file(s)"
     return srcs, items, summary
 
+
 def extract_spectrum(root: Path, mode: str, glossary_rel: str, rungs_cfg: dict[str, tuple[bool, str, tuple[str, ...]]]) -> tuple[dict[str, Any], list[tuple[str, str, str]]]:
     """Extract all 11 Semantic Spectrum rungs and return `(spectrum_payload, [(rule, target, reason)])`."""
     rung_rows, findings, active_n, skipped_n = [], [], 0, 0
@@ -361,21 +297,24 @@ def extract_spectrum(root: Path, mode: str, glossary_rel: str, rungs_cfg: dict[s
         rung_rows.append({"id": rname, "title": title, "enabled": True, "reason": "", "sources": srcs, "count": len(items), "summary": summary, "items": items})
     return {"mode": mode, "active_count": active_n, "skipped_count": skipped_n, "rungs": rung_rows}, findings
 
+
 def render_spectrum_markdown(spectrum: dict[str, Any]) -> list[str]:
     """Render deterministic `## 6. Semantic Spectrum (Source-Projected)` Markdown lines."""
     rungs = spectrum.get("rungs") or []
     if not rungs: return []
     lines = ["", "## 6. Semantic Spectrum (Source-Projected)", "", "| Rung | State | Authoritative Sources | Summary |", "| --- | --- | --- | --- |"]
     for r in rungs:
-        srcs = ", ".join(f"`{s}`" for s in (r.get("sources") or [])[:3]) or "—"
+        srcs = ", ".join(f"`{s}`" for s in (r.get("sources") or [])) or "—"
         lines.append(f"| **{r['title']}** (`{r['id']}`) | {'Active' if r.get('enabled') else 'Off'} | {srcs} | {str(r.get('summary') or '').replace('|', '/')} |")
     for r in rungs:
         if r.get("enabled") and r["id"] not in {"glossary", "architecture"} and r.get("items"):
             lines += ["", f"**{r['title']}** (`{r['id']}`):"]
-            for it in r["items"][:8]:
-                det = f" — {it['detail']}" if it.get("detail") else (f" ({', '.join(it['fields'])})" if it.get("fields") else "")
+            for it in r["items"][:10]:
+                det = f" — {it['detail']}" if it.get("detail") else (f" ({', '.join(it['fields'][:6])})" if it.get("fields") else "")
                 lines.append(f"- `{it['name']}`{det} *(`{it['source']}`)*")
+            if len(r["items"]) > 10: lines.append(f"- *+{len(r['items']) - 10} more in `concept.json`*")
     return [*lines, ""]
+
 
 def project_zones_from_c4(zones: list[dict[str, Any]], all_nodes: dict[str, dict[str, str]]) -> list[str]:
     """Populate zone `parts` directly from `model.c4` when `nodes:` or `part.node:` is declared; return broken-ref findings."""
@@ -393,11 +332,11 @@ def project_zones_from_c4(zones: list[dict[str, Any]], all_nodes: dict[str, dict
         z["parts"] = parts
     return findings
 
+
 def _is_enforcing_path(rel: str) -> bool:
-    p = Path(rel)
-    if rel in _ENFORCING_NAMES or p.name in _ENFORCING_NAMES or "/.githooks/" in f"/{rel}": return True
-    if rel.startswith(("docs/", "openspec/")) or p.suffix.lower() == ".md": return False
-    return p.suffix.lower() in _ENFORCING_EXTS or rel.startswith(_ENFORCING_PREFIXES)
+    """Any existing non-Markdown repo artifact outside `docs/` and `openspec/` counts as enforcing."""
+    return not (rel.startswith(("docs/", "openspec/")) or Path(rel).suffix.lower() in {".md", ".txt"})
+
 
 def _check_anchor(root: Path, fp: Path, rel: str, anchor: str, valid_specs: set[str]) -> bool:
     if fp.suffix == ".toml":
@@ -409,14 +348,24 @@ def _check_anchor(root: Path, fp: Path, rel: str, anchor: str, valid_specs: set[
         return True
     return (f"{Path(rel).parent.name}/{anchor}" in valid_specs) if (rel.startswith("openspec/specs/") and rel.endswith("/spec.md")) else (anchor in fp.read_text(encoding="utf-8", errors="replace"))
 
-def _extract_path_tokens(raw: str) -> list[str]:
-    return [tok for piece in re.split(r"[\s+,;()]+", raw)
-            if (tok := piece.strip("`'\"").rstrip(".,;:")) and "://" not in tok and not tok.startswith(("http:", "https:"))
-            and ((base := tok.split("#", 1)[0]) in _ENFORCING_NAMES or "/" in base or Path(base).suffix.lower() in _FILE_EXTS)]
 
-def _eval_cell_paths(root: Path, aname: str, idx: int, raw_ev: str, valid_specs: set[str]) -> tuple[list[str], bool, bool, bool]:
+def _extract_path_tokens(root: Path, cell: dict[str, Any]) -> list[str]:
+    out: list[str] = []
+    tref = cell.get("test_ref")
+    if isinstance(tref, list): out.extend(str(x).strip() for x in tref if str(x).strip())
+    elif isinstance(tref, str) and tref.strip(): out.append(tref.strip())
+    raw = " ".join(str(cell.get(k) or "") for k in ("test", "evidence"))
+    for piece in re.split(r"[\s+,;()]+", raw):
+        tok = piece.strip("`'\"").rstrip(".,;:")
+        base = tok.split("#", 1)[0]
+        if tok and "://" not in tok and not tok.startswith(("http:", "https:")) and ("/" in base or ".." in Path(base).parts or (base and (root / base).is_file())):
+            out.append(tok)
+    return list(dict.fromkeys(out))
+
+
+def _eval_cell_paths(root: Path, aname: str, idx: int, cell: dict[str, Any], valid_specs: set[str]) -> tuple[list[str], bool, bool, bool]:
     findings, broken, has_enf, has_pol = [], False, False, False
-    for tok in _extract_path_tokens(raw_ev):
+    for tok in _extract_path_tokens(root, cell):
         rel, _, anchor = tok.partition("#")
         p_rel, fp = Path(rel), root / rel
         if p_rel.is_absolute() or ".." in p_rel.parts or not fp.exists():
@@ -427,6 +376,7 @@ def _eval_cell_paths(root: Path, aname: str, idx: int, raw_ev: str, valid_specs:
         else: has_pol = True
     return findings, broken, has_enf, has_pol
 
+
 def _eval_authority_cell(root: Path, aname: str, idx: int, cell: dict[str, Any], active_bnds: set[str], valid_specs: set[str], require_grounded: bool) -> list[str]:
     findings, lv, broken, has_enf, has_pol = [], str(cell.get("level") or ""), False, False, False
     if lv not in _AUTH_LEVELS: findings.append(f"broken-concept-ref       authority_matrix:{aname}[{idx}]  (invalid level {lv!r})")
@@ -436,14 +386,15 @@ def _eval_authority_cell(root: Path, aname: str, idx: int, cell: dict[str, Any],
     if sref := str(cell.get("spec_ref") or "").strip():
         if sref in valid_specs: has_pol = True
         else: broken = True; findings.append(f"broken-concept-ref       authority_matrix:{aname}[{idx}]  (spec_ref {sref!r} not found in openspec/specs/)")
-    pf, p_brk, p_enf, p_pol = _eval_cell_paths(root, aname, idx, " ".join(str(cell.get(k) or "") for k in ("test", "evidence")), valid_specs)
+    pf, p_brk, p_enf, p_pol = _eval_cell_paths(root, aname, idx, cell, valid_specs)
     findings.extend(pf); broken |= p_brk; has_enf |= p_enf; has_pol |= p_pol
     status = "verified_ref" if (has_enf and not broken) else ("policy_ref" if (has_pol and not broken) else "illustrative")
     cell["evidence_status"] = status
     if require_grounded and not broken:
         if status == "illustrative": findings.append(f"ungrounded-authority-cell authority_matrix:{aname}[{idx}]  (cell has no verified boundary_ref, spec_ref, or repo path; ground it or set require_grounded_authority: false)")
-        elif lv == "blocked" and status != "verified_ref": findings.append(f"unenforced-block-claim   authority_matrix:{aname}[{idx}]  (`blocked` claim cites policy doc only; cite a boundary_ref, code/test, trigger, or config enforcement)")
+        elif lv == "blocked" and status != "verified_ref": findings.append(f"unenforced-block-claim   authority_matrix:{aname}[{idx}]  (`blocked` claim cites policy doc only; cite a boundary_ref or non-doc enforcing artifact)")
     return findings
+
 
 def stamp_authority_evidence(root: Path, mat: Any, active_bnds: set[str], *, require_grounded: bool = False) -> list[str]:
     """Validate typed authority_matrix grounding and stamp `verified_ref` / `policy_ref` / `illustrative`."""
@@ -457,12 +408,14 @@ def stamp_authority_evidence(root: Path, mat: Any, active_bnds: set[str], *, req
             if isinstance(cell, dict): findings.extend(_eval_authority_cell(root, aname, idx, cell, active_bnds, valid_specs, require_grounded))
     return findings
 
+
 def _check_zone_coverage(zones: list[dict[str, Any]], all_nodes: dict[str, dict[str, str]], exclude_kinds: set[str]) -> list[str]:
     covered = {str(nid).split(".", 1)[0] for z in zones if isinstance(z, dict) for nid in (z.get("nodes") or [])}
     covered |= {str(p["node"]).split(".", 1)[0] for z in zones if isinstance(z, dict) for p in (z.get("parts") or []) if isinstance(p, dict) and p.get("node")}
     blobs = " | ".join(f"{z.get('id', '')} {z.get('title', '')} {' '.join(str(p.get('name') or '') for p in (z.get('parts') or []) if isinstance(p, dict))}".lower() for z in zones if isinstance(z, dict))
     return [f"uncovered-c4-node        zone:{nid}  (model.c4 `{nd['kind']}` `{nd['label']}` is not covered by any zone in docs/model/concept.yaml; map via `nodes:` or set require_c4_zone_coverage: false)"
             for nid, nd in all_nodes.items() if not nd["parent"] and nd["kind"] not in exclude_kinds and nid not in covered and nid.lower() not in blobs and nd["label"].lower() not in blobs]
+
 
 def _check_flow_refs(sec_key: str, sec: Any, nodes: dict[str, dict[str, str]], valid_specs: set[str]) -> list[str]:
     if not isinstance(sec, dict): return []
@@ -474,6 +427,7 @@ def _check_flow_refs(sec_key: str, sec: Any, nodes: dict[str, dict[str, str]], v
         if (sref := str(st.get("spec_ref") or "").strip()) and sref not in valid_specs: findings.append(f"broken-concept-ref       {sec_key}:{ctx}:{sref}  (spec_ref not found in openspec/specs/)")
         if (nid := str(st.get("node") or "").strip()) and nodes and nid not in nodes: findings.append(f"broken-concept-ref       {sec_key}:{ctx}:{nid}  (unknown model.c4 node id)")
     return findings
+
 
 def check_concept_integrity(
     root: Path, data: dict[str, Any], all_nodes: dict[str, dict[str, str]] | None = None,

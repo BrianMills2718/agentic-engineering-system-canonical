@@ -1,6 +1,6 @@
 """Unified AES planning entrypoint (`lockstep planning status|check`) across spectrum, plan-fidelity, and plan-review.
 
-Status: Active opt-in add-on CLI (`lockstep planning status|check`, emitting clean JSON on `--json` errors) and automatic add-on projection refresher (`refresh_addon_projections` returning `(rewritten, errors)` for `PostToolUse` `lockstep refresh` and `ship` `lockstep check project`); evaluates offline `require_plan_lines` even when LLM `plan-fidelity` is `off`.
+Status: Active opt-in add-on CLI (`lockstep planning status|check`, emitting clean JSON on `--json` errors) and automatic add-on projection refresher (`refresh_addon_projections` resolving `default_merge_base` cleanly instead of hardcoding `origin/main` so local-only repos never emit `PostToolUse` errors); evaluates offline `require_plan_lines` even when LLM `plan-fidelity` is `off`.
 
 Implements: plan-workflow/unified-planning-entrypoint-reports-ordered-next-steps-and-runs-active-planning-gates-offline
 """
@@ -38,6 +38,7 @@ from aes_addons.semantic_spectrum.semantic_spectrum import (
     _check_rungs,
     load_config as load_spectrum_config,
 )
+from lockstep.plumbing.git_io import default_merge_base
 from lockstep.plumbing.side_file import guard_feature_mode, load_side_file
 
 
@@ -240,8 +241,8 @@ def refresh_addon_projections(root: Path) -> tuple[list[str], list[str]]:
         errors.append(f"concept-page: {err}")
     try:
         rv_cfg = load_review_config(root)
-        if rv_cfg.mode != "off" and (root / ".git").exists():
-            ev = eval_plan_review(root, "origin/main")
+        if rv_cfg.mode != "off" and (root / ".git").exists() and (base := default_merge_base(root, "HEAD")):
+            ev = eval_plan_review(root, base)
             if ev.get("triggered") and ev.get("stale") and ev.get("packet"):
                 out = root / ev["output"]
                 out.parent.mkdir(parents=True, exist_ok=True)

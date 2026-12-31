@@ -164,3 +164,10 @@ def test_planning_check_render_warn_vs_block_and_fail_closed_base(tmp_path, caps
     (r_thr / "src" / "pkg" / "core.py").write_text("\n".join(f"L{i} = {i}" for i in range(15)) + "\n", encoding="utf-8")
     assert planning_main(["check", "--repo", str(r_thr), "--base", "main"]) == 1
     assert "missing-plan" in capsys.readouterr().out
+
+    # 6. refresh_addon_projections skips plan-review cleanly when a repo has no origin/main remote (zero errors).
+    from aes_addons.semantic_spectrum.plan_workflow import refresh_addon_projections
+
+    r_local = _init_repo(tmp_path, "local_only", "schema: lockstep.side.v1\naddons:\n  plan-review:\n    mode: block\n")
+    rewritten, errors = refresh_addon_projections(r_local)
+    assert errors == [] and rewritten == []

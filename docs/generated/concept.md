@@ -122,6 +122,7 @@ flowchart LR
 ## 5. Accepted Decisions & Open Questions
 
 **Recent accepted decisions (`docs/decisions/DECISIONS.md`):**
+- 2026-12-30 — `/code-vs-agent` subtraction pass: remove brittle file-guessing & extension lists from `spectrum_project` and fix `post_refresh` `origin/main` errors
 - 2026-12-30 — Single-repo anti-drift enforcement and upward 11-rung Semantic Spectrum projection (`spectrum_project`)
 - 2026-12-30 — Phase 2: Locked Spec-Example Table, executable pytest loader, and Output & Scale review section
 - 2026-12-30 — Phase 1 subtraction: retire dead LLM `plan-fidelity` verifier and unify `lockstep planning check`
@@ -131,7 +132,6 @@ flowchart LR
 - 2026-12-30 — Four-tab human-first Concept & Architecture views (`docs/model/concept.yaml` -> `concept.json`)
 - 2026-12-30 — Three-stage Human Oversight add-ons: whole-repo Concept & Architecture page (`concept-page`) and declarative boundary allowlists (`boundary-guard`)
 - 2026-12-29 — Close Q71 7-day telemetry evaluation: drop noisy `Bash` guard heuristics and default `plan-fidelity` to `off`
-- 2026-12-28 — Enforced upfront planning, human-attention review packet (`plan-review`), and Semantic Spectrum glossary rung (`semantic-spectrum`)
 
 **Open calls for you (1):**
 - **`Q73`**: Cross-repo drift and shared ecosystem service registry (parked)
@@ -177,6 +177,7 @@ flowchart LR
 - `guard.derived_targets` — block *(`lockstep.yaml`)*
 - `guard.file_brief` — block *(`lockstep.yaml`)*
 - `guard.spec_first` — block *(`lockstep.yaml`)*
+- `maintainability.max_prod_lines` — 13750 *(`lockstep.yaml`)*
 
 **Concrete Instances** (`instances`):
 - `check-trace/trace-refuses-an-unexecuted-scenario-example-table-and-passes-when-spec-examples-loads-it:Empty test body ignoring table` — unexecuted -> unexecuted-example *(`openspec/specs/check-trace/spec.md`)*
@@ -203,3 +204,6 @@ flowchart LR
 - `check-docs` — openspec/specs/check-docs/spec.md *(`openspec/specs/check-docs/spec.md`)*
 - `check-instructions` — openspec/specs/check-instructions/spec.md *(`openspec/specs/check-instructions/spec.md`)*
 - `check-layout` — openspec/specs/check-layout/spec.md *(`openspec/specs/check-layout/spec.md`)*
+- `check-maintainability` — openspec/specs/check-maintainability/spec.md *(`openspec/specs/check-maintainability/spec.md`)*
+- `check-seams` — openspec/specs/check-seams/spec.md *(`openspec/specs/check-seams/spec.md`)*
+- *+45 more in `concept.json`*

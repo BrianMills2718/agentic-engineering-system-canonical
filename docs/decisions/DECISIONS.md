@@ -13,6 +13,15 @@ are explicitly listed under `docs.decisions_allow_extra` in `lockstep.yaml`.
 
 ## Accepted Decisions
 
+### 2026-12-30 — `/code-vs-agent` subtraction pass: remove brittle file-guessing & extension lists from `spectrum_project` and fix `post_refresh` `origin/main` errors
+
+- Status: accepted
+- Governs: src/aes_addons/semantic_spectrum/spectrum_project.py, src/aes_addons/semantic_spectrum/plan_workflow.py, openspec/specs/spectrum-project/spec.md, tests/aes_addons/test_spectrum_project.py, tests/aes_addons/test_plan_workflow.py
+- Source: Brian, 2026-12-30: "/code-vs-agent" / "i approve" (approving the placement and brittle-fix audit recommendations grounded in 7-day Lockstep telemetry)
+
+1. **Delete hardcoded file/extension guessing in `spectrum_project.py`:** Remove `_FILE_EXTS`, `_ENFORCING_EXTS`, `_ENFORCING_NAMES`, `_ENFORCING_PREFIXES`, hardcoded source-glob guesses (`src/**/contracts.py`, `src/**/models.py`, `src/**/schema.py`, `config/*.toml`, `fixtures/**/*`, `evals/**/*`), and silent JSON truncation slices (`[:20]`/`[:25]`/`[:8]`). Lockstep-native rungs read formal Lockstep artifacts (`lockstep.yaml`, `model.c4`, `glossary.yaml`, `openspec/specs/`, `concept.yaml`, `pyproject.toml`, `*.schema.json`), while domain-specific rungs use the Hybrid pattern (`rungs.<name>.sources: [...]` declared once and verified deterministically at `$0`), and authority grounding treats any existing non-Markdown file outside `docs/` and `openspec/` (including `Dockerfile`, `compose.yaml`, `.importlinter`, etc.) as `verified_ref` with zero hardcoded allowlists.
+2. **Fix the 15x live `hook:post_refresh` error in `plan_workflow.py`:** Replace hardcoded `eval_plan_review(root, "origin/main")` inside `refresh_addon_projections()` with `default_merge_base(root, "HEAD")` so repositories without `origin/main` skip cleanly rather than emitting PostToolUse errors on every edit.
+
 ### 2026-12-30 — Single-repo anti-drift enforcement and upward 11-rung Semantic Spectrum projection (`spectrum_project`)
 
 - Status: accepted
