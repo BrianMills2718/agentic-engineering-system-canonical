@@ -42,7 +42,7 @@ def repo(tmp_path, monkeypatch):
     # No test reads the machine's own systemd units: a real timer naming a folder in the temp dir would change the result.
     monkeypatch.setenv("LANE_SWEEP_UNITS_DIR", str(tmp_path / "no-units"))
     # No test reads the person's own settings (gh wrappers, canonical lock).
-    monkeypatch.setattr(settings, "CONFIG", tmp_path / "no-config" / "graph-config.yaml")
+    monkeypatch.setenv("PROJECT_GRAPH", str(tmp_path / "no-config" / "graph.json"))
     # Nor the person's AES settings file: with no machine config the add-on runs on its defaults.
     monkeypatch.setenv("AES_CONFIG", str(tmp_path / "no-aes-config.yaml"))
     for name in ("PROJECT_GRAPH_OWNER", "LANE_SWEEP_ARCHIVE_AFTER_HOURS", "LANE_SWEEP_GH", "LANE_SWEEP_REBUILDABLE"):
@@ -604,7 +604,7 @@ def test_the_gh_wrapper_comes_from_graph_config(tmp_path, monkeypatch):
     config = tmp_path / "graph-config.yaml"
     config.write_text("owner: Me\ngithub_accounts:   # account -> wrapper\n  Me: gh-me\n  Team: gh-team\n"
                       "default_home: /x\ncanonical_lock: ~/tools/lock.py\n")
-    monkeypatch.setattr(settings, "CONFIG", config)
+    monkeypatch.setenv("PROJECT_GRAPH", str(config.with_name("graph.json")))
     for name in ("LANE_SWEEP_GH", "PROJECT_GRAPH_OWNER", "LANE_SWEEP_CANONICAL_LOCK"):
         monkeypatch.delenv(name, raising=False)
     assert settings.gh_for("Team/repo") == "gh-team"
@@ -618,7 +618,7 @@ def test_the_gh_wrapper_comes_from_graph_config(tmp_path, monkeypatch):
 @pytest.mark.req("worktree-settings/no-config-uses-plain-gh-and-no-canonical-lock", existing=True)
 def test_no_config_uses_plain_gh_and_no_canonical_lock(tmp_path, monkeypatch):
     """Without graph-config.yaml the sweep still runs: plain gh, and checkouts move with a plain merge."""
-    monkeypatch.setattr(settings, "CONFIG", tmp_path / "missing.yaml")
+    monkeypatch.setenv("PROJECT_GRAPH", str(tmp_path / "missing" / "graph.json"))
     for name in ("LANE_SWEEP_GH", "PROJECT_GRAPH_OWNER", "LANE_SWEEP_CANONICAL_LOCK"):
         monkeypatch.delenv(name, raising=False)
     assert settings.gh_for("Anyone/repo") == "gh"
@@ -768,7 +768,7 @@ else:
 def test_an_archive_ref_is_pushed_only_to_a_private_repository_of_the_configured_owner(repo, tmp_path, monkeypatch, owner, private, pushed):
     config = tmp_path / "graph-config.yaml"
     config.write_text("owner: Me\n")
-    monkeypatch.setattr(settings, "CONFIG", config)
+    monkeypatch.setenv("PROJECT_GRAPH", str(config.with_name("graph.json")))
     url = f"git@github.com:{owner}/r.git"
     git(repo, "config", "remote.origin.url", url)
     git(repo, "config", f"url.{repo.parent / 'remote.git'}.insteadOf", url)
@@ -1126,7 +1126,7 @@ def private(repo, tmp_path, monkeypatch):
     """Make origin look like a private GitHub repository of the configured owner `Me`."""
     config = tmp_path / "graph-config.yaml"
     config.write_text("owner: Me\n")
-    monkeypatch.setattr(settings, "CONFIG", config)
+    monkeypatch.setenv("PROJECT_GRAPH", str(config.with_name("graph.json")))
     url = "git@github.com:Me/r.git"
     git(repo, "config", "remote.origin.url", url)
     git(repo, "config", f"url.{repo.parent / 'remote.git'}.insteadOf", url)

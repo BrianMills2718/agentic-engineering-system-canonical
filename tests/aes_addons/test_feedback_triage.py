@@ -177,3 +177,36 @@ def test_different_reasons_stay_separate_on_the_same_task(tmp_path, capsys):
     row = next(r for r in dig["rules"] if r["rule"] == "check:maintainability")
     assert row["firings"] == 2 and row["groups"] == 2 and row["reviewed_tasks"] == 0
     assert {c["sample"] for c in dig["unlabeled_groups"]} == {r["detail"] for r in rows}
+
+
+def test_trace_subrule_trial_only_promotes_warnings_while_active(tmp_path, monkeypatch):
+    from lockstep import checks_cli
+    repo = tmp_path / "trace"
+    spec = repo / "openspec/specs/alpha/spec.md"
+    spec.parent.mkdir(parents=True)
+    spec.write_text("## Requirements\n### Requirement: Alpha req\nThe tool SHALL work.\n")
+    (repo / "src").mkdir()
+    monkeypatch.setenv("LOCKSTEP_LOG_DIR", str(repo))
+    today = dt.datetime.now(dt.timezone.utc).date()
+    for end, expected in [(today + dt.timedelta(days=1), 1), (today, 0)]:
+        (repo / "lockstep.yaml").write_text(
+            "schema: lockstep.side.v1\nchecks: {trace: warn}\ntrace:\n  specs: {alpha: warn}\n"
+            f"addons:\n  feedback-triage:\n    trials:\n      trace: {{id: trace-1, until: {end}}}\n")
+        assert checks_cli.run(["trace", "--repo", str(repo)]) == expected
+    rows = [json.loads(line) for p in repo.glob("hook-*.jsonl") for line in p.read_text().splitlines()]
+    assert [r["outcome"] for r in rows] == ["block", "pass"]
+    assert rows[0]["findings"] and all(f.get("outcome", "block") == "block" for f in rows[0]["findings"])
+
+
+def test_two_prior_art_changes_need_two_verdicts(tmp_path, monkeypatch):
+    from lockstep import checks_cli
+    repo = tmp_path / "demo"
+    for name in ("one", "two"):
+        spec = repo / f"openspec/changes/{name}/specs/demo/spec.md"
+        spec.parent.mkdir(parents=True)
+        spec.write_text("## ADDED Requirements\n### Requirement: Demo\nThe tool SHALL work.\n")
+    (repo / "lockstep.yaml").write_text("schema: lockstep.side.v1\nchecks: {prior-art: block}\n")
+    monkeypatch.setenv("LOCKSTEP_LOG_DIR", str(repo))
+    assert checks_cli.run(["prior-art", "--repo", str(repo)]) == 1
+    row = json.loads(next(repo.glob("hook-*.jsonl")).read_text())
+    assert {f["target"] for f in row["findings"]} == {"openspec/changes/one", "openspec/changes/two"}

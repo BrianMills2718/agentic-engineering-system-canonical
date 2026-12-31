@@ -159,7 +159,10 @@ def _cmd_label(args: argparse.Namespace) -> int:
     if not known:
         print(f"warning: key {key} not found in last {args.days}d telemetry; recording due to --force", file=sys.stderr)
     row: dict[str, Any] = {"at": _utc_now(), "key": key, "label": args.label, "reason": reason}
-    current = scan["clusters"].get(key, {}).get("task_id")
+    case = scan["clusters"].get(key, {})
+    current = case.get("task_id")
+    if known:
+        row.update({k: case[k] for k in ("repo", "task_id", "target", "rule", "category")})
     if current and args.task_id.strip() and current != args.task_id.strip():
         raise ValueError("--task-id contradicts the recorded task")
     row.update({k: getattr(args, k).strip() for k in ("fix", "cause", "task_id", "evidence") if getattr(args, k).strip()})
@@ -207,6 +210,23 @@ def _cmd_close(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cause_history(events: dict[str, dict], verdicts: dict[str, dict]) -> dict[str, dict]:
+    """Connect corrections across repos. Closed history supplies context, never an extra vote."""
+    groups: dict[str, list[dict]] = defaultdict(list)
+    labels = [v for v in verdicts.values() if v.get("category") == "governance"]
+    for row in [*events.values(), *labels]:
+        if all(isinstance(row.get(k), str) and row[k].strip() for k in ("cause", "task_id", "evidence")):
+            groups[row["cause"].strip()].append(row)
+    return {cause: {"tasks": len(tasks), "incidents": rows} for cause, rows in sorted(groups.items())
+            if len(tasks := {r["task_id"].strip() for r in rows}) >= 2}
+
+
+def _print_history(d: dict[str, Any]) -> None:
+    for cause, group in d["cause_history"].items():
+        if any(r.get("status") == "open" or r.get("key") in d["active_labeled"] for r in group["incidents"]):
+            print(f"Repeated cause on {group['tasks']} tasks: {cause}. Review prior decisions in digest --json.")
+
+
 def _build_digest(state_dir: Path, ship_dir: Path, verdicts_file: Path, events_file: Path, days: int) -> dict[str, Any]:
     scan = _scan_firings(state_dir, ship_dir, days)
     verdicts, bad_v = _load_verdicts(verdicts_file)
@@ -228,7 +248,8 @@ def _build_digest(state_dir: Path, ship_dir: Path, verdicts_file: Path, events_f
         "rules": rule_rows, "cut_candidates": cut_candidates, "trials": scan["trials"],
         "infra_errors": sorted(infra, key=lambda c: -c["count"]),
         "unlabeled_groups": sorted(unlabeled_groups, key=lambda c: (-c["count"], c["key"])),
-        "open_items_count": len(open_items),
+        "open_items_count": len(open_items), "cause_history": _cause_history(events, verdicts),
+        "active_labeled": sorted(scan["clusters"].keys() & verdicts.keys()),
         "open_by_target": {k: v for k, v in sorted(by_target.items())},
     }
 
@@ -249,7 +270,8 @@ def _print_digest_plain(d: dict[str, Any]) -> None:
             flag = f" [{r['status']}]" if r["status"] != "ok" else ""
             print(f"  {r['rule']} findings={r['firings']} retries={r['retry_count']} reviewed_tasks={r['reviewed_tasks']} "
                   f"days={r['observed_days']} catch={r['true_catch']} paper={r['paperwork']} fa={r['false_alarm']} ({fa}) "
-                  f"unlabeled={r['unlabeled']} anonymous={r['anonymous_cases']} incomplete={r['incomplete_tasks']}{flag}")
+                  f"unlabeled={r['unlabeled']} anonymous={r['anonymous_cases']} prior={r['prior_tasks']} incomplete={r['incomplete_tasks']}{flag}")
+    _print_history(d)
     _print_trials(d["trials"])
     if d["infra_errors"]:
         print("Runtime errors (separate from governance cuts):")

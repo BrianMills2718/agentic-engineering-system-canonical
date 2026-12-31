@@ -116,3 +116,34 @@ def test_incomplete_verification_in_external_records_is_flagged(feedback, tmp_pa
     (tmp_path / "events.jsonl").write_text(json.dumps(row) + "\n")
     report = json.loads(feedback("results", "--json"))
     assert report["interventions"] == [] and report["corrupt_lines"] == 1
+
+
+def test_correction_for_same_task_in_another_repo_counts_once(feedback):
+    task = (*OUTCOME, "--task", "shared#5", "--cohort", "baseline")
+    feedback(*task, "--delivery-minutes", "7")
+    feedback(*task, "--repo", "frontend", "--delivery-minutes", "11")
+    report = json.loads(feedback("results", "--comparison", "purpose", "--json"))
+    assert len(report["outcomes"]) == 1
+    assert report["comparisons"]["purpose"]["baseline"]["delivery_minutes"] == {"known": 1, "mean": 11}
+
+
+def test_closed_feedback_and_later_labeled_finding_keep_one_cause(feedback, tmp_path):
+    ident = feedback("log", "--kind", "friction", "--target", "guard", "--summary", "Unlinked",
+                     "--task-id", "task-a", "--cause", "stale index", "--evidence", "run/1").splitlines()[0]
+    feedback("close", ident, "fixed", "--note", "index refreshed")
+    folder = tmp_path / "state" / "app"
+    folder.mkdir(parents=True)
+    row = {"event": "check_run", "check": "docs", "task_id": "task-b", "outcome": "warn",
+           "findings": [{"target": "new.md", "code": "orphan", "detail": "Missing reader"}]}
+    path = folder / f"hook-{dt.date.today().isoformat()}.jsonl"
+    path.write_text((json.dumps(row) + "\n") * 3)
+    key = json.loads(feedback("review", "--json"))["items"][0]["key"]
+    feedback("label", key, "false_alarm", "--reason", "reader exists",
+             "--evidence", "run/2", "--cause", "stale index")
+    data = json.loads(feedback("digest", "--json"))
+    assert data["open_items_count"] == 0
+    history = data["cause_history"]["stale index"]
+    assert history["tasks"] == 2
+    assert history["incidents"][0]["disposition"] == "fixed"
+    assert history["incidents"][1]["key"] == key
+    assert "stale index" in feedback("digest")

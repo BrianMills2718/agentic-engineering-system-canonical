@@ -26,6 +26,14 @@ from lockstep.plumbing.git_io import git_read
 from lockstep.plumbing.hook_io import log_check_run
 
 Row = dict[str, Any]
+_WARNING_PREFIX = "Lockstep would block this edit (warn mode): "
+_OUTCOMES = {
+    "ship": ("pass", "warn", "refuse", "block", "unavailable", "error", "off", "skipped"),
+    "check_run": ("pass", "warn", "block", "error", "off", "skipped"),
+    "pre_tool": ("pass", "allow", "deny", "would_block", "error"),
+    "post_refresh": ("noop", "rewrote", "error"),
+    "session_start": ("emitted", "empty", "error"),
+}
 
 
 def _logs(state: Path, ship: Path, since: dt.date) -> Iterator[tuple[str, Path, bool]]:
@@ -39,32 +47,62 @@ def _logs(state: Path, ship: Path, since: dt.date) -> Iterator[tuple[str, Path, 
                 yield day.isoformat(), path, is_ship
 
 
+def _text(value: Any) -> bool:
+    return isinstance(value, str) and bool(value.strip())
+
+
+def _check_result(row: Row, outcome: str) -> None:
+    expected = {"pass": (0, 0), "warn": (1, 0), "block": (1, 1)}
+    if not _text(row.get("check")):
+        raise ValueError("missing check")
+    if outcome in expected:
+        for field, code in zip(("exit_code", "effective_exit"), expected[outcome]):
+            if field in row and (type(row[field]) is not int or row[field] != code):
+                raise ValueError("check outcome contradicts exit code")
+
+
 def _source(row: Row, ship: bool) -> tuple[str, str]:
+    event = "ship" if ship else row.get("event", "pre_tool")
+    outcome = row.get("decision" if event == "pre_tool" else "outcome")
+    if not isinstance(event, str) or (event == "ship") != ship or outcome not in _OUTCOMES.get(event, ()):
+        raise ValueError("missing or invalid event outcome")
     if ship:
-        return f"ship:{str(row.get('gate') or 'ship').replace(' ', '_')}", str(row.get("outcome"))
-    event = row.get("event", "pre_tool")
+        if not _text(row.get("gate")):
+            raise ValueError("missing gate")
+        return f"ship:{row['gate'].replace(' ', '_')}", str(outcome)
     if event == "check_run":
-        return f"check:{row.get('check') or 'unknown'}", str(row.get("outcome"))
+        _check_result(row, str(outcome))
+        return f"check:{row['check']}", str(outcome)
     if event == "pre_tool":
-        return f"guard:{row.get('why') or 'guard'}", str(row.get("decision"))
-    return f"hook:{event}", str(row.get("outcome"))
+        return f"guard:{row.get('why') or 'guard'}", str(outcome)
+    return f"hook:{event}", str(outcome)
+
+
+def _valid_finding(item: Any, outcome: str) -> bool:
+    if not isinstance(item, dict) or not all(_text(item.get(k)) for k in ("target", "code")):
+        return False
+    # A passing check may still report explicit per-finding warnings.
+    if outcome == "pass":
+        return item.get("outcome") == "warn"
+    return outcome in ("warn", "block", "deny", "would_block", "refuse") and item.get("outcome", outcome) in (outcome, "warn")
 
 
 def _findings(row: Row, outcome: str) -> list[Row]:
-    if outcome == "error":
-        return [{"target": "error", "code": "error", "detail": row.get("error") or row.get("detail")}]
+    if outcome in ("error", "unavailable"):
+        return [{"target": "error", "code": "error", "detail": row.get("error") or row.get("detail") or row.get("reason")}]
     if "findings" in row:
         items = row["findings"]
-        if not isinstance(items, list) or any(not isinstance(f, dict) or not f.get("target") or not f.get("code") for f in items):
+        if not isinstance(items, list) or any(not _valid_finding(f, outcome) for f in items):
             raise ValueError("malformed findings")
         if items:
             return items
     if outcome in ("deny", "would_block"):
         files = row.get("files") or [row.get("file") or ""]
-        if not isinstance(files, list):
+        if not _text(row.get("why")) or not isinstance(files, list) or not all(_text(file) for file in files):
             raise ValueError("malformed file list")
+        message = str(row.get("message") or "").removeprefix(_WARNING_PREFIX)
         return [{"target": f"{row.get('tool', 'edit')}:{file}", "code": row.get("why"),
-                 "detail": row.get("message")} for file in files]
+                 "detail": message} for file in files]
     if outcome in ("warn", "block", "refuse"):
         return [{"target": "run", "code": "summary", "detail": row.get("reason") or row.get("detail")}]
     return []
@@ -81,10 +119,11 @@ def _record(cases: dict[str, Row], ctx: Row, item: Row) -> None:
     key = f"{repo}|{rule}|case:{suffix}"
     case = cases.setdefault(key, {
         "key": key, "repo": repo, "rule": rule, "task_id": task, "target": target, "code": code,
-        "category": "infra_error" if outcome == "error" else "governance",
-        "sample": detail[:240], "first_day": ctx["day"], "count": 0, "observations": [],
+        "category": "infra_error" if outcome in ("error", "unavailable") else "governance",
+        "sample": detail[:240], "first_day": ctx["day"], "latest_day": ctx["day"], "count": 0, "observations": [],
     })
-    case["latest_day"] = ctx["day"]
+    case["first_day"] = min(case["first_day"], ctx["day"])
+    case["latest_day"] = max(case["latest_day"], ctx["day"])
     case["count"] += 1
     case["observations"].append({**ctx["observation"], "outcome": outcome})
 
@@ -112,11 +151,13 @@ def _observe(cases: dict[str, Row], runs: Counter[str], trials: dict[tuple, Row]
     if outcome in ("off", "skipped"):
         return
     items = _findings(row, outcome)
-    if not rule.startswith("hook:") and rule != "guard:no_rule":
-        runs[rule] += 1
     task = row.get("task_id")
     repo = str(row.get("repository") or row.get("repo") or path.parent.name)
     _trial_run(trials, row, repo, rule, outcome)
+    if not rule.startswith("hook:") and rule != "guard:no_rule":
+        runs[rule] += 1
+    if not items:
+        return
     fields = ("at", "time", "run_id", "mode", "exit_code", "effective_exit", "elapsed_ms",
               "base", "revision", "head", "trial_id", "trial_until", "trial_active")
     ctx = {"rule": rule, "repo": repo, "day": day, "outcome": outcome,
@@ -127,6 +168,19 @@ def _observe(cases: dict[str, Row], runs: Counter[str], trials: dict[tuple, Row]
         _record(cases, ctx, item)
 
 
+def _entries(path: Path) -> Iterator[tuple[str, Row]]:
+    with path.open(encoding="utf-8", errors="replace") as stream:
+        for n, line in enumerate(stream, start=1):
+            if not line.strip():
+                continue
+            try:
+                row = json.loads(line)
+            except ValueError:
+                row = None
+            # An empty record also fails _source, so malformed lines count exactly once.
+            yield f"{path}:{n}", row if isinstance(row, dict) else {}
+
+
 def scan(state_dir: Path, ship_dir: Path, days: int) -> Row:
     since = dt.date.today() - dt.timedelta(days=max(days, 1) - 1)
     cases: dict[str, Row] = {}
@@ -135,20 +189,52 @@ def scan(state_dir: Path, ship_dir: Path, days: int) -> Row:
     observed: set[str] = set()
     bad = 0
     for day, path, ship in _logs(state_dir, ship_dir, since):
-        with path.open(encoding="utf-8", errors="replace") as stream:
-            for n, line in enumerate(stream, start=1):
-                if not line.strip():
-                    continue
-                try:
-                    row = json.loads(line)
-                    if not isinstance(row, dict):
-                        raise ValueError("expected an object")
-                    _observe(cases, runs, trials, row, path, f"{path}:{n}", day, ship)
-                    observed.add(day)
-                except ValueError:
-                    bad += 1
+        for src, row in _entries(path):
+            try:
+                _observe(cases, runs, trials, row, path, src, day, ship)
+                observed.add(day)
+            except ValueError:
+                bad += 1
     return {"since": since.isoformat(), "days": days, "observed_days": len(observed),
+            "_state_dir": str(state_dir), "_ship_dir": str(ship_dir),
             "trials": list(trials.values()), "clusters": cases, "runs_by_rule": dict(runs), "corrupt_lines": bad}
+
+
+def _task(case: Row, labels: dict[str, Row]) -> str:
+    task = case["task_id"] or labels.get(case["key"], {}).get("task_id")
+    return task.strip() if isinstance(task, str) else ""
+
+
+def _earlier_cases(scan_result: Row) -> Iterator[Row]:
+    """Reuse the case decoder so manual task links and retry keys work across window boundaries."""
+    state, logs = Path(scan_result["_state_dir"]), Path(scan_result["_ship_dir"])
+    for day, path, ship in _logs(state, logs, dt.date.min):
+        if day >= scan_result["since"]:
+            continue
+        for src, row in _entries(path):
+            cases: dict[str, Row] = {}
+            try:
+                _observe(cases, Counter(), {}, row, path, src, day, ship)
+            except ValueError:
+                continue
+            yield from (case for case in cases.values() if case["category"] == "governance")
+
+
+def _history(scan_result: Row, labels: dict[str, Row]) -> tuple[set[tuple[str, str]], set[str]]:
+    """Retain only prior tasks and finding keys relevant to this window, never historical attempts."""
+    current = scan_result["clusters"]
+    wanted = {(c["rule"], task) for c in current.values()
+              if c["category"] == "governance" and (task := _task(c, labels))}
+    prior: set[tuple[str, str]] = set()
+    repeated: set[str] = set()
+    if wanted:
+        for case in _earlier_cases(scan_result):
+            pair = case["rule"], _task(case, labels)
+            if pair in wanted:
+                prior.add(pair)
+            if case["key"] in current:
+                repeated.add(case["key"])
+    return prior, repeated
 
 
 def _supported(case: Row, verdict: Row) -> bool:
@@ -157,18 +243,19 @@ def _supported(case: Row, verdict: Row) -> bool:
     return all(isinstance(verdict.get(k), str) and verdict[k].strip() for k in ("reason", "evidence"))
 
 
-def _votes(cases: list[Row], labels: dict[str, Row]) -> tuple[Counter[str], int]:
+def _votes(cases: list[Row], labels: dict[str, Row], prior: set[tuple[str, str]]) -> tuple[Counter[str], int]:
     tasks: dict[str, list[tuple[Row, Row]]] = defaultdict(list)
     totals: Counter[str] = Counter()
     for case in cases:
-        verdict = labels.get(case["key"], {})
-        task = case["task_id"] or verdict.get("task_id")
-        if isinstance(task, str) and task.strip():
-            tasks[task.strip()].append((case, verdict))
+        if task := _task(case, labels):
+            tasks[task].append((case, labels.get(case["key"], {})))
         else:
             totals["anonymous_cases"] += 1
     observed = set()
-    for group in tasks.values():
+    for task, group in tasks.items():
+        if (group[0][0]["rule"], task) in prior:
+            totals["prior_tasks"] += 1
+            continue
         votes = {v.get("label") for _, v in group}
         if len(votes) != 1 or not all(_supported(c, v) for c, v in group):
             totals["incomplete_tasks"] += 1
@@ -190,22 +277,23 @@ def _status(tasks: int, days: int, catches: int, rate: float | None) -> str:
 
 
 def summarize(scan_result: Row, labels: dict[str, Row]) -> list[Row]:
+    prior, repeated = _history(scan_result, labels)
     groups: dict[str, list[Row]] = defaultdict(list)
     for case in scan_result["clusters"].values():
         if case["category"] == "governance":
             groups[case["rule"]].append(case)
     rows = []
     for rule, cases in sorted(groups.items()):
-        totals, days = _votes(cases, labels)
+        totals, days = _votes(cases, labels, prior)
         n = totals["reviewed_tasks"]
         rate = totals["false_alarm"] / n if n else None
         raw = sum(c["count"] for c in cases)
         rows.append({
             "rule": rule, "runs": scan_result["runs_by_rule"].get(rule, 0),
-            "firings": raw, "groups": len(cases), "retry_count": raw - len(cases),
+            "firings": raw, "groups": len(cases), "retry_count": raw - sum(c["key"] not in repeated for c in cases),
             "unlabeled": sum(c["key"] not in labels for c in cases),
             "reviewed_tasks": n, "observed_days": days, "anonymous_cases": totals["anonymous_cases"],
-            "incomplete_tasks": totals["incomplete_tasks"], "true_catch": totals["true_catch"],
+            "prior_tasks": totals["prior_tasks"], "incomplete_tasks": totals["incomplete_tasks"], "true_catch": totals["true_catch"],
             "paperwork": totals["paperwork"], "false_alarm": totals["false_alarm"],
             "false_alarm_rate": round(rate, 3) if rate is not None else None,
             "status": _status(n, days, totals["true_catch"], rate),
@@ -268,6 +356,7 @@ def run_check(root: Path, args: argparse.Namespace, cfg: Any, runner: Callable[.
     trial: Row = {}
     try:
         trial = _trial(root, args.name, mode)
+        args.trial_active = bool(trial.get("trial_active"))
         with contextlib.redirect_stdout(tee):  # type: ignore[arg-type]
             status = runner(root, args, cfg)
         detail = _detail_from_output(tee.buf.getvalue()) if status else None

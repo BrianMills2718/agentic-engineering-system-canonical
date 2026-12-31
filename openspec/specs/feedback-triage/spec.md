@@ -10,7 +10,7 @@ Lean zero-daemon local feedback loop (`lockstep feedback review|label|log|close|
 
 The offline CLI SHALL retain review, label, log, close and digest with explicit path overrides, local-only JSONL and the existing event schema. Review keys identify a specific finding. Each label needs a reason and may add a task, cause, evidence and remedy. A corrected label supersedes the earlier one only for its own finding.
 
-Keep counts of attempts, cases and independently reviewed tasks separate. An unidentified task, mixed or incomplete verdicts, corrupt rows and infrastructure failures cannot justify retiring a rule. Report only advisory retirement candidates after at least seven observed days and ten independent reviewed tasks for that rule, using the thresholds in docs/GOAL.md. Report unreviewed evidence and follow-up even when no rule qualifies.
+Keep counts of attempts, cases and independently reviewed tasks separate. An unidentified task, mixed or incomplete verdicts, corrupt rows and infrastructure failures cannot justify retiring a rule. Report only advisory retirement candidates after at least seven observed days and ten independent reviewed tasks for that rule, using the thresholds in docs/GOAL.md. Report unreviewed evidence and follow-up even when no rule qualifies. Surface evidence of the same cause across distinct tasks even when the original report was closed. A closed item stays closed.
 
 Source: Brian, 2026-12-31: "ok i approve all your recommendations. go ahead and implement this in my github repos in the order you think is best, starting with fixing the feedback system"
 

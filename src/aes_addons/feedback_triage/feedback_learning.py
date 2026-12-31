@@ -1,6 +1,6 @@
 """Compare delivery costs and review the causes of related incidents across repositories.
 
-Status: Offline outcome, learn and results commands use the local feedback log. Records never modify enforcement.
+Status: Offline outcome, learn and results commands use the local feedback log across repositories. Records never modify enforcement.
 
 Implements: feedback-learning/compare-task-outcomes-and-review-common-causes
 """
@@ -113,11 +113,11 @@ def _aggregate(rows: list[Row]) -> Row:
 
 
 def _rows(args: argparse.Namespace) -> Row:
-    """One observation per comparison, repository and task. A correction replaces the entire observation."""
+    """One observation per comparison and task across repositories. A correction replaces the entire observation."""
     from .feedback_triage import _read_jsonl
 
     raw, corrupt = _read_jsonl(args.events_file)
-    current: dict[tuple[str, str, str], Row] = {}
+    current: dict[tuple[str, str], Row] = {}
     actions = []
     for row in raw:
         if args.comparison and row.get("comparison") != args.comparison:
@@ -126,7 +126,7 @@ def _rows(args: argparse.Namespace) -> Row:
             if not _valid_task(row):
                 corrupt += 1
                 continue
-            current[row["comparison"], row["repo"], row["task"]] = row
+            current[row["comparison"], row["task"]] = row
         elif row.get("record_type") == "intervention":
             if not _valid_action(row):
                 corrupt += 1
@@ -198,7 +198,7 @@ def register(sub: argparse._SubParsersAction) -> None:
     from .feedback_triage import _add_path_args
 
     outcome = sub.add_parser("outcome", help="Record a task outcome or a full correction",
-                             description="Reuse comparison, repo and task to replace a previous measurement. Omit unknowns.")
+                             description="Reuse comparison and task to replace the whole measurement, even across repositories. Omit unknowns.")
     for name in ("comparison", "repo", "task", "goal", "strategy", "result", "evidence"):
         outcome.add_argument("--" + name, required=True)
     outcome.add_argument("--cohort", choices=COHORTS, required=True)

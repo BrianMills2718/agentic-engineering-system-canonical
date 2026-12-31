@@ -38,21 +38,20 @@ def _trace(root: Path, args: argparse.Namespace, cfg: Config) -> int:
     untraced = trace.untraced_modules(root, cfg.trace_exclude_modules) if cfg.trace_untraced_modules != "off" else []
     if cfg.trace_untraced_modules == "block":
         findings += untraced
+    warns: list[trace.Finding] = []
     if cfg.trace_specs:
-        blocking, warns = trace.split_by_spec_mode(findings, cfg.mode("trace"), cfg.trace_specs)
-        for f in blocking: print(f"{f.kind:15} {f.id}  ({f.where})")
-        for f in warns:
+        findings, warns = trace.split_by_spec_mode(findings, cfg.mode("trace"), cfg.trace_specs)
+    advisory = untraced if cfg.trace_untraced_modules == "warn" else []
+    if args.trial_active:
+        findings, warns, advisory = findings + warns + advisory, [], []
+    for f in findings:
+        args.note(f.where, f.kind, f.id)
+        print(f"{f.kind:15} {f.id}  ({f.where})")
+    for items, mode in ((warns, "trace.specs/warn"), (advisory, "trace.untraced_modules: warn")):
+        for f in items:
             args.note(f.where, f.kind, f.id, outcome="warn")
-            print(f"{f.kind:15} {f.id}  ({f.where})  (warning; trace.specs/warn)")
-        findings = blocking
-    else:
-        for f in findings: print(f"{f.kind:15} {f.id}  ({f.where})")
-    for f in findings: args.note(f.where, f.kind, f.id)
-    if cfg.trace_untraced_modules == "warn":
-        for f in untraced:
-            args.note(f.where, f.kind, f.id, outcome="warn")
-            print(f"{f.kind:15} {f.id}  ({f.where})  (warning; trace.untraced_modules: warn)")
-    extra = f" untraced_warnings={len(untraced)}" if cfg.trace_untraced_modules == "warn" and untraced else ""
+            print(f"{f.kind:15} {f.id}  ({f.where})  (warning; {mode})")
+    extra = f" untraced_warnings={len(advisory)}" if advisory else ""
     print(f"RESULT trace findings={len(findings)}{extra} exit={int(bool(findings))}")
     return int(bool(findings))
 
@@ -315,7 +314,7 @@ def _prior_art(root: Path, args: argparse.Namespace, cfg: Config) -> int:
     argv = ["--repo", str(root), "--since", args.since]
     if args.files is not None:
         argv += ["--files", *args.files]
-    return prior_art_main(argv)
+    return prior_art_main(argv, findings=args.findings)
 
 
 def _layout(root: Path, args: argparse.Namespace, cfg: Config) -> int:

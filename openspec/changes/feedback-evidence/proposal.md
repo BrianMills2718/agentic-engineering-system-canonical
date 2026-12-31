@@ -20,6 +20,8 @@ Closes: feedback-cases/preserve-individual-findings-and-separate-retries-from-de
 - Connect evidence of a shared cause to the simplest intervention and show task outcomes across trial and baseline work.
 - Allow expiring warning-to-blocking experiments. Use qualified evidence to review controls for simplification or retirement.
 
+- Exercise prior-art, trace warnings, retries across reporting periods and measurements spanning repositories. Restore the test fixtures that prevent verification on POSIX hosts by using the supported graph location and comparing the resolved shell path.
+
 ## Shortcuts / Left Out
 
 - No automatic policy edits, automatic semantic grouping or claim of productivity gains. Keep local state private. Leave other repositories' pinned versions unchanged.
