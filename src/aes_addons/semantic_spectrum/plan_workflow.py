@@ -1,6 +1,6 @@
 """Unified AES planning entrypoint (`lockstep planning status|check`) across spectrum, plan-fidelity, and plan-review.
 
-Status: Active opt-in add-on CLI (`lockstep planning status|check`, emitting clean JSON on `--json` errors) and automatic add-on projection refresher (`refresh_addon_projections` resolving `default_merge_base` cleanly instead of hardcoding `origin/main` so local-only repos never emit `PostToolUse` errors); evaluates offline `require_plan_lines` even when LLM `plan-fidelity` is `off`.
+Status: Active opt-in add-on CLI (`lockstep planning status|check`, emitting clean JSON on `--json` errors) and automatic add-on projection refresher (`refresh_addon_projections` resolving `default_merge_base` cleanly); delegates branch task-plan evaluation directly to `plan_contract.evaluate_branch_plan` so early planning and pre-push checks always agree.
 
 Implements: plan-workflow/unified-planning-entrypoint-reports-ordered-next-steps-and-runs-active-planning-gates-offline
 """

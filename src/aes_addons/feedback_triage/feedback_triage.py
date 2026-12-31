@@ -1,6 +1,6 @@
 """Offline feedback triage (`lockstep feedback review|label|log|close|digest`) for telemetry and local feedback items.
 
-Status: Active opt-in CLI add-on (`lockstep feedback`); labels non-pass Lockstep/ship firings (honoring `$SHIP_LOG_DIR`) against `docs/GOAL.md` cut thresholds and manages the local `agent-feedback.v1` provenanced friction/correction queue.
+Status: Active opt-in CLI add-on (`lockstep feedback`); labels non-pass Lockstep/ship firings (honoring `$SHIP_LOG_DIR`) against `docs/GOAL.md` cut thresholds, distinguishes reviewed groups and mixed-reason clusters from raw firing counts, and manages the local `agent-feedback.v1` provenanced friction/correction queue.
 
 Implements: feedback-triage/local-feedback-triage-labels-telemetry-firings-enforces-provenanced-items-and-renders-a-cut-threshold-digest
 """
