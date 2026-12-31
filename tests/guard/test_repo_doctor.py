@@ -121,6 +121,23 @@ def test_doctor_passes_healthy_repo_and_worktree_and_flags_defects(tmp_path: Pat
     _git(repo, "config", "--local", "fetch.prune", "true")
     assert {r.name: r for r in diagnose(repo)}["git-hygiene"].status == "PASS"
 
+    # 7. remote-backup warns on local-only repos and passes once origin remote is configured.
+    res_local = {r.name: r for r in diagnose(repo)}
+    assert res_local["remote-backup"].status == "WARN" and "gh repo create" in (res_local["remote-backup"].fix or "")
+    _git(repo, "remote", "add", "origin", "https://github.com/Acme/healthy.git")
+    assert {r.name: r for r in diagnose(repo)}["remote-backup"].status == "PASS"
+
+    # 8. gate-drift warns when src/ exists and guard.spec_first/checks.docs/trace.untraced_modules are off, and passes when active.
+    (repo / "src").mkdir(exist_ok=True)
+    res_drift = {r.name: r for r in diagnose(repo)}
+    assert res_drift["gate-drift"].status == "WARN"
+    assert all(k in res_drift["gate-drift"].detail for k in ("guard.spec_first", "checks.docs", "trace.untraced_modules"))
+    (repo / "lockstep.yaml").write_text(
+        "schema: lockstep.side.v1\nprofile: lean\nchecks:\n  docs: block\ntrace:\n  untraced_modules: warn\nguard:\n  mode: warn\n  spec_first: block\n",
+        encoding="utf-8",
+    )
+    assert {r.name: r for r in diagnose(repo)}["gate-drift"].status == "PASS"
+
 
 def test_doctor_online_checks_delete_branch_on_merge(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     repo = _init_git(tmp_path / "online")

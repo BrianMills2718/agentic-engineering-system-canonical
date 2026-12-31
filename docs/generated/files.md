@@ -206,6 +206,8 @@ Tracked files grouped by area, with one-line summaries (and top-level Python exp
 | [docs/model/glossary.yaml](../model/glossary.yaml) | AES canonical project glossary: Lockstep-specific domain terms, kinds, aliases, and ambiguous words. |
 | [docs/planning/open-questions.json](../planning/open-questions.json) | JSON data |
 | [docs/planning/task-plan.md](../planning/task-plan.md) | Task Plan |
+| [docs/planning/task-plan.md](../planning/task-plan.md) | Task Plan |
+| [docs/planning/task-plan.md](../planning/task-plan.md) | Task Plan |
 | [docs/planning/trace-accepted.txt](../planning/trace-accepted.txt) | Text file |
 | [openspec/changes/archive/.gitkeep](../../openspec/changes/archive/.gitkeep) | Repository file |
 | [openspec/config.yaml](../../openspec/config.yaml) | OpenSpec schema configuration for specification-driven changes in this repository. |

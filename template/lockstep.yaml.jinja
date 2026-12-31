@@ -16,7 +16,7 @@ checks:
   trace: block
   maintainability: block
 ship:
-  check: "uv run pytest -q && uv run lockstep pre-push && uv run lockstep check project --check && uv run ruff check src tests"
+  check: "uv run python -m pytest -q && uv run python -m lockstep.cli pre-push && uv run python -m lockstep.cli check project --check && uv run python -m ruff check src tests"
 # docs:
 #   require_status_review: true
 #   decisions_allow_extra: []

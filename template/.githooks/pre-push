@@ -4,6 +4,6 @@
 case ",${LEFTHOOK_EXCLUDE:-}," in
   *,lockstep-fast,*|*,lockstep,*) exit 0 ;;
 esac
-uv run lockstep pre-push || exit $?
-uv run lockstep check project --check || exit $?
-uv run ruff check src tests || exit $?
+uv run python -m lockstep.cli pre-push || exit $?
+uv run python -m lockstep.cli check project --check || exit $?
+uv run python -m ruff check src tests || exit $?

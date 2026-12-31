@@ -1,6 +1,6 @@
 """`lockstep doctor` and `lockstep upgrade`: diagnose Lockstep health and update pinned canonical refs safely.
 
-Status: Active on Windows and Linux; diagnoses config, active git hooks (including linked worktrees), editor hooks, canonical pin alignment (`rev`/`tag`), host tools, silent `trace: off` and missing-source-dir guards, offline `fetch.prune` git-hygiene, and optional `--online` GitHub ruleset and `deleteBranchOnMerge` status, and rewrites pinned canonical refs atomically while preserving EOLs (forcing LF on `.githooks/pre-push`).
+Status: Active on Windows and Linux; diagnoses config, active git hooks (including linked worktrees), editor hooks, canonical pin alignment (`rev`/`tag`), host tools, silent `trace: off` and missing-source-dir guards, offline `fetch.prune` git-hygiene, `remote-backup` (local-only repos), `gate-drift` (off `spec_first`/`docs`/`untraced_modules`), and optional `--online` GitHub ruleset and `deleteBranchOnMerge` status, and rewrites pinned canonical refs atomically while preserving EOLs (forcing LF on `.githooks/pre-push`).
 
 Implements: repo-doctor/doctor-checks-repo-lockstep-health-offline-with-actionable-fix-commands
 Implements: repo-doctor/upgrade-rewrites-pinned-canonical-refs-atomically-and-safely-across-repo-files
@@ -23,7 +23,7 @@ from lockstep.guard_domain.init_repo import _default_source
 from lockstep.plumbing.checks_config import load as load_checks_config, silent_trace_off_issue
 from lockstep.plumbing.gate_records import ORIGIN_NAME
 from lockstep.plumbing.openspec_io import missing_source_dirs
-from lockstep.plumbing.side_file import side_file_problems
+from lockstep.plumbing.side_file import guard_feature_mode, load_side_file, side_file_problems
 
 _VALID_REF_RE = re.compile(r"^(?:[0-9a-f]{40}|v[0-9]+\.[0-9]+\.[0-9][0-9A-Za-z._-]*)$")
 _CANON_URL_RE = re.compile(
@@ -180,6 +180,27 @@ def _check_git_hygiene(root: Path) -> CheckResult:
     return CheckResult("git-hygiene", "WARN", "git fetch.prune is not enabled (deleted remote branches stay stale locally)", "git config --global fetch.prune true")
 
 
+def _check_remote_backup(root: Path) -> CheckResult:
+    if not (root / ".git").exists(): return CheckResult("remote-backup", "WARN", "not a git repository", "git init")
+    rc, url = _git(root, "remote", "get-url", "origin")
+    if rc == 0 and url: return CheckResult("remote-backup", "PASS", f"git origin remote configured ({url})")
+    return CheckResult("remote-backup", "WARN", "no git origin remote configured (repo is local-only and not backed up)", f"gh repo create {root.name} --private --source . --remote origin --push")
+
+
+def _check_gate_drift(root: Path) -> CheckResult:
+    if not (root / SIDE_FILE).is_file() or not ((root / "src").is_dir() or (root / "openspec" / "specs").is_dir()):
+        return CheckResult("gate-drift", "PASS", "no src/ or openspec/specs/ yet")
+    try: cfg, side = load_checks_config(root), load_side_file(root)
+    except (ConfigError, ValueError): return CheckResult("gate-drift", "WARN", f"{SIDE_FILE} invalid; gate drift not evaluated", f"fix {SIDE_FILE}")
+    off = [name for name, active in (
+        ("guard.spec_first", guard_feature_mode(side, "spec_first") != "off"),
+        ("checks.docs", cfg.mode("docs") != "off"),
+        ("trace.untraced_modules", cfg.trace_untraced_modules != "off"),
+    ) if not active]
+    if off: return CheckResult("gate-drift", "WARN", f"recommended lean gate(s) off: {', '.join(off)}", f"enable guard.spec_first: block, checks.docs: block|warn, and trace.untraced_modules: warn|block in {SIDE_FILE}")
+    return CheckResult("gate-drift", "PASS", "recommended lean gates active (guard.spec_first, checks.docs, trace.untraced_modules)")
+
+
 def _gh_api_json(root: Path, name: str, suffix: str, fix_tpl: str) -> tuple[str | None, object | None, CheckResult | None]:
     if not shutil.which("gh"): return None, None, CheckResult(name, "WARN", f"gh CLI not installed; cannot inspect {name}", "install gh and run `gh auth login`")
     rc, url = _git(root, "remote", "get-url", "origin")
@@ -228,7 +249,7 @@ def _check_trace_guard(root: Path) -> CheckResult:
 def diagnose(root: Path, *, online: bool = False) -> list[CheckResult]:
     """Run all read-only Lockstep health checks against `root`."""
     root = root.resolve()
-    results = [_check_config(root), _check_git_hooks(root), _check_editor_hooks(root), _check_pins(root), _check_host_tools(), _check_trace_guard(root), _check_git_hygiene(root)]
+    results = [_check_config(root), _check_git_hooks(root), _check_editor_hooks(root), _check_pins(root), _check_host_tools(), _check_trace_guard(root), _check_git_hygiene(root), _check_remote_backup(root), _check_gate_drift(root)]
     if online: results.extend((_check_ruleset_online(root), _check_branch_delete_online(root)))
     return results
 
