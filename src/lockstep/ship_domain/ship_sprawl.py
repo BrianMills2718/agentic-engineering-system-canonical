@@ -51,38 +51,37 @@ def _net_line_delta(repo: Path, rev_a: str, rev_b: str, sub_path: str) -> int:
     return sum(int(p[0]) - int(p[1]) for ln in _git(repo, "diff", "--numstat", rev_a, rev_b, "--", sub_path).splitlines() if len(p := ln.split("\t")) >= 2 and p[0].isdigit() and p[1].isdigit())
 
 
+def _check_one_subsystem(repo: Path, base: str, sub: Any) -> list[str]:
+    res = subprocess.run(["git", "-C", str(repo), "show", f"HEAD:{sub.contract}"], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if res.returncode != 0: return [f"subsystem-contract missing {sub.contract} for {sub.path}"]
+    try: contract = _load_yaml_mapping(res.stdout, sub.contract)
+    except ConfigError as exc: return [f"subsystem-contract invalid {exc}"]
+    if not isinstance(contract, dict) or any(not isinstance(contract.get(k), list) for k in ("store", "brain", "sender")):
+        return [f"subsystem-contract {sub.contract} must declare list keys: store, brain, sender"]
+    out: list[str] = []
+    for path in sorted(p for p in _git(repo, "diff", "--no-renames", "--diff-filter=A", "--name-only", "-z", base, "HEAD", "--", sub.path).split("\0") if p and p != sub.contract):
+        if path.endswith(_SCHEDULER_SUFFIXES) and not _matches_declared(path, sub.path, contract["sender"]):
+            out.append(f"undeclared-scheduler {path}: declare in {sub.contract} sender and retire superseded timers")
+        elif path.endswith(_STORE_SUFFIXES) and not _matches_declared(path, sub.path, contract["store"]):
+            out.append(f"undeclared-store {path}: consolidate into {sub.contract} store or update contract")
+        elif path.endswith(".py") and not _matches_declared(path, sub.path, contract["brain"]) and _BRAIN_RE.search(subprocess.run(["git", "-C", str(repo), "show", f"HEAD:{path}"], capture_output=True, text=True, encoding="utf-8", errors="replace").stdout):
+            out.append(f"undeclared-brain {path}: expand existing brain in {sub.contract} or update contract")
+    return out + _checkpoint_finding(repo, base, sub, str(contract.get("last_simplification_sha") or "").strip())
+
+
+def _checkpoint_finding(repo: Path, base: str, sub: Any, sha: str) -> list[str]:
+    if not sha or subprocess.run(["git", "-C", str(repo), "merge-base", "--is-ancestor", sha, "HEAD"], capture_output=True).returncode != 0 or _net_line_delta(repo, base, "HEAD", sub.path) <= 0:
+        return []
+    commits, net = int((_git(repo, "rev-list", "--count", f"{sha}..HEAD", "--", sub.path) or "0").strip()), _net_line_delta(repo, sha, "HEAD", sub.path)
+    return [f"simplification-checkpoint {sub.path}: {commits} commits (max {sub.max_commits}), {net:+d} net lines (max {sub.max_net_lines}) since {sha[:8]}; run /code-vs-agent and update last_simplification_sha in {sub.contract}"] if (commits > sub.max_commits or net > sub.max_net_lines) else []
+
+
 def _subsystem_findings(repo: Path, base: str, s: dict[str, Any]) -> list[str]:
     """Check configured `maintainability.subsystems` contracts (store/brain/sender + simplification checkpoints)."""
     subsystems = s.get("subsystems") or ()
-    if not subsystems or s.get("subsystem_mode", "block") == "off":
-        return []
+    if not subsystems or s.get("subsystem_mode", "block") == "off": return []
     changed = [p for p in _git(repo, "diff", "--name-only", "-z", base, "HEAD").split("\0") if p]
-    findings: list[str] = []
-    for sub in subsystems:
-        if not any(p == sub.path or p.startswith(sub.path + "/") or p == sub.contract for p in changed):
-            continue
-        res = subprocess.run(["git", "-C", str(repo), "show", f"HEAD:{sub.contract}"], capture_output=True, text=True, encoding="utf-8", errors="replace")
-        if res.returncode != 0:
-            findings.append(f"subsystem-contract missing {sub.contract} for {sub.path}"); continue
-        try:
-            contract = _load_yaml_mapping(res.stdout, sub.contract)
-        except ConfigError as exc:
-            findings.append(f"subsystem-contract invalid {exc}"); continue
-        if not isinstance(contract, dict) or any(not isinstance(contract.get(k), list) for k in ("store", "brain", "sender")):
-            findings.append(f"subsystem-contract {sub.contract} must declare list keys: store, brain, sender"); continue
-        for path in sorted(p for p in _git(repo, "diff", "--no-renames", "--diff-filter=A", "--name-only", "-z", base, "HEAD", "--", sub.path).split("\0") if p and p != sub.contract):
-            if path.endswith(_SCHEDULER_SUFFIXES) and not _matches_declared(path, sub.path, contract["sender"]):
-                findings.append(f"undeclared-scheduler {path}: declare in {sub.contract} sender and retire superseded timers")
-            elif path.endswith(_STORE_SUFFIXES) and not _matches_declared(path, sub.path, contract["store"]):
-                findings.append(f"undeclared-store {path}: consolidate into {sub.contract} store or update contract")
-            elif path.endswith(".py") and not _matches_declared(path, sub.path, contract["brain"]) and _BRAIN_RE.search(subprocess.run(["git", "-C", str(repo), "show", f"HEAD:{path}"], capture_output=True, text=True, encoding="utf-8", errors="replace").stdout):
-                findings.append(f"undeclared-brain {path}: expand existing brain in {sub.contract} or update contract")
-        sha = str(contract.get("last_simplification_sha") or "").strip()
-        if sha and subprocess.run(["git", "-C", str(repo), "merge-base", "--is-ancestor", sha, "HEAD"], capture_output=True).returncode == 0 and _net_line_delta(repo, base, "HEAD", sub.path) > 0:
-            commits, net = int((_git(repo, "rev-list", "--count", f"{sha}..HEAD", "--", sub.path) or "0").strip()), _net_line_delta(repo, sha, "HEAD", sub.path)
-            if commits > sub.max_commits or net > sub.max_net_lines:
-                findings.append(f"simplification-checkpoint {sub.path}: {commits} commits (max {sub.max_commits}), {net:+d} net lines (max {sub.max_net_lines}) since {sha[:8]}; run /code-vs-agent and update last_simplification_sha in {sub.contract}")
-    return findings
+    return [f for sub in subsystems if any(p == sub.path or p.startswith(sub.path + "/") or p == sub.contract for p in changed) for f in _check_one_subsystem(repo, base, sub)]
 
 
 def _default_branch_and_base(repo: Path) -> tuple[str, str] | None:
@@ -256,9 +255,7 @@ def sprawl_refusal(run: Any, repo: Path) -> str | None:
                    for p in sorted(hprod) if not p.startswith("llm_client/") and not any(p == a or p.startswith(a.rstrip("/") + "/") for a in allow)
                    and len(_DIRECT_OR.findall(head[p].decode("utf-8", "replace"))) > len(_DIRECT_OR.findall(before.get(p, b"").decode("utf-8", "replace")))]
         (blocking if or_mode == "block" else found).extend(or_hits)
-    sub_hits = _subsystem_findings(repo, base, s)
-    if sub_hits:
-        (blocking if s.get("subsystem_mode", "block") == "block" else found).extend(sub_hits)
+    (blocking if s.get("subsystem_mode", "block") == "block" else found).extend(_subsystem_findings(repo, base, s))
     try:
         estimated, over_estimate = _estimate_findings(repo, base, s, hl)
     except ConfigError as exc:
