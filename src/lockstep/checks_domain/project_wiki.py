@@ -1,6 +1,6 @@
 """Generate `docs/INDEX.md` (via `routing_index`), the tracked file catalog (`docs/generated/files.md`), and optional git-ignored `results.md`.
 
-Status: Active; builds folder-grouped `docs/generated/files.md` (with Python public exports), optional `results.md`, and accurate greenfield/brownfield Projection Flow Maps.
+Status: Active; builds folder-grouped `docs/generated/files.md` (with Python public exports and declared file purposes), optional `results.md`, and accurate greenfield/brownfield Projection Flow Maps.
 
 Implements: project-wiki/a-generated-wiki-shows-test-results-at-this-checkout
 Implements: project-wiki/a-layout-repository-generates-docs-index-md-without-per-capability-wiki-pages
@@ -169,7 +169,10 @@ def _file_index_page(root: Path) -> str:
     """Render folder-grouped `<generated_dir>/files.md` from each tracked file's docstring, front matter, or heading."""
     paths = generated_paths(root)
     files_dir, index_rel, wiki_rel, files_rel = paths.files_page.parent, paths.index_page.as_posix(), paths.wiki_dir.as_posix(), paths.files_page.as_posix()
-    purposes = {str(r["path"]): str(r.get("purpose") or "") for r in (_data(root).get("layout") or []) if isinstance(r, dict) and r.get("path")}
+    config = _data(root)
+    purposes = {r["path"]: r["purpose"] for name in ("layout", "file_exceptions")
+                for r in (config.get(name) or []) if isinstance(r, dict) and isinstance(r.get("path"), str)
+                and isinstance(r.get("purpose"), str)}
     nav = [f"[{p}]({_rel_from(root, files_dir, p)})" for ok, p in ((enabled(root), index_rel), ((root / "wiki/index.md").is_file(), "wiki/index.md")) if ok]
     lines = [
         "# Every file in this repository", "", MARKER, "",

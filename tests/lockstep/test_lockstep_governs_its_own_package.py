@@ -12,6 +12,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 DOMAINS = (
+    "src/aes_addons/system_map/",
     "src/lockstep/ship_domain/",
     "src/lockstep/guard_domain/",
     "src/lockstep/checks_domain/",
@@ -23,6 +24,7 @@ DOMAINS = (
     "src/aes_addons/semantic_spectrum/",
 )
 FIXED_DOMAINS = (
+    "src/aes_addons/system_map/*",
     "src/lockstep/ship_domain/*",
     "src/lockstep/guard_domain/*",
     "src/lockstep/checks_domain/*",

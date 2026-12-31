@@ -39,6 +39,10 @@ uv run --all-extras python -m lockstep.plumbing.verify --step full # verify plus
 - Verification is provider-independent under [Provider-independent verification](docs/decisions/DECISIONS.md#2026-09-18--provider-independent-verification-and-transitive-evidence-reuse): local/external execution is first-class, hosted CI is optional infrastructure.
 - Proposed changes to the adopted methodology go through the owning methodology repository (`wiki_methodology`); this consumer does not silently redefine the standard.
 
+## Find the editable source
+
+Use `lockstep map <path>` to follow an affected rule, example, reader or test. Edit the owner and run `lockstep check project` to regenerate derived views. Before adding a permanent file, identify its distinct purpose and consumer. Review `lockstep map --changes` against the branch base before handoff. Evidence gaps deserve inspection, never automatic deletion.
+
 ## Core Model
 
 Core primitives: OpenSpec capability (requirement + scenario), `Implements:` pointer, `@pytest.mark.req` test,

@@ -13,7 +13,7 @@ SCHEMA = "lockstep.side.v1"
 _TOP = {"schema", "profile", "fixed",
         "checks", "sources", "owner", "likec4", "mutation", "maintainability", "docmeta", "docs", "trace", "project",
         "planning", "guard", "rules", "feedback", "session_start",
-        "layout", "governed", "document_homes", "seams", "projections", "source_base_url",
+        "layout", "file_exceptions", "governed", "document_homes", "seams", "projections", "source_base_url",
         "generated_dir", "generated_wiki", "file_index", "prototype_exempt", "ship", "addons"}
 
 

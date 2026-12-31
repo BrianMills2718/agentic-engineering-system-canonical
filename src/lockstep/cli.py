@@ -16,6 +16,7 @@ _CLI_USAGE = (
     "  pre-push      run the cross-platform default pre-push Lockstep check suite\n"
     "  seams scaffold create stub `__init__.py` files for missing declared seams\n"
     "  status        show requirement coverage, test results, or `--parts`\n"
+    "  map [TARGET]  find editable sources, affected readers and checks (--changes, --json, --check)\n"
     "  show FILE     print the requirements and plan context for one file\n"
     "  refresh       refresh declared source-owned fact projections\n"
     "  session-start emit deterministic SessionStart orientation and stale-checkout warning\n"
@@ -33,6 +34,7 @@ _CLI_USAGE = (
 )
 
 _SUBCOMMANDS = {
+    "map": ("aes_addons.system_map.system_map", "main"),
     "refresh": ("lockstep.refresh_cli", "refresh_cli"),
     "session-start": ("lockstep.guard_domain.session_start", "session_start_cli"),
     "telemetry": ("lockstep.guard_domain.hook_telemetry", "telemetry_cli"),

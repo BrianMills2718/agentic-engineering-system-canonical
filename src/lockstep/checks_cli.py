@@ -18,6 +18,7 @@ from aes_addons.full_checks import (
     check_changed as changed, check_core_model as core_model, check_docmeta as docmeta,
     check_instructions as instructions, check_suppressions as suppressions, check_test_first as test_first,
 )
+from aes_addons.system_map import system_map
 from aes_addons.seams import check_seams as seams
 from aes_addons.semantic_spectrum.plan_workflow import refresh_addon_projections
 from lockstep.checks_domain import (
@@ -55,69 +56,6 @@ def _trace(root: Path, args: argparse.Namespace, cfg: Config) -> int:
 def _arch(root: Path, args: argparse.Namespace, cfg: Config) -> int:
     """Write or compare the import contracts (and optional arc42 Mermaid block) and return the exit status."""
     return arch.run_arch_action(root, args.action, cfg.likec4)
-
-
-def _test_first(root: Path, args: argparse.Namespace, cfg: Config) -> int:
-    """Print tests that passed on base and return the exit status."""
-    try:
-        result = test_first.check(root, args.base)
-    except test_first.PytestUnavailable as err:
-        print(err)
-        print("RESULT test-first pytest_unavailable=1 exit=1")
-        return 1
-    if result.skipped:
-        print(f"RESULT test-first skipped=\"{result.skipped}\" exit=0")
-        return 0
-    for node in result.passed_before:
-        print(f"passed-before {node}  (it does not prove the new behavior)")
-    for node in result.existing:
-        print(f"existing      {node}  (marked existing=True; not run on the base)")
-    for ident in result.no_failing_test:
-        print(f"no-failing-test {ident}  (its text changed and no test marked for it fails on the base source; "
-              "change a test, or add `Wording-only: <id>` to the plan)")
-    print(f"RESULT test-first checked={len(result.checked)} existing={len(result.existing)} "
-          f"passed_before={len(result.passed_before)} changed={len(result.changed)} "
-          f"no_failing_test={len(result.no_failing_test)} exit={int(not result.ok)}")
-    return int(not result.ok)
-
-
-def _changed(root: Path, args: argparse.Namespace, cfg: Config) -> int:
-    """Print each requirement changed since the base (or JSON), its findings and the count line; return the exit status."""
-    result = changed.check(root, args.base)
-    if result.skipped:
-        print(f"RESULT changed skipped=\"{result.skipped}\" exit=0")
-        return 0
-    if args.json:
-        print(json.dumps(result.as_dict(), indent=1))
-    else:
-        for item in result.requirements:
-            tests = ", ".join(f"{t['node']} ({t['label']})" for t in item.tests)
-            print(f"{item.kind:13} {item.id}  ({item.where})")
-            print(f"  {'differs':11} {'; '.join(item.differs)}")
-            print(f"  {'code':11} {', '.join(item.implementers) or '-'}")
-            print(f"  {'tests':11} {tests or '-'}")
-            documents = ", ".join(f"{d['where']} ({d['label']})" for d in item.documents)
-            print(f"  {'documents':11} {documents or '-'}")
-            print(f"  {'plan':11} {', '.join(item.plans) or 'none'}")
-            print(f"  {'size':11} {item.size or '-'}")
-    out = sys.stderr if args.json else sys.stdout
-    for item in result.requirements:
-        named = ", ".join(item.missing_packages)
-        why = f"the planning package it names is not a file: {named}" if named else "no plan naming it has a `Planning package: <path>` line"
-        msgs = {
-            "unplanned": f"unplanned     {item.id}  (no change or plan page added or edited since {args.base} names it)",
-            "no-scenario-changed": f"no-scenario-changed  {item.id}  (the statement changed and no scenario under it is new or different; change a scenario and its test, or add `Wording-only: {item.id}` to the plan)",
-            "no-plan-size": f"no-plan-size  {item.id}  (no plan naming it states its size; add the line `Plan size: small` or `Plan size: full` to {', '.join(item.size_files)})",
-            "no-planning-package": f"no-planning-package  {item.id}  (its plan size is full and {why}; add the line `Planning package: <path>` naming the package file, or state `Plan size: small`)",
-        }
-        for key, msg in msgs.items():
-            if key in item.findings:
-                print(msg, file=out)
-    for item in result.requirements:
-        if item.wording_only:
-            print(f"wording-only  {item.id}  ({item.wording_only})", file=out)
-    print("RESULT changed " + " ".join(f"{k}={v}" for k, v in result.counts().items()) + f" exit={int(not result.ok)}")
-    return int(not result.ok)
 
 
 def _suppressions(root: Path, args: argparse.Namespace, cfg: Config) -> int:
@@ -203,7 +141,7 @@ def _project(root: Path, args: argparse.Namespace, cfg: Config) -> int:
     addon_changed, addon_errors = ([], []) if args.check else refresh_addon_projections(root)
     if addon_errors:
         raise ValueError("; ".join(addon_errors))
-    changed = addon_changed + project.project(root, check=args.check, skipped_external=skipped_ext)
+    changed = addon_changed + project.project(root, check=args.check, skipped_external=skipped_ext, link_export=system_map.export)
     for path in changed:
         print(f"stale         {path}" if args.check else f"rewrote {path}")
     for note in skipped_ext:
@@ -406,8 +344,8 @@ def run(argv: list[str]) -> int:
     if mode == "off":
         print(f"{args.name}: skipped (off)")
         return 0
-    runner = {"trace": _trace, "arch": _arch, "test-first": _test_first, "sources": _sources, "docmeta": _docmeta,
-              "docs": _docs, "instructions": _instructions, "project": _project, "changed": _changed,
+    runner = {"trace": _trace, "arch": _arch, "test-first": test_first.run, "sources": _sources, "docmeta": _docmeta,
+              "docs": _docs, "instructions": _instructions, "project": _project, "changed": changed.run,
               "suppressions": _suppressions, "prior-art": _prior_art, "layout": _layout, "seams": _seams,
               "maintainability": _maintainability,
               "core-model": _core_model}
@@ -445,8 +383,10 @@ def run_pre_push(argv: list[str]) -> int:
     if _git_ok(root, "HEAD"):
         from lockstep.checks_domain.check_layout import main as whole_tree_main
         from lockstep.ship_domain.contract_lock import main as contract_lock_main
-        base = default_merge_base(root, "HEAD") or "HEAD"
-        if (rc := whole_tree_main(["--repo", str(root), "--base", base])) != 0: return rc
+        branch_base = default_merge_base(root, "HEAD")
+        base = branch_base or "HEAD"
+        if rc := system_map.gate(root, branch_base) or whole_tree_main(["--repo", str(root), "--base", base]):
+            return rc
         if (rc := contract_lock_main(["--repo", str(root), "--base", base])) != 0: return rc
         from aes_addons.plan_fidelity.plan_contract import pre_push_check as plan_fidelity_pre_push
         from aes_addons.semantic_spectrum.boundary_guard import pre_push_check as boundary_pre_push

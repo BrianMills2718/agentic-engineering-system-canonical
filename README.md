@@ -81,6 +81,49 @@ checks:
 
 Other CLI commands: `lockstep doctor [--json] [--online]`, `lockstep upgrade [--ref SHA] [--check]`, `lockstep planning <status|check [--render]>`, `lockstep status [--parts|--json|--md]`, `lockstep show <file>`, `lockstep pre-push`, `lockstep seams scaffold`, `lockstep telemetry --days 7`, `lockstep feedback <review|label|log|close|digest>`, `lockstep spectrum <check|terms>`, `lockstep plan-review <render|check>`, and `ship-ruleset`.
 
+## Follow a change through the project
+
+Start with `lockstep map` for the goal, unresolved questions, open work and evidence status. From the project root, use the commands below to find where a fact is written and who relies on it.
+
+```bash
+lockstep map src/lockstep/checks_domain/status_report.py
+lockstep map status-report/open-ids-of-a-plan-are-listed
+lockstep map --changes --base origin/main
+lockstep map --check --base origin/main
+```
+
+The first two lookups lead to the same example. A failed item and a missing item both stay open. The example belongs to the spec. The linked test owns its assertion. Only a run for the current revision establishes a pass. Read the implementation and its callers before concluding that a link is complete.
+
+Use `--json` for machine-readable lookups. An unqualified `lockstep map --json` returns the structural inventory. It is computed locally from current inputs. `lockstep check project` also writes it under `map` in `docs/links.json` in enabled projects, preserving the original top-level links. Keep this local file out of public documentation unless its contents are cleared for that audience. Use a typed key to distinguish identical names. Static links cannot identify every dynamic or external consumer.
+
+**When adding a file**, look for an existing owner first. Explain the responsibility where the file is maintained and connect it to its consumer. A marked acceptance test already declares a relationship. A filename or catalog listing alone is insufficient. Stage the intended paths before checking. The comparison covers committed, staged and tracked working changes. Keep disposable scratch outside Git.
+
+Configure the pilot in `lockstep.yaml`. Select only examples worth seeing inline. A selected example brings its requirement and test references into the protected docstring region even on the lean profile. Change the source and run `lockstep check project` to refresh.
+
+```yaml
+addons:
+  system-map:
+    mode: warn
+project:
+  docstring_examples:
+    - status-report/open-ids-of-a-plan-are-listed
+```
+
+Existing consumers default to off. Warning mode reports evidence gaps. Blocking mode refuses them. Review legitimate additions and known bad changes in warning mode before enabling block. Run the check against the merge base of the submitted change in automation too. A missing comparison base cannot pass a blocking check.
+
+For formats that cannot explain themselves, use an exact exception. This illustration requires a real runbook section that uses the named file. One declaration supplies its catalog description and review evidence.
+
+```yaml
+file_exceptions:
+  - path: operations/sample.json
+    purpose: Exercise recovery from an empty queue without production data
+    used_by: operations/recovery.md#empty-queue
+    lifetime: lasting
+    separate_because: The recovery command accepts a standalone JSON file
+```
+
+Use `record` for retained evidence, `generated` for declared outputs and `temporary` for time-limited work. Temporary entries require an `end_condition` date in YYYY-MM-DD format. An expired entry calls for review. No files are deleted by the check.
+
 ## Project source-owned facts
 
 Artifact descriptions, lifecycle status, native evidence fields, and Python signatures can be projected statically into Markdown without executing project code:

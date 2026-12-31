@@ -7,6 +7,14 @@ docstring `Status:` and coverage state, [docs/decisions/DECISIONS.md](docs/decis
 [docs/generated/files.md](docs/generated/files.md), and
 [docs/GUIDE.md](docs/GUIDE.md).{% if code2_workspace %} Workspace rules: `~/code2/AGENTS.md`.{% endif %}
 
+## Find the editable source
+
+Start at the affected rule, example or file. If the pinned Lockstep version offers `map`, use
+`uv run lockstep map <path>` and review `uv run lockstep map --changes` against the branch base.
+Otherwise follow the spec, implementation and test links directly. Edit the owner and run
+`uv run lockstep check project` to regenerate derived views. Before adding a permanent file,
+identify its distinct purpose and consumer. Investigate missing links before retiring anything.
+
 ## Core Model
 
 State here, in 10-20 lines, the core primitives, boundaries and out-of-scope items of this repository.
