@@ -652,6 +652,16 @@ def test_simplification_checkpoint_refuses_growing_and_allows_shrinking(tmp_path
     _commit(repo, {"tools/foia/send.py": "a = 1\n"})
     assert sprawl_refusal(_FakeRun(), repo) is None
 
+    # Pure store-data growth (.json / .jsonl) in a declared store does not count as code churn for simplification-checkpoint
+    _commit(
+        repo,
+        {
+            "tools/foia/SYSTEM.yaml": _sub_contract(base_sha).replace("  - foia.db\n", "  - foia.db\n  - ledger.json\n"),
+            "tools/foia/ledger.json": "{\n" + "".join(f'  "k{i}": {i},\n' for i in range(150)) + '  "end": true\n}\n',
+        },
+    )
+    assert sprawl_refusal(_FakeRun(), repo) is None
+
 
 @pytest.mark.req("ship-sprawl/declared-subsystem-changes-and-report-or-off-modes-pass", existing=True)
 def test_declared_subsystem_and_report_or_off_modes_pass(tmp_path: Path) -> None:

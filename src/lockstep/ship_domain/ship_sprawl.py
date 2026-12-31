@@ -57,7 +57,11 @@ def _matches_declared(rel_path: str, sub_path: str, declared: list[str]) -> bool
 
 
 def _net_line_delta(repo: Path, rev_a: str, rev_b: str, sub_path: str) -> int:
-    return sum(int(p[0]) - int(p[1]) for ln in _git(repo, "diff", "--numstat", rev_a, rev_b, "--", sub_path).splitlines() if len(p := ln.split("\t")) >= 2 and p[0].isdigit() and p[1].isdigit())
+    return sum(
+        int(p[0]) - int(p[1])
+        for ln in _git(repo, "diff", "--numstat", rev_a, rev_b, "--", sub_path).splitlines()
+        if len(p := ln.split("\t")) >= 3 and p[0].isdigit() and p[1].isdigit() and not p[2].endswith(_STORE_SUFFIXES)
+    )
 
 
 def _check_one_subsystem(repo: Path, base: str, sub: Any) -> list[str]:
