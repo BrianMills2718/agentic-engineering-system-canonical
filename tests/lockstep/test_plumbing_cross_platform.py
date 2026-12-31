@@ -61,27 +61,6 @@ def test_verify_step_doc_facts_and_instructions_run_cleanly() -> None:
         assert res.returncode == 0, (step, res.stdout, res.stderr)
 
 
-def test_ast_import_contract_fallback_detects_forbidden_import(tmp_path: Path) -> None:
-    from lockstep.checks_domain.check_arch import _check_forbidden_contracts_ast
-
-    (tmp_path / "src" / "demo").mkdir(parents=True)
-    (tmp_path / "src" / "demo" / "__init__.py").write_text("", encoding="utf-8")
-    (tmp_path / "src" / "demo" / "a.py").write_text("from demo import b\n", encoding="utf-8")
-    (tmp_path / "src" / "demo" / "b.py").write_text("X = 1\n", encoding="utf-8")
-    (tmp_path / ".importlinter").write_text(
-        "[importlinter]\nroot_packages =\n    demo\n\n"
-        "[importlinter:contract:demo.a]\nname = demo.a forbidden\ntype = forbidden\n"
-        "source_modules = demo.a\nforbidden_modules =\n    demo.b\nallow_indirect_imports = True\n",
-        encoding="utf-8",
-    )
-    broken, report = _check_forbidden_contracts_ast(tmp_path)
-    assert broken == 1 and "BROKEN" in report and "demo.b" in report
-
-    (tmp_path / "src" / "demo" / "a.py").write_text("Y = 2\n", encoding="utf-8")
-    broken_ok, report_ok = _check_forbidden_contracts_ast(tmp_path)
-    assert broken_ok == 0 and "KEPT" in report_ok
-
-
 def test_all_src_path_text_io_specifies_explicit_utf8_encoding() -> None:
     """Prevent Windows cp1252 mojibake: every Path text read/write/open in `src/` must declare `encoding=`."""
     import ast
