@@ -277,36 +277,53 @@ def _apply_mode(root: Path, cfg: PlanFidelityConfig, raw_rc: int, started: float
     return eff
 
 
-def _run_offline_gate(root: Path, cfg: PlanFidelityConfig, base: str | None) -> int:
-    started = time.monotonic()
+def evaluate_branch_plan(root: Path, cfg: PlanFidelityConfig, base: str | None) -> dict[str, Any]:
+    """Single authoritative offline evaluator for active branch plans (shared by early planning and pre-push)."""
+    if cfg.mode == "off" and not cfg.require_plan and cfg.require_plan_lines <= 0:
+        return {"mode": "off", "triggered": False, "skipped": "off", "added_lines": 0, "active": [], "findings": []}
     merge_base = resolve_merge_base(root, base)
     changed = branch_changed_files(root, merge_base)
     active = find_active_plans(root, changed, cfg)
     authored = [p for p in changed if not is_excluded(p, cfg.exclude_globs + tuple(active))]
+    added = authored_added_lines(root, merge_base, authored) if authored else 0
+    eff_mode = "block" if cfg.mode == "off" else cfg.mode
     if not authored:
-        print("RESULT plan-fidelity skipped=no-authored-diff exit=0")
-        return 0
+        return {"mode": eff_mode, "triggered": False, "skipped": "no-authored-diff", "added_lines": 0, "active": active, "findings": []}
     if not active:
-        added = authored_added_lines(root, merge_base, authored) if cfg.require_plan_lines > 0 else 0
         over = cfg.require_plan_lines > 0 and added >= cfg.require_plan_lines
         if cfg.require_plan or over:
             detail = f" ({added} added lines >= require_plan_lines={cfg.require_plan_lines})" if over and not cfg.require_plan else ""
-            print(f"missing-plan  no active branch plan ({cfg.plan_file}){detail}; run `lockstep plan-fidelity init --ask \"...\"`")
-            return _apply_mode(root, cfg, 1, started, "missing active branch plan")
-        print("RESULT plan-fidelity skipped=no-active-plan exit=0")
-        return 0
-    errors = [
-        e for rel in active
-        for e in validate_plan_text(
+            return {
+                "mode": eff_mode, "triggered": True, "skipped": None, "added_lines": added, "active": [],
+                "findings": [{
+                    "gate": ADDON_KEY, "mode": eff_mode, "rule": "missing-plan", "target": cfg.plan_file,
+                    "reason": f"no active branch plan ({cfg.plan_file} or openspec/changes/*/proposal.md){detail}; run `uv run lockstep plan-fidelity init --ask \"...\"`",
+                }],
+            }
+        return {"mode": eff_mode, "triggered": False, "skipped": "no-active-plan", "added_lines": added, "active": [], "findings": []}
+    findings = [
+        {"gate": ADDON_KEY, "mode": eff_mode, "rule": "invalid-plan", "target": rel, "reason": err}
+        for rel in active
+        for err in validate_plan_text(
             rel, (root / rel).read_text(encoding="utf-8", errors="replace"),
             require_failure_modes=cfg.require_failure_modes, require_code_vs_agent=cfg.require_code_vs_agent,
         )
     ]
-    if errors:
-        for err in errors:
-            print(f"invalid-plan  {err}")
-        return _apply_mode(root, cfg, 1, started, "invalid task plan")
-    print(f"RESULT plan-fidelity check-plan plan={','.join(active)} findings=0 exit=0")
+    return {"mode": eff_mode, "triggered": True, "skipped": None, "added_lines": added, "active": active, "findings": findings}
+
+
+def _run_offline_gate(root: Path, cfg: PlanFidelityConfig, base: str | None) -> int:
+    started = time.monotonic()
+    ev = evaluate_branch_plan(root, cfg, base)
+    if ev["skipped"] in ("off", "no-authored-diff", "no-active-plan"):
+        print(f"RESULT plan-fidelity skipped={ev['skipped']} exit=0")
+        return 0
+    if ev["findings"]:
+        for item in ev["findings"]:
+            print(f"{item['rule']:13s} {item['reason']}")
+        label = "missing active branch plan" if ev["findings"][0]["rule"] == "missing-plan" else "invalid task plan"
+        return _apply_mode(root, cfg, 1, started, label)
+    print(f"RESULT plan-fidelity check-plan plan={','.join(ev['active'])} findings=0 exit=0")
     return 0
 
 

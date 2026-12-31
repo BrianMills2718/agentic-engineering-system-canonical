@@ -1,18 +1,11 @@
 # Agentic Engineering System — Canonical governance
 
-Start with [docs/INDEX.md](docs/INDEX.md), then [docs/GOAL.md](docs/GOAL.md) and [docs/architecture/arc42.md](docs/architecture/arc42.md).
+Start with [.project-brain/now.md](.project-brain/now.md) when resuming work, or [docs/INDEX.md](docs/INDEX.md) when answering a question; open only the governing spec, architecture, or decision document the current task actually needs (do not load all six reference docs for a narrow change).
 The goal is **autonomous, effective coding agents**; code/documentation alignment supports it.
 Lockstep links OpenSpec specifications, code (`Implements:` pointers with optional downward
 `Requirement text (generated):` blocks and 1-to-1 upward `Status:` lines), tests (`@pytest.mark.req`),
 LikeC4 → `import-linter` layer contracts, docs-standard enforcement (`lockstep check docs`), auto-generated
-`docs/INDEX.md` (including the live Projection Flow Map) + `docs/generated/files.md` (`PostToolUse` `lockstep refresh`),
-and narrow `PreToolUse` derived-target guards. Read [docs/architecture/arc42.md](docs/architecture/arc42.md),
-[docs/decisions/DECISIONS.md](docs/decisions/DECISIONS.md), and [docs/REVIEW_BRIEF.md](docs/REVIEW_BRIEF.md)
-before assessing a narrow mechanism.
-
-**Project brain:** read [.project-brain/now.md](.project-brain/now.md) first (layout: agent-skills
-`contracts/client-config/agents/project-brain.md`). When a change moves where the project stands, update
-`now.md` in the same pull request.
+`docs/INDEX.md` + `docs/generated/files.md`, and narrow `PreToolUse` derived-target guards. When a change moves where the project stands, update `.project-brain/now.md` in the same pull request.
 
 ### Current state
 
