@@ -87,3 +87,36 @@ def test_markdown_front_matter_strips_utf8_bom() -> None:
     assert meta == {"description": "BOM doc", "status": "current"}
     assert strip_front_matter(raw).strip() == "# Heading"
 
+
+def test_verify_changed_test_targets_uses_ast_reverse_dep_closure_with_safe_fallback(tmp_path: Path) -> None:
+    import subprocess
+    from lockstep.verify import _changed_test_targets
+
+    repo = tmp_path / "revdep"
+    for rel, text in (
+        ("src/pkg/__init__.py", ""),
+        ("src/pkg/leaf.py", "def val(): return 1\n"),
+        ("src/pkg/mid.py", "from pkg.leaf import val\ndef doubled(): return val() * 2\n"),
+        ("src/pkg/orphan.py", "def lonely(): return 0\n"),
+        ("tests/test_mid.py", "from pkg.mid import doubled\ndef test_d(): assert doubled() == 2\n"),
+        ("tests/test_other.py", "def test_o(): assert True\n"),
+    ):
+        p = repo / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(text, encoding="utf-8")
+    subprocess.run(["git", "-C", str(repo), "init", "-q", "-b", "main"], check=True)
+    subprocess.run(["git", "-C", str(repo), "config", "user.email", "t@example.com"], check=True)
+    subprocess.run(["git", "-C", str(repo), "config", "user.name", "T"], check=True)
+    subprocess.run(["git", "-C", str(repo), "add", "-A"], check=True)
+    subprocess.run(["git", "-C", str(repo), "commit", "-q", "-m", "base"], check=True)
+
+    # Editing leaf.py transitively selects tests/test_mid.py (via mid.py) and excludes unrelated tests/test_other.py.
+    (repo / "src/pkg/leaf.py").write_text("def val(): return 2\n", encoding="utf-8")
+    targets = _changed_test_targets(repo, "HEAD")
+    assert "tests/test_mid.py" in targets and "tests/test_other.py" not in targets
+
+    # Editing an unreferenced src module falls back safely to [] (full suite).
+    (repo / "src/pkg/orphan.py").write_text("def lonely(): return 1\n", encoding="utf-8")
+    assert _changed_test_targets(repo, "HEAD") == []
+
+

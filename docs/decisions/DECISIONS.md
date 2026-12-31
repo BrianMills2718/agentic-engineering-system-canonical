@@ -13,6 +13,17 @@ are explicitly listed under `docs.decisions_allow_extra` in `lockstep.yaml`.
 
 ## Accepted Decisions
 
+### 2026-12-31 — Whole-repo sweep Wave 2: strict AST Example-Table enforcement, unified quote-aware C4 parser, and AST reverse-dependency test selection
+
+- Status: accepted
+- Governs: src/lockstep/checks_domain/check_trace.py, src/lockstep/plumbing/openspec_io.py, src/lockstep/verify.py, src/aes_addons/semantic_spectrum/spectrum_project.py, src/aes_addons/semantic_spectrum/plan_review.py, src/aes_addons/semantic_spectrum/concept_page.py, openspec/specs/check-trace/spec.md
+- Source: Brian, 2026-12-31: "/repo-sweep" / "i approve your recs"
+
+Complete the three structural refactors from the 6-pass whole-repo sweep while staying under the blocking `13,750`-line core cap and `500`-line per-file cap:
+1. **Strict AST + outcome Example-Table enforcement (`check_trace.py`, `openspec_io.py`):** Delete fragile whole-file substring/literal matching in `_unexecuted_example_findings`. Require either an AST-verified `spec_examples(<sid>)` call inside a `@pytest.mark.req(<sid>)`-marked test function (including decorators and constant string bindings) or matching working-tree `.code2check/example-results.json` entries with all cases `passed: true`, and scan active `openspec/changes/` spec deltas alongside `openspec/specs/`.
+2. **Unified quote- and brace-aware LikeC4 parser (`spectrum_project.py`):** Replace the three divergent `split("//", 1)[0]` regex C4 parsers across `spectrum_project.py`, `plan_review.py`, and `concept_page.py` with one quote-, comment-, and brace-aware `parse_c4()` parser in the zero-sibling-import `spectrum_project.py` leaf (preserving `https://` URLs inside strings, ignoring `/* ... */` comments, and handling single-line blocks).
+3. **AST reverse-dependency test selection (`verify.py`):** Replace stem-based `_convention_test_targets` in `_changed_test_targets` with an AST BFS reverse-import closure from changed `src/**/*.py` files to all transitively affected downstream `tests/**/test_*.py` files, falling back to the full test suite whenever any changed file cannot be mapped safely.
+
 ### 2026-12-31 — Whole-repo sweep Wave 1: fail-closed guard/parser bugfixes, dead-code removal, and `check-trace` / `repo-doctor` refinements
 
 - Status: accepted

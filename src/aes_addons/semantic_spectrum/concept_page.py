@@ -1,6 +1,6 @@
 """Whole-repository plain-English Concept & Architecture page (`docs/generated/concept.md` + `concept.json`).
 
-Status: Active opt-in add-on (`addons.concept-page`, default `off`, `block` on canonical); projects a single plain-English Concept & Architecture page plus `lockstep.concept.v1` JSON (including additive 11-rung `spectrum`, `model.c4`-projected `zones`, simultaneous workflow/pipeline views, dated and undated `DECISIONS.md` headings, `not_applicable` justifications for empty sections, typed grounded `authority_matrix`, and `typed-graph/v1` views) and blocks stale, missing, malformed, isolated-node, uncovered-C4, unjustified-empty-section, or ungrounded outputs in `pre-push`.
+Status: Active opt-in add-on (`addons.concept-page`, default `off`, `block` on canonical); projects a single plain-English Concept & Architecture page plus `lockstep.concept.v1` JSON using the unified quote-aware C4 parser (including additive 11-rung `spectrum`, `model.c4`-projected `zones`, simultaneous workflow/pipeline views, dated and undated `DECISIONS.md` headings, `not_applicable` justifications for empty sections, typed grounded `authority_matrix`, and `typed-graph/v1` views) and blocks stale, missing, malformed, isolated-node, uncovered-C4, unjustified-empty-section, or ungrounded outputs in `pre-push`.
 
 Implements: concept-page/render-a-plain-english-whole-repo-concept-and-architecture-page
 """
@@ -19,7 +19,7 @@ from aes_addons.semantic_spectrum.semantic_spectrum import (
     load_addon_section, load_config as load_spectrum_config, load_glossary_raw,
 )
 from aes_addons.semantic_spectrum.spectrum_project import (
-    check_concept_integrity, extract_spectrum, parse_c4_model, project_zones_from_c4,
+    check_concept_integrity, extract_spectrum, parse_c4, project_zones_from_c4,
     render_spectrum_markdown, stamp_authority_evidence,
 )
 from lockstep.contracts import first_sentence
@@ -27,10 +27,6 @@ from lockstep.plumbing.config_io import load_lockstep_yaml, parse_yaml_mapping
 from lockstep.plumbing.git_io import git_read
 from lockstep.plumbing.markdown_io import extract_purpose
 
-_VIEW_RE = re.compile(r"^\s*view\s+([A-Za-z_]\w*)\s*\{")
-_TITLE_RE = re.compile(r"^\s*title\s+['\"]([^'\"]+)['\"]")
-_INCLUDE_RE = re.compile(r"^\s*include\s+(.+?)\s*$")
-_LAYOUT_RE = re.compile(r"^\s*autoLayout\s+([A-Za-z]+)")
 _DECISION_HEAD_RE = re.compile(r"^#{2,3}\s+(20\d{2}-\d{2}-\d{2}\s+—\s+.+?)\s*$")
 _CONCEPT_YAML_KEYS = {"schema", "zones", "workflow", "pipeline", "authority_matrix", "not_applicable"}
 _NOT_APPLICABLE_KEYS = frozenset({"non_goals", "glossary", "capabilities", "boundaries", "decisions"})
@@ -96,40 +92,6 @@ def _extract_goal_sections(root: Path) -> tuple[str, list[str]]:
         elif in_ng and line.startswith(("- ", "* ")):
             non_goals.append(_plain_inline(line[2:].strip()))
     return _plain_inline(purpose), non_goals[:8]
-
-
-def _update_view_from_line(view: dict[str, Any], clean: str) -> None:
-    if m := _TITLE_RE.match(clean):
-        view["title"] = m.group(1).strip()
-    elif m := _INCLUDE_RE.match(clean):
-        view["includes"].extend(tok.strip() for tok in m.group(1).split(",") if tok.strip())
-    elif m := _LAYOUT_RE.match(clean):
-        view["direction"] = "DOWN" if m.group(1).lower() == "topbottom" else "RIGHT"
-
-
-def _parse_c4_views_block(lines: list[str]) -> list[dict[str, Any]]:
-    views: list[dict[str, Any]] = []
-    in_views, depth, cur_depth = False, 0, 0
-    cur: dict[str, Any] | None = None
-    for raw in lines:
-        clean = raw.split("//", 1)[0]
-        if not in_views:
-            if clean.strip().startswith("views") and "{" in clean:
-                in_views, depth = True, clean.count("{") - clean.count("}")
-            continue
-        opens, closes = clean.count("{"), clean.count("}")
-        if cur is None and (m := _VIEW_RE.match(clean)):
-            cur = {"id": m.group(1), "title": m.group(1).replace("_", " ").title(), "includes": [], "direction": "RIGHT"}
-            cur_depth = depth + opens - closes
-        elif cur is not None:
-            _update_view_from_line(cur, clean)
-        depth += opens - closes
-        if cur is not None and depth < cur_depth:
-            views.append(cur)
-            cur = None
-        if depth <= 0:
-            in_views = False
-    return views
 
 
 def _resolve_node_in_view(nid: str, included: set[str]) -> str | None:
@@ -198,14 +160,14 @@ def _extract_c4_views_and_nodes(root: Path) -> tuple[list[dict[str, Any]], dict[
     c4_path = root / "docs" / "architecture" / "model.c4"
     if not c4_path.is_file():
         return [], {}
-    lines = c4_path.read_text(encoding="utf-8", errors="replace").splitlines()
-    all_nodes, raw_edges, _ = parse_c4_model(lines)
+    text = c4_path.read_text(encoding="utf-8", errors="replace")
+    all_nodes, raw_edges, _, raw_views = parse_c4(text)
     if not all_nodes:
         return [], {}
     top_ids = [nid for nid, nd in all_nodes.items() if not nd["parent"]]
     built = [
         _build_single_typed_view(vw["id"], vw["title"], vw["direction"], vw["includes"] or top_ids, all_nodes, raw_edges)
-        for vw in _parse_c4_views_block(lines)
+        for vw in raw_views
     ] or [_build_single_typed_view("overview", "System Overview", "RIGHT", top_ids, all_nodes, raw_edges)]
     if any(nd["parent"] for nd in all_nodes.values()) and not any(v["id"] == "all_components" for v in built):
         built.append(_build_single_typed_view("all_components", "All Components (Full Detail)", "RIGHT", list(all_nodes), all_nodes, raw_edges))

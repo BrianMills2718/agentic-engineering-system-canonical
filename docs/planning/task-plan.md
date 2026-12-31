@@ -2,26 +2,27 @@
 
 ## Verbatim request
 
-"i approve your recs" — Execute Wave 1 of the 2026-12-31 whole-repo sweep recommendations on `agentic-engineering-system-canonical`: verified surgical bugfixes, dead-code and permissive-fallback removal, the two approved spec refinements (`check-trace` partial missing source folders and `repo-doctor` `gate-drift`), and documentation/starter-template drift fixes.
+"i approve your recs" — Execute Wave 2 of the 2026-12-31 whole-repo sweep recommendations on `agentic-engineering-system-canonical`: strict AST/outcome Example-Table execution verification, a unified quote- and brace-aware LikeC4 parser replacing the three divergent regex parsers, and AST reverse-dependency test selection in `verify.py`.
 
 ## Deliverables
 
-- Apply all verified Wave 1 fixes across core `src/lockstep/` and add-ons `src/aes_addons/`, deduplicate `tested_tree` into `plumbing/git_io.py`, delete dead `project_docstrings.missing_copies`, and stay within the blocking `13,750`-line core cap.
-- Update `openspec/specs/check-trace/spec.md`, `openspec/specs/repo-doctor/spec.md`, `openspec/specs/project-docstrings/spec.md`, `docs/decisions/DECISIONS.md`, `docs/REVIEW_BRIEF.md`, `docs/planning/open-questions.json`, `README.md`, and `template/` starter docs.
-- Add regression and negative-control unit tests for every Wave 1 behavior change, pass full `verify`, `gitleaks`, independent `publish-checker`, and merge via `ship`.
+- Upgrade `check_trace.py:_unexecuted_example_findings` and `openspec_io.py` to enforce AST-verified `spec_examples(sid)` calls (or working-tree `.code2check/example-results.json` outcomes) across both `openspec/specs/` and active `openspec/changes/` deltas, removing comment/substring bypasses.
+- Replace the three regex C4 parsers in `spectrum_project.py`, `plan_review.py`, and `concept_page.py` with one quote-, comment-, and brace-aware `parse_c4()` parser in `spectrum_project.py`.
+- Upgrade `verify.py:_changed_test_targets` to compute an AST reverse-dependency import closure from changed `src/` modules to downstream tests with safe full-suite fallback.
+- Add positive and negative-control unit tests for all three refactors, pass full `verify`, `gitleaks`, independent `publish-checker`, and merge via `ship`.
 
 ## Shortcuts / Left Out
 
-- Wave 2 structural refactors (strict AST-verified Example-Table execution in `check_trace.py`, unified brace- and quote-aware C4 tokenizer in `plumbing/`, and AST reverse-dependency test selection in `verify.py`) ship immediately after Wave 1 in a dedicated follow-up PR.
+- No new CLI flags or config keys added; all three improvements tighten existing mechanisms cleanly within canonical's blocking `13,750`-line core cap.
 
 ## Output & Scale Check
 
-- Run full `uv run --all-extras python -m lockstep.plumbing.verify`, `lockstep check maintainability`, `lockstep check docs`, `lockstep doctor`, `gitleaks`, and independent `publish-checker` against every changed line.
+- Run full `uv run --all-extras python -m lockstep.plumbing.verify`, `lockstep check maintainability`, `lockstep check docs`, `lockstep check trace`, `gitleaks`, and independent `publish-checker` against every changed line.
 
 ## Failure modes & controls
 
-- Core production line budget (`13,750` lines): offset new fix lines by removing duplicate `_tested_tree` in `status_report.py` and dead `missing_copies()` in `project_docstrings.py`, verified by `lockstep check maintainability`.
-- Existing starter-template or doctor tests asserting old `gate-drift` or template wording: run full pytest suite and align tests explicitly to the updated specs.
+- Core production line budget (`13,750` lines) and 500-line per-file cap (`spectrum_project.py`): verified via `lockstep check maintainability` (`new=0 head_findings=0`).
+- False negatives on dynamically imported modules in `verify.py`: every changed `src/` file with zero static reverse-dependency tests (and any non-code/shared helper edit like `conftest.py` or `pyproject.toml`) falls back to the full test suite.
 
 ## Decision
 

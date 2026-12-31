@@ -328,3 +328,33 @@ def test_spectrum_project_drops_permissive_fallback_and_ignores_sql_in_docstring
     assert any(rule == "rung-empty-artifact" and tgt == "kinds" for rule, tgt, _ in findings)
     assert [i["name"] for i in by_rung["domain_model"]["items"]] == ["real_events"]
 
+
+def test_unified_c4_parser_preserves_urls_strips_block_comments_and_parses_inline_blocks() -> None:
+    from aes_addons.semantic_spectrum.plan_review import _parse_c4
+    from aes_addons.semantic_spectrum.spectrum_project import parse_c4
+
+    c4 = (
+        "specification { element container element system }\n"
+        "/* fake = container 'Ignored Block Comment' */\n"
+        "model {\n"
+        "  web = container 'Inbox UI' { description 'Serves https://hive.example.com/inbox cleanly' } // trailing comment\n"
+        "  api = container 'API' {\n"
+        "    description \"Calls https://api.example.com/v1\"\n"
+        "  }\n"
+        "  web -> api 'POST https://api.example.com/v1/approve'\n"
+        "}\n"
+        "views {\n"
+        "  view main { title 'Overview https://docs.example.com' include web, api autoLayout TopBottom }\n"
+        "}\n"
+    )
+    nodes, edges, kinds, views = parse_c4(c4)
+    assert kinds == ["container", "system"]
+    assert "fake" not in nodes
+    assert nodes["web"]["explain"] == "Serves https://hive.example.com/inbox cleanly"
+    assert nodes["api"]["explain"] == "Calls https://api.example.com/v1"
+    assert edges == [("web", "api", "POST https://api.example.com/v1/approve")]
+    assert views == [{"id": "main", "title": "Overview https://docs.example.com", "includes": ["web", "api"], "direction": "DOWN"}]
+    pr_nodes, pr_edges = _parse_c4(c4)
+    assert pr_nodes == {"web": "Inbox UI", "api": "API"} and pr_edges == {("web", "api", "POST https://api.example.com/v1/approve")}
+
+

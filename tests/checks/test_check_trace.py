@@ -248,3 +248,44 @@ def test_trace_refuses_unexecuted_scenario_example_table_and_passes_when_loaded(
         'def test_loaded(): assert spec_examples("demo/handles-edge-cases")\n'
     ))
     assert check(r) == []
+
+    # Negative controls: comments, docstrings, accidental expected-value substrings, and wrong scenario IDs must NOT pass.
+    for fake_test in (
+        'import pytest\n@pytest.mark.req("demo/handles-edge-cases")\ndef test_comment():\n    # spec_examples("demo/handles-edge-cases")\n    assert "[]" and "[\'-.5\']"\n',
+        'import pytest\nfrom lockstep.checks.plugin import spec_examples\n@pytest.mark.req("demo/handles-edge-cases")\ndef test_wrong_id(): assert spec_examples("demo/other")\n',
+    ):
+        write(r, "tests/test_demo.py", fake_test)
+        assert [f.kind for f in check(r)] == ["unexecuted-example"]
+
+    # Positive control: @pytest.mark.parametrize calling spec_examples(sid) passes cleanly.
+    write(r, "tests/test_demo.py", (
+        'import pytest\nfrom lockstep.checks.plugin import spec_examples\n'
+        'SID = "demo/handles-edge-cases"\n'
+        '@pytest.mark.req("demo/handles-edge-cases")\n'
+        '@pytest.mark.parametrize("ex", spec_examples(SID))\n'
+        'def test_param(ex): assert ex\n'
+    ))
+    assert check(r) == []
+
+    # Positive control: tree-bound .code2check/example-results.json satisfies trace while stale tree fails.
+    import json, subprocess
+    from lockstep.plumbing.git_io import tested_tree
+    write(r, ".gitignore", ".code2check/\n")
+    write(r, "tests/test_demo.py", 'import pytest\n@pytest.mark.req("demo/handles-edge-cases")\ndef test_recorded(): assert True\n')
+    subprocess.run(["git", "-C", str(r), "init", "-q", "-b", "main"], check=True)
+    res_file = r / ".code2check" / "example-results.json"
+    res_file.parent.mkdir(parents=True, exist_ok=True)
+    res_file.write_text(json.dumps({"tree": "0" * 40, "scenarios": {"demo/handles-edge-cases": {"Empty": {"passed": True}, "Unicode minus": {"passed": True}}}}), encoding="utf-8")
+    assert [f.kind for f in check(r)] == ["unexecuted-example"]
+    res_file.write_text(json.dumps({"tree": tested_tree(r), "scenarios": {"demo/handles-edge-cases": {"Empty": {"passed": True}, "Unicode minus": {"passed": True}}}}), encoding="utf-8")
+    assert check(r) == []
+
+    # Active OpenSpec delta example tables are scanned by check_trace and loadable via spec_examples.
+    write(r, "openspec/changes/add-delta/specs/demo/spec.md", (
+        "## ADDED Requirements\n### Requirement: Extra\nExtra.\n\n"
+        "#### Scenario: Delta case\n\n| Case | Input | Expected |\n| --- | --- | --- |\n| one | `1` | `2` |\n"
+    ))
+    write(r, "tests/test_delta.py", 'import pytest\n@pytest.mark.req("demo/delta-case")\ndef test_d(): assert True\n')
+    assert any(f.kind == "unexecuted-example" and f.id == "demo/delta-case" for f in check(r))
+    assert len(spec_examples("demo/delta-case", repo=r)) == 1
+
