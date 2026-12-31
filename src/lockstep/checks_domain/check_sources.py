@@ -41,16 +41,7 @@ class Item:
 
 
 def classify(text: str, human_pattern: str = DEFAULT_HUMAN_PATTERN) -> str:
-    """Name the kind of source a `Source:` or `Decider:` value gives.
-
-    Args:
-        text: The value after the colon; empty when there is no line.
-        human_pattern: Regex (case-insensitive, matched at the start) for a source that names the
-            human owner; defaults to `brian`, what code2check hardcoded.
-
-    Returns:
-        `missing`, `inferred`, `brian` or `other`.
-    """
+    """Classify a source as missing, inferred, brian or other. Match the owner at the start, ignoring case."""
     low = text.lower()
     if not low:
         return "missing"
@@ -216,15 +207,7 @@ def _living_decision_entries(root: Path, human_pattern: str = DEFAULT_HUMAN_PATT
 
 
 def check(root: Path, human_pattern: str = DEFAULT_HUMAN_PATTERN) -> list[Item]:
-    """List every requirement and decision record under root with its source.
-
-    Args:
-        root: Repository root.
-        human_pattern: See `classify`.
-
-    Returns:
-        Items from `openspec/specs`, then active change deltas, then `docs/decisions/` (numbered ADRs and `DECISIONS.md`).
-    """
+    """Collect sources from specs, active deltas and decisions in that order, using the configured owner pattern."""
     specs = sorted((root / "openspec" / "specs").glob("*/spec.md"))
     changes = sorted(f for f in (root / "openspec" / "changes").glob("*/specs/*/spec.md") if f.parts[-4] != "archive")
     items = [i for spec in specs + changes for i in _spec_items(root, spec, human_pattern)]
@@ -234,14 +217,7 @@ def check(root: Path, human_pattern: str = DEFAULT_HUMAN_PATTERN) -> list[Item]:
 
 
 def as_dicts(items: list[Item]) -> list[dict]:
-    """Turn items into plain dictionaries for JSON output.
-
-    Args:
-        items: Items from `check`.
-
-    Returns:
-        One dictionary per item.
-    """
+    """Serialize each source item as a JSON-compatible dictionary."""
     return [asdict(i) for i in items]
 
 # --- DECISIONS.md & ADR reader (formerly decisions.py) ---
@@ -297,17 +273,7 @@ def _attach_targets(root: Path, decision: Decision, known: set[str]) -> None:
 
 
 def read_decisions(root: Path, known_ids: set[str] | None = None, human_pattern: str = DEFAULT_HUMAN_PATTERN) -> list[Decision]:
-    """Read every `docs/decisions/[0-9]*.md` ADR and `docs/decisions/DECISIONS.md` entry under root.
-
-    Args:
-        root: Repository root.
-        known_ids: Requirement and capability IDs the plan defines; a target that is not a path and is in this set
-            goes in `ids`.
-        human_pattern: See `sources.classify`.
-
-    Returns:
-        The records in file order; none when there is no `docs/decisions/` folder.
-    """
+    """Read numbered ADRs and DECISIONS.md entries in file order. Resolve non-path targets against known_ids."""
     root = Path(root)
     known = known_ids or set()
     found = []

@@ -155,21 +155,27 @@ def test_extract_and_verify_all_eleven_rungs_and_examples(tmp_path: Path) -> Non
     examples = spec_examples(sid)
     assert examples
 
-    for ex in examples:
-        repo = _seed_full_spectrum_repo(tmp_path / ex.case)
-        if ex.case == "empty-c4-architecture":
+    for index, ex in enumerate(examples):
+        repo = _seed_full_spectrum_repo(tmp_path / str(index))
+        if ex.input == "architecture=on with empty model {}":
             _w(repo, "docs/architecture/model.c4", "model {}\n")
-        elif ex.case == "missing-explicit-source":
-            (repo / "evals" / "replay.proto").unlink()
-        elif ex.case == "empty-instances":
+        elif ex.input == "simulation sources=[evals/missing.py]":
+            config = (repo / "lockstep.yaml").read_text(encoding="utf-8")
+            _w(repo, "lockstep.yaml", config.replace("[evals/replay.proto]", "[evals/missing.py]"))
+        elif ex.input == "instances=on with 0 examples and 0 fixtures":
             _w(
                 repo,
                 "openspec/specs/outbox/spec.md",
                 "# outbox\n\n## Requirements\n\n### Requirement: Send mail\n\n#### Scenario: Plain\n",
             )
+        elif ex.input != "all active rungs backed by real artifacts":
+            pytest.fail(f"Unknown example input: {ex.input}")
         cfg = load_spectrum_config(repo)
         payload, findings = extract_spectrum(repo, cfg.mode, cfg.glossary_path, cfg.rungs)
-        if ex.case == "valid-spectrum":
+        actual = ", ".join(f"{rule}:{target}" for rule, target, _ in findings) or "findings=0"
+        record_example_result(sid, ex.case, actual, expected=ex.expected)
+        assert actual == ex.expected, findings
+        if ex.input == "all active rungs backed by real artifacts":
             assert findings == []
             assert payload["active_count"] == 11 and payload["skipped_count"] == 0
             # Secret values in config/*.toml MUST NEVER appear in projected spectrum JSON or Markdown.
@@ -183,10 +189,6 @@ def test_extract_and_verify_all_eleven_rungs_and_examples(tmp_path: Path) -> Non
             cj = json.loads((repo / "docs/generated/concept.json").read_text(encoding="utf-8"))
             assert "## 6. Semantic Spectrum (Source-Projected)" in md
             assert cj["spectrum"]["active_count"] == 11
-        else:
-            rule, target = ex.expected.split(":", 1)
-            assert any(r == rule and t == target for r, t, _ in findings), findings
-        record_example_result(sid, ex.case, True)
 
     # Empty openspec/specs/ directory also fails executable_specs.
     empty_spec_repo = _seed_full_spectrum_repo(tmp_path / "empty-specs")
@@ -356,5 +358,3 @@ def test_unified_c4_parser_preserves_urls_strips_block_comments_and_parses_inlin
     assert views == [{"id": "main", "title": "Overview https://docs.example.com", "includes": ["web", "api"], "direction": "DOWN"}]
     pr_nodes, pr_edges = _parse_c4(c4)
     assert pr_nodes == {"web": "Inbox UI", "api": "API"} and pr_edges == {("web", "api", "POST https://api.example.com/v1/approve")}
-
-

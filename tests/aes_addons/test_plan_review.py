@@ -8,7 +8,7 @@ import subprocess
 
 import pytest
 
-from aes_addons.semantic_spectrum.plan_review import main as plan_review_main
+from aes_addons.semantic_spectrum.plan_review import _evaluate, main as plan_review_main
 from lockstep.guard_domain import edit_guard
 
 
@@ -17,6 +17,15 @@ def _git(repo: Path, *args: str) -> None:
         ["git", "-C", str(repo), "-c", "user.name=Test", "-c", "user.email=test@example.com", *args],
         check=True, capture_output=True, text=True,
     )
+
+
+def _confirm(repo: Path, example: str) -> None:
+    decision = repo / "docs/decisions/DECISIONS.md"
+    with decision.open("a", encoding="utf-8") as f:
+        f.write(f'\n- Source: Brian, 2026-12-31: "yes"\n- Worked example: {example}\n')
+    key = _evaluate(repo, "main")["review_key"]
+    with decision.open("a", encoding="utf-8") as f:
+        f.write(f"- Confirmed review: {key}\n")
 
 
 def _init_repo(tmp_path: Path, name: str) -> Path:
@@ -110,6 +119,7 @@ def test_untriggered_and_triggered_tier1_tier2_pass_and_guard_protects_output(tm
         "# api\n\n### Requirement: Serve API\nServe it.\n\nSource: Brian, 2026-12-28: \"approved\"\n",
         encoding="utf-8",
     )
+    _confirm(repo, "An API request reads core data.")
     assert plan_review_main(["render", "--repo", str(repo), "--base", "main"]) == 0
     capsys.readouterr()
     assert plan_review_main(["check", "--repo", str(repo), "--base", "main"]) == 0
@@ -141,6 +151,7 @@ def test_untriggered_and_triggered_tier1_tier2_pass_and_guard_protects_output(tm
         + "\n### 2026-12-28 — Prune unused UI and widget\n- Source: Brian, 2026-12-28: \"approved\"\n",
         encoding="utf-8",
     )
+    _confirm(r_del, "The widget no longer appears in navigation.")
     assert plan_review_main(["render", "--repo", str(r_del), "--base", "main"]) == 0
     capsys.readouterr()
     assert plan_review_main(["check", "--repo", str(r_del), "--base", "main"]) == 0
@@ -165,6 +176,7 @@ def test_untriggered_and_triggered_tier1_tier2_pass_and_guard_protects_output(tm
         + "\n### 2026-12-28 — Expand architecture\n- Source: Brian, 2026-12-28: \"approved\"\n",
         encoding="utf-8",
     )
+    _confirm(r_big, "The new packages can read Node 1.")
     assert plan_review_main(["render", "--repo", str(r_big), "--base", "main"]) == 0
     capsys.readouterr()
     assert plan_review_main(["check", "--repo", str(r_big), "--base", "main"]) == 0
@@ -280,7 +292,7 @@ def test_plan_review_locks_spec_examples_as_tier1_and_renders_output_scale(tmp_p
     _git(r, "add", "-A"); _git(r, "commit", "-qm", "base-examples")
     _git(r, "checkout", "-q", "-B", "feat/weaken-example")
 
-    # Weakening an existing Example Table row triggers Tier 1 (blocked without Brian approval) and renders Approved Spec Examples + Output & Scale Check.
+    # Weakening an existing Example Table row triggers Tier 1 (blocked without Brian approval) and renders Spec Examples + Output & Scale Check.
     spec.write_text(spec.read_text(encoding="utf-8").replace("| Decimal | `-.5` | `1` |", "| Decimal | `-.5` | `2` |"), encoding="utf-8")
     (r / "docs" / "planning" / "task-plan.md").write_text(
         "# Task Plan\n\n## Output & Scale Check\n\n- Checked 500 real sentences; 0 regressions.\n",
@@ -288,7 +300,7 @@ def test_plan_review_locks_spec_examples_as_tier1_and_renders_output_scale(tmp_p
     )
     assert plan_review_main(["render", "--repo", str(r), "--base", "main"]) == 0
     pkt = (r / "docs" / "generated" / "plan-review.md").read_text(encoding="utf-8")
-    assert "## Approved Spec Examples" in pkt and "| CHANGED | `demo/basic` | Decimal |" in pkt
+    assert "## Spec Examples" in pkt and "| CHANGED | `demo/basic` | Decimal |" in pkt
     assert "## Output & Scale Check" in pkt and "Checked 500 real sentences" in pkt
     assert "**Spec examples:**" in pkt
     capsys.readouterr()
@@ -302,3 +314,127 @@ def test_plan_review_invalid_origin_main_fails_closed(tmp_path: Path, capsys) ->
     assert plan_review_main(["check", "--repo", str(r), "--base", "origin/main", "--json"]) == 2
     assert "not a valid commit" in capsys.readouterr().err
 
+
+@pytest.mark.req("plan-review/a-changed-outcome-reopens-confirmation-while-unrelated-code-preserves-it")
+def test_confirmation_scope(tmp_path: Path, capsys) -> None:
+    repo = _init_repo(tmp_path, "approval")
+    goal = repo / "docs/GOAL.md"
+    dec = repo / "docs/decisions/DECISIONS.md"
+    args = ["--repo", str(repo), "--base", "main"]
+    goal.write_text("# Goal\nInclude all pages.\n", encoding="utf-8")
+    dec.write_text(dec.read_text() + "\n### Export\n- Consequence: The third row is included.\n- Source: Brian, 2026-12-31: 'All pages'\n", encoding="utf-8")
+    assert plan_review_main(["check", *args, "--json"]) == 1
+    unconfirmed = json.loads(capsys.readouterr().out)
+    assert "source recorded" in unconfirmed["authority"]
+    assert "Brian-approved" not in unconfirmed["authority"]
+    assert "missing-human-approval" in {x["rule"] for x in unconfirmed["findings"]}
+    _confirm(repo, "Three matches export three rows, even with two visible.")
+    assert plan_review_main(["render", *args]) == 0
+    assert plan_review_main(["check", *args]) == 0
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-qm", "record agreement")
+    (repo / "src/pkg/core.py").write_text("X = 2\n")
+    confirmed = _evaluate(repo, "main")
+    assert not confirmed["findings"]
+    assert "Three matches export three rows" in confirmed["packet"]
+    assert "**Proposed consequence:** The third row is included." in confirmed["packet"]
+    goal.write_text("# Goal\nVisible page only.\n", encoding="utf-8")
+    changed = _evaluate(repo, "main")
+    assert changed["stale"] and changed["review_key"] != confirmed["review_key"]
+    assert "Visible page only." in changed["packet"] and "Three matches export three rows" in changed["packet"]
+    assert plan_review_main(["render", *args]) == 0
+    assert plan_review_main(["check", *args]) == 1
+    assert {f["rule"] for f in _evaluate(repo, "main")["findings"]} == {"missing-human-approval"}
+    goal.write_text("# Goal\nInclude all pages.\n")
+    original = dec.read_text()
+    for token in ("Three matches", "### Export", "All pages"):
+        dec.write_text(original.replace(token, token + " changed"))
+        assert "missing-human-approval" in {f["rule"] for f in _evaluate(repo, "main")["findings"]}
+
+
+@pytest.mark.req("plan-review/a-changed-outcome-reopens-confirmation-while-unrelated-code-preserves-it")
+@pytest.mark.parametrize("record,rule", [
+    ("Open-question: Q71", "open-question-unresolved"),
+    ("Agent call: confidence=high, reversible=false, reason=remove data", "missing-human-approval"),
+])
+def test_small_consequential_edit_still_triggers(tmp_path: Path, record: str, rule: str) -> None:
+    repo = _init_repo(tmp_path, "small")
+    (repo / "src/pkg/core.py").write_text("X = 2\n")
+    task = repo / "docs/planning/task-plan.md"
+    task.write_text(f"```text\n{record}\n```\n")
+    assert not _evaluate(repo, "main")["triggered"]
+    task.write_text(record + "\n")
+    ev = _evaluate(repo, "main")
+    assert ev["tier"] == 1 and rule in {f["rule"] for f in ev["findings"]}
+
+
+def test_small_edit_of_governed_path_with_unresolved_question(tmp_path: Path) -> None:
+    repo = _init_repo(tmp_path, "risk")
+    (repo / "src/pkg/blocked.py").write_text("X = 1\n")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-qm", "add path")
+    _git(repo, "branch", "-f", "main", "HEAD")
+    (repo / "src/pkg/blocked.py").write_text("X = 2\n")
+    ev = _evaluate(repo, "main")
+    assert ev["tier"] == 1 and "open-question-unresolved" in {f["rule"] for f in ev["findings"]}
+
+
+@pytest.mark.parametrize("break_at", ["file", "intervening text", "fence", "two records"])
+def test_confirmation_requires_one_complete_local_record(tmp_path: Path, break_at: str) -> None:
+    repo = _init_repo(tmp_path, "approval")
+    (repo / "docs/GOAL.md").write_text("# Goal\nInclude all pages.\n")
+    dec = repo / "docs/decisions/DECISIONS.md"
+    spec = repo / "openspec/specs/demo/spec.md"
+    spec.parent.mkdir(parents=True)
+    source = "- Source: Brian, 2026-12-31: 'Export all'\n"
+    example = "- Worked example: Three matching records export three rows.\n"
+    first, second = source + example, ""
+    if break_at == "file":
+        first, second = source, example
+    if break_at == "intervening text":
+        first = source + "### A different decision\n" + example
+    if break_at == "fence":
+        first = "```text\n" + first + "CONFIRM\n```\n"
+    if break_at == "two records":
+        second = source + example
+    dec.write_text(first)
+    spec.write_text(second)
+    key = _evaluate(repo, "main")["review_key"]
+    record = f"- Confirmed review: {key}"
+    if break_at == "fence":
+        dec.write_text(first.replace("CONFIRM\n", ""))
+        key = _evaluate(repo, "main")["review_key"]
+        dec.write_text(first.replace("CONFIRM", f"- Confirmed review: {key}"))
+    elif break_at != "file":
+        dec.write_text(first + record + "\n")
+    if second:
+        spec.write_text(second + record + "\n")
+    ev = _evaluate(repo, "main")
+    assert key == ev["review_key"]
+    assert "missing-human-approval" in {f["rule"] for f in ev["findings"]}
+
+
+def test_changed_multiline_call_reopens_review(tmp_path: Path) -> None:
+    repo = _init_repo(tmp_path, "risk")
+    task = repo / "docs/planning/task-plan.md"
+    task.write_text("Agent call:\n- confidence: high\n- reversible: true\n- reason: local cache\n")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-qm", "cache")
+    _git(repo, "branch", "-f", "main", "HEAD")
+    task.write_text(task.read_text().replace("true", "false"))
+    assert _evaluate(repo, "main")["tier"] == 1
+
+
+def test_output_inspection_refreshes_packet_without_reopening_approval(tmp_path: Path) -> None:
+    repo = _init_repo(tmp_path, "approval")
+    (repo / "docs/GOAL.md").write_text("# Goal\nInclude all pages.\n")
+    _confirm(repo, "Three matching records export three rows.")
+    ev = _evaluate(repo, "main")
+    task = repo / "docs/planning/task-plan.md"
+    task.write_text("<!-- lockstep status: generated by `lockstep check project`; do not edit -->\n"
+                    "Generated links change after a refactor.\n<!-- /lockstep status -->\n"
+                    "## Output & Scale Check\nInspected three rows.\n")
+    after = _evaluate(repo, "main")
+    assert ev["review_key"] == after["review_key"]
+    assert ev["packet"] != after["packet"] and "Inspected three rows." in after["packet"]
+    assert "missing-human-approval" not in {f["rule"] for f in after["findings"]}

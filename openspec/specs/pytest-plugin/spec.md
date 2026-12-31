@@ -61,7 +61,11 @@ render green; an allow must be explicit and reasoned).
 
 ### Requirement: Spec examples loader and tree-bound result recorder
 
-`lockstep.checks.plugin` SHALL expose `spec_examples(scenario_id, repo=None)` returning typed `SpecExample(case, input, expected)` rows parsed directly from `openspec/specs/<capability>/spec.md` (failing with `ValueError` when the capability, scenario, or example table is missing or empty), and `record_example_result(...)` appending commit-tree-bound execution outcomes to `.code2check/example-results.json`.
+`lockstep.checks.plugin` SHALL expose `spec_examples(scenario_id, repo=None)` returning typed `SpecExample(case, input, expected)` rows parsed directly from `openspec/specs/<capability>/spec.md` (failing with `ValueError` when the capability, scenario, or example table is missing or empty), and `record_example_result(...)` appending one JSON object per case to `.code2check/example-results.json`. Each object records the shared pytest run ID, working tree, scenario, case, expected value, observed value and pass flag. The plugin MUST also attach that run ID to the marked JUnit results. Later standalone tests cannot replace evidence from the recorded JUnit run. Record a mismatch or explicit failure as failed. An unavailable working tree cannot fall back to the last commit.
+
+For each example, execute the operation on `row.input`, then call `record_example_result(sid, row.case, actual, expected=row.expected)` and assert the result against the approved expectation. If omitted, the recorder reads the expectation from the named case.
+
+Source: Brian, 2026-12-31: "i approve all your recommendations" (record and verify actual output for every approved example).
 
 Source: Brian, 2026-12-30: "i am fine with this ... Design and build the single locked Example Table loop (spec format + pytest loader/enforcer + Before/After plan-review.md table + Dagu test-first locked stage) as one cohesive, enforced design"
 
@@ -69,4 +73,4 @@ Source: Brian, 2026-12-30: "i am fine with this ... Design and build the single 
 
 - **GIVEN** an OpenSpec scenario with a Markdown `| Case | Input | Expected |` table inside a git repository
 - **WHEN** a test calls `spec_examples("<capability>/<scenario>")` and `record_example_result(...)`
-- **THEN** `spec_examples` returns the exact typed rows, raises `ValueError` on missing scenarios, and `record_example_result` writes a JSONL entry bound to `HEAD^{tree}`
+- **THEN** `spec_examples` returns the exact typed rows, raises `ValueError` on missing scenarios, and `record_example_result` writes a JSONL entry bound to the current working tree

@@ -58,6 +58,6 @@
 
 ## Next
 
-- Upgrade clean consumer repositories to the latest post-sweep canonical pin (`24755213` or newer once open sibling PR `#1357` lands) so they receive the strict AST Example-Table check, unified quote-aware C4 parser, AST reverse-dependency test selector, and Wave 1 fail-closed guard fixes.
-- Leave active sibling worktrees/branches untouched unless explicitly coordinated (`C:\code\wt-aes-fix` owns open PR `#1357`).
+- After acceptance, pilot one real user-facing choice. Before showing the implementation, ask the person to predict the outcome from the example. Compare it with the agreed example and actual output. Track time to first useful result, correction time after coding and repeated explanations here where observed. No live pilot result yet.
+- Upgrade clean consumer repositories to an accepted pin after verifying planning and delivery on that revision. The Git Bash and pin fixes from #1357 have merged.
 - Remaining active open questions in `docs/planning/open-questions.json`: fresh-user default session hook loading (`Q25`) and parked cross-repo drift / shared ecosystem service registry (`Q73`).

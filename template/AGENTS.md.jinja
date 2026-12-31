@@ -31,21 +31,22 @@ Capabilities (synced by `uv run lockstep check project`; never edit between the 
   `proposals/`, experiments in `experiments/`, observations in `evidence/`, evals in `evals/`, UX contracts in
   `human-facing/` (or `docs/UI_MODEL.md`), deployment/operations in `deployment/` and `operations/`, and `datasets/`. A
   Markdown file anywhere else fails `lockstep pre-push`; move it, or declare a new home there.
+- Before committing to a new user-facing behavior or major strategy, explain the trade-off and confirm one worked
+  example with the owner. Reuse an existing answer. Keep routine fixes and safe exploration moving. When the
+  outcome changes, update its scenario and confirm the change. At handoff compare the actual result with the
+  example, update affected documentation and refresh generated views.
 - Behavior changes go through OpenSpec (`openspec/changes/<name>/` or direct edits to `openspec/specs/` under
   `profile: lean`). Before substantive or structural work (new behavior, `model.c4`, `GOAL.md`, glossary, or large
   diffs), run `uv run lockstep planning status` and `uv run lockstep planning check --render` to verify active planning
   gates (`semantic-spectrum`, `plan-review`, `guard.spec_first` when opted in) and produce `docs/generated/plan-review.md`.
 {% if code2_workspace -%}
 - Every requirement and decision record carries a `Source:` line: `Source: Brian, <date>: "<his words>"`
-  or `Source: inferred by agent (<basis>)`. Implementation (code, tests, diagram) is the agent's call; a
-  significant requirement or decision an agent inferred is a working default: apply it and list it under
-  "Decided by me, you can veto" in the reply. It waits for Brian's yes only when it is also uncertain and
-  high-impact (`~/code2/AGENTS.md`, "Who decided"; Brian, 2026-11-16: "i approve 7 tight").
+  or `Source: inferred by agent (<basis>)`. Implementation (code, tests, diagram) is the agent's call; disclose
+  significant reversible defaults under "Decided by me, you can veto". Confirm changes to the outcome first.
 {% else -%}
 - Every requirement and decision record carries a `Source:` line: `Source: <owner>, <date>: "<their words>"`
-  or `Source: inferred by agent (<basis>)`. Implementation (code, tests, diagram) is the agent's call; a
-  significant requirement or decision an agent inferred is a working default: apply it and say so in the
-  reply, so the owner can undo it.
+  or `Source: inferred by agent (<basis>)`. Implementation (code, tests, diagram) is the agent's call; disclose
+  significant reversible defaults in the reply so the owner can undo them. Confirm changes to the outcome first.
 {% endif -%}
 - Organize code around 1-behavior = 1-spec = 1-file (`layout:` rows are opt-in in `lockstep.yaml`), so
   normal `.py` edits and new files are never blocked mid-turn (the `layout` check itself stays `block` for

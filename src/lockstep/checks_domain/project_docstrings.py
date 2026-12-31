@@ -287,17 +287,9 @@ def _ignored(root: Path, rel: Path) -> bool:
 
 
 def project(root: Path, check: bool = False, *, skipped_external: list[str] | None = None) -> list[str]:
-    """Bring every generated block up to date, or with check, only list the files that are stale.
+    """Refresh generated files, or list stale relative paths in check mode.
 
-    A rewritten docstring moves the lines below it, so when a source file was rewritten the status page and the
-    link file are rendered once more from the new lines.
-
-    Args:
-        root: Repository root.
-        check: Report stale files without writing them.
-
-    Returns:
-        Paths relative to root of the files rewritten (or stale), source files first, then plans, then `docs/status.md` and `docs/links.json`.
+    A source rewrite shifts line numbers. Rebuild status and links after updating docstrings.
     """
     changed = _project_once(root, check, skipped_external=skipped_external)
     if not check and any(p.endswith(".py") for p in changed):
@@ -314,15 +306,7 @@ def _project_facts_only(root: Path, check: bool, updated_agents: str | None, ski
 
 
 def _project_once(root: Path, check: bool = False, *, skipped_external: list[str] | None = None) -> list[str]:
-    """Bring every generated block up to date, or with check, only list the files that are stale.
-
-    Args:
-        root: Repository root.
-        check: Report stale files without writing them.
-
-    Returns:
-        Paths relative to root of the files rewritten (or stale), source files first, then plans, then `docs/status.md` and `docs/links.json`.
-    """
+    """Project sources, plans, status and links in order, returning changed relative paths without writing in check mode."""
     from lockstep.plumbing.layout_io import has_layout
 
     text = read_plan(root).text
@@ -359,18 +343,7 @@ def _project_once(root: Path, check: bool = False, *, skipped_external: list[str
 
 
 def _wiki(root: Path, coverage: Report, contents: dict[Path, str], check: bool) -> list[str]:
-    """Add the generated wiki pages to `contents`; return the old pages it no longer writes (the caller removes them).
-
-
-    Args:
-        root: Repository root.
-        coverage: The coverage-only report the pages are rendered from.
-        contents: The staged outputs, extended in place.
-        check: Report without writing or removing.
-
-    Returns:
-        Paths relative to root of the pages for capabilities that are gone (removed by `project` unless check).
-    """
+    """Stage wiki pages from coverage and return obsolete paths for the caller to remove outside check mode."""
     from lockstep.checks_domain.project_wiki import MARKER, _file_index_page, orphan_pages
     from lockstep.checks_domain.routing_index import wiki_contents
     from lockstep.plumbing.layout_io import check_docs_index_case_collision, generated_paths
@@ -403,15 +376,7 @@ def _results_page(root: Path, status: Report, contents: dict[Path, str], check: 
 
 
 def wiki_problems(root: Path) -> list[str]:
-    """List the ways the generated wiki breaks the two-link and summary rule.
-
-
-    Args:
-        root: Repository root.
-
-    Returns:
-        Plain-words problems; empty when the repository has no generated wiki or it is sound.
-    """
+    """Report two-link and summary violations, or an empty list for a valid or absent generated wiki."""
     from lockstep.checks_domain.project_wiki import wiki_problems as problems
 
     return problems(root, report(root, use_results=False))

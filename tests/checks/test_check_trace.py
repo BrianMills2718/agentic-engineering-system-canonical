@@ -224,11 +224,12 @@ def test_per_spec_trace_overrides(tmp_path, capsys):
 
 @pytest.mark.req("check-trace/trace-refuses-an-unexecuted-scenario-example-table-and-passes-when-spec-examples-loads-it")
 def test_trace_refuses_unexecuted_scenario_example_table_and_passes_when_loaded(tmp_path):
-    from lockstep.checks.plugin import spec_examples
+    from lockstep.checks.plugin import record_example_result, spec_examples
 
     # Dogfood canonical's own Example Table in openspec/specs/check-trace/spec.md!
-    own_rows = spec_examples("check-trace/trace-refuses-an-unexecuted-scenario-example-table-and-passes-when-spec-examples-loads-it")
-    assert len(own_rows) == 2
+    sid = "check-trace/trace-refuses-an-unexecuted-scenario-example-table-and-passes-when-spec-examples-loads-it"
+    own_rows = spec_examples(sid)
+    assert [ex.input for ex in own_rows] == ["unexecuted", "executed"]
 
     r = tmp_path / "exrepo"
     write(r, "openspec/specs/demo/spec.md", (
@@ -247,7 +248,13 @@ def test_trace_refuses_unexecuted_scenario_example_table_and_passes_when_loaded(
         '@pytest.mark.req("demo/handles-edge-cases")\n'
         'def test_loaded(): assert spec_examples("demo/handles-edge-cases")\n'
     ))
-    assert check(r) == []
+    loaded = check(r)
+    assert loaded == []
+    for ex in own_rows:
+        findings = {"unexecuted": bad, "executed": loaded}[ex.input]
+        actual = ", ".join(f.kind for f in findings) or "0"
+        record_example_result(sid, ex.case, actual, expected=ex.expected)
+        assert actual == ex.expected
 
     # Negative controls: comments, docstrings, accidental expected-value substrings, and wrong scenario IDs must NOT pass.
     for fake_test in (
@@ -268,17 +275,17 @@ def test_trace_refuses_unexecuted_scenario_example_table_and_passes_when_loaded(
     assert check(r) == []
 
     # Positive control: tree-bound .code2check/example-results.json satisfies trace while stale tree fails.
-    import json, subprocess
-    from lockstep.plumbing.git_io import tested_tree
+    import subprocess
     write(r, ".gitignore", ".code2check/\n")
     write(r, "tests/test_demo.py", 'import pytest\n@pytest.mark.req("demo/handles-edge-cases")\ndef test_recorded(): assert True\n')
     subprocess.run(["git", "-C", str(r), "init", "-q", "-b", "main"], check=True)
-    res_file = r / ".code2check" / "example-results.json"
-    res_file.parent.mkdir(parents=True, exist_ok=True)
-    res_file.write_text(json.dumps({"tree": "0" * 40, "scenarios": {"demo/handles-edge-cases": {"Empty": {"passed": True}, "Unicode minus": {"passed": True}}}}), encoding="utf-8")
+    demo = "demo/handles-edge-cases"
+    record_example_result(demo, "Empty", [], expected="[]", repo=r)
     assert [f.kind for f in check(r)] == ["unexecuted-example"]
-    res_file.write_text(json.dumps({"tree": tested_tree(r), "scenarios": {"demo/handles-edge-cases": {"Empty": {"passed": True}, "Unicode minus": {"passed": True}}}}), encoding="utf-8")
+    record_example_result(demo, "Unicode minus", ["-.5"], expected="['-.5']", repo=r)
     assert check(r) == []
+    write(r, "src/version.py", "X = 1")
+    assert [f.kind for f in check(r)] == ["unexecuted-example"]
 
     # Active OpenSpec delta example tables are scanned by check_trace and loadable via spec_examples.
     write(r, "openspec/changes/add-delta/specs/demo/spec.md", (
@@ -288,4 +295,3 @@ def test_trace_refuses_unexecuted_scenario_example_table_and_passes_when_loaded(
     write(r, "tests/test_delta.py", 'import pytest\n@pytest.mark.req("demo/delta-case")\ndef test_d(): assert True\n')
     assert any(f.kind == "unexecuted-example" and f.id == "demo/delta-case" for f in check(r))
     assert len(spec_examples("demo/delta-case", repo=r)) == 1
-

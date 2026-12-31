@@ -101,6 +101,7 @@ def test_planning_status_unconfigured_tier1_and_ready_tier0(tmp_path, capsys):
     )
     assert planning_main(["status", "--repo", str(repo), "--base", "main"]) == 0
     out_t1 = capsys.readouterr().out
+    assert "Worked example:" in out_t1 and "Confirmed review:" in out_t1
     assert "tier=1" in out_t1 and "Source:" in out_t1 and "lockstep planning check --render" in out_t1
 
     # 3. Clean Tier 0 small fix reports ready to code with next_steps=0.
@@ -123,6 +124,13 @@ def test_planning_check_render_warn_vs_block_and_fail_closed_base(tmp_path, caps
         + "\n### 2026-12-28 — Add API package\n- Source: Brian, 2026-12-28: \"approved\"\n",
         encoding="utf-8",
     )
+    from aes_addons.semantic_spectrum.plan_review import _evaluate
+
+    with (r1 / "docs/decisions/DECISIONS.md").open("a", encoding="utf-8") as f:
+        f.write("- Worked example: The API package owns request handling.\n")
+    key = _evaluate(r1, "main")["review_key"]
+    with (r1 / "docs/decisions/DECISIONS.md").open("a", encoding="utf-8") as f:
+        f.write(f"- Confirmed review: {key}\n")
     assert planning_main(["check", "--repo", str(r1), "--base", "main"]) == 1
     assert "stale-review-packet" in capsys.readouterr().out
     assert planning_main(["check", "--repo", str(r1), "--base", "main", "--render"]) == 0

@@ -445,6 +445,6 @@ def test_windows_git_bash_env_prepends_git_bin(tmp_path: Path, monkeypatch: pyte
     (tmp_path / "Git" / "bin").mkdir(parents=True)
     (tmp_path / "Git" / "bin" / "bash.exe").write_text("", encoding="utf-8")
     monkeypatch.setattr("shutil.which", lambda n: str(tmp_path / "Git" / "cmd" / "git.exe") if n == "git" else None)
-    assert _windows_git_bash_env({"Path": r"C:\Windows\System32"}, platform="win32")["PATH"].split(";")[0].lower().endswith(r"\git\bin")
+    assert _windows_git_bash_env({"Path": r"C:\Windows\System32"}, platform="win32")["PATH"].split(";")[0].replace("\\", "/").lower().endswith("/git/bin")
     assert "Path" not in _windows_git_bash_env({"Path": r"C:\Windows\System32"}, platform="win32")
     assert _windows_git_bash_env({"PATH": "/usr/bin"}, platform="linux") == {"PATH": "/usr/bin"}

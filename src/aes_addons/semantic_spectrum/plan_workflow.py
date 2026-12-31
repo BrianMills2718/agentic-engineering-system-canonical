@@ -1,6 +1,6 @@
 """Unified AES planning entrypoint (`lockstep planning status|check`) across spectrum, plan-fidelity, and plan-review.
 
-Status: Active opt-in add-on CLI (`lockstep planning status|check`, emitting clean JSON on `--json` errors) and automatic add-on projection refresher (`refresh_addon_projections` resolving `default_merge_base` cleanly); delegates branch task-plan evaluation directly to `plan_contract.evaluate_branch_plan` so early planning and pre-push checks always agree.
+Status: Reports ordered next steps for planning, including how to record confirmation. Uses the shared offline branch-plan checks and refreshes enabled review and concept pages.
 
 Implements: plan-workflow/unified-planning-entrypoint-reports-ordered-next-steps-and-runs-active-planning-gates-offline
 """
@@ -98,7 +98,7 @@ def _build_next_steps(
         if rule == "stale-review-packet":
             steps.append(f"Refresh `{review_ev.get('output', 'docs/generated/plan-review.md')}` via `uv run lockstep planning check --render`.")
         elif rule == "missing-human-approval":
-            steps.append("Get stakeholder sign-off and record `Source: <owner>, <date>: ...` in the changed spec or `docs/decisions/DECISIONS.md`.")
+            steps.append(item["reason"])
         elif rule == "missing-agent-call":
             steps.append("Record a reversible `Agent call:` (`confidence`, `reversible: true`, `reason`) in `docs/planning/task-plan.md` or `docs/decisions/DECISIONS.md`.")
         else:
