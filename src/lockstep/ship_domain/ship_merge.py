@@ -104,24 +104,13 @@ def _repo_has_lockstep(repo: Path) -> bool:
 _PINNED_AES_RE = re.compile(r"git\+https://[^\s'\"`]+agentic-engineering-system-canonical(?:\.git)?@[0-9a-fA-F]{7,40}")
 
 
-def _pinned_aes_url(repo: Path) -> str | None:
-    """Return a repo's pinned AES git URL from `.githooks/pre-push` so regen never uses a drifted global binary."""
-    hook = repo / ".githooks" / "pre-push"
-    if not hook.is_file():
-        return None
-    try:
-        m = _PINNED_AES_RE.search(hook.read_text(encoding="utf-8", errors="replace"))
-    except OSError:
-        return None
-    return m.group(0) if m else None
-
-
 def _regenerate_command(repo: Path) -> str:
     """Use `REGENERATE` (preserving overrides); honor `.githooks/pre-push` AES pin on `uvx`-only repos before falling back."""
     if REGENERATE != _DEFAULT_REGENERATE or _repo_has_lockstep(repo):
         return REGENERATE
-    if pinned := _pinned_aes_url(repo):
-        return f"uvx --from {shlex.quote(pinned)} lockstep check project"
+    hook = repo / ".githooks" / "pre-push"
+    if hook.is_file() and (m := _PINNED_AES_RE.search(hook.read_text(encoding="utf-8", errors="replace"))):
+        return f"uvx --from {shlex.quote(m.group(0))} lockstep check project"
     return f"{shlex.quote(Path(sys.executable).as_posix())} -m lockstep.cli check project"
 
 

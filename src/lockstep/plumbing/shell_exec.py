@@ -64,13 +64,7 @@ def _prefer_win_python(exe_path: str, args: list[str]) -> list[str]:
     return [exe_path, *args]
 
 
-_SHELL_BINARIES = frozenset({"bash", "bash.exe", "sh", "sh.exe"})
-
-
-def _is_wsl_bash_stub(path: str) -> bool:
-    """True when `path` is Windows's System32/WindowsApps WSL launcher stub (broken when WSL is retired)."""
-    norm = path.replace("/", "\\").lower()
-    return norm.endswith(("\\system32\\bash.exe", "\\sysnative\\bash.exe", "\\windowsapps\\bash.exe"))
+_WSL_BASH = ("\\system32\\bash.exe", "\\sysnative\\bash.exe", "\\windowsapps\\bash.exe")
 
 
 def shell_command(cmd: str) -> list[str]:
@@ -78,12 +72,12 @@ def shell_command(cmd: str) -> list[str]:
     if sys.platform != "win32":
         return ["bash", "-o", "pipefail", "-c", cmd]
     argv = _split_plain_windows(cmd)
-    if argv and argv[0] not in _SHELL_BUILTINS and argv[0].lower() not in _SHELL_BINARIES and "=" not in argv[0]:
+    if argv and argv[0] not in _SHELL_BUILTINS and argv[0].lower() not in {"bash", "bash.exe", "sh", "sh.exe"} and "=" not in argv[0]:
         exe = argv[0]
-        if Path(exe).is_file() and not _is_wsl_bash_stub(exe):
+        if Path(exe).is_file() and not exe.replace("/", "\\").lower().endswith(_WSL_BASH):
             return _prefer_win_python(exe, argv[1:])
         resolved = shutil.which(exe)
-        if resolved and not _is_wsl_bash_stub(resolved):
+        if resolved and not resolved.replace("/", "\\").lower().endswith(_WSL_BASH):
             return _prefer_win_python(resolved, argv[1:])
     git_bash = _find_git_bash()
     if git_bash:
