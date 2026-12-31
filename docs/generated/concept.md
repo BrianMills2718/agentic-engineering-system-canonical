@@ -136,9 +136,6 @@ flowchart LR
 - 2026-12-30 — Concept referential integrity, fail-closed add-on refresh/boundaries, and `planning check` parity (ChatGPT + Muse Ember sweep)
 - 2026-12-30 — Hooks and `ship` auto-regenerate add-on projections (`concept-page` and `plan-review`)
 
-**Open calls for you (1):**
-- **`Q73`**: Cross-repo drift and shared ecosystem service registry (parked)
-
 **Agent housekeeping questions (1):**
 - **`Q25`** *(owner: agent)*: Fresh-user default session hook loading and sync parity
 
