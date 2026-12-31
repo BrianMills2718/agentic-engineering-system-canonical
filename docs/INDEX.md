@@ -25,7 +25,6 @@
 
 *Projected from active (`status: "open"`) items in [docs/planning/open-questions.json](planning/open-questions.json).*
 
-- **Cross-repo drift and shared ecosystem service registry (parked)** (`Q73`, owner: brian)
 - **Fresh-user default session hook loading and sync parity** (`Q25`, owner: agent)
 
 ## Capabilities & Behaviors

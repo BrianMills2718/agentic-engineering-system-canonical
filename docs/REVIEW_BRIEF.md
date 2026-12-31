@@ -53,9 +53,5 @@ status: current
 | id | status | owner | short |
 | --- | --- | --- | --- |
 | Q25 | open | agent | Fresh-user default session hook loading and sync parity |
-| Q59 | closed | agent | Next switchable add-on after worktree-cleanup |
-| Q71 | closed | agent | Live dogfood outcome evaluation (real catches vs. false alarms) |
-| Q72 | closed | brian | Concept &amp; Architecture page density and standardized output-proof contract across repos |
-| Q73 | open | brian | Cross-repo drift and shared ecosystem service registry (parked) |
 
 <!-- /lockstep facts: projection-open-questions -->
