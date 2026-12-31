@@ -1,7 +1,7 @@
 """Anti-sprawl merge gates for ship: line budgets (report by default), one-read file size, unused functions,
 size estimates and no-eval-in-src.
 
-Status: Active in ship; blocks newly unused code, file-cap growth, total line budget (`total_mode: block`), direct OpenRouter calls outside `llm_client` (flat or `src/`), and AST-checked `maintainability.subsystems` sprawl contracts & simplification checkpoints (`subsystem_mode: block`).
+Status: Active in ship; blocks newly unused code, file-cap growth, total line budget (`total_mode: block`), direct OpenRouter calls outside `llm_client` (flat or `src/`), and AST-checked `maintainability.subsystems` sprawl contracts & simplification checkpoints (`subsystem_mode: block`; checkpoint line counts exclude store data files such as `.json`/`.jsonl`/`.db`).
 
 Implements: ship-sprawl/enforce-max-prod-lines-repository-budget-before-running-the-check
 Implements: ship-sprawl/refuse-a-production-file-too-big-for-one-read
