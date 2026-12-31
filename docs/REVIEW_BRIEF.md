@@ -53,5 +53,6 @@ status: current
 | id | status | owner | short |
 | --- | --- | --- | --- |
 | Q25 | open | agent | Fresh-user default session hook loading and sync parity |
+| Q73 | open | brian | Cross-repo drift and shared ecosystem service registry (parked) |
 
 <!-- /lockstep facts: projection-open-questions -->
