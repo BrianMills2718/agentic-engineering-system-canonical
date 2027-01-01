@@ -14,7 +14,12 @@ Requirement text (generated):
         unimplemented, untested or not passing as open for that plan. It SHALL give a requirement or
         scenario the state `changed, not archived` when an active change's spec delta holds text for
         it that differs from the spec's (runs of whitespace counting as one space), whatever its
-        tests' results, and SHALL report it as open for a plan that lists it. Example
+        tests' results, and SHALL report it as open for a plan that lists it. A linked requirement
+        without scenarios SHALL stay `unverified`. A scenario with an example table and passing
+        tests SHALL stay `unverified` until every example has matching current execution evidence. A
+        failed example SHALL prevent passing. Status and links SHALL recognize the configured task
+        plan (default `docs/planning/task-plan.md`) with an explicit `Closes:` line when it changed
+        on this branch and no changed active OpenSpec proposal takes precedence. Example
         status-report/open-ids-of-a-plan-are-listed: - **GIVEN** a plan closing an ID that fails and
         an ID that does not exist - **WHEN** `lockstep status` runs - **THEN** both are listed as
         open with their state Tests:
