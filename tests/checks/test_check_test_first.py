@@ -1,6 +1,7 @@
 """Tests for the test-first check, run on real throwaway git repositories."""
 
 import subprocess
+from pathlib import Path
 
 import pytest
 
@@ -297,3 +298,64 @@ def test_a_test_skipped_on_the_base_is_not_a_failing_test(repo):
     assert result.changed == ["core/it-works"]
     assert result.no_failing_test == ["core/it-works"]
     assert not result.ok
+
+
+def inner_venv(repo, monkeypatch):
+    """A virtual environment inside the repository, as `uv venv .venv` makes: it can run pytest (through a path
+    entry to this environment's packages) and holds one installed package with metadata, `venvpkg`."""
+    import site
+    import sys
+    import venv
+
+    from aes_addons.full_checks import check_test_first
+
+    venv.create(repo / ".venv", with_pip=False)
+    python = repo / (".venv/Scripts/python.exe" if sys.platform == "win32" else ".venv/bin/python")
+    site_dir = subprocess.run([python, "-c", "import sysconfig; print(sysconfig.get_path('purelib'))"],
+                              check=True, capture_output=True, text=True).stdout.strip()
+    packages = Path(site_dir)
+    (packages / "outer.pth").write_text("".join(f"import site; site.addsitedir({d!r})\n" for d in site.getsitepackages()))
+    write(packages, "venvpkg/__init__.py", "")
+    write(packages, "venvpkg-1.0.dist-info/METADATA", "Metadata-Version: 2.1\nName: venvpkg\nVersion: 1.0\n")
+    monkeypatch.setattr(check_test_first.sys, "executable", str(python))
+    return packages
+
+
+@pytest.mark.req("check-test-first/test-first-packages-installed-in-a-virtual-environment-inside-the-repository-stay-importable")
+def test_packages_installed_in_a_virtual_environment_inside_the_repository_stay_importable(repo, monkeypatch):
+    make_base(repo)
+    write(repo, "openspec/specs/core/spec.md", NEW_SPEC)
+    write(repo, "tests/test_greet.py", '''
+    import importlib.metadata
+    import pytest
+
+    @pytest.mark.req("core/it-also-greets")
+    def test_greets():
+        assert importlib.metadata.version("venvpkg") == "1.0"
+''')
+    commit_all(repo, "add scenario")
+    inner_venv(repo, monkeypatch)
+    result = check(repo, base="HEAD~1")
+    assert result.passed_before == ["tests/test_greet.py::test_greets"]
+
+
+@pytest.mark.req("check-test-first/test-first-an-editable-install-does-not-load-the-current-source-into-the-base-run",
+                 existing=True)
+def test_an_editable_install_does_not_load_the_current_source_into_the_base_run(repo, monkeypatch):
+    make_base(repo)
+    write(repo, "openspec/specs/core/spec.md", NEW_SPEC)
+    write(repo, "src/newpkg/__init__.py", "def greet():\n    return 'hello'\n")
+    write(repo, "tests/test_greet.py", '''
+    import pytest
+
+    @pytest.mark.req("core/it-also-greets")
+    def test_greets():
+        from newpkg import greet
+        assert greet() == "hello"
+''')
+    commit_all(repo, "add scenario")
+    packages = inner_venv(repo, monkeypatch)
+    (packages / "_editable_pkg.pth").write_text(f"{repo / 'src'}\n")
+    result = check(repo, base="HEAD~1")
+    assert result.ok
+    assert result.passed_before == []

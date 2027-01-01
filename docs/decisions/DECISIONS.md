@@ -19,8 +19,9 @@ are explicitly listed under `docs.decisions_allow_extra` in `lockstep.yaml`.
 - Governs: src/aes_addons/semantic_spectrum/plan_workflow.py, src/aes_addons/semantic_spectrum/plan_review.py, src/lockstep/checks_domain/status_report.py, src/lockstep/checks_domain/pytest_plugin.py, src/lockstep/checks_domain/check_docs.py
 - Source: Brian, 2026-12-31: "ok i approve all your recommendations. go ahead and implement them in my github repos and fix the earlier PR too"
 - Source: Brian, 2026-12-31: "ok i approve all your recommendations" following the strategy review, including the example below.
-- Worked example: An export promises all three matches. Planning can pass a one-line edit that drops a record. A green test that ignores the missing third row leaves delivery unverified. Changing the promise to two visible rows reopens review.
-- Confirmed review: a8c429af02c4e57207367c87789c52640f92449f444c868134d244beedd4707a
+- Source: Brian, 2027-01-01: "Confirm this example on current main" for the updated comparison against 61602ac4. Routine fixes stay autonomous. New user-facing behavior or major strategy requires a confirmed worked example.
+- Worked example: An export promises all three matches even when only two rows are visible. A passing planning check or a test that ignores a missing row cannot verify delivery. Show that the export returns all three rows. Changing the promise to visible rows only reopens review.
+- Confirmed review: 223bc1e4c952745930315c747feb20eb351e6fc9d33a3323893b48e69ac7a7d4
 - Consequence: A test that reads the example without checking the output can no longer close the plan.
 
 Planning checks report configured findings. Change size informs review scope. Choose a strategy from the outcome, uncertainty and consequences of error. Confirm the outcome and strategy where a choice matters. Preserve safe exploration and settled decisions. Compare recorded results with the agreed example and review the current code and documentation together. A source citation alone cannot establish current agreement. A recorded confirmation identifies the reviewed content and cannot authenticate the person.

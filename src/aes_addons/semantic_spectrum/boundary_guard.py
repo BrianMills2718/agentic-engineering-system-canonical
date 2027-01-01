@@ -80,7 +80,7 @@ def _parse_rule(idx: int, item: object) -> BoundaryRule:
     if not isinstance(allowed_raw, list) or not isinstance(exts_raw, list):
         raise ValueError(f"addons.boundaries.rules[{idx}] ({rid}): allowed and extensions must be lists")
     roots = _parse_roots(idx, rid, item.get("roots", list(_DEFAULT_ROOTS)))
-    allowed = frozenset(str(a).strip().replace("\\", "/").lstrip("./") for a in allowed_raw if str(a).strip())
+    allowed = frozenset(str(a).strip().replace("\\", "/").removeprefix("./").lstrip("/") for a in allowed_raw if str(a).strip())
     exts = frozenset((e if e.startswith(".") else f".{e}").lower() for e in (str(x).strip() for x in exts_raw) if e)
     desc = str(item.get("description") or f"pattern `{pat_raw}` restricted to declared gateway(s)").strip()
     return BoundaryRule(rid, desc, compiled, roots, allowed, exts)
