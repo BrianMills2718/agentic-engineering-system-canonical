@@ -210,7 +210,7 @@ def catch_up(run: Run, repo: Path, branch: str) -> str | None:
     if behind.returncode != 1:
         note(f"not rebased: git cannot compare the branch with {default}")
         return None
-    if subprocess.run(["git", "-C", str(repo), "ls-remote", "--exit-code", "--heads", "origin", branch],
+    if subprocess.run(["git", "-C", str(repo), "ls-remote", "--exit-code", "--heads", "origin", f"refs/heads/{branch}"],
                       capture_output=True, text=True, encoding="utf-8", errors="replace").returncode == 0:
         note(f"not rebased onto {default}: {branch} is already on the remote and rebasing it would need a force-push")
         return None
