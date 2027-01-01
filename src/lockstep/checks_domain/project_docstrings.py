@@ -1,6 +1,6 @@
 """Projection: write each requirement's text into the docstrings that implement it, and each plan's coverage into the plan.
 
-Status: Syncs requirements, selected examples and test references into managed docstrings and updates plan status blocks.
+Status: Syncs requirements, examples and test references into managed docstrings, preserves UTF-8 byte-order marks and updates plan status blocks.
 
 Implements: project-docstrings/a-fixed-planned-file-without-a-plan-copy-is-reported
 Implements: project-docstrings/project-syncs-openspec-capability-index-into-agents-md-markers
@@ -152,7 +152,8 @@ def _inner_implemented_ids(lines: list[str], spans: list[tuple[int, int, int, in
 def _source_text(path: Path, text: dict[str, str], root: Path | None = None,
                  *, write_text: bool | None = None) -> str:
     """Return the file's content with every generated docstring block rewritten (or stripped when opted out)."""
-    original = path.read_text(encoding="utf-8")
+    source = path.read_text(encoding="utf-8")
+    original = source.removeprefix("\ufeff")  # The signature does not count toward Python's byte offsets.
     enabled = _docstring_text_enabled(root) if write_text is None else write_text
     lines = original.split("\n")
     spans = _docstring_spans(ast.parse(original, filename=str(path)))
@@ -189,7 +190,7 @@ def _source_text(path: Path, text: dict[str, str], root: Path | None = None,
     result = "\n".join(lines)
     if result != original:
         ast.parse(result, filename=str(path))
-    return result
+    return "\ufeff" + result if source.startswith("\ufeff") else result
 
 
 def _examples(root: Path) -> list[str]:

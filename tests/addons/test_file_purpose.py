@@ -112,6 +112,37 @@ def test_copy_does_not_inherit_a_caller(project: Path) -> None:
     assert "src/pkg/spare.py" in _check(project)[0]
 
 
+def test_utf8_signature_keeps_exports_and_historical_imports(project: Path) -> None:
+    from lockstep.checks_cli import run
+
+    write(project, "lockstep.yaml", """
+        profile: lean
+        file_index: true
+        generated_wiki: true
+        addons: {system-map: {mode: warn}}
+        project: {docstring_examples: [core/it-works]}
+    """)
+    source = project / "src/main.py"
+    source.write_text(
+        '"""Start jobs.\n\nStatus: Ready to run.\n\nImplements: core/do-the-thing\n"""\n'
+        "from pkg import helper\ndef start(): pass\n",
+        encoding="utf-8-sig",
+    )
+    command = ["project", "--repo", str(project)]
+    assert run(command) == 0
+    assert run([*command, "--check"]) == 0
+    assert source.read_bytes().startswith(b'\xef\xbb\xbf"""Start jobs.')
+    assert "The tool SHALL" in source.read_text(encoding="utf-8")
+    assert "Ready to run" in (project / "docs/INDEX.md").read_text(encoding="utf-8")
+    catalog = (project / "docs/generated/files.md").read_text(encoding="utf-8")
+    row = next(line for line in catalog.splitlines() if "[src/main.py]" in line)
+    assert "Start jobs" in row and "Exports: `start`" in row
+    assert not _check(project)
+    _commit(project)
+    source.write_text("pass", encoding="utf-8-sig")
+    assert "src/pkg/helper.py" in _check(project)[0]
+
+
 def test_last_reference_lost_in_unstaged_change(project: Path) -> None:
     write(project, "src/main.py", "pass")
     assert "src/pkg/helper.py" in _check(project)[0]
@@ -280,12 +311,13 @@ def test_configured_runner_selects_only_real_test_modules(project: Path) -> None
     assert {item.partition(":")[0] for item in findings} == {"tests/test_empty.py", "notes/test_other.py"}
 
 
-def test_class_only_module_has_a_reader_but_a_helper_class_does_not(project: Path) -> None:
+@pytest.mark.parametrize("encoding", ["utf-8", "utf-8-sig"])
+def test_class_only_module_has_a_reader_but_a_helper_class_does_not(project: Path, encoding: str) -> None:
     config = '[tool.pytest.ini_options]\ntestpaths = ["tests"]\n'
     write(project, "pyproject.toml", config)
     _commit(project)
     module = '"""Check ordering."""\nclass TestExport:\n    def test_order(self): assert 1 < 2\n'
-    write(project, "tests/test_export.py", module)
+    (project / "tests/test_export.py").write_text(module, encoding=encoding)
     write(project, "tests/test_helper.py", module.replace("TestExport", "Helper"))
     write(project, "tests/test_init.py", module.replace("    def", "    def __init__(self): pass\n    def"))
     write(project, "tests/test_hidden.py", module.replace("    def", "    __test__ = False\n    def"))
@@ -293,6 +325,8 @@ def test_class_only_module_has_a_reader_but_a_helper_class_does_not(project: Pat
     git(project, "add", "-A")
     unsupported = {"tests/test_helper.py", "tests/test_hidden.py", "tests/test_init.py"}
     assert {row.partition(":")[0] for row in _check(project)} == unsupported
+    row = next(line for line in _file_index_page(project).splitlines() if "[tests/test_export.py]" in line)
+    assert "Check ordering" in row
 
     # Nonstandard class naming requires direct evidence. Standalone tests are unchanged.
     write(project, "pyproject.toml", config + 'python_classes = ["Spec"]\n')

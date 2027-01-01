@@ -214,3 +214,23 @@ def test_brief_follows_rules_across_formats_and_same_session_changes(tmp_path: P
     assert len(brief.encode()) <= MAX_BRIEF_BYTES
     assert "20 requirements" in brief and "lockstep map copier.yml" in brief
     assert 0 < sum(name in brief for name in names) == brief.count("app/action-")
+
+
+def test_only_the_edited_file_supplies_class_method_markers(tmp_path: Path) -> None:
+    from lockstep.plumbing.openspec_io import req_markers
+
+    tests = tmp_path / "tests"
+    tests.mkdir()
+    edited = tests / "test_app.py"
+    edited.write_text(
+        'class TestA:\n    @pytest.mark.req("app/first")\n    def test_load(self): pass\n'
+        'class TestB:\n    @pytest.mark.req("app/second", existing=True)\n    def test_load(self): pass\n',
+        encoding="utf-8-sig",
+    )
+    (tests / "test_unrelated.py").write_text("invalid syntax!", encoding="utf-8")
+    markers = req_markers(tmp_path, only=edited)
+    assert markers == [
+        ("app/first", "tests/test_app.py:2", "tests/test_app.py::TestA::test_load"),
+        ("app/second", "tests/test_app.py:5", "tests/test_app.py::TestB::test_load"),
+    ]
+    assert req_markers(tmp_path, existing=True, only=edited) == markers[1:]

@@ -1,6 +1,6 @@
 """Build a read-only map of typed facts, their owners and their direct consumers.
 
-Status: Active for offline map lookups. Static links describe declarations and references only.
+Status: Offline map lookups include imports in Python files with a UTF-8 byte-order mark. Static links describe declarations and references only.
 
 Implements: system-graph/each-tracked-path-and-typed-fact-has-one-address
 """
@@ -159,7 +159,7 @@ def _facts(path: str, text: str, known: set[str], modules: dict[str, str],
     """Read local responsibility and direct dependencies from the same parse."""
     if path.endswith(".py"):
         try:
-            tree = ast.parse(text)
+            tree = ast.parse(text.removeprefix("\ufeff"))
         except SyntaxError:
             return "", {}, False
         doc = ast.get_docstring(tree)

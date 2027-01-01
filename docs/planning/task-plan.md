@@ -28,6 +28,7 @@ Closes: plan-workflow/unified-planning-entrypoint-reports-ordered-next-steps-and
 - Show the changed choice and worked example in the existing review. Distinguish a cited source from confirmation of the current proposal. Surface declared risks even on small changes.
 - Keep test linkage separate from observed behavior. Use the active plan and the current run's actual example results at handoff.
 - Check documentation review against the executable version it covered. Refresh the generated views and align starter instructions.
+- Preserve Python imports, class tests, status, summaries and exports in the system map and catalog when a file starts with a UTF-8 byte-order mark.
 
 ## Shortcuts / Left Out
 
@@ -39,6 +40,7 @@ Closes: plan-workflow/unified-planning-entrypoint-reports-ordered-next-steps-and
 - Reversing an agreed outcome must invalidate old confirmation. An unrelated implementation edit must preserve it.
 - A green test that only loads examples cannot close the work. Exercise wrong, missing, stale and corrected output on the same export.
 - A later change can invalidate a prior review. Check both a second edit and a documentation-only edit.
+- A docstring rewrite can shift or drop a UTF-8 byte-order mark. Check the original prefix, regenerate twice and compare the map with earlier imports.
 
 ## Code vs. Agent Boundaries
 
@@ -48,3 +50,5 @@ Closes: plan-workflow/unified-planning-entrypoint-reports-ordered-next-steps-and
 ## Output & Scale Check
 
 - Three matching records with two visible must expose a one-row loss. Check the actual rows, what status reports and what a changed goal does to the review. The example does not establish usefulness at scale.
+
+Agent call: confidence: high, reversible: true, reason: Python files with and without a UTF-8 byte-order mark should produce the same map and catalog entries. Preserving the prefix on write requires no migration.
