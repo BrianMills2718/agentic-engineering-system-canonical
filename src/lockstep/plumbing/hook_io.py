@@ -156,6 +156,7 @@ def append_event(root: Path, record: dict[str, Any], *, stderr_prefix: str = "lo
         "at": dt.datetime.now(dt.timezone.utc).isoformat(),
         "project": str(root),
         "repository": str(main_checkout(root)),
+        **({"task_id": task} if (task := os.getenv("LOCKSTEP_TASK_ID", "").strip()) else {}),
         **record,
     }
     try:
@@ -198,14 +199,14 @@ def log_refresh(
 
 def log_check_run(
     root: Path, check_name: str, mode: str, exit_code: int, effective_exit: int, elapsed_ms: int,
-    *, detail: str | None = None,
+    *, detail: str | None = None, **context: Any,
 ) -> None:
     """Append one `check_run` telemetry event when `root` is a repository."""
     if not ((root / "lockstep.yaml").is_file() or (root / ".git").exists()):
         return
-    outcome = "pass" if exit_code == 0 else ("warn" if exit_code == 1 and mode == "warn" else ("block" if exit_code == 1 else "error"))
+    outcome = "pass" if exit_code == 0 else ("warn" if exit_code == 1 and effective_exit == 0 else ("block" if exit_code == 1 else "error"))
     record: dict[str, Any] = {
-        "event": "check_run", "client": "cli", "check": check_name, "mode": mode, "outcome": outcome,
+        **context, "event": "check_run", "client": "cli", "check": check_name, "mode": mode, "outcome": outcome,
         "exit_code": exit_code, "effective_exit": effective_exit, "elapsed_ms": max(0, elapsed_ms),
     }
     if detail:
