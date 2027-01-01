@@ -2586,7 +2586,7 @@
           "openspec/specs/"
         ],
         "count": 55,
-        "summary": "55 spec(s), 206 req(s), 586 scenario(s), 6 example(s), 207 link(s)",
+        "summary": "55 spec(s), 207 req(s), 588 scenario(s), 6 example(s), 208 link(s)",
         "items": [
           {
             "name": "boundary-guard",
