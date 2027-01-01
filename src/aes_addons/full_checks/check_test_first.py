@@ -1,7 +1,7 @@
 """Test-first check: a test for a scenario new since the base revision must fail on the base source,
 and a scenario whose text changed needs at least one test that fails there.
 
-Status: Optional check and CLI reporter under the full profile. Runs pytest on the merge base with installed packages, excludes current sources, matches functions and methods, and ignores JUnit metadata.
+Status: Optional full-profile check. Runs pytest on the extracted base with installed packages, isolates it from current sources and parent test settings, and matches full function and class test IDs.
 
 Implements: check-test-first/test-first-a-changed-scenario-needs-a-test-that-fails-before-the-change
 Implements: check-test-first/test-first-a-missing-base-revision-is-reported-not-crashed
@@ -133,7 +133,10 @@ def check(root: Path, base: str) -> Result:
     if start is None:
         return Result(skipped=f"base {base} not found")
     with tempfile.TemporaryDirectory() as tmp:
-        old = Path(tmp)
+        # Stop pytest's upward configuration search outside the archive without masking the project's own settings.
+        (Path(tmp) / "pytest.ini").touch()
+        old = Path(tmp) / "base"
+        old.mkdir()
         _extract(root, start, old)
         new_ids = _scenarios(root) - _scenarios(old)
         nodes = sorted({node for ident, _, node in req_markers(root, existing=False) if ident in new_ids})
@@ -153,13 +156,15 @@ def check(root: Path, base: str) -> Result:
         report = old / "report.xml"
         paths = [old / d.relative_to(root) for d in [*source_dirs(root), *test_dirs(root)]]
         env = {**os.environ, "PYTHONPATH": os.pathsep.join(str(p) for p in paths)}
+        env.pop("PYTEST_ADDOPTS", None)  # A caller's -k or -m can silently deselect the requested tests.
         # An editable install's .pth would load a package new since base from the current tree: drop its paths,
         # but keep the interpreter's own installation (a .venv inside the repository holds pytest's plugins).
         inside = f"p.startswith({str(root.resolve()) + os.sep!r}) and not p.startswith(sys.prefix + os.sep)"
         drop = f"import os, sys, pytest; sys.path[:] = [p for p in sys.path if not ({inside})]"
         try:
             ran = subprocess.run(
-                [sys.executable, "-c", f"{drop}; sys.exit(pytest.main(sys.argv[1:]))", "-p", "no:cacheprovider", f"--junitxml={report}", *to_run],
+                [sys.executable, "-c", f"{drop}; sys.exit(pytest.main(sys.argv[1:]))",
+                 "--rootdir=.", "--confcutdir=.", "--junit-prefix=", "-p", "no:cacheprovider", f"--junitxml={report}", *to_run],
                 cwd=old,
                 env=env,
                 capture_output=True,

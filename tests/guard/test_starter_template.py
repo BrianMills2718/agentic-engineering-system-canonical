@@ -216,7 +216,8 @@ def test_a_rendered_copy_s_decision_governs_a_real_file(tmp_path):
 
 def _git(repo: Path, *args: str) -> None:
     env = {**os.environ, "GIT_CONFIG_NOSYSTEM": "1"}
-    for name in ("GIT_DIR", "GIT_INDEX_FILE", "GIT_WORK_TREE"):
+    # The copied project's post-commit hook must use its pinned Lockstep even when verify exports src.
+    for name in ("GIT_DIR", "GIT_INDEX_FILE", "GIT_WORK_TREE", "PYTHONPATH", "VIRTUAL_ENV"):
         env.pop(name, None)
     subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args],
                    check=True, capture_output=True, text=True, env=env)

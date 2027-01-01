@@ -1,6 +1,7 @@
 """Tests for the test-first check, run on real throwaway git repositories."""
 
 import subprocess
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -101,6 +102,34 @@ def test_test_method_in_a_class_that_already_passed_is_reported(repo):
     make_base(repo)
     write(repo, "openspec/specs/core/spec.md", NEW_SPEC)
     write(repo, "tests/test_greet.py", CLASS_GREET_TEST)
+    commit_all(repo, "add scenario")
+    result = check(repo, base="HEAD~1")
+    assert result.passed_before == ["tests/test_greet.py::TestGreet::test_greets"]
+    assert not result.ok
+
+
+@pytest.mark.req("check-test-first/test-first-test-that-already-passed-is-reported")
+@pytest.mark.parametrize("settings", ["parent", "project", "environment"])
+def test_parent_pytest_configuration_does_not_change_base_test_ids(repo, tmp_path_factory, monkeypatch, settings):
+    parent = tmp_path_factory.mktemp("pytest_parent")
+    write(parent, "pytest.ini", "[pytest]\naddopts = -k unrelated\n")
+    write(parent, "conftest.py", "def pytest_runtest_setup(item): raise AssertionError('outside repository')\n")
+    monkeypatch.setattr(tempfile, "tempdir", str(parent))
+    test = CLASS_GREET_TEST
+    if settings == "project":
+        write(repo, "pytest.ini", "[pytest]\naddopts = --junit-prefix=project\njunit_suite_name = local\n")
+        test = """
+            import pytest
+            class TestGreet:
+                @pytest.mark.req("core/it-also-greets")
+                def test_greets(self, pytestconfig):
+                    assert pytestconfig.getini("junit_suite_name") == "local"
+        """
+    if settings == "environment":
+        monkeypatch.setenv("PYTEST_ADDOPTS", "-k unrelated")
+    make_base(repo)
+    write(repo, "openspec/specs/core/spec.md", NEW_SPEC)
+    write(repo, "tests/test_greet.py", test)
     commit_all(repo, "add scenario")
     result = check(repo, base="HEAD~1")
     assert result.passed_before == ["tests/test_greet.py::TestGreet::test_greets"]
