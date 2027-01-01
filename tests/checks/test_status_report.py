@@ -103,6 +103,13 @@ def test_results_from_this_revision_set_pass_and_fail(linked):
 
 
 @pytest.mark.req("status-report/results-from-this-revision-set-pass-and-fail", existing=True)
+def test_a_test_method_in_a_class_gets_its_own_outcome():
+    outcomes = {("tests.test_mod.TestA", "test_works"): "failing", ("tests.test_mod.TestB", "test_works"): "passing"}
+    assert status._test_state("tests/test_mod.py::TestB::test_works", outcomes) == "passing"
+    assert status._test_state("tests/test_mod.py::TestA::test_works", outcomes) == "failing"
+
+
+@pytest.mark.req("status-report/results-from-this-revision-set-pass-and-fail", existing=True)
 def test_skipped_test_is_not_passing(linked):
     sha = commit_all(linked)
     record(linked, sha, "skip")

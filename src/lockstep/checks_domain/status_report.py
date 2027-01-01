@@ -168,9 +168,9 @@ def _results(root: Path) -> tuple[dict[tuple[str, str], str] | None, str]:
 
 
 def _test_state(node: str, outcomes: dict[tuple[str, str], str]) -> str:
-    """Return the outcome of a test node ID such as `tests/test_mod.py::test_works`."""
-    path, name = node.split("::")
-    module = path.removesuffix(".py").replace("/", ".")
+    """Return the outcome of a test node ID such as `tests/test_mod.py::test_works` or `...::TestX::test_works`."""
+    path, *classes, name = node.split("::")
+    module = ".".join([path.removesuffix(".py").replace("/", "."), *classes])
     found = [o for (cls, n), o in outcomes.items() if n == name and (cls == module or cls.startswith(module + "."))]
     if not found:
         return NOT_RUN

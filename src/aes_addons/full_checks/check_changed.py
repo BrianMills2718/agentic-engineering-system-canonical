@@ -301,7 +301,7 @@ def check(root: Path, base: str) -> Result:
             own = {s for s, p in now.parent.items() if p == ident} | {s for s, _ in scenarios}
             for sid, _, node in markers:
                 if sid in own:
-                    path, name = node.split("::")
+                    path, *_, name = node.split("::")  # a method in a test class has a class part too
                     before = _function_source(old / path, name)
                     label = "new" if before is None else (
                         "unchanged" if before == _function_source(root / path, name) else "changed")

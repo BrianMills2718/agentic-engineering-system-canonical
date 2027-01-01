@@ -147,8 +147,10 @@ def check(root: Path, base: str) -> Result:
                                     "Install pytest in Lockstep's environment.")
         passed, failed, skipped = set(), set(), set()
         for case in ET.parse(report).iter("testcase"):
-            path = case.get("file") or case.get("classname", "").replace(".", "/") + ".py"
-            node = f"{path}::{case.get('name')}"
+            # `classname` is the dotted module path plus any test class: the longest prefix naming a file is the module.
+            parts = case.get("classname", "").split(".")
+            cut = next((i for i in range(len(parts), 0, -1) if (old / ("/".join(parts[:i]) + ".py")).is_file()), len(parts))
+            node = "::".join([case.get("file") or "/".join(parts[:cut]) + ".py", *parts[cut:], case.get("name") or ""])
             tags = {child.tag for child in case} - {"system-out", "system-err"}
             # Lockstep's pytest plugin reports a skip as a failure (an error when it skipped in setup) whose message
             # says "a skipped test proves nothing"; on the base that is still a skip, never evidence of the old behavior.

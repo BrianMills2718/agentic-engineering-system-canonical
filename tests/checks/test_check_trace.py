@@ -25,6 +25,15 @@ def test_overlapping_test_folders_do_not_duplicate_markers(repo):
     write(repo, "checks/nested/test_core.py", TEST)
     assert len(req_markers(repo)) == 1
 
+
+@pytest.mark.req("check-trace/trace-configured-test-folders-feed-trace")
+def test_a_test_file_with_a_utf8_byte_order_mark_is_read(repo):
+    from lockstep.plumbing.openspec_io import req_markers
+    (repo / "tests").mkdir(exist_ok=True)
+    body = 'import pytest\n\n@pytest.mark.req("core/it-works")\ndef test_it():\n    pass\n'
+    (repo / "tests/test_bom.py").write_bytes(b"\xef\xbb\xbf" + body.encode())
+    assert [node for _, _, node in req_markers(repo)] == ["tests/test_bom.py::test_it"]
+
 IMPL = '''
     """Core module.
 

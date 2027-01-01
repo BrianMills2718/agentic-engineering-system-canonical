@@ -298,7 +298,7 @@ def req_markers(root: Path, existing: bool | None = None) -> list[tuple[str, str
     """List `(scenario ID, file:line, test node ID)` for each `@pytest.mark.req("...")` in tests."""
     found = []
     for path in sorted({path for folder in test_dirs(root) for path in folder.rglob("test_*.py")}):
-        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        tree = ast.parse(path.read_bytes(), filename=str(path))  # bytes, so a UTF-8 byte-order mark is accepted
         rel = path.relative_to(root).as_posix()
         def _visit(body: list[ast.stmt], prefix: str = "") -> None:
             for node in body:

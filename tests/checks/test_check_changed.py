@@ -26,6 +26,14 @@ TEST = '''
     def test_works():
         assert {value}
 '''
+CLASS_TEST = '''
+    import pytest
+
+    class TestMod:
+        @pytest.mark.req("core/it-works")
+        def test_works(self):
+            assert True
+'''
 REWORDED = SPEC.replace("The tool SHALL do the thing.", "The tool SHALL do the other thing.")
 SCENARIO_CHANGED = SPEC.replace("- **THEN** it works", "- **THEN** it works twice")
 DELTA = """
@@ -127,6 +135,16 @@ def test_a_test_edited_since_the_base_is_labelled_changed(base):
     write(base, "tests/test_mod.py", TEST.format(value="1 == 1"))
     code, out = changed(base)
     assert "tests/test_mod.py::test_works (changed)" in out
+
+
+@pytest.mark.req("check-changed/changed-a-reworded-requirement-is-listed-with-its-implementer-and-tests")
+def test_a_test_method_in_a_class_is_listed_not_crashed(repo):
+    write(repo, "src/pkg/mod.py", IMPL)
+    write(repo, "tests/test_mod.py", CLASS_TEST)
+    commit_all(repo, "base")
+    write(repo, "openspec/specs/core/spec.md", REWORDED)
+    code, out = changed(repo)
+    assert "tests/test_mod.py::TestMod::test_works (unchanged)" in out
 
 
 @pytest.mark.req("check-changed/changed-a-spec-edited-with-no-plan-is-unplanned")
