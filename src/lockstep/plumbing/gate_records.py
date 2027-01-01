@@ -6,6 +6,7 @@ whether they were helpful or not and how to make the paperwork actually valuable
 
 import datetime
 import json
+import os
 import re
 import subprocess
 from collections.abc import Callable
@@ -27,6 +28,7 @@ def record_gate_verdict(log: Path, repo: Path, gate: str, mode: str, outcome: st
     record = {"time": datetime.datetime.now().isoformat(timespec="seconds"),
               "repo": "/".join(found.groups()) if found else str(repo), "branch": git("rev-parse", "--abbrev-ref", "HEAD"),
               "head": git("rev-parse", "HEAD"), "gate": gate, "mode": mode, "outcome": outcome, "reason": reason,
+              **({"task_id": task} if (task := os.getenv("LOCKSTEP_TASK_ID", "").strip()) else {}),
               "log": str(log), **(extra or {})}  # extra: gate-specific fields (ship's check-choice record)
     folder = log.parent / "planning-verdicts"
     try:

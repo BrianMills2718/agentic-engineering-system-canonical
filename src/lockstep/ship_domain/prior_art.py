@@ -21,7 +21,7 @@ Ported from code2-workspace scripts/prior_art_check.py at ec500633 (2026-11-20) 
 can run it on any machine (docs/planning/minimal-core-2026-11-20.md, section 7). Standard library plus jsonschema
 only, so it runs as a plain file.
 
-Status: Available (opt-in; off under `profile: lean`, active in `ship`); validates `prior-art.json` or inline `## Prior art` (`adopt|combine|fork|build`) for OpenSpec changes.
+Status: Reports each missing or invalid decision separately (opt-in; off under `profile: lean`, active in `ship`); validates `prior-art.json` or inline `## Prior art` (`adopt|combine|fork|build`) for OpenSpec changes.
 
 Implements: prior-art/a-candidate-cannot-be-left-undecided-and-the-decision-must-follow-from-the-candidates
 Implements: prior-art/a-change-that-adds-a-requirement-carries-a-prior-art-record
@@ -147,7 +147,7 @@ def problems(change: Path, repo: Path, validator) -> list[str]:
     return [f"{change.name}: {shown}: {where(e)}: {e.message}" for e in sorted(validator.iter_errors(data), key=lambda e: list(map(str, e.absolute_path)))]
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None, *, findings: list[dict] | None = None) -> int:
     """Check the changes that need a record and return the exit code."""
     ap = argparse.ArgumentParser(description="Refuse a change that adds a requirement but has no prior-art record.")
     ap.add_argument("--repo", default=".", help="repository root (default: the current folder)")
@@ -177,6 +177,8 @@ def main(argv: list[str] | None = None) -> int:
         needing += 1
         found = problems(change, repo, validator)
         failing += bool(found)
+        if findings is not None:
+            findings.extend({"target": change.relative_to(repo).as_posix(), "code": "prior-art", "detail": line} for line in found)
         for line in found:
             print(line)
     print(f"prior-art: {looked} changes looked at, {needing} need a record, {needing - failing} passes, {failing} fails")
