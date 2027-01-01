@@ -20,6 +20,7 @@ Tracked files grouped by area, with one-line summaries (and top-level Python exp
 | [src/aes_addons/full_checks/check_instructions.py](../../src/aes_addons/full_checks/check_instructions.py) | Instructions check: the agent instruction files of one repository obey the size, filename and delta-only rules. · Exports: `Result`, `default_chain`, `check` |
 | [src/aes_addons/full_checks/check_suppressions.py](../../src/aes_addons/full_checks/check_suppressions.py) | Suppressions check: an added `# noqa`, `# type: ignore` or import-linter ignore names its reason. · Exports: `Result`, `check` |
 | [src/aes_addons/full_checks/check_test_first.py](../../src/aes_addons/full_checks/check_test_first.py) | Test-first check: a test for a scenario new since the base revision must fail on the base source, · Exports: `PytestUnavailable`, `Result`, `check`, `run` |
+| [src/aes_addons/full_checks/check_truncations.py](../../src/aes_addons/full_checks/check_truncations.py) | Silent truncation check: newly added `[:N]` slices (N >= 80) in non-test Python require `# truncate-ok: <reason>`. · Exports: `Result`, `check` |
 | [src/aes_addons/plan_fidelity/__init__.py](../../src/aes_addons/plan_fidelity/__init__.py) | Checking code diffs against written task plans (optional add-on). |
 | [src/aes_addons/plan_fidelity/__main__.py](../../src/aes_addons/plan_fidelity/__main__.py) | Run the plan-fidelity add-on: `python -m aes_addons.plan_fidelity`. |
 | [src/aes_addons/plan_fidelity/plan_contract.py](../../src/aes_addons/plan_fidelity/plan_contract.py) | Offline upfront task-plan contract: strict config, scaffolding, failure-modes/output-check validation, and changed-line thresholding. · Exports: `FidelityError`, `PlanFidelityConfig`, `load_config`, `validate_plan_text`, `resolve_merge_base`, `find_active_plans` (+6) |
@@ -196,6 +197,7 @@ Tracked files grouped by area, with one-line summaries (and top-level Python exp
 | [tests/ship/test_ship_sprawl.py](../../tests/ship/test_ship_sprawl.py) | Tests for ship's stdlib-only anti-sprawl gates (max_prod_lines budget + no eval harnesses in src). |
 | [tests/ship/test_ship_status.py](../../tests/ship/test_ship_status.py) | Tests for `ship-ruleset` (src/lockstep/ship_status.py) against a fake gh that logs each call and its input. |
 | [tests/test_check_trace_gate.py](../../tests/test_check_trace_gate.py) | `make check-trace` fails when the trace findings and the accepted list differ in either direction. |
+| [tests/test_check_truncations.py](../../tests/test_check_truncations.py) | Tests for opt-in silent truncation check (`lockstep check truncations`). |
 | [tests/test_shell_exec_windows.py](../../tests/test_shell_exec_windows.py) | Regression tests for Windows Git Bash routing and pinned-AES regeneration in ship. |
 | [tests/test_ship.py](../../tests/test_ship.py) | Compatibility fixture/helper re-exports for `tests/test_user_contract_ship_regen.py`. |
 | [tests/test_user_contract_ship_regen.py](../../tests/test_user_contract_ship_regen.py) | User contract: what ship does when it regenerates stale generated text (issue #1255 recommendation a). |
@@ -239,6 +241,7 @@ Tracked files grouped by area, with one-line summaries (and top-level Python exp
 | [openspec/specs/check-suppressions/spec.md](../../openspec/specs/check-suppressions/spec.md) | Requires a plain-English reason beside any newly added linter or type-check ignore comment. |
 | [openspec/specs/check-test-first/spec.md](../../openspec/specs/check-test-first/spec.md) | Checks that tests for new or changed requirements actually fail on the base branch before the new code is added. |
 | [openspec/specs/check-trace/spec.md](../../openspec/specs/check-trace/spec.md) | Checks that every requirement is linked to code, every scenario has a test, and quoted requirements in docs still match. |
+| [openspec/specs/check-truncations/spec.md](../../openspec/specs/check-truncations/spec.md) | Flags newly added raw Python slice truncations (`[:N]` with `N >= 80`) in production code unless they carry an explicit `# truncate-ok: <reason>` comment... |
 | [openspec/specs/concept-page/spec.md](../../openspec/specs/concept-page/spec.md) | Projects a single plain-English whole-repository Concept & Architecture page (`docs/generated/concept.md` + `docs/generated/concept.json`) from existing... |
 | [openspec/specs/contract-lock/spec.md](../../openspec/specs/contract-lock/spec.md) | Blocks merges that delete or weaken locked user-contract tests without explicit approval. |
 | [openspec/specs/criteria-coverage/spec.md](../../openspec/specs/criteria-coverage/spec.md) | Checks that every item in a project's `criteria-list.json` is tied to a requirement or explicitly cut. |

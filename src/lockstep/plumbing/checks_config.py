@@ -37,6 +37,7 @@ CHECK_SPECS: tuple[CheckSpec, ...] = (
     CheckSpec("instructions"),
     CheckSpec("changed", verify_prefixes=("RESULT changed ", "changed: skipped (off)"), verify_base=True),
     CheckSpec("suppressions", verify_prefixes=("RESULT suppressions ", "suppressions: skipped (off)"), verify_base=True),
+    CheckSpec("truncations", full_default="off", verify_prefixes=("RESULT truncations ", "truncations: skipped (off)"), verify_base=True),
     CheckSpec("prior-art"),
     CheckSpec("layout", lean_on=True, full_default="off", pre_push=False),
     CheckSpec("seams", full_default="off", verify_prefixes=("RESULT seams ", "seams: skipped (off)"), verify_tail=30),

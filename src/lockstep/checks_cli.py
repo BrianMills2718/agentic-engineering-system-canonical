@@ -18,6 +18,7 @@ from aes_addons.feedback_triage.feedback_cases import run_check
 from aes_addons.full_checks import (
     check_changed as changed, check_core_model as core_model, check_docmeta as docmeta,
     check_instructions as instructions, check_suppressions as suppressions, check_test_first as test_first,
+    check_truncations as truncations,
 )
 from aes_addons.system_map import system_map
 from aes_addons.seams import check_seams as seams
@@ -74,6 +75,21 @@ def _suppressions(root: Path, args: argparse.Namespace, cfg: Config) -> int:
               "import-linter ignore in .importlinter or setup.cfg, a comment line directly above it)")
     print(f"RESULT suppressions added={result.added} reasoned={result.added - len(result.unreasoned)} "
           f"unreasoned={len(result.unreasoned)} exit={int(not result.ok)}")
+    return int(not result.ok)
+
+
+def _truncations(root: Path, args: argparse.Namespace, cfg: Config) -> int:
+    """Print each added silent `[:N]` slice (>= 80) with no `# truncate-ok:` reason and return the exit status."""
+    result = truncations.check(root, args.base)
+    if result.skipped:
+        print(f"RESULT truncations skipped=\"{result.skipped}\" exit=0")
+        return 0
+    for finding in result.flagged:
+        args.note(finding, "silent-truncation", finding)
+        print(f"silent-truncation {finding}  (use `llm_client.clip_text(..., label=...)` for loud warnings, "
+              "or add `# truncate-ok: <3+ word reason>` for intentional display previews)")
+    print(f"RESULT truncations added={result.added} allowed={result.added - len(result.flagged)} "
+          f"flagged={len(result.flagged)} exit={int(not result.ok)}")
     return int(not result.ok)
 
 
@@ -306,6 +322,7 @@ _OPTIONS: dict[str, list[tuple[tuple[str, ...], dict]]] = {
     "test-first": [_BASE],
     "changed": [_BASE, (("--json",), {"action": "store_true", "help": "print every listed requirement as JSON"})],
     "suppressions": [_BASE],
+    "truncations": [_BASE],
     "instructions": [(("--chain",), {"action": "append", "help": "file loaded before the repository's own (repeatable; "
                       "`none` for no chain); default: INSTRUCTION_CHAIN, else the workspace core.md and AGENTS.md"})],
     "project": [(("--check",), {"action": "store_true", "help": "fail when a generated block is stale, writing nothing"})],
@@ -347,7 +364,7 @@ def run(argv: list[str]) -> int:
         return 0
     runner = {"trace": _trace, "arch": _arch, "test-first": test_first.run, "sources": _sources, "docmeta": _docmeta,
               "docs": _docs, "instructions": _instructions, "project": _project, "changed": changed.run,
-              "suppressions": _suppressions, "prior-art": _prior_art, "layout": _layout, "seams": _seams,
+              "suppressions": _suppressions, "truncations": _truncations, "prior-art": _prior_art, "layout": _layout, "seams": _seams,
               "maintainability": _maintainability,
               "core-model": _core_model}
     return run_check(root, args, cfg, runner[args.name], mode, yaml.YAMLError)

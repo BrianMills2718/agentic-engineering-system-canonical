@@ -31,7 +31,7 @@
 
 ## Capabilities & Behaviors
 
-**60 capabilities** (60 implemented and tested; computed automatically from `openspec/specs/`, code, and tests).
+**61 capabilities** (61 implemented and tested; computed automatically from `openspec/specs/`, code, and tests).
 
 *Grouped by code folder (heading projected from each folder's `__init__.py`). Each row projects `What it does` from the spec's `## Purpose`, `Status` from the Python file's `Status:` docstring line, and `Coverage` from `Implements:` / `@pytest.mark.req` links (plus configured `lockstep.yaml` check mode).*
 
@@ -100,7 +100,7 @@
 
 ### Opt-in profile:full checks (`changed`, `test-first`, `suppressions`, `docmeta`, `instructions`, `core-model`)
 
-*6 behaviors · group heading projected from [`src/aes_addons/full_checks/__init__.py`](../src/aes_addons/full_checks/__init__.py).*
+*7 behaviors · group heading projected from [`src/aes_addons/full_checks/__init__.py`](../src/aes_addons/full_checks/__init__.py).*
 
 | Behavior | What it does (from spec) | Status (from code) | Coverage (computed) | Source links |
 | --- | --- | --- | --- | --- |
@@ -110,6 +110,7 @@
 | [check-instructions](../openspec/specs/check-instructions/spec.md) | Keeps `AGENTS.md` instruction files short, non-duplicated, and properly linked to `CLAUDE.md`. | Available (opt-in; off under `profile: lean`); enforces 12 KB root budget and zero duplicate lines. | implemented and tested (off) | [spec](../openspec/specs/check-instructions/spec.md) · [`check_instructions.py`](../src/aes_addons/full_checks/check_instructions.py) · [`test_check_instructions.py`](../tests/checks/test_check_instructions.py) |
 | [check-suppressions](../openspec/specs/check-suppressions/spec.md) | Requires a plain-English reason beside any newly added linter or type-check ignore comment. | Available (opt-in; off under `profile: lean`); checks branch-added ignores only (zero legacy churn). | implemented and tested (off) | [spec](../openspec/specs/check-suppressions/spec.md) · [`check_suppressions.py`](../src/aes_addons/full_checks/check_suppressions.py) · [`test_check_suppressions.py`](../tests/checks/test_check_suppressions.py) |
 | [check-test-first](../openspec/specs/check-test-first/spec.md) | Checks that tests for new or changed requirements actually fail on the base branch before the new code is added. | Optional check and CLI reporter under the full profile. | implemented and tested (off) | [spec](../openspec/specs/check-test-first/spec.md) · [`check_test_first.py`](../src/aes_addons/full_checks/check_test_first.py) · [`test_check_test_first.py`](../tests/checks/test_check_test_first.py) |
+| [check-truncations](../openspec/specs/check-truncations/spec.md) | Flags newly added raw Python slice truncations (`[:N]` with `N >= 80`) in production code unless they carry an explicit `# truncate-ok: <reason>` c... | Available (opt-in; off by default); checks branch-added lines in non-test `.py` files only (zero legacy churn). | implemented and tested (off) | [spec](../openspec/specs/check-truncations/spec.md) · [`check_truncations.py`](../src/aes_addons/full_checks/check_truncations.py) · [`test_check_truncations.py`](../tests/test_check_truncations.py) |
 
 ### Checking code diffs against written task plans (optional add-on)
 

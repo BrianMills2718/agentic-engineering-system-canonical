@@ -78,6 +78,7 @@ flowchart LR
 - **`check-suppressions`**: Requires a plain-English reason beside any newly added linter or type-check ignore comment.
 - **`check-test-first`**: Checks that tests for new or changed requirements actually fail on the base branch before the new code is added.
 - **`check-trace`**: Checks that every requirement is linked to code, every scenario has a test, and quoted requirements in docs still match.
+- **`check-truncations`**: Flags newly added raw Python slice truncations (`[:N]` with `N >= 80`) in production code unless they carry an explicit `# truncate-ok: <reason>` comment, st...
 - **`concept-page`**: Projects a single plain-English whole-repository Concept & Architecture page (`docs/generated/concept.md` + `docs/generated/concept.json`) from existing norm...
 - **`contract-lock`**: Blocks merges that delete or weaken locked user-contract tests without explicit approval.
 - **`criteria-coverage`**: Checks that every item in a project's `criteria-list.json` is tied to a requirement or explicitly cut.
@@ -161,7 +162,7 @@ flowchart LR
 | **Architecture** (`architecture`) | Active | `docs/architecture/model.c4` | 7 top component(s), 50 edge(s) |
 | **Behavior Models** (`behavior_models`) | Off | — | Off: Lockstep CLI and hook commands are single-pass runs without multi-step persisted lifecycles |
 | **Interface Contracts** (`interface_contracts`) | Active | `src/lockstep/contracts.py`, `pyproject.toml` | 6 interface contract(s) |
-| **Executable Specs** (`executable_specs`) | Active | `openspec/specs/` | 60 spec(s), 212 req(s), 609 scenario(s), 6 example(s), 213 link(s) |
+| **Executable Specs** (`executable_specs`) | Active | `openspec/specs/` | 61 spec(s), 214 req(s), 613 scenario(s), 6 example(s), 215 link(s) |
 | **Simulation / Evals** (`simulation`) | Off | — | Off: Lockstep verifies software repositories directly rather than simulating an external system |
 
 **Kinds** (`kinds`):
@@ -215,4 +216,4 @@ flowchart LR
 - `check-layout` — openspec/specs/check-layout/spec.md *(`openspec/specs/check-layout/spec.md`)*
 - `check-maintainability` — openspec/specs/check-maintainability/spec.md *(`openspec/specs/check-maintainability/spec.md`)*
 - `check-seams` — openspec/specs/check-seams/spec.md *(`openspec/specs/check-seams/spec.md`)*
-- *+50 more in `concept.json`*
+- *+51 more in `concept.json`*
