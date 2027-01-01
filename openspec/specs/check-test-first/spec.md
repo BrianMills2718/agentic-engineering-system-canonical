@@ -87,6 +87,24 @@ Source: Brian, 2026-11-11, "i approve single tool desing re d4" (proposals/one-p
 - **WHEN** the check runs
 - **THEN** it prints "pytest could not run" and exits 1
 
+### Requirement: Test-first: The base run keeps installed packages but not the current source
+
+`lockstep check test-first` SHALL run the base-source tests with every import path of the running Python's own installation (including a virtual environment inside the repository), and SHALL NOT import source from the current working tree through an import path under the repository root outside that installation (such as an editable install's path entry).
+
+Source: agent inference from issue 1267 (a repository's own `.venv` was dropped, so pytest could not read pluggy's metadata), fixed for Brian's 2026-12-31 "Lift the pause" on the skipper pin; keeping the editable-install protection is from the same task's instructions.
+
+#### Scenario: Test-first: Packages installed in a virtual environment inside the repository stay importable
+
+- **GIVEN** a new scenario whose test reads an installed package's metadata, run by a Python whose virtual environment sits inside the repository
+- **WHEN** the check runs
+- **THEN** the test finds the package's metadata on the base source, so it is reported as already passing there
+
+#### Scenario: Test-first: An editable install does not load the current source into the base run
+
+- **GIVEN** a new scenario whose test imports a module that exists only in the current tree, run by a Python whose editable install points at the current tree
+- **WHEN** the check runs
+- **THEN** the module cannot be imported on the base source, so the test fails there and the check exits 0
+
 ### Requirement: Test-first: A changed scenario needs a test that fails before the change
 
 `lockstep check test-first --base <rev>` SHALL, for each scenario that both revisions define and whose text differs (runs of whitespace counting as one space; text from an active change's spec delta replacing the spec's), run every test marked for it against the base revision's source, and SHALL report `no-failing-test <scenario id>` and exit 1 when none of them fails there. It SHALL NOT check a scenario that a plan new or different from the base declares on a `Wording-only:` line, by its own ID or its requirement's. Its count line SHALL add `changed=<n>`, the number of changed scenarios checked, and `no_failing_test=<n>`.
