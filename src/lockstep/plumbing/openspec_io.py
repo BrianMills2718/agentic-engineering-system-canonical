@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast, re, tomllib
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -294,23 +295,28 @@ def implements(root: Path) -> list[tuple[str, str]]:
     return [(ident, where) for ident, where, _ in implementers(root)]
 
 
+def iter_test_functions(body: list[ast.stmt], parent: str) -> Iterator[tuple[str, ast.FunctionDef | ast.AsyncFunctionDef]]:
+    """Yield full pytest node IDs under a file or class, excluding functions local to a test."""
+    for node in body:
+        if isinstance(node, ast.ClassDef):
+            yield from iter_test_functions(node.body, f"{parent}::{node.name}")
+        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            yield f"{parent}::{node.name}", node
+
+
 def req_markers(root: Path, existing: bool | None = None) -> list[tuple[str, str, str]]:
     """List `(scenario ID, file:line, test node ID)` for each `@pytest.mark.req("...")` in tests."""
     found = []
     for path in sorted({path for folder in test_dirs(root) for path in folder.rglob("test_*.py")}):
-        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        tree = ast.parse(path.read_bytes(), filename=str(path))  # bytes, so a UTF-8 byte-order mark is accepted
         rel = path.relative_to(root).as_posix()
-        def _visit(body: list[ast.stmt], prefix: str = "") -> None:
-            for node in body:
-                if isinstance(node, ast.ClassDef): _visit(node.body, f"{prefix}{node.name}::"); continue
-                if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)): continue
-                for dec in node.decorator_list:
-                    if (isinstance(dec, ast.Call) and isinstance(dec.func, ast.Attribute) and dec.func.attr == "req"
-                            and dec.args and isinstance(dec.args[0], ast.Constant)):
-                        flag = any(k.arg == "existing" and isinstance(k.value, ast.Constant) and k.value.value is True for k in dec.keywords)
-                        if existing is None or flag == existing:
-                            found.append((str(dec.args[0].value), f"{rel}:{dec.lineno}", f"{rel}::{prefix}{node.name}"))
-        _visit(tree.body)
+        for node_id, node in iter_test_functions(tree.body, rel):
+            for dec in node.decorator_list:
+                if (isinstance(dec, ast.Call) and isinstance(dec.func, ast.Attribute) and dec.func.attr == "req"
+                        and dec.args and isinstance(dec.args[0], ast.Constant)):
+                    flag = any(k.arg == "existing" and isinstance(k.value, ast.Constant) and k.value.value is True for k in dec.keywords)
+                    if existing is None or flag == existing:
+                        found.append((str(dec.args[0].value), f"{rel}:{dec.lineno}", node_id))
     return found
 
 

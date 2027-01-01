@@ -68,7 +68,7 @@ def _fn_calls_spec_examples(fn: ast.FunctionDef | ast.AsyncFunctionDef, sid: str
 
 
 def _file_executes_examples(path: Path, sid: str) -> bool:
-    try: tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"))
+    try: tree = ast.parse(path.read_bytes(), filename=str(path))
     except (OSError, SyntaxError): return False
     env = _const_strings(tree.body)
     for node in ast.walk(tree):
