@@ -13,6 +13,24 @@ are explicitly listed under `docs.decisions_allow_extra` in `lockstep.yaml`.
 
 ## Accepted Decisions
 
+### 2026-12-31 — One editable owner per fact, with a generated project map
+
+- Status: accepted
+- Governs: system-map, system-graph, file-purpose, file-brief, src/aes_addons/system_map/, src/lockstep/checks_domain/status_report.py, src/lockstep/checks_domain/project_docstrings.py
+- Source: Brian, 2026-12-31: "ok i approve all your recommendations. go ahead and implement this in my github repos in the order you think is best" (AES system map)
+
+Use the existing specification, source, test, decision and projection declarations as owners. Compute the reverse links. Keep the operational reason for a separate file in the file or its owning manifest. Use a narrow exception only where the format cannot carry it. Recreating a parallel hand-edited inventory would duplicate every edit.
+
+Give a reader an immediate, bounded brief and a full lookup on demand. Keep stable rules and examples in read-only views. Test results depend on the revision. Start the file-purpose check as advice, observe real mistakes and false alarms, then promote only after a clean pilot. Revisit if agents take longer to reach the correct source or ordinary work needs repeated exemptions.
+
+### 2026-12-31 — Feedback decisions use independent tasks and verified remedies
+
+- Status: accepted
+- Governs: src/aes_addons/feedback_triage/feedback_cases.py, src/aes_addons/feedback_triage/feedback_triage.py, src/aes_addons/feedback_triage/feedback_learning.py, src/lockstep/checks_cli.py, src/lockstep/plumbing/hook_io.py, docs/GOAL.md
+- Source: Brian, 2026-12-31: "ok i approve all your recommendations. go ahead and implement this in my github repos in the order you think is best, starting with fixing the feedback system"
+
+Count repeated interventions as effort. A recommendation to remove a control requires independent work and a review of the cause. Prefer simplifying the existing system. Time-limited enforcement experiments can strengthen a warning, and expire without changing permanent protections. Preserve human review of consequential policy changes.
+
 ### 2026-12-31 — Confirm the worked example and check the delivered result
 
 - Status: accepted
@@ -20,8 +38,9 @@ are explicitly listed under `docs.decisions_allow_extra` in `lockstep.yaml`.
 - Source: Brian, 2026-12-31: "ok i approve all your recommendations. go ahead and implement them in my github repos and fix the earlier PR too"
 - Source: Brian, 2026-12-31: "ok i approve all your recommendations" following the strategy review, including the example below.
 - Source: Brian, 2027-01-01: "Confirm this example on current main" for the updated comparison against 61602ac4. Routine fixes stay autonomous. New user-facing behavior or major strategy requires a confirmed worked example.
+- Source: Brian, 2027-01-01: Delegated the choice to the agent after the three-record example was presented again against main at 3b523ff5. The agent retained all matching records because the command promises every match.
 - Worked example: An export promises all three matches even when only two rows are visible. A passing planning check or a test that ignores a missing row cannot verify delivery. Show that the export returns all three rows. Changing the promise to visible rows only reopens review.
-- Confirmed review: 223bc1e4c952745930315c747feb20eb351e6fc9d33a3323893b48e69ac7a7d4
+- Confirmed review: 82cbb2ca8d2cbc3d097b9d8146ab9c1b987c502e76357d65098ef149514a4945
 - Consequence: A test that reads the example without checking the output can no longer close the plan.
 
 Planning checks report configured findings. Change size informs review scope. Choose a strategy from the outcome, uncertainty and consequences of error. Confirm the outcome and strategy where a choice matters. Preserve safe exploration and settled decisions. Compare recorded results with the agreed example and review the current code and documentation together. A source citation alone cannot establish current agreement. A recorded confirmation identifies the reviewed content and cannot authenticate the person.

@@ -5,7 +5,7 @@ Nothing is stored: "changed" is computed on every run from the two revisions. Th
 `git archive` of `openspec/`, `docs/plans/` and the test files the listed requirements need, into a
 temporary folder; the working tree is not touched and no test is run.
 
-Status: Available (opt-in; off under `profile: lean`); diffs against `origin/main` (skipped when no merge base) and ignores fenced code examples.
+Status: Optional check and CLI reporter under the full profile. It diffs against `origin/main` (skipped when no merge base) and ignores fenced code examples.
 
 Implements: check-changed/changed-a-changed-statement-needs-a-changed-scenario-or-a-wording-only-declaration
 Implements: check-changed/changed-and-test-first-the-base-is-where-the-branch-started
@@ -17,18 +17,23 @@ Implements: check-changed/changed-requirements-that-differ-from-the-base-are-lis
 """
 
 import ast
+import argparse
 from dataclasses import asdict, dataclass, field
 import io
+import json
+import sys
 from pathlib import Path
+from lockstep.plumbing.checks_config import Config
 import re
 import subprocess
 import tarfile
 import tempfile
+import tokenize
 
 from lockstep.checks_domain import check_trace as quotes
 from lockstep.plumbing import checks_config as config
 from lockstep.plumbing.git_io import base_exists as base_exists, compare_with as compare_with, extract as extract
-from lockstep.plumbing.openspec_io import implementers, req_markers
+from lockstep.plumbing.openspec_io import implementers, iter_test_functions, req_markers
 from lockstep.plumbing.openspec_io import Plan, effective_plan, normal, slug
 from lockstep.checks_domain.status_report import CLOSES
 
@@ -199,17 +204,23 @@ def wording_only(plans: list[ChangePlan]) -> dict[str, str]:
     return declared
 
 
-def _function_source(path: Path, name: str) -> str | None:
-    """Return the source of the first function called name in path, decorators included, or None."""
-    if not path.is_file():
-        return None
-    text = path.read_text(encoding="utf-8")
-    lines = text.splitlines()
-    for node in ast.walk(ast.parse(text, filename=str(path))):
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == name:
+def _test_sources(root: Path, paths: list[str]) -> dict[str, str]:
+    """Index source including decorators by full pytest node ID, reading each file once in its Python encoding."""
+    sources = {}
+    for rel in paths:
+        path = root / rel
+        if not path.is_file():
+            continue
+        with path.open("rb") as file:
+            encoding, _ = tokenize.detect_encoding(file.readline)
+            file.seek(0)
+            with io.TextIOWrapper(file, encoding=encoding) as source:
+                text = source.read()
+        lines = text.split("\n")
+        for node_id, node in iter_test_functions(ast.parse(text, filename=str(path)).body, rel):
             start = min([d.lineno for d in node.decorator_list] + [node.lineno])
-            return "\n".join(lines[start - 1: node.end_lineno])
-    return None
+            sources[node_id] = "\n".join(lines[start - 1: node.end_lineno])
+    return sources
 
 
 def _compare(before: Plan, now: Plan) -> list[tuple[str, str, str, bool, list[tuple[str, str]]]]:
@@ -287,6 +298,7 @@ def check(root: Path, base: str) -> Result:
         scenario_ids |= {s for d in diffs for s, p in now.parent.items() if p == d[0]}
         needed = sorted({node.split("::")[0] for ident, _, node in markers if ident in scenario_ids})
         extract(root, start, old, needed)
+        old_tests, current_tests = _test_sources(old, needed), _test_sources(root, needed)
         plans = change_set(root, old, start)
         declared = wording_only(plans)
         links = implementers(root)
@@ -301,10 +313,9 @@ def check(root: Path, base: str) -> Result:
             own = {s for s, p in now.parent.items() if p == ident} | {s for s, _ in scenarios}
             for sid, _, node in markers:
                 if sid in own:
-                    path, name = node.split("::")
-                    before = _function_source(old / path, name)
+                    before = old_tests.get(node)
                     label = "new" if before is None else (
-                        "unchanged" if before == _function_source(root / path, name) else "changed")
+                        "unchanged" if before == current_tests[node] else "changed")
                     item.tests.append({"node": node, "scenario": sid, "label": label})
             item.documents = [{"where": f"{q.path}:{q.line}", "label": "current" if q.state == "current" else "stale"}
                               for q in documents if q.id == ident]
@@ -320,3 +331,43 @@ def check(root: Path, base: str) -> Result:
                 item.findings.append("no-scenario-changed")
             result.requirements.append(item)
     return result
+
+
+def run(root: Path, args: argparse.Namespace, cfg: Config) -> int:
+    """Print each requirement changed since the base (or JSON), its findings and the count line; return the exit status."""
+    result = check(root, args.base)
+    if result.skipped:
+        print(f"RESULT changed skipped=\"{result.skipped}\" exit=0")
+        return 0
+    if args.json:
+        print(json.dumps(result.as_dict(), indent=1))
+    else:
+        for item in result.requirements:
+            tests = ", ".join(f"{t['node']} ({t['label']})" for t in item.tests)
+            print(f"{item.kind:13} {item.id}  ({item.where})")
+            print(f"  {'differs':11} {'; '.join(item.differs)}")
+            print(f"  {'code':11} {', '.join(item.implementers) or '-'}")
+            print(f"  {'tests':11} {tests or '-'}")
+            documents = ", ".join(f"{d['where']} ({d['label']})" for d in item.documents)
+            print(f"  {'documents':11} {documents or '-'}")
+            print(f"  {'plan':11} {', '.join(item.plans) or 'none'}")
+            print(f"  {'size':11} {item.size or '-'}")
+    out = sys.stderr if args.json else sys.stdout
+    for item in result.requirements:
+        named = ", ".join(item.missing_packages)
+        why = f"the planning package it names is not a file: {named}" if named else "no plan naming it has a `Planning package: <path>` line"
+        msgs = {
+            "unplanned": f"unplanned     {item.id}  (no change or plan page added or edited since {args.base} names it)",
+            "no-scenario-changed": f"no-scenario-changed  {item.id}  (the statement changed and no scenario under it is new or different; change a scenario and its test, or add `Wording-only: {item.id}` to the plan)",
+            "no-plan-size": f"no-plan-size  {item.id}  (no plan naming it states its size; add the line `Plan size: small` or `Plan size: full` to {', '.join(item.size_files)})",
+            "no-planning-package": f"no-planning-package  {item.id}  (its plan size is full and {why}; add the line `Planning package: <path>` naming the package file, or state `Plan size: small`)",
+        }
+        for key, msg in msgs.items():
+            if key in item.findings:
+                args.note(item.where, key, item.id)
+                print(msg, file=out)
+    for item in result.requirements:
+        if item.wording_only:
+            print(f"wording-only  {item.id}  ({item.wording_only})", file=out)
+    print("RESULT changed " + " ".join(f"{k}={v}" for k, v in result.counts().items()) + f" exit={int(not result.ok)}")
+    return int(not result.ok)

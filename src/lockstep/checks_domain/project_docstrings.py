@@ -1,6 +1,6 @@
 """Projection: write each requirement's text into the docstrings that implement it, and each plan's coverage into the plan.
 
-Status: Active; syncs requirement text into code docstrings and updates plan status blocks (dead `missing_copies` removed).
+Status: Syncs requirements, selected examples and test references into managed docstrings and updates plan status blocks.
 
 Implements: project-docstrings/a-fixed-planned-file-without-a-plan-copy-is-reported
 Implements: project-docstrings/project-syncs-openspec-capability-index-into-agents-md-markers
@@ -9,15 +9,16 @@ Implements: project-docstrings/status-flows-back-into-the-plan
 """
 
 import ast
+from collections.abc import Callable
 import json
 from pathlib import Path
 import re
 import textwrap
 
 from lockstep.checks_domain.project_facts import ProjectionError, declarations, render, project_facts
-from lockstep.plumbing.config_io import docstring_text_enabled as _docstring_text_enabled, file_index_enabled, wiki_enabled
+from lockstep.plumbing.config_io import load_lockstep_yaml, docstring_text_enabled as _docstring_text_enabled, file_index_enabled, wiki_enabled
 from lockstep.plumbing.markdown_io import sync_agents_specs
-from lockstep.plumbing.openspec_io import source_dirs, read_plan
+from lockstep.plumbing.openspec_io import source_dirs, read_plan, req_markers, test_dirs
 from lockstep.checks_domain.status_report import CLOSES, LINKS_FILE, STATUS_PAGE, Report, links, markdown, plan_files, report
 
 HEADER = "Requirement text (generated):"
@@ -191,10 +192,38 @@ def _source_text(path: Path, text: dict[str, str], root: Path | None = None,
     return result
 
 
+def _examples(root: Path) -> list[str]:
+    cfg = (load_lockstep_yaml(root) or {}).get("project") or {}
+    if not isinstance(cfg, dict):
+        raise ValueError("lockstep.yaml project must be a mapping")
+    selected = cfg.get("docstring_examples", [])
+    if not isinstance(selected, list) or not all(isinstance(i, str) for i in selected):
+        raise ValueError("project.docstring_examples must list accepted scenario IDs")
+    return list(dict.fromkeys(selected))
+
+
+def _inputs(root: Path) -> tuple[dict[str, str], bool]:
+    """Keep lean repos selective. A selected case and its tests share the existing read-only region."""
+    plan = read_plan(root)
+    enabled = _docstring_text_enabled(root)
+    selected = _examples(root)
+    if not selected:
+        return plan.text, enabled
+    text = dict(plan.text) if enabled else {}
+    markers = req_markers(root)
+    for sid in selected:
+        if sid not in plan.parent:
+            raise ValueError(f"Unknown project.docstring_examples scenario {sid}. Choose an accepted spec example.")
+        rid = plan.parent[sid]
+        tests = sorted({node for case, _, node in markers if case == sid})
+        text.setdefault(rid, plan.text[rid])
+        text[rid] += f" Example {sid}: {plan.scenario_text[sid]} Tests: {', '.join(tests) or 'unlinked'}."
+    return text, True
+
+
 def _sync_docstrings(root: Path, only: list[Path] | None = None) -> list[str]:
     """Sync `Requirement text (generated):` docstring blocks from accepted `openspec/specs/` only; return relative paths rewritten."""
-    text = read_plan(root).text
-    write_text = _docstring_text_enabled(root)
+    text, write_text = _inputs(root)
     dirs = [d.resolve() for d in source_dirs(root)]
     targets = ([p.resolve() for p in only if p.suffix == ".py" and p.is_file() and any(p.resolve().is_relative_to(d) for d in dirs)]
                if only is not None else sorted(p for d in source_dirs(root) for p in d.rglob("*.py")))
@@ -235,7 +264,7 @@ def _refresh_docstrings(root: Path, edited: set[Path] | None) -> list[str]:
     if not (root / "openspec" / "specs").is_dir():
         return []
     agents_rewritten = _refresh_agents_specs(root, edited)
-    if edited is None:
+    if edited is None or (_examples(root) and any(p.is_relative_to(d) for d in test_dirs(root) for p in edited)):
         return _sync_docstrings(root) + agents_rewritten
     py_only: list[Path] = []
     for path in edited:
@@ -286,14 +315,15 @@ def _ignored(root: Path, rel: Path) -> bool:
     return done.returncode == 0
 
 
-def project(root: Path, check: bool = False, *, skipped_external: list[str] | None = None) -> list[str]:
+def project(root: Path, check: bool = False, *, skipped_external: list[str] | None = None,
+            link_export: Callable[[Report, Path], dict] = links) -> list[str]:
     """Refresh generated files, or list stale relative paths in check mode.
 
     A source rewrite shifts line numbers. Rebuild status and links after updating docstrings.
     """
-    changed = _project_once(root, check, skipped_external=skipped_external)
+    changed = _project_once(root, check, link_export, skipped_external=skipped_external)
     if not check and any(p.endswith(".py") for p in changed):
-        changed += [p for p in _project_once(root, check) if p not in changed]
+        changed += [p for p in _project_once(root, check, link_export) if p not in changed]
     return changed
 
 
@@ -305,11 +335,11 @@ def _project_facts_only(root: Path, check: bool, updated_agents: str | None, ski
     return project_facts(root, check=check, rendered=rendered)
 
 
-def _project_once(root: Path, check: bool = False, *, skipped_external: list[str] | None = None) -> list[str]:
+def _project_once(root: Path, check: bool, link_export: Callable[[Report, Path], dict], *, skipped_external: list[str] | None = None) -> list[str]:
     """Project sources, plans, status and links in order, returning changed relative paths without writing in check mode."""
     from lockstep.plumbing.layout_io import has_layout
 
-    text = read_plan(root).text
+    text, write_text = _inputs(root)
     updated_agents = sync_agents_specs(root)
     if not text and not has_layout(root) and not wiki_enabled(root) and not file_index_enabled(root):
         return _project_facts_only(root, check, updated_agents, skipped_external)
@@ -321,7 +351,6 @@ def _project_once(root: Path, check: bool = False, *, skipped_external: list[str
     contents: dict[Path, str] = {}
     if updated_agents is not None:
         contents[root / "AGENTS.md"] = updated_agents
-    write_text = _docstring_text_enabled(root)
     for path in sorted(p for d in source_dirs(root) for p in d.rglob("*.py")):
         contents[path] = _source_text(path, text, root, write_text=write_text)
     status = report(root)
@@ -332,7 +361,7 @@ def _project_once(root: Path, check: bool = False, *, skipped_external: list[str
     if page.parent.is_dir() and not (check and _ignored(root, STATUS_PAGE)):
         contents[page] = markdown(coverage)
     if page.parent.is_dir() and not (check and _ignored(root, LINKS_FILE)):
-        contents[root / LINKS_FILE] = json.dumps(links(coverage, root), indent=1) + "\n"
+        contents[root / LINKS_FILE] = json.dumps(link_export(coverage, root), indent=1) + "\n"
     gone = _wiki(root, coverage, contents, check)
     _results_page(root, status, contents, check)
     facts = project_facts(root, check=check, rendered=render(root, contents, skipped_external=skipped_external))

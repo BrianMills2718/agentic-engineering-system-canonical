@@ -82,8 +82,11 @@ flowchart LR
 - **`contract-lock`**: Blocks merges that delete or weaken locked user-contract tests without explicit approval.
 - **`criteria-coverage`**: Checks that every item in a project's `criteria-list.json` is tied to a requirement or explicitly cut.
 - **`edit-guard`**: Stops agents from hand-editing generated files, misplaced docs, or unplanned code files before the edit happens.
+- **`feedback-cases`**: Keep observations separate until the evidence supports a shared cause.
+- **`feedback-learning`**: Compare the human cost of delivering work and decide whether an intervention addresses the cause of a failure.
 - **`feedback-triage`**: Lean zero-daemon local feedback loop (`lockstep feedback review|label|log|close|digest`) that triages non-pass Lockstep and `ship` firings as true catches, p...
-- **`file-brief`**: Optional once-per-session per-file context handover (`guard.file_brief: on | off`, default `off`) that attaches a compact (`<= 600` UTF-8 bytes) reminder of...
+- **`file-brief`**: Optional context handover per file and current set of governing facts (`guard.file_brief: on | off`, default `off`) that attaches a compact (`<= 600` UTF-8 b...
+- **`file-purpose`**: Keep the project navigable while allowing reversible work and legitimate new files.
 - **`hook-telemetry`**: Logs every agent hook decision and timing outside the repo so you can review how often rules fire.
 - **`init-repo`**: Sets up Lockstep (`lockstep.yaml`, git hooks, and editor hooks) in an existing repository without overwriting your files.
 - **`intent-gate`**: Checks that non-trivial proposals record the user's exact request, shortcuts left out, and a cold-read review receipt.
@@ -111,6 +114,8 @@ flowchart LR
 - **`spectrum-project`**: Strict leaf module (`src/aes_addons/semantic_spectrum/spectrum_project.py`) that statically extracts and verifies all 11 Semantic Spectrum rungs from authori...
 - **`starter-template`**: Copier starter template that creates a new Python repository pre-wired with 1-behavior layout, `docs/`, and Lockstep checks.
 - **`status-report`**: Reports which requirements are implemented, tested, and passing at the current commit, and writes `docs/status.md`.
+- **`system-graph`**: Connect file and behavior identities to their declared and observed relationships.
+- **`system-map`**: Find the one place to change a fact and the people, code and checks affected by that change.
 - **`worktree-gitlane`**: Checks whether a git worktree's branch is already merged and safely deletes finished local branches with a restore log.
 - **`worktree-leftovers`**: Finds and cleans up broken leftover folders, stale git locks, and junk-only worktrees under individual safety switches.
 - **`worktree-removal`**: Archives unmerged worktrees safely to git bundles before deleting them and separates regenerable caches from real work.
@@ -125,6 +130,8 @@ flowchart LR
 ## 5. Accepted Decisions & Open Questions
 
 **Recent accepted decisions (`docs/decisions/DECISIONS.md`):**
+- 2026-12-31 — One editable owner per fact, with a generated project map
+- 2026-12-31 — Feedback decisions use independent tasks and verified remedies
 - 2026-12-31 — Confirm the worked example and check the delivered result
 - 2026-12-31 — Whole-repo sweep Wave 2: strict AST Example-Table enforcement, unified quote-aware C4 parser, and AST reverse-dependency test selection
 - 2026-12-31 — Whole-repo sweep Wave 1: fail-closed guard/parser bugfixes, dead-code removal, and `check-trace` / `repo-doctor` refinements
@@ -133,8 +140,6 @@ flowchart LR
 - 2026-12-30 — Single-repo anti-drift enforcement and upward 11-rung Semantic Spectrum projection (`spectrum_project`)
 - 2026-12-30 — Phase 2: Locked Spec-Example Table, executable pytest loader, and Output & Scale review section
 - 2026-12-30 — Phase 1 subtraction: retire dead LLM `plan-fidelity` verifier and unify `lockstep planning check`
-- 2026-12-30 — Core surgical bugfixes, cached budget enforcement, `worktree_cleanup` YAML ban, and faster default `verify` workers
-- 2026-12-30 — Concept referential integrity, fail-closed add-on refresh/boundaries, and `planning check` parity (ChatGPT + Muse Ember sweep)
 
 **Open calls for you (1):**
 - **`Q73`**: Cross-repo drift and shared ecosystem service registry (parked)
@@ -156,7 +161,7 @@ flowchart LR
 | **Architecture** (`architecture`) | Active | `docs/architecture/model.c4` | 7 top component(s), 50 edge(s) |
 | **Behavior Models** (`behavior_models`) | Off | — | Off: Lockstep CLI and hook commands are single-pass runs without multi-step persisted lifecycles |
 | **Interface Contracts** (`interface_contracts`) | Active | `src/lockstep/contracts.py`, `pyproject.toml` | 6 interface contract(s) |
-| **Executable Specs** (`executable_specs`) | Active | `openspec/specs/` | 55 spec(s), 207 req(s), 593 scenario(s), 6 example(s), 208 link(s) |
+| **Executable Specs** (`executable_specs`) | Active | `openspec/specs/` | 60 spec(s), 212 req(s), 609 scenario(s), 6 example(s), 213 link(s) |
 | **Simulation / Evals** (`simulation`) | Off | — | Off: Lockstep verifies software repositories directly rather than simulating an external system |
 
 **Kinds** (`kinds`):
@@ -210,4 +215,4 @@ flowchart LR
 - `check-layout` — openspec/specs/check-layout/spec.md *(`openspec/specs/check-layout/spec.md`)*
 - `check-maintainability` — openspec/specs/check-maintainability/spec.md *(`openspec/specs/check-maintainability/spec.md`)*
 - `check-seams` — openspec/specs/check-seams/spec.md *(`openspec/specs/check-seams/spec.md`)*
-- *+45 more in `concept.json`*
+- *+50 more in `concept.json`*

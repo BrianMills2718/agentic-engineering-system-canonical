@@ -1,12 +1,31 @@
 """Status report: each requirement's implementers, each scenario's tests and whether they passed at this revision, and the IDs each plan has still to close.
 
-Status: Reports current results for functions and class methods alongside active plans. Missing scenarios or incomplete example evidence keep a requirement open.
+Status: Reports current results for functions and class methods alongside active plans. Missing scenarios or incomplete example evidence keep a requirement open. Distinguishes same-name scenarios in v1 links and ignores fenced plan examples.
 
 Implements: status-report/a-plan-closes-requirement-ids-only-when-they-pass
 Implements: status-report/links-show-planned-files-and-exports
 Implements: status-report/status-links-each-requirement-to-its-code-and-tests
 Implements: status-report/status-reads-test-results-from-this-revision
 Implements: status-report/the-docs-site-shows-coverage-at-its-commit
+
+Requirement text (generated):
+    status-report/a-plan-closes-requirement-ids-only-when-they-pass: `lockstep status` SHALL read
+        the `Closes:` line of each plan and OpenSpec change and report each listed ID that is
+        unimplemented, untested or not passing as open for that plan. It SHALL give a requirement or
+        scenario the state `changed, not archived` when an active change's spec delta holds text for
+        it that differs from the spec's (runs of whitespace counting as one space), whatever its
+        tests' results, and SHALL report it as open for a plan that lists it. A linked requirement
+        without scenarios SHALL stay `unverified`. A scenario with an example table and passing
+        tests SHALL stay `unverified` until every example has matching current execution evidence. A
+        failed example SHALL prevent passing. Status and links SHALL recognize the configured task
+        plan (default `docs/planning/task-plan.md`) with an explicit `Closes:` line when it changed
+        on this branch and no changed active OpenSpec proposal takes precedence. Example
+        status-report/open-ids-of-a-plan-are-listed: - **GIVEN** a plan closing an ID that fails and
+        an ID that does not exist - **WHEN** `lockstep status` runs - **THEN** both are listed as
+        open with their state Tests:
+        tests/checks/test_status_report.py::test_a_plan_with_passing_ids_has_none_open,
+        tests/checks/test_status_report.py::test_an_archived_change_drops_out_and_its_ids_still_resolve,
+        tests/checks/test_status_report.py::test_open_ids_of_a_plan_are_listed.
 """
 
 import argparse
@@ -154,7 +173,7 @@ def _results(root: Path) -> tuple[dict[tuple[str, str], str] | None, str]:
 
 
 def _test_state(node: str, outcomes: dict[tuple[str, str], str]) -> str:
-    """Return the outcome of a test node ID such as `tests/test_mod.py::test_works`."""
+    """Return the outcome of a test node ID such as `tests/test_mod.py::test_works` or `...::TestX::test_works`."""
     return outcomes.get(junit_key(node), NOT_RUN)
 
 
@@ -310,9 +329,10 @@ def links(result: Report, root: Path | None = None) -> dict:
 
     _add_requirement_links(result, node, link)
     for ident, row in result.scenarios.items():
-        scenario = node(ident, "scenario", row.where)
+        # Preserve established v1 addresses. Only a colliding example needs a qualified address.
+        scenario = node(f"scenario:{ident}" if ident in nodes else ident, "scenario", row.where)
         if row.requirement:
-            link(node(row.requirement, "requirement", row.where), ident)
+            link(node(row.requirement, "requirement", row.where), scenario["id"])
         for test, where in zip(row.links, row.files, strict=True):
             path, line = _place(where)
             link(scenario, test)

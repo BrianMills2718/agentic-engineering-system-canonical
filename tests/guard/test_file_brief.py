@@ -149,3 +149,68 @@ def test_file_brief_emits_once_per_session_respects_cap_and_denials(tmp_path: Pa
     # Verify JSON serialization of dedupe state stays valid and bounded.
     seen_file = next((tmp_path / "logs").rglob("file-brief-seen.json"))
     assert isinstance(json.loads(seen_file.read_text(encoding="utf-8")), list)
+
+
+@pytest.mark.req("file-brief/file-context-follows-current-rules-across-formats")
+def test_brief_follows_rules_across_formats_and_same_session_changes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from lockstep.guard_domain.file_brief import brief_for_edit
+    from lockstep.plumbing.openspec_io import implementers
+
+    monkeypatch.setenv("LOCKSTEP_LOG_DIR", str(tmp_path / "logs"))
+    root = _setup_repo(tmp_path)
+    (root / "pyproject.toml").write_text('[tool.lockstep]\ncomment_sources = ["copier.yml", "src/templates"]\n')
+    requirement = "app/parse-input-through-one-gateway"
+    copier = root / "copier.yml"
+    copier.write_text(f"# Implements: {requirement}\n", encoding="utf-8")
+    (root / "src/templates").mkdir()
+    template = root / "src/templates/a.py.jinja"
+    template.write_text(f"{{# Implements: {requirement} #}}\n{{{{ invalid_python }}}}", encoding="utf-8")
+    spec = root / "openspec/specs/app/spec.md"
+    spec.write_text(spec.read_text() + "\n#### Scenario: Example\n\n- **THEN** first result\n", encoding="utf-8")
+    (root / "tests").mkdir()
+    test = root / "tests/test_app.py"
+    test.write_text('@pytest.mark.req("app/example")\ndef test_example(): pass\n', encoding="utf-8")
+
+    def visit(path: Path) -> str:
+        return brief_for_edit(root, path, path.relative_to(root).as_posix(), session_id="same") or ""
+
+    for path in (copier, template):
+        assert implementers(root, only=path) == [m for m in implementers(root) if m[1] == f"{path.relative_to(root).as_posix()}:1"]
+    for path in (copier, template, spec, test, root / "src/app.py"):
+        brief = visit(path)
+        assert requirement in brief and "first result" in brief
+        assert not visit(path)
+    original = spec.read_text()
+    spec.write_text(original + "\n#### Scenario: Sibling\n\n- **THEN** sibling result\n")
+    assert not visit(test)
+    test.write_text(test.read_text().replace("app/example", "app/sibling"))
+    focused = visit(test)
+    assert "sibling result" in focused and "first result" not in focused
+    spec.write_text(original + "\n### Requirement: Unrelated\n\nSHALL leave this alone.\n")
+    assert not visit(copier)
+    spec.write_text(original.replace("first result", "changed result"))
+    assert "changed result" in visit(copier)
+    assert not visit(copier)
+    spec.write_text(original)
+    assert requirement in visit(copier)  # reverting the change also replaces the last context
+    spec.write_text(original.replace("via one gateway", "via a dedicated gateway"))
+    assert requirement in visit(copier)
+    assert requirement in visit(root / "src/app.py")
+    assert not visit(root / "src/app.py")
+    decisions = root / "docs/decisions/DECISIONS.md"
+    decisions.write_text(decisions.read_text(encoding="utf-8").replace("behind one gateway", "behind the new gateway"), encoding="utf-8")
+    assert "Use single gateway" in visit(root / "src/app.py")
+    assert not visit(copier)
+    delta = root / "openspec/changes/next/specs/app/spec.md"
+    delta.parent.mkdir(parents=True)
+    delta.write_text(original.replace("first result", "pending result"))
+    assert "pending result" in visit(copier)
+    assert "pending result" in visit(delta)
+    assert not visit(copier)
+
+    names = [f"app/action-{n}-" + "x" * 70 for n in range(20)]
+    copier.write_text("# Implements: " + ", ".join(names) + "\n")
+    brief = visit(copier)
+    assert len(brief.encode()) <= MAX_BRIEF_BYTES
+    assert "20 requirements" in brief and "lockstep map copier.yml" in brief
+    assert 0 < sum(name in brief for name in names) == brief.count("app/action-")

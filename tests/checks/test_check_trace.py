@@ -25,6 +25,15 @@ def test_overlapping_test_folders_do_not_duplicate_markers(repo):
     write(repo, "checks/nested/test_core.py", TEST)
     assert len(req_markers(repo)) == 1
 
+
+@pytest.mark.req("check-trace/trace-configured-test-folders-feed-trace")
+def test_a_test_file_with_a_utf8_byte_order_mark_is_read(repo):
+    from lockstep.plumbing.openspec_io import req_markers
+    (repo / "tests").mkdir(exist_ok=True)
+    body = 'import pytest\n\n@pytest.mark.req("core/it-works")\ndef test_it():\n    pass\n'
+    (repo / "tests/test_bom.py").write_bytes(b"\xef\xbb\xbf" + body.encode())
+    assert [node for _, _, node in req_markers(repo)] == ["tests/test_bom.py::test_it"]
+
 IMPL = '''
     """Core module.
 
@@ -243,7 +252,7 @@ def test_trace_refuses_unexecuted_scenario_example_table_and_passes_when_loaded(
     bad = check(r)
     assert [f.kind for f in bad] == ["unexecuted-example"] and bad[0].id == "demo/handles-edge-cases"
 
-    write(r, "tests/test_demo.py", (
+    example = write(r, "tests/test_demo.py", (
         'import pytest\nfrom lockstep.checks.plugin import spec_examples\n'
         '@pytest.mark.req("demo/handles-edge-cases")\n'
         'def test_loaded(): assert spec_examples("demo/handles-edge-cases")\n'
@@ -255,6 +264,9 @@ def test_trace_refuses_unexecuted_scenario_example_table_and_passes_when_loaded(
         actual = ", ".join(f.kind for f in findings) or "0"
         record_example_result(sid, ex.case, actual, expected=ex.expected)
         assert actual == ex.expected
+
+    example.write_bytes(b"\xef\xbb\xbf" + example.read_bytes())
+    assert check(r) == []
 
     # Negative controls: comments, docstrings, accidental expected-value substrings, and wrong scenario IDs must NOT pass.
     for fake_test in (
