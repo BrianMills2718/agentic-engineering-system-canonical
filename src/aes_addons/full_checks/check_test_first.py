@@ -1,13 +1,14 @@
 """Test-first check: a test for a scenario new since the base revision must fail on the base source,
 and a scenario whose text changed needs at least one test that fails there.
 
-Status: Available (opt-in; off under `profile: lean`); runs pytest against merge-base tree in a temporary worktree.
+Status: Available (opt-in; off under `profile: lean`); runs pytest against merge-base tree in a temporary worktree, keeping the running Python's installed packages (even a `.venv` inside the repository) while dropping other in-repository import paths.
 
 Implements: check-test-first/test-first-a-changed-scenario-needs-a-test-that-fails-before-the-change
 Implements: check-test-first/test-first-a-missing-base-revision-is-reported-not-crashed
 Implements: check-test-first/test-first-a-test-run-that-cannot-start-fails-the-check
 Implements: check-test-first/test-first-new-scenario-tests-fail-before-the-change
 Implements: check-test-first/test-first-tests-for-existing-behavior-are-exempt-and-counted
+Implements: check-test-first/test-first-the-base-run-keeps-installed-packages-but-not-the-current-source
 """
 
 from dataclasses import dataclass, field
@@ -126,8 +127,10 @@ def check(root: Path, base: str) -> Result:
         report = old / "report.xml"
         paths = [old / d.relative_to(root) for d in [*source_dirs(root), *test_dirs(root)]]
         env = {**os.environ, "PYTHONPATH": os.pathsep.join(str(p) for p in paths)}
-        # An editable install's .pth would load a package new since base from the current tree: drop its paths.
-        drop = f"import sys, pytest; sys.path[:] = [p for p in sys.path if not p.startswith({str(root.resolve()) + os.sep!r})]"
+        # An editable install's .pth would load a package new since base from the current tree: drop its paths,
+        # but keep the interpreter's own installation (a .venv inside the repository holds pytest's plugins).
+        inside = f"p.startswith({str(root.resolve()) + os.sep!r}) and not p.startswith(sys.prefix + os.sep)"
+        drop = f"import os, sys, pytest; sys.path[:] = [p for p in sys.path if not ({inside})]"
         try:
             ran = subprocess.run(
                 [sys.executable, "-c", f"{drop}; sys.exit(pytest.main(sys.argv[1:]))", "-p", "no:cacheprovider", f"--junitxml={report}", *to_run],
