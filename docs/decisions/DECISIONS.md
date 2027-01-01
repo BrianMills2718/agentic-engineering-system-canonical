@@ -26,6 +26,14 @@ are explicitly listed under `docs.decisions_allow_extra` in `lockstep.yaml`.
 
 Planning checks report configured findings. Change size informs review scope. Choose a strategy from the outcome, uncertainty and consequences of error. Confirm the outcome and strategy where a choice matters. Preserve safe exploration and settled decisions. Compare recorded results with the agreed example and review the current code and documentation together. A source citation alone cannot establish current agreement. A recorded confirmation identifies the reviewed content and cannot authenticate the person.
 
+### 2026-12-31 — Feedback decisions use independent tasks and verified remedies
+
+- Status: accepted
+- Governs: src/aes_addons/feedback_triage/feedback_cases.py, src/aes_addons/feedback_triage/feedback_triage.py, src/aes_addons/feedback_triage/feedback_learning.py, src/lockstep/checks_cli.py, src/lockstep/plumbing/hook_io.py, docs/GOAL.md
+- Source: Brian, 2026-12-31: "ok i approve all your recommendations. go ahead and implement this in my github repos in the order you think is best, starting with fixing the feedback system"
+
+Count repeated interventions as effort. A recommendation to remove a control requires independent work and a review of the cause. Prefer simplifying the existing system. Time-limited enforcement experiments can strengthen a warning, and expire without changing permanent protections. Preserve human review of consequential policy changes.
+
 ### 2026-12-31 — Whole-repo sweep Wave 2: strict AST Example-Table enforcement, unified quote-aware C4 parser, and AST reverse-dependency test selection
 
 - Status: accepted

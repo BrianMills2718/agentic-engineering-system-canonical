@@ -79,7 +79,28 @@ checks:
   docmeta: off    # skipped
 ```
 
-Other CLI commands: `lockstep doctor [--json] [--online]`, `lockstep upgrade [--ref SHA] [--check]`, `lockstep planning <status|check [--render]>`, `lockstep status [--parts|--json|--md]`, `lockstep show <file>`, `lockstep pre-push`, `lockstep seams scaffold`, `lockstep telemetry --days 7`, `lockstep feedback <review|label|log|close|digest>`, `lockstep spectrum <check|terms>`, `lockstep plan-review <render|check>`, and `ship-ruleset`.
+Other CLI commands: `lockstep doctor [--json] [--online]`, `lockstep upgrade [--ref SHA] [--check]`, `lockstep planning <status|check [--render]>`, `lockstep status [--parts|--json|--md]`, `lockstep show <file>`, `lockstep pre-push`, `lockstep seams scaffold`, `lockstep telemetry --days 7`, `lockstep feedback <review|label|log|close|digest|learn|outcome|results>`, `lockstep spectrum <check|terms>`, `lockstep plan-review <render|check>`, and `ship-ruleset`.
+
+## Decide whether a check helps
+
+Set `LOCKSTEP_TASK_ID` once for the work being delivered, such as an issue URL. Use the same value across retries and repositories for that task. Clear it before starting unrelated work. Keep the ID free of private data. The feedback log stays local.
+
+1. Run `lockstep feedback review --json` to see findings, targets and source lines. A warning that becomes a block on the same task remains the same case. Historical labels covering an entire check cannot dismiss a new case.
+2. Use `lockstep feedback label "<key>" false_alarm --reason "fixture outside the delivery" --evidence "tests/test_import.py:34"`. Use `true_catch` for a real defect and `paperwork` for a requirement met without improving the result. Add `--task-id` for a known but unrecorded task, `--cause` for a supported explanation and `--fix` for a remedy. A new label replaces that case's assessment.
+3. Run `lockstep feedback digest --days 30` when reviewing controls. [The decision criteria](docs/GOAL.md) use one vote per distinct task per check. Only tasks first observed in the window count. The digest also links evidence for causes that recur after closure. Unidentified cases, conflicting judgments and missing evidence stay out of the rate. Review the original observations before changing any rule.
+4. Link related cases across repositories with `lockstep feedback learn --incident "<key>" --incident "<item-id>" --cause "fixture classified as shipped input" --action simplify --change "read the packaging manifest" --evidence "build.log:12"`. Prefer removing redundant work. Use `--stage provisional` for an urgent safeguard. For `--stage verified`, cite separate `--original`, `--ordinary` and `--preserved` checks. Explain why a simpler change failed with `--simpler` for other actions. The reviewer must inspect the evidence.
+5. To compare a proposed change, record each task once with `lockstep feedback outcome --comparison docs-1 --cohort baseline --repo demo --task issue-72 --goal "fix import" --strategy "warn" --result "imported" --evidence "build.log:12" --delivery-minutes 32 --correction-minutes 2 --violations 0 --avoidable-minutes 4 --maintenance-minutes 1`. Omit unknown measurements. For shared work, use a globally unique task ID and record one whole-task observation. A later entry for the same comparison and task replaces the earlier measurement across repositories. Repeat for distinct tasks with `--cohort trial` and inspect `lockstep feedback results --comparison docs-1`. Compare similar work and inspect outliers. Differences alone do not establish cause.
+
+An optional trial in `lockstep.yaml` can temporarily make a warning block. Set a decision date and remove the entry to end the trial early. On the stated date at 00:00 UTC the check resumes warning. Checks configured as blocking or off keep their existing behavior. The digest flags trials due for review, even if none of their checks failed. Include the trial period in the lookback window. No feedback command changes configuration.
+
+```yaml
+checks:
+  docs: warn
+addons:
+  feedback-triage:
+    trials:
+      docs: {id: docs-1, until: 2027-02-01}
+```
 
 ## Project source-owned facts
 

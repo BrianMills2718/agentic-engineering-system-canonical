@@ -1988,6 +1988,14 @@
       "summary": "Stops agents from hand-editing generated files, misplaced docs, or unplanned code files before the edit happens."
     },
     {
+      "name": "feedback-cases",
+      "summary": "Keep observations separate until the evidence supports a shared cause."
+    },
+    {
+      "name": "feedback-learning",
+      "summary": "Compare the human cost of delivering work and decide whether an intervention addresses the cause of a failure."
+    },
+    {
       "name": "feedback-triage",
       "summary": "Lean zero-daemon local feedback loop (`lockstep feedback review|label|log|close|digest`) that triages non-pass Lockstep and `ship` firings as true catches, p..."
     },
@@ -2141,6 +2149,7 @@
   ],
   "decisions": [
     "2026-12-31 — Confirm the worked example and check the delivered result",
+    "2026-12-31 — Feedback decisions use independent tasks and verified remedies",
     "2026-12-31 — Whole-repo sweep Wave 2: strict AST Example-Table enforcement, unified quote-aware C4 parser, and AST reverse-dependency test selection",
     "2026-12-31 — Whole-repo sweep Wave 1: fail-closed guard/parser bugfixes, dead-code removal, and `check-trace` / `repo-doctor` refinements",
     "2026-12-30 — Enforce empty-section justifications (`not_applicable`) on Concept pages and support simultaneous Workflow + Pipeline views",
@@ -2148,8 +2157,7 @@
     "2026-12-30 — Single-repo anti-drift enforcement and upward 11-rung Semantic Spectrum projection (`spectrum_project`)",
     "2026-12-30 — Phase 2: Locked Spec-Example Table, executable pytest loader, and Output & Scale review section",
     "2026-12-30 — Phase 1 subtraction: retire dead LLM `plan-fidelity` verifier and unify `lockstep planning check`",
-    "2026-12-30 — Core surgical bugfixes, cached budget enforcement, `worktree_cleanup` YAML ban, and faster default `verify` workers",
-    "2026-12-30 — Concept referential integrity, fail-closed add-on refresh/boundaries, and `planning check` parity (ChatGPT + Muse Ember sweep)"
+    "2026-12-30 — Core surgical bugfixes, cached budget enforcement, `worktree_cleanup` YAML ban, and faster default `verify` workers"
   ],
   "your_calls": [
     {
@@ -2585,8 +2593,8 @@
         "sources": [
           "openspec/specs/"
         ],
-        "count": 55,
-        "summary": "55 spec(s), 207 req(s), 593 scenario(s), 6 example(s), 208 link(s)",
+        "count": 57,
+        "summary": "57 spec(s), 209 req(s), 597 scenario(s), 6 example(s), 210 link(s)",
         "items": [
           {
             "name": "boundary-guard",
@@ -2701,6 +2709,18 @@
             "kind": "spec",
             "detail": "openspec/specs/edit-guard/spec.md",
             "source": "openspec/specs/edit-guard/spec.md"
+          },
+          {
+            "name": "feedback-cases",
+            "kind": "spec",
+            "detail": "openspec/specs/feedback-cases/spec.md",
+            "source": "openspec/specs/feedback-cases/spec.md"
+          },
+          {
+            "name": "feedback-learning",
+            "kind": "spec",
+            "detail": "openspec/specs/feedback-learning/spec.md",
+            "source": "openspec/specs/feedback-learning/spec.md"
           },
           {
             "name": "feedback-triage",

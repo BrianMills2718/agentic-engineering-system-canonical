@@ -85,6 +85,28 @@ def test_test_that_already_passed_is_reported(repo):
     assert not result.ok
 
 
+CLASS_GREET_TEST = '''
+    import pytest
+    from pkg.core import greet
+
+    class TestGreet:
+        @pytest.mark.req("core/it-also-greets")
+        def test_greets(self):
+            assert greet() == "hello"
+'''
+
+
+@pytest.mark.req("check-test-first/test-first-test-that-already-passed-is-reported")
+def test_test_method_in_a_class_that_already_passed_is_reported(repo):
+    make_base(repo)
+    write(repo, "openspec/specs/core/spec.md", NEW_SPEC)
+    write(repo, "tests/test_greet.py", CLASS_GREET_TEST)
+    commit_all(repo, "add scenario")
+    result = check(repo, base="HEAD~1")
+    assert result.passed_before == ["tests/test_greet.py::TestGreet::test_greets"]
+    assert not result.ok
+
+
 @pytest.mark.req("check-test-first/test-first-test-that-failed-before-passes-the-check")
 def test_test_that_failed_before_passes_the_check(repo):
     make_base(repo)

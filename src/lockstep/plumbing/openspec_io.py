@@ -340,6 +340,15 @@ def _const_strings(body: list[ast.stmt]) -> dict[str, str]:
     return {t.id: s.value.value for s in body if isinstance(s, ast.Assign) and isinstance(s.value, ast.Constant) and isinstance(s.value.value, str) for t in s.targets if isinstance(t, ast.Name)}
 
 
+def iter_test_functions(body: list[ast.stmt], parent: str) -> Iterator[tuple[str, ast.FunctionDef | ast.AsyncFunctionDef]]:
+    """Yield full pytest node IDs under a file or class, excluding functions local to a test."""
+    for node in body:
+        if isinstance(node, ast.ClassDef):
+            yield from iter_test_functions(node.body, f"{parent}::{node.name}")
+        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            yield f"{parent}::{node.name}", node
+
+
 def _calls(tree: ast.AST, name: str) -> Iterator[ast.Call]:
     for node in ast.walk(tree):
         if isinstance(node, ast.Call) and (getattr(node.func, "attr", None) or getattr(node.func, "id", None)) == name:
