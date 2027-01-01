@@ -10,6 +10,8 @@ Tracked files grouped by area, with one-line summaries (and top-level Python exp
 | --- | --- |
 | [src/aes_addons/__init__.py](../../src/aes_addons/__init__.py) | Switchable AES add-ons: each folder is one add-on with its own settings under `addons:` in the AES settings file. |
 | [src/aes_addons/feedback_triage/__init__.py](../../src/aes_addons/feedback_triage/__init__.py) | Feedback triage add-on: catch/false-alarm telemetry triage and local provenanced feedback queue. |
+| [src/aes_addons/feedback_triage/feedback_cases.py](../../src/aes_addons/feedback_triage/feedback_cases.py) | Read check, hook and ship observations without transferring reviews across unrelated findings. · Exports: `scan`, `summarize`, `run_check` |
+| [src/aes_addons/feedback_triage/feedback_learning.py](../../src/aes_addons/feedback_triage/feedback_learning.py) | Compare delivery costs and review the causes of related incidents across repositories. · Exports: `register` |
 | [src/aes_addons/feedback_triage/feedback_triage.py](../../src/aes_addons/feedback_triage/feedback_triage.py) | Offline feedback triage (`lockstep feedback review\|label\|log\|close\|digest`) for telemetry and local feedback items. |
 | [src/aes_addons/full_checks/__init__.py](../../src/aes_addons/full_checks/__init__.py) | Opt-in profile:full checks (`changed`, `test-first`, `suppressions`, `docmeta`, `instructions`, `core-model`). |
 | [src/aes_addons/full_checks/check_changed.py](../../src/aes_addons/full_checks/check_changed.py) | Changed check: requirements whose text differs from a base revision, with their code, tests and plan. · Exports: `ChangePlan`, `Item`, `Result`, `change_set`, `wording_only`, `check` |
@@ -112,6 +114,8 @@ Tracked files grouped by area, with one-line summaries (and top-level Python exp
 | --- | --- |
 | [tests/addons/test_boundary_guard.py](../../tests/addons/test_boundary_guard.py) | Tests for `boundary-guard` add-on (`lockstep boundaries check`). |
 | [tests/addons/test_concept_page.py](../../tests/addons/test_concept_page.py) | Tests for `concept-page` add-on (`lockstep concept render\|check`). |
+| [tests/aes_addons/test_feedback_cases.py](../../tests/aes_addons/test_feedback_cases.py) | Negative controls for case identity, independence and reversible trials. |
+| [tests/aes_addons/test_feedback_learning.py](../../tests/aes_addons/test_feedback_learning.py) | Exercise task measures and cause review through the public feedback CLI with isolated logs. |
 | [tests/aes_addons/test_feedback_triage.py](../../tests/aes_addons/test_feedback_triage.py) | Tests for `src/aes_addons/feedback_triage/feedback_triage.py` (`lockstep feedback`). |
 | [tests/aes_addons/test_plan_contract.py](../../tests/aes_addons/test_plan_contract.py) | Tests for `aes_addons.plan_fidelity.plan_contract` (config validation, failure modes, offline line threshold). |
 | [tests/aes_addons/test_plan_review.py](../../tests/aes_addons/test_plan_review.py) | Tests for `src/aes_addons/semantic_spectrum/plan_review.py` (`lockstep plan-review`). |
@@ -209,6 +213,7 @@ Tracked files grouped by area, with one-line summaries (and top-level Python exp
 | [docs/planning/task-plan.md](../planning/task-plan.md) | Task Plan |
 | [docs/planning/trace-accepted.txt](../planning/trace-accepted.txt) | Text file |
 | [openspec/changes/archive/.gitkeep](../../openspec/changes/archive/.gitkeep) | Repository file |
+| [openspec/changes/feedback-evidence/proposal.md](../../openspec/changes/feedback-evidence/proposal.md) | Assess controls using distinct work and verified outcomes |
 | [openspec/config.yaml](../../openspec/config.yaml) | OpenSpec schema configuration for specification-driven changes in this repository. |
 | [openspec/specs/.gitkeep](../../openspec/specs/.gitkeep) | Repository file |
 | [openspec/specs/boundary-guard/spec.md](../../openspec/specs/boundary-guard/spec.md) | Mechanically enforces declarative conceptual boundary allowlists declared in `lockstep.yaml` (such as single external notification or API gateways) across... |
@@ -230,6 +235,8 @@ Tracked files grouped by area, with one-line summaries (and top-level Python exp
 | [openspec/specs/contract-lock/spec.md](../../openspec/specs/contract-lock/spec.md) | Blocks merges that delete or weaken locked user-contract tests without explicit approval. |
 | [openspec/specs/criteria-coverage/spec.md](../../openspec/specs/criteria-coverage/spec.md) | Checks that every item in a project's `criteria-list.json` is tied to a requirement or explicitly cut. |
 | [openspec/specs/edit-guard/spec.md](../../openspec/specs/edit-guard/spec.md) | Stops agents from hand-editing generated files, misplaced docs, or unplanned code files before the edit happens. |
+| [openspec/specs/feedback-cases/spec.md](../../openspec/specs/feedback-cases/spec.md) | Keep observations separate until the evidence supports a shared cause. |
+| [openspec/specs/feedback-learning/spec.md](../../openspec/specs/feedback-learning/spec.md) | Compare the human cost of delivering work and decide whether an intervention addresses the cause of a failure. |
 | [openspec/specs/feedback-triage/spec.md](../../openspec/specs/feedback-triage/spec.md) | Lean zero-daemon local feedback loop (`lockstep feedback review\|label\|log\|close\|digest`) that triages non-pass Lockstep and `ship` firings as true catches... |
 | [openspec/specs/file-brief/spec.md](../../openspec/specs/file-brief/spec.md) | Optional once-per-session per-file context handover (`guard.file_brief: on \| off`, default `off`) that attaches a compact (`<= 600` UTF-8 bytes) reminder of... |
 | [openspec/specs/hook-telemetry/spec.md](../../openspec/specs/hook-telemetry/spec.md) | Logs every agent hook decision and timing outside the repo so you can review how often rules fire. |

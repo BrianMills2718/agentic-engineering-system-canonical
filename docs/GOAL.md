@@ -49,7 +49,7 @@ The settled core design ([DECISIONS.md](decisions/DECISIONS.md)) is a **3-part l
 
 Passing linkage or structural checks proves mechanism correctness, not outcome lift. The system (or any individual check/guard) fails to justify its upkeep if:
 - Agents still repeatedly violate accepted requirements present in code/docs or require comparable/higher human corrective minutes than ordinary agentic coding.
-- Any individual check or guard produces `0` real catches across at least `20` firings over an active exposure window (`>= 7` days and `>= 10` substantive tasks), or exceeds a `30%` false-alarm rate — in which case that check moves to `off` or `warn`, or is removed.
+- Review a control for simplification, warning mode or retirement after at least 7 observed days and 10 independently reviewed tasks for that rule, when it catches no real defect across at least 20 reviewed tasks or its false-alarm rate exceeds 30%. Count a task once. Retries measure effort. Keep unidentified, disputed and incomplete cases visible outside the rate. A recommendation never changes enforcement by itself.
 
 Source: Brian, 2026-11-06; [Truth lives where it is edited](decisions/DECISIONS.md#2026-10-10--truth-lives-where-it-is-edited); honest benchmark status and thresholds in [arc42.md](architecture/arc42.md#11-risks-honest-benchmark-status-and-technical-debt) and [REVIEW_BRIEF.md](REVIEW_BRIEF.md).
 
