@@ -386,27 +386,26 @@ def _links_table(fn: ast.FunctionDef | ast.AsyncFunctionDef, sid: str, module: a
     return False
 
 
+def _test_paths(root: Path, only: Path | None) -> list[Path]:
+    if only is not None:
+        return [only] if only.match("test_*.py") and any(only.is_relative_to(d) for d in test_dirs(root)) else []
+    return sorted({p for folder in test_dirs(root) for p in folder.rglob("test_*.py")})
+
+
 def _scan_tests(root: Path, existing: bool | None = None, tables: set[str] | None = None, *, only: Path | None = None) -> tuple[list[tuple[str, str, str]], list[tuple[str, str]], set[str]]:
     """Collect test markers and, for trace, invalid parameter marks and example links in the same parse."""
     found, linked = [], set()
     invalid: list[tuple[str, str]] = []
-    if only is not None and (not only.match("test_*.py") or not any(only.is_relative_to(d) for d in test_dirs(root))):
-        return found, invalid, linked
-    paths = [only] if only is not None else sorted({p for folder in test_dirs(root) for p in folder.rglob("test_*.py")})
-    for path in paths:
+    for path in _test_paths(root, only):
         tree = ast.parse(path.read_bytes(), filename=str(path))
         rel = path.relative_to(root).as_posix()
-        def visit(body: list[ast.stmt], prefix: str = "") -> None:
-            for node in body:
-                if isinstance(node, ast.ClassDef): visit(node.body, f"{prefix}{node.name}::")
-                if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)): continue
-                for sid, dec in _req_calls(node.decorator_list):
-                    flag = any(k.arg == "existing" and isinstance(k.value, ast.Constant) and k.value.value is True for k in dec.keywords)
-                    if existing is None or flag == existing:
-                        found.append((sid, f"{rel}:{dec.lineno}", f"{rel}::{prefix}{node.name}"))
-                    if tables and sid in tables and _links_table(node, sid, tree):
-                        linked.add(sid)
-        visit(tree.body)
+        for node_id, node in iter_test_functions(tree.body, rel):
+            for sid, dec in _req_calls(node.decorator_list):
+                flag = any(k.arg == "existing" and isinstance(k.value, ast.Constant) and k.value.value is True for k in dec.keywords)
+                if existing is None or flag == existing:
+                    found.append((sid, f"{rel}:{dec.lineno}", node_id))
+                if tables and sid in tables and _links_table(node, sid, tree):
+                    linked.add(sid)
         if tables is not None:
             invalid.extend((sid, f"{rel}:{dec.lineno}") for call in _calls(tree, "param") for k in call.keywords
                            if k.arg == "marks" for sid, dec in _req_calls(ast.walk(k.value)))
