@@ -90,7 +90,7 @@ def _tracked_files(root: Path) -> list[str]:
 
 def _py_summary(text: str) -> str:
     try:
-        doc = ast.get_docstring(ast.parse(text))
+        doc = ast.get_docstring(ast.parse(text.removeprefix("\ufeff")))
     except SyntaxError:
         return ""
     return _first_sentence(doc.splitlines()[0]) if doc else ""
@@ -152,7 +152,7 @@ _FILE_GROUPS = ("Source Code", "Tests", "Documentation", "Scripts & Data", "Conf
 
 def _py_exports(text: str, limit: int = 6) -> str:
     try:
-        tree = ast.parse(text)
+        tree = ast.parse(text.removeprefix("\ufeff"))
     except SyntaxError:
         return ""
     names = [n.name for n in tree.body if isinstance(n, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)) and not n.name.startswith("_") and n.name != "main"]

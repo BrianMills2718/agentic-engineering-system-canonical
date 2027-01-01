@@ -159,7 +159,7 @@ def _facts(path: str, text: str, known: set[str], modules: dict[str, str],
     """Read local responsibility and direct dependencies from the same parse."""
     if path.endswith(".py"):
         try:
-            tree = ast.parse(text)
+            tree = ast.parse(text.removeprefix("\ufeff"))
         except SyntaxError:
             return "", {}, False
         doc = ast.get_docstring(tree)

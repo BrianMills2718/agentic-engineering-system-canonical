@@ -49,7 +49,7 @@ def _rel_link(root: Path, from_page: Path, target_rel: str, label: str | None = 
 def extract_docstring_status(path: Path) -> str:
     """Extract a concise single-line `Status:` note from a Python file's module docstring, or `""`."""
     try:
-        doc = ast.get_docstring(ast.parse(path.read_text(encoding="utf-8", errors="replace")))
+        doc = ast.get_docstring(ast.parse(path.read_text(encoding="utf-8-sig", errors="replace")))
     except (OSError, SyntaxError):
         return ""
     if not doc:
