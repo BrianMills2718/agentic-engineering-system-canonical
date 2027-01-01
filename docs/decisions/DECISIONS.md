@@ -26,6 +26,16 @@ are explicitly listed under `docs.decisions_allow_extra` in `lockstep.yaml`.
 
 Planning checks report configured findings. Change size informs review scope. Choose a strategy from the outcome, uncertainty and consequences of error. Confirm the outcome and strategy where a choice matters. Preserve safe exploration and settled decisions. Compare recorded results with the agreed example and review the current code and documentation together. A source citation alone cannot establish current agreement. A recorded confirmation identifies the reviewed content and cannot authenticate the person.
 
+### 2026-12-31 — One editable owner per fact, with a generated project map
+
+- Status: accepted
+- Governs: system-map, system-graph, file-purpose, file-brief, src/aes_addons/system_map/, src/lockstep/checks_domain/status_report.py, src/lockstep/checks_domain/project_docstrings.py
+- Source: Brian, 2026-12-31: "ok i approve all your recommendations. go ahead and implement this in my github repos in the order you think is best" (AES system map)
+
+Use the existing specification, source, test, decision and projection declarations as owners. Compute the reverse links. Keep the operational reason for a separate file in the file or its owning manifest. Use a narrow exception only where the format cannot carry it. Recreating a parallel hand-edited inventory would duplicate every edit.
+
+Give a reader an immediate, bounded brief and a full lookup on demand. Keep stable rules and examples in read-only views. Test results depend on the revision. Start the file-purpose check as advice, observe real mistakes and false alarms, then promote only after a clean pilot. Revisit if agents take longer to reach the correct source or ordinary work needs repeated exemptions.
+
 ### 2026-12-31 — Feedback decisions use independent tasks and verified remedies
 
 - Status: accepted

@@ -67,7 +67,7 @@ model {
     prior_art = behavior 'Prior art' { metadata { python 'lockstep.ship_domain.prior_art' } }
   }
   ls_addons = package 'Optional add-ons' {
-    description 'Switchable add-ons: worktree_cleanup, plan_fidelity, full_checks, seams, feedback_triage, and semantic_spectrum (aes_addons)'
+    description 'Switchable add-ons: worktree_cleanup, plan_fidelity, full_checks, seams, feedback_triage, semantic_spectrum and system_map (aes_addons)'
     metadata { python 'aes_addons' }
   }
 

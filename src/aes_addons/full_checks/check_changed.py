@@ -5,7 +5,7 @@ Nothing is stored: "changed" is computed on every run from the two revisions. Th
 `git archive` of `openspec/`, `docs/plans/` and the test files the listed requirements need, into a
 temporary folder; the working tree is not touched and no test is run.
 
-Status: Available (opt-in; off under `profile: lean`); diffs against `origin/main` (skipped when no merge base) and ignores fenced code examples.
+Status: Optional check and CLI reporter under the full profile. It diffs against `origin/main` (skipped when no merge base) and ignores fenced code examples.
 
 Implements: check-changed/changed-a-changed-statement-needs-a-changed-scenario-or-a-wording-only-declaration
 Implements: check-changed/changed-and-test-first-the-base-is-where-the-branch-started
@@ -17,9 +17,13 @@ Implements: check-changed/changed-requirements-that-differ-from-the-base-are-lis
 """
 
 import ast
+import argparse
 from dataclasses import asdict, dataclass, field
 import io
+import json
+import sys
 from pathlib import Path
+from lockstep.plumbing.checks_config import Config
 import re
 import subprocess
 import tarfile
@@ -327,3 +331,43 @@ def check(root: Path, base: str) -> Result:
                 item.findings.append("no-scenario-changed")
             result.requirements.append(item)
     return result
+
+
+def run(root: Path, args: argparse.Namespace, cfg: Config) -> int:
+    """Print each requirement changed since the base (or JSON), its findings and the count line; return the exit status."""
+    result = check(root, args.base)
+    if result.skipped:
+        print(f"RESULT changed skipped=\"{result.skipped}\" exit=0")
+        return 0
+    if args.json:
+        print(json.dumps(result.as_dict(), indent=1))
+    else:
+        for item in result.requirements:
+            tests = ", ".join(f"{t['node']} ({t['label']})" for t in item.tests)
+            print(f"{item.kind:13} {item.id}  ({item.where})")
+            print(f"  {'differs':11} {'; '.join(item.differs)}")
+            print(f"  {'code':11} {', '.join(item.implementers) or '-'}")
+            print(f"  {'tests':11} {tests or '-'}")
+            documents = ", ".join(f"{d['where']} ({d['label']})" for d in item.documents)
+            print(f"  {'documents':11} {documents or '-'}")
+            print(f"  {'plan':11} {', '.join(item.plans) or 'none'}")
+            print(f"  {'size':11} {item.size or '-'}")
+    out = sys.stderr if args.json else sys.stdout
+    for item in result.requirements:
+        named = ", ".join(item.missing_packages)
+        why = f"the planning package it names is not a file: {named}" if named else "no plan naming it has a `Planning package: <path>` line"
+        msgs = {
+            "unplanned": f"unplanned     {item.id}  (no change or plan page added or edited since {args.base} names it)",
+            "no-scenario-changed": f"no-scenario-changed  {item.id}  (the statement changed and no scenario under it is new or different; change a scenario and its test, or add `Wording-only: {item.id}` to the plan)",
+            "no-plan-size": f"no-plan-size  {item.id}  (no plan naming it states its size; add the line `Plan size: small` or `Plan size: full` to {', '.join(item.size_files)})",
+            "no-planning-package": f"no-planning-package  {item.id}  (its plan size is full and {why}; add the line `Planning package: <path>` naming the package file, or state `Plan size: small`)",
+        }
+        for key, msg in msgs.items():
+            if key in item.findings:
+                args.note(item.where, key, item.id)
+                print(msg, file=out)
+    for item in result.requirements:
+        if item.wording_only:
+            print(f"wording-only  {item.id}  ({item.wording_only})", file=out)
+    print("RESULT changed " + " ".join(f"{k}={v}" for k, v in result.counts().items()) + f" exit={int(not result.ok)}")
+    return int(not result.ok)

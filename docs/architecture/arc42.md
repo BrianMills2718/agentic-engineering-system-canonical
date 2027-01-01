@@ -40,6 +40,9 @@ This repository owns one focused toolkit (**Lockstep + OpenSpec + LikeC4 + `ship
 
 ## 4. Solution Strategy
 
+The [project map](../../openspec/specs/system-map/spec.md) joins tracked paths to the existing OpenSpec, implementation, decision, example and test declarations. The CLI composes this read-only view with the existing relationship export. The optional add-on can inspect the completed change against its base without an editor hook. It reads local inputs only. Aggregate views are navigation aids. Readers change facts in the owning source.
+
+
 > "<!-- lockstep quote: check-layout/lockstep-governs-its-own-package -->Its opinionated approach starts with planned structure: name the behavioral units, the files that hold them, their public typed seams, the requirements they implement and the tests or other checks that establish success. Then implement inside those boundaries.<!-- /lockstep quote -->"
 >
 > *Verified quote from [check-layout spec](../../openspec/specs/check-layout/spec.md).*

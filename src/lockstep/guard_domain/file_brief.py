@@ -1,6 +1,6 @@
-"""Once-per-session per-file context handover (`guard.file_brief: on | off`, default `off`).
+"""Refresh the per-file edit brief when governing facts change (`guard.file_brief`, default off).
 
-Status: Active when enabled via `guard.file_brief: on`; emits a <=600-byte reminder of governing `DECISIONS.md` titles and `Implements:` requirement titles once per session on allowed file edits.
+Status: Active when enabled. Resolve implementation, spec and test links on demand, dedupe unchanged facts and offer the full map within the 600-byte limit.
 
 Implements: file-brief/once-per-session-per-file-brief-hands-over-governing-decisions-and-requirement-titles-on-allowed-edits
 """
@@ -8,53 +8,45 @@ Implements: file-brief/once-per-session-per-file-brief-hands-over-governing-deci
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
 import json
 import os
 from pathlib import Path
-import re
+import shlex
 import tempfile
 
 from lockstep.checks_domain.check_sources import Decision, read_decisions
 from lockstep.guard_domain.hook_telemetry import log_dir
-from lockstep.plumbing.openspec_io import implementers, slug
+from lockstep.plumbing.openspec_io import Plan, effective_plan, implementers, req_markers
 
 MAX_BRIEF_BYTES = 600
 _MAX_SEEN_KEYS = 200
 _SEEN_FILENAME = "file-brief-seen.json"
-_REQ_HEADING_RE = re.compile(r"^###\s+Requirement:\s*(.+?)\s*$")
-_FENCE_RE = re.compile(r"^[ \t]*(?:```|~~~)")
 
 
-def _req_titles_for_caps(root: Path, caps: set[str]) -> dict[str, str]:
-    """Read requirement titles ONLY from the referenced capability spec files (never scanning all specs)."""
-    titles: dict[str, str] = {}
-    for cap in sorted(caps):
-        spec = root / "openspec" / "specs" / cap / "spec.md"
-        if not spec.is_file():
-            continue
-        fenced = False
-        try:
-            lines = spec.read_text(encoding="utf-8", errors="replace").splitlines()
-        except OSError:
-            continue
-        for line in lines:
-            if _FENCE_RE.match(line):
-                fenced = not fenced
-                continue
-            if not fenced and (m := _REQ_HEADING_RE.match(line)):
-                title = m.group(1).strip()
-                titles[f"{cap}/{slug(title)}"] = title
-    return titles
-
-
-def _file_req_ids(root: Path, path: Path) -> list[str]:
-    if not path.is_file():
-        return []
+def _rules(root: Path, path: Path) -> tuple[list[str], Plan]:
+    """Resolve just the edited file and the capabilities it names, including active spec changes."""
+    if not path.is_file() or not path.is_relative_to(root):
+        return [], Plan()
     try:
-        refs = implementers(root.resolve(), only=path.resolve())
+        reqs = [rid for rid, _, _ in implementers(root, only=path)]
+        cases = [sid for sid, _, _ in req_markers(root, only=path)]
+        rel = path.relative_to(root)
+        spec = rel.match("openspec/specs/*/spec.md") or (
+            rel.match("openspec/changes/*/specs/*/spec.md") and rel.parts[-4] != "archive")
+        caps = {rid.partition("/")[0] for rid in reqs + cases}
+        if spec:
+            caps.add(path.parent.name)
+        plan = effective_plan(root, caps=caps) if caps else Plan()
+        if cases:
+            # For tests show only their marked examples, even when several share one requirement.
+            plan.parent = {sid: rid for sid, rid in plan.parent.items() if sid in cases or rid in reqs}
+            reqs.extend(plan.parent[sid] for sid in cases if sid in plan.parent)
+        if spec:
+            reqs.extend(plan.requirements)
+        return list(dict.fromkeys(reqs)), plan
     except (OSError, SyntaxError, ValueError):
-        return []
-    return list(dict.fromkeys(r[0] for r in refs))
+        return [], Plan()
 
 
 def _matching_decisions(root: Path, rel: str, req_ids: list[str]) -> list[Decision]:
@@ -76,24 +68,27 @@ def _matching_decisions(root: Path, rel: str, req_ids: list[str]) -> list[Decisi
     return [*exact, *folder]
 
 
-def _truncate_utf8(text: str, limit: int = MAX_BRIEF_BYTES) -> str:
-    raw = text.encode("utf-8")
-    if len(raw) <= limit:
-        return text
-    suffix = "..."
-    cut = raw[: max(0, limit - len(suffix))].decode("utf-8", errors="ignore").rstrip()
-    return cut + suffix
-
-
-def _format_brief(rel: str, decisions: list[Decision], req_ids: list[str], titles: dict[str, str]) -> str:
-    lines = [f"Lockstep file brief ({rel}):"]
-    if decisions:
-        items = "; ".join(d.title for d in decisions[:3])
-        lines.append(f"- Governing decisions: {items}")
-    if req_ids:
-        items = "; ".join(f"{rid} ({titles[rid]})" if rid in titles else rid for rid in req_ids[:4])
-        lines.append(f"- Implements: {items}")
-    return _truncate_utf8("\n".join(lines), MAX_BRIEF_BYTES)
+def _format_brief(rel: str, decisions: list[Decision], req_ids: list[str], plan: Plan) -> str:
+    """Reserve the full lookup and counts before adding whole references under the byte cap."""
+    arg = shlex.quote("./" + rel if rel.startswith("-") else rel)
+    header = f"Lockstep file brief · {len(req_ids)} requirements · {len(decisions)} decisions"
+    lookup = f"lockstep map {arg}"
+    if not rel.isprintable() or len((header + lookup).encode()) + 1 > MAX_BRIEF_BYTES:
+        lookup = "lockstep map <edited path>"
+    text = f"{header}\n{lookup}"
+    labels = [f"Decision: {d.title}" for d in decisions]
+    items = labels[:1] + req_ids
+    if len(req_ids) == 1:
+        rid = req_ids[0]
+        items.extend([plan.titles.get(rid, ""), plan.text.get(rid, "")])
+        items.extend(plan.scenario_text[sid] for sid, parent in plan.parent.items() if parent == rid)
+    else:
+        items.extend(plan.titles[rid] for rid in req_ids if rid in plan.titles)
+    items.extend(labels[1:])
+    for item in items:
+        if item and item.isprintable() and len((text + "\n" + item).encode()) <= MAX_BRIEF_BYTES:
+            text += "\n" + item
+    return text
 
 
 def _load_seen(state_path: Path) -> list[str]:
@@ -122,21 +117,24 @@ def _save_seen(state_path: Path, seen: list[str]) -> None:
 
 
 def brief_for_edit(root: Path, path: Path, rel: str, *, session_id: str | None = None) -> str | None:
-    """Return a <=600-byte context brief once per session for an allowed file edit, else None."""
-    resolved_root = root.resolve()
-    req_ids = _file_req_ids(resolved_root, path)
-    decisions = _matching_decisions(resolved_root, rel, req_ids)
-    if not req_ids and not decisions:
-        return None
+    """Emit on the first allowed edit and after a relevant change, including a reversion."""
+    root = root.resolve()
+    req_ids, plan = _rules(root, path.resolve())
+    decisions = _matching_decisions(root, rel, req_ids)
     scope = str(session_id).strip() if session_id else dt.date.today().isoformat()
-    key = f"{scope}|{resolved_root.as_posix().lower()}|{rel}"
-    state_path = log_dir(resolved_root) / _SEEN_FILENAME
+    prefix = json.dumps([scope, str(root), rel]) + ":"
+    state_path = log_dir(root) / _SEEN_FILENAME
     seen = _load_seen(state_path)
+    others = [key for key in seen if not key.startswith(prefix)]
+    if not req_ids and not decisions:
+        if others != seen:
+            _save_seen(state_path, others)
+        return None
+    rules = [(rid, plan.titles.get(rid), plan.text.get(rid)) for rid in req_ids]
+    examples = [(sid, rid, plan.scenario_text[sid]) for sid, rid in plan.parent.items() if rid in req_ids]
+    key = prefix + hashlib.sha256(repr((rules, examples, decisions)).encode()).hexdigest()
     if key in seen:
         return None
-    caps = {r.split("/", 1)[0] for r in req_ids if "/" in r}
-    titles = _req_titles_for_caps(resolved_root, caps) if caps else {}
-    brief = _format_brief(rel, decisions, req_ids, titles)
-    seen.append(key)
-    _save_seen(state_path, seen)
+    brief = _format_brief(rel, decisions, req_ids, plan)
+    _save_seen(state_path, [*others, key])
     return brief

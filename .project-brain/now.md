@@ -1,5 +1,7 @@
 # AES canonical — Windows-native hooks, 11-rung Semantic Spectrum projections, and post-sweep hardening (updated 2026-12-31)
 
+**System map pilot (2026-12-31).** Next, replay real additions in warning mode and record false alarms, missed files and the time needed to find the right source. See [the map commands](../README.md#follow-a-change-through-the-project) and [the accepted design](../docs/decisions/DECISIONS.md). Keep broad enforcement pending evidence from ordinary work.
+
 **Next feedback review.** Set one stable `LOCKSTEP_TASK_ID` per real task, then follow the [feedback procedure](../README.md#decide-whether-a-check-helps). The Dec 29 review counted repeated firings under shared labels. Preserve those historical decisions and collect independent evidence before another cut. No blocking experiment is enabled by default.
 
 **Current state (`main`):**
