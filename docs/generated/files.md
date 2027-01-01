@@ -49,8 +49,6 @@ Tracked files grouped by area, with one-line summaries (and top-level Python exp
 | [src/lockstep/checks/__init__.py](../../src/lockstep/checks/__init__.py) | Backward-compatibility package for the `lockstep.checks.plugin` pytest11 entry point. |
 | [src/lockstep/checks/plugin.py](../../src/lockstep/checks/plugin.py) | Backward-compatibility alias shim for `lockstep.checks_domain.pytest_plugin`. |
 | [src/lockstep/checks_cli.py](../../src/lockstep/checks_cli.py) | `lockstep check <name> [options]`: run one commit check and apply its mode from `lockstep.yaml`. · Exports: `run_status`, `run_show`, `run`, `run_pre_push` |
-| [src/lockstep/checks_cli.py](../../src/lockstep/checks_cli.py) | `lockstep check <name> [options]`: run one commit check and apply its mode from `lockstep.yaml`. · Exports: `run_status`, `run_show`, `run`, `run_pre_push` |
-| [src/lockstep/checks_cli.py](../../src/lockstep/checks_cli.py) | `lockstep check <name> [options]`: run one commit check and apply its mode from `lockstep.yaml`. · Exports: `run_status`, `run_show`, `run`, `run_pre_push` |
 | [src/lockstep/checks_domain/__init__.py](../../src/lockstep/checks_domain/__init__.py) | Checking code, specs, and docs. |
 | [src/lockstep/checks_domain/check_arch.py](../../src/lockstep/checks_domain/check_arch.py) | Turn the LikeC4 diagram into import-linter contracts, and check the committed ones are current. · Exports: `ImportLinterMissing`, `DiagramInvalid`, `DiagramToolUnavailable`, `export_model`, `contracts_from_model`, `render` (+7) |
 | [src/lockstep/checks_domain/check_docs.py](../../src/lockstep/checks_domain/check_docs.py) | Documentation standards and relative Markdown link check (`lockstep check docs`). · Exports: `Finding`, `Result`, `check` |
@@ -86,8 +84,6 @@ Tracked files grouped by area, with one-line summaries (and top-level Python exp
 | [src/lockstep/plumbing/hook_io.py](../../src/lockstep/plumbing/hook_io.py) | Pure hook-payload parsing, read-only shell detection, marked-block guard helpers, and hook telemetry writers. · Exports: `paths_from_call`, `shell_command`, `is_readonly_shell`, `main_checkout`, `log_dir`, `append_event` (+5) |
 | [src/lockstep/plumbing/layout_io.py](../../src/lockstep/plumbing/layout_io.py) | Read Lockstep layout rows, `governed:` folders, `document_homes:`, committed git blobs, and 1-behavior OpenSpec convention. · Exports: `has_layout`, `artifact_id`, `layout_rows`, `governed`, `layout_problems`, `generated_paths` (+19) |
 | [src/lockstep/plumbing/markdown_io.py](../../src/lockstep/plumbing/markdown_io.py) | Single-owner Markdown front-matter, `## Purpose`, and heading parser (no domain imports). · Exports: `parse_front_matter`, `strip_front_matter`, `extract_purpose`, `first_heading`, `spec_summaries`, `render_specs_index` (+2) |
-| [src/lockstep/plumbing/openspec_io.py](../../src/lockstep/plumbing/openspec_io.py) | Read OpenSpec specifications, active change deltas, `Implements:` pointers, and `@pytest.mark.req` markers. · Exports: `slug`, `parse_scenario_examples`, `scenario_examples_from_text`, `scenario_examples`, `spec_examples`, `Plan` (+12) |
-| [src/lockstep/plumbing/openspec_io.py](../../src/lockstep/plumbing/openspec_io.py) | Read OpenSpec specifications, active change deltas, `Implements:` pointers, and `@pytest.mark.req` markers. · Exports: `slug`, `parse_scenario_examples`, `scenario_examples_from_text`, `scenario_examples`, `spec_examples`, `Plan` (+12) |
 | [src/lockstep/plumbing/openspec_io.py](../../src/lockstep/plumbing/openspec_io.py) | Read OpenSpec specifications, active change deltas, `Implements:` pointers, and `@pytest.mark.req` markers. · Exports: `slug`, `parse_scenario_examples`, `scenario_examples_from_text`, `scenario_examples`, `spec_examples`, `Plan` (+12) |
 | [src/lockstep/plumbing/os_lock.py](../../src/lockstep/plumbing/os_lock.py) | Cross-platform non-blocking exclusive file lock (`msvcrt` on Windows, `fcntl` on POSIX). · Exports: `try_lock_exclusive` |
 | [src/lockstep/plumbing/python_ast.py](../../src/lockstep/plumbing/python_ast.py) | Python AST analysis for Lockstep export declarations and symbol gating. · Exports: `Symbol`, `PythonFacts`, `module_name`, `render_signature`, `parse_export`, `analyze` (+2) |
@@ -216,13 +212,7 @@ Tracked files grouped by area, with one-line summaries (and top-level Python exp
 | [docs/architecture/arc42.md](../architecture/arc42.md) | AES canonical architecture in standard arc42 sections, including visual component diagram, constraints, Lockstep mechanisms, document authority, and honest... |
 | [docs/architecture/model.c4](../architecture/model.c4) | LikeC4 architecture diagram |
 | [docs/decisions/DECISIONS.md](../decisions/DECISIONS.md) | Living register of accepted AES canonical decisions and ruled-out options |
-| [docs/decisions/DECISIONS.md](../decisions/DECISIONS.md) | Living register of accepted AES canonical decisions and ruled-out options |
-| [docs/decisions/DECISIONS.md](../decisions/DECISIONS.md) | Living register of accepted AES canonical decisions and ruled-out options |
 | [docs/generated/concept.json](concept.json) | JSON data |
-| [docs/generated/concept.json](concept.json) | JSON data |
-| [docs/generated/concept.json](concept.json) | JSON data |
-| [docs/generated/concept.md](concept.md) | Concept & Architecture — agentic-engineering-system-canonical |
-| [docs/generated/concept.md](concept.md) | Concept & Architecture — agentic-engineering-system-canonical |
 | [docs/generated/concept.md](concept.md) | Concept & Architecture — agentic-engineering-system-canonical |
 | [docs/model/concept.yaml](../model/concept.yaml) | Normative 4-tab conceptual views for agentic-engineering-system-canonical (`lockstep concept render`). |
 | [docs/model/glossary.yaml](../model/glossary.yaml) | AES canonical project glossary: Lockstep-specific domain terms, kinds, aliases, and ambiguous words. |
@@ -353,8 +343,6 @@ Tracked files grouped by area, with one-line summaries (and top-level Python exp
 | [.gitattributes](../../.gitattributes) | Keep template git hook scripts LF on Windows checkouts so Git Bash /bin/sh never sees CRLF. |
 | [.gitignore](../../.gitignore) | Repository file |
 | [.importlinter](../../.importlinter) | Generated from docs/architecture/*.c4 by `lockstep check arch gen`. |
-| [.project-brain/now.md](../../.project-brain/now.md) | AES canonical — Windows-native hooks, 11-rung Semantic Spectrum projections, and post-sweep hardening (updated 2026-12-31) |
-| [.project-brain/now.md](../../.project-brain/now.md) | AES canonical — Windows-native hooks, 11-rung Semantic Spectrum projections, and post-sweep hardening (updated 2026-12-31) |
 | [.project-brain/now.md](../../.project-brain/now.md) | AES canonical — Windows-native hooks, 11-rung Semantic Spectrum projections, and post-sweep hardening (updated 2026-12-31) |
 | [Makefile](../../Makefile) | AES canonical checks (delegates to cross-platform `python -m lockstep.plumbing.verify`). |
 | [copier.yml](../../copier.yml) | Copier template for a code2 repository. |
