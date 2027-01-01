@@ -207,8 +207,11 @@ def _test_sources(root: Path, paths: list[str]) -> dict[str, str]:
         path = root / rel
         if not path.is_file():
             continue
-        with tokenize.open(path) as file:
-            text = file.read()
+        with path.open("rb") as file:
+            encoding, _ = tokenize.detect_encoding(file.readline)
+            file.seek(0)
+            with io.TextIOWrapper(file, encoding=encoding) as source:
+                text = source.read()
         lines = text.split("\n")
         for node_id, node in iter_test_functions(ast.parse(text, filename=str(path)).body, rel):
             start = min([d.lineno for d in node.decorator_list] + [node.lineno])
