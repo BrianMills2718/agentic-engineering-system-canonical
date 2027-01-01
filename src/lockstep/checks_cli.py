@@ -9,11 +9,12 @@ it fails and its mode is `warn`; 0 with `skipped (off)` and nothing run when `of
 `lockstep.yaml` or the options cannot be read.
 """
 
-import argparse, contextlib, io, json, subprocess, sys, time
+import argparse, json, subprocess, sys
 from pathlib import Path
 
 import yaml
 
+from aes_addons.feedback_triage.feedback_cases import run_check
 from aes_addons.full_checks import (
     check_changed as changed, check_core_model as core_model, check_docmeta as docmeta,
     check_instructions as instructions, check_suppressions as suppressions, check_test_first as test_first,
@@ -28,7 +29,6 @@ from lockstep.checks_domain import (
 )
 from lockstep.plumbing.checks_config import CHECK_NAMES, Config, ConfigError, PRE_PUSH_CHECKS, load
 from lockstep.plumbing.git_io import default_merge_base
-from lockstep.plumbing.hook_io import log_check_run
 from lockstep.plumbing.markdown_io import agents_specs_warnings
 from lockstep.ship_domain.prior_art import ENFORCED_FROM
 
@@ -39,16 +39,20 @@ def _trace(root: Path, args: argparse.Namespace, cfg: Config) -> int:
     untraced = trace.untraced_modules(root, cfg.trace_exclude_modules) if cfg.trace_untraced_modules != "off" else []
     if cfg.trace_untraced_modules == "block":
         findings += untraced
+    warns: list[trace.Finding] = []
     if cfg.trace_specs:
-        blocking, warns = trace.split_by_spec_mode(findings, cfg.mode("trace"), cfg.trace_specs)
-        for f in blocking: print(f"{f.kind:15} {f.id}  ({f.where})")
-        for f in warns: print(f"{f.kind:15} {f.id}  ({f.where})  (warning; trace.specs/warn)")
-        findings = blocking
-    else:
-        for f in findings: print(f"{f.kind:15} {f.id}  ({f.where})")
-    if cfg.trace_untraced_modules == "warn":
-        for f in untraced: print(f"{f.kind:15} {f.id}  ({f.where})  (warning; trace.untraced_modules: warn)")
-    extra = f" untraced_warnings={len(untraced)}" if cfg.trace_untraced_modules == "warn" and untraced else ""
+        findings, warns = trace.split_by_spec_mode(findings, cfg.mode("trace"), cfg.trace_specs)
+    advisory = untraced if cfg.trace_untraced_modules == "warn" else []
+    if args.trial_active:
+        findings, warns, advisory = findings + warns + advisory, [], []
+    for f in findings:
+        args.note(f.where, f.kind, f.id)
+        print(f"{f.kind:15} {f.id}  ({f.where})")
+    for items, mode in ((warns, "trace.specs/warn"), (advisory, "trace.untraced_modules: warn")):
+        for f in items:
+            args.note(f.where, f.kind, f.id, outcome="warn")
+            print(f"{f.kind:15} {f.id}  ({f.where})  (warning; {mode})")
+    extra = f" untraced_warnings={len(advisory)}" if advisory else ""
     print(f"RESULT trace findings={len(findings)}{extra} exit={int(bool(findings))}")
     return int(bool(findings))
 
@@ -65,6 +69,7 @@ def _suppressions(root: Path, args: argparse.Namespace, cfg: Config) -> int:
         print(f"RESULT suppressions skipped=\"{result.skipped}\" exit=0")
         return 0
     for finding in result.unreasoned:
+        args.note(finding, "unreasoned", finding)
         print(f"unreasoned {finding}  (add a further `#` comment of three or more words saying why; for an "
               "import-linter ignore in .importlinter or setup.cfg, a comment line directly above it)")
     print(f"RESULT suppressions added={result.added} reasoned={result.added - len(result.unreasoned)} "
@@ -79,10 +84,12 @@ def _sources(root: Path, args: argparse.Namespace, cfg: Config) -> int:
     if args.json:
         print(json.dumps(sources.as_dicts(items), indent=1))
     for i in missing:
+        args.note(i.where, "no-source", i.id)
         print(f"no-source     {i.id}  ({i.where}); add a line: Source: Brian, <date>: \"<quote>\" or "
               "Source: inferred by agent (<basis>)", file=sys.stderr if args.json else sys.stdout)
     first = [i for i in items if i.source_first]
     for i in first:
+        args.note(i.where, "source-first", i.id)
         print(f"source-first  {i.id}  ({i.where}); put the statement first and the Source: line after it",
               file=sys.stderr if args.json else sys.stdout)
     failed = bool(missing or first)
@@ -96,6 +103,7 @@ def _docmeta(root: Path, args: argparse.Namespace, cfg: Config) -> int:
     result = docmeta.check(root, folders=cfg.docmeta_folders, exclude=cfg.docmeta_exclude)
     print(result.count_line())
     for f in result.findings:
+        args.note(f.where, f.kind, f.reason)
         print(f"{f.kind:28} {f.where}  ({f.reason})")
     return int(bool(result.findings))
 
@@ -104,6 +112,7 @@ def _docs(root: Path, args: argparse.Namespace, cfg: Config) -> int:
     """Check standard docs layout, clean docs/architecture/, software wiki/ ban, relative links, and governed Status:."""
     result = docs_check.check(root, cfg.docs)
     for f in result.findings:
+        args.note(f.where, f.kind, f.reason)
         print(f"{f.kind:24} {f.where}  ({f.reason})")
     failed = int(not result.ok)
     print(f"RESULT docs findings={len(result.findings)} exit={failed}")
@@ -116,6 +125,7 @@ def _instructions(root: Path, args: argparse.Namespace, cfg: Config) -> int:
     result = instructions.check(root, chain)
     print(result.count_line())
     for f in result.findings:
+        args.note(f.where, f.kind, f.reason)
         print(f"{f.kind:20} {f.where}  ({f.reason})")
     return int(bool(result.findings))
 
@@ -143,6 +153,7 @@ def _project(root: Path, args: argparse.Namespace, cfg: Config) -> int:
         raise ValueError("; ".join(addon_errors))
     changed = addon_changed + project.project(root, check=args.check, skipped_external=skipped_ext, link_export=system_map.export)
     for path in changed:
+        if args.check: args.note(path, "stale", path)
         print(f"stale         {path}" if args.check else f"rewrote {path}")
     for note in skipped_ext:
         print(f"warning: external projection skipped (repo not present locally): {note}")
@@ -150,6 +161,7 @@ def _project(root: Path, args: argparse.Namespace, cfg: Config) -> int:
         print(f"warning: {note}")
     refusals = [f"generated wiki: {line}" for line in project.wiki_problems(root)]
     for line in refusals:
+        args.note("wiki", "refused", line)
         print(f"refused: {line}")
     ext_tag = f" skipped_external={len(skipped_ext)}" if skipped_ext else ""
     if args.check:
@@ -228,7 +240,7 @@ def run_show(argv: list[str]) -> int:
 def _maintainability(root: Path, args: argparse.Namespace, cfg: Config) -> int:
     """New maintainability findings since the base; see `lockstep.checks_domain.check_maintainability`."""
     return maintainability.run(root, args.base, tuple(args.folders.split(",")), args.max_lines, cfg.max_prod_lines, cfg.addons,
-                               cfg.total_mode, cfg.addons_mode, cfg.banned_imports)
+                               cfg.total_mode, cfg.addons_mode, cfg.banned_imports, findings=args.findings)
 
 
 def _prior_art(root: Path, args: argparse.Namespace, cfg: Config) -> int:
@@ -237,13 +249,15 @@ def _prior_art(root: Path, args: argparse.Namespace, cfg: Config) -> int:
     argv = ["--repo", str(root), "--since", args.since]
     if args.files is not None:
         argv += ["--files", *args.files]
-    return prior_art_main(argv)
+    return prior_art_main(argv, findings=args.findings)
 
 
 def _layout(root: Path, args: argparse.Namespace, cfg: Config) -> int:
     """Run the whole-tree layout/document_homes check under its configured mode."""
     from lockstep.checks_domain.check_layout import check as whole_tree_check
     result = whole_tree_check(root, args.base)
+    for item in result["files"]:
+        if item["blocks"]: args.note(item["path"], "layout", item["reason"])
     if args.json:
         print(json.dumps(result))
     else:
@@ -262,6 +276,7 @@ def _seams(root: Path, args: argparse.Namespace, cfg: Config) -> int:
     """Check Python-native component seams (`__all__`, types, and no external internal imports)."""
     result = seams.check(root)
     for f in result.findings:
+        args.note(f.target, f.kind, f.reason)
         print(f"{f.kind:19} {f.target}  ({f.where}: {f.reason})")
     failed = int(not result.ok)
     print(f"RESULT seams seams={len(result.seams)} findings={len(result.findings)} exit={failed}")
@@ -305,20 +320,6 @@ _OPTIONS: dict[str, list[tuple[tuple[str, ...], dict]]] = {
 }
 
 
-class _Tee:
-    def __init__(self, real) -> None: self._real, self.buf = real, io.StringIO()
-    def write(self, s: str) -> int: self.buf.write(s); return int(self._real.write(s))
-    def flush(self) -> None: self._real.flush()
-    def __getattr__(self, name: str): return getattr(self._real, name)
-
-
-def _detail_from_output(text: str) -> str | None:
-    lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
-    parts = [p for p in (next((ln for ln in reversed(lines) if ln.startswith("RESULT ")), ""),
-                         next((ln for ln in lines if not ln.startswith("RESULT ")), "")) if p]
-    return " | ".join(parts)[:200] if parts else None
-
-
 def run(argv: list[str]) -> int:
     """Run the named check, `argv[0]`, with its options and apply its mode."""
     ap = argparse.ArgumentParser(prog="lockstep check", description="run one commit check")
@@ -349,21 +350,7 @@ def run(argv: list[str]) -> int:
               "suppressions": _suppressions, "prior-art": _prior_art, "layout": _layout, "seams": _seams,
               "maintainability": _maintainability,
               "core-model": _core_model}
-    started, tee = time.monotonic(), _Tee(sys.stdout)
-    try:
-        with contextlib.redirect_stdout(tee):  # type: ignore[arg-type]
-            status = runner[args.name](root, args, cfg)
-    except (ValueError, TypeError, OSError, SyntaxError, yaml.YAMLError) as err:
-        print(f"error: {err}", file=sys.stderr)
-        log_check_run(root, args.name, mode, 2, 2, round((time.monotonic() - started) * 1000), detail=str(err))
-        return 2
-    effective = 0 if status == 1 and mode == "warn" else status
-    detail = _detail_from_output(tee.buf.getvalue()) if status != 0 else None
-    log_check_run(root, args.name, mode, status, effective, round((time.monotonic() - started) * 1000), detail=detail)
-    if status == 1 and mode == "warn":
-        print(f"warning: {args.name} failed (mode warn in lockstep.yaml); not blocking")
-        return 0
-    return status
+    return run_check(root, args, cfg, runner[args.name], mode, yaml.YAMLError)
 
 
 def _git_ok(root: Path, ref: str) -> bool:

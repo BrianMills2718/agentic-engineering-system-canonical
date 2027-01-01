@@ -10,6 +10,8 @@ Tracked files grouped by area, with one-line summaries (and top-level Python exp
 | --- | --- |
 | [src/aes_addons/__init__.py](../../src/aes_addons/__init__.py) | Switchable AES add-ons: each folder is one add-on with its own settings under `addons:` in the AES settings file. |
 | [src/aes_addons/feedback_triage/__init__.py](../../src/aes_addons/feedback_triage/__init__.py) | Feedback triage add-on: catch/false-alarm telemetry triage and local provenanced feedback queue. |
+| [src/aes_addons/feedback_triage/feedback_cases.py](../../src/aes_addons/feedback_triage/feedback_cases.py) | Read check, hook and ship observations without transferring reviews across unrelated findings. · Exports: `scan`, `summarize`, `run_check` |
+| [src/aes_addons/feedback_triage/feedback_learning.py](../../src/aes_addons/feedback_triage/feedback_learning.py) | Compare delivery costs and review the causes of related incidents across repositories. · Exports: `register` |
 | [src/aes_addons/feedback_triage/feedback_triage.py](../../src/aes_addons/feedback_triage/feedback_triage.py) | Offline feedback triage (`lockstep feedback review\|label\|log\|close\|digest`) for telemetry and local feedback items. |
 | [src/aes_addons/full_checks/__init__.py](../../src/aes_addons/full_checks/__init__.py) | Opt-in profile:full checks (`changed`, `test-first`, `suppressions`, `docmeta`, `instructions`, `core-model`). |
 | [src/aes_addons/full_checks/check_changed.py](../../src/aes_addons/full_checks/check_changed.py) | Changed check: requirements whose text differs from a base revision, with their code, tests and plan. · Exports: `ChangePlan`, `Item`, `Result`, `change_set`, `wording_only`, `check` (+1) |
@@ -47,6 +49,8 @@ Tracked files grouped by area, with one-line summaries (and top-level Python exp
 | [src/lockstep/checks/__init__.py](../../src/lockstep/checks/__init__.py) | Backward-compatibility package for the `lockstep.checks.plugin` pytest11 entry point. |
 | [src/lockstep/checks/plugin.py](../../src/lockstep/checks/plugin.py) | Backward-compatibility alias shim for `lockstep.checks_domain.pytest_plugin`. |
 | [src/lockstep/checks_cli.py](../../src/lockstep/checks_cli.py) | `lockstep check <name> [options]`: run one commit check and apply its mode from `lockstep.yaml`. · Exports: `run_status`, `run_show`, `run`, `run_pre_push` |
+| [src/lockstep/checks_cli.py](../../src/lockstep/checks_cli.py) | `lockstep check <name> [options]`: run one commit check and apply its mode from `lockstep.yaml`. · Exports: `run_status`, `run_show`, `run`, `run_pre_push` |
+| [src/lockstep/checks_cli.py](../../src/lockstep/checks_cli.py) | `lockstep check <name> [options]`: run one commit check and apply its mode from `lockstep.yaml`. · Exports: `run_status`, `run_show`, `run`, `run_pre_push` |
 | [src/lockstep/checks_domain/__init__.py](../../src/lockstep/checks_domain/__init__.py) | Checking code, specs, and docs. |
 | [src/lockstep/checks_domain/check_arch.py](../../src/lockstep/checks_domain/check_arch.py) | Turn the LikeC4 diagram into import-linter contracts, and check the committed ones are current. · Exports: `ImportLinterMissing`, `DiagramInvalid`, `DiagramToolUnavailable`, `export_model`, `contracts_from_model`, `render` (+7) |
 | [src/lockstep/checks_domain/check_docs.py](../../src/lockstep/checks_domain/check_docs.py) | Documentation standards and relative Markdown link check (`lockstep check docs`). · Exports: `Finding`, `Result`, `check` |
@@ -82,7 +86,9 @@ Tracked files grouped by area, with one-line summaries (and top-level Python exp
 | [src/lockstep/plumbing/hook_io.py](../../src/lockstep/plumbing/hook_io.py) | Pure hook-payload parsing, read-only shell detection, marked-block guard helpers, and hook telemetry writers. · Exports: `paths_from_call`, `shell_command`, `is_readonly_shell`, `main_checkout`, `log_dir`, `append_event` (+5) |
 | [src/lockstep/plumbing/layout_io.py](../../src/lockstep/plumbing/layout_io.py) | Read Lockstep layout rows, `governed:` folders, `document_homes:`, committed git blobs, and 1-behavior OpenSpec convention. · Exports: `has_layout`, `artifact_id`, `layout_rows`, `governed`, `layout_problems`, `generated_paths` (+19) |
 | [src/lockstep/plumbing/markdown_io.py](../../src/lockstep/plumbing/markdown_io.py) | Single-owner Markdown front-matter, `## Purpose`, and heading parser (no domain imports). · Exports: `parse_front_matter`, `strip_front_matter`, `extract_purpose`, `first_heading`, `spec_summaries`, `render_specs_index` (+2) |
-| [src/lockstep/plumbing/openspec_io.py](../../src/lockstep/plumbing/openspec_io.py) | Read OpenSpec specifications, active change deltas, `Implements:` pointers, and `@pytest.mark.req` markers. · Exports: `slug`, `parse_scenario_examples`, `scenario_examples_from_text`, `scenario_examples`, `spec_examples`, `Plan` (+11) |
+| [src/lockstep/plumbing/openspec_io.py](../../src/lockstep/plumbing/openspec_io.py) | Read OpenSpec specifications, active change deltas, `Implements:` pointers, and `@pytest.mark.req` markers. · Exports: `slug`, `parse_scenario_examples`, `scenario_examples_from_text`, `scenario_examples`, `spec_examples`, `Plan` (+12) |
+| [src/lockstep/plumbing/openspec_io.py](../../src/lockstep/plumbing/openspec_io.py) | Read OpenSpec specifications, active change deltas, `Implements:` pointers, and `@pytest.mark.req` markers. · Exports: `slug`, `parse_scenario_examples`, `scenario_examples_from_text`, `scenario_examples`, `spec_examples`, `Plan` (+12) |
+| [src/lockstep/plumbing/openspec_io.py](../../src/lockstep/plumbing/openspec_io.py) | Read OpenSpec specifications, active change deltas, `Implements:` pointers, and `@pytest.mark.req` markers. · Exports: `slug`, `parse_scenario_examples`, `scenario_examples_from_text`, `scenario_examples`, `spec_examples`, `Plan` (+12) |
 | [src/lockstep/plumbing/os_lock.py](../../src/lockstep/plumbing/os_lock.py) | Cross-platform non-blocking exclusive file lock (`msvcrt` on Windows, `fcntl` on POSIX). · Exports: `try_lock_exclusive` |
 | [src/lockstep/plumbing/python_ast.py](../../src/lockstep/plumbing/python_ast.py) | Python AST analysis for Lockstep export declarations and symbol gating. · Exports: `Symbol`, `PythonFacts`, `module_name`, `render_signature`, `parse_export`, `analyze` (+2) |
 | [src/lockstep/plumbing/receipt_io.py](../../src/lockstep/plumbing/receipt_io.py) | Single-owner JSONL gate-receipt IO and origin URL normalization for `ship` gates. · Exports: `repo_origin`, `receipt_path`, `read_receipts`, `append_receipt` |
@@ -119,6 +125,8 @@ Tracked files grouped by area, with one-line summaries (and top-level Python exp
 | [tests/addons/test_file_purpose.py](../../tests/addons/test_file_purpose.py) | Exercise file justification against real local Git changes and the generated map. |
 | [tests/addons/test_map_view.py](../../tests/addons/test_map_view.py) | Exercise the map through the public command, authoring path and independent final check. |
 | [tests/addons/test_system_map.py](../../tests/addons/test_system_map.py) | Check typed identities and declared, inferred and missing relationships in a local project. |
+| [tests/aes_addons/test_feedback_cases.py](../../tests/aes_addons/test_feedback_cases.py) | Negative controls for case identity, independence and reversible trials. |
+| [tests/aes_addons/test_feedback_learning.py](../../tests/aes_addons/test_feedback_learning.py) | Exercise task measures and cause review through the public feedback CLI with isolated logs. |
 | [tests/aes_addons/test_feedback_triage.py](../../tests/aes_addons/test_feedback_triage.py) | Tests for `src/aes_addons/feedback_triage/feedback_triage.py` (`lockstep feedback`). |
 | [tests/aes_addons/test_plan_contract.py](../../tests/aes_addons/test_plan_contract.py) | Tests for `aes_addons.plan_fidelity.plan_contract` (config validation, failure modes, offline line threshold). |
 | [tests/aes_addons/test_plan_review.py](../../tests/aes_addons/test_plan_review.py) | Tests for `src/aes_addons/semantic_spectrum/plan_review.py` (`lockstep plan-review`). |
@@ -208,7 +216,13 @@ Tracked files grouped by area, with one-line summaries (and top-level Python exp
 | [docs/architecture/arc42.md](../architecture/arc42.md) | AES canonical architecture in standard arc42 sections, including visual component diagram, constraints, Lockstep mechanisms, document authority, and honest... |
 | [docs/architecture/model.c4](../architecture/model.c4) | LikeC4 architecture diagram |
 | [docs/decisions/DECISIONS.md](../decisions/DECISIONS.md) | Living register of accepted AES canonical decisions and ruled-out options |
+| [docs/decisions/DECISIONS.md](../decisions/DECISIONS.md) | Living register of accepted AES canonical decisions and ruled-out options |
+| [docs/decisions/DECISIONS.md](../decisions/DECISIONS.md) | Living register of accepted AES canonical decisions and ruled-out options |
 | [docs/generated/concept.json](concept.json) | JSON data |
+| [docs/generated/concept.json](concept.json) | JSON data |
+| [docs/generated/concept.json](concept.json) | JSON data |
+| [docs/generated/concept.md](concept.md) | Concept & Architecture — agentic-engineering-system-canonical |
+| [docs/generated/concept.md](concept.md) | Concept & Architecture — agentic-engineering-system-canonical |
 | [docs/generated/concept.md](concept.md) | Concept & Architecture — agentic-engineering-system-canonical |
 | [docs/model/concept.yaml](../model/concept.yaml) | Normative 4-tab conceptual views for agentic-engineering-system-canonical (`lockstep concept render`). |
 | [docs/model/glossary.yaml](../model/glossary.yaml) | AES canonical project glossary: Lockstep-specific domain terms, kinds, aliases, and ambiguous words. |
@@ -216,6 +230,7 @@ Tracked files grouped by area, with one-line summaries (and top-level Python exp
 | [docs/planning/task-plan.md](../planning/task-plan.md) | Task Plan |
 | [docs/planning/trace-accepted.txt](../planning/trace-accepted.txt) | Text file |
 | [openspec/changes/archive/.gitkeep](../../openspec/changes/archive/.gitkeep) | Repository file |
+| [openspec/changes/feedback-evidence/proposal.md](../../openspec/changes/feedback-evidence/proposal.md) | Assess controls using distinct work and verified outcomes |
 | [openspec/changes/system-map/proposal.md](../../openspec/changes/system-map/proposal.md) | Trace a change from its governing facts to the files and checks it affects |
 | [openspec/config.yaml](../../openspec/config.yaml) | OpenSpec schema configuration for specification-driven changes in this repository. |
 | [openspec/specs/.gitkeep](../../openspec/specs/.gitkeep) | Repository file |
@@ -238,6 +253,8 @@ Tracked files grouped by area, with one-line summaries (and top-level Python exp
 | [openspec/specs/contract-lock/spec.md](../../openspec/specs/contract-lock/spec.md) | Blocks merges that delete or weaken locked user-contract tests without explicit approval. |
 | [openspec/specs/criteria-coverage/spec.md](../../openspec/specs/criteria-coverage/spec.md) | Checks that every item in a project's `criteria-list.json` is tied to a requirement or explicitly cut. |
 | [openspec/specs/edit-guard/spec.md](../../openspec/specs/edit-guard/spec.md) | Stops agents from hand-editing generated files, misplaced docs, or unplanned code files before the edit happens. |
+| [openspec/specs/feedback-cases/spec.md](../../openspec/specs/feedback-cases/spec.md) | Keep observations separate until the evidence supports a shared cause. |
+| [openspec/specs/feedback-learning/spec.md](../../openspec/specs/feedback-learning/spec.md) | Compare the human cost of delivering work and decide whether an intervention addresses the cause of a failure. |
 | [openspec/specs/feedback-triage/spec.md](../../openspec/specs/feedback-triage/spec.md) | Lean zero-daemon local feedback loop (`lockstep feedback review\|label\|log\|close\|digest`) that triages non-pass Lockstep and `ship` firings as true catches... |
 | [openspec/specs/file-brief/spec.md](../../openspec/specs/file-brief/spec.md) | Optional context handover per file and current set of governing facts (`guard.file_brief: on \| off`, default `off`) that attaches a compact (`<= 600` UTF-8... |
 | [openspec/specs/file-purpose/spec.md](../../openspec/specs/file-purpose/spec.md) | Keep the project navigable while allowing reversible work and legitimate new files. |
@@ -336,6 +353,8 @@ Tracked files grouped by area, with one-line summaries (and top-level Python exp
 | [.gitattributes](../../.gitattributes) | Keep template git hook scripts LF on Windows checkouts so Git Bash /bin/sh never sees CRLF. |
 | [.gitignore](../../.gitignore) | Repository file |
 | [.importlinter](../../.importlinter) | Generated from docs/architecture/*.c4 by `lockstep check arch gen`. |
+| [.project-brain/now.md](../../.project-brain/now.md) | AES canonical — Windows-native hooks, 11-rung Semantic Spectrum projections, and post-sweep hardening (updated 2026-12-31) |
+| [.project-brain/now.md](../../.project-brain/now.md) | AES canonical — Windows-native hooks, 11-rung Semantic Spectrum projections, and post-sweep hardening (updated 2026-12-31) |
 | [.project-brain/now.md](../../.project-brain/now.md) | AES canonical — Windows-native hooks, 11-rung Semantic Spectrum projections, and post-sweep hardening (updated 2026-12-31) |
 | [Makefile](../../Makefile) | AES canonical checks (delegates to cross-platform `python -m lockstep.plumbing.verify`). |
 | [copier.yml](../../copier.yml) | Copier template for a code2 repository. |

@@ -28,11 +28,12 @@ import re
 import subprocess
 import tarfile
 import tempfile
+import tokenize
 
 from lockstep.checks_domain import check_trace as quotes
 from lockstep.plumbing import checks_config as config
 from lockstep.plumbing.git_io import base_exists as base_exists, compare_with as compare_with, extract as extract
-from lockstep.plumbing.openspec_io import implementers, req_markers
+from lockstep.plumbing.openspec_io import implementers, iter_test_functions, req_markers
 from lockstep.plumbing.openspec_io import Plan, effective_plan, normal, slug
 from lockstep.checks_domain.status_report import CLOSES
 
@@ -203,17 +204,23 @@ def wording_only(plans: list[ChangePlan]) -> dict[str, str]:
     return declared
 
 
-def _function_source(path: Path, name: str) -> str | None:
-    """Return the source of the first function called name in path, decorators included, or None."""
-    if not path.is_file():
-        return None
-    text = path.read_text(encoding="utf-8")
-    lines = text.splitlines()
-    for node in ast.walk(ast.parse(text, filename=str(path))):
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == name:
+def _test_sources(root: Path, paths: list[str]) -> dict[str, str]:
+    """Index source including decorators by full pytest node ID, reading each file once in its Python encoding."""
+    sources = {}
+    for rel in paths:
+        path = root / rel
+        if not path.is_file():
+            continue
+        with path.open("rb") as file:
+            encoding, _ = tokenize.detect_encoding(file.readline)
+            file.seek(0)
+            with io.TextIOWrapper(file, encoding=encoding) as source:
+                text = source.read()
+        lines = text.split("\n")
+        for node_id, node in iter_test_functions(ast.parse(text, filename=str(path)).body, rel):
             start = min([d.lineno for d in node.decorator_list] + [node.lineno])
-            return "\n".join(lines[start - 1: node.end_lineno])
-    return None
+            sources[node_id] = "\n".join(lines[start - 1: node.end_lineno])
+    return sources
 
 
 def _compare(before: Plan, now: Plan) -> list[tuple[str, str, str, bool, list[tuple[str, str]]]]:
@@ -291,6 +298,7 @@ def check(root: Path, base: str) -> Result:
         scenario_ids |= {s for d in diffs for s, p in now.parent.items() if p == d[0]}
         needed = sorted({node.split("::")[0] for ident, _, node in markers if ident in scenario_ids})
         extract(root, start, old, needed)
+        old_tests, current_tests = _test_sources(old, needed), _test_sources(root, needed)
         plans = change_set(root, old, start)
         declared = wording_only(plans)
         links = implementers(root)
@@ -305,10 +313,9 @@ def check(root: Path, base: str) -> Result:
             own = {s for s, p in now.parent.items() if p == ident} | {s for s, _ in scenarios}
             for sid, _, node in markers:
                 if sid in own:
-                    path, name = node.split("::")
-                    before = _function_source(old / path, name)
+                    before = old_tests.get(node)
                     label = "new" if before is None else (
-                        "unchanged" if before == _function_source(root / path, name) else "changed")
+                        "unchanged" if before == current_tests[node] else "changed")
                     item.tests.append({"node": node, "scenario": sid, "label": label})
             item.documents = [{"where": f"{q.path}:{q.line}", "label": "current" if q.state == "current" else "stale"}
                               for q in documents if q.id == ident]
@@ -357,6 +364,7 @@ def run(root: Path, args: argparse.Namespace, cfg: Config) -> int:
         }
         for key, msg in msgs.items():
             if key in item.findings:
+                args.note(item.where, key, item.id)
                 print(msg, file=out)
     for item in result.requirements:
         if item.wording_only:

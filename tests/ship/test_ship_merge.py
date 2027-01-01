@@ -1915,3 +1915,29 @@ def test_ship_deletes_remote_branch_after_merge_and_ignores_already_deleted(repo
     monkeypatch.setenv("FAKE_GH_DELETE_BRANCH_FAIL", "HTTP 500 server error")
     assert ship.main(["--repo", str(work), "--check", "true", "--recheck"]) == 0
     assert "could not delete remote branch" in capsys.readouterr().out
+
+
+@pytest.mark.req("ship-merge/a-branch-behind-the-default-branch-is-rebased-and-merged", existing=True)
+def test_a_local_branch_is_rebased_when_only_a_longer_branch_name_ends_with_it(tmp_path: Path) -> None:
+    # `git ls-remote origin fix` also matches `team/fix`; only an exact `refs/heads/fix` means "already pushed".
+    from lockstep.plumbing.ship_io import Run
+    from lockstep.ship_domain.ship_merge import catch_up
+
+    def g(cwd: Path, *args: str) -> None:
+        subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", *args], cwd=cwd, check=True, capture_output=True)
+
+    origin, work = tmp_path / "origin.git", tmp_path / "work"
+    g(tmp_path, "init", "-q", "--bare", "-b", "main", str(origin))
+    g(tmp_path, "clone", "-q", str(origin), str(work))
+    g(work, "commit", "-q", "--allow-empty", "-m", "c1")
+    g(work, "push", "-q", "origin", "HEAD:main")
+    g(work, "branch", "fix")
+    g(work, "commit", "-q", "--allow-empty", "-m", "c2")
+    g(work, "push", "-q", "origin", "HEAD:main", "HEAD:refs/heads/team/fix")
+    g(work, "checkout", "-q", "fix")
+    run = Run(work, log_dir=tmp_path / "logs")
+    said: list[str] = []
+    run.say = said.append  # type: ignore[method-assign]
+    catch_up(run, work, "fix")
+    assert not any("already on the remote" in line for line in said), said
+    assert subprocess.run(["git", "merge-base", "--is-ancestor", "origin/main", "HEAD"], cwd=work).returncode == 0

@@ -149,8 +149,10 @@ def check(root: Path, base: str) -> Result:
                                     "Install pytest in Lockstep's environment.")
         passed, failed, skipped = set(), set(), set()
         for case in ET.parse(report).iter("testcase"):
-            path = case.get("file") or case.get("classname", "").replace(".", "/") + ".py"
-            node = f"{path}::{case.get('name')}"
+            # `classname` is the dotted module path plus any test class: the longest prefix naming a file is the module.
+            parts = case.get("classname", "").split(".")
+            cut = next((i for i in range(len(parts), 0, -1) if (old / ("/".join(parts[:i]) + ".py")).is_file()), len(parts))
+            node = "::".join([case.get("file") or "/".join(parts[:cut]) + ".py", *parts[cut:], case.get("name") or ""])
             tags = {child.tag for child in case} - {"system-out", "system-err"}
             # Lockstep's pytest plugin reports a skip as a failure (an error when it skipped in setup) whose message
             # says "a skipped test proves nothing"; on the base that is still a skip, never evidence of the old behavior.
@@ -185,10 +187,12 @@ def run(root: Path, args: argparse.Namespace, cfg: Config) -> int:
         print(f"RESULT test-first skipped=\"{result.skipped}\" exit=0")
         return 0
     for node in result.passed_before:
+        args.note(node, "passed-before", node)
         print(f"passed-before {node}  (it does not prove the new behavior)")
     for node in result.existing:
         print(f"existing      {node}  (marked existing=True; not run on the base)")
     for ident in result.no_failing_test:
+        args.note(ident, "no-failing-test", ident)
         print(f"no-failing-test {ident}  (its text changed and no test marked for it fails on the base source; "
               "change a test, or add `Wording-only: <id>` to the plan)")
     print(f"RESULT test-first checked={len(result.checked)} existing={len(result.existing)} "

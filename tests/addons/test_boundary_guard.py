@@ -82,3 +82,17 @@ def test_boundary_guard_rejects_duplicate_rule_ids(tmp_path: Path, capsys: pytes
     assert main(["check", "--repo", str(tmp_path)]) == 2
     assert "duplicate rule id" in capsys.readouterr().err
 
+
+
+@pytest.mark.req("boundary-guard/authorized-gateway-passes-and-unauthorized-caller-is-blocked")
+def test_allowed_file_under_a_dot_folder_is_exempt(tmp_path: Path) -> None:
+    from aes_addons.semantic_spectrum.boundary_guard import check_boundaries, load_config
+
+    (tmp_path / "lockstep.yaml").write_text(
+        "schema: lockstep.side.v1\naddons:\n  boundaries:\n    mode: block\n    rules:\n"
+        "      - id: r\n        pattern: FORBIDDEN\n        roots: ['.']\n        extensions: [yml]\n"
+        "        allowed: ['.github/workflows/x.yml', './docs/y.yml']\n", encoding="utf-8")
+    for rel in (".github/workflows/x.yml", "docs/y.yml"):
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_text("FORBIDDEN\n", encoding="utf-8")
+    assert [f.path for f in check_boundaries(tmp_path, load_config(tmp_path).rules)] == []
