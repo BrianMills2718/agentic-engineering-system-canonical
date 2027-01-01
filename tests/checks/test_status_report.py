@@ -308,3 +308,77 @@ def test_plan_files_ignores_fenced_closes_examples(linked):
     commit_all(linked)
     assert report(linked).plans == []
 
+
+@pytest.mark.req("status-report/missing-scenarios-or-example-evidence-keep-plans-open")
+def test_missing_scenario_keeps_linked_requirement_open(linked):
+    write(linked, "openspec/specs/core/spec.md", "### Requirement: Do the thing\nKeep every row.\n")
+    write(linked, "docs/plans/active.md", "Closes: core/do-the-thing\n")
+    commit_all(linked)
+    result = report(linked)
+    assert result.counts()["passing"] == 0
+    assert result.plans[0].open == {"core/do-the-thing": "unverified"}
+
+
+@pytest.mark.req("status-report/missing-scenarios-or-example-evidence-keep-plans-open")
+def test_example_coverage_requires_real_matching_results(linked, monkeypatch):
+    from lockstep.checks_domain.pytest_plugin import record_example_result
+
+    spec = linked / "openspec/specs/core/spec.md"
+    spec.write_text(spec.read_text() + "\n| Case | Input | Expected |\n| --- | --- | --- |\n| Empty | 0 | 0 |\n| Paged | 3 | 3 |\n")
+    write(linked, "docs/plans/export.md", "Closes: core/do-the-thing, core/it-works\n")
+    record(linked, commit_all(linked))
+    from lockstep.checks_domain import pytest_plugin
+    xml = linked / ".code2check/junit.xml"
+    tagged = junit().replace("</testcase>", f'<properties><property name="lockstep-run" value="{pytest_plugin._RUN_ID}"/></properties></testcase>')
+    xml.write_text(tagged)
+    assert report(linked).plans[0].open == {"core/do-the-thing": "unverified", "core/it-works": "unverified"}
+    record_example_result("core/it-works", "Empty", 0, repo=linked)
+    assert report(linked).scenarios["core/it-works"].state == "unverified"
+    record_example_result("core/it-works", "Paged", 3, repo=linked)
+    assert not report(linked).plans[0].open
+    record_example_result("core/it-works", "Paged", 2, repo=linked)
+    assert report(linked).requirements["core/do-the-thing"].state == "failing"
+    # An unrelated later test run on the same tree cannot overwrite this JUnit session.
+    monkeypatch.setattr(pytest_plugin, "_RUN_ID", "standalone")
+    record_example_result("core/it-works", "Empty", 0, repo=linked)
+    record_example_result("core/it-works", "Paged", 3, repo=linked)
+    assert report(linked).requirements["core/do-the-thing"].state == "failing"
+    xml.write_text(junit())
+    assert report(linked).requirements["core/do-the-thing"].state == "unverified"
+
+
+@pytest.mark.req("status-report/status-follows-the-current-branch-task-plan")
+@pytest.mark.parametrize("path", ["docs/planning/task-plan.md", "plans/custom.md", "docs/plans/branch.md"])
+def test_task_plan_discovery(linked, path):
+    if path != "docs/planning/task-plan.md":
+        write(linked, "lockstep.yaml", f"schema: lockstep.side.v1\naddons:\n  plan-fidelity:\n    plan_file: {path}\n")
+    write(linked, path, "Closes: old/from-main\n")
+    commit_all(linked)
+    git(linked, "branch", "-M", "main")
+    git(linked, "checkout", "-qb", "feature")
+    assert report(linked).plans == []
+    write(linked, path, "Closes: core/do-the-thing\n")
+    record(linked, commit_all(linked), "fail")
+    result = report(linked)
+    assert [(p.path, p.open) for p in result.plans] == [(path, {"core/do-the-thing": "failing"})]
+    nodes = {n["id"]: n for n in status.links(result, linked)["nodes"]}
+    assert nodes[path]["links"] == ["core/do-the-thing"]
+    proposal = "openspec/changes/export/proposal.md"
+    write(linked, proposal, "Closes: core/it-works\n")
+    assert [p.path for p in report(linked).plans] == [proposal]
+
+
+@pytest.mark.req("status-report/status-lists-implementers-and-tests", existing=True)
+def test_class_method_uses_its_own_junit_result(linked):
+    write(linked, "tests/test_mod.py", """
+        import pytest
+        class TestExport:
+            @pytest.mark.req("core/it-works")
+            def test_works(self):
+                assert True
+    """)
+    record(linked, commit_all(linked))
+    # A same-named module-level test is not this method.
+    assert report(linked).scenarios["core/it-works"].state == status.NOT_RUN
+    write(linked, ".code2check/junit.xml", junit("fail").replace("tests.test_mod", "tests.test_mod.TestExport"))
+    assert report(linked).scenarios["core/it-works"].state == "failing"

@@ -134,3 +134,37 @@ def worktree_stamp(repo: Path) -> tuple[Path, str] | None:
             except OSError:
                 h.update(b"missing\n")
     return gdir / "lockstep-refresh.stamp", h.hexdigest()
+
+
+def review_base_ref(root: Path) -> str | None:
+    """Return merge base against origin default branch, or local `main`/`master` when on a feature branch."""
+    if base := default_merge_base(root, "HEAD"):
+        return base
+    branch = (git_read(root, "rev-parse", "--abbrev-ref", "HEAD") or "").strip()
+    for ref in ("main", "master"):
+        if branch and branch != ref and (mb := git_read(root, "merge-base", ref, "HEAD")):
+            return mb.strip()
+    return None
+
+
+def branch_changed_files(root: Path, merge_base: str | None) -> list[str]:
+    """Return sorted repository-relative paths changed since `merge_base` plus non-ignored untracked files."""
+    if not merge_base:
+        return []
+    tracked = (git_read(root, "diff", "--name-only", merge_base) or "").splitlines()
+    untracked = (git_read(root, "ls-files", "--others", "--exclude-standard") or "").splitlines()
+    return sorted({p.strip().replace("\\", "/") for p in (*tracked, *untracked) if p.strip()})
+
+
+def active_plan_paths(root: Path, changed: list[str], plan_file: str) -> list[str]:
+    """Return active changed OpenSpec proposal(s), else the branch-modified task plan file."""
+    proposals = [
+        p for p in changed
+        if p.startswith("openspec/changes/") and not p.startswith("openspec/changes/archive/")
+        and p.endswith("/proposal.md") and (root / p).is_file()
+    ]
+    if proposals:
+        return proposals
+    if plan_file in changed and (root / plan_file).is_file():
+        return [plan_file]
+    return []

@@ -1,6 +1,6 @@
 """Trace check: every requirement has an implementer, every scenario a test, and no ID is unknown.
 
-Status: Active in verify and pre-push; flags missing source folders, AST- and outcome-verified unexecuted scenario example tables (`unexecuted-example`, including active OpenSpec deltas), per-spec `trace.specs` overrides, and configurable `untraced_modules`.
+Status: Checks links among requirements, implementations and tests. A loader call links a test to an example table. Only recorded results demonstrate the outputs.
 
 Implements: check-trace/trace-a-marked-quote-matches-its-requirement
 Implements: check-trace/trace-can-flag-untraced-public-source-modules
@@ -16,14 +16,13 @@ Implements: check-trace/trace-test-folders-are-configurable
 Implements: check-trace/trace-unknown-ids-fail
 """
 
-import ast, json, re, subprocess
+import ast, re, subprocess
 from dataclasses import dataclass
 from fnmatch import fnmatch
 from pathlib import Path
 
-from lockstep.plumbing.git_io import tested_tree
 from lockstep.plumbing.openspec_io import (
-    Plan, _param_req_markers, implementers, implements, missing_source_dirs, normal, read_plan, req_markers, scenario_examples, source_dirs,
+    Plan, _scan_tests, example_outcomes, implementers, implements, missing_source_dirs, normal, read_plan, scenario_examples, source_dirs,
 )
 
 # A quote's state, other than current, and the finding it gives.
@@ -39,63 +38,6 @@ class Finding:
     where: str
 
 
-def _recorded_passing_examples(root: Path) -> dict[str, set[str]]:
-    path = root / ".code2check" / "example-results.json"
-    if not path.is_file(): return {}
-    try: data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError): return {}
-    if not isinstance(data, dict) or not data.get("tree") or data.get("tree") != tested_tree(root): return {}
-    passed: dict[str, set[str]] = {}
-    for sid, cases in (data.get("scenarios") or {}).items():
-        if isinstance(cases, dict): passed[str(sid)] = {str(k) for k, v in cases.items() if isinstance(v, dict) and v.get("passed") is True}
-    return passed
-
-
-def _const_strings(body: list[ast.stmt]) -> dict[str, str]:
-    return {t.id: s.value.value for s in body if isinstance(s, ast.Assign) and isinstance(s.value, ast.Constant) and isinstance(s.value.value, str) for t in s.targets if isinstance(t, ast.Name)}
-
-
-def _fn_calls_spec_examples(fn: ast.FunctionDef | ast.AsyncFunctionDef, sid: str, env: dict[str, str]) -> bool:
-    scope = {**env, **_const_strings(fn.body)}
-    for node in ast.walk(fn):
-        if not isinstance(node, ast.Call): continue
-        callee = node.func.id if isinstance(node.func, ast.Name) else (node.func.attr if isinstance(node.func, ast.Attribute) else "")
-        if callee != "spec_examples": continue
-        arg0 = node.args[0] if node.args else next((k.value for k in node.keywords if k.arg == "scenario_id"), None)
-        val = arg0.value if isinstance(arg0, ast.Constant) else (scope.get(arg0.id) if isinstance(arg0, ast.Name) else None)
-        if val == sid: return True
-    return False
-
-
-def _file_executes_examples(path: Path, sid: str) -> bool:
-    try: tree = ast.parse(path.read_bytes(), filename=str(path))
-    except (OSError, SyntaxError): return False
-    env = _const_strings(tree.body)
-    for node in ast.walk(tree):
-        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)): continue
-        has_req = any(isinstance(d, ast.Call) and isinstance(d.func, ast.Attribute) and d.func.attr == "req" and d.args and isinstance(d.args[0], ast.Constant) and d.args[0].value == sid for d in node.decorator_list)
-        if has_req and _fn_calls_spec_examples(node, sid, env): return True
-    return False
-
-
-def _unexecuted_example_findings(root: Path, plan: Plan, pending: Plan, tests: list[tuple[str, str, str]]) -> list[Finding]:
-    """Flag any tested scenario with an Example Table whose marked test functions neither call `spec_examples(sid)` in AST nor pass in `.code2check/example-results.json`."""
-    by_scen = scenario_examples(root, include_changes=True)
-    if not by_scen: return []
-    files_by_scen: dict[str, set[str]] = {}
-    for ident, where, _ in tests: files_by_scen.setdefault(ident, set()).add(where.rsplit(":", 1)[0])
-    recorded = _recorded_passing_examples(root)
-    locs = {**plan.scenarios, **pending.scenarios}
-    out: list[Finding] = []
-    for sid, rows in sorted(by_scen.items()):
-        tfiles = files_by_scen.get(sid)
-        if not tfiles: continue
-        if all(ex.case in recorded.get(sid, set()) for ex in rows): continue
-        if not any(_file_executes_examples(root / rel, sid) for rel in sorted(tfiles) if (root / rel).is_file()):
-            out.append(Finding("unexecuted-example", sid, locs.get(sid, sid)))
-    return out
-
-
 def check(root: Path) -> list[Finding]:
     """Compare specs with source docstrings, test markers, scenario example tables, and marked quotes."""
     plan = read_plan(root)
@@ -103,7 +45,9 @@ def check(root: Path) -> list[Finding]:
     known_requirements = plan.requirements.keys() | pending.requirements.keys()
     known_scenarios = plan.scenarios.keys() | pending.scenarios.keys()
     impl = implements(root)
-    tests = req_markers(root)
+    tables = scenario_examples(root, include_changes=True)
+    tests, invalid, linked = _scan_tests(root, tables=set(tables))
+    recorded = example_outcomes(root, tables)
     implemented, tested = {i for i, _ in impl}, {i for i, _, _ in tests}
     findings = []
     if plan.requirements:
@@ -113,10 +57,12 @@ def check(root: Path) -> list[Finding]:
             findings.append(Finding("missing-source-dir", ",".join(missing), hint))
     findings += [Finding("unimplemented", r, w) for r, w in plan.requirements.items() if r not in implemented]
     findings += [Finding("untested", s, w) for s, w in plan.scenarios.items() if s not in tested]
-    findings += _unexecuted_example_findings(root, plan, pending, tests)
+    locations = {**plan.scenarios, **pending.scenarios}
+    findings += [Finding("unexecuted-example", sid, locations.get(sid, sid))
+                 for sid in sorted((tested & tables.keys()) - linked) if recorded[sid] is not True]
     findings += [Finding("unknown", i, w) for i, w in impl if i not in known_requirements]
     findings += [Finding("unknown", i, w) for i, w, _ in tests if i not in known_scenarios]
-    findings += [Finding("param-req-marker", i, w) for i, w in _param_req_markers(root)]
+    findings += [Finding("param-req-marker", i, w) for i, w in invalid]
     findings += [Finding(QUOTE_FINDINGS[q.state], q.id, f"{q.path}:{q.line}") for q in check_quotes(root, [plan, pending]) if q.state != "current"]
     return findings
 

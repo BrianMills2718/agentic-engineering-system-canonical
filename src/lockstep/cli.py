@@ -30,7 +30,7 @@ _CLI_USAGE = (
     "  plan-review   render/check the proportional Human-Attention Review Packet and two-tier provenance gate (opt-in add-on)\n"
     "  concept       render/check the plain-English whole-repo Concept & Architecture page (opt-in add-on)\n"
     "  boundaries    check declarative conceptual boundary allowlists in lockstep.yaml (opt-in add-on)\n"
-    "  planning      inspect AES planning readiness (`status`) and run all active planning gates (`check [--render]`)"
+    "  planning      inspect planning findings (`status`) and run all active planning gates (`check [--render]`)"
 )
 
 _SUBCOMMANDS = {

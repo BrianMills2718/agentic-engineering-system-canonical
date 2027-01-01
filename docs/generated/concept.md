@@ -92,7 +92,7 @@ flowchart LR
 - **`intent-gate`**: Checks that non-trivial proposals record the user's exact request, shortcuts left out, and a cold-read review receipt.
 - **`plan-contract`**: Offline upfront task-plan contract (`docs/planning/task-plan.md` or changed OpenSpec `proposal.md`): strict `addons.plan-fidelity` config validation via cent...
 - **`plan-review`**: Optional proportional Human-Attention Review Packet (`docs/generated/plan-review.md`) and two-tier upfront planning gate (`addons.plan-review` / `lockstep pl...
-- **`plan-workflow`**: Single deterministic AES planning entrypoint (`lockstep planning status|check`) that surfaces missing normative planning artifacts and next steps across `sem...
+- **`plan-workflow`**: Report the planning checks configured for the current branch, their findings and the locations of project decisions.
 - **`prior-art`**: Checks that proposals adding new requirements checked existing off-the-shelf tools first before building custom code.
 - **`privacy-gate`**: Blocks pushing unread commits to public GitHub repos until a privacy check has been recorded for the exact commit.
 - **`project-docstrings`**: Copies short requirement summaries from specs into code docstrings and updates plan progress blocks.
@@ -130,6 +130,7 @@ flowchart LR
 ## 5. Accepted Decisions & Open Questions
 
 **Recent accepted decisions (`docs/decisions/DECISIONS.md`):**
+- 2026-12-31 — Confirm the worked example and check the delivered result
 - 2026-12-31 — One editable owner per fact, with a generated project map
 - 2026-12-31 — Feedback decisions use independent tasks and verified remedies
 - 2026-12-31 — Whole-repo sweep Wave 2: strict AST Example-Table enforcement, unified quote-aware C4 parser, and AST reverse-dependency test selection
@@ -139,7 +140,6 @@ flowchart LR
 - 2026-12-30 — Single-repo anti-drift enforcement and upward 11-rung Semantic Spectrum projection (`spectrum_project`)
 - 2026-12-30 — Phase 2: Locked Spec-Example Table, executable pytest loader, and Output & Scale review section
 - 2026-12-30 — Phase 1 subtraction: retire dead LLM `plan-fidelity` verifier and unify `lockstep planning check`
-- 2026-12-30 — Core surgical bugfixes, cached budget enforcement, `worktree_cleanup` YAML ban, and faster default `verify` workers
 
 **Open calls for you (1):**
 - **`Q73`**: Cross-repo drift and shared ecosystem service registry (parked)
@@ -161,7 +161,7 @@ flowchart LR
 | **Architecture** (`architecture`) | Active | `docs/architecture/model.c4` | 7 top component(s), 50 edge(s) |
 | **Behavior Models** (`behavior_models`) | Off | — | Off: Lockstep CLI and hook commands are single-pass runs without multi-step persisted lifecycles |
 | **Interface Contracts** (`interface_contracts`) | Active | `src/lockstep/contracts.py`, `pyproject.toml` | 6 interface contract(s) |
-| **Executable Specs** (`executable_specs`) | Active | `openspec/specs/` | 60 spec(s), 212 req(s), 604 scenario(s), 6 example(s), 213 link(s) |
+| **Executable Specs** (`executable_specs`) | Active | `openspec/specs/` | 60 spec(s), 212 req(s), 609 scenario(s), 6 example(s), 213 link(s) |
 | **Simulation / Evals** (`simulation`) | Off | — | Off: Lockstep verifies software repositories directly rather than simulating an external system |
 
 **Kinds** (`kinds`):

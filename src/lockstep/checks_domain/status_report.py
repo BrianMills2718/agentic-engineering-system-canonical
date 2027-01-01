@@ -1,6 +1,6 @@
 """Status report: each requirement's implementers, each scenario's tests and whether they passed at this revision, and the IDs each plan has still to close.
 
-Status: Active; reports revision-bound coverage, ignores fenced `Closes:` examples and disambiguates same-name scenarios in v1 links.
+Status: Reports current results for functions and class methods alongside active plans, ignores fenced `Closes:` examples, and disambiguates same-name scenarios in v1 links. Missing scenarios or incomplete example evidence keep a requirement open.
 
 Implements: status-report/a-plan-closes-requirement-ids-only-when-they-pass
 Implements: status-report/links-show-planned-files-and-exports
@@ -14,7 +14,12 @@ Requirement text (generated):
         unimplemented, untested or not passing as open for that plan. It SHALL give a requirement or
         scenario the state `changed, not archived` when an active change's spec delta holds text for
         it that differs from the spec's (runs of whitespace counting as one space), whatever its
-        tests' results, and SHALL report it as open for a plan that lists it. Example
+        tests' results, and SHALL report it as open for a plan that lists it. A linked requirement
+        without scenarios SHALL stay `unverified`. A scenario with an example table and passing
+        tests SHALL stay `unverified` until every example has matching current execution evidence. A
+        failed example SHALL prevent passing. Status and links SHALL recognize the configured task
+        plan (default `docs/planning/task-plan.md`) with an explicit `Closes:` line when it changed
+        on this branch and no changed active OpenSpec proposal takes precedence. Example
         status-report/open-ids-of-a-plan-are-listed: - **GIVEN** a plan closing an ID that fails and
         an ID that does not exist - **WHEN** `lockstep status` runs - **THEN** both are listed as
         open with their state Tests:
@@ -32,9 +37,11 @@ from pathlib import Path
 import re
 import xml.etree.ElementTree as ET
 
-from lockstep.plumbing.openspec_io import implementers, req_markers
-from lockstep.plumbing.openspec_io import Plan, normal, read_plan
+from lockstep.plumbing.openspec_io import implementers, req_markers, example_outcomes, scenario_examples
+from lockstep.plumbing.openspec_io import Plan, junit_key, normal, read_plan
 from lockstep.plumbing.git_io import git_or_empty as _git, tested_tree as _tested_tree
+from lockstep.plumbing.git_io import active_plan_paths, branch_changed_files, review_base_ref
+from lockstep.plumbing.config_io import load_lockstep_yaml, task_plan_file
 from lockstep.plumbing.markdown_io import outside_fences
 
 STATUS_PAGE = Path("docs/status.md")
@@ -44,7 +51,7 @@ RUN = Path(".code2check/run.json")
 NOT_RUN = "not run at this revision"
 CHANGED = "changed, not archived"
 # Worst first: a requirement takes the first of these that any of its scenarios has.
-_ORDER = ["untested", "failing", "skipped", NOT_RUN, "passing"]
+_ORDER = ["untested", "failing", "skipped", NOT_RUN, "unverified", "passing"]
 CLOSES = re.compile(r"^Closes:[ \t]*(.+(?:\n[ \t]+\S.*)*)", re.MULTILINE)
 
 
@@ -102,16 +109,7 @@ class Report:
 
 
 def record_tree_cli(argv: list[str]) -> int:
-    """`lockstep record-tree`: add the tested tree to the run record `make check` wrote.
-
-
-    Args:
-        argv: `--repo PATH` (default: the current folder).
-
-    Returns:
-        0 when recorded; 1 when there is no run record from `make check` with test results written after it,
-        or git cannot compute the tree.
-    """
+    """Bind run.json to the tested tree after fresh XML results exist. Return 1 if the evidence or tree is unavailable."""
     ap = argparse.ArgumentParser(prog="lockstep record-tree", description="record the tested tree in " + str(RUN))
     ap.add_argument("--repo", type=Path, default=Path.cwd())
     root = ap.parse_args(argv).repo
@@ -152,14 +150,7 @@ def _unusable(root: Path, run: dict, head: str) -> str:
 
 
 def _results(root: Path) -> tuple[dict[tuple[str, str], str] | None, str]:
-    """Read the test results when they were recorded at the current commit on a clean tree, or on the files it holds.
-
-    Args:
-        root: Repository root.
-
-    Returns:
-        Outcomes keyed by (module path, test name), or None with the reason they were not used.
-    """
+    """Read current clean-tree outcomes by (module, test name), or return None with the reason evidence is unusable."""
     if not (root / RUN).exists() or not (root / RESULTS).exists():
         return None, f"no test results; run make check ({RESULTS} and {RUN})"
     run = json.loads((root / RUN).read_text(encoding="utf-8"))
@@ -183,22 +174,28 @@ def _results(root: Path) -> tuple[dict[tuple[str, str], str] | None, str]:
 
 def _test_state(node: str, outcomes: dict[tuple[str, str], str]) -> str:
     """Return the outcome of a test node ID such as `tests/test_mod.py::test_works` or `...::TestX::test_works`."""
-    path, *classes, name = node.split("::")
-    module = ".".join([path.removesuffix(".py").replace("/", "."), *classes])
-    return outcomes.get((module, name), NOT_RUN)
+    return outcomes.get(junit_key(node), NOT_RUN)
+
+
+def _task_plan(root: Path) -> tuple[Path, bool]:
+    """Ignore old task plans retained on the base and give active proposals priority."""
+    addons = (load_lockstep_yaml(root) or {}).get("addons") or {}
+    section = addons.get("plan-fidelity") if isinstance(addons, dict) else None
+    rel = task_plan_file({} if section is None else section)
+    path = root / rel
+    if not path.is_file() or not path.resolve().is_relative_to(root.resolve()):
+        return path, False
+    changed = branch_changed_files(root, review_base_ref(root) or "HEAD")
+    return path, rel in active_plan_paths(root, changed, rel)
 
 
 def plan_files(root: Path) -> list[tuple[str, list[str]]]:
-    """Return (path, closed IDs) for each plan and active change that has a `Closes:` line.
-
-    Args:
-        root: Repository root.
-
-    Returns:
-        Paths relative to root, plans in `docs/plans` first, then active OpenSpec changes.
-    """
-    files = sorted((root / "docs" / "plans").glob("*.md"))
+    """List relative paths and Closes IDs for plans, the active task and open proposals."""
+    task, active = _task_plan(root)
+    files = sorted(f for f in (root / "docs" / "plans").glob("*.md") if f != task)
     files += sorted(f for f in (root / "openspec" / "changes").glob("*/proposal.md") if f.parts[-3] != "archive")
+    if active and task not in files:
+        files.append(task)
     found = []
     for path in files:
         m = CLOSES.search(outside_fences(path.read_text(encoding="utf-8")))
@@ -209,12 +206,7 @@ def plan_files(root: Path) -> list[tuple[str, list[str]]]:
 
 
 def _changed_in_delta(plan: Plan, pending: Plan) -> set[str]:
-    """IDs the specs and an active delta both define with different text.
-
-    A requirement counts when its statement differs or its scenarios differ (set or text); a scenario
-    when its text differs. A requirement under `## REMOVED Requirements` is not counted: it is removed, not
-    reworded. Runs of whitespace count as one space.
-    """
+    """Find changed statements or scenario sets in active deltas, ignoring whitespace and removed requirements."""
     found = {
         s for s in set(plan.scenarios) & set(pending.scenarios)
         if normal(plan.scenario_text.get(s, "")) != normal(pending.scenario_text.get(s, ""))
@@ -227,30 +219,24 @@ def _changed_in_delta(plan: Plan, pending: Plan) -> set[str]:
     return found
 
 
-def _populate_states(requirements: dict[str, Row], scenarios: dict[str, Row], outcomes: dict | None) -> None:
+def _populate_states(requirements: dict[str, Row], scenarios: dict[str, Row], outcomes: dict | None, examples: dict[str, bool | None]) -> None:
     """Assign each scenario and requirement its computed state from links and test outcomes."""
-    for row in scenarios.values():
+    for sid, row in scenarios.items():
         if not row.links:
             row.state = "untested"
         elif outcomes is None:
             row.state = NOT_RUN
         else:
             row.state = min((_test_state(n, outcomes) for n in row.links), key=_ORDER.index)
+            if row.state == "passing" and sid in examples:
+                row.state = {True: "passing", False: "failing", None: "unverified"}[examples[sid]]
     for ident, row in requirements.items():
         states = [s.state for s in scenarios.values() if s.requirement == ident]
-        row.state = "unimplemented" if not row.links else (min(states, key=_ORDER.index) if states else "passing")
+        row.state = "unimplemented" if not row.links else (min(states, key=_ORDER.index) if states else "unverified")
 
 
 def report(root: Path, use_results: bool = True) -> Report:
-    """Compute the status of every requirement, scenario and plan from the repository as it is now.
-
-    Args:
-        root: Repository root.
-        use_results: Read recorded test results; when false, every tested scenario is not run.
-
-    Returns:
-        The report; nothing is read from a stored status.
-    """
+    """Recompute requirement, scenario and plan states. With use_results=False, omit recorded test evidence."""
     plan = read_plan(root)
     pending = read_plan(root, changes=True)
     outcomes, note = _results(root) if use_results else (None, "tests not run at this revision (coverage only)")
@@ -265,7 +251,8 @@ def report(root: Path, use_results: bool = True) -> Report:
         if ident in scenarios:
             scenarios[ident].links.append(node)
             scenarios[ident].files.append(where)
-    _populate_states(requirements, scenarios, outcomes)
+    tables = scenario_examples(root, include_changes=True) if outcomes else {}
+    _populate_states(requirements, scenarios, outcomes, example_outcomes(root, tables) if tables else {})
     for ident in _changed_in_delta(plan, pending):  # overrides the state from links and tests
         (requirements.get(ident) or scenarios[ident]).state = CHANGED
     rows = {**requirements, **scenarios}
@@ -275,15 +262,7 @@ def report(root: Path, use_results: bool = True) -> Report:
 
 
 def markdown(result: Report) -> str:
-    """Return the report as a Markdown page: requirements, then scenarios, each with its state and links.
-
-
-    Args:
-        result: The report to show.
-
-    Returns:
-        The page text.
-    """
+    """Render requirements and scenarios with their states and links."""
 
     def cell(links: list[str]) -> str:
         """Return links as code spans joined by commas, or a dash."""
@@ -333,19 +312,9 @@ def _add_requirement_links(result: Report, node: Callable[..., dict], link: Call
 
 
 def links(result: Report, root: Path | None = None) -> dict:
-    """Return the link file: every capability, requirement, scenario, test, symbol and file, and what each points to.
+    """Build version 1 links with sphinx-needs style nodes (id, type, title, file, line and links).
 
-
-    Args:
-        result: The report to read the links from.
-        root: Repository root; when given, the link lines the repository already writes are read too: plans
-            and change proposals with a `Closes:` line (active and archived), `lockstep quote` markers, and each
-            requirement's `Source:` line.
-
-    Returns:
-        `{"version": 1, "nodes": [...]}`; each node has id, type, title, file, line and links (node IDs).
-        The node shape follows sphinx-needs `needs.json`, so other tools can read it. Links go only to nodes in
-        the file; an ID a plan or quote names that no node has is listed in that node's `unknown`.
+    With root, add active and archived plans, quotes and sources. Put unresolved targets in unknown.
     """
     nodes: dict[str, dict] = {}
 
@@ -376,10 +345,7 @@ def links(result: Report, root: Path | None = None) -> dict:
 
 
 def _layout_nodes(root: Path, node: Callable[..., dict], link: Callable[[dict, str], None]) -> None:
-    """Add a `file` node per `lockstep.yaml` layout row and a `symbol` node per export, each `planned` or `exists`.
-
-
-    """
+    """Add planned or existing nodes for each layout file and exported symbol."""
     import ast
 
     from lockstep.plumbing.openspec_io import source_dirs

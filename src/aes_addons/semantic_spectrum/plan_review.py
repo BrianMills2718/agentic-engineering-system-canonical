@@ -1,6 +1,6 @@
 """Proportional Human-Attention Review Packet (`docs/generated/plan-review.md`) and two-tier committed provenance gate.
 
-Status: Includes a before/after example review when system-map is enabled. Active opt-in add-on (`addons.plan-review`, default `off`, `block` on canonical); opens `docs/generated/plan-review.md` with a plain-English `What to check` executive summary, `Approved Spec Examples`, `Output & Scale Check`, active Semantic Spectrum rungs (with optional `sources:`), and focused zoomed `model.c4` view (>8 nodes) parsed via the unified quote-aware C4 parser, locks modified/removed spec Example Table rows as Tier 1, stays silent on tiny fixes, and fails closed on invalid `--base` or missing provenance.
+Status: Reviews decision changes and worked examples, distinguishes attribution from current confirmation, shows unresolved choices at the configured severity even in small edits, and includes a before/after example review when system-map is enabled.
 
 Implements: plan-review/proportional-plan-review-renders-colorblind-safe-diff-diagrams-and-enforces-two-tier-committed-provenance
 """
@@ -17,12 +17,12 @@ from typing import Any
 
 from aes_addons.semantic_spectrum.semantic_spectrum import (
     load_addon_section, load_config as load_spectrum_config, load_glossary_raw,
-    render_examples_and_output_sections, spec_example_diff,
+    render_examples_and_output_sections, review_inputs, spec_example_diff,
 )
 from aes_addons.semantic_spectrum.spectrum_project import parse_c4
 from aes_addons.system_map.system_map import plan_change_view
 from lockstep.checks_domain.check_sources import DEFAULT_HUMAN_PATTERN, classify
-from lockstep.contracts import first_sentence
+from lockstep.contracts import first_sentence, outside_fences
 from lockstep.plumbing.config_io import load_lockstep_yaml, parse_yaml_mapping
 from lockstep.plumbing.git_io import default_merge_base, git_read
 from lockstep.plumbing.markdown_io import extract_purpose
@@ -82,7 +82,7 @@ def _resolve_base(root: Path, base_ref: str) -> str:
 
 def _branch_changes(root: Path, base: str, output_rel: str) -> tuple[dict[str, str], int]:
     statuses: dict[str, str] = {}
-    for line in (git_read(root, "diff", "--name-status", base) or "").splitlines():
+    for line in (git_read(root, "diff", "--no-renames", "--name-status", base) or "").splitlines():
         if len(parts := line.split("\t")) >= 2 and not _is_excluded(parts[-1], output_rel):
             statuses[parts[-1]] = parts[0][0]
     untracked = [p for p in (git_read(root, "ls-files", "--others", "--exclude-standard") or "").splitlines()
@@ -145,7 +145,7 @@ def _detect_triggers(
     new_mods = [p for p, st in sorted(statuses.items()) if st == "A" and p.endswith(".py")
                 and Path(p).name not in ("__init__.py", "__main__.py") and any(under_governed(p, g) for g in governed)]
     new_specs = [p for p, st in sorted(statuses.items()) if st == "A" and p.startswith("openspec/specs/") and p.endswith("/spec.md")]
-    if new_mods or new_specs: triggers.append(f"new behavior ({', '.join((new_mods + new_specs)[:3])})"); tier1 = True
+    if new_mods or new_specs: triggers.append(f"new behavior ({', '.join(new_mods + new_specs)})"); tier1 = True
     if ex_tier1: triggers.append("spec example table modified or removed"); tier1 = True
     if "docs/architecture/model.c4" in statuses: triggers.append("architecture boundary change (docs/architecture/model.c4)"); tier1 = True
     if "docs/GOAL.md" in statuses: triggers.append("goal change (docs/GOAL.md)"); tier1 = True
@@ -228,24 +228,13 @@ def _glossary_diff(root: Path, base: str, glossary_rel: str) -> list[tuple[str, 
     return changes
 
 
-def _added_text_lines(root: Path, base: str, rels: list[str], statuses: dict[str, str]) -> list[tuple[str, str]]:
-    out: list[tuple[str, str]] = []
-    for rel in rels:
-        if statuses.get(rel) == "A" and (root / rel).is_file():
-            out.extend((rel, ln) for ln in (root / rel).read_text(encoding="utf-8", errors="replace").splitlines())
-        else:
-            out.extend((rel, ln[1:]) for ln in (git_read(root, "diff", "-U0", base, "--", rel) or "").splitlines()
-                       if ln.startswith("+") and not ln.startswith("+++"))
-    return out
-
-
 def _check_new_spec_sources(root: Path, statuses: dict[str, str], human_pat: str) -> list[Finding]:
     findings: list[Finding] = []
     for rel, st in sorted(statuses.items()):
         if st != "A" or not (rel.startswith("openspec/specs/") and rel.endswith("/spec.md")) or not (fp := root / rel).is_file():
             continue
         cur_req, cur_src = "", ""
-        for ln in fp.read_text(encoding="utf-8", errors="replace").splitlines():
+        for ln in outside_fences(fp.read_text(encoding="utf-8", errors="replace")).splitlines():
             if rm := _REQ_RE.match(ln):
                 if cur_req and classify(cur_src, human_pat) in ("missing", "inferred"):
                     findings.append(Finding("new-spec-unapproved", rel, f"new requirement `{cur_req}` has unapproved Source: {cur_src or 'missing'}"))
@@ -267,7 +256,7 @@ def _branch_agent_calls(added: list[tuple[str, str]]) -> list[dict[str, str]]:
         elif cur is not None:
             if kvs := _KV_RE.findall(ln):
                 cur.update({k.lower(): v.strip() for k, v in kvs})
-            elif ln.strip() == "" or ln.startswith("#"):
+            else:
                 cur = None
     return calls
 
@@ -289,32 +278,50 @@ def _linked_open_questions(root: Path, statuses: dict[str, str], added_norm: lis
     return hits
 
 
+def _confirmation(added: list[tuple[str, str]], human_pat: str, key: str) -> tuple[str, bool]:
+    """Only a fresh, contiguous source, example and matching confirmation record count."""
+    source = ""
+    records = []
+    candidates = 0
+    for i, (rel, ln) in enumerate(added):
+        if rel != _PLAN_HOMES[1] and not (rel.startswith("openspec/specs/") and rel.endswith("/spec.md")):
+            continue
+        if ln.strip().lstrip("-* ").startswith("Confirmed review:"):
+            candidates += 1
+        if not (m := _SRC_LINE_RE.match(ln)) or classify(m[1], human_pat) != "brian":
+            continue
+        source = source or "source recorded"
+        following = [line.strip().lstrip("-* ") for path, line in added[i+1:i+3] if path == rel]
+        if following and following[0].startswith("Worked example: "):
+            source = f"source recorded. {following[0]}"
+            if following[1:] == [f"Confirmed review: {key}"]:
+                records.append(following[0])
+    if candidates > 1:
+        return "multiple confirmations. Replace them with one current review", False
+    return (records[0], True) if records else (source, False)
+
+
 def _audit_authority(
-    root: Path, base: str, statuses: dict[str, str], tier: int,
-) -> tuple[list[Finding], str, list[tuple[str, str]], int]:
+    root: Path, statuses: dict[str, str], tier: int, added: list[tuple[str, str]], key: str,
+    linked: list[tuple[str, str]], calls: list[dict[str, str]], mode: str,
+) -> tuple[list[Finding], str]:
     human_pat = str(((load_lockstep_yaml(root) or {}).get("sources") or {}).get("human_pattern") or DEFAULT_HUMAN_PATTERN)
-    norm_files = sorted(p for p in statuses if p in _PLAN_HOMES
-                        or (p.startswith("openspec/specs/") and p.endswith("/spec.md"))
-                        or (p.startswith("openspec/changes/") and p.endswith("/proposal.md")))
-    added_norm = _added_text_lines(root, base, norm_files, statuses)
     findings = _check_new_spec_sources(root, statuses, human_pat)
-    has_brian = any(classify(m.group(1), human_pat) == "brian"
-                    for rel, ln in added_norm if (rel == "docs/decisions/DECISIONS.md" or rel.startswith("openspec/specs/"))
-                    for m in [_SRC_LINE_RE.match(ln)] if m)
-    linked_oq = _linked_open_questions(root, statuses, added_norm)
-    findings.extend(Finding("open-question-unresolved", qid, f"explicitly linked open question remains open: {short}") for qid, short in linked_oq)
-    calls = _branch_agent_calls(added_norm)
-    valid_rev = [c for c in calls if c.get("confidence") and c.get("reason") and c.get("reversible", "").lower() == "true"]
-    eff_tier = 1 if (tier == 1 or any(c.get("reversible", "").lower() == "false" for c in calls) or linked_oq) else tier
-    if eff_tier == 1 and not has_brian:
-        findings.append(Finding("missing-human-approval", "Tier 1", "Tier 1 structural/high-impact change requires branch-added `Source: Brian, <date>: ...` in changed spec or DECISIONS.md"))
-        summary = "Tier 1 — BLOCKED (awaiting Brian approval)"
-    elif eff_tier == 2 and not has_brian and not valid_rev:
-        findings.append(Finding("missing-agent-call", "Tier 2", "Tier 2 substantive change requires either Brian approval or a reversible `Agent call:` (confidence, reversible: true, reason) in task-plan.md / proposal.md / DECISIONS.md"))
-        summary = "Tier 2 — BLOCKED (missing Agent call or Brian approval)"
+    findings.extend(Finding("open-question-unresolved", qid, f"explicitly linked open question remains open: {short}") for qid, short in linked)
+    evidence, confirmed = _confirmation(added, human_pat, key)
+    if confirmed:
+        return findings, f"Tier {tier} — confirmation recorded. {evidence}"
+    if tier == 2:
+        for c in calls:
+            if c.get("confidence") and c.get("reason") and c.get("reversible", "").lower() == "true":
+                return findings, f"Tier 2 — reversible agent proposal. {c['reason']}"
+        findings.append(Finding("missing-agent-call", "Tier 2", "Record a reversible Agent call or confirm the worked example with the owner."))
     else:
-        summary = f"Tier {eff_tier} — Brian-approved" if has_brian else f"Tier 2 — Agent call (reversible; you can veto: {valid_rev[0].get('reason', '')})"
-    return findings, summary, linked_oq, eff_tier
+        findings.append(Finding("missing-human-approval", "Tier 1",
+            "Show the changed outcome and example to the owner. After approval, record consecutive Source:, Worked example: and Confirmed review: lines in a changed spec or decision. The agent obtains review_key from plan-review check --json."))
+    severity = "BLOCKED" if mode == "block" else "WARNING"
+    missing = "Confirmation missing" if tier == 1 else "Confirmation or reversible proposal missing"
+    return findings, f"Tier {tier} — {severity}. {missing} ({evidence or 'no human source'})"
 
 
 def _specs_bullet(root: Path, statuses: dict[str, str]) -> str:
@@ -330,45 +337,44 @@ def _specs_bullet(root: Path, statuses: dict[str, str]) -> str:
     return "; ".join(items) + (f" (+{len(specs) - 4} more)" if len(specs) > 4 else "") + "."
 
 
-def _decisions_bullet(root: Path, base: str, statuses: dict[str, str]) -> str:
-    if "docs/decisions/DECISIONS.md" not in statuses:
-        return ""
-    titles = [ln.lstrip("#").strip() for _, ln in _added_text_lines(root, base, ["docs/decisions/DECISIONS.md"], statuses) if ln.startswith("### ")][:3]
-    return "added " + "; ".join(f'"{t}"' for t in titles) + "." if titles else "`docs/decisions/DECISIONS.md` updated."
-
-
 def _what_to_check(
     root: Path, base: str, statuses: dict[str, str], added_lines: int, auth_summary: str,
     c4_bullet: str, g_diff: list[tuple[str, str, str]], linked_oq: list[tuple[str, str]], weak: list[str],
-    ex_bullet: str = "",
+    ex_bullet: str, changes: list[str],
 ) -> list[str]:
-    bullets = [f"- **Decision needed:** {auth_summary}"]
-    if "docs/GOAL.md" in statuses: bullets.append("- **Goal changed:** `docs/GOAL.md` was updated — confirm project purpose and scope boundaries still match your intent.")
+    bullets = [f"- **Decision:** {auth_summary}"]
+    for change in changes:
+        if len(change) <= 280:
+            bullets.append(change)
+        else:
+            label, _, _ = change.partition(" — ")
+            bullets.append(f"{label} — [read the full change](#decision-details)")
     if spec_txt := _specs_bullet(root, statuses): bullets.append(f"- **Behavior specs:** {spec_txt}")
     if ex_bullet: bullets.append(f"- **Spec examples:** {ex_bullet}")
     if c4_bullet: bullets.append(f"- **Architecture boundaries:** {c4_bullet}")
-    if dec_txt := _decisions_bullet(root, base, statuses): bullets.append(f"- **Decisions:** {dec_txt}")
     if weak: bullets.append(f"- **Governance weakened:** {', '.join(weak[:3])} — confirm lowering these gates is intentional.")
     if g_diff: bullets.append(f"- **Glossary terms:** {', '.join(f'{ch.lower()} `{t}`' for ch, t, _ in g_diff[:4])}{f' (+{len(g_diff) - 4} more)' if len(g_diff) > 4 else ''}.")
     if linked_oq: bullets.append("- **Open questions blocking:** " + ", ".join(f"{q} ({s})" for q, s in linked_oq[:3]) + ".")
-    if len(bullets) == 1: bullets.append(f"- **Scope:** substantive code change (+{added_lines} added lines) with no goal, spec, architecture-boundary, or decision changes.")
+    if len(bullets) == 1: bullets.append(f"- **Scope:** {added_lines} added lines. Check whether the expected outcome changes.")
     return ["## What to check (~60-second review)", "", *bullets, ""]
 
 
 def _render_packet(
     root: Path, base: str, triggers: list[str], auth_summary: str, c4_section: str, c4_bullet: str,
     g_diff: list[tuple[str, str, str]], statuses: dict[str, str], linked_oq: list[tuple[str, str]],
-    added_lines: int, weak: list[str], ex_lines: list[str] | None = None, ex_bullet: str = "",
+    added_lines: int, weak: list[str], ex_lines: list[str], ex_bullet: str, changes: list[str],
 ) -> str:
     spec_cfg = load_spectrum_config(root)
     lines = [
         "# Plan Review Packet (Auto-Generated — Do Not Hand-Edit)", "",
         "*Projected from committed `model.c4`, `docs/model/glossary.yaml`, `openspec/specs/`, `DECISIONS.md`, and `open-questions.json` via `lockstep plan-review render`.*", "",
-        *_what_to_check(root, base, statuses, added_lines, auth_summary, c4_bullet, g_diff, linked_oq, weak, ex_bullet),
+        *_what_to_check(root, base, statuses, added_lines, auth_summary, c4_bullet, g_diff, linked_oq, weak, ex_bullet, changes),
         *plan_change_view(root, base, statuses, linked_oq),
         *(ex_lines or []),
         "## Triggers & Authority", f"- **Authority status:** {auth_summary}", "- **Triggered by:** " + "; ".join(triggers), "",
     ]
+    if details := [line for line in changes if len(line) > 280]:
+        lines += ["## Decision details", "", *details, ""]
     if c4_section:
         lines += ["## Architecture Diff (`docs/architecture/model.c4`)", "", c4_section, ""]
     if g_diff:
@@ -382,6 +388,12 @@ def _render_packet(
     return "\n".join(lines)
 
 
+def _review_files(root: Path, statuses: dict[str, str], glossary: str) -> list[str]:
+    cfg = _as_dict(_as_dict((load_lockstep_yaml(root) or {}).get("addons")).get("plan-fidelity"))
+    homes = {*_PLAN_HOMES, str(cfg.get("plan_file") or ""), "docs/GOAL.md", "docs/architecture/model.c4", glossary}
+    return [p for p in statuses if p in homes or (p.startswith("openspec/") and p.endswith(("/spec.md", "/proposal.md")))]
+
+
 def _evaluate(root: Path, base_ref: str) -> dict[str, Any]:
     cfg = load_config(root)
     if cfg.mode == "off":
@@ -391,18 +403,33 @@ def _evaluate(root: Path, base_ref: str) -> dict[str, Any]:
     statuses, added_lines = _branch_changes(root, base, cfg.output)
     ex_rows, ex_unchanged, ex_tier1 = spec_example_diff(root, base, statuses)
     triggers, tier, weak = _detect_triggers(root, base, cfg, statuses, added_lines, spec_cfg.glossary_path, ex_tier1=ex_tier1)
+    files = _review_files(root, statuses, spec_cfg.glossary_path)
+    landmarks = [s for s in triggers if not s.startswith("substantive diff")] + weak
+    added, key, changes = review_inputs(root, base, files, statuses, landmarks)
+    linked_oq = _linked_open_questions(root, statuses, added)
+    calls = _branch_agent_calls(added)
+    if linked_oq:
+        triggers.append("linked open question")
+        tier = 1
+    if any(c.get("reversible", "").lower() == "false" for c in calls):
+        triggers.append("irreversible decision")
+        tier = 1
+    if any(line.strip().lstrip("-* ").startswith(("Worked example:", "Confirmed review:")) for _, line in added):
+        triggers.append("worked example")
+        tier = 1
     if not triggers:
         return {"mode": cfg.mode, "skipped": False, "triggered": False, "tier": 0, "stale": False, "findings": [], "packet": "", "output": cfg.output}
-    findings, auth_summary, linked_oq, eff_tier = _audit_authority(root, base, statuses, tier)
+    findings, auth_summary = _audit_authority(root, statuses, tier, added, key, linked_oq, calls, cfg.mode)
     c4_section, c4_bullet = _c4_diff_section(root, base)
     ex_lines, ex_bullet = render_examples_and_output_sections(root, statuses, ex_rows, ex_unchanged)
     packet = _render_packet(root, base, triggers, auth_summary, c4_section, c4_bullet,
-                            _glossary_diff(root, base, spec_cfg.glossary_path), statuses, linked_oq, added_lines, weak, ex_lines, ex_bullet)
+                            _glossary_diff(root, base, spec_cfg.glossary_path), statuses, linked_oq, added_lines, weak, ex_lines, ex_bullet, changes)
+    packet += f"\n<!-- review scope {key} -->\n"
     out_path = root / cfg.output
     stale = (not out_path.is_file()) or (out_path.read_text(encoding="utf-8", errors="replace") != packet)
     if stale:
         findings.append(Finding("stale-review-packet", cfg.output, f"{cfg.output} is missing or out of date; run `uv run lockstep plan-review render`"))
-    return {"mode": cfg.mode, "skipped": False, "triggered": True, "tier": eff_tier, "stale": stale, "triggers": triggers,
+    return {"mode": cfg.mode, "skipped": False, "triggered": True, "tier": tier, "review_key": key, "stale": stale, "triggers": triggers,
             "authority": auth_summary, "output": cfg.output, "packet": packet,
             "findings": [{"rule": f.rule, "target": f.target, "reason": f.reason} for f in findings]}
 

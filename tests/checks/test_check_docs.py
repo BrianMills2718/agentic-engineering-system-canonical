@@ -371,3 +371,76 @@ def test_glossary_coverage_blocks_uncovered_architecture_module(tmp_path, capsys
         "schema: lockstep.side.v1\nchecks:\n  docs: block\ndocs:\n  glossary_path: ../outside.md\n",
     )
     assert run(["docs", "--repo", str(repo)]) == 2
+
+
+@pytest.mark.req("check-docs/review-covers-one-module-at-its-reviewed-version")
+@pytest.mark.parametrize("method", ["status", "commit", "proposal"])
+def test_status_review_expires_after_another_code_edit(tmp_path, method, capsys):
+    repo = _make_clean_repo(tmp_path)
+    _write(repo, "lockstep.yaml", "schema: lockstep.side.v1\nchecks: {docs: block}\ndocs: {require_status_review: true}\ngoverned: [src/pkg/]\n")
+
+    def git(*args):
+        subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t", *args], check=True)
+
+    module = "src/pkg/export.py"
+    proposal = "openspec/changes/export/proposal.md"
+    reason = "Status-unchanged: export.py — copy preserves all rows"
+    original = '"""Export.\n\nStatus: All rows.\n"""\n\ndef export(rows):\n    return list(rows)\n'
+    _write(repo, module, original)
+    git("add", ".")
+    git("commit", "-qm", "base")
+    git("switch", "-qc", "feature")
+    revised = original.replace("list(rows)", "rows.copy()")
+    if method == "status":
+        revised = revised.replace("All rows.", "All rows across pages.")
+    elif method == "proposal":
+        _write(repo, proposal, reason + "\n")
+    _write(repo, module, revised)
+    git("add", ".")
+    git("commit", "-qm", reason if method == "commit" else "review")
+    assert run(["docs", "--repo", str(repo)]) == 0
+    _write(repo, module, revised.replace("Export.", "Export records."))
+    assert run(["docs", "--repo", str(repo)]) == 0
+    _write(repo, module, revised.replace("rows.copy()", "rows[:2]"))
+    if method == "proposal":
+        _write(repo, proposal, reason + "\nUnrelated note.\n")
+    assert run(["docs", "--repo", str(repo)]) == 1
+    git("commit", "-qam", "truncate on page boundary")
+    assert run(["docs", "--repo", str(repo)]) == 1
+    assert "status_not_reviewed" in capsys.readouterr().out
+    _write(repo, module, revised.replace("rows.copy()", "rows[:2]").replace("All rows", "Only visible rows"))
+    assert run(["docs", "--repo", str(repo)]) == 0
+
+
+@pytest.mark.req("check-docs/review-covers-one-module-at-its-reviewed-version")
+def test_short_review_name_must_identify_one_governed_module(tmp_path):
+    from lockstep.checks_domain.check_docs import _review_targets
+
+    repo = _make_clean_repo(tmp_path)
+    modules = {"src/a/export.py", "src/b/export.py"}
+    _write(repo, "openspec/changes/report/proposal.md",
+           "Status-unchanged: export.py — ambiguous filename here\n"
+           "Status-unchanged: export — ambiguous stem here\n"
+           "Status-unchanged: src/a/export.py — review the specific file\n")
+    assert set(_review_targets(repo, "HEAD", modules)) == {"src/a/export.py"}
+
+
+@pytest.mark.req("check-docs/review-covers-one-module-at-its-reviewed-version")
+def test_fenced_examples_do_not_attest_to_status(tmp_path):
+    from lockstep.checks_domain.check_docs import _review_targets
+
+    repo = _make_clean_repo(tmp_path)
+
+    def git(*args):
+        subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t", *args], check=True)
+
+    git("commit", "-qm", "base")
+    git("switch", "-qc", "feature")
+    modules = {"src/pkg/export.py", "src/pkg/summary.py"}
+    _write(repo, "openspec/changes/export/proposal.md",
+           "```text\nStatus-unchanged: export.py — example of the format\n```\n"
+           "Status-unchanged: summary.py — counts still include every match\n")
+    assert set(_review_targets(repo, "main", modules)) == {"src/pkg/summary.py"}
+    git("add", ".")
+    git("commit", "-qm", "proposal")
+    assert set(_review_targets(repo, "main", modules)) == {"src/pkg/summary.py"}

@@ -49,11 +49,19 @@ def test_plugin_is_a_pytest11_entry_point():
 
 @pytest.mark.req("pytest-plugin/the-plugin-registers-the-req-marker", existing=True)
 def test_plugin_and_the_ini_marker_can_both_register(tmp_path):
-    write(tmp_path, "test_x.py", 'import pytest\n\n@pytest.mark.req("a/b")\ndef test_x():\n    pass\n')
+    import json
+    import xml.etree.ElementTree as ET
+    write(tmp_path, "test_x.py", (
+        'import pytest\nfrom lockstep.checks.plugin import record_example_result\n'
+        '@pytest.mark.req("a/b")\ndef test_x():\n    record_example_result("a/b", "test", 1, expected=1)\n'
+    ))
     write(tmp_path, "pytest.ini", "[pytest]\nmarkers = req(c): declared in the ini too\n")
-    done = subprocess.run([sys.executable, "-m", "pytest", "--strict-markers", "-q", "-p", "no:cacheprovider"],
+    done = subprocess.run([sys.executable, "-m", "pytest", "--strict-markers", "-q", "-p", "no:cacheprovider", "--junitxml=result.xml"],
                           cwd=tmp_path, capture_output=True, text=True)
     assert done.returncode == 0 and "1 passed" in done.stdout, done.stdout + done.stderr
+    recorded = json.loads((tmp_path / ".code2check/example-results.json").read_text())
+    sessions = {p.get("value") for p in ET.parse(tmp_path / "result.xml").iter("property") if p.get("name") == "lockstep-run"}
+    assert sessions == {recorded["run"]}
 
 
 @pytest.mark.req("check-show/the-commands-are-top-level-and-check-modes-apply", existing=True)
@@ -107,12 +115,13 @@ def test_old_code2check_block_is_replaced(repo):
 
 
 @pytest.mark.req("pytest-plugin/spec-examples-loads-literal-table-rows-and-record-example-result-writes-tree-bound-outcomes")
-def test_spec_examples_loader_and_record_example_result(tmp_path):
+def test_spec_examples_loader_and_record_example_result(tmp_path, monkeypatch):
     import json
 
     subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
     subprocess.run(["git", "-C", str(tmp_path), "config", "user.email", "t@e.com"], check=True)
     subprocess.run(["git", "-C", str(tmp_path), "config", "user.name", "T"], check=True)
+    write(tmp_path, ".gitignore", ".code2check/\n")
     write(tmp_path, "openspec/specs/calc/spec.md", (
         "# Calc\n\n### Requirement: Add\nAdds.\n\n#### Scenario: Basic sums\n\n"
         "| Case | Input | Expected |\n| --- | --- | --- |\n"
@@ -130,3 +139,26 @@ def test_spec_examples_loader_and_record_example_result(tmp_path):
     rec = json.loads(out.read_text(encoding="utf-8").splitlines()[-1])
     tree = subprocess.run(["git", "-C", str(tmp_path), "rev-parse", "HEAD^{tree}"], check=True, capture_output=True, text=True).stdout.strip()
     assert rec["tree"] == tree and rec["scenario"] == "calc/basic-sums" and rec["case"] == "Positive" and rec["passed"] is True
+
+    from lockstep.plumbing.openspec_io import example_outcomes
+    sid = "calc/basic-sums"
+
+    def outcome():
+        return example_outcomes(tmp_path, {sid: rows})[sid]
+
+    assert outcome() is None  # Positive alone cannot establish the table.
+    plugin.record_example_result(sid, "Zero", 0, repo=tmp_path)
+    assert outcome() is True
+    plugin.record_example_result(sid, "Zero", 0, passed=False, repo=tmp_path)
+    assert outcome() is False
+    monkeypatch.setattr(plugin, "_RUN_ID", "next")
+    plugin.record_example_result(sid, "Zero", 0, expected=0, repo=tmp_path)
+    assert outcome() is None  # No borrowing the positive case from the prior run.
+    plugin.record_example_result(sid, "Positive", 2, expected=2, repo=tmp_path)
+    assert outcome() is False  # The example requires 3 even when the caller expects 2.
+    monkeypatch.setattr(plugin, "_RUN_ID", "last")
+    plugin.record_example_result(sid, "Zero", 0, repo=tmp_path)
+    plugin.record_example_result(sid, "Positive", 2, expected=3, repo=tmp_path)
+    assert outcome() is False
+    out.write_text(out.read_text(encoding="utf-8") + "{", encoding="utf-8")
+    assert outcome() is None
