@@ -7,9 +7,9 @@ Find, confirm and fix bugs in the coding-agent tooling: real correctness bugs (w
 ## Deliverables
 
 - `lockstep status`, `show` and `check project` give a class-method test (`tests/x.py::TestX::test_y`) its own outcome instead of crashing; a test fails before the fix.
-- `lockstep check changed` lists a class-method test instead of crashing; a test fails before the fix.
+- `lockstep check changed` compares each marked test with its own definition, including every enclosing class and its decorators. A new method with the same name as an existing method must be labelled new.
 - `lockstep check test-first` builds the right node ID for a class method from the JUnit report, so a class test that already passed on the base is reported; a test fails before the fix.
-- Reading `@pytest.mark.req` markers accepts a test file saved with a UTF-8 byte-order mark; a test fails before the fix.
+- Reading markers, tracing example tables and comparing current and archived test source all accept a UTF-8 byte-order mark.
 
 ## Shortcuts / Left Out
 
@@ -17,7 +17,8 @@ Find, confirm and fix bugs in the coding-agent tooling: real correctness bugs (w
 
 ## Failure modes & controls
 
-- None
+- Same-named tests can hide an edit or inherit the wrong result. Exercise sibling classes, nested classes and a module function together, with different labels and outcomes.
+- A valid source file can pass marker discovery but fail a later parse. Exercise the complete changed check with the byte-order mark on either revision and the trace check with an example table.
 
 ## Code vs. Agent Boundaries
 

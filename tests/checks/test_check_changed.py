@@ -147,6 +147,62 @@ def test_a_test_method_in_a_class_is_listed_not_crashed(repo):
     assert "tests/test_mod.py::TestMod::test_works (unchanged)" in out
 
 
+@pytest.mark.req("check-changed/changed-a-test-edited-since-the-base-is-labelled-changed")
+def test_same_named_tests_are_compared_by_full_node_id(repo):
+    source = '''
+        import pytest
+
+        @pytest.mark.req("core/it-works")
+        def test_works(): assert True
+
+        class TestFirst:
+            @pytest.mark.req("core/it-works")
+            def test_works(self): assert True
+
+        class TestSecond:
+            @pytest.mark.req("core/it-works")
+            def test_works(self): assert 1
+
+            class TestNested:
+                @pytest.mark.req("core/it-works")
+                @pytest.mark.parametrize("value", [1])
+                async def test_works(self, value): assert value
+    '''
+    write(repo, "tests/test_mod.py", source)
+    commit_all(repo, "base")
+    updated = source.replace("assert 1", "assert 2").replace("[1]", "[2]")
+    write(repo, "tests/test_mod.py", updated + '''
+        class TestNew:
+            @pytest.mark.req("core/it-works")
+            def test_works(self): assert True
+    ''')
+    write(repo, "openspec/changes/reword/specs/core/spec.md", DELTA.format(how="better", then=" twice"))
+    code, out = changed(repo, "--json", stdout_only=True)
+    assert code == 0, out
+    [req] = json.loads(out.split("\nRESULT")[0])["requirements"]
+    assert {t["node"]: t["label"] for t in req["tests"]} == {
+        "tests/test_mod.py::test_works": "unchanged",
+        "tests/test_mod.py::TestFirst::test_works": "unchanged",
+        "tests/test_mod.py::TestSecond::test_works": "changed",
+        "tests/test_mod.py::TestSecond::TestNested::test_works": "changed",
+        "tests/test_mod.py::TestNew::test_works": "new",
+    }
+
+
+@pytest.mark.req("check-changed/changed-a-test-edited-since-the-base-is-labelled-changed")
+@pytest.mark.parametrize("old_encoding,new_encoding", [("utf-8-sig", "utf-8"), ("utf-8", "utf-8-sig")])
+def test_changed_reads_python_source_with_a_byte_order_mark(repo, old_encoding, new_encoding):
+    path = write(repo, "tests/test_mod.py", CLASS_TEST)
+    source = path.read_text()
+    path.write_bytes(source.encode(old_encoding))
+    commit_all(repo, "base")
+    write(repo, "openspec/changes/reword/specs/core/spec.md", DELTA.format(how="better", then=" twice"))
+    path.write_bytes(source.replace("assert True", "assert False").encode(new_encoding))
+    code, out = changed(repo)
+    assert code == 0, out
+    assert "tests/test_mod.py::TestMod::test_works (changed)" in out
+
+
 @pytest.mark.req("check-changed/changed-a-spec-edited-with-no-plan-is-unplanned")
 def test_a_spec_edited_with_no_plan_is_unplanned(base):
     write(base, "openspec/specs/core/spec.md", REWORDED)

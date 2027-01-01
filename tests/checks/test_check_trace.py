@@ -251,11 +251,13 @@ def test_trace_refuses_unexecuted_scenario_example_table_and_passes_when_loaded(
     bad = check(r)
     assert [f.kind for f in bad] == ["unexecuted-example"] and bad[0].id == "demo/handles-edge-cases"
 
-    write(r, "tests/test_demo.py", (
+    example = write(r, "tests/test_demo.py", (
         'import pytest\nfrom lockstep.checks.plugin import spec_examples\n'
         '@pytest.mark.req("demo/handles-edge-cases")\n'
         'def test_loaded(): assert spec_examples("demo/handles-edge-cases")\n'
     ))
+    assert check(r) == []
+    example.write_bytes(b"\xef\xbb\xbf" + example.read_bytes())
     assert check(r) == []
 
     # Negative controls: comments, docstrings, accidental expected-value substrings, and wrong scenario IDs must NOT pass.

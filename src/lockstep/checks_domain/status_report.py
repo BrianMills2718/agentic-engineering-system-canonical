@@ -171,10 +171,7 @@ def _test_state(node: str, outcomes: dict[tuple[str, str], str]) -> str:
     """Return the outcome of a test node ID such as `tests/test_mod.py::test_works` or `...::TestX::test_works`."""
     path, *classes, name = node.split("::")
     module = ".".join([path.removesuffix(".py").replace("/", "."), *classes])
-    found = [o for (cls, n), o in outcomes.items() if n == name and (cls == module or cls.startswith(module + "."))]
-    if not found:
-        return NOT_RUN
-    return min(found, key=_ORDER.index)
+    return outcomes.get((module, name), NOT_RUN)
 
 
 def plan_files(root: Path) -> list[tuple[str, list[str]]]:
