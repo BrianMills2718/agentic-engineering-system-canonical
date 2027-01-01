@@ -26,7 +26,4 @@ Fix issue 1267: test-first drops the repository's own .venv site-packages so pyt
 
 - None (no agent output)
 
-Agent call:
-- confidence: high
-- reversible: true
-- reason: Small bug fix for issue 1267 requested by Brian's 2026-12-31 task (lift the skipper pin pause); one-line path filter change with a failing-first test.
+Agent call: confidence: high, reversible: true, reason: Small bug fix for issue 1267 requested by Brian's 2026-12-31 task to lift the skipper pin pause (a one-line path filter change with a failing-first test)
