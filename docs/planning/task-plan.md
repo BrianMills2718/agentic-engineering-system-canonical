@@ -2,21 +2,22 @@
 
 ## Verbatim request
 
-Fix issue 1267: test-first drops the repository's own .venv site-packages so pytest cannot read pluggy metadata; keep installed packages while still dropping in-tree source and test paths, with a test that fails before the fix
+Find, confirm and fix bugs in the coding-agent tooling: real correctness bugs (wrong results, silent failures, data loss, races, Windows breakage), each reproduced independently, fixed at the root in small pull requests with a test that failed before, merged through ship
 
 ## Deliverables
 
-- `lockstep check test-first` keeps import paths inside the running Python's own installation (`sys.prefix`), so a `.venv` inside the repository keeps pytest's plugin metadata (issue 1267).
-- It still drops every other import path under the repository root, so an editable install cannot load current source into the base run.
-- New spec requirement in `check-test-first` with two scenarios; a test for each. The installed-packages test fails before the fix; the editable-install test fails when the path filter is disabled.
+- `lockstep status`, `show` and `check project` give a class-method test (`tests/x.py::TestX::test_y`) its own outcome instead of crashing; a test fails before the fix.
+- `lockstep check changed` lists a class-method test instead of crashing; a test fails before the fix.
+- `lockstep check test-first` builds the right node ID for a class method from the JUnit report, so a class test that already passed on the base is reported; a test fails before the fix.
+- Reading `@pytest.mark.req` markers accepts a test file saved with a UTF-8 byte-order mark; a test fails before the fix.
 
 ## Shortcuts / Left Out
 
-- Changing AGENTS.md install instructions to `uv sync` (the issue's second option) is left out; the check fix removes the failure either way.
+- Other confirmed bugs from the same sweep go in separate small pull requests.
 
 ## Failure modes & controls
 
-- A `.pth` that points back into the current tree from inside `.venv` would still be kept; uv and pip write editable paths to the source folder, not into the venv, so this is not guarded.
+- None
 
 ## Code vs. Agent Boundaries
 
@@ -26,4 +27,4 @@ Fix issue 1267: test-first drops the repository's own .venv site-packages so pyt
 
 - None (no agent output)
 
-Agent call: confidence: high, reversible: true, reason: Small bug fix for issue 1267 requested by Brian's 2026-12-31 task to lift the skipper pin pause (a one-line path filter change with a failing-first test)
+Agent call: confidence: high, reversible: true, reason: Crash and silent-pass bug fixes requested by Brian's 2026-12-31 bug-hunt task; behaviour matches the existing specs, each with a failing-first test
