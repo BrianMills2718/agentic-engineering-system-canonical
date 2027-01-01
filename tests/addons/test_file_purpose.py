@@ -278,3 +278,22 @@ def test_configured_runner_selects_only_real_test_modules(project: Path) -> None
     git(project, "add", "-A")
     findings = _check(project)
     assert {item.partition(":")[0] for item in findings} == {"tests/test_empty.py", "notes/test_other.py"}
+
+
+def test_class_only_module_has_a_reader_but_a_helper_class_does_not(project: Path) -> None:
+    config = '[tool.pytest.ini_options]\ntestpaths = ["tests"]\n'
+    write(project, "pyproject.toml", config)
+    _commit(project)
+    module = '"""Check ordering."""\nclass TestExport:\n    def test_order(self): assert 1 < 2\n'
+    write(project, "tests/test_export.py", module)
+    write(project, "tests/test_helper.py", module.replace("TestExport", "Helper"))
+    write(project, "tests/test_init.py", module.replace("    def", "    def __init__(self): pass\n    def"))
+    write(project, "tests/test_hidden.py", module.replace("    def", "    __test__ = False\n    def"))
+    write(project, "tests/test_function.py", '"""Check ordering."""\ndef test_order(): assert 1 < 2\n')
+    git(project, "add", "-A")
+    unsupported = {"tests/test_helper.py", "tests/test_hidden.py", "tests/test_init.py"}
+    assert {row.partition(":")[0] for row in _check(project)} == unsupported
+
+    # Nonstandard class naming requires direct evidence. Standalone tests are unchanged.
+    write(project, "pyproject.toml", config + 'python_classes = ["Spec"]\n')
+    assert {row.partition(":")[0] for row in _check(project)} == unsupported | {"tests/test_export.py"}

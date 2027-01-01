@@ -15,6 +15,7 @@ import posixpath
 import re
 import shlex
 import tomllib
+from typing import NamedTuple
 from urllib.parse import quote, unquote
 
 from lockstep.checks_domain.project_facts import declarations
@@ -91,22 +92,43 @@ def _imports(tree: ast.Module, path: str, modules: dict[str, str]) -> set[str]:
     return {modules[name] for name in names if name in modules}
 
 
-def _test_paths(manifest: dict) -> tuple[str, ...]:
+class _TestDiscovery(NamedTuple):
+    roots: tuple[str, ...] = ()
+    standard_classes: bool = False
+
+
+def _test_paths(manifest: dict) -> _TestDiscovery:
     """Recognize explicit pytest roots with standard discovery. Leave overrides to declared references."""
     options = manifest.get("tool", {}).get("pytest", {}).get("ini_options", {})
     paths = options.get("testpaths")
     if not isinstance(paths, list) or {"python_files", "python_functions", "norecursedirs"} & options.keys():
-        return ()
-    return tuple(Path(p).as_posix().rstrip("/") + "/" for p in paths if isinstance(p, str) and p)
+        return _TestDiscovery()
+    roots = tuple(Path(p).as_posix().rstrip("/") + "/" for p in paths if isinstance(p, str) and p)
+    return _TestDiscovery(roots, "python_classes" not in options)
 
 
-def _pytest_target(path: str, tree: ast.Module, roots: tuple[str, ...]) -> bool:
+def _has_tests(scope: ast.Module | ast.ClassDef, classes: bool) -> bool:
+    """Inspect direct definitions only, without importing project code."""
+    for node in scope.body:
+        if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "__test__" for t in node.targets):
+            if not (isinstance(node.value, ast.Constant) and node.value.value is True):
+                return False  # A dynamic override needs direct evidence.
+        if isinstance(scope, ast.ClassDef) and isinstance(node, ast.FunctionDef) and node.name in {"__init__", "__new__"}:
+            return False
+    for node in scope.body:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name.startswith("test"):
+            return True
+        if classes and isinstance(node, ast.ClassDef) and node.name.startswith("Test") and _has_tests(node, classes):
+            return True
+    return False
+
+
+def _pytest_target(path: str, tree: ast.Module, tests: _TestDiscovery) -> bool:
     """Static selection is purpose evidence only. Collection and pass/fail still require a run."""
     name = Path(path).name
-    if not path.startswith(roots) or not (name.startswith("test_") or name.endswith("_test.py")):
+    if not path.startswith(tests.roots) or not (name.startswith("test_") or name.endswith("_test.py")):
         return False
-    return any(isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name.startswith("test")
-               for n in tree.body)
+    return _has_tests(tree, tests.standard_classes)
 
 
 def _read_argument(call: ast.Call) -> ast.expr | None:
@@ -133,7 +155,7 @@ def _reads(tree: ast.Module, known: set[str]) -> set[str]:
 
 
 def _facts(path: str, text: str, known: set[str], modules: dict[str, str],
-           tests: tuple[str, ...] = ()) -> tuple[str, dict[str, set[str]], bool]:
+           tests: _TestDiscovery = _TestDiscovery()) -> tuple[str, dict[str, set[str]], bool]:
     """Read local responsibility and direct dependencies from the same parse."""
     if path.endswith(".py"):
         try:
