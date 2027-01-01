@@ -1,7 +1,7 @@
 """Test-first check: a test for a scenario new since the base revision must fail on the base source,
 and a scenario whose text changed needs at least one test that fails there.
 
-Status: Optional check and CLI reporter under the full profile. Runs pytest on the merge base with installed packages, excluding other in-repository import paths.
+Status: Optional check and CLI reporter under the full profile. Runs pytest on the merge base with installed packages, excludes current sources, matches functions and methods, and ignores JUnit metadata.
 
 Implements: check-test-first/test-first-a-changed-scenario-needs-a-test-that-fails-before-the-change
 Implements: check-test-first/test-first-a-missing-base-revision-is-reported-not-crashed
@@ -26,7 +26,7 @@ import xml.etree.ElementTree as ET
 
 from aes_addons.full_checks.check_changed import change_set, wording_only
 from lockstep.plumbing.git_io import compare_with
-from lockstep.plumbing.openspec_io import req_markers, source_dirs, test_dirs
+from lockstep.plumbing.openspec_io import junit_key, req_markers, source_dirs, test_dirs
 from lockstep.plumbing.openspec_io import effective_plan, normal, read_plan
 
 
@@ -94,6 +94,30 @@ def _changed_scenarios(root: Path, old: Path, start: str = "") -> list[str]:
     )
 
 
+def _outcomes(report: Path, to_run: list[str]) -> tuple[set[str], set[str], set[str]]:
+    """Match JUnit results to the exact requested nodes, including class methods."""
+    passed, failed, skipped = set(), set(), set()
+    by_test = {junit_key(n): n for n in to_run}
+    for case in ET.parse(report).iter("testcase"):
+        name = case.get("name", "")
+        method = name.split("[")[0]
+        if not (target := by_test.get((case.get("classname", ""), method))):
+            continue
+        node = target + name[len(method):]
+        tags = {child.tag for child in case} - {"system-out", "system-err", "properties"}
+        # Lockstep's pytest plugin reports a skip as a failure (an error when it skipped in setup) whose message
+        # says "a skipped test proves nothing"; on the base that is still a skip, never evidence of the old behavior.
+        bad = case.find("failure") if tags == {"failure"} else case.find("error") if tags == {"error"} else None
+        turned = bad is not None and "a skipped test proves nothing" in (bad.get("message") or "")
+        if not tags:
+            passed.add(node)
+        elif tags == {"skipped"} or turned:
+            skipped.add(node.split("[")[0])
+        else:
+            failed.add(node.split("[")[0])
+    return passed, failed, skipped
+
+
 def check(root: Path, base: str) -> Result:
     """Run tests for scenarios added since base, and every test of a scenario changed since base, against base's source.
 
@@ -147,23 +171,7 @@ def check(root: Path, base: str) -> Result:
             detail = (ran.stderr or ran.stdout).strip().splitlines()[-1:] or [f"exit {ran.returncode}"]
             raise PytestUnavailable(f"pytest could not run with {sys.executable}: {detail[0]}. "
                                     "Install pytest in Lockstep's environment.")
-        passed, failed, skipped = set(), set(), set()
-        for case in ET.parse(report).iter("testcase"):
-            # `classname` is the dotted module path plus any test class: the longest prefix naming a file is the module.
-            parts = case.get("classname", "").split(".")
-            cut = next((i for i in range(len(parts), 0, -1) if (old / ("/".join(parts[:i]) + ".py")).is_file()), len(parts))
-            node = "::".join([case.get("file") or "/".join(parts[:cut]) + ".py", *parts[cut:], case.get("name") or ""])
-            tags = {child.tag for child in case} - {"system-out", "system-err"}
-            # Lockstep's pytest plugin reports a skip as a failure (an error when it skipped in setup) whose message
-            # says "a skipped test proves nothing"; on the base that is still a skip, never evidence of the old behavior.
-            bad = case.find("failure") if tags == {"failure"} else case.find("error") if tags == {"error"} else None
-            turned = bad is not None and "a skipped test proves nothing" in (bad.get("message") or "")
-            if not tags:
-                passed.add(node)
-            elif tags == {"skipped"} or turned:
-                skipped.add(node.split("[")[0])
-            else:
-                failed.add(node.split("[")[0])
+        passed, failed, skipped = _outcomes(report, to_run)
         result.passed_before = sorted(n for n in passed if n.split("[")[0] in set(nodes))  # new-scenario tests only
         # A changed scenario's test is evidence only when it failed or errored on the base, or was not reported
         # there at all (its file could not be imported). One whose every case passed (all parameters) or that was

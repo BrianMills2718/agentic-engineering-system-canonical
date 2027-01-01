@@ -13,6 +13,20 @@ are explicitly listed under `docs.decisions_allow_extra` in `lockstep.yaml`.
 
 ## Accepted Decisions
 
+### 2026-12-31 — Confirm the worked example and check the delivered result
+
+- Status: accepted
+- Governs: src/aes_addons/semantic_spectrum/plan_workflow.py, src/aes_addons/semantic_spectrum/plan_review.py, src/lockstep/checks_domain/status_report.py, src/lockstep/checks_domain/pytest_plugin.py, src/lockstep/checks_domain/check_docs.py
+- Source: Brian, 2026-12-31: "ok i approve all your recommendations. go ahead and implement them in my github repos and fix the earlier PR too"
+- Source: Brian, 2026-12-31: "ok i approve all your recommendations" following the strategy review, including the example below.
+- Source: Brian, 2027-01-01: "Confirm this example on current main" for the updated comparison against 61602ac4. Routine fixes stay autonomous. New user-facing behavior or major strategy requires a confirmed worked example.
+- Source: Brian, 2027-01-01: "i aprppve" (re-confirmed the worked example below against main at 3b523ff5 after #1364, #1368, #1359, #1366, and #1363 merged).
+- Worked example: An export promises all three matches even when only two rows are visible. A passing planning check or a test that ignores a missing row cannot verify delivery. Show that the export returns all three rows. Changing the promise to visible rows only reopens review.
+- Confirmed review: 430f3635f035c6956c635134d4382c005f9b46c84abe2523eaf4facac33c21dc
+- Consequence: A test that reads the example without checking the output can no longer close the plan.
+
+Planning checks report configured findings. Change size informs review scope. Choose a strategy from the outcome, uncertainty and consequences of error. Confirm the outcome and strategy where a choice matters. Preserve safe exploration and settled decisions. Compare recorded results with the agreed example and review the current code and documentation together. A source citation alone cannot establish current agreement. A recorded confirmation identifies the reviewed content and cannot authenticate the person.
+
 ### 2026-12-31 — One editable owner per fact, with a generated project map
 
 - Status: accepted

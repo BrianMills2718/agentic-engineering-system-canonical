@@ -1,6 +1,6 @@
 """Render the committed routing front door (`docs/INDEX.md`, or legacy `generated/INDEX.md`) from owning docs, specs, and 1-to-1 docstring Status: lines.
 
-Status: Active; builds source-labeled `docs/INDEX.md` with word-boundary `Status:` truncation, capability/code-map tables, check modes, Shared Plumbing table, project map lookup and the Projection Flow Map.
+Status: Builds `docs/INDEX.md` with Python status summaries for UTF-8 files with or without a byte-order mark, capability and plumbing tables, check modes, project map lookup and the Projection Flow Map.
 
 Implements: routing-index/generated-routing-index-surfaces-goal-open-questions-and-1-to-1-upward-docstring-status
 Implements: routing-index/routing-index-surfaces-shared-plumbing-modules-and-exports

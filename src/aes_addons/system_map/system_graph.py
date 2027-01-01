@@ -1,6 +1,6 @@
 """Build a read-only map of typed facts, their owners and their direct consumers.
 
-Status: Active for offline map lookups. Static links describe declarations and references only.
+Status: Offline map lookups include imports in Python files with a UTF-8 byte-order mark. Static links describe declarations and references only.
 
 Implements: system-graph/each-tracked-path-and-typed-fact-has-one-address
 """

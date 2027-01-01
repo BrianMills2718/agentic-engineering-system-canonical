@@ -225,7 +225,11 @@ Source: Brian, 2026-12-30: "do this first (b) ship the highest-leverage aes-cano
 
 ### Requirement: Trace: Scenario example tables are executed by marked tests
 
-When an OpenSpec scenario (in `openspec/specs/` or active `openspec/changes/`) contains a Markdown example table (`| Case | Input | Expected |` or `| Input | Expected |`, outside fenced code blocks), `lockstep check trace` SHALL verify via AST inspection of the `@pytest.mark.req("<capability>/<scenario-slug>")`-marked test function(s) (including decorators such as `@pytest.mark.parametrize`) that `spec_examples("<capability>/<scenario-slug>")` is invoked, OR that current working-tree `.code2check/example-results.json` records every table case as `passed: true`, and SHALL emit an `unexecuted-example` finding naming the scenario and spec file when no marked test genuinely executes the table (never accepting commented-out calls or accidental string matches).
+For a literal example table in a specification or active change, `lockstep check trace` SHALL check structural coverage. A marked test must call `spec_examples` with the scenario ID, directly or in a decorator, or have a complete passing record for the current tree. Otherwise report `unexecuted-example` with the scenario and file. Ignore comments, strings and calls for another scenario. A loader call establishes linkage only.
+
+The shared reader SHALL accept proof only from the run identified by the marked JUnit tests on the current working tree. With no JUnit report, a standalone trace check uses the latest recorded run. Missing or mixed JUnit session IDs cannot verify an example. Every case must have a distinct name and a recorded passing outcome whose actual and expected values match the approved table. A later result supersedes an earlier result for that case. Missing, malformed, stale or incomplete evidence cannot demonstrate a pass. Do not combine partial results from separate runs.
+
+Source: Brian, 2026-12-31: "i approve all your recommendations" (separate linkage from behavioral evidence and repair the result recorder and reader).
 
 Source: Brian, 2026-12-30: "i am fine with this ... Design and build the single locked Example Table loop (spec format + pytest loader/enforcer + Before/After plan-review.md table + Dagu test-first locked stage) as one cohesive, enforced design"; amended Brian, 2026-12-31: "i approve your recs" (require strict AST call or tree-bound recorded outcome verification and scan active OpenSpec deltas).
 

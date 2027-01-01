@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import copy
 from functools import lru_cache
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 import subprocess
 from typing import Any
 
@@ -14,6 +14,7 @@ from lockstep.contracts import ConfigError, SIDE_FILE
 from lockstep.plumbing.git_io import default_branch
 
 PROFILES = ("lean", "full")
+DEFAULT_TASK_PLAN = "docs/planning/task-plan.md"
 
 
 def parse_profile(data: object) -> str:
@@ -117,3 +118,16 @@ def load_default_branch_yaml(root: Path, *, error_cls: type[Exception] = ConfigE
     if not text:
         return {}
     return parse_yaml_mapping(text, f"{SIDE_FILE} on the default branch", error_cls=error_cls)
+
+
+def task_plan_file(section: object, error_cls: type[Exception] = ConfigError) -> str:
+    """Resolve the same repository-relative plan location for planning and status."""
+    if not isinstance(section, dict):
+        raise error_cls("addons.plan-fidelity must be a mapping")
+    raw = section.get("plan_file", DEFAULT_TASK_PLAN)
+    if not isinstance(raw, str) or not raw.strip():
+        raise error_cls("addons.plan-fidelity.plan_file must be a non-empty relative path")
+    rel = raw.strip().replace("\\", "/")
+    if PureWindowsPath(rel).anchor or ".." in Path(rel).parts:
+        raise error_cls("addons.plan-fidelity.plan_file must stay inside the repository")
+    return Path(rel).as_posix()

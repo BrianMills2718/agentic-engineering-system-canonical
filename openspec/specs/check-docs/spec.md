@@ -58,7 +58,18 @@ Source: Brian, 2026-12-23: "ok do that" (approving required plain-English `Statu
 
 When `checks.docs` is enabled and `docs.require_status_review` is `true` in `lockstep.yaml` (`false` by default when absent), `lockstep check docs` SHALL compare every modified non-`__init__.py`/`__main__.py` Python module under `governed:` against the branch's merge base (`origin/HEAD`/`origin/main` or local `main`/`master` when on a feature branch), ignoring docstring-only or auto-synced `Requirement text (generated):` changes via docstring-stripped AST comparison. When a module's executable code changed while its `Status:` line stayed identical, `lockstep check docs` SHALL report `status_not_reviewed` and exit 1 unless the author either updated `Status:` in that module or recorded a per-file attestation `Status-unchanged: <path-or-filename-or-stem> — <reason>` (at least 3 words; accepting `—`, `--`, `:`, or ` - ` so hyphenated filenames parse cleanly, with no blanket `all` bypass) in a branch commit message or a proposal modified on the current branch (unrelated unarchived proposals SHALL NOT exempt modified modules).
 
+A status edit or attestation SHALL cover only the executable version reviewed. A subsequent executable change requires a fresh review even if the branch already changed the status or edited the proposal elsewhere. Short names SHALL identify a single governed module.
+
 Source: Brian, 2026-12-23: "Yes proceed" (tightening per-file `Status-unchanged:` binding after independent review); earlier Brian, 2026-12-23 ("force an update to the status even if its a 'no significant change' message").
+
+Source: Brian, 2026-12-31: "ok i approve all your recommendations" (AES dialogue and delivery audit).
+
+#### Scenario: Review covers one module at its reviewed version
+
+- **GIVEN** reviewed code with an updated status or per-file explanation in a commit or proposal
+- **WHEN** subsequent changes edit documentation alone and then change behavior
+- **THEN** the documentation edit remains covered and the behavior change requires a fresh review
+- **AND** a short name shared by two governed files cannot attest either file
 
 #### Scenario: Modified governed code without Status update or attestation blocks until reviewed
 

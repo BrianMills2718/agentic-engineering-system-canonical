@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from runpy import run_path
 import subprocess
 
 import pytest
@@ -76,9 +77,9 @@ addons:
 """
 
 
-@pytest.mark.req("plan-workflow/planning-status-surfaces-unconfigured-repos-missing-steps-and-clean-ready-branches")
-def test_planning_status_unconfigured_tier1_and_ready_tier0(tmp_path, capsys):
-    # 1. Unconfigured repo with legacy docs/architecture/GOAL.md reports active_gates=0 and lists setup steps.
+@pytest.mark.req("plan-workflow/planning-status-separates-configured-findings-from-file-inventory")
+def test_planning_status_separates_findings_from_inventory(tmp_path, capsys):
+    # 1. Unconfigured repo with legacy docs/architecture/GOAL.md retains legacy information without setup steps.
     bare = tmp_path / "bare"
     bare.mkdir()
     _git(bare, "init", "-q", "-b", "main")
@@ -91,8 +92,11 @@ def test_planning_status_unconfigured_tier1_and_ready_tier0(tmp_path, capsys):
     ev_bare = json.loads(capsys.readouterr().out)
     assert ev_bare["active_gates"] == []
     assert ev_bare["normative"]["goal"]["legacy"] == "docs/architecture/GOAL.md"
-    assert any("Enable planning gates" in s for s in ev_bare["next_steps"])
-    assert any("legacy docs/architecture/GOAL.md" in s for s in ev_bare["next_steps"])
+    assert ev_bare["next_steps"] == ev_bare["blocking"] == ev_bare["warnings"] == []
+    assert planning_main(["status", "--repo", str(bare), "--base", "main"]) == 0
+    plain = capsys.readouterr().out
+    assert "No planning checks enabled." in plain and "legacy docs/architecture/GOAL.md" in plain
+    assert "Enable planning" not in plain and "Add missing" not in plain and "passed" not in plain
 
     # 2. Tier 1 unapproved model.c4 edit reports tier=1 and actionable next steps.
     repo = _init_repo(tmp_path, "configured", _FULL_SIDE)
@@ -101,14 +105,54 @@ def test_planning_status_unconfigured_tier1_and_ready_tier0(tmp_path, capsys):
     )
     assert planning_main(["status", "--repo", str(repo), "--base", "main"]) == 0
     out_t1 = capsys.readouterr().out
-    assert "tier=1" in out_t1 and "Source:" in out_t1 and "lockstep planning check --render" in out_t1
+    assert "Worked example:" in out_t1 and "Confirmed review:" in out_t1
+    assert "[plan-review/block]" in out_t1 and "tier=1" in out_t1 and "Source:" in out_t1 and "lockstep planning check --render" in out_t1
 
-    # 3. Clean Tier 0 small fix reports ready to code with next_steps=0.
+    # 3. Clean Tier 0 reports the scope of checks even when an unrelated document is absent.
     r0 = _init_repo(tmp_path, "tier0", _FULL_SIDE)
+    (r0 / "docs" / "decisions" / "DECISIONS.md").unlink()
     (r0 / "src" / "pkg" / "core.py").write_text("X = 2\n", encoding="utf-8")
     assert planning_main(["status", "--repo", str(r0), "--base", "main"]) == 0
     out_t0 = capsys.readouterr().out
-    assert "Ready to code" in out_t0 and "next_steps=0 exit=0" in out_t0
+    assert "docs/decisions/DECISIONS.md" in out_t0 and "next_steps=0 exit=0" in out_t0
+    assert "Configured planning checks passed." in out_t0 and "Ready to code" not in out_t0
+
+
+@pytest.mark.req("plan-workflow/planning-status-separates-configured-findings-from-file-inventory")
+def test_edit_time_guard_alone_never_claims_it_ran(tmp_path, capsys):
+    repo = _init_repo(tmp_path, "guard", "guard:\n  spec_first: block\n")
+    assert planning_main(["status", "--repo", str(repo), "--base", "main"]) == 0
+    out = capsys.readouterr().out
+    assert "guard.spec_first" in out and "edit time" in out and "passed" not in out
+
+
+@pytest.mark.req("plan-workflow/review-size-triggers-cannot-certify-delivery")
+@pytest.mark.parametrize("mode", ["warn", "block"])
+def test_review_size_and_export_outcomes_are_independent(tmp_path, capsys, mode):
+    repo = _init_repo(tmp_path, mode, f"addons:\n  plan-review:\n    mode: {mode}\n")
+    src = repo / "src" / "pkg" / "core.py"
+    baseline = "def export(rows): return rows\n"
+    src.write_text(baseline, encoding="utf-8")
+    _git(repo, "commit", "-am", "Existing export")
+    args = ["--repo", str(repo), "--base", "HEAD"]
+    for content, expected, tier in (
+        (baseline + "# note\n" * 60, [1, 2, 3], 0),
+        (baseline + "# note\n" * 61, [1, 2, 3], 2),
+        ("def export(rows): return rows[:2]\n", [1, 2], 0),
+    ):
+        src.write_text(content, encoding="utf-8")
+        assert run_path(str(src))["export"]([1, 2, 3]) == expected
+        assert planning_main(["status", *args]) == 0
+        status = capsys.readouterr().out
+        assert f"tier={tier}" in status and "Ready to code" not in status
+        if tier == 2:
+            assert f"[plan-review/{mode}]" in status
+            if mode == "warn":
+                assert "BLOCKED" not in status
+        else:
+            assert "Configured planning checks passed." in status
+        assert planning_main(["check", *args]) == int(tier == 2 and mode == "block")
+        capsys.readouterr()
 
 
 @pytest.mark.req("plan-workflow/planning-check-renders-packets-respects-warn-vs-block-across-add-ons-and-fails-closed-on-invalid-base")
@@ -123,6 +167,13 @@ def test_planning_check_render_warn_vs_block_and_fail_closed_base(tmp_path, caps
         + "\n### 2026-12-28 — Add API package\n- Source: Brian, 2026-12-28: \"approved\"\n",
         encoding="utf-8",
     )
+    from aes_addons.semantic_spectrum.plan_review import _evaluate
+
+    with (r1 / "docs/decisions/DECISIONS.md").open("a", encoding="utf-8") as f:
+        f.write("- Worked example: The API package owns request handling.\n")
+    key = _evaluate(r1, "main")["review_key"]
+    with (r1 / "docs/decisions/DECISIONS.md").open("a", encoding="utf-8") as f:
+        f.write(f"- Confirmed review: {key}\n")
     assert planning_main(["check", "--repo", str(r1), "--base", "main"]) == 1
     assert "stale-review-packet" in capsys.readouterr().out
     assert planning_main(["check", "--repo", str(r1), "--base", "main", "--render"]) == 0

@@ -1,6 +1,6 @@
 """Documentation standards and relative Markdown link check (`lockstep check docs`).
 
-Status: Active on Windows and Linux; enforces `docs/` structure (including configurable `docs.clean_folders` anti-proliferation rules), links, grounded `Human Follow-Ups` items, silent `trace: off` opt-out guards when `openspec/specs/` exists, glossary coverage of `model.c4` modules, and per-file `Status:` review (including hyphenated paths).
+Status: Checks file-specific review against the executable version it covered. Enforces `docs/` structure (including configurable `docs.clean_folders` anti-proliferation rules), links, grounded `Human Follow-Ups` items, silent `trace: off` opt-out guards when `openspec/specs/` exists, glossary coverage of `model.c4` modules, and per-file `Status:` review (including hyphenated paths).
 
 Implements: check-docs/docs-check-enforces-standard-docs-layout-and-clean-architecture-folder
 Implements: check-docs/docs-check-forbids-wiki-folder-in-software-repositories
@@ -24,7 +24,7 @@ from urllib.parse import unquote
 from lockstep.checks_domain.routing_index import extract_docstring_status
 from lockstep.contracts import SIDE_FILE, outside_fences
 from lockstep.plumbing.checks_config import DocsConfig, silent_trace_off_issue
-from lockstep.plumbing.git_io import default_merge_base, git_read
+from lockstep.plumbing.git_io import git_read, review_base_ref
 from lockstep.plumbing.layout_io import governed_roots, under_governed
 
 _DIAGRAM_EXTS = frozenset({".c4", ".mmd", ".puml"})
@@ -178,83 +178,105 @@ def _status_from_source(source: str) -> str:
     return ""
 
 
-def _review_base_ref(root: Path) -> str | None:
-    """Return merge base against origin default branch, or local `main`/`master` when on a feature branch."""
-    if base := default_merge_base(root, "HEAD"):
-        return base
-    branch = (git_read(root, "rev-parse", "--abbrev-ref", "HEAD") or "").strip()
-    for ref in ("main", "master"):
-        if branch and branch != ref and (mb := git_read(root, "merge-base", ref, "HEAD")):
-            return mb.strip()
-    return None
+def _attestations(text: str) -> set[str]:
+    """Return valid targets, keeping hyphens within filenames."""
+    sep = re.compile(r"^([^\s—:]+?)\s*(?:—|--|:| - )\s*(.+)$")
+    return {match[1].strip("`'\"").replace("\\", "/") for line in _STATUS_UNCHANGED.finditer(outside_fences(text))
+            if (match := sep.match(line[1].strip())) and len(match[2].split()) >= 3}
 
 
-def _status_unchanged_targets(root: Path, base: str) -> set[str]:
-    """Return attested targets (`rel`, filename, or stem) from branch commits or branch-modified proposals.
-
-    Each attestation line must take the form `Status-unchanged: <target> — <3+ word reason>` (or `:`, `--`, ` - `).
-    Unrelated unarchived proposals untouched by this branch are ignored.
-    """
-    texts = [git_read(root, "log", f"{base}..HEAD", "--format=%B") or ""]
-    branch_files = (git_read(root, "diff", "--name-only", base, "--", "openspec/changes") or "").splitlines()
-    branch_files += (git_read(root, "ls-files", "--others", "--exclude-standard", "--", "openspec/changes") or "").splitlines()
-    for rel in sorted({f.strip() for f in branch_files if f.strip().endswith("/proposal.md") and "/archive/" not in f}):
-        prop = root / rel
-        if prop.is_file():
-            texts.append(prop.read_text(encoding="utf-8", errors="replace"))
-    targets: set[str] = set()
-    sep_re = re.compile(r"^\s*([^\s—:]+?)\s*(?:—|--|:|\s-\s)\s*(.+)$")
-    for text in texts:
-        for match in _STATUS_UNCHANGED.finditer(text):
-            parsed = sep_re.match(match.group(1).strip())
-            if not parsed:
-                continue
-            target_token = parsed.group(1).strip().strip("`'\"").replace("\\", "/")
-            reason_words = parsed.group(2).split()
-            if target_token and len(reason_words) >= 3:
-                targets.add(target_token)
-    return targets
+def _blamed_lines(blame: str) -> list[tuple[str, str]]:
+    """Read the hash and tab-prefixed source line in each git line-porcelain block."""
+    reviews = []
+    rev = ""
+    for line in blame.split("\n"):
+        if line.startswith("\t"):
+            reviews.append(("" if not rev.strip("0") else rev, line[1:]))
+            rev = ""
+        elif not rev:
+            rev = line.partition(" ")[0]
+    # Mask fences in the whole proposal, preserving the revision for each source line.
+    visible = outside_fences("\n".join(text for _, text in reviews)).splitlines()
+    return [(rev, text) for (rev, _), text in zip(reviews, visible) if text]
 
 
-def _is_attested(rel: str, attested: set[str]) -> bool:
-    p = Path(rel)
-    return rel in attested or p.name in attested or p.stem in attested
+def _proposal_reviews(root: Path, base: str) -> list[tuple[str, str]]:
+    """Use the revision of the explanation itself, even if another line changed later."""
+    folder = "openspec/changes"
+    tracked = (git_read(root, "diff", "--name-only", base, "--", folder) or "").splitlines()
+    new = (git_read(root, "ls-files", "--others", "--exclude-standard", "--", folder) or "").splitlines()
+    reviews = []
+    for rel in tracked + new:
+        if not rel.endswith("/proposal.md") or "/archive/" in rel or not (root / rel).is_file():
+            continue
+        # Blame uses zero for a line in the working copy. New files have no history.
+        if rel in new:
+            reviews.append(("", (root / rel).read_text(encoding="utf-8", errors="replace")))
+        else:
+            blame = git_read(root, "blame", "--line-porcelain", "--", rel) or ""
+            reviews.extend(_blamed_lines(blame))
+    return reviews
+
+
+def _review_targets(root: Path, base: str, modules: set[str]) -> dict[str, set[str]]:
+    """Bind a commit or proposal explanation to one unambiguous module and revision."""
+    history = (git_read(root, "log", "-z", "--format=%H%x00%B", f"{base}..HEAD") or "").split("\0")
+    commits = dict(zip(history[::2], history[1::2]))
+    found: dict[str, set[str]] = {}
+    for rev, text in [*commits.items(), *_proposal_reviews(root, base)]:
+        if rev and rev not in commits:
+            continue
+        for name in _attestations(text):
+            matches = [p for p in modules if name in (p, Path(p).name, Path(p).stem)]
+            if len(matches) == 1:
+                found.setdefault(matches[0], set()).add(rev)
+    return found
+
+
+def _fresh_status(root: Path, base: str, rel: str, status: str, body: str | None) -> bool:
+    """An updated status covers the code at that edit and subsequent doc-only changes."""
+    revisions = git_read(root, "log", "--format=%H", f"{base}..HEAD", "--", rel)
+    if revisions is None:
+        return False
+    for rev in revisions.splitlines():
+        previous = git_read(root, "show", f"{rev}:{rel}") or ""
+        if _status_from_source(previous) != status:
+            return True
+        if _strip_docstrings_ast(previous) != body:
+            return False
+    return True
+
+
+def _needs_review(root: Path, base: str, rel: str, reviews: set[str]) -> bool:
+    original = git_read(root, "show", f"{base}:{rel}")
+    if not original or not (prior := _status_from_source(original)):
+        return False
+    current = (root / rel).read_text(encoding="utf-8", errors="replace")
+    body = _strip_docstrings_ast(current)
+    if body == _strip_docstrings_ast(original):
+        return False
+    status = _status_from_source(current)
+    if status and status != prior and _fresh_status(root, base, rel, status, body):
+        return False
+    return not any(not rev or _strip_docstrings_ast(git_read(root, "show", f"{rev}:{rel}") or "") == body
+                   for rev in reviews)
 
 
 def _check_status_review(root: Path, cfg: DocsConfig) -> list[Finding]:
-    """Require `Status:` update or per-file `Status-unchanged: <file> — <reason>` when governed Python code changes."""
-    if not cfg.require_status_review:
+    """Require a status update or explanation for the current executable code."""
+    roots = governed_roots(root) if cfg.require_status_review else []
+    if not roots or not (base := review_base_ref(root)):
         return []
-    roots = governed_roots(root)
-    base = _review_base_ref(root) if roots else None
-    if not roots or not base:
+    changed = set((git_read(root, "diff", "--name-only", "-z", base) or "").split("\0"))
+    modules = {p for p in _non_ignored_files(root) if p.endswith(".py") and Path(p).name not in ("__init__.py", "__main__.py")
+               and any(under_governed(p, g) for g in roots)}
+    if not changed & modules:
         return []
-    attested = _status_unchanged_targets(root, base)
-    changed = (git_read(root, "diff", "--name-only", base) or "").splitlines()
-    findings: list[Finding] = []
-    for rel in sorted({c.strip() for c in changed if c.strip()}):
-        if not rel.endswith(".py") or Path(rel).name in ("__init__.py", "__main__.py"):
-            continue
-        if not any(under_governed(rel, g) for g in roots) or not (root / rel).is_file():
-            continue
-        if _is_attested(rel, attested):
-            continue
-        base_src = git_read(root, "show", f"{base}:{rel}")
-        if base_src is None:
-            continue
-        cur_src = (root / rel).read_text(encoding="utf-8", errors="replace")
-        if _strip_docstrings_ast(base_src) == _strip_docstrings_ast(cur_src):
-            continue
-        base_status, cur_status = _status_from_source(base_src), _status_from_source(cur_src)
-        if base_status and base_status == cur_status:
-            findings.append(Finding(
-                "status_not_reviewed",
-                rel,
-                f"governed module `{rel}` changed code since base while its `Status:` line stayed identical; "
-                f"update `Status:` in its module docstring, or if behavior did not change add "
-                f"`Status-unchanged: {Path(rel).name} — <reason>` (3+ words) to your commit message or branch proposal",
-            ))
-    return findings
+    reviews = _review_targets(root, base, modules)
+    return [Finding("status_not_reviewed", rel,
+                    f"review the current code in `{rel}`. Update its `Status:` or add "
+                    f"`Status-unchanged: {rel} — <reason>` (3+ words) to this commit or proposal")
+            for rel in sorted(changed & modules) if _needs_review(root, base, rel, reviews.get(rel, set()))]
 
 
 def _iter_human_followup_items(text: str) -> list[tuple[int, str]]:

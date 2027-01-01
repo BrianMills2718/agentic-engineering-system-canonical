@@ -1,6 +1,6 @@
 """pytest plugin: registers `req`/`skip_ok`, blocks unreasoned skips, and exposes `spec_examples` + `record_example_result`.
 
-Status: Active; registers Lockstep pytest markers, blocks unreasoned skips, loads literal spec example tables (`spec_examples`), and records working-tree-bound outcomes (`record_example_result`).
+Status: Registers test markers, blocks unjustified skips and records observed example results for the same test run and working tree as the marked JUnit tests.
 
 Implements: pytest-plugin/a-skipped-test-fails-unless-it-says-why-skipping-is-right
 Implements: pytest-plugin/spec-examples-loader-and-tree-bound-result-recorder
@@ -8,14 +8,17 @@ Implements: pytest-plugin/the-pytest-plugin-ships-as-a-pytest11-entry-point
 """
 
 from collections.abc import Generator
-import json
+import json, os
 from pathlib import Path
 from typing import Any
+from uuid import uuid4
 
 import pytest
 
-from lockstep.plumbing.git_io import git_or_empty, tested_tree
-from lockstep.plumbing.openspec_io import spec_examples as spec_examples
+from lockstep.plumbing.git_io import tested_tree
+from lockstep.plumbing.openspec_io import EXAMPLE_RESULTS, spec_examples as spec_examples
+
+_RUN_ID = uuid4().hex
 
 _HOW = ("a skipped test proves nothing, so it is not a pass; install what it needs, or mark it "
         '@pytest.mark.skip_ok("<why skipping is right here>")')
@@ -27,13 +30,23 @@ def record_example_result(
 ) -> Path:
     """Append one tree-bound spec-example outcome to `.code2check/example-results.json` and return its path."""
     root = (repo or Path.cwd()).resolve()
-    out = root / ".code2check" / "example-results.json"
+    if expected is None:
+        expected = next((row.expected for row in spec_examples(scenario_id, root) if row.case == case), None)
+        if expected is None:
+            raise ValueError(f"Unknown example {scenario_id}/{case}")
+    out = root / EXAMPLE_RESULTS
     out.parent.mkdir(parents=True, exist_ok=True)
-    rec = {"tree": tested_tree(root) or git_or_empty(root, "rev-parse", "HEAD^{tree}"), "scenario": scenario_id, "case": case,
-           "expected": str(expected) if expected is not None else "", "actual": str(actual), "passed": bool(passed)}
+    rec = {"run": _RUN_ID, "tree": tested_tree(root), "scenario": scenario_id, "case": case,
+           "expected": str(expected), "actual": str(actual), "passed": passed is True and str(actual) == str(expected)}
     with out.open("a", encoding="utf-8") as fh:
         fh.write(json.dumps(rec) + "\n")
     return out
+
+
+def pytest_sessionstart(session: pytest.Session) -> None:
+    """Share a run ID across pytest workers and renew it for each in-process session."""
+    global _RUN_ID
+    _RUN_ID = os.environ.get("PYTEST_XDIST_TESTRUNUID") or uuid4().hex
 
 
 def pytest_configure(config: object) -> None:
@@ -52,21 +65,18 @@ def _skip_reason(report: pytest.TestReport | pytest.CollectReport) -> str:
     return str(longrepr[2]) if isinstance(longrepr, tuple) and len(longrepr) == 3 else str(longrepr)
 
 
-def _skip_allowed(item: pytest.Item) -> bool:
-    """Return whether the test carries `skip_ok` with a non-empty reason."""
-    marker = item.get_closest_marker("skip_ok")
-    if marker is None:
-        return False
-    reason = marker.args[0] if marker.args else marker.kwargs.get("reason", "")
-    return isinstance(reason, str) and bool(reason.strip())
-
-
 @pytest.hookimpl(hookwrapper=True)
 def pytest_runtest_makereport(item: pytest.Item, call: pytest.CallInfo[None]) -> Generator[None, Any, None]:
     """Report a skipped test (setup or call) as failed unless it carries a reasoned `skip_ok`; xfail is left alone."""
     outcome = yield
     report: pytest.TestReport = outcome.get_result()
-    if report.skipped and not hasattr(report, "wasxfail") and not _skip_allowed(item):
+    if report.when == "teardown" and item.get_closest_marker("req"):
+        report.user_properties.append(("lockstep-run", _RUN_ID))
+    if report.skipped and not hasattr(report, "wasxfail"):
+        marker = item.get_closest_marker("skip_ok")
+        reason = marker and (marker.args[0] if marker.args else marker.kwargs.get("reason"))
+        if isinstance(reason, str) and reason.strip():
+            return
         report.outcome = "failed"
         report.longrepr = f"{_skip_reason(report)}\n{_HOW}"
 

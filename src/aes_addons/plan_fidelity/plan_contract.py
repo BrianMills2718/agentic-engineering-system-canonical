@@ -1,6 +1,6 @@
 """Offline upfront task-plan contract: strict config, scaffolding, failure-modes/output-check validation, and changed-line thresholding.
 
-Status: Active (opt-in offline contract under `addons.plan-fidelity`, runnable via `python -m aes_addons.plan_fidelity`, LLM HTTP verifier retired 2026-12-30); owns the single shared `evaluate_branch_plan` evaluator called by both early planning and pre-push checks, scaffolds `docs/planning/task-plan.md`, validates active branch plans offline (including `require_failure_modes` and `require_code_vs_agent`), and enforces `require_plan_lines` with zero network calls.
+Status: Active (opt-in offline contract under `addons.plan-fidelity`, runnable via `python -m aes_addons.plan_fidelity`, LLM HTTP verifier retired 2026-12-30); owns the single shared `evaluate_branch_plan` evaluator called by both early planning and pre-push checks, shares task-plan discovery with status, validates active branch plans offline (including `require_failure_modes` and `require_code_vs_agent`), and enforces `require_plan_lines` with zero network calls.
 
 Implements: plan-contract/plan-contract-settings-are-validated-strictly-from-lockstep-yaml
 Implements: plan-contract/lightweight-upfront-task-plan-scaffolds-failure-modes-and-validates-active-branch-plans-offline
@@ -18,8 +18,8 @@ import sys
 import time
 from typing import Any
 
-from lockstep.plumbing.config_io import load_lockstep_yaml
-from lockstep.plumbing.git_io import default_merge_base, git_read
+from lockstep.plumbing.config_io import DEFAULT_TASK_PLAN, load_lockstep_yaml, task_plan_file
+from lockstep.plumbing.git_io import active_plan_paths, branch_changed_files, git_read, review_base_ref
 from lockstep.plumbing.hook_io import log_check_run
 
 ADDON_KEY = "plan-fidelity"
@@ -51,7 +51,7 @@ class PlanFidelityConfig:
     require_plan_lines: int = 0
     require_failure_modes: bool = False
     require_code_vs_agent: bool = False
-    plan_file: str = "docs/planning/task-plan.md"
+    plan_file: str = DEFAULT_TASK_PLAN
     exclude_globs: tuple[str, ...] = ("docs/INDEX.md", "docs/generated/*", "uv.lock")
 
 
@@ -66,15 +66,6 @@ def _bool_setting(raw: object, key: str) -> bool:
     if not isinstance(raw, bool):
         raise FidelityError(f"addons.{ADDON_KEY}.{key} must be true or false, got {raw!r}")
     return raw
-
-
-def _validate_rel_path(raw: object, key: str) -> str:
-    if not isinstance(raw, str) or not raw.strip():
-        raise FidelityError(f"addons.{ADDON_KEY}.{key} must be a non-empty relative path")
-    norm = raw.strip().replace("\\", "/")
-    if norm.startswith("/") or Path(norm).is_absolute() or ".." in Path(norm).parts:
-        raise FidelityError(f"addons.{ADDON_KEY}.{key} must stay inside the repository: {raw!r}")
-    return norm
 
 
 def _parse_section(section: dict[str, Any]) -> PlanFidelityConfig:
@@ -95,7 +86,7 @@ def _parse_section(section: dict[str, Any]) -> PlanFidelityConfig:
         require_plan_lines=_int_setting(section.get("require_plan_lines", 0), "require_plan_lines", minimum=0),
         require_failure_modes=_bool_setting(section.get("require_failure_modes", False), "require_failure_modes"),
         require_code_vs_agent=_bool_setting(section.get("require_code_vs_agent", False), "require_code_vs_agent"),
-        plan_file=_validate_rel_path(section.get("plan_file", defaults.plan_file), "plan_file"),
+        plan_file=task_plan_file(section, FidelityError),
         exclude_globs=tuple(g.strip() for g in globs_raw),
     )
 
@@ -194,30 +185,12 @@ def resolve_merge_base(root: Path, base: str | None) -> str | None:
         if rev and rev.strip():
             return rev.strip()
         raise FidelityError(f"base ref {base!r} is not a commit")
-    return default_merge_base(root, "HEAD") or ("HEAD" if git_read(root, "rev-parse", "-q", "--verify", "HEAD") else None)
-
-
-def branch_changed_files(root: Path, merge_base: str | None) -> list[str]:
-    """Return sorted repository-relative paths changed since `merge_base` plus non-ignored untracked files."""
-    if not merge_base:
-        return []
-    tracked = (git_read(root, "diff", "--name-only", merge_base) or "").splitlines()
-    untracked = (git_read(root, "ls-files", "--others", "--exclude-standard") or "").splitlines()
-    return sorted({p.strip().replace("\\", "/") for p in (*tracked, *untracked) if p.strip()})
+    return review_base_ref(root) or ("HEAD" if git_read(root, "rev-parse", "-q", "--verify", "HEAD") else None)
 
 
 def find_active_plans(root: Path, changed: list[str], cfg: PlanFidelityConfig) -> list[str]:
-    """Return active changed OpenSpec proposal(s), else the branch-modified task plan file."""
-    proposals = [
-        p for p in changed
-        if p.startswith("openspec/changes/") and not p.startswith("openspec/changes/archive/")
-        and p.endswith("/proposal.md") and (root / p).is_file()
-    ]
-    if proposals:
-        return proposals
-    if cfg.plan_file in changed and (root / cfg.plan_file).is_file():
-        return [cfg.plan_file]
-    return []
+    """Select plans using the same branch precedence as the status report."""
+    return active_plan_paths(root, changed, cfg.plan_file)
 
 
 def is_excluded(rel: str, patterns: tuple[str, ...]) -> bool:

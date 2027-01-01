@@ -1,6 +1,6 @@
 """Generate `docs/INDEX.md` (via `routing_index`), the tracked file catalog (`docs/generated/files.md`), and optional git-ignored `results.md`.
 
-Status: Active; builds folder-grouped `docs/generated/files.md` (with Python public exports and declared file purposes), optional `results.md`, and accurate greenfield/brownfield Projection Flow Maps.
+Status: Builds `docs/generated/files.md` with declared purposes and Python summaries and exports, including UTF-8 files with a byte-order mark. Also generates optional results and Projection Flow Maps.
 
 Implements: project-wiki/a-generated-wiki-shows-test-results-at-this-checkout
 Implements: project-wiki/a-layout-repository-generates-docs-index-md-without-per-capability-wiki-pages
