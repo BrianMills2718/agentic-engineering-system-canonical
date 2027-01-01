@@ -1,6 +1,6 @@
 """Proportional Human-Attention Review Packet (`docs/generated/plan-review.md`) and two-tier committed provenance gate.
 
-Status: Active opt-in add-on (`addons.plan-review`, default `off`, `block` on canonical); opens `docs/generated/plan-review.md` with a plain-English `What to check` executive summary, `Approved Spec Examples`, `Output & Scale Check`, active Semantic Spectrum rungs (with optional `sources:`), and focused zoomed `model.c4` view (>8 nodes) parsed via the unified quote-aware C4 parser, locks modified/removed spec Example Table rows as Tier 1, stays silent on tiny fixes, and fails closed on invalid `--base` or missing provenance.
+Status: Includes a before/after example review when system-map is enabled. Active opt-in add-on (`addons.plan-review`, default `off`, `block` on canonical); opens `docs/generated/plan-review.md` with a plain-English `What to check` executive summary, `Approved Spec Examples`, `Output & Scale Check`, active Semantic Spectrum rungs (with optional `sources:`), and focused zoomed `model.c4` view (>8 nodes) parsed via the unified quote-aware C4 parser, locks modified/removed spec Example Table rows as Tier 1, stays silent on tiny fixes, and fails closed on invalid `--base` or missing provenance.
 
 Implements: plan-review/proportional-plan-review-renders-colorblind-safe-diff-diagrams-and-enforces-two-tier-committed-provenance
 """
@@ -20,6 +20,7 @@ from aes_addons.semantic_spectrum.semantic_spectrum import (
     render_examples_and_output_sections, spec_example_diff,
 )
 from aes_addons.semantic_spectrum.spectrum_project import parse_c4
+from aes_addons.system_map.system_map import plan_change_view
 from lockstep.checks_domain.check_sources import DEFAULT_HUMAN_PATTERN, classify
 from lockstep.contracts import first_sentence
 from lockstep.plumbing.config_io import load_lockstep_yaml, parse_yaml_mapping
@@ -364,6 +365,7 @@ def _render_packet(
         "# Plan Review Packet (Auto-Generated — Do Not Hand-Edit)", "",
         "*Projected from committed `model.c4`, `docs/model/glossary.yaml`, `openspec/specs/`, `DECISIONS.md`, and `open-questions.json` via `lockstep plan-review render`.*", "",
         *_what_to_check(root, base, statuses, added_lines, auth_summary, c4_bullet, g_diff, linked_oq, weak, ex_bullet),
+        *plan_change_view(root, base, statuses, linked_oq),
         *(ex_lines or []),
         "## Triggers & Authority", f"- **Authority status:** {auth_summary}", "- **Triggered by:** " + "; ".join(triggers), "",
     ]

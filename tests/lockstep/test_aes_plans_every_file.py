@@ -12,6 +12,7 @@ from lockstep.plumbing.layout_io import is_governed, under_governed
 
 ROOT = Path(__file__).resolve().parents[2]
 DOMAINS = [
+    "src/aes_addons/system_map/",
     "src/lockstep/ship_domain/",
     "src/lockstep/guard_domain/",
     "src/lockstep/checks_domain/",

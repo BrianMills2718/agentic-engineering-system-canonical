@@ -115,6 +115,7 @@ class Plan:
     text: dict[str, str] = field(default_factory=dict)
     scenario_text: dict[str, str] = field(default_factory=dict)
     removed: list[str] = field(default_factory=list)
+    titles: dict[str, str] = field(default_factory=dict)
 
 
 def _active_change_specs(root: Path) -> list[Path]:
@@ -126,12 +127,13 @@ def _spec_files(root: Path) -> list[tuple[Path, bool]]:
     return [(f, False) for f in sorted((root / "openspec" / "specs").glob("*/spec.md"))] + [(f, True) for f in _active_change_specs(root)]
 
 
-def read_plan(root: Path, changes: bool = False) -> Plan:
+def read_plan(root: Path, changes: bool = False, *, caps: set[str] | None = None) -> Plan:
     """Collect IDs from `openspec/specs/` (or active change deltas when `changes=True`)."""
     files = _active_change_specs(root) if changes else sorted((root / "openspec" / "specs").glob("*/spec.md"))
     plan = Plan()
     for spec in files:
-        _read_file(root, spec, plan)
+        if caps is None or spec.parent.name in caps:
+            _read_file(root, spec, plan)
     return plan
 
 
@@ -154,9 +156,14 @@ def _append_body_line(line: str, plan: Plan, requirement: str, scenario: str,
 
 def _read_file(root: Path, spec: Path, plan: Plan) -> None:
     """Add the requirements and scenarios of one spec or delta file to plan (skipping fenced code blocks)."""
+    add_spec_text(root, spec, plan, spec.read_text(encoding="utf-8"))
+
+
+def add_spec_text(root: Path, spec: Path, plan: Plan, text: str) -> None:
+    """Parse the same OpenSpec grammar for working files and Git snapshots."""
     capability, requirement, scenario = spec.parent.name, "", ""
     collecting = in_source = removing = fenced = False
-    for line in spec.read_text(encoding="utf-8").splitlines():
+    for line in text.splitlines():
         if _FENCE.match(line):
             fenced = not fenced
         m = None if fenced else _HEADING.match(line)
@@ -170,6 +177,7 @@ def _read_file(root: Path, spec: Path, plan: Plan) -> None:
         ident = f"{capability}/{slug(m.group(3))}"
         if collecting:
             plan.requirements[ident] = spec.relative_to(root).as_posix()
+            plan.titles[ident] = m.group(3)
             requirement, scenario = ident, ""
             if removing:
                 plan.removed.append(ident)
@@ -185,21 +193,27 @@ def normal(text: str) -> str:
     return " ".join(text.split())
 
 
-def effective_plan(root: Path) -> Plan:
+def _forget_requirement(plan: Plan, req: str) -> None:
+    for sid in [s for s, p in plan.parent.items() if p == req]:
+        for table in (plan.scenarios, plan.parent, plan.scenario_text):
+            table.pop(sid, None)
+    for table in (plan.requirements, plan.text, plan.titles):
+        table.pop(req, None)
+
+
+def effective_plan(root: Path, *, caps: set[str] | None = None) -> Plan:
     """Return the plan at a revision: `openspec/specs/` with each active change's spec delta applied over it."""
-    plan = read_plan(root)
+    plan = read_plan(root, caps=caps)
     for spec in _active_change_specs(root):
+        if caps is not None and spec.parent.name not in caps: continue
         delta = Plan()
         _read_file(root, spec, delta)
         for req in delta.requirements:
-            for sid in [s for s, p in plan.parent.items() if p == req]:
-                for table in (plan.scenarios, plan.parent, plan.scenario_text):
-                    table.pop(sid, None)
-            for table in (plan.requirements, plan.text):
-                table.pop(req, None)
+            _forget_requirement(plan, req)
             if req in delta.removed:
                 continue
             plan.requirements[req] = delta.requirements[req]
+            plan.titles[req] = delta.titles[req]
             if req in delta.text:
                 plan.text[req] = delta.text[req]
             for sid, parent in delta.parent.items():
@@ -251,7 +265,7 @@ def implementers(root: Path, only: Path | None = None) -> list[tuple[str, str, s
     """List `(requirement ID, file:line, symbol)` for each `Implements:` line in source docstrings."""
     found = []
     for folder in source_dirs(root):
-        if only is not None and not only.is_relative_to(folder): continue
+        if only is not None and (only.suffix != ".py" or not only.is_relative_to(folder)): continue
         for path in [only] if only is not None else sorted(folder.rglob("*.py")):
             tree = ast.parse(path.read_bytes(), filename=str(path))  # bytes: honours a BOM or coding line
             parts = list(path.relative_to(folder).with_suffix("").parts)
@@ -263,15 +277,16 @@ def implementers(root: Path, only: Path | None = None) -> list[tuple[str, str, s
                 for m in _IMPLEMENTS.finditer(doc):
                     found += [(ident.strip(), f"{path.relative_to(root).as_posix()}:{line}", symbol)
                               for ident in m.group(1).replace("\n", " ").split(",") if ident.strip()]
-    return found + (_comment_implementers(root) if only is None else [])
+    return found + _comment_implementers(root, only)
 
 
-def _comment_implementers(root: Path) -> list[tuple[str, str, str]]:
+def _comment_implementers(root: Path, only: Path | None = None) -> list[tuple[str, str, str]]:
     """List (requirement ID, file:line, file) for each `Implements:` comment line in `[tool.lockstep] comment_sources`."""
     found = []
     for name in _tool_table(root).get("comment_sources", []):
         base = root / name
-        for path in ([base] if base.is_file() else sorted(p for p in base.rglob("*") if p.is_file())):
+        if only is not None and not only.is_relative_to(base): continue
+        for path in [only] if only is not None else ([base] if base.is_file() else sorted(p for p in base.rglob("*") if p.is_file())):
             try: text = path.read_text(encoding="utf-8")
             except (UnicodeDecodeError, OSError): continue
             rel = path.relative_to(root).as_posix()
@@ -304,10 +319,12 @@ def iter_test_functions(body: list[ast.stmt], parent: str) -> Iterator[tuple[str
             yield f"{parent}::{node.name}", node
 
 
-def req_markers(root: Path, existing: bool | None = None) -> list[tuple[str, str, str]]:
+def req_markers(root: Path, existing: bool | None = None, *, only: Path | None = None) -> list[tuple[str, str, str]]:
     """List `(scenario ID, file:line, test node ID)` for each `@pytest.mark.req("...")` in tests."""
     found = []
-    for path in sorted({path for folder in test_dirs(root) for path in folder.rglob("test_*.py")}):
+    if only is not None and (not only.match("test_*.py") or not any(only.is_relative_to(d) for d in test_dirs(root))):
+        return []
+    for path in [only] if only is not None else sorted({p for folder in test_dirs(root) for p in folder.rglob("test_*.py")}):
         tree = ast.parse(path.read_bytes(), filename=str(path))  # bytes, so a UTF-8 byte-order mark is accepted
         rel = path.relative_to(root).as_posix()
         for node_id, node in iter_test_functions(tree.body, rel):

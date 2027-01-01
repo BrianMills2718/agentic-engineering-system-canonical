@@ -102,6 +102,55 @@ addons:
       docs: {id: docs-1, until: 2027-02-01}
 ```
 
+## Follow a change through the project
+
+Start with `lockstep map` for the goal, unresolved questions, open work and evidence status. From the project root, use the commands below to find where a fact is written and who relies on it.
+
+```bash
+lockstep map src/lockstep/checks_domain/status_report.py
+lockstep map status-report/open-ids-of-a-plan-are-listed
+lockstep map --changes --base origin/main
+lockstep map --check --base origin/main
+```
+
+The first two lookups lead to the same example. A failed item and a missing item both stay open. The example belongs to the spec. The linked test owns its assertion. Only a run for the current revision establishes a pass. Read the implementation and its callers before concluding that a link is complete.
+
+Use `--json` for machine-readable lookups. An unqualified `lockstep map --json` returns the structural inventory. It is computed locally from current inputs. `lockstep check project` also writes it under `map` in `docs/links.json` in enabled projects, preserving the original top-level links. Keep this local file out of public documentation unless its contents are cleared for that audience. Use a typed key to distinguish identical names. Static links cannot identify every dynamic or external consumer.
+
+**When adding a file**, look for an existing owner first. Explain the responsibility where the file is maintained and connect it to its consumer. A marked acceptance test already declares a relationship. A filename or catalog listing alone is insufficient. Stage the intended paths before checking. The comparison covers committed, staged and tracked working changes. Keep disposable scratch outside Git.
+
+Configure the pilot in `lockstep.yaml`. Select only examples worth seeing inline. A selected example brings its requirement and test references into the protected docstring region even on the lean profile. Change the source and run `lockstep check project` to refresh.
+
+```yaml
+addons:
+  system-map:
+    mode: warn
+project:
+  docstring_examples:
+    - status-report/open-ids-of-a-plan-are-listed
+```
+
+Existing consumers default to off. Warning mode reports evidence gaps. Blocking mode refuses them. Review legitimate additions and known bad changes in warning mode before enabling block. Run the check against the merge base of the submitted change in automation too. A missing comparison base cannot pass a blocking check.
+
+For a reversible pilot, keep `mode: warn` and add `trial: {id: file-purpose-1, until: 2027-02-01}` alongside it under `addons.system-map`. Use your own trial ID and end date. Only unexplained additions block during the trial. A file losing its last reader still warns. At midnight UTC on the end date additions return to warnings automatically. A candidate cannot turn off the target branch's active trial or permanent block. To end a trial early, remove its declaration in a separate change.
+
+Every enabled comparison writes one local `check_run` event with a run ID, the checked-out revision, the comparison commit and each affected path, reason and action. Set `LOCKSTEP_TASK_ID` to a stable work item ID to connect retries. The trial ID, end date and active flag remain visible after expiry while configured. An unavailable comparison records an error. Review individual findings against their actual uses before changing enforcement.
+
+Links to Markdown, reStructuredText and plain text count as navigation. A link to a data file appears under `references` in `--changes`. Direct Python reads such as `Path("operations/sample.json").read_text()` and `open("operations/sample.json", "rb")` identify a consumer when the literal path resolves from the project root. These are static clues. Verify actual use separately.
+
+For a manual procedure, name the runbook or section that references the input. A comment in source code is insufficient. Omit `purpose` when the file description or layout already supplies it. Both the map and catalog inherit that summary and the check flags a conflicting exception. The following example supplies the purpose for an otherwise undescribed file.
+
+```yaml
+file_exceptions:
+  - path: operations/sample.json
+    purpose: Exercise recovery from an empty queue without production data
+    used_by: operations/recovery.md#empty-queue
+    lifetime: lasting
+    separate_because: The recovery command accepts a standalone JSON file
+```
+
+Use `record` for retained evidence, `generated` for declared outputs and `temporary` for time-limited work. Temporary entries require an `end_condition` date in YYYY-MM-DD format. An expired entry calls for review. No files are deleted by the check.
+
 ## Project source-owned facts
 
 Artifact descriptions, lifecycle status, native evidence fields, and Python signatures can be projected statically into Markdown without executing project code:

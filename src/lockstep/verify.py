@@ -149,7 +149,9 @@ def _check_format(repo: Path, base_ref: str) -> int:
     if not base:
         print(f"check-format: no merge base with {base_ref}"); return 1
     if _format_gate(repo, ("OUTCOME ",), ["check", "--repo", ".", "--base", base], "check-format: the whole-tree check") != 0: return 1
-    if _check_prior_art(repo, base) != 0: return 1
+    from aes_addons.system_map.system_map import gate
+    if _check_prior_art(repo, base) or gate(repo, base):
+        return 1
     for spec in (s for s in CHECK_SPECS if s.name in post_layout):
         args = ["check", spec.name, "--repo", ".", *(["--base", base_ref] if spec.verify_base else [])]
         if _format_gate(repo, spec.verify_prefixes, args, f"check-{spec.name}", spec.verify_tail) != 0: return 1

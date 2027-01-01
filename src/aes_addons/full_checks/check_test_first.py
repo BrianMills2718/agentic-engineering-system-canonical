@@ -1,7 +1,7 @@
 """Test-first check: a test for a scenario new since the base revision must fail on the base source,
 and a scenario whose text changed needs at least one test that fails there.
 
-Status: Available (opt-in; off under `profile: lean`); runs pytest against merge-base tree in a temporary worktree, keeping the running Python's installed packages (even a `.venv` inside the repository) while dropping other in-repository import paths.
+Status: Optional check and CLI reporter under the full profile. Runs pytest on the merge base with installed packages, excluding other in-repository import paths.
 
 Implements: check-test-first/test-first-a-changed-scenario-needs-a-test-that-fails-before-the-change
 Implements: check-test-first/test-first-a-missing-base-revision-is-reported-not-crashed
@@ -11,10 +11,12 @@ Implements: check-test-first/test-first-tests-for-existing-behavior-are-exempt-a
 Implements: check-test-first/test-first-the-base-run-keeps-installed-packages-but-not-the-current-source
 """
 
+import argparse
 from dataclasses import dataclass, field
 import io
 import os
 from pathlib import Path
+from lockstep.plumbing.checks_config import Config
 import shutil
 import subprocess
 import sys
@@ -171,3 +173,29 @@ def check(root: Path, base: str) -> Result:
             result.no_failing_test + [sid for sid, tests in changed_tests.items() if tests and set(tests) <= passing]
         )
         return result
+
+
+def run(root: Path, args: argparse.Namespace, cfg: Config) -> int:
+    """Print tests that passed on base and return the exit status."""
+    try:
+        result = check(root, args.base)
+    except PytestUnavailable as err:
+        print(err)
+        print("RESULT test-first pytest_unavailable=1 exit=1")
+        return 1
+    if result.skipped:
+        print(f"RESULT test-first skipped=\"{result.skipped}\" exit=0")
+        return 0
+    for node in result.passed_before:
+        args.note(node, "passed-before", node)
+        print(f"passed-before {node}  (it does not prove the new behavior)")
+    for node in result.existing:
+        print(f"existing      {node}  (marked existing=True; not run on the base)")
+    for ident in result.no_failing_test:
+        args.note(ident, "no-failing-test", ident)
+        print(f"no-failing-test {ident}  (its text changed and no test marked for it fails on the base source; "
+              "change a test, or add `Wording-only: <id>` to the plan)")
+    print(f"RESULT test-first checked={len(result.checked)} existing={len(result.existing)} "
+          f"passed_before={len(result.passed_before)} changed={len(result.changed)} "
+          f"no_failing_test={len(result.no_failing_test)} exit={int(not result.ok)}")
+    return int(not result.ok)

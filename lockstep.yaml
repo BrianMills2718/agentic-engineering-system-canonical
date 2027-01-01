@@ -28,6 +28,8 @@ ship:
     seconds: 120
     mode: report
 addons:
+  system-map:
+    mode: warn
   worktree-cleanup:
     regenerable:
     - .trace-now.txt
@@ -93,6 +95,7 @@ maintainability:
     allow: []
     reason: Use centralized config/markdown plumbing under src/lockstep/plumbing/ instead of importing yaml directly in domain modules
 governed:
+- src/aes_addons/system_map/
 - src/lockstep/ship_domain/
 - src/lockstep/guard_domain/
 - src/lockstep/checks_domain/
@@ -103,6 +106,7 @@ governed:
 - src/aes_addons/feedback_triage/
 - src/aes_addons/semantic_spectrum/
 fixed:
+- src/aes_addons/system_map/*
 - src/lockstep/ship_domain/*
 - src/lockstep/guard_domain/*
 - src/lockstep/checks_domain/*
@@ -114,6 +118,9 @@ fixed:
 - src/aes_addons/semantic_spectrum/*
 generated_wiki: true
 file_index: true
+project:
+  docstring_examples:
+  - status-report/open-ids-of-a-plan-are-listed
 document_homes:
   docs/INDEX.md: Auto-generated routing front door (never edit; rebuilt by lockstep check project)
   docs/generated/: Auto-generated file catalog (never edit; rebuilt by lockstep check project)
